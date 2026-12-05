@@ -64,6 +64,18 @@ function rng(seed) { let s = 0; for (const c of String(seed)) s = (s * 31 + c.ch
 function pickN(arr, n, r) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); }
 const rand = a => a[Math.floor(Math.random() * a.length)];
 const NOW = Date.now();
+// ===== things that change over time =====
+const LAUNCH = new Date(2026, 11, 5).getTime();               // the day DREX went live
+const daysLive = () => Math.max(0, (Date.now() - LAUNCH) / 86400000);
+const today = () => new Date().toDateString();
+// a number that grows a little every day, the same for every visitor
+function grow(seed, base, perDay) {
+  const d = daysLive(), r = rng(seed)();
+  return Math.floor(base + d * perDay * (0.7 + 0.6 * r) + rng(seed + Math.floor(d))() * perDay);
+}
+function timeOfDay(h = new Date().getHours()) { return h < 5 ? "night" : h < 7 ? "dawn" : h < 17 ? "day" : h < 19 ? "dusk" : "night"; }
+function moonPhase(t = Date.now()) { const syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14); return (((t - ref) / 86400000) % syn + syn) % syn / syn; }
+const isFullMoon = () => { const p = moonPhase(); return p > 0.46 && p < 0.54; };
 function seedEngagement(post, lines, pool = BOTS, minL = 1, maxL = 3, minC = 0, maxC = 1) {
   const r = rng(post.id);
   // bots only react to roughly one post in every 2–3
@@ -834,13 +846,15 @@ $("#q").addEventListener("input", e => { search(e.target.value); clearTimeout(se
 // =====================================================================
 let tab = "all";
 function buildGrid() {
-  const list = tab === "all" ? [...CLOUD.filter(x => x.mine), ...UPLOADS, ...REELS, ...YT] : tab === "reels" ? REELS : [...POSTS.values()].filter(r => state.saved.has(r.id));
+  const pins = [...REELS].sort((a, b) => likeCount(b.id) - likeCount(a.id) || a.ago - b.ago).slice(0, 3);
+  const list = tab === "all" ? [...pins, ...CLOUD.filter(x => x.mine), ...UPLOADS, ...REELS.filter(r => !pins.includes(r)), ...YT] : tab === "reels" ? REELS : [...POSTS.values()].filter(r => state.saved.has(r.id));
   const g = $("#grid"); g.innerHTML = "";
   list.forEach(r => {
     const b = document.createElement("button"); b.className = "tile";
     const icon = r.kind === "reel" ? I.reel : r.slides ? CARO_ICON : "";
-    const views = tab === "reels" ? `<span class="ov">${I.play.replace('width="34" height="34"', 'width="14" height="14"')} ${short(400 + Math.floor(rng("v" + r.id)() * 4000))}</span>` : "";
-    b.innerHTML = `<img src="${thumbOf(r)}" alt="${esc(r.title || "")}" loading="lazy" ${r.kind === "card" ? 'style="object-fit:contain;background:#0b0b0f"' : ""}>${icon && tab !== "reels" ? `<span class="kind">${icon}</span>` : ""}${views}`;
+    const views = tab === "reels" ? `<span class="ov">${I.play.replace('width="34" height="34"', 'width="14" height="14"')} ${short(grow("v" + r.id, 300 + rng("v" + r.id)() * 3000, 25))}</span>` : "";
+    const pin = tab === "all" && pins.includes(r) ? `<span class="pin"><svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg></span>` : "";
+    b.innerHTML = `<img src="${thumbOf(r)}" alt="${esc(r.title || "")}" loading="lazy" ${r.kind === "card" ? 'style="object-fit:contain;background:#0b0b0f"' : ""}>${icon && tab !== "reels" && !pin ? `<span class="kind">${icon}</span>` : ""}${pin}${views}`;
     b.addEventListener("click", () => openPostAnywhere(r));
     g.appendChild(b);
   });
@@ -854,9 +868,14 @@ function renderMe() {
   $("#meHandle").textContent = m.handle; $("#meName").textContent = m.name;
   $("#mePav").innerHTML = meAv();
   const nav = $("#navAv"); nav.className = "avatar mini" + (m.pic ? " pic" : ""); nav.style.backgroundImage = m.pic ? `url(${m.pic})` : ""; nav.textContent = m.pic ? "" : initials(m.name);
-  $("#meBio").innerHTML = esc(m.bio).replace(/\n/g, "<br>") + `<br><a href="https://obsa.wuaze.com/" target="_blank" rel="noopener" class="blink"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>obsa.wuaze.com</a>`;
-  const hls = [["Weaves", REELS[0].poster, () => openReel(REELS[0].id)], ["Werewolf", "avatars/masterwerewolf.jpg", openWerewolf],
-    ["Surfr", "icons/icon-192.png", () => location.href = "web/"], ["YouTube", YT[2].poster, () => openPostView(YT[2].id)], ["New", "", openUpload]];
+  const myPosts = REELS.length + YT.length + UPLOADS.length + CLOUD.filter(x => x.mine).length;
+  const latest = [...CLOUD.filter(x => x.mine), ...UPLOADS][0] || REELS[0];
+  const auto = `<div class="autoline">${isFullMoon() ? "🌕 Full moon tonight · " : ""}🏁 ${myPosts} posts · Latest: <button class="alatest">${esc(latest.title || "new post")}</button></div>`;
+  $("#meBio").innerHTML = esc(m.bio).replace(/\n/g, "<br>") + auto + `<a href="https://obsa.wuaze.com/" target="_blank" rel="noopener" class="blink"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>obsa.wuaze.com</a>`;
+  const al = $("#meBio .alatest"); if (al) al.onclick = () => openPostAnywhere(latest);
+  const top = [...REELS].sort((a, b) => likeCount(b.id) - likeCount(a.id))[0];
+  const hls = [["New", latest.poster || latest.src || REELS[0].poster, () => openPostAnywhere(latest)], ["Top", top.poster, () => openReel(top.id)], ["Werewolf", "avatars/masterwerewolf.jpg", openWerewolf],
+    ["Surfr", "icons/icon-192.png", () => location.href = "web/"], ["YouTube", YT[2].poster, () => openPostView(YT[2].id)], ["Add", "", openUpload]];
   $("#meHl").innerHTML = hls.map(([t, img], i) => `<button class="hl" data-i="${i}"><span class="hlc">${img ? `<span style="background-image:url(${img})"></span>` : "<em>+</em>"}</span>${t}</button>`).join("");
   $$("#meHl .hl").forEach(h => h.addEventListener("click", () => hls[+h.dataset.i][2]()));
   $("#inboxMe").textContent = m.handle;
@@ -873,7 +892,7 @@ $("#menuBtn").addEventListener("click", () => openMenu([
   ["Messages", "", () => show("inbox")],
   ["Surfr (the DREX web)", "", () => location.href = "web/"],
   ["Play Werewolf", "", openWerewolf],
-  ["Install the app", "", () => $("#installBtn").click()],
+  ...(installed() ? [] : [["Install the app", "", () => $("#installBtn").click()]]),
   ...(Cloud.user ? [...(Cloud.me && Cloud.me.is_admin ? [["Admin: reports", "", () => Cloud.openReports()]] : []), ["Log out @" + (Cloud.me ? Cloud.me.username : ""), "red", () => Cloud.logout()]]
     : [["Log in", "", () => Cloud.openAuth("login")], ["Sign up", "", () => Cloud.openAuth("signup")]]),
   ["Clear my data on this device", "red", () => { if (confirm("Delete your likes, comments, messages and profile on this device?")) { Object.keys(localStorage).filter(k => k.startsWith("drex-")).forEach(k => localStorage.removeItem(k)); location.reload(); } }],
@@ -923,12 +942,16 @@ function openBotProfile(h) {
   $("#bpHandle").textContent = b.h;
   $("#bpAv").style.backgroundImage = `url(avatars/${b.h}.jpg)`;
   $("#bpName").textContent = b.n;
-  $("#bpBio").innerHTML = `<span class="cat">Fictional character</span><br>${esc(b.roleName)} 🃏 · DREX Werewolf commentator<br>Automated bot from the Werewolf game<br><a class="blink" href="web/${b.site}.html"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>${esc(SITE_NAMES[b.site])}</a>
+  const dr = rng(b.h + today()), skin = SKINS[Math.floor(dr() * SKINS.length)];
+  const mood = PERSONA[b.h].mood[Math.floor(dr() * PERSONA[b.h].mood.length)];
+  b.daily = { skin, file: `cards/${b.role}-${skin[0]}` };
+  $("#bpBio").innerHTML = `<span class="cat">Fictional character</span><br>${esc(b.roleName)} 🃏 · DREX Werewolf commentator<br><span class="daily">Today: ${esc(mood)}</span><br>📌 Featured skin: ${esc(skin[1])}<br>Automated bot from the Werewolf game<br><a class="blink" href="web/${b.site}.html"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>${esc(SITE_NAMES[b.site])}</a>
     <div class="mutual"><span class="lav">${BOTS.filter(x => x !== b).slice(0, 2).map(x => `<span class="avatar pic" style="background-image:url(avatars/${x.h}.jpg)"></span>`).join("")}</span>Followed by <b>${esc(BOTS.find(x => x !== b).h)}</b> and <b>8 others</b></div>`;
-  const hls = [["Wins", `cards/${b.role}-1.png`], ["Skins", `cards/${b.role}-4.svg`], ["Night", `cards/${b.role}-6.svg`], ["Cove", `cards/${b.role}-8.jpg`]];
+  const hls = [["Today", b.daily.file], ["Wins", `cards/${b.role}-1.png`], ["Skins", `cards/${b.role}-4.svg`], ["Night", `cards/${b.role}-6.svg`], ["Cove", `cards/${b.role}-8.jpg`]];
   $("#bpHl").innerHTML = hls.map(([t, img]) => `<button class="hl"><span class="hlc"><span style="background-image:url(${img})"></span></span>${t}</button>`).join("");
   $$("#bpHl .hl").forEach(x => x.addEventListener("click", () => openStory(b.h)));
-  const mine = [...b.posts.slice(0, 1), ...RESULTS.filter(x => x.owner === b), ...b.posts.slice(1)];
+  const featured = b.posts.find(p => p.img === b.daily.file && !p.slides);
+  const mine = [...(featured ? [featured] : []), ...b.posts.slice(0, 1), ...RESULTS.filter(x => x.owner === b), ...b.posts.slice(1).filter(p => p !== featured)];
   $("#bpPosts").textContent = mine.length;
   $("#bpFollowing").textContent = BOTS.length - 1;
   updateBotFollow();
@@ -947,7 +970,7 @@ const SITE_NAMES = { "howl-daily":"The Howl Daily", "gapfinder":"Gapfinder Motor
 function updateBotFollow() {
   const on = state.botFollows.has(bpBot.h), f = $("#bpFollow");
   f.innerHTML = on ? 'Following <svg class="chev sm" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>' : "Follow"; f.classList.toggle("primary", !on);
-  $("#bpFollowers").textContent = short(1200 + Math.floor(rng("fl" + bpBot.h)() * 9000) + (on ? 1 : 0));
+  $("#bpFollowers").textContent = short(grow("fl" + bpBot.h, 1200 + rng("fl" + bpBot.h)() * 9000, 14) + (on ? 1 : 0));
 }
 $("#bpFollow").addEventListener("click", () => followBot(bpBot.h, !state.botFollows.has(bpBot.h)));
 $("#bpDots").addEventListener("click", () => openMenu([["Share this profile", "", async () => { const url = location.href.split("#")[0] + "#@" + bpBot.h;
@@ -1110,24 +1133,45 @@ function routeHash() {
 window.addEventListener("hashchange", routeHash);
 
 // =====================================================================
+// DAY / NIGHT LOOK
+// =====================================================================
+function applyTheme() {
+  const tod = timeOfDay(), moon = isFullMoon(), body = document.body;
+  const changed = body.dataset.tod !== tod || body.classList.contains("moon") !== moon;
+  body.dataset.tod = tod; body.classList.toggle("moon", moon);
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = tod === "night" ? "#05060f" : "#000000";
+  let mb = $("#moonBanner");
+  if (moon && !mb) { $("#stories").insertAdjacentHTML("afterend", `<div id="moonBanner" class="moonb">🌕 <b>Full moon tonight.</b> The wolves are restless… <button onclick="window.open('https://obsa.wuaze.com/werewolf/','_blank','noopener')">Play</button></div>`); }
+  if (!moon && mb) mb.remove();
+  if (changed) renderMe();
+}
+setInterval(applyTheme, 10 * 60000);
+
+// =====================================================================
 // INSTALL AS AN APP
 // =====================================================================
 let deferredInstall = null;
-const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; if (!load("drex-install-x", false)) $("#installBar").hidden = false; });
-if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent) && !load("drex-install-x", false)) $("#installBar").hidden = false;
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const installed = () => isStandalone() || load("drex-installed", false);
+function hideInstall() { $("#installBar").hidden = true; }
+// never show the banner inside the installed app, or once it's been installed or dismissed
+if (isStandalone()) store("drex-installed", true);
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; if (!installed() && !load("drex-install-x", false)) $("#installBar").hidden = false; });
+window.addEventListener("appinstalled", () => { store("drex-installed", true); deferredInstall = null; hideInstall(); toast("DREX installed. Open it from your home screen."); });
+matchMedia("(display-mode: standalone)").addEventListener("change", e => { if (e.matches) { store("drex-installed", true); hideInstall(); } });
+if (!installed() && /iphone|ipad|ipod/i.test(navigator.userAgent) && !load("drex-install-x", false)) $("#installBar").hidden = false;
 $("#installBtn").addEventListener("click", async () => {
-  if (deferredInstall) { deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; $("#installBar").hidden = true; }
+  if (deferredInstall) { deferredInstall.prompt(); const c = await deferredInstall.userChoice; deferredInstall = null; if (c.outcome === "accepted") { store("drex-installed", true); hideInstall(); } }
+  else if (installed()) toast("DREX is already installed.");
   else toast("Tap the Share button, then “Add to Home Screen”.");
 });
-$("#installX").addEventListener("click", () => { $("#installBar").hidden = true; store("drex-install-x", true); });
+$("#installX").addEventListener("click", () => { hideInstall(); store("drex-install-x", true); });
 
 // =====================================================================
 // START
 // =====================================================================
 (async function start() {
-  renderMe(); buildStories(); buildReels(); setMuted(true);
+  applyTheme(); renderMe(); buildStories(); buildReels(); setMuted(true);
   await loadUploads();
   buildFeed(); renderInbox(); refresh();
   $$(".reel").forEach(el => reelIO.observe(el));
