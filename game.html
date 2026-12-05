@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#05060f">
+<title>Gap Runner — DREX</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; background:#05060f; color:#f5f5f5; font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; }
+  canvas { display:block; width:100vw; height:100dvh; }
+  button { font:inherit; color:inherit; border:0; cursor:pointer; }
+  .top { position:fixed; top:0; left:0; right:0; display:flex; align-items:center; gap:10px; padding:calc(10px + env(safe-area-inset-top)) 12px 8px; pointer-events:none; }
+  .top a, .top button { pointer-events:auto; width:38px; height:38px; border-radius:50%; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; color:#fff; text-decoration:none; font-size:18px; }
+  .hud { flex:1; display:flex; justify-content:center; gap:16px; font-weight:800; text-shadow:0 2px 6px #000; }
+  .hud div { text-align:center; line-height:1.05; }
+  .hud small { display:block; font-size:10px; font-weight:600; opacity:.75; letter-spacing:.08em; }
+  .hud b { font-size:22px; font-variant-numeric:tabular-nums; }
+  #combo { color:#fde047; }
+  .panel { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(3,4,12,.72); backdrop-filter:blur(6px); }
+  .panel[hidden] { display:none; }
+  .card { width:min(380px,100%); background:#0e1020; border:1px solid #23264a; border-radius:20px; padding:22px 20px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.6); max-height:92dvh; overflow:auto; }
+  .card h1 { font-size:34px; font-weight:900; font-style:italic; letter-spacing:.02em; background:linear-gradient(90deg,#67e8f9,#ee2a7b,#f9ce34); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .card p { color:#a5a8c5; margin:8px 0 16px; line-height:1.45; font-size:14px; }
+  .big { display:block; width:100%; padding:14px; border-radius:12px; background:#0095f6; font-weight:800; font-size:17px; margin-top:8px; }
+  .sec { display:block; width:100%; padding:12px; border-radius:12px; background:#262a45; font-weight:700; margin-top:8px; }
+  .score { font-size:48px; font-weight:900; font-variant-numeric:tabular-nums; }
+  .stats { display:flex; justify-content:space-around; margin:10px 0 6px; font-size:13px; color:#a5a8c5; }
+  .stats b { display:block; color:#fff; font-size:18px; }
+  .newbest { color:#fde047; font-weight:800; margin-top:4px; }
+  .lb { text-align:left; margin-top:16px; border-top:1px solid #23264a; padding-top:12px; }
+  .lb h3 { font-size:14px; margin-bottom:8px; }
+  .lb ol { list-style:none; }
+  .lb li { display:flex; align-items:center; gap:10px; padding:6px 0; font-size:14px; }
+  .lb li .n { width:20px; color:#a5a8c5; font-weight:700; }
+  .lb li .av { width:28px; height:28px; border-radius:50%; background:#334 center/cover; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; }
+  .lb li .u { flex:1; }
+  .lb li.me { color:#67e8f9; }
+  .lb .note { color:#a5a8c5; font-size:12px; }
+  .how { display:flex; justify-content:center; gap:18px; font-size:12px; color:#a5a8c5; margin-bottom:6px; }
+  .how span { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .how i { font-style:normal; font-size:22px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <a href="./" aria-label="Back to DREX">‹</a>
+  <div class="hud"><div><small>SCORE</small><b id="sc">0</b></div><div><small>KM/H</small><b id="sp">0</b></div><div><small>COMBO</small><b id="combo">x1</b></div></div>
+  <button id="mute" aria-label="Sound">🔊</button>
+</div>
+
+<div class="panel" id="start">
+  <div class="card">
+    <h1>GAP RUNNER</h1>
+    <p>Weave through traffic as fast as you can. Pass cars close for <b>near-miss</b> bonuses and build your combo. One touch and it's over.</p>
+    <div class="how"><span><i>👆</i>Drag left/right</span><span><i>⌨️</i>Arrow keys</span><span><i>💨</i>Near miss = bonus</span></div>
+    <button class="big" id="go">Start</button>
+    <div class="lb" id="lb1"></div>
+  </div>
+</div>
+
+<div class="panel" id="over" hidden>
+  <div class="card">
+    <h1>CRASHED</h1>
+    <div class="score" id="fScore">0</div>
+    <div class="newbest" id="nb" hidden>🏆 New personal best!</div>
+    <div class="stats"><div><b id="fDist">0</b>km</div><div><b id="fNear">0</b>near misses</div><div><b id="fTop">0</b>top km/h</div></div>
+    <button class="big" id="again">Play again</button>
+    <button class="sec" id="post">Share to DREX</button>
+    <div class="lb" id="lb2"></div>
+  </div>
+</div>
+
+<script src="vendor/supabase.js"></script>
+<script>
+"use strict";
+// ---------- accounts (shares the DREX login on this device) ----------
+const SB_URL = "https://ltoimrphhrglpzjcyaff.supabase.co", SB_KEY = "sb_publishable_yrx6csWUkC26wpWOzG9ftw_rC4TnPBx";
+let sb = null, user = null;
+try { sb = window.supabase.createClient(SB_URL, SB_KEY); } catch (e) {}
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const best = () => +(localStorage.getItem("gap-best") || 0);
+
+// ---------- canvas ----------
+const cv = $("#c"), g = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1, LANES = 4, laneW = 0, roadX = 0, roadW = 0;
+function resize() {
+  DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  roadW = Math.min(W - 24, 440); roadX = (W - roadW) / 2; laneW = roadW / LANES;
+}
+addEventListener("resize", resize); resize();
+
+// ---------- game state ----------
+const CAR_W = () => laneW * 0.56, CAR_H = () => laneW * 1.05;
+const COLORS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6", "#a855f7", "#e5e7eb", "#64748b", "#111827"];
+let st, running = false, last = 0, muted = localStorage.getItem("gap-mute") === "1";
+function reset() {
+  st = { x: roadX + roadW / 2, tx: roadX + roadW / 2, speed: 140, dist: 0, score: 0, combo: 1, comboT: 0, near: 0, top: 0,
+    cars: [], spawn: 0, scroll: 0, pops: [], shake: 0, t: 0 };
+}
+reset();
+
+// ---------- controls ----------
+let dragging = false, dragDX = 0;
+cv.addEventListener("pointerdown", e => { dragging = true; dragDX = st.tx - e.clientX; });
+addEventListener("pointermove", e => { if (dragging && running) st.tx = e.clientX + dragDX; });
+addEventListener("pointerup", () => dragging = false);
+const keys = {};
+addEventListener("keydown", e => { keys[e.key] = true; if ((e.key === " " || e.key === "Enter") && !running) start(); });
+addEventListener("keyup", e => keys[e.key] = false);
+
+// ---------- sound (made in the browser) ----------
+let ac = null, eng = null, engGain = null;
+function audio() {
+  if (ac || muted) return;
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    eng = ac.createOscillator(); eng.type = "sawtooth"; const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 600;
+    engGain = ac.createGain(); engGain.gain.value = 0; eng.connect(f).connect(engGain).connect(ac.destination); eng.start();
+  } catch (e) {}
+}
+function whoosh(big) {
+  if (!ac || muted) return;
+  const len = .25, b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), gg = ac.createGain(); s.buffer = b; f.type = "bandpass"; f.frequency.value = big ? 1800 : 1200;
+  gg.gain.value = big ? .5 : .3; s.connect(f).connect(gg).connect(ac.destination); s.start();
+}
+function crashSound() {
+  if (!ac || muted) return;
+  const len = .6, b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+  const s = ac.createBufferSource(), gg = ac.createGain(); s.buffer = b; gg.gain.value = .8; s.connect(gg).connect(ac.destination); s.start();
+}
+$("#mute").textContent = muted ? "🔇" : "🔊";
+$("#mute").onclick = () => { muted = !muted; localStorage.setItem("gap-mute", muted ? "1" : "0"); $("#mute").textContent = muted ? "🔇" : "🔊"; if (muted && engGain) engGain.gain.value = 0; if (!muted) audio(); };
+
+// ---------- loop ----------
+function start() {
+  reset(); running = true; $("#start").hidden = true; $("#over").hidden = true; audio(); if (ac) ac.resume();
+  last = performance.now(); requestAnimationFrame(loop);
+}
+function spawnCar() {
+  const lane = Math.floor(Math.random() * LANES);
+  const lx = roadX + laneW * (lane + .5) + (Math.random() - .5) * laneW * .18;
+  if (st.cars.some(c => Math.abs(c.y + CAR_H()) < CAR_H() * 2.2 && Math.abs(c.x - lx) < laneW * .8)) return;
+  const busy = st.cars.filter(c => c.y < CAR_H() * 3).map(c => Math.round((c.x - roadX) / laneW - .5));
+  if (new Set([...busy, lane]).size >= LANES) return;          // always leave a gap
+  st.cars.push({ x: lx, y: -CAR_H() * 1.5, v: 60 + Math.random() * 70, col: COLORS[Math.floor(Math.random() * COLORS.length)],
+    truck: Math.random() < .14, passed: false, drift: Math.random() < .15 ? (Math.random() < .5 ? -1 : 1) : 0 });
+}
+function loop(now) {
+  if (!running) return;
+  const dt = Math.min(.05, (now - last) / 1000); last = now; st.t += dt;
+  // speed builds up over time
+  st.speed = Math.min(360, 140 + st.t * 4.2 + st.combo * 3); st.top = Math.max(st.top, st.speed);
+  const px = st.speed * 1.9;                                    // pixels per second of road
+  // steering
+  if (keys.ArrowLeft || keys.a) st.tx -= 520 * dt; if (keys.ArrowRight || keys.d) st.tx += 520 * dt;
+  const minX = roadX + CAR_W() / 2 + 4, maxX = roadX + roadW - CAR_W() / 2 - 4;
+  st.tx = Math.max(minX, Math.min(maxX, st.tx));
+  st.x += (st.tx - st.x) * Math.min(1, dt * 14);
+  // world
+  st.scroll = (st.scroll + px * dt) % 80; st.dist += st.speed * dt / 3600;
+  st.spawn -= dt; if (st.spawn <= 0) { spawnCar(); st.spawn = Math.max(.28, .9 - st.t * .012) * (0.7 + Math.random() * .6); }
+  const pY = H - CAR_H() * 1.9, pw = CAR_W() * .86, ph = CAR_H() * .9;
+  for (const c of st.cars) {
+    c.y += (px - c.v * 1.9) * dt;
+    if (c.drift) c.x += c.drift * 18 * dt;
+    const cw = CAR_W() * (c.truck ? 1.08 : .86), ch = CAR_H() * (c.truck ? 1.7 : .9);
+    // crash?
+    if (Math.abs(c.x - st.x) < (cw + pw) / 2 && Math.abs(c.y - pY) < (ch + ph) / 2) return crash();
+    // near miss when the car passes the player close by
+    if (!c.passed && c.y - ch / 2 > pY + ph / 2) {
+      c.passed = true;
+      const gap = Math.abs(c.x - st.x) - (cw + pw) / 2;
+      if (gap < laneW * .22) {
+        st.near++; st.combo = Math.min(20, st.combo + 1); st.comboT = 3.5;
+        const pts = Math.round(150 * st.combo * (st.speed / 200));
+        st.score += pts; st.pops.push({ x: st.x, y: pY - ph, t: 0, txt: `NEAR MISS +${pts}` }); whoosh(st.combo > 5);
+        if (navigator.vibrate) navigator.vibrate(12);
+      }
+    }
+  }
+  st.cars = st.cars.filter(c => c.y < H + CAR_H() * 2);
+  st.comboT -= dt; if (st.comboT <= 0 && st.combo > 1) { st.combo = 1; }
+  st.score += st.speed * dt * .5 * st.combo;
+  st.pops.forEach(p => p.t += dt); st.pops = st.pops.filter(p => p.t < 1);
+  if (engGain && !muted) { eng.frequency.value = 40 + st.speed * .35; engGain.gain.value = .045; }
+  draw(pY);
+  $("#sc").textContent = Math.floor(st.score).toLocaleString(); $("#sp").textContent = Math.round(st.speed); $("#combo").textContent = "x" + st.combo;
+  requestAnimationFrame(loop);
+}
+function carShape(x, y, w, h, col, player, truck) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = "rgba(0,0,0,.35)"; rr(-w / 2 + 3, -h / 2 + 5, w, h, w * .22); g.fill();
+  g.fillStyle = col; rr(-w / 2, -h / 2, w, h, w * .22); g.fill();
+  if (truck) { g.fillStyle = "#cbd5e1"; rr(-w / 2 + 3, -h / 2 + h * .28, w - 6, h * .68, 4); g.fill(); g.fillStyle = col; rr(-w / 2 + 2, -h / 2 + 2, w - 4, h * .24, 6); g.fill(); }
+  g.fillStyle = "rgba(15,23,42,.85)";
+  rr(-w / 2 + w * .14, -h / 2 + h * (truck ? .06 : .2), w * .72, h * .16, 4); g.fill();
+  if (!truck) { rr(-w / 2 + w * .16, h / 2 - h * .3, w * .68, h * .12, 4); g.fill(); }
+  // lights
+  if (player) { g.fillStyle = "#fef9c3"; g.shadowColor = "#fef08a"; g.shadowBlur = 16; g.fillRect(-w / 2 + 3, -h / 2 - 1, w * .22, 3); g.fillRect(w / 2 - 3 - w * .22, -h / 2 - 1, w * .22, 3); }
+  else { g.fillStyle = "#ef4444"; g.shadowColor = "#ef4444"; g.shadowBlur = 10; g.fillRect(-w / 2 + 3, h / 2 - 3, w * .22, 3); g.fillRect(w / 2 - 3 - w * .22, h / 2 - 3, w * .22, 3); }
+  g.restore();
+}
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function draw(pY) {
+  const sh = st.shake > 0 ? (Math.random() - .5) * st.shake : 0;
+  g.save(); g.translate(sh, 0);
+  // night city background
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#070a1a"); bg.addColorStop(1, "#0b0f24"); g.fillStyle = bg; g.fillRect(-20, 0, W + 40, H);
+  for (let i = 0; i < 14; i++) { const y = ((i * 97 + st.scroll * 3) % (H + 100)) - 50; g.fillStyle = i % 3 ? "#111633" : "#16204a";
+    g.fillRect(roadX - 18 - (i % 2) * 6, y, 10, 40); g.fillRect(roadX + roadW + 8 + (i % 2) * 6, y + 30, 10, 40); }
+  // road
+  g.fillStyle = "#1a1d2b"; g.fillRect(roadX, 0, roadW, H);
+  g.fillStyle = "#e5e7eb"; g.fillRect(roadX, 0, 3, H); g.fillRect(roadX + roadW - 3, 0, 3, H);
+  g.fillStyle = "rgba(229,231,235,.55)";
+  for (let l = 1; l < LANES; l++) for (let y = -80 + st.scroll; y < H; y += 80) g.fillRect(roadX + laneW * l - 1.5, y, 3, 40);
+  // speed lines
+  if (st.speed > 240) { g.strokeStyle = `rgba(255,255,255,${(st.speed - 240) / 600})`; g.lineWidth = 1; for (let i = 0; i < 10; i++) { const x = roadX + Math.random() * roadW, y = Math.random() * H; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 40); g.stroke(); } }
+  for (const c of st.cars) carShape(c.x, c.y, CAR_W() * (c.truck ? 1.08 : .86), CAR_H() * (c.truck ? 1.7 : .9), c.col, false, c.truck);
+  carShape(st.x, pY, CAR_W() * .86, CAR_H() * .9, "#ee2a7b", true, false);
+  g.font = "800 16px system-ui"; g.textAlign = "center";
+  for (const p of st.pops) { g.globalAlpha = 1 - p.t; g.fillStyle = "#fde047"; g.fillText(p.txt, p.x, p.y - p.t * 50); }
+  g.globalAlpha = 1; g.restore();
+}
+function crash() {
+  running = false; crashSound(); if (engGain) engGain.gain.value = 0; if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+  st.shake = 14; draw(H - CAR_H() * 1.9);
+  const score = Math.floor(st.score), wasBest = score > best();
+  if (wasBest) localStorage.setItem("gap-best", score);
+  $("#fScore").textContent = score.toLocaleString(); $("#fDist").textContent = st.dist.toFixed(2);
+  $("#fNear").textContent = st.near; $("#fTop").textContent = Math.round(st.top); $("#nb").hidden = !wasBest;
+  setTimeout(() => { $("#over").hidden = false; }, 500);
+  saveScore(score).then(() => leaderboard("#lb2"));
+}
+$("#go").onclick = start; $("#again").onclick = start;
+
+// ---------- leaderboard ----------
+async function getUser() { if (!sb) return null; try { const { data } = await sb.auth.getSession(); return data.session ? data.session.user : null; } catch (e) { return null; } }
+async function saveScore(score) {
+  user = user || await getUser();
+  if (!user || score < 50) return;
+  try { await sb.from("scores").insert({ score: Math.min(score, 5000000), distance: Math.round(st.dist * 1000) }); } catch (e) {}
+}
+async function leaderboard(sel) {
+  const box = $(sel); user = user || await getUser();
+  const mine = `Your best: <b>${best().toLocaleString()}</b>`;
+  if (!user) { box.innerHTML = `<h3>🏆 Leaderboard</h3><p class="note">${mine}<br><a href="./#profile" style="color:#67e8f9">Log in to DREX</a> to join the leaderboard.</p>`; return; }
+  box.innerHTML = `<h3>🏆 Leaderboard</h3><p class="note">Loading…</p>`;
+  try {
+    const { data, error } = await sb.rpc("leaderboard", { lim: 10 });
+    if (error) throw error;
+    const paths = (data || []).map(r => r.avatar_path).filter(Boolean);
+    const urls = {}; if (paths.length) { const r = await sb.storage.from("media").createSignedUrls(paths, 3600); (r.data || []).forEach(d => urls[d.path] = d.signedUrl); }
+    box.innerHTML = `<h3>🏆 Leaderboard</h3><ol>${(data || []).map((r, i) => `<li class="${r.user_id === user.id ? "me" : ""}"><span class="n">${i + 1}</span><span class="av" style="${urls[r.avatar_path] ? `background-image:url(${urls[r.avatar_path]})` : ""}">${urls[r.avatar_path] ? "" : esc((r.username || "?").slice(0, 2).toUpperCase())}</span><span class="u">${esc(r.username || "player")}</span><b>${r.score.toLocaleString()}</b></li>`).join("") || '<li class="note">No scores yet. Be the first!</li>'}</ol><p class="note">${mine}</p>`;
+  } catch (e) { console.warn("leaderboard", e); box.innerHTML = `<h3>🏆 Leaderboard</h3><p class="note">${mine}<br>Leaderboard isn't available right now.</p>`; }
+}
+leaderboard("#lb1");
+
+// ---------- share result as a DREX post ----------
+$("#post").onclick = async () => {
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const x = c.getContext("2d");
+  const bg = x.createLinearGradient(0, 0, 1080, 1350); bg.addColorStop(0, "#0b0f24"); bg.addColorStop(1, "#3b0764"); x.fillStyle = bg; x.fillRect(0, 0, 1080, 1350);
+  x.textAlign = "center"; x.fillStyle = "#67e8f9"; x.font = "italic 900 110px system-ui"; x.fillText("GAP RUNNER", 540, 260);
+  x.fillStyle = "#fff"; x.font = "900 200px system-ui"; x.fillText(Math.floor(st.score).toLocaleString(), 540, 620);
+  x.fillStyle = "#c4b5fd"; x.font = "700 52px system-ui"; x.fillText("POINTS", 540, 700);
+  x.fillStyle = "#fde047"; x.font = "800 60px system-ui";
+  x.fillText(`${st.near} near misses · ${Math.round(st.top)} km/h`, 540, 880); x.fillText(`${st.dist.toFixed(2)} km`, 540, 970);
+  x.fillStyle = "#94a3b8"; x.font = "600 44px system-ui"; x.fillText("Can you beat it? Play on DREX", 540, 1180);
+  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .9));
+  user = user || await getUser();
+  if (!user) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "gap-runner.jpg"; a.click(); return; }
+  $("#post").disabled = true; $("#post").textContent = "Sharing…";
+  try {
+    const path = `${user.id}/gap-${Date.now().toString(36)}.jpg`;
+    const up = await sb.storage.from("media").upload(path, blob, { contentType: "image/jpeg" }); if (up.error) throw up.error;
+    const { error } = await sb.from("posts").insert({ media_path: path, media_type: "image", caption: `New Gap Runner run: ${Math.floor(st.score).toLocaleString()} points 🏁 ${st.near} near misses at up to ${Math.round(st.top)} km/h` });
+    if (error) throw error;
+    $("#post").textContent = "Shared to DREX ✓";
+  } catch (e) { $("#post").disabled = false; $("#post").textContent = "Couldn't share. Try again"; }
+};
+// idle background
+(function idle() { if (!running) { st.scroll = (st.scroll + 2) % 80; draw(H - CAR_H() * 1.9); } requestAnimationFrame(idle); })();
+</script>
+</body>
+</html>

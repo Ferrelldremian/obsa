@@ -146,7 +146,8 @@ const Cloud = {
         const mine = ids.length ? (await this.sb.from("likes").select("post_id").eq("user_id", this.user.id).in("post_id", ids)).data || [] : [];
         const liked = new Set(mine.map(x => x.post_id));
         const urls = await this.urlsFor([...data.map(p => p.media_path), ...data.map(p => p.author && p.author.avatar_path)]);
-        data.forEach(p => CLOUD.push(this.toPost(p, urls, liked)));
+        const muted = this.muted();
+        data.filter(p => !muted.has(p.user_id)).forEach(p => CLOUD.push(this.toPost(p, urls, liked)));
       }
     }
     indexPosts();
@@ -215,13 +216,30 @@ const Cloud = {
   postMenuItems(p) {
     const items = [];
     if (p.mine) items.push(["Delete", "red", () => this.deletePost(p)]);
-    else items.push(["Report", "red", () => this.report("post", p.uuid)]);
+    else items.push(["Report", "red", () => this.report("post", p.uuid)],
+      ["Mute @" + p.user.username, "", () => this.mute(p.user.id, true)],
+      ["Block @" + p.user.username, "red", () => this.block(p.user.id)]);
     if (this.me && this.me.is_admin && !p.mine) {
       items.push([p.hidden ? "Admin: unhide post" : "Admin: hide post", "red", async () => { await this.sb.from("posts").update({ hidden: !p.hidden }).eq("id", p.uuid); this.loadFeed(true); }]);
       items.push(["Admin: ban @" + p.user.username, "red", () => this.ban(p.user.id, true)]);
     }
     items.push(["About this account", "", () => this.openProfile(p.user.id)]);
     return items;
+  },
+  muted() { try { return new Set(JSON.parse(localStorage.getItem("drex-muted") || "[]")); } catch (e) { return new Set(); } },
+  mute(uid, on) {
+    const m = this.muted(); on ? m.add(uid) : m.delete(uid);
+    localStorage.setItem("drex-muted", JSON.stringify([...m])); toast(on ? "Muted. You won't see their posts in your feed." : "Unmuted"); this.loadFeed(true);
+  },
+  async block(uid) {
+    if (!this.user) return this.openAuth("login");
+    if (!confirm("Block this account? They won't be able to see your posts, follow you or message you, and you'll unfollow each other.")) return;
+    const { error } = await this.sb.from("blocks").insert({ blocked: uid });
+    toast(error ? "Couldn't block. Ask the admin to run the 002 database update." : "Blocked"); this.loadFeed(true);
+  },
+  async unblock(uid) {
+    const { error } = await this.sb.from("blocks").delete().eq("blocker", this.user.id).eq("blocked", uid);
+    toast(error ? "Couldn't unblock." : "Unblocked"); this.loadFeed(true);
   },
   async ban(uid, on) {
     if (!confirm(on ? "Ban this account? They won't be able to post, comment or message." : "Unban this account?")) return;

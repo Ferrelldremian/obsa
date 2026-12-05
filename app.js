@@ -371,6 +371,7 @@ function postMenu(p) {
   if (p.owner) items.push([state.botFollows.has(p.owner.h) ? "Unfollow" : "Follow", state.botFollows.has(p.owner.h) ? "red" : "", () => followBot(p.owner.h, !state.botFollows.has(p.owner.h))]);
   items.push([state.saved.has(p.id) ? "Remove from saved" : "Save", "", () => toggleSave(p.id)]);
   items.push(["Share to…", "", () => share(p)]);
+  items.push(["Share to WhatsApp", "", () => shareWA(p)]);
   if (p.owner) items.push(["About this account", "", () => openBotProfile(p.owner.h)]);
   items.push(["Copy link", "", async () => { try { await navigator.clipboard.writeText(location.href.split("#")[0] + (p.kind === "reel" ? "#" + p.id : p.owner ? "#@" + p.owner.h : "")); toast("Link copied"); } catch (e) {} }]);
   openMenu(items);
@@ -530,6 +531,12 @@ function setMuted(m) {
   $$(".post .snd").forEach(b => b.innerHTML = m ? I.off : I.on);
 }
 $("#muteBtn").addEventListener("click", () => setMuted(!state.muted));
+function postUrl(p) {
+  const base = location.href.split("#")[0];
+  return p.kind === "reel" ? base + "#" + p.id : p.owner ? base + "#@" + p.owner.h : p.kind === "yt" ? `https://youtu.be/${p.yt}` : base;
+}
+function shareWA(p) { window.open("https://wa.me/?text=" + encodeURIComponent("Check this out on DREX: " + (p ? (p.title || "") + " " + postUrl(p) : location.href.split("#")[0])), "_blank", "noopener"); }
+const openGame = () => location.href = "game.html";
 async function share(p) {
   const base = location.href.split("#")[0];
   const url = p.kind === "reel" ? base + "#" + p.id : p.owner ? base + "#@" + p.owner.h : p.kind === "yt" ? `https://youtu.be/${p.yt}` : base;
@@ -874,7 +881,7 @@ function renderMe() {
   $("#meBio").innerHTML = esc(m.bio).replace(/\n/g, "<br>") + auto + `<a href="https://obsa.wuaze.com/" target="_blank" rel="noopener" class="blink"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>obsa.wuaze.com</a>`;
   const al = $("#meBio .alatest"); if (al) al.onclick = () => openPostAnywhere(latest);
   const top = [...REELS].sort((a, b) => likeCount(b.id) - likeCount(a.id))[0];
-  const hls = [["New", latest.poster || latest.src || REELS[0].poster, () => openPostAnywhere(latest)], ["Top", top.poster, () => openReel(top.id)], ["Werewolf", "avatars/masterwerewolf.jpg", openWerewolf],
+  const hls = [["New", latest.poster || latest.src || REELS[0].poster, () => openPostAnywhere(latest)], ["Top", top.poster, () => openReel(top.id)], ["Race", "icons/gap.svg", openGame], ["Werewolf", "avatars/masterwerewolf.jpg", openWerewolf],
     ["Surfr", "icons/icon-192.png", () => location.href = "web/"], ["YouTube", YT[2].poster, () => openPostView(YT[2].id)], ["Add", "", openUpload]];
   $("#meHl").innerHTML = hls.map(([t, img], i) => `<button class="hl" data-i="${i}"><span class="hlc">${img ? `<span style="background-image:url(${img})"></span>` : "<em>+</em>"}</span>${t}</button>`).join("");
   $$("#meHl .hl").forEach(h => h.addEventListener("click", () => hls[+h.dataset.i][2]()));
@@ -891,7 +898,9 @@ $("#menuBtn").addEventListener("click", () => openMenu([
   ["Your activity", "", () => show("activity")],
   ["Messages", "", () => show("inbox")],
   ["Surfr (the DREX web)", "", () => location.href = "web/"],
+  ["Play Gap Runner 🏁", "", openGame],
   ["Play Werewolf", "", openWerewolf],
+  ["Share DREX on WhatsApp", "", () => shareWA()],
   ...(installed() ? [] : [["Install the app", "", () => $("#installBtn").click()]]),
   ...(Cloud.user ? [...(Cloud.me && Cloud.me.is_admin ? [["Admin: reports", "", () => Cloud.openReports()]] : []), ["Log out @" + (Cloud.me ? Cloud.me.username : ""), "red", () => Cloud.logout()]]
     : [["Log in", "", () => Cloud.openAuth("login")], ["Sign up", "", () => Cloud.openAuth("signup")]]),
