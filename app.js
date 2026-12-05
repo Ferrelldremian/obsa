@@ -1156,6 +1156,8 @@ const installed = () => isStandalone() || load("drex-installed", false);
 function hideInstall() { $("#installBar").hidden = true; }
 // never show the banner inside the installed app, or once it's been installed or dismissed
 if (isStandalone()) store("drex-installed", true);
+// in the browser, ask whether the DREX app is already installed on this phone
+if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(apps => { if (apps.length) { store("drex-installed", true); hideInstall(); } }).catch(() => {});
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; if (!installed() && !load("drex-install-x", false)) $("#installBar").hidden = false; });
 window.addEventListener("appinstalled", () => { store("drex-installed", true); deferredInstall = null; hideInstall(); toast("DREX installed. Open it from your home screen."); });
 matchMedia("(display-mode: standalone)").addEventListener("change", e => { if (e.matches) { store("drex-installed", true); hideInstall(); } });
