@@ -22,7 +22,7 @@ Close and reopen VS Code after installing FFmpeg.
 cd tools\shorts
 python make_shorts.py "D:\Videos\match.mp4"
 python make_shorts.py "Z:\Videos" --count 5 --out "D:\Shorts"
-python make_shorts.py match.mp4 --title "OBSA Highlights"
+python make_shorts.py match.mp4 --title "DREX Highlights"
 python make_shorts.py match.mp4 --dry-run
 ```
 

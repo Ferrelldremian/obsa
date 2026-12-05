@@ -17,7 +17,7 @@ Examples (run in the VS Code terminal):
   python make_shorts.py "D:\\Videos\\match1.mp4"
   python make_shorts.py "Z:\\Videos" --count 5 --out "D:\\Shorts"
   python make_shorts.py match.mp4 --mode crop --before 10 --after 5
-  python make_shorts.py match.mp4 --title "OBSA Highlights"
+  python make_shorts.py match.mp4 --title "DREX Highlights"
   python make_shorts.py match.mp4 --dry-run      (only list the picks)
 """
 
