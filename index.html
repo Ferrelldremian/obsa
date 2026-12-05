@@ -175,15 +175,11 @@
 <script>
 // ---- add new reels here (newest first); files live in videos/<id>.mp4 and videos/<id>.jpg ----
 const REELS = [
-  { id:"best_weaves",  title:"Best Weaves",          desc:"The fastest, cleanest gaps from every session, cut back to back." },
-  { id:"2m_run",       title:"2 Million Point Run",  desc:"A long, clean run through night traffic, climbing past 2,000,000 points." },
-  { id:"night_weave",  title:"Night Traffic Weave",  desc:"Cockpit view, slicing through dense evening traffic past 200,000 points." },
-  { id:"300kmh_run",   title:"300 km/h Traffic Run", desc:"Flat out through traffic, building to 500K points at over 300 km/h." },
-  { id:"tunnel_weave", title:"Tunnel Weave",         desc:"Building a 10x combo through traffic and into the tunnel." },
-  { id:"lc500_city",   title:"LC500 City Run",       desc:"Nearly 300 km/h through daytime city traffic, building a 20x combo." },
-  { id:"viper_weave",  title:"Viper Traffic Weave",  desc:"Threading the Viper through evening traffic at over 200 km/h." },
-  { id:"bmw1m_weave",  title:"1M Traffic Weave",     desc:"Tight, clean gaps through busy highway traffic in the 1M." },
-  { id:"m5_weave",     title:"M5 Traffic Weave",     desc:"The M5 accelerating past 200 km/h through a pack of cars." },
+  { id:"best_weaves", title:"Best Weaves",          desc:"The closest, fastest gaps from every session, cut back to back." },
+  { id:"bmw1m_weave", title:"1M Weave",             desc:"Splitting cars left and right at 270 km/h." },
+  { id:"300kmh_run",  title:"300 km/h Traffic Run", desc:"Flat out past 300 km/h, threading through night traffic." },
+  { id:"bmw1m_cutup", title:"1M Cut Up",            desc:"Diving between lanes through a busy pack at over 200 km/h." },
+  { id:"m5_cutup",    title:"M5 Cut Up",            desc:"The M5 switching lanes through heavy traffic at 200 km/h." },
 ];
 REELS.forEach(r => { r.src = `videos/${r.id}.mp4`; r.poster = `videos/${r.id}.jpg`; });
 
