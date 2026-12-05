@@ -3,263 +3,418 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d12">
-<title>DREX – Shorts</title>
-<meta name="description" content="Highlight Shorts from DREX sim racing sessions.">
+<meta name="theme-color" content="#000000">
+<title>DREX – Reels</title>
+<meta name="description" content="Clean, fast traffic weaves from DREX sim racing sessions.">
 <style>
-  :root { --bg:#0b0d12; --card:#151924; --text:#f2f4f8; --muted:#9aa3b5; --accent:#8b5cf6; --like:#ff3b5c; --nav:64px; }
+  :root { --bg:#000; --panel:#121212; --line:#262626; --text:#f5f5f5; --muted:#a8a8a8; --like:#ff3040; --blue:#0095f6; --nav:56px; }
   * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; background:var(--bg); color:var(--text);
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+    font-family:-apple-system,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; font-size:14px; }
   body { overscroll-behavior:none; }
   button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+  input { font:inherit; color:inherit; }
+  svg { stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
   .view { display:none; position:fixed; inset:0 0 calc(var(--nav) + env(safe-area-inset-bottom)) 0; overflow-y:auto; }
   .view.active { display:block; }
 
-  .page-head { padding:28px 18px 18px; }
-  .page-head h1 { font-size:30px; letter-spacing:.04em; }
-  .page-head h1 span { color:var(--accent); }
-  .page-head p { color:var(--muted); margin-top:6px; font-size:14px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; padding:0 14px 24px; }
-  .tile { position:relative; aspect-ratio:9/16; border-radius:12px; overflow:hidden; background:var(--card); }
-  .tile img { width:100%; height:100%; object-fit:cover; display:block; }
-  .tile .cap { position:absolute; left:0; right:0; bottom:0; padding:28px 10px 10px;
-    background:linear-gradient(transparent,rgba(0,0,0,.85)); font-size:13px; font-weight:600; text-align:left; }
-  .tile .heart { position:absolute; top:8px; right:8px; font-size:18px; filter:drop-shadow(0 1px 2px #000); }
-  .empty { color:var(--muted); text-align:center; padding:60px 24px; line-height:1.6; }
-
-  #feed { overflow-y:scroll; scroll-snap-type:y mandatory; background:#000; }
-  .slide { position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always;
-    display:flex; align-items:center; justify-content:center; background:#000; }
-  .slide video { width:100%; height:100%; object-fit:contain; background:#000; }
-  .info { position:absolute; left:14px; right:80px; bottom:18px; text-shadow:0 1px 3px #000; pointer-events:none; }
-  .info h2 { font-size:17px; }
-  .info p { font-size:14px; color:#dfe3ea; margin-top:4px; }
-  .actions { position:absolute; right:10px; bottom:24px; display:flex; flex-direction:column; gap:18px; align-items:center; }
-  .act { display:flex; flex-direction:column; align-items:center; font-size:12px; gap:2px; text-shadow:0 1px 3px #000; }
-  .act .ico { width:48px; height:48px; border-radius:50%; background:rgba(0,0,0,.35);
+  #reels { overflow-y:scroll; scroll-snap-type:y mandatory; scrollbar-width:none; }
+  #reels::-webkit-scrollbar { display:none; }
+  .reel { position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always; background:#000; overflow:hidden; }
+  .reel video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+  .shade { position:absolute; inset:auto 0 0 0; height:45%; background:linear-gradient(transparent,rgba(0,0,0,.65)); pointer-events:none; }
+  .topbar { position:fixed; top:0; left:0; right:0; z-index:5; display:flex; align-items:center; justify-content:space-between;
+    padding:calc(12px + env(safe-area-inset-top)) 16px 12px; pointer-events:none; }
+  .topbar b { font-size:22px; font-weight:700; text-shadow:0 1px 4px rgba(0,0,0,.6); }
+  .topbar .mute { pointer-events:auto; width:34px; height:34px; border-radius:50%; background:rgba(0,0,0,.45);
     display:flex; align-items:center; justify-content:center; }
-  .act.liked .ico svg { fill:var(--like); stroke:var(--like); }
-  .pop { position:absolute; left:50%; top:50%; font-size:110px; color:var(--like);
-    transform:translate(-50%,-50%) scale(0); opacity:0; pointer-events:none; }
-  .pop.show { animation:pop .8s ease-out; }
-  @keyframes pop { 0%{transform:translate(-50%,-50%) scale(.2);opacity:0}
-    25%{transform:translate(-50%,-50%) scale(1.15);opacity:1}
-    60%{transform:translate(-50%,-50%) scale(1);opacity:1}
-    100%{transform:translate(-50%,-50%) scale(1.3);opacity:0} }
-  .paused-ico { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:64px;
-    opacity:0; transition:opacity .15s; pointer-events:none; text-shadow:0 2px 8px #000; }
-  .slide.paused .paused-ico { opacity:.85; }
-  .sound-hint { position:absolute; top:16px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.55);
-    padding:7px 14px; border-radius:20px; font-size:13px; pointer-events:none; white-space:nowrap; }
-  .sound-on .sound-hint { display:none; }
-  .progress { position:absolute; left:0; right:0; bottom:0; height:3px; background:rgba(255,255,255,.2); }
+  body.on-profile .topbar { display:none; }
+
+  .meta { position:absolute; left:14px; right:76px; bottom:16px; text-shadow:0 1px 3px rgba(0,0,0,.7); }
+  .who { display:flex; align-items:center; gap:10px; }
+  .avatar { width:32px; height:32px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:13px; background:linear-gradient(135deg,#8b5cf6,#ec4899); color:#fff; }
+  .who b { font-size:14px; }
+  .follow { border:1px solid rgba(255,255,255,.8); border-radius:8px; padding:4px 10px; font-size:13px; font-weight:600; }
+  .follow.on { border-color:rgba(255,255,255,.35); color:#ddd; }
+  .cap { margin-top:10px; line-height:1.35; }
+  .cap .title { font-weight:600; }
+  .cap.clamp p { display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
+  .audio { margin-top:8px; font-size:13px; display:flex; align-items:center; gap:6px; opacity:.95; }
+
+  .rail { position:absolute; right:8px; bottom:20px; display:flex; flex-direction:column; align-items:center; gap:18px; }
+  .rail button { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; font-weight:600;
+    filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  .rail svg { width:28px; height:28px; }
+  .rail .liked svg { fill:var(--like); stroke:var(--like); }
+  .rail .saved svg { fill:#fff; }
+  .burst { position:absolute; left:50%; top:45%; pointer-events:none; opacity:0; transform:translate(-50%,-50%) scale(0); }
+  .burst svg { width:110px; height:110px; fill:#fff; stroke:none; filter:drop-shadow(0 4px 12px rgba(0,0,0,.4)); }
+  .burst.show { animation:burst .9s ease-out; }
+  @keyframes burst { 0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-15deg)}
+    20%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(0)}
+    55%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-90%) scale(.9)} }
+  .playicon { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:72px; height:72px; border-radius:50%;
+    background:rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; opacity:0; transition:opacity .15s; pointer-events:none; }
+  .reel.paused .playicon { opacity:1; }
+  .progress { position:absolute; left:0; right:0; bottom:0; height:2px; background:rgba(255,255,255,.25); }
   .progress i { display:block; height:100%; width:0; background:#fff; }
 
+  .sheet-bg { position:fixed; inset:0; background:rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:opacity .2s; z-index:30; }
+  .sheet-bg.open { opacity:1; pointer-events:auto; }
+  .sheet { position:fixed; left:0; right:0; bottom:0; height:72%; background:var(--panel); border-radius:14px 14px 0 0; z-index:31;
+    transform:translateY(100%); transition:transform .25s ease; display:flex; flex-direction:column; max-width:600px; margin:0 auto; }
+  .sheet.open { transform:none; }
+  .grab { width:40px; height:4px; border-radius:2px; background:#555; margin:8px auto 4px; }
+  .sheet h3 { text-align:center; font-size:15px; padding:6px 0 12px; border-bottom:1px solid var(--line); }
+  .clist { flex:1; overflow-y:auto; padding:6px 0; }
+  .c { display:flex; gap:12px; padding:10px 16px; align-items:flex-start; }
+  .c .body { flex:1; min-width:0; }
+  .c .name { font-weight:600; font-size:13px; }
+  .c .name span { font-weight:400; color:var(--muted); margin-left:6px; font-size:12px; }
+  .c .txt { margin-top:2px; line-height:1.35; word-wrap:break-word; }
+  .c .acts { margin-top:6px; font-size:12px; color:var(--muted); display:flex; gap:14px; }
+  .c .heart { padding-top:6px; color:var(--muted); }
+  .c .heart svg { width:14px; height:14px; }
+  .c .heart.on { color:var(--like); }
+  .c .heart.on svg { fill:var(--like); }
+  .none { text-align:center; color:var(--muted); padding:48px 24px; line-height:1.5; }
+  .none b { display:block; color:var(--text); font-size:20px; margin-bottom:4px; }
+  .emoji { display:flex; justify-content:space-around; padding:8px 12px; border-top:1px solid var(--line); font-size:22px; }
+  .compose { display:flex; align-items:center; gap:10px; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); }
+  .compose input { flex:1; background:#262626; border:0; border-radius:20px; padding:10px 14px; outline:none; }
+  .compose button { color:var(--blue); font-weight:600; }
+  .compose button:disabled { opacity:.4; }
+  .note { font-size:11px; color:var(--muted); text-align:center; padding:0 16px 6px; }
+
+  .phead { padding:calc(16px + env(safe-area-inset-top)) 16px 0; }
+  .ptop { display:flex; align-items:center; gap:24px; }
+  .pav { width:86px; height:86px; border-radius:50%; padding:3px; background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7); flex:none; }
+  .pav div { width:100%; height:100%; border-radius:50%; border:3px solid #000; background:linear-gradient(135deg,#8b5cf6,#ec4899);
+    display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800; }
+  .stats { flex:1; display:flex; justify-content:space-around; text-align:center; }
+  .stats b { display:block; font-size:17px; }
+  .bio { margin-top:12px; line-height:1.4; }
+  .bio b { display:block; }
+  .pbtns { display:flex; gap:8px; margin-top:14px; }
+  .pbtns button { flex:1; background:#262626; border-radius:8px; padding:8px; font-weight:600; }
+  .pbtns button.primary { background:var(--blue); }
+  .tabs { display:flex; margin-top:18px; border-top:1px solid var(--line); }
+  .tabs button { flex:1; padding:12px 0; color:var(--muted); display:flex; justify-content:center; border-top:1px solid transparent; margin-top:-1px; }
+  .tabs button.on { color:var(--text); border-top-color:var(--text); }
+  .tabs svg { width:22px; height:22px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; }
+  .tile { position:relative; aspect-ratio:9/16; overflow:hidden; background:#111; }
+  .tile img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tile .ov { position:absolute; left:6px; bottom:6px; display:flex; align-items:center; gap:4px; font-size:12px; font-weight:600;
+    text-shadow:0 1px 3px #000; }
+  .tile .ov svg { width:14px; height:14px; stroke:#fff; }
+  .tile .ov .h { fill:#fff; }
+
   nav { position:fixed; left:0; right:0; bottom:0; height:calc(var(--nav) + env(safe-area-inset-bottom));
-    padding-bottom:env(safe-area-inset-bottom); display:flex; background:#0f121a; border-top:1px solid #1f2533; z-index:10; }
-  nav button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
-    font-size:12px; color:var(--muted); }
-  nav button svg { width:24px; height:24px; }
+    padding-bottom:env(safe-area-inset-bottom); display:flex; background:#000; border-top:1px solid var(--line); z-index:10; }
+  nav button { flex:1; display:flex; align-items:center; justify-content:center; color:var(--muted); }
   nav button.active { color:var(--text); }
-  nav .count { font-size:10px; background:var(--like); color:#fff; border-radius:9px; padding:0 6px; margin-left:3px; }
-  svg { stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-  .toast { position:fixed; left:50%; bottom:calc(var(--nav) + 20px); transform:translateX(-50%);
-    background:#222838; padding:9px 16px; border-radius:20px; font-size:13px; opacity:0; transition:opacity .2s; z-index:20; pointer-events:none; }
+  nav svg { width:26px; height:26px; }
+  nav .mini { width:26px; height:26px; border-radius:50%; font-size:11px; }
+  nav button.active .mini { outline:2px solid #fff; outline-offset:1px; }
+  .toast { position:fixed; left:50%; bottom:calc(var(--nav) + 24px); transform:translateX(-50%); background:#262626;
+    padding:10px 16px; border-radius:10px; font-size:13px; opacity:0; transition:opacity .2s; z-index:40; pointer-events:none; white-space:nowrap; }
   .toast.show { opacity:1; }
 </style>
 </head>
 <body>
 
-<section id="feed" class="view" aria-label="Shorts feed"></section>
+<section id="reels" class="view" aria-label="Reels"></section>
+<div class="topbar"><b>Reels</b><button class="mute" id="muteBtn" aria-label="Sound"></button></div>
 
-<section id="grid" class="view" aria-label="All shorts">
-  <div class="page-head"><h1>DREX <span>SHORTS</span></h1><p>Highlights from the latest sim racing sessions</p></div>
-  <div class="grid" id="gridList"></div>
-</section>
-
-<section id="liked" class="view" aria-label="Liked shorts">
-  <div class="page-head"><h1>Liked</h1><p>Shorts you've liked on this device</p></div>
-  <div class="grid" id="likedList"></div>
+<section id="profile" class="view" aria-label="Profile">
+  <div class="phead">
+    <div class="ptop">
+      <div class="pav"><div>DX</div></div>
+      <div class="stats">
+        <div><b id="statPosts">0</b>reels</div>
+        <div><b id="statLikes">0</b>liked</div>
+        <div><b id="statSaved">0</b>saved</div>
+      </div>
+    </div>
+    <div class="bio"><b>DREX</b>Sim racing · Assetto Corsa · No Hesi<br>Clean, fast traffic weaves. 🏁</div>
+    <div class="pbtns"><button class="primary" id="playAll">Play reels</button><button id="shareProfile">Share profile</button></div>
+  </div>
+  <div class="tabs">
+    <button data-tab="all" class="on" aria-label="All reels"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button>
+    <button data-tab="liked" aria-label="Liked"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
+    <button data-tab="saved" aria-label="Saved"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="none" id="gridEmpty" hidden></p>
 </section>
 
 <nav>
-  <button data-view="feed"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Feed</button>
-  <button data-view="grid"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>All</button>
-  <button data-view="liked"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg><span>Liked<span class="count" id="likeCount" hidden></span></span></button>
+  <button data-view="reels" aria-label="Reels"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 8h18M8 3l3 5M14 3l3 5"/><path d="M10 12v5l4-2.5z"/></svg></button>
+  <button data-view="profile" aria-label="Profile"><span class="avatar mini">DX</span></button>
 </nav>
 
+<div class="sheet" id="sheet" role="dialog" aria-label="Comments">
+  <div class="grab"></div>
+  <h3>Comments</h3>
+  <div class="clist" id="clist"></div>
+  <div class="emoji" id="emoji"><button>🔥</button><button>🏁</button><button>😮</button><button>👏</button><button>💯</button><button>🚀</button></div>
+  <p class="note">Comments are saved in this browser only.</p>
+  <form class="compose" id="compose">
+    <span class="avatar" id="meAv">?</span>
+    <input id="cinput" placeholder="Add a comment…" maxlength="300" autocomplete="off">
+    <button type="submit" id="cpost" disabled>Post</button>
+  </form>
+</div>
+<div class="sheet-bg" id="sheetBg"></div>
 <div class="toast" id="toast"></div>
 
 <script>
-// ---- add new Shorts here (newest first) ----
-const SHORTS = [
-  { id:"2m_run", src:"videos/2m_run.mp4", poster:"videos/2m_run.jpg",
-    title:"2 Million Point Run", desc:"A long, clean run through night traffic, climbing past 2,000,000 points." },
-  { id:"night_weave", src:"videos/night_weave.mp4", poster:"videos/night_weave.jpg",
-    title:"Night Traffic Weave", desc:"Cockpit view, slicing through dense evening traffic past 200,000 points." },
-  { id:"300kmh_run", src:"videos/300kmh_run.mp4", poster:"videos/300kmh_run.jpg",
-    title:"300 km/h Traffic Run", desc:"Flat out through traffic, building to 500K points at over 300 km/h." },
-  { id:"tunnel_weave", src:"videos/tunnel_weave.mp4", poster:"videos/tunnel_weave.jpg",
-    title:"Tunnel Weave", desc:"Building a 10x combo through traffic and into the tunnel." },
-  { id:"lc500_city", src:"videos/lc500_city.mp4", poster:"videos/lc500_city.jpg",
-    title:"LC500 City Run", desc:"Nearly 300 km/h through daytime city traffic, building a 20x combo." },
-  { id:"weave_260", src:"videos/weave_260.mp4", poster:"videos/weave_260.jpg",
-    title:"260 km/h Weave", desc:"Threading gaps between cars at 260 km/h." },
-  { id:"viper_weave", src:"videos/viper_weave.mp4", poster:"videos/viper_weave.jpg",
-    title:"Viper Traffic Weave", desc:"Threading the Viper through evening traffic at over 200 km/h." },
-  { id:"r34_dusk", src:"videos/r34_dusk.mp4", poster:"videos/r34_dusk.jpg",
-    title:"R34 Dusk Weave", desc:"The Skyline cutting through traffic as the sun goes down." },
-  { id:"bmw1m_weave", src:"videos/bmw1m_weave.mp4", poster:"videos/bmw1m_weave.jpg",
-    title:"1M Traffic Weave", desc:"Tight, clean gaps through busy highway traffic in the 1M." },
-  { id:"m5_weave", src:"videos/m5_weave.mp4", poster:"videos/m5_weave.jpg",
-    title:"M5 Traffic Weave", desc:"The M5 accelerating past 200 km/h through a pack of cars." },
+// ---- add new reels here (newest first); files live in videos/<id>.mp4 and videos/<id>.jpg ----
+const REELS = [
+  { id:"2m_run",       title:"2 Million Point Run",  desc:"A long, clean run through night traffic, climbing past 2,000,000 points." },
+  { id:"night_weave",  title:"Night Traffic Weave",  desc:"Cockpit view, slicing through dense evening traffic past 200,000 points." },
+  { id:"300kmh_run",   title:"300 km/h Traffic Run", desc:"Flat out through traffic, building to 500K points at over 300 km/h." },
+  { id:"tunnel_weave", title:"Tunnel Weave",         desc:"Building a 10x combo through traffic and into the tunnel." },
+  { id:"lc500_city",   title:"LC500 City Run",       desc:"Nearly 300 km/h through daytime city traffic, building a 20x combo." },
+  { id:"viper_weave",  title:"Viper Traffic Weave",  desc:"Threading the Viper through evening traffic at over 200 km/h." },
+  { id:"bmw1m_weave",  title:"1M Traffic Weave",     desc:"Tight, clean gaps through busy highway traffic in the 1M." },
+  { id:"m5_weave",     title:"M5 Traffic Weave",     desc:"The M5 accelerating past 200 km/h through a pack of cars." },
 ];
+REELS.forEach(r => { r.src = `videos/${r.id}.mp4`; r.poster = `videos/${r.id}.jpg`; });
 
-const HEART = '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>';
-const SHARE = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>';
-const SOUND_ON = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
-const SOUND_OFF = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M23 9l-6 6"/><path d="M17 9l6 6"/></svg>';
+const I = {
+  heart:'<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>',
+  comment:'<svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 21l2.2-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>',
+  send:'<svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>',
+  save:'<svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+  play:'<svg viewBox="0 0 24 24" width="34" height="34" style="fill:#fff;stroke:none"><path d="M7 4l13 8-13 8z"/></svg>',
+  on:'<svg viewBox="0 0 24 24" width="18" height="18"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>',
+  off:'<svg viewBox="0 0 24 24" width="18" height="18"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M23 9l-6 6"/><path d="M17 9l6 6"/></svg>',
+  music:'<svg viewBox="0 0 24 24" width="13" height="13"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+};
 
-// ---- liked list, saved in this browser ----
-const KEY = "drex-liked";
-let liked = new Set();
-try { liked = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
-function saveLikes() { try { localStorage.setItem(KEY, JSON.stringify([...liked])); } catch (e) {} }
+// ---- storage (this browser only) ----
+function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+const state = {
+  liked: new Set(load("drex-liked", [])),
+  saved: new Set(load("drex-saved", [])),
+  comments: load("drex-comments", {}),
+  name: load("drex-name", ""),
+  following: load("drex-following", false),
+  muted: true,
+};
+function persist() {
+  store("drex-liked", [...state.liked]); store("drex-saved", [...state.saved]);
+  store("drex-comments", state.comments); store("drex-name", state.name); store("drex-following", state.following);
+}
 
-let muted = true;
-const feed = document.getElementById("feed");
 const $ = (s, el = document) => el.querySelector(s);
-
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const initials = n => (n.trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2) || "?").toUpperCase();
+function ago(t) {
+  const s = Math.floor((Date.now() - t) / 1000);
+  if (s < 60) return "now"; if (s < 3600) return Math.floor(s / 60) + "m";
+  if (s < 86400) return Math.floor(s / 3600) + "h"; if (s < 604800) return Math.floor(s / 86400) + "d";
+  return Math.floor(s / 604800) + "w";
+}
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1500);
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1600);
 }
 
-// ---------- feed ----------
-function buildFeed() {
-  feed.innerHTML = "";
-  SHORTS.forEach(s => {
-    const el = document.createElement("div");
-    el.className = "slide"; el.dataset.id = s.id;
+// ---------- reels ----------
+const reels = $("#reels");
+function buildReels() {
+  reels.innerHTML = "";
+  REELS.forEach(r => {
+    const el = document.createElement("article");
+    el.className = "reel"; el.dataset.id = r.id;
     el.innerHTML = `
-      <video src="${s.src}" poster="${s.poster}" playsinline loop muted preload="metadata"></video>
-      <div class="sound-hint">🔇 Tap the video for sound</div>
-      <div class="paused-ico">▶</div>
-      <div class="pop">♥</div>
-      <div class="info"><h2>${s.title}</h2><p>${s.desc}</p></div>
-      <div class="actions">
-        <button class="act like" aria-label="Like"><span class="ico">${HEART}</span><span>Like</span></button>
-        <button class="act sound" aria-label="Sound"><span class="ico">${SOUND_OFF}</span><span>Sound</span></button>
-        <button class="act share" aria-label="Share"><span class="ico">${SHARE}</span><span>Share</span></button>
+      <video src="${r.src}" poster="${r.poster}" playsinline loop muted preload="metadata"></video>
+      <div class="shade"></div>
+      <div class="playicon">${I.play}</div>
+      <div class="burst">${I.heart}</div>
+      <div class="meta">
+        <div class="who"><span class="avatar">DX</span><b>drex</b><button class="follow">Follow</button></div>
+        <div class="cap clamp"><p><span class="title">${esc(r.title)}</span> ${esc(r.desc)}</p></div>
+        <div class="audio">${I.music}<span>drex · Original audio</span></div>
+      </div>
+      <div class="rail">
+        <button class="like" aria-label="Like">${I.heart}<span class="n"></span></button>
+        <button class="cmt" aria-label="Comments">${I.comment}<span class="n"></span></button>
+        <button class="share" aria-label="Share">${I.send}</button>
+        <button class="save" aria-label="Save">${I.save}</button>
       </div>
       <div class="progress"><i></i></div>`;
-    feed.appendChild(el);
+    reels.appendChild(el);
+
     const v = $("video", el);
     v.addEventListener("timeupdate", () => { $(".progress i", el).style.width = (v.currentTime / v.duration * 100 || 0) + "%"; });
-
-    // single tap = sound on / pause / play, double tap = like
-    let lastTap = 0, tapTimer;
+    let last = 0, timer;
     v.addEventListener("click", () => {
       const now = Date.now();
-      if (now - lastTap < 300) { clearTimeout(tapTimer); like(s.id, true, el); lastTap = 0; return; }
-      lastTap = now;
-      tapTimer = setTimeout(() => {
-        if (muted) { setMuted(false); if (v.paused) v.play().catch(() => {}); return; }
-        if (v.paused) { v.play(); el.classList.remove("paused"); } else { v.pause(); el.classList.add("paused"); }
-      }, 300);
+      if (now - last < 280) { clearTimeout(timer); last = 0; setLike(r.id, true); burst(el); return; }
+      last = now;
+      timer = setTimeout(() => {
+        if (state.muted) { setMuted(false); v.play().catch(() => {}); el.classList.remove("paused"); return; }
+        if (v.paused) { v.play().catch(() => {}); el.classList.remove("paused"); } else { v.pause(); el.classList.add("paused"); }
+      }, 280);
     });
-    $(".like", el).addEventListener("click", () => like(s.id, !liked.has(s.id), el));
-    $(".sound", el).addEventListener("click", () => setMuted(!muted));
-    $(".share", el).addEventListener("click", () => share(s));
+    $(".cap", el).addEventListener("click", e => e.currentTarget.classList.toggle("clamp"));
+    $(".like", el).addEventListener("click", () => setLike(r.id, !state.liked.has(r.id)));
+    $(".save", el).addEventListener("click", () => {
+      state.saved.has(r.id) ? state.saved.delete(r.id) : state.saved.add(r.id);
+      persist(); refresh(); toast(state.saved.has(r.id) ? "Saved" : "Removed from saved");
+    });
+    $(".cmt", el).addEventListener("click", () => openComments(r.id));
+    $(".share", el).addEventListener("click", () => share(r));
+    $(".follow", el).addEventListener("click", () => { state.following = !state.following; persist(); refresh(); });
   });
-  refreshLikeButtons(); setMuted(muted);
 }
-
-function like(id, on, el) {
-  const was = liked.has(id);
-  if (on) liked.add(id); else liked.delete(id);
-  saveLikes(); refreshLikeButtons(); buildLists();
-  if (on && el) { const p = $(".pop", el); p.classList.remove("show"); void p.offsetWidth; p.classList.add("show"); }
-  if (was !== on) toast(on ? "Added to Liked" : "Removed from Liked");
-}
-
-function refreshLikeButtons() {
-  document.querySelectorAll(".slide").forEach(el => $(".like", el).classList.toggle("liked", liked.has(el.dataset.id)));
-  const c = $("#likeCount"); c.textContent = liked.size; c.hidden = liked.size === 0;
-}
-
+function setLike(id, on) { on ? state.liked.add(id) : state.liked.delete(id); persist(); refresh(); }
+function burst(el) { const b = $(".burst", el); b.classList.remove("show"); void b.offsetWidth; b.classList.add("show"); }
 function setMuted(m) {
-  muted = m;
-  document.body.classList.toggle("sound-on", !m);
-  document.querySelectorAll(".slide video").forEach(v => v.muted = m);
-  document.querySelectorAll(".sound .ico").forEach(i => i.innerHTML = m ? SOUND_OFF : SOUND_ON);
+  state.muted = m;
+  $$(".reel video").forEach(v => v.muted = m);
+  $("#muteBtn").innerHTML = m ? I.off : I.on;
+}
+$("#muteBtn").addEventListener("click", () => setMuted(!state.muted));
+async function share(r) {
+  const url = location.href.split("#")[0] + "#" + r.id;
+  try { if (navigator.share) await navigator.share({ title: "DREX · " + r.title, url }); else { await navigator.clipboard.writeText(url); toast("Link copied"); } } catch (e) {}
 }
 
-async function share(s) {
-  const url = location.href.split("#")[0] + "#" + s.id;
-  try {
-    if (navigator.share) await navigator.share({ title: s.title, url });
-    else { await navigator.clipboard.writeText(url); toast("Link copied"); }
-  } catch (e) {}
-}
+const io = new IntersectionObserver(entries => entries.forEach(e => {
+  const v = $("video", e.target);
+  if (e.isIntersecting && e.intersectionRatio > 0.6 && reels.classList.contains("active")) {
+    v.currentTime = 0; e.target.classList.remove("paused"); v.play().catch(() => {});
+  } else v.pause();
+}), { root: reels, threshold: [0, 0.6, 1] });
+const currentReel = () => reels.children[Math.round(reels.scrollTop / (reels.clientHeight || 1))];
 
-// play only the Short that's on screen
-const io = new IntersectionObserver(entries => {
-  entries.forEach(e => {
-    const v = $("video", e.target);
-    if (e.isIntersecting && e.intersectionRatio > 0.6 && feed.classList.contains("active")) {
-      v.currentTime = 0; e.target.classList.remove("paused");
-      v.play().catch(() => {});
-    } else { v.pause(); }
+// ---------- comments ----------
+let openId = null;
+const sheet = $("#sheet"), sheetBg = $("#sheetBg");
+const sheetOpen = () => sheet.classList.contains("open");
+function openComments(id) { openId = id; renderComments(); sheet.classList.add("open"); sheetBg.classList.add("open"); }
+function closeComments() { sheet.classList.remove("open"); sheetBg.classList.remove("open"); $("#cinput").blur(); }
+sheetBg.addEventListener("click", closeComments);
+let y0 = null;
+sheet.addEventListener("touchstart", e => { if (e.target.closest(".grab, h3")) y0 = e.touches[0].clientY; }, { passive: true });
+sheet.addEventListener("touchmove", e => { if (y0 !== null) sheet.style.transform = `translateY(${Math.max(0, e.touches[0].clientY - y0)}px)`; }, { passive: true });
+sheet.addEventListener("touchend", e => {
+  if (y0 === null) return;
+  const d = e.changedTouches[0].clientY - y0; sheet.style.transform = ""; y0 = null;
+  if (d > 90) closeComments();
+});
+
+function renderComments() {
+  const list = state.comments[openId] || [];
+  const box = $("#clist");
+  box.innerHTML = list.length ? list.map(c => `
+    <div class="c" data-cid="${esc(c.id)}">
+      <span class="avatar">${esc(initials(c.name))}</span>
+      <div class="body">
+        <div class="name">${esc(c.name)}<span>${ago(c.t)}</span></div>
+        <div class="txt">${esc(c.text)}</div>
+        <div class="acts"><button class="reply">Reply</button><button class="del">Delete</button></div>
+      </div>
+      <button class="heart ${c.liked ? "on" : ""}" aria-label="Like comment">${I.heart}</button>
+    </div>`).join("") : '<p class="none"><b>No comments yet</b>Start the conversation.</p>';
+  $$(".c", box).forEach(row => {
+    const c = list.find(x => x.id === row.dataset.cid);
+    $(".heart", row).addEventListener("click", () => { c.liked = !c.liked; persist(); renderComments(); });
+    $(".del", row).addEventListener("click", () => { state.comments[openId] = list.filter(x => x !== c); persist(); renderComments(); refresh(); });
+    $(".reply", row).addEventListener("click", () => { const i = $("#cinput"); i.value = "@" + c.name.replace(/\s+/g, "") + " "; i.focus(); updatePost(); });
   });
-}, { root: feed, threshold: [0, 0.6, 1] });
-
-// ---------- grids ----------
-function tile(s) {
-  const b = document.createElement("button");
-  b.className = "tile";
-  b.innerHTML = `<img src="${s.poster}" alt="" loading="lazy"><div class="cap">${s.title}</div>${liked.has(s.id) ? '<span class="heart">❤️</span>' : ""}`;
-  b.addEventListener("click", () => openInFeed(s.id));
-  return b;
+  $("#meAv").textContent = state.name ? initials(state.name) : "?";
 }
-function buildLists() {
-  const g = $("#gridList"); g.innerHTML = "";
-  SHORTS.forEach(s => g.appendChild(tile(s)));
-  const l = $("#likedList"); l.innerHTML = "";
-  const list = SHORTS.filter(s => liked.has(s.id));
-  if (!list.length) l.innerHTML = '<p class="empty" style="grid-column:1/-1">No liked Shorts yet.<br>Double-tap a Short in the Feed, or tap ♥, to add it here.</p>';
-  list.forEach(s => l.appendChild(tile(s)));
+function updatePost() { $("#cpost").disabled = !$("#cinput").value.trim(); }
+$("#cinput").addEventListener("input", updatePost);
+$$("#emoji button").forEach(b => b.addEventListener("click", () => { const i = $("#cinput"); i.value += b.textContent; updatePost(); i.focus(); }));
+$("#compose").addEventListener("submit", e => {
+  e.preventDefault();
+  const text = $("#cinput").value.trim(); if (!text) return;
+  if (!state.name) {
+    const n = (prompt("Your name for comments:") || "").trim().slice(0, 30);
+    if (!n) return; state.name = n;
+  }
+  (state.comments[openId] ||= []).push({ id: Date.now().toString(36), name: state.name, text, t: Date.now(), liked: false });
+  $("#cinput").value = ""; updatePost(); persist(); renderComments(); refresh();
+  const box = $("#clist"); box.scrollTop = box.scrollHeight;
+});
+
+// ---------- profile ----------
+let tab = "all";
+function buildGrid() {
+  const list = REELS.filter(r => tab === "all" || (tab === "liked" ? state.liked.has(r.id) : state.saved.has(r.id)));
+  const g = $("#grid"); g.innerHTML = "";
+  list.forEach(r => {
+    const b = document.createElement("button"); b.className = "tile";
+    const n = (state.comments[r.id] || []).length;
+    b.innerHTML = `<img src="${r.poster}" alt="${esc(r.title)}" loading="lazy">
+      <span class="ov">${state.liked.has(r.id) ? I.heart.replace("<svg", '<svg class="h"') : ""}${n ? I.comment + " " + n : ""}</span>`;
+    b.addEventListener("click", () => openReel(r.id));
+    g.appendChild(b);
+  });
+  const empty = $("#gridEmpty");
+  empty.hidden = list.length > 0;
+  empty.innerHTML = tab === "liked" ? "<b>No liked reels yet</b>Double-tap a reel to like it." : "<b>Nothing saved yet</b>Tap the bookmark on a reel to save it.";
+}
+$$(".tabs button").forEach(b => b.addEventListener("click", () => {
+  tab = b.dataset.tab; $$(".tabs button").forEach(x => x.classList.toggle("on", x === b)); buildGrid();
+}));
+$("#playAll").addEventListener("click", () => openReel(REELS[0].id));
+$("#shareProfile").addEventListener("click", async () => {
+  const url = location.href.split("#")[0];
+  try { if (navigator.share) await navigator.share({ title: "DREX", url }); else { await navigator.clipboard.writeText(url); toast("Link copied"); } } catch (e) {}
+});
+
+function refresh() {
+  $$(".reel").forEach(el => {
+    const id = el.dataset.id, n = (state.comments[id] || []).length;
+    $(".like", el).classList.toggle("liked", state.liked.has(id));
+    $(".cmt .n", el).textContent = n || "";
+    $(".save", el).classList.toggle("saved", state.saved.has(id));
+    const f = $(".follow", el); f.textContent = state.following ? "Following" : "Follow"; f.classList.toggle("on", state.following);
+  });
+  $("#statPosts").textContent = REELS.length;
+  $("#statLikes").textContent = state.liked.size;
+  $("#statSaved").textContent = state.saved.size;
+  buildGrid();
 }
 
 // ---------- navigation ----------
 function show(view) {
-  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === view));
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
-  if (view !== "feed") document.querySelectorAll(".slide video").forEach(v => v.pause());
-  else { const cur = currentSlide(); if (cur) $("video", cur).play().catch(() => {}); }
+  $$(".view").forEach(v => v.classList.toggle("active", v.id === view));
+  $$("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  document.body.classList.toggle("on-profile", view !== "reels");
+  if (view !== "reels") { $$(".reel video").forEach(v => v.pause()); closeComments(); }
+  else { const c = currentReel(); if (c) $("video", c).play().catch(() => {}); }
 }
-function currentSlide() { return feed.children[Math.round(feed.scrollTop / (feed.clientHeight || 1))]; }
-function openInFeed(id) {
-  show("feed");
-  const el = feed.querySelector(`[data-id="${id}"]`);
-  if (el) { feed.scrollTop = el.offsetTop; $("video", el).play().catch(() => {}); }
+function openReel(id) {
+  show("reels");
+  const el = reels.querySelector(`[data-id="${id}"]`);
+  if (el) { reels.scrollTop = el.offsetTop; const v = $("video", el); v.currentTime = 0; v.play().catch(() => {}); }
 }
-document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
-
-// keyboard: arrows move through the feed, L likes
+$$("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
 document.addEventListener("keydown", e => {
-  if (!feed.classList.contains("active")) return;
-  if (e.key === "ArrowDown") feed.scrollBy({ top: feed.clientHeight, behavior: "smooth" });
-  if (e.key === "ArrowUp") feed.scrollBy({ top: -feed.clientHeight, behavior: "smooth" });
-  if (e.key.toLowerCase() === "l") { const c = currentSlide(); if (c) like(c.dataset.id, !liked.has(c.dataset.id), c); }
+  if (e.key === "Escape") return closeComments();
+  if (!reels.classList.contains("active") || sheetOpen()) return;
+  if (e.key === "ArrowDown") reels.scrollBy({ top: reels.clientHeight, behavior: "smooth" });
+  if (e.key === "ArrowUp") reels.scrollBy({ top: -reels.clientHeight, behavior: "smooth" });
 });
 
-buildFeed(); buildLists();
-document.querySelectorAll(".slide").forEach(el => io.observe(el));
+buildReels(); setMuted(true); refresh();
+$$(".reel").forEach(el => io.observe(el));
 const start = location.hash.slice(1);
-if (start && SHORTS.some(s => s.id === start)) openInFeed(start); else show("feed");
+if (start && REELS.some(r => r.id === start)) openReel(start); else show("reels");
 </script>
 </body>
 </html>
