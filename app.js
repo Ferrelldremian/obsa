@@ -64,14 +64,16 @@ function rng(seed) { let s = 0; for (const c of String(seed)) s = (s * 31 + c.ch
 function pickN(arr, n, r) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); }
 const rand = a => a[Math.floor(Math.random() * a.length)];
 const NOW = Date.now();
-function seedEngagement(post, lines, pool = BOTS, minL = 4, maxL = 10, minC = 2, maxC = 5) {
+function seedEngagement(post, lines, pool = BOTS, minL = 1, maxL = 3, minC = 0, maxC = 1) {
   const r = rng(post.id);
+  // bots only react to roughly one post in every 2–3
+  if (r() > 0.4) { post.botLikes = []; post.botComments = []; return; }
   post.botLikes = pickN(pool, minL + Math.floor(r() * (maxL - minL + 1)), r);
   const n = minC + Math.floor(r() * (maxC - minC + 1)), who = pickN(pool, n, r), said = pickN(lines, n, r);
   post.botComments = who.map((b, i) => ({ id:"b" + i, bot:b, text:said[i % said.length], t: NOW - (post.ago * 60 - (i + 1) * 9) * 60000, likes: Math.floor(r() * 5) }));
 }
 REELS.forEach(p => seedEngagement(p, LINES));
-YT.forEach(p => seedEngagement(p, YT_LINES, BOTS, 3, 8, 1, 3));
+YT.forEach(p => seedEngagement(p, YT_LINES));
 
 // ===== each bot's uploads: their own role card in every style from the game =====
 const SKINS = [["0.jpg","Original"],["1.png","Gold frame"],["2.png","Rainbow sparkle"],["3.png","Cool gradient"],
@@ -89,7 +91,7 @@ BOTS.forEach(b => {
     const n = Math.floor(r() * 3), who = pickN(others, n, r);
     const post = { id:`card-${b.h}-${i}`, kind:"card", owner:b, img:`cards/${b.role}-${f}`, title:`${b.roleName} · ${sk}`,
       desc: fill(CARD_CAPS[Math.floor(r() * CARD_CAPS.length)], b, sk), ago: 3 + i * 17 + Math.floor(r() * 12),
-      botLikes: pickN(others, 3 + Math.floor(r() * 6), r) };
+      botLikes: r() < 0.4 ? pickN(others, 1 + Math.floor(r() * 2), r) : [] };
     post.botComments = who.map((x, k) => ({ id:"b" + k, bot:x, text:fill(CARD_LINES[Math.floor(r() * CARD_LINES.length)], b, sk),
       t: NOW - (post.ago * 60 - (k + 1) * 11) * 60000, likes: Math.floor(r() * 4) }));
     CARDS.push(post); return post;
@@ -104,7 +106,7 @@ const CAROUSELS = BOTS.map(b => {
     desc: rand2(r, ["dumping my favourite {r} skins 🃏", "which one is best? 1, 2 or 3 👇", "{r} card collection update", "swipe → for the best one"]).replace("{r}", b.roleName),
     ago: 1 + Math.floor(r() * 20) };
   p.img = p.slides[0];
-  seedEngagement(p, CARD_LINES.map(l => fill(l, b, "gold")), BOTS.filter(x => x !== b), 4, 9, 1, 3);
+  seedEngagement(p, CARD_LINES.map(l => fill(l, b, "gold")), BOTS.filter(x => x !== b));
   b.posts.unshift(p); return p;
 });
 
@@ -120,7 +122,7 @@ const RESULTS = [
 ];
 RESULTS.forEach((x, i) => {
   x.kind = "result"; x.id = "result-" + i; x.owner = botBy(x.by); x.title = x.t; x.desc = x.d;
-  seedEngagement(x, RESULT_LINES, BOTS.filter(b => b !== x.owner), 4, 9, 2, 4);
+  seedEngagement(x, RESULT_LINES, BOTS.filter(b => b !== x.owner));
 });
 
 // ===== your own uploads (kept in this browser with IndexedDB) =====
@@ -310,13 +312,13 @@ function makeCloudPost(p) {
   return el;
 }
 function feedOrder() {
-  const extras = [];
-  const max = Math.max(CAROUSELS.length, RESULTS.length, YT.length);
-  for (let i = 0; i < max; i++) { if (CAROUSELS[i]) extras.push(CAROUSELS[i]); if (RESULTS[i]) extras.push(RESULTS[i]); if (YT[i] && i % 2 === 0) extras.push(YT[i]); }
-  YT.forEach((y, i) => { if (i % 2 === 1) extras.push(y); });
-  const out = [...CLOUD.filter(x => !x.hidden || x.mine), ...UPLOADS];
-  REELS.forEach((r, i) => { out.push(r); out.push(...extras.slice(i * 2, i * 2 + 2)); });
-  out.push(...extras.slice(REELS.length * 2));
+  // your own posts first, with one bot post mixed in after every 3 of yours
+  const mine = [...CLOUD.filter(x => !x.hidden || x.mine), ...UPLOADS, ...REELS, ...YT];
+  const botPosts = [];
+  for (let i = 0; i < Math.max(CAROUSELS.length, RESULTS.length); i++) { if (CAROUSELS[i]) botPosts.push(CAROUSELS[i]); if (RESULTS[i]) botPosts.push(RESULTS[i]); }
+  const out = [];
+  let bi = 0;
+  mine.forEach((p, i) => { out.push(p); if ((i + 1) % 3 === 0 && bi < botPosts.length) out.push(botPosts[bi++]); });
   return out;
 }
 function buildFeed() {
@@ -577,6 +579,7 @@ $("#compose").addEventListener("submit", e => {
   (state.comments[id] ||= []).push({ id: "u" + Date.now().toString(36), name: state.name, text, t: Date.now() });
   $("#cinput").value = ""; updatePost(); persist(); renderComments(); refresh();
   $("#clist").scrollTop = 1e9;
+  if (Math.random() > 0.35) return; // bots only sometimes reply
   const b = rand(BOTS);
   setTimeout(() => { if (sheetOpen() && openId === id) $("#typing").textContent = `${b.h} is typing…`; }, 1500);
   setTimeout(() => botComment(id, b, `@${state.name.replace(/\s+/g, "")} ${rand(REPLIES)}`), 4200);
@@ -598,14 +601,14 @@ function liveTick() {
   const b = rand(BOTS), x = Math.random();
   const mine = [...REELS.slice(0, 4), ...UPLOADS];
   const p = rand(mine);
-  if (x < 0.15) return botDMFirst(b);
+  if (x < 0.05) return botDMFirst(b);
   if (x < 0.6) return botComment(p.id, b, rand(p.kind === "upload" ? UP_LINES : LINES));
   const kind = x < 0.75 ? "follow" : "like";
   if (kind === "like" && p.kind === "upload" && !p.botLikes.includes(b)) p.botLikes.push(b);
   addActivity({ h: b.h, kind, id: kind === "like" ? p.id : "" }); persist(); refresh();
   toast(`${botAv(b)}<span><b>${esc(b.h)}</b> ${kind === "follow" ? "started following you" : "liked your post"}</span>`);
 }
-(function loop() { setTimeout(() => { liveTick(); loop(); }, 20000 + Math.random() * 25000); })();
+(function loop() { setTimeout(() => { liveTick(); loop(); }, 120000 + Math.random() * 120000); })();
 
 function buildActivity() {
   $("#actDot").classList.remove("on");
@@ -1037,7 +1040,7 @@ $("#upShare").addEventListener("click", async () => {
   show("home"); buildFeed(); refresh(); $("#home").scrollTop = 0;
   toast("Posted! Only you can see it on this device.");
   // bots react
-  const fans = pickN(BOTS, 4, rng(rec.id + "f"));
+  const fans = pickN(BOTS, 1, rng(rec.id + "f"));
   fans.forEach((b, i) => setTimeout(() => {
     if (!p.botLikes.includes(b)) p.botLikes.push(b);
     if (i % 2 === 0) botComment(p.id, b, rand(UP_LINES), i > 0); else { addActivity({ h: b.h, kind: "like", id: p.id }); persist(); refresh(); }
