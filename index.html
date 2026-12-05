@@ -13,17 +13,17 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="DREX">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ig.css">
 </head>
 <body>
 
 <!-- HOME -->
 <section id="home" class="view" aria-label="Home">
   <header class="hbar">
-    <span class="logo">DREX</span>
+    <button class="logo-btn" id="logoBtn"><span class="logo">DREX</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="hicons">
-      <button id="goUpload" aria-label="New post"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg></button>
-      <a href="web/" aria-label="Surfr web"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></a>
       <button id="goActivity" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg><i class="dot" id="actDot"></i></button>
+      <button id="goDM" aria-label="Messages"><svg viewBox="0 0 24 24"><path d="M12 3C6.9 3 3 6.7 3 11.5c0 2.6 1.2 4.9 3.1 6.4V21l2.9-1.6c.9.3 1.9.4 3 .4 5.1 0 9-3.7 9-8.4S17.1 3 12 3z"/><path d="M7 13.5l3.5-3.7 2.6 2.1 3.9-3.9-3.5 3.7-2.6-2.1z" style="fill:currentColor"/></svg><i class="badge" id="dmBadge"></i></button>
     </div>
   </header>
   <div class="stories" id="stories"></div>
@@ -33,16 +33,6 @@
     <button id="installBtn">Install</button><button id="installX" aria-label="Dismiss">&times;</button>
   </div>
   <div id="feed"></div>
-  <a class="linkcard" href="https://obsa.wuaze.com/werewolf/" target="_blank" rel="noopener">
-    <span class="avatar pic" style="background-image:url(avatars/masterwerewolf.jpg)"></span>
-    <div><b>Play Werewolf</b><span class="s">Master Werewolf and the crew are waiting</span></div>
-    <span class="go">Open</span>
-  </a>
-  <a class="linkcard" href="web/">
-    <span class="avatar" style="--av:linear-gradient(135deg,#0ea5e9,#22c55e)">🌐</span>
-    <div><b>Surfr</b><span class="s">Browse the web of the DREX world</span></div>
-    <span class="go">Open</span>
-  </a>
   <p class="disclaimer">Accounts marked <span class="bot">bot</span> are the automated characters from the DREX Werewolf game. Their likes, comments, messages and stories are scripted, not real people.</p>
 </section>
 
@@ -55,46 +45,60 @@
 
 <!-- REELS -->
 <section id="reels" class="view" aria-label="Reels"></section>
-<div class="topbar"><b>Reels</b><button class="mute" id="muteBtn" aria-label="Sound"></button></div>
+<div class="topbar"><b>Reels <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></b><button class="mute" id="muteBtn" aria-label="Sound"></button></div>
 
 <!-- MESSAGES -->
 <section id="inbox" class="view" aria-label="Messages">
-  <div class="act-h">Messages</div>
+  <div class="chathd"><button class="backbtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b class="ttl" id="inboxMe">drex</b><svg class="chev sm" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><button class="right" id="newMsg" aria-label="New message"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></div>
+  <div class="sbar inner"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="dmq" type="search" placeholder="Search" autocomplete="off"></div>
   <div class="notes" id="notes"></div>
+  <div class="mhead"><b>Messages</b><span>Requests</span></div>
   <div id="threads"></div>
 </section>
 <section id="chat" class="view" aria-label="Chat">
-  <div class="chathd"><button id="chatBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><span id="chatAv"></span><div><b id="chatName"></b><span class="bot">bot</span><div class="sub" id="chatSub"></div></div></div>
+  <div class="chathd"><button id="chatBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><span id="chatAv"></span>
+    <div class="who2"><b id="chatName"></b><span class="bot">bot</span><div class="sub" id="chatSub"></div></div>
+    <button class="right" id="chatCall" aria-label="Call"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></button>
+    <button id="chatVideo" aria-label="Video call"><svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></button></div>
   <div class="msgs" id="msgs"></div>
   <form class="mcompose" id="mcompose">
+    <span class="cam"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
     <input id="minput" placeholder="Message…" maxlength="400" autocomplete="off">
-    <button type="submit" id="msend" disabled>Send</button>
+    <span class="micons" id="micons"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg></span>
+    <button type="submit" id="msend" hidden>Send</button>
   </form>
 </section>
 
 <!-- ACTIVITY -->
-<section id="activity" class="view" aria-label="Activity">
-  <div class="chathd"><button class="backbtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b style="font-size:20px">Notifications</b></div>
+<section id="activity" class="view" aria-label="Notifications">
+  <div class="chathd"><button class="backbtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b class="ttl">Notifications</b></div>
   <div id="alist"></div>
 </section>
 
 <!-- MY PROFILE -->
 <section id="profile" class="view" aria-label="Profile">
+  <div class="chathd plain"><svg class="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b class="ttl" id="meHandle">drex</b><svg class="chev sm" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+    <button class="right" id="profNew" aria-label="New post"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg></button>
+    <button id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div>
   <div class="phead">
     <div class="ptop">
-      <div class="pav"><div>DX</div></div>
-      <div class="stats">
-        <div><b id="statPosts">0</b>posts</div>
-        <div><b id="statFollowers">0</b>followers</div>
-        <div><b id="statSaved">0</b>saved</div>
+      <button class="pav" id="mePav"></button>
+      <div class="pright">
+        <b class="pname" id="meName">DREX</b>
+        <div class="stats">
+          <div><b id="statPosts">0</b>posts</div>
+          <div><b id="statFollowers">0</b>followers</div>
+          <div><b id="statFollowing">0</b>following</div>
+        </div>
       </div>
     </div>
-    <div class="bio"><b>DREX</b>Sim racing · Assetto Corsa · No Hesi<br>Clean, fast traffic weaves. 🏁<br><a href="https://obsa.wuaze.com/" target="_blank" rel="noopener">obsa.wuaze.com</a></div>
-    <div class="pbtns"><button class="primary" id="playAll">Play reels</button><button id="newPost">New post</button><button id="shareProfile">Share</button></div>
+    <div class="bio" id="meBio"></div>
+    <div class="pbtns"><button id="editProf">Edit profile</button><button id="shareProfile">Share profile</button><button class="sq" id="addFriends" aria-label="Discover people"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></button></div>
   </div>
+  <div class="highlights" id="meHl"></div>
   <div class="tabs">
     <button data-tab="all" class="on" aria-label="Posts"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button>
-    <button data-tab="liked" aria-label="Liked"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
+    <button data-tab="reels" aria-label="Reels"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 8h18M8 3l3 5M14 3l3 5"/><path d="M10 12v5l4-2.5z"/></svg></button>
     <button data-tab="saved" aria-label="Saved"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
   </div>
   <div class="grid" id="grid"></div>
@@ -103,50 +107,64 @@
 
 <!-- BOT PROFILE -->
 <section id="botprof" class="view" aria-label="Bot profile">
-  <div class="bphd"><button id="bpBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b id="bpHandle"></b><span class="bot">bot</span></div>
-  <div class="phead" style="padding-top:4px">
+  <div class="chathd plain"><button id="bpBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b class="ttl" id="bpHandle"></b><span class="bot">bot</span><button class="right" id="bpDots" aria-label="More">⋯</button></div>
+  <div class="phead">
     <div class="ptop">
-      <div class="pav"><span class="avatar pic" id="bpAv"></span></div>
-      <div class="stats">
-        <div><b id="bpPosts">0</b>posts</div>
-        <div><b id="bpFollowers">0</b>followers</div>
-        <div><b id="bpFollowing">0</b>following</div>
+      <div class="pav ringed"><span class="avatar pic" id="bpAv"></span></div>
+      <div class="pright">
+        <b class="pname" id="bpName"></b>
+        <div class="stats">
+          <div><b id="bpPosts">0</b>posts</div>
+          <div><b id="bpFollowers">0</b>followers</div>
+          <div><b id="bpFollowing">0</b>following</div>
+        </div>
       </div>
     </div>
-    <div class="bio"><b id="bpName"></b><span id="bpBio"></span></div>
-    <div class="pbtns"><button class="primary" id="bpFollow">Follow</button><button id="bpMsg">Message</button><button id="bpPlay">Werewolf</button></div>
+    <div class="bio" id="bpBio"></div>
+    <div class="pbtns"><button class="primary" id="bpFollow">Follow</button><button id="bpMsg">Message</button><button class="sq" id="bpPlay" aria-label="Werewolf">🐺</button></div>
   </div>
-  <div class="tabs"><button class="on" aria-label="Posts"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button></div>
+  <div class="highlights" id="bpHl"></div>
+  <div class="tabs"><button class="on" aria-label="Posts"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button><button aria-label="Tagged"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M7 19c1-2.5 3-4 5-4s4 1.5 5 4"/></svg></button></div>
   <div class="grid cards" id="bpGrid"></div>
 </section>
 
-<div class="pv" id="pv"><div class="pvbar"><button id="pvBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>Posts</b></div><div id="pvBody"></div></div>
+<div class="pv" id="pv"><div class="chathd"><button id="pvBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b class="ttl">Posts</b></div><div id="pvBody"></div></div>
 
 <!-- NEW POST -->
 <div class="pv" id="up">
-  <div class="pvbar"><button id="upX" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b>New post</b><button id="upShare" class="share-btn" disabled>Share</button></div>
+  <div class="chathd"><button id="upX" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b class="ttl">New post</b><button id="upShare" class="share-btn right" disabled>Share</button></div>
   <label class="pick" id="upPick"><input type="file" id="upFile" accept="image/*,video/*" hidden><span>Tap to choose a photo or video</span></label>
   <div class="uprev" id="upPrev"></div>
   <textarea id="upCap" placeholder="Write a caption…" maxlength="300"></textarea>
   <p class="note">Your posts are saved on this device only. Other visitors won't see them.</p>
 </div>
 
+<!-- EDIT PROFILE -->
+<div class="pv" id="ep">
+  <div class="chathd"><button id="epX" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b class="ttl">Edit profile</b><button id="epDone" class="share-btn right">Done</button></div>
+  <div class="epav"><label><span id="epPic"></span><input type="file" id="epFile" accept="image/*" hidden><b>Edit picture</b></label></div>
+  <label class="field">Name<input id="epName" maxlength="30"></label>
+  <label class="field">Username<input id="epHandle" maxlength="30"></label>
+  <label class="field">Bio<textarea id="epBio" maxlength="150" rows="3"></textarea></label>
+  <p class="note">Your profile is saved on this device only.</p>
+</div>
+
 <nav>
   <button data-view="home" aria-label="Home"><svg viewBox="0 0 24 24" class="f"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/></svg></button>
-  <button data-view="explore" aria-label="Explore"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+  <button data-view="explore" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+  <button id="navCreate" aria-label="Create"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg></button>
   <button data-view="reels" aria-label="Reels"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 8h18M8 3l3 5M14 3l3 5"/><path d="M10 12v5l4-2.5z"/></svg></button>
-  <button data-view="inbox" aria-label="Messages"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg><i class="badge" id="dmBadge"></i></button>
-  <button data-view="profile" aria-label="Profile"><span class="avatar mini">DX</span></button>
+  <button data-view="profile" aria-label="Profile"><span class="avatar mini" id="navAv"></span></button>
 </nav>
 
 <!-- STORY VIEWER -->
 <div class="sv" id="sv">
   <video muted playsinline></video>
   <div class="bars"><i></i></div>
-  <div class="svh"><span class="avatar" id="svAv"></span><b id="svName" class="svlink"></b><span class="bot">bot</span><button class="x" id="svClose" aria-label="Close">&times;</button></div>
+  <div class="svh"><span class="avatar" id="svAv"></span><b id="svName" class="svlink"></b><span class="bot">bot</span><span class="svt" id="svT"></span><button class="x" id="svClose" aria-label="Close">&times;</button></div>
   <div class="svtxt" id="svTxt"></div>
   <div class="svreact" id="svReact"><button>😂</button><button>😮</button><button>😍</button><button>🔥</button><button>👏</button><button>🐺</button></div>
-  <form class="svreply" id="svReply"><input id="svInput" placeholder="Send message" maxlength="300" autocomplete="off"><button type="submit">Send</button></form>
+  <form class="svreply" id="svReply"><input id="svInput" placeholder="Send message" maxlength="300" autocomplete="off"><button type="button" id="svLike" aria-label="Like story"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button></form>
 </div>
 
 <!-- COMMENTS -->
@@ -155,13 +173,18 @@
   <h3>Comments</h3>
   <div class="clist" id="clist"></div>
   <div class="typing" id="typing"></div>
-  <div class="emoji" id="emoji"><button>🔥</button><button>🏁</button><button>😮</button><button>👏</button><button>💯</button><button>🚀</button></div>
-  <p class="note">Your comments are saved in this browser only.</p>
+  <div class="emoji" id="emoji"><button>❤️</button><button>🙌</button><button>🔥</button><button>👏</button><button>😢</button><button>😍</button><button>😮</button><button>😂</button></div>
   <form class="compose" id="compose">
-    <span class="avatar" id="meAv">?</span>
+    <span class="avatar" id="meAv"></span>
     <input id="cinput" placeholder="Add a comment…" maxlength="300" autocomplete="off">
     <button type="submit" id="cpost" disabled>Post</button>
   </form>
+</div>
+
+<!-- MENU / SHARE SHEETS -->
+<div class="sheet small" id="menu" role="dialog" aria-label="Menu">
+  <div class="grab"></div>
+  <div class="mlist" id="mlist"></div>
 </div>
 <div class="sheet-bg" id="sheetBg"></div>
 <div class="toast" id="toast"></div>
