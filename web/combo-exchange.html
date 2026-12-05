@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Combo Exchange — ride the combo</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  body { background:#06110d; color:#e7f5ee; font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; }
+  .top { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid #134e3a; }
+  .brand { font-weight:900; font-size:20px; color:#34d399; letter-spacing:.04em; }
+  .top .wallet { background:#0b2a20; color:#fde047; }
+  .sum { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:14px 16px; }
+  .sum div { background:#0b2a20; border-radius:12px; padding:10px; }
+  .sum small { color:#6ee7b7; display:block; font-size:11px; }
+  .sum b { font-size:17px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; font-size:11px; color:#6ee7b7; font-weight:400; padding:8px 16px; border-bottom:1px solid #134e3a; }
+  td { padding:11px 16px; border-bottom:1px solid #0f3b2c; }
+  tr:active { background:#0b2a20; }
+  .sym { font-weight:800; }
+  .nm { color:#86efac; font-size:11px; display:block; font-family:system-ui,sans-serif; }
+  .up { color:#4ade80; } .dn { color:#f87171; }
+  canvas { width:100%; height:44px; display:block; }
+  .panel { position:fixed; left:0; right:0; bottom:0; background:#0b2a20; border-top:1px solid #134e3a; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); transform:translateY(110%); transition:.25s; z-index:50; border-radius:16px 16px 0 0; }
+  .panel.open { transform:none; }
+  .panel h3 { font-size:18px; }
+  .panel .big { height:120px; margin:10px 0; }
+  .panel .acts { display:flex; gap:8px; align-items:center; }
+  .panel input { width:80px; background:#06110d; color:#fff; border:1px solid #134e3a; border-radius:8px; padding:9px; font:inherit; }
+  .panel .buy { background:#22c55e; color:#04130d; } .panel .sell { background:#ef4444; color:#fff; } .panel .x { margin-left:auto; background:none; color:#86efac; border:0; font-size:22px; }
+  .news { padding:16px; font-family:system-ui,sans-serif; font-size:14px; color:#bbf7d0; }
+  .news p { margin-bottom:8px; }
+  .reset { background:none; border:1px solid #134e3a; color:#86efac; border-radius:8px; padding:6px 10px; margin:0 16px; font-size:12px; }
+</style>
+</head>
+<body data-url="comboexchange.drex">
+<div class="top"><span class="brand">📈 COMBO EXCHANGE</span><span class="wallet"><span data-wallet></span></span></div>
+<div class="sum"><div><small>Portfolio</small><b id="pv">–</b></div><div><small>Cash</small><b data-wallet></b></div><div><small>Net worth</small><b id="nw">–</b></div></div>
+<table><thead><tr><th>Stock</th><th>Price</th><th style="width:28%">Today</th><th>Own</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="news" id="news"></div>
+<button class="reset" id="reset">Reset wallet to 25,000 CC</button>
+<div class="panel" id="panel">
+  <div class="acts"><h3 id="pTitle"></h3><button class="x" id="pX">&times;</button></div>
+  <div id="pSub" style="font-size:13px;color:#86efac"></div>
+  <canvas class="big" id="pChart"></canvas>
+  <div class="acts"><input id="qty" type="number" min="1" value="10"><button class="btn buy" id="bBuy">Buy</button><button class="btn sell" id="bSell">Sell</button></div>
+</div>
+<script src="web.js"></script>
+<script>
+const STOCKS = [
+  { s:"HOWL", n:"Howl Daily Media", b:42, v:.05 },
+  { s:"GAPF", n:"Gapfinder Motors", b:118, v:.04 },
+  { s:"PHNK", n:"Phonk FM Broadcasting", b:9.5, v:.09 },
+  { s:"FSND", n:"FullSend Insurance", b:66, v:.07 },
+  { s:"NOVA", n:"Nova Aura Wellness", b:23, v:.06 },
+  { s:"CPHR", n:"Cipher Secure Swaps", b:154, v:.05 },
+  { s:"MOON", n:"Full Moon Utilities", b:310, v:.03 },
+  { s:"LANE", n:"Ministry Bonds", b:100, v:.01 },
+];
+// price for a stock at minute t: deterministic random walk, so everyone sees the same market
+function priceAt(st, t) { const r = wrng(st.s + Math.floor(t / 240)); let p = st.b * (0.8 + r() * 0.4); const r2 = wrng(st.s + "d" + Math.floor(t / 240));
+  for (let i = 0; i < t % 240; i++) p *= 1 + (r2() - .5) * st.v * .35; return Math.max(.5, p); }
+const nowMin = () => Math.floor(Date.now() / 60000);
+function series(st, n = 60) { const t = nowMin(); return Array.from({ length: n }, (_, i) => priceAt(st, t - n + 1 + i)); }
+function spark(cv, data) {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); const mn = Math.min(...data), mx = Math.max(...data);
+  g.strokeStyle = data[data.length - 1] >= data[0] ? "#4ade80" : "#f87171"; g.lineWidth = 2; g.beginPath();
+  data.forEach((v, i) => { const x = i / (data.length - 1) * w, y = h - 3 - (v - mn) / ((mx - mn) || 1) * (h - 6); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+}
+let sel = null;
+function draw() {
+  const w = Wallet.get(); let pv = 0;
+  document.getElementById("rows").innerHTML = STOCKS.map(st => {
+    const d = series(st, 60), p = d[d.length - 1], ch = (p / d[0] - 1) * 100, own = w.shares[st.s] || 0; pv += own * p;
+    return `<tr data-s="${st.s}"><td><span class="sym">${st.s}</span><span class="nm">${st.n}</span></td><td>${p.toFixed(2)}</td><td><canvas data-c="${st.s}"></canvas><small class="${ch >= 0 ? "up" : "dn"}">${ch >= 0 ? "+" : ""}${ch.toFixed(2)}%</small></td><td>${own}</td></tr>`;
+  }).join("");
+  STOCKS.forEach(st => spark(document.querySelector(`canvas[data-c="${st.s}"]`), series(st, 60)));
+  document.querySelectorAll("#rows tr").forEach(tr => tr.onclick = () => open(tr.dataset.s));
+  document.getElementById("pv").textContent = money(pv); document.getElementById("nw").textContent = money(pv + w.cash);
+  Wallet.set(w);
+  if (sel) drawPanel();
+}
+function open(s) { sel = STOCKS.find(x => x.s === s); document.getElementById("panel").classList.add("open"); drawPanel(); }
+function drawPanel() { const d = series(sel, 120), p = d[d.length - 1], own = Wallet.get().shares[sel.s] || 0;
+  document.getElementById("pTitle").textContent = `${sel.s} · ${p.toFixed(2)}`;
+  document.getElementById("pSub").textContent = `${sel.n} · you own ${own} (${money(own * p)})`;
+  spark(document.getElementById("pChart"), d); }
+document.getElementById("pX").onclick = () => { document.getElementById("panel").classList.remove("open"); sel = null; };
+function trade(side) {
+  const q = Math.max(1, Math.floor(+document.getElementById("qty").value || 0)), d = series(sel, 1), p = d[0], w = Wallet.get(), own = w.shares[sel.s] || 0;
+  if (side > 0) { if (w.cash < q * p) return wtoast("Not enough cash."); w.cash -= q * p; w.shares[sel.s] = own + q; wtoast(`Bought ${q} ${sel.s} 📈`); }
+  else { if (own < q) return wtoast(`You only own ${own}.`); w.cash += q * p; w.shares[sel.s] = own - q; wtoast(`Sold ${q} ${sel.s} 💰`); }
+  Wallet.set(w); draw();
+}
+document.getElementById("bBuy").onclick = () => trade(1);
+document.getElementById("bSell").onclick = () => trade(-1);
+document.getElementById("reset").onclick = () => { if (confirm("Reset your wallet, shares and cars?")) { localStorage.removeItem(Wallet.key); Wallet.set(Wallet.get()); draw(); } };
+const NEWS = ["HOWL up after Master Werewolf denies everything again.", "PHNK volatile as Phonk FM swaps two of its own DJs.", "CPHR analysts unsure what Cipher Secure Swaps actually does.",
+  "MOON steady ahead of full moon. Utilities expect demand for locks.", "FSND claims department reports record 'what happened' claims.", "LANE bonds safe, boring, like a clean lane."];
+document.getElementById("news").innerHTML = "<b>Market wire</b>" + NEWS.map(n => `<p>· ${n}</p>`).join("");
+draw(); setInterval(draw, 20000);
+</script>
+</body>
+</html>

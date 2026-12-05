@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phonk FM — radio for the night drive</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  body { background:#0b0613; color:#f5f3ff; }
+  .head { text-align:center; padding:28px 16px 12px; }
+  .head h1 { font-size:clamp(36px,10vw,56px); font-weight:900; letter-spacing:.02em; background:linear-gradient(90deg,#a855f7,#ec4899,#f97316); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .head p { color:#c4b5fd; }
+  .player { max-width:560px; margin:10px auto 0; padding:18px; border-radius:20px; background:linear-gradient(160deg,#2e1065,#0b0613); border:1px solid #4c1d95; }
+  .now { display:flex; gap:14px; align-items:center; }
+  .art { width:78px; height:78px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:38px; flex:none; }
+  .now small { color:#a78bfa; }
+  .now b { font-size:18px; display:block; }
+  .viz { display:flex; align-items:flex-end; gap:3px; height:70px; margin:16px 0 12px; }
+  .viz i { flex:1; background:linear-gradient(0deg,#7c3aed,#ec4899); border-radius:3px 3px 0 0; height:6%; transition:height .08s; }
+  .ctl { display:flex; align-items:center; gap:14px; justify-content:center; }
+  .ctl button { width:52px; height:52px; border-radius:50%; border:0; background:#f5f3ff; color:#0b0613; font-size:20px; }
+  .ctl button.sm { width:42px; height:42px; background:#2e1065; color:#f5f3ff; }
+  .vol { width:100%; margin-top:12px; accent-color:#a855f7; }
+  .stations { max-width:960px; margin:20px auto 0; padding:0 16px; display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; }
+  .st { text-align:left; border:1px solid #3b0764; background:#140a24; color:#f5f3ff; border-radius:16px; padding:14px; display:flex; gap:12px; align-items:center; }
+  .st.on { border-color:#ec4899; box-shadow:0 0 0 2px #ec489955; }
+  .st .art { width:50px; height:50px; font-size:24px; }
+  .st small { color:#a78bfa; display:block; }
+  .note { text-align:center; color:#a78bfa; font-size:12px; margin-top:14px; }
+  .djs { max-width:960px; margin:22px auto 0; padding:0 16px; }
+  .dj { display:flex; gap:10px; align-items:center; background:#140a24; border-radius:14px; padding:10px; margin-top:8px; font-size:14px; }
+  .dj img { width:40px; height:40px; border-radius:50%; }
+</style>
+</head>
+<body data-url="phonkfm.drex">
+<div class="head"><h1>PHONK FM</h1><p>Radio for the night drive · Cove City</p></div>
+<div class="player">
+  <div class="now"><div class="art" id="art"></div><div><small id="stName"></small><b id="track"></b><small id="dj"></small></div></div>
+  <div class="viz" id="viz"></div>
+  <div class="ctl"><button class="sm" id="prev">⏮</button><button id="play">▶</button><button class="sm" id="next">⏭</button></div>
+  <input class="vol" id="vol" type="range" min="0" max="1" step="0.01" value="0.6" aria-label="Volume">
+</div>
+<p class="note">Beats are generated live in your browser. No real songs, just pure synthetic night-drive energy.</p>
+<div class="stations" id="stations"></div>
+<div class="djs">
+  <h2 style="font-size:18px">On air this week</h2>
+  <div class="dj"><img src="../avatars/phonker.jpg" alt=""><div><b>phonker</b> · Midnight Swap Show<br><small style="color:#a78bfa">"I mixed two tracks together and lost both."</small></div></div>
+  <div class="dj"><img src="../avatars/ember.jpg" alt=""><div><b>ember</b> · FULL SEND HOUR<br><small style="color:#a78bfa">"EVERY TRACK AT 180 BPM OR I WALK."</small></div></div>
+  <div class="dj"><img src="../avatars/ghost.jpg" alt=""><div><b>ghost</b> · Sleepwave<br><small style="color:#a78bfa">"zzz. (that's the whole show)"</small></div></div>
+</div>
+<script src="web.js"></script>
+<script>
+const ST = [
+  { n:"Phonk FM 99.9", e:"🌃", c:"linear-gradient(135deg,#7c3aed,#db2777)", bpm:140, swing:.12, bass:[0,0,3,0,5,0,3,0], root:55, dj:"phonker",
+    tracks:["Gap Hunter", "Lane Ghost", "Tunnel Vision", "Night Merge", "Cowbell Overtake"] },
+  { n:"Full Send 180", e:"🔥", c:"linear-gradient(135deg,#dc2626,#f97316)", bpm:178, swing:0, bass:[0,0,0,7,0,0,5,0], root:49, dj:"ember",
+    tracks:["NO BRAKES", "REDLINE PRAYER", "340 KM/H", "SEND IT AGAIN"] },
+  { n:"Sleepwave 66", e:"💤", c:"linear-gradient(135deg,#0ea5e9,#1e1b4b)", bpm:78, swing:.2, bass:[0,0,0,0,-2,0,0,0], root:44, dj:"ghost",
+    tracks:["zzz pt. 1", "dream wolf lullaby", "4am expressway", "zzz pt. 2"] },
+  { n:"Moonlight Howl 101", e:"🐺", c:"linear-gradient(135deg,#334155,#020617)", bpm:120, swing:.08, bass:[0,0,0,0,0,3,0,-2], root:41, dj:"masterwerewolf",
+    tracks:["Full Moon Rising", "Who's The Wolf", "Vote Them Out", "Den Anthem"] },
+];
+let cur = 0, trk = 0, ctx = null, master = null, timer = null, step = 0, next = 0, analyser = null;
+const viz = document.getElementById("viz"); viz.innerHTML = "<i></i>".repeat(32);
+document.getElementById("stations").innerHTML = ST.map((s, i) => `<button class="st" data-i="${i}"><span class="art" style="background:${s.c}">${s.e}</span><span><b>${s.n}</b><small>${s.bpm} BPM · ${s.dj}</small></span></button>`).join("");
+document.querySelectorAll(".st").forEach(b => b.onclick = () => { cur = +b.dataset.i; trk = 0; ui(); if (!timer) play(); });
+function ui() {
+  const s = ST[cur]; const a = document.getElementById("art"); a.style.background = s.c; a.textContent = s.e;
+  document.getElementById("stName").textContent = s.n; document.getElementById("track").textContent = s.tracks[trk % s.tracks.length];
+  document.getElementById("dj").textContent = "with " + s.dj;
+  document.querySelectorAll(".st").forEach((b, i) => b.classList.toggle("on", i === cur));
+}
+function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function kick(t) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .12);
+  g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(.001, t + .35); o.connect(g).connect(master); o.start(t); o.stop(t + .4); }
+function hat(t, v) { const len = .05, b = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = "highpass"; f.frequency.value = 7000;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f).connect(g).connect(master); s.start(t); }
+function bell(t, m) { [1, 1.5].forEach(k => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "square"; o.frequency.value = hz(m) * k;
+  g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); o.connect(g).connect(master); o.start(t); o.stop(t + .3); }); }
+function bass(t, m, dur) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = hz(m);
+  g.gain.setValueAtTime(.5, t); g.gain.setTargetAtTime(.001, t + dur * .8, .05); o.connect(g).connect(master); o.start(t); o.stop(t + dur); }
+function sched() {
+  const s = ST[cur], sp = 60 / s.bpm / 4;
+  while (next < ctx.currentTime + .12) {
+    const i = step % 16, t = next + (i % 2 ? s.swing * sp : 0);
+    if (i === 0 || i === 10 || (s.bpm > 150 && i === 8)) kick(t);
+    if (i % 2 === 0) hat(t, i % 4 === 2 ? .25 : .12); else if (s.bpm > 100) hat(t, .05);
+    if (i % 2 === 0) { const b = s.bass[(i / 2) % 8]; if (b !== undefined && (i % 4 === 0 || b)) bass(t, s.root - 12 + b, sp * 2); }
+    if ([0, 3, 6, 10, 12].includes(i) && s.bpm < 170) bell(t, s.root + 24 + [0, 3, 7, 10, 7][[0, 3, 6, 10, 12].indexOf(i)]);
+    if (s.bpm >= 170 && i % 4 === 0) bell(t, s.root + 24 + (step % 32 < 16 ? 0 : 5));
+    next += sp; step++;
+    if (step % 256 === 0) { trk++; ui(); }
+  }
+}
+function play() {
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); analyser = ctx.createAnalyser(); analyser.fftSize = 64; master.connect(analyser).connect(ctx.destination); }
+  ctx.resume(); master.gain.value = +document.getElementById("vol").value * .5; next = ctx.currentTime + .05; step = 0;
+  timer = setInterval(sched, 25); document.getElementById("play").textContent = "⏸"; drawViz();
+}
+function stop() { clearInterval(timer); timer = null; document.getElementById("play").textContent = "▶"; }
+document.getElementById("play").onclick = () => timer ? stop() : play();
+document.getElementById("next").onclick = () => { cur = (cur + 1) % ST.length; trk = 0; ui(); };
+document.getElementById("prev").onclick = () => { cur = (cur + ST.length - 1) % ST.length; trk = 0; ui(); };
+document.getElementById("vol").oninput = e => { if (master) master.gain.value = +e.target.value * .5; };
+function drawViz() { if (!timer) { viz.querySelectorAll("i").forEach(b => b.style.height = "6%"); return; }
+  const d = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(d);
+  viz.querySelectorAll("i").forEach((b, i) => b.style.height = Math.max(6, d[i] / 2.55) + "%"); requestAnimationFrame(drawViz); }
+ui();
+</script>
+</body>
+</html>

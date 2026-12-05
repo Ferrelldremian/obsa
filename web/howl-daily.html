@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Howl Daily — Cove City's most trusted* newspaper</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  body { background:#f5f1e8; color:#1a1a1a; font-family:Georgia,"Times New Roman",serif; }
+  .mast { text-align:center; border-bottom:4px double #1a1a1a; padding:18px 12px 10px; }
+  .mast h1 { font-size:clamp(34px,9vw,64px); font-weight:900; letter-spacing:-.02em; font-family:"Times New Roman",Georgia,serif; }
+  .mast .meta { display:flex; justify-content:space-between; font-size:12px; text-transform:uppercase; letter-spacing:.08em; border-top:1px solid #1a1a1a; margin-top:8px; padding-top:6px; }
+  .breaking { background:#b91c1c; color:#fff; font-family:system-ui,sans-serif; font-weight:700; font-size:13px; padding:8px 12px; white-space:nowrap; overflow:hidden; }
+  .breaking span { display:inline-block; animation:mar 30s linear infinite; padding-left:100%; }
+  @keyframes mar { to { transform:translateX(-100%); } }
+  .lead { display:grid; grid-template-columns:1.2fr 1fr; gap:18px; padding:18px 0; border-bottom:1px solid #1a1a1a; }
+  @media (max-width:640px) { .lead { grid-template-columns:1fr; } }
+  .lead img { width:100%; aspect-ratio:4/3; object-fit:cover; filter:grayscale(.3) contrast(1.05); }
+  .lead h2 { font-size:30px; line-height:1.1; margin-bottom:8px; }
+  .by { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:#555; margin-bottom:8px; font-family:system-ui,sans-serif; }
+  .cols { columns:2 260px; column-gap:22px; padding:16px 0; }
+  article.s { break-inside:avoid; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #ccc; }
+  article.s h3 { font-size:20px; line-height:1.15; margin-bottom:6px; }
+  article.s img { width:72px; height:72px; object-fit:cover; float:right; margin:0 0 6px 10px; border-radius:4px; }
+  .op { background:#1a1a1a; color:#f5f1e8; padding:16px; margin:10px 0; }
+  .op h3 { font-size:22px; }
+  .class { font-family:system-ui,sans-serif; font-size:13px; display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; padding:10px 0; }
+  .class div { border:1px dashed #555; padding:10px; }
+  .poll { font-family:system-ui,sans-serif; border:2px solid #1a1a1a; padding:14px; margin:14px 0; }
+  .poll button { display:block; width:100%; text-align:left; border:1px solid #1a1a1a; background:#fff; padding:9px 12px; margin-top:8px; border-radius:6px; position:relative; overflow:hidden; }
+  .poll button i { position:absolute; left:0; top:0; bottom:0; background:#fca5a5; z-index:0; transition:width .6s; }
+  .poll button span { position:relative; z-index:1; }
+</style>
+</head>
+<body data-url="howldaily.drex">
+<div class="breaking"><span>BREAKING · Full moon tonight, residents advised to lock doors and hide cards · Ministry of Lane Discipline issues record 4,000 fines for "excessive smoothness" · Combo Exchange closes up as HOWL stock surges · Phonk FM signal reaches neighbouring town, complaints follow</span></div>
+<div class="wrap">
+  <header class="mast">
+    <h1>The Howl Daily</h1>
+    <div class="meta"><span id="date"></span><span>Cove City's most trusted* paper</span><span>Price: 1 vote</span></div>
+  </header>
+
+  <section class="lead">
+    <img src="../videos/best_weaves.jpg" alt="">
+    <div>
+      <div class="by">Motoring · By Ember</div>
+      <h2>Local driver threads 300 km/h gap, traffic "didn't even notice"</h2>
+      <p>Witnesses on the Cove Expressway report a red coupe passing between two sedans with what one called "about a phone's width" to spare. The Ministry of Lane Discipline confirmed it is "looking into whether being this clean is legal."</p>
+      <p style="margin-top:8px">The driver, known online only as <b>drex</b>, declined to comment, but posted the footage, which has since been liked by nearly every werewolf in town. <a href="../#best_weaves">Watch the reel →</a></p>
+    </div>
+  </section>
+
+  <div class="cols" id="stories"></div>
+
+  <div class="op">
+    <div class="by" style="color:#bbb">Opinion · Master Werewolf</div>
+    <h3>"I am not the werewolf, and I resent the question"</h3>
+    <p>For too long this town has pointed fingers at the one man who hosts every round, knows every card and happens to have very large teeth. I ask you: is that evidence? Or is it simply excellent dental health? Vote wisely. I'll be watching. Not in a wolf way.</p>
+  </div>
+
+  <div class="poll" id="poll">
+    <b>Reader poll: Who is the werewolf this week?</b>
+    <div id="opts"></div>
+    <small id="pollNote">Tap to vote. Your vote stays in your browser.</small>
+  </div>
+
+  <h3 style="margin-top:18px">Classifieds</h3>
+  <div class="class">
+    <div><b>LOST:</b> One (1) Villager card. Answers to "Patrick". If found, he is probably still innocent.</div>
+    <div><b>FOR SALE:</b> Crystal ball, lightly used, sees mostly center cards. Ask for Star.</div>
+    <div><b>WANTED:</b> Bodyguard for the night. Must be willing to stand near me during the vote. – Sable</div>
+    <div><b>SERVICES:</b> Card swapping, no questions asked. Results not guaranteed. – Phonker</div>
+    <div><b>FOUND:</b> A wolf asleep on the town bench. Please do not wake him. – Ghost's neighbours</div>
+    <div><b>FOR RENT:</b> Cauldron, 3 L. Smells faintly of fate. – Velvet</div>
+  </div>
+</div>
+<script src="web.js"></script>
+<script>
+document.getElementById("date").textContent = new Date().toLocaleDateString([], { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+const S = [
+  ["masterwerewolf","Town","Host denies all allegations, again","Master Werewolf held a press conference at midnight to deny being the werewolf. Reporters noted he answered most questions with a growl."],
+  ["patrick","Local","Villager voted out ninth time this week","\"I'm just a guy,\" said Patrick, moments before being voted out. Neighbours say he has never once been a wolf. Neighbours also say that's exactly what a wolf would want."],
+  ["star","Science","Seer predicts tomorrow, is right","In a stunning development, Star correctly predicted that tomorrow would come. Critics say the prediction was \"vague\"."],
+  ["phonker","Culture","Troublemaker swaps two wedding couples' seating cards","Guests described the reception as \"chaotic but honestly better.\" Phonker has been asked not to attend future events."],
+  ["velvet","Health","Witch opens potion shop, labels 'mostly accurate'","Velvet's new store on Cauldron Lane offers potions for luck, speed and \"moving a card to someone else.\" Health officials are reviewing the labels."],
+  ["ghost","Sleep","Dream Wolf wins round without waking up","Ghost slept through the entire night phase and still won. \"zzz,\" he told reporters."],
+  ["cipher","Crime","Robber swaps cards with mayor, learns nothing useful","Cipher reportedly took the mayor's card during the night. Police say the card was a Villager and \"frankly, a waste of everyone's time.\""],
+  ["nova","Lifestyle","Aura Seer rates the town's vibes: 'suspicious'","Nova says she can tell who touched a card last night. She would not name names but looked directly at Cipher for an uncomfortable length of time."],
+  ["sable","Politics","Minion pledges loyalty to 'whoever the wolves are'","Sable announced a run for council on a platform of \"protecting the pack.\" Asked who the pack is, Sable said \"you know.\""],
+  ["ember","Motoring","Alpha Wolf demands faster roads","\"SPEED IS A LIFESTYLE,\" Ember wrote in a letter to the editor, in all capitals. The Ministry of Lane Discipline has responded with a 40-page fine."],
+];
+document.getElementById("stories").innerHTML = S.map(([h, sec, t, p]) => `<article class="s"><img src="../avatars/${h}.jpg" alt=""><div class="by">${sec} · <a href="../#@${h}">${h}</a></div><h3>${t}</h3><p>${p}</p></article>`).join("");
+const OPTS = ["Master Werewolf (obviously)", "Patrick (please no)", "Cipher (the Robber is hiding something)", "Nobody. There are no wolves. Go to sleep."];
+const key = "howl-poll-" + Math.floor(Date.now() / 604800000);
+function drawPoll() {
+  const voted = localStorage.getItem(key); const r = wrng(key); const base = OPTS.map(() => 10 + Math.floor(r() * 60));
+  if (voted !== null) base[+voted] += 1; const tot = base.reduce((a, b) => a + b, 0);
+  document.getElementById("opts").innerHTML = OPTS.map((o, i) => `<button data-i="${i}"><i style="width:${voted !== null ? base[i] / tot * 100 : 0}%"></i><span>${o}${voted !== null ? ` · ${Math.round(base[i] / tot * 100)}%` : ""}</span></button>`).join("");
+  document.querySelectorAll("#opts button").forEach(b => b.onclick = () => { if (localStorage.getItem(key) === null) { localStorage.setItem(key, b.dataset.i); drawPoll(); wtoast("Vote counted. The werewolf has been notified."); } });
+  if (voted !== null) document.getElementById("pollNote").textContent = "Thanks for voting. Results include our pretend readers.";
+}
+drawPoll();
+</script>
+</body>
+</html>

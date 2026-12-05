@@ -1,0 +1,32 @@
+// Shared helpers for the Surfr parody web: fake browser bar, wallet, toast.
+(function () {
+  const here = document.body.dataset.url || "surfr.drex";
+  const bar = document.createElement("div");
+  bar.className = "chrome";
+  bar.innerHTML = `
+    <a href="javascript:history.back()" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <a href="./" aria-label="Surfr home"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/></svg></a>
+    <div class="url"><svg class="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>${here}</b></div>
+    <a class="drex" href="../" aria-label="Back to DREX">DREX</a>`;
+  document.body.prepend(bar);
+  const foot = document.createElement("p");
+  foot.className = "parody";
+  foot.textContent = "Parody site in the DREX world. Not a real business, product or organisation. All money here is pretend.";
+  document.body.append(foot);
+})();
+
+const Wallet = {
+  key: "surfr-wallet",
+  get() { try { return Object.assign({ cash: 25000, shares: {}, cars: [], policy: null }, JSON.parse(localStorage.getItem(this.key)) || {}); } catch (e) { return { cash: 25000, shares: {}, cars: [], policy: null }; } },
+  set(w) { try { localStorage.setItem(this.key, JSON.stringify(w)); } catch (e) {} document.querySelectorAll("[data-wallet]").forEach(el => el.textContent = money(w.cash)); },
+};
+function money(n) { return Math.round(n).toLocaleString("en-US") + " CC"; }
+function wtoast(msg) {
+  let t = document.querySelector(".toastw");
+  if (!t) { t = document.createElement("div"); t.className = "toastw"; document.body.append(t); }
+  t.textContent = msg; t.classList.add("show"); clearTimeout(wtoast.t); wtoast.t = setTimeout(() => t.classList.remove("show"), 2600);
+}
+document.addEventListener("DOMContentLoaded", () => Wallet.set(Wallet.get()));
+// deterministic random for consistent "live" data across visitors
+function wrng(seed) { let s = 0; for (const c of String(seed)) s = (s * 31 + c.charCodeAt(0)) >>> 0;
+  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }

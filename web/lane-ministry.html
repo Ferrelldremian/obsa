@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ministry of Lane Discipline — Cove City</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  body { background:#f1f5f9; color:#0f172a; }
+  .gov { background:#1e3a8a; color:#fff; padding:14px 16px; display:flex; align-items:center; gap:12px; }
+  .seal { width:46px; height:46px; border-radius:50%; background:#fde047; color:#1e3a8a; display:flex; align-items:center; justify-content:center; font-size:24px; flex:none; border:3px solid #fff; }
+  .gov b { font-size:17px; display:block; } .gov small { opacity:.8; }
+  .alert { background:#fef3c7; border-left:5px solid #f59e0b; padding:12px 16px; font-size:14px; }
+  .box { background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:16px; margin-top:16px; }
+  h2 { font-size:19px; color:#1e3a8a; }
+  input { width:100%; border:1px solid #94a3b8; border-radius:6px; padding:11px; font:inherit; text-transform:uppercase; margin-top:8px; }
+  .go { background:#1e3a8a; color:#fff; margin-top:10px; }
+  .res table { width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
+  .res td, .res th { border-bottom:1px solid #e2e8f0; padding:8px 4px; text-align:left; }
+  .res .tot { font-weight:800; }
+  .idx { display:flex; align-items:center; gap:14px; }
+  .meter { flex:1; height:14px; border-radius:7px; background:linear-gradient(90deg,#22c55e,#eab308,#ef4444); position:relative; }
+  .meter i { position:absolute; top:-5px; width:4px; height:24px; background:#0f172a; border-radius:2px; }
+  .quiz { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+  .quiz img { grid-column:1/-1; width:100%; border-radius:8px; aspect-ratio:16/10; object-fit:cover; }
+  .quiz button { padding:12px; border-radius:8px; border:2px solid #1e3a8a; background:#fff; font-weight:700; }
+  .laws li { margin:6px 0 0 18px; font-size:14px; }
+  .staff { display:flex; gap:10px; align-items:center; margin-top:10px; font-size:14px; }
+  .staff img { width:44px; height:44px; border-radius:50%; }
+</style>
+</head>
+<body data-url="lanediscipline.gov.drex">
+<div class="gov"><div class="seal">🏛️</div><div><b>Ministry of Lane Discipline</b><small>Cove City Council · Keeping lanes straight since forever</small></div></div>
+<div class="alert">⚠️ <b>Notice:</b> Due to a surge in "excessively clean gaps", processing times for fines may be longer than usual. Please remain in your lane while you wait.</div>
+<main class="wrap">
+  <div class="box">
+    <h2>Look up your fines</h2>
+    <p style="font-size:14px">Enter your plate. Every car in Cove City says NO HESI, so we'll just go by vibes.</p>
+    <input id="plate" placeholder="e.g. DREX 01" maxlength="10">
+    <button class="btn go" id="look">Search</button>
+    <div class="res" id="res"></div>
+  </div>
+  <div class="box">
+    <h2>Lane Discipline Index</h2>
+    <div class="idx"><b id="idxN"></b><div class="meter"><i id="idxI"></i></div></div>
+    <p style="font-size:13px;color:#475569;margin-top:6px" id="idxT"></p>
+  </div>
+  <div class="box">
+    <h2>Driver test: clean gap or crime?</h2>
+    <div class="quiz" id="quiz"></div>
+    <p id="qr" style="font-size:14px;margin-top:8px"></p>
+  </div>
+  <div class="box laws">
+    <h2>Lane laws (summary)</h2>
+    <ul>
+      <li>§1 Lanes are to be used one at a time.</li>
+      <li>§2 Passing between two cars is permitted only if no one can prove it happened.</li>
+      <li>§3 Werewolves must signal before transforming.</li>
+      <li>§4 Troublemakers may not swap other people's number plates.</li>
+      <li>§5 Dream Wolves may not sleep at the wheel, even if they are winning.</li>
+      <li>§6 Clips uploaded to DREX are admissible as evidence, and also as entertainment.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h2>Your officials</h2>
+    <div class="staff"><img src="../avatars/ghost.jpg" alt=""><div><b>ghost</b> · Minister (asleep)<br><small>"zzz. fines are fine."</small></div></div>
+    <div class="staff"><img src="../avatars/sable.jpg" alt=""><div><b>sable</b> · Deputy Minister<br><small>"I enforce the law. For the wolves."</small></div></div>
+  </div>
+</main>
+<script src="web.js"></script>
+<script>
+const OFF = ["Excessive smoothness", "Overtaking with style", "Lane change without hesitation", "Being suspiciously clean", "Making traffic look slow",
+  "Exceeding 300 km/h while smiling", "Unlicensed gap threading", "Failure to crash", "Honking in werewolf", "Parking in two dimensions at once"];
+document.getElementById("look").onclick = () => {
+  const p = document.getElementById("plate").value.trim().toUpperCase().replace(/[^A-Z0-9 ]/g, "") || "NO HESI";
+  const r = wrng(p), n = 1 + Math.floor(r() * 4), rows = [];
+  for (let i = 0; i < n; i++) rows.push([OFF[Math.floor(r() * OFF.length)], Math.round(50 + r() * 900)]);
+  const tot = rows.reduce((a, b) => a + b[1], 0);
+  document.getElementById("res").innerHTML = `<table><tr><th>Offence (${p})</th><th>Fine</th></tr>${rows.map(([o, f]) => `<tr><td>${o}</td><td>${money(f)}</td></tr>`).join("")}
+    <tr class="tot"><td>Total</td><td>${money(tot)}</td></tr></table><button class="btn go" id="pay">Pay ${money(tot)}</button> <button class="btn" id="appeal" style="background:#e2e8f0;margin-top:10px">Appeal</button>`;
+  document.getElementById("pay").onclick = () => { const w = Wallet.get(); if (w.cash < tot) return wtoast("Insufficient funds. Fine increased by 10 CC."); w.cash -= tot; Wallet.set(w); wtoast("Paid. The lanes thank you."); };
+  document.getElementById("appeal").onclick = () => wtoast(["Appeal rejected. Reason: we watched the reel.", "Appeal forwarded to the Minister (asleep).", "Appeal accepted, then swapped by a Troublemaker."][Math.floor(Math.random() * 3)]);
+};
+const r = wrng("idx" + new Date().toDateString()), v = Math.round(r() * 100);
+document.getElementById("idxN").textContent = v;
+document.getElementById("idxI").style.left = v + "%";
+document.getElementById("idxT").textContent = v < 35 ? "Lanes are calm. Suspiciously calm." : v < 70 ? "Moderate weaving reported. Ministry is monitoring." : "Extreme weaving. Somebody uploaded another reel.";
+const QZ = [["../videos/bmw1m_weave.jpg", 0], ["../videos/300kmh_run.jpg", 0], ["../videos/viper_cutup.jpg", 0], ["../videos/m5_cutup.jpg", 0]];
+let qi = Math.floor(Math.random() * QZ.length);
+function quiz() {
+  document.getElementById("quiz").innerHTML = `<img src="${QZ[qi][0]}" alt=""><button data-a="0">✅ Clean gap</button><button data-a="1">🚨 Crime</button>`;
+  document.querySelectorAll("#quiz button").forEach(b => b.onclick = () => {
+    document.getElementById("qr").textContent = b.dataset.a === "0" ? "Correct. Clean gap. Unfortunately, also a crime (§2). Next one…" : "Correct. It is a crime (§2). It is also a clean gap. Next one…";
+    qi = (qi + 1) % QZ.length; setTimeout(quiz, 1400);
+  });
+}
+quiz();
+</script>
+</body>
+</html>

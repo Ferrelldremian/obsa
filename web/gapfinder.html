@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gapfinder Motors — cars for clean gaps</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  body { background:#0a0a0a; color:#f4f4f5; }
+  .top { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid #27272a; }
+  .brand { font-weight:900; font-size:22px; letter-spacing:.02em; font-style:italic; }
+  .brand span { color:#ef4444; }
+  .top .wallet { background:#18181b; color:#fde047; }
+  .hero { position:relative; height:260px; overflow:hidden; }
+  .hero img { width:100%; height:100%; object-fit:cover; opacity:.55; }
+  .hero div { position:absolute; left:16px; right:16px; bottom:18px; }
+  .hero h1 { font-size:clamp(28px,7vw,44px); line-height:1.05; font-weight:900; text-transform:uppercase; }
+  .hero p { color:#d4d4d8; }
+  .filters { display:flex; gap:8px; overflow-x:auto; padding:14px 16px; }
+  .filters button { flex:none; border:1px solid #3f3f46; background:none; color:#f4f4f5; border-radius:20px; padding:7px 14px; }
+  .filters button.on { background:#ef4444; border-color:#ef4444; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; padding:0 16px; }
+  .car { background:#18181b; border-radius:16px; overflow:hidden; border:1px solid #27272a; }
+  .car .img { aspect-ratio:16/10; display:flex; align-items:center; justify-content:center; font-size:64px; position:relative; }
+  .car .img span { position:absolute; top:10px; left:10px; background:#000a; padding:3px 8px; border-radius:8px; font-size:11px; font-weight:700; letter-spacing:.05em; }
+  .car .b { padding:14px; }
+  .car h3 { font-size:18px; }
+  .car .spec { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:10px 0; font-size:12px; color:#a1a1aa; }
+  .car .spec b { display:block; color:#fff; font-size:15px; }
+  .car .row { display:flex; justify-content:space-between; align-items:center; }
+  .car .price { font-size:20px; font-weight:900; color:#fde047; }
+  .car button.buy { background:#ef4444; color:#fff; }
+  .car button.own { background:#22c55e; color:#fff; }
+  .garage { margin:22px 16px 0; padding:16px; background:#18181b; border-radius:16px; border:1px solid #27272a; }
+  .garage h2 { font-size:18px; margin-bottom:6px; }
+  .garage .g { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+  .garage .g span { background:#27272a; border-radius:10px; padding:6px 10px; font-size:13px; }
+  .review { margin:22px 16px 0; display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; }
+  .review div { background:#18181b; border-radius:14px; padding:14px; font-size:14px; border:1px solid #27272a; }
+  .review img { width:32px; height:32px; border-radius:50%; display:inline-block; vertical-align:middle; margin-right:8px; }
+  .fin { margin:22px 16px 0; padding:16px; border-radius:16px; background:linear-gradient(135deg,#7f1d1d,#18181b); }
+</style>
+</head>
+<body data-url="gapfindermotors.drex">
+<div class="top"><span class="brand">GAP<span>FINDER</span> MOTORS</span><span class="wallet">💳 <span data-wallet></span></span></div>
+<div class="hero"><img src="../videos/bmw1m_weave.jpg" alt=""><div><h1>Find the gap.<br>We'll find the car.</h1><p>Cove City's #1 dealer of cars that fit between other cars.</p></div></div>
+<div class="filters" id="filters"></div>
+<div class="grid" id="grid"></div>
+<div class="garage"><h2>🏠 Your garage</h2><div id="garage"></div></div>
+<div class="fin"><b>Short on cash?</b><br>Earn some on <a href="combo-exchange.html">Combo Exchange</a>, or insure your new ride with <a href="fullsend.html">FullSend</a>. Financing available to Villagers only. Werewolves pay up front.</div>
+<div class="review">
+  <div><img src="../avatars/ember.jpg" alt=""><b>ember</b> ★★★★★<br>BOUGHT THE KESTREL. HIT 340. NO REGRETS. 🔥</div>
+  <div><img src="../avatars/patrick.jpg" alt=""><b>patrick</b> ★★★☆☆<br>Got the Pebble. It's fine. Nobody suspects a guy in a Pebble.</div>
+  <div><img src="../avatars/cipher.jpg" alt=""><b>cipher</b> ★★★★☆<br>Swapped my keys with someone else's at the lot. Better car now.</div>
+</div>
+<script src="web.js"></script>
+<script>
+const CARS = [
+  { id:"kestrel", n:"Kestrel Velocity GT", c:"Super", e:"🏎️", bg:"linear-gradient(135deg,#dc2626,#7f1d1d)", hp:780, top:342, z:2.6, p:410000, tag:"FASTEST" },
+  { id:"bramble", n:"Bramble Torque 1R", c:"Sport", e:"🚗", bg:"linear-gradient(135deg,#ea580c,#7c2d12)", hp:365, top:272, z:4.4, p:62000, tag:"GAP KING" },
+  { id:"nightjar", n:"Nightjar R-34X", c:"Tuner", e:"🏁", bg:"linear-gradient(135deg,#1d4ed8,#0f172a)", hp:520, top:301, z:3.6, p:118000, tag:"JDM-ish" },
+  { id:"vesper", n:"Vesper Serpentina", c:"Super", e:"🐍", bg:"linear-gradient(135deg,#eab308,#713f12)", hp:645, top:331, z:3.1, p:265000 },
+  { id:"monarch", n:"Monarch M-Five", c:"Sedan", e:"🚘", bg:"linear-gradient(135deg,#27272a,#09090b)", hp:617, top:305, z:3.3, p:104000, tag:"FAMILY*" },
+  { id:"lumen", n:"Lumen Coupé 500", c:"Grand tourer", e:"✨", bg:"linear-gradient(135deg,#4f46e5,#1e1b4b)", hp:471, top:270, z:4.4, p:96000 },
+  { id:"pebble", n:"Pebble Hatch", c:"Economy", e:"🫧", bg:"linear-gradient(135deg,#a1a1aa,#3f3f46)", hp:72, top:149, z:13.9, p:6900, tag:"VILLAGER PICK" },
+  { id:"howler", n:"Howler Moon Truck", c:"Truck", e:"🛻", bg:"linear-gradient(135deg,#334155,#020617)", hp:410, top:190, z:6.8, p:58000, tag:"WOLF APPROVED" },
+  { id:"hauler", n:"Long Hauler 18", c:"Truck", e:"🚛", bg:"linear-gradient(135deg,#0f766e,#042f2e)", hp:505, top:120, z:19.5, p:155000, tag:"FOR THE TRUCK SIM CREW" },
+];
+let filt = "All";
+const cats = ["All", ...new Set(CARS.map(c => c.c))];
+function draw() {
+  const w = Wallet.get();
+  document.getElementById("filters").innerHTML = cats.map(c => `<button class="${c === filt ? "on" : ""}">${c}</button>`).join("");
+  document.querySelectorAll("#filters button").forEach(b => b.onclick = () => { filt = b.textContent; draw(); });
+  document.getElementById("grid").innerHTML = CARS.filter(c => filt === "All" || c.c === filt).map(c => {
+    const own = w.cars.includes(c.id);
+    return `<div class="car"><div class="img" style="background:${c.bg}">${c.e}${c.tag ? `<span>${c.tag}</span>` : ""}</div><div class="b">
+      <h3>${c.n}</h3><small style="color:#a1a1aa">${c.c}</small>
+      <div class="spec"><div><b>${c.hp}</b>hp</div><div><b>${c.top}</b>km/h</div><div><b>${c.z}s</b>0–100</div></div>
+      <div class="row"><span class="price">${money(c.p)}</span><button class="btn ${own ? "own" : "buy"}" data-id="${c.id}">${own ? "Owned ✓" : "Buy"}</button></div></div></div>`;
+  }).join("");
+  document.querySelectorAll(".buy").forEach(b => b.onclick = () => buy(b.dataset.id));
+  document.getElementById("garage").innerHTML = w.cars.length ? `<div class="g">${w.cars.map(id => { const c = CARS.find(x => x.id === id); return `<span>${c.e} ${c.n}</span>`; }).join("")}</div>` : "Empty. Very sad. Buy something.";
+}
+function buy(id) {
+  const c = CARS.find(x => x.id === id), w = Wallet.get();
+  if (w.cash < c.p) { wtoast(`Declined. You need ${money(c.p - w.cash)} more. Try Combo Exchange 📈`); return; }
+  w.cash -= c.p; w.cars.push(id); Wallet.set(w); draw();
+  wtoast(`🔑 The ${c.n} is yours. Drive clean.`);
+}
+draw();
+</script>
+</body>
+</html>

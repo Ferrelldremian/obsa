@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FullSend Insurance — we cover everything*</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  body { background:#fff7ed; }
+  .hero { background:linear-gradient(135deg,#ea580c,#dc2626); color:#fff; padding:36px 18px 44px; text-align:center; }
+  .hero h1 { font-size:clamp(30px,8vw,50px); font-weight:900; line-height:1; }
+  .hero p { margin-top:8px; font-size:17px; }
+  .hero small { display:block; margin-top:6px; opacity:.8; font-size:11px; }
+  .mascot { font-size:64px; }
+  .card { background:#fff; border-radius:18px; box-shadow:0 8px 30px rgba(234,88,12,.15); padding:18px; margin:-26px auto 0; max-width:560px; position:relative; }
+  label { display:block; font-weight:700; font-size:13px; margin:12px 0 4px; }
+  select, input { width:100%; border:1px solid #fed7aa; border-radius:10px; padding:11px; font:inherit; background:#fff; }
+  .go { width:100%; margin-top:16px; background:#ea580c; color:#fff; font-size:17px; }
+  .quote { display:none; margin-top:16px; padding:16px; border-radius:14px; background:#fff7ed; border:2px dashed #ea580c; }
+  .quote.on { display:block; }
+  .quote .p { font-size:34px; font-weight:900; color:#c2410c; }
+  .quote ul { margin:8px 0 0 18px; font-size:14px; }
+  .plans { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; margin:24px auto 0; max-width:960px; padding:0 16px; }
+  .plan { background:#fff; border-radius:16px; padding:16px; border:2px solid #fed7aa; }
+  .plan h3 { color:#c2410c; }
+  .plan ul { margin:8px 0 0 18px; font-size:14px; }
+  .plan .no { color:#a8a29e; text-decoration:line-through; }
+  .claims { max-width:960px; margin:24px auto 0; padding:0 16px; }
+  .claim { background:#fff; border-radius:14px; padding:14px; margin-top:10px; font-size:14px; display:flex; gap:10px; }
+  .claim img { width:40px; height:40px; border-radius:50%; flex:none; }
+  .stamp { display:inline-block; transform:rotate(-6deg); border:3px solid #dc2626; color:#dc2626; font-weight:900; padding:2px 8px; border-radius:6px; font-size:12px; margin-top:6px; }
+  .fine { max-width:960px; margin:24px auto 0; padding:0 16px; font-size:10px; color:#a8a29e; line-height:1.4; }
+</style>
+</head>
+<body data-url="fullsend.drex">
+<div class="hero"><div class="mascot">🛡️🔥</div><h1>FullSend Insurance</h1><p>We cover everything*.</p><small>*except what actually happened</small></div>
+<div class="card">
+  <b style="font-size:18px">Get a quote in 10 seconds</b>
+  <label>What do you drive?</label>
+  <select id="car"><option>Kestrel Velocity GT</option><option>Bramble Torque 1R</option><option>Nightjar R-34X</option><option>Monarch M-Five</option><option>Pebble Hatch</option><option>Long Hauler 18</option></select>
+  <label>How do you drive?</label>
+  <select id="style"><option value="1">Clean gaps only 🏁</option><option value="2">Fast but polite</option><option value="3">Full send, no brakes 🔥</option><option value="5">I am the reason this company exists</option></select>
+  <label>Werewolf role (we ask everyone)</label>
+  <select id="role"><option value="1">Villager</option><option value="1.2">Seer</option><option value="1.5">Troublemaker</option><option value="2.5">Werewolf</option><option value="0.9">I'd rather not say (Minion)</option></select>
+  <label>Your name</label>
+  <input id="nm" placeholder="e.g. drex" maxlength="30">
+  <button class="btn go" id="go">Get my quote</button>
+  <div class="quote" id="q"></div>
+</div>
+<div class="plans">
+  <div class="plan"><h3>Basic</h3><b>49 CC/mo</b><ul><li>Covers scratches</li><li>Covers dents you didn't cause</li><li class="no">Covers anything at speed</li></ul></div>
+  <div class="plan"><h3>Full Send</h3><b>199 CC/mo</b><ul><li>Covers speed up to 120 km/h</li><li>Free tow (one way)</li><li class="no">Covers gaps narrower than a car</li></ul></div>
+  <div class="plan"><h3>Moonlight Premium</h3><b>999 CC/mo</b><ul><li>Covers everything at night</li><li>Werewolf damage included</li><li class="no">Covers the full moon</li></ul></div>
+</div>
+<div class="claims">
+  <h2 style="font-size:18px">Recent claims</h2>
+  <div class="claim"><img src="../avatars/ember.jpg" alt=""><div><b>ember</b>: "I WAS DOING 330 AND A TRUCK EXISTED."<br><span class="stamp">DENIED</span></div></div>
+  <div class="claim"><img src="../avatars/velvet.jpg" alt=""><div><b>velvet</b>: A potion exploded in my car. It was a speed potion. The car is now very fast and somewhere else.<br><span class="stamp">UNDER REVIEW</span></div></div>
+  <div class="claim"><img src="../avatars/ghost.jpg" alt=""><div><b>ghost</b>: i fell asleep in the passenger seat. woke up in a different town. car is fine. am i?<br><span class="stamp" style="color:#16a34a;border-color:#16a34a">APPROVED (3 CC)</span></div></div>
+  <div class="claim"><img src="../avatars/sable.jpg" alt=""><div><b>sable</b>: Took the hit for a friend. Literally. With the car.<br><span class="stamp">DENIED</span></div></div>
+</div>
+<p class="fine">FullSend Insurance is not responsible for gaps, lack of gaps, the moon, werewolves, villagers, swapped cards, swapped cars, Phonk FM, or physics. Coverage void if you were having fun. Prices in pretend Combo Credits. This is a parody in the DREX world.</p>
+<script src="web.js"></script>
+<script>
+document.getElementById("go").onclick = () => {
+  const s = +document.getElementById("style").value, r = +document.getElementById("role").value, car = document.getElementById("car").value;
+  const nm = (document.getElementById("nm").value.trim() || "Valued customer").replace(/[<>&"]/g, "");
+  const base = { "Kestrel Velocity GT":900, "Bramble Torque 1R":260, "Nightjar R-34X":420, "Monarch M-Five":380, "Pebble Hatch":35, "Long Hauler 18":510 }[car];
+  const p = Math.round(base * s * r);
+  const excl = ["anything above 60 km/h", "gaps", "other cars", "the road", "Tuesdays", "the full moon", "your own driving", "werewolf-related incidents", "anything shown in a reel"];
+  const r2 = wrng(nm + car + s + r), pick = excl.sort(() => r2() - .5).slice(0, 3);
+  const q = document.getElementById("q");
+  q.innerHTML = `<b>${nm}, your quote:</b><div class="p">${money(p)}/mo</div>for the <b>${car}</b>.<br>Excludes:<ul>${pick.map(x => `<li>${x}</li>`).join("")}</ul>
+    <button class="btn go" id="sign" style="margin-top:12px">Sign up (pay ${money(p)})</button>`;
+  q.classList.add("on");
+  document.getElementById("sign").onclick = () => { const w = Wallet.get(); if (w.cash < p) return wtoast("Payment declined. Typical."); w.cash -= p; w.policy = car; Wallet.set(w);
+    wtoast("You're covered!* (*not really)"); };
+};
+</script>
+</body>
+</html>
