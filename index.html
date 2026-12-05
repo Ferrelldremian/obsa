@@ -2,52 +2,252 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
 <title>DREX – Shorts</title>
 <meta name="description" content="Highlight Shorts from DREX sim racing sessions.">
 <style>
-  :root { --bg:#0b0d12; --card:#151924; --text:#f2f4f8; --muted:#9aa3b5; --accent:#8b5cf6; }
-  * { box-sizing:border-box; margin:0; }
-  body { background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  header { padding:40px 20px 24px; text-align:center; }
-  h1 { font-size:clamp(28px,6vw,44px); letter-spacing:.04em; }
-  h1 span { color:var(--accent); }
-  header p { color:var(--muted); margin-top:8px; }
-  main { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:20px; max-width:1100px; margin:0 auto; padding:0 20px 48px; }
-  .card { background:var(--card); border-radius:14px; overflow:hidden; }
-  video { display:block; width:100%; aspect-ratio:9/16; background:#000; object-fit:cover; }
-  .card h2 { font-size:16px; padding:12px 14px 4px; }
-  .card p { font-size:13px; color:var(--muted); padding:0 14px 14px; }
-  footer { text-align:center; color:var(--muted); font-size:13px; padding:0 20px 32px; }
+  :root { --bg:#0b0d12; --card:#151924; --text:#f2f4f8; --muted:#9aa3b5; --accent:#8b5cf6; --like:#ff3b5c; --nav:64px; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  body { overscroll-behavior:none; }
+  button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+
+  .view { display:none; position:fixed; inset:0 0 calc(var(--nav) + env(safe-area-inset-bottom)) 0; overflow-y:auto; }
+  .view.active { display:block; }
+
+  .page-head { padding:28px 18px 18px; }
+  .page-head h1 { font-size:30px; letter-spacing:.04em; }
+  .page-head h1 span { color:var(--accent); }
+  .page-head p { color:var(--muted); margin-top:6px; font-size:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; padding:0 14px 24px; }
+  .tile { position:relative; aspect-ratio:9/16; border-radius:12px; overflow:hidden; background:var(--card); }
+  .tile img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tile .cap { position:absolute; left:0; right:0; bottom:0; padding:28px 10px 10px;
+    background:linear-gradient(transparent,rgba(0,0,0,.85)); font-size:13px; font-weight:600; text-align:left; }
+  .tile .heart { position:absolute; top:8px; right:8px; font-size:18px; filter:drop-shadow(0 1px 2px #000); }
+  .empty { color:var(--muted); text-align:center; padding:60px 24px; line-height:1.6; }
+
+  #feed { overflow-y:scroll; scroll-snap-type:y mandatory; background:#000; }
+  .slide { position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always;
+    display:flex; align-items:center; justify-content:center; background:#000; }
+  .slide video { width:100%; height:100%; object-fit:contain; background:#000; }
+  .info { position:absolute; left:14px; right:80px; bottom:18px; text-shadow:0 1px 3px #000; pointer-events:none; }
+  .info h2 { font-size:17px; }
+  .info p { font-size:14px; color:#dfe3ea; margin-top:4px; }
+  .actions { position:absolute; right:10px; bottom:24px; display:flex; flex-direction:column; gap:18px; align-items:center; }
+  .act { display:flex; flex-direction:column; align-items:center; font-size:12px; gap:2px; text-shadow:0 1px 3px #000; }
+  .act .ico { width:48px; height:48px; border-radius:50%; background:rgba(0,0,0,.35);
+    display:flex; align-items:center; justify-content:center; }
+  .act.liked .ico svg { fill:var(--like); stroke:var(--like); }
+  .pop { position:absolute; left:50%; top:50%; font-size:110px; color:var(--like);
+    transform:translate(-50%,-50%) scale(0); opacity:0; pointer-events:none; }
+  .pop.show { animation:pop .8s ease-out; }
+  @keyframes pop { 0%{transform:translate(-50%,-50%) scale(.2);opacity:0}
+    25%{transform:translate(-50%,-50%) scale(1.15);opacity:1}
+    60%{transform:translate(-50%,-50%) scale(1);opacity:1}
+    100%{transform:translate(-50%,-50%) scale(1.3);opacity:0} }
+  .paused-ico { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:64px;
+    opacity:0; transition:opacity .15s; pointer-events:none; text-shadow:0 2px 8px #000; }
+  .slide.paused .paused-ico { opacity:.85; }
+  .sound-hint { position:absolute; top:16px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.55);
+    padding:7px 14px; border-radius:20px; font-size:13px; pointer-events:none; white-space:nowrap; }
+  .sound-on .sound-hint { display:none; }
+  .progress { position:absolute; left:0; right:0; bottom:0; height:3px; background:rgba(255,255,255,.2); }
+  .progress i { display:block; height:100%; width:0; background:#fff; }
+
+  nav { position:fixed; left:0; right:0; bottom:0; height:calc(var(--nav) + env(safe-area-inset-bottom));
+    padding-bottom:env(safe-area-inset-bottom); display:flex; background:#0f121a; border-top:1px solid #1f2533; z-index:10; }
+  nav button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    font-size:12px; color:var(--muted); }
+  nav button svg { width:24px; height:24px; }
+  nav button.active { color:var(--text); }
+  nav .count { font-size:10px; background:var(--like); color:#fff; border-radius:9px; padding:0 6px; margin-left:3px; }
+  svg { stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .toast { position:fixed; left:50%; bottom:calc(var(--nav) + 20px); transform:translateX(-50%);
+    background:#222838; padding:9px 16px; border-radius:20px; font-size:13px; opacity:0; transition:opacity .2s; z-index:20; pointer-events:none; }
+  .toast.show { opacity:1; }
 </style>
 </head>
 <body>
-<header>
-  <h1>DREX <span>SHORTS</span></h1>
-  <p>Highlights from the latest sim racing sessions</p>
-</header>
-<main>
-  <article class="card">
-    <video src="videos/short2_2million_run.mp4" poster="videos/short2_2million_run.jpg" controls playsinline preload="none"></video>
-    <h2>2 Million Point Run</h2>
-    <p>The biggest run of the session, climbing past 2,000,000 points.</p>
-  </article>
-  <article class="card">
-    <video src="videos/short1_300kmh_run.mp4" poster="videos/short1_300kmh_run.jpg" controls playsinline preload="none"></video>
-    <h2>513K Points at 300 km/h</h2>
-    <p>Weaving through traffic flat out, with a near miss at 304 km/h.</p>
-  </article>
-  <article class="card">
-    <video src="videos/short3_tunnel_crash.mp4" poster="videos/short3_tunnel_crash.jpg" controls playsinline preload="none"></video>
-    <h2>Tunnel Crash</h2>
-    <p>A high-speed run in the tunnel ends in sparks.</p>
-  </article>
-  <article class="card">
-    <video src="videos/short4_rx7_launch.mp4" poster="videos/short4_rx7_launch.jpg" controls playsinline preload="none"></video>
-    <h2>RX-7 Touge Launch</h2>
-    <p>Flag drop and the first run down the mountain road.</p>
-  </article>
-</main>
-<footer>DREX</footer>
+
+<section id="feed" class="view" aria-label="Shorts feed"></section>
+
+<section id="grid" class="view" aria-label="All shorts">
+  <div class="page-head"><h1>DREX <span>SHORTS</span></h1><p>Highlights from the latest sim racing sessions</p></div>
+  <div class="grid" id="gridList"></div>
+</section>
+
+<section id="liked" class="view" aria-label="Liked shorts">
+  <div class="page-head"><h1>Liked</h1><p>Shorts you've liked on this device</p></div>
+  <div class="grid" id="likedList"></div>
+</section>
+
+<nav>
+  <button data-view="feed"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Feed</button>
+  <button data-view="grid"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>All</button>
+  <button data-view="liked"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg><span>Liked<span class="count" id="likeCount" hidden></span></span></button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- add new Shorts here (newest first) ----
+const SHORTS = [
+  { id:"2m-run", src:"videos/short2_2million_run.mp4", poster:"videos/short2_2million_run.jpg",
+    title:"2 Million Point Run",     desc:"The biggest run of the session, climbing past 2,000,000 points." },
+  { id:"300kmh", src:"videos/short1_300kmh_run.mp4",   poster:"videos/short1_300kmh_run.jpg",
+    title:"513K Points at 300 km/h", desc:"Weaving through traffic flat out, with a near miss at 304 km/h." },
+  { id:"tunnel", src:"videos/short3_tunnel_crash.mp4", poster:"videos/short3_tunnel_crash.jpg",
+    title:"Tunnel Crash",            desc:"A high-speed run in the tunnel ends in sparks." },
+  { id:"rx7",    src:"videos/short4_rx7_launch.mp4",   poster:"videos/short4_rx7_launch.jpg",
+    title:"RX-7 Touge Launch",       desc:"Flag drop and the first run down the mountain road." },
+];
+
+const HEART = '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>';
+const SHARE = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>';
+const SOUND_ON = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
+const SOUND_OFF = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M23 9l-6 6"/><path d="M17 9l6 6"/></svg>';
+
+// ---- liked list, saved in this browser ----
+const KEY = "drex-liked";
+let liked = new Set();
+try { liked = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+function saveLikes() { try { localStorage.setItem(KEY, JSON.stringify([...liked])); } catch (e) {} }
+
+let muted = true;
+const feed = document.getElementById("feed");
+const $ = (s, el = document) => el.querySelector(s);
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1500);
+}
+
+// ---------- feed ----------
+function buildFeed() {
+  feed.innerHTML = "";
+  SHORTS.forEach(s => {
+    const el = document.createElement("div");
+    el.className = "slide"; el.dataset.id = s.id;
+    el.innerHTML = `
+      <video src="${s.src}" poster="${s.poster}" playsinline loop muted preload="metadata"></video>
+      <div class="sound-hint">🔇 Tap the video for sound</div>
+      <div class="paused-ico">▶</div>
+      <div class="pop">♥</div>
+      <div class="info"><h2>${s.title}</h2><p>${s.desc}</p></div>
+      <div class="actions">
+        <button class="act like" aria-label="Like"><span class="ico">${HEART}</span><span>Like</span></button>
+        <button class="act sound" aria-label="Sound"><span class="ico">${SOUND_OFF}</span><span>Sound</span></button>
+        <button class="act share" aria-label="Share"><span class="ico">${SHARE}</span><span>Share</span></button>
+      </div>
+      <div class="progress"><i></i></div>`;
+    feed.appendChild(el);
+    const v = $("video", el);
+    v.addEventListener("timeupdate", () => { $(".progress i", el).style.width = (v.currentTime / v.duration * 100 || 0) + "%"; });
+
+    // single tap = sound on / pause / play, double tap = like
+    let lastTap = 0, tapTimer;
+    v.addEventListener("click", () => {
+      const now = Date.now();
+      if (now - lastTap < 300) { clearTimeout(tapTimer); like(s.id, true, el); lastTap = 0; return; }
+      lastTap = now;
+      tapTimer = setTimeout(() => {
+        if (muted) { setMuted(false); if (v.paused) v.play().catch(() => {}); return; }
+        if (v.paused) { v.play(); el.classList.remove("paused"); } else { v.pause(); el.classList.add("paused"); }
+      }, 300);
+    });
+    $(".like", el).addEventListener("click", () => like(s.id, !liked.has(s.id), el));
+    $(".sound", el).addEventListener("click", () => setMuted(!muted));
+    $(".share", el).addEventListener("click", () => share(s));
+  });
+  refreshLikeButtons(); setMuted(muted);
+}
+
+function like(id, on, el) {
+  const was = liked.has(id);
+  if (on) liked.add(id); else liked.delete(id);
+  saveLikes(); refreshLikeButtons(); buildLists();
+  if (on && el) { const p = $(".pop", el); p.classList.remove("show"); void p.offsetWidth; p.classList.add("show"); }
+  if (was !== on) toast(on ? "Added to Liked" : "Removed from Liked");
+}
+
+function refreshLikeButtons() {
+  document.querySelectorAll(".slide").forEach(el => $(".like", el).classList.toggle("liked", liked.has(el.dataset.id)));
+  const c = $("#likeCount"); c.textContent = liked.size; c.hidden = liked.size === 0;
+}
+
+function setMuted(m) {
+  muted = m;
+  document.body.classList.toggle("sound-on", !m);
+  document.querySelectorAll(".slide video").forEach(v => v.muted = m);
+  document.querySelectorAll(".sound .ico").forEach(i => i.innerHTML = m ? SOUND_OFF : SOUND_ON);
+}
+
+async function share(s) {
+  const url = location.href.split("#")[0] + "#" + s.id;
+  try {
+    if (navigator.share) await navigator.share({ title: s.title, url });
+    else { await navigator.clipboard.writeText(url); toast("Link copied"); }
+  } catch (e) {}
+}
+
+// play only the Short that's on screen
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    const v = $("video", e.target);
+    if (e.isIntersecting && e.intersectionRatio > 0.6 && feed.classList.contains("active")) {
+      v.currentTime = 0; e.target.classList.remove("paused");
+      v.play().catch(() => {});
+    } else { v.pause(); }
+  });
+}, { root: feed, threshold: [0, 0.6, 1] });
+
+// ---------- grids ----------
+function tile(s) {
+  const b = document.createElement("button");
+  b.className = "tile";
+  b.innerHTML = `<img src="${s.poster}" alt="" loading="lazy"><div class="cap">${s.title}</div>${liked.has(s.id) ? '<span class="heart">❤️</span>' : ""}`;
+  b.addEventListener("click", () => openInFeed(s.id));
+  return b;
+}
+function buildLists() {
+  const g = $("#gridList"); g.innerHTML = "";
+  SHORTS.forEach(s => g.appendChild(tile(s)));
+  const l = $("#likedList"); l.innerHTML = "";
+  const list = SHORTS.filter(s => liked.has(s.id));
+  if (!list.length) l.innerHTML = '<p class="empty" style="grid-column:1/-1">No liked Shorts yet.<br>Double-tap a Short in the Feed, or tap ♥, to add it here.</p>';
+  list.forEach(s => l.appendChild(tile(s)));
+}
+
+// ---------- navigation ----------
+function show(view) {
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === view));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  if (view !== "feed") document.querySelectorAll(".slide video").forEach(v => v.pause());
+  else { const cur = currentSlide(); if (cur) $("video", cur).play().catch(() => {}); }
+}
+function currentSlide() { return feed.children[Math.round(feed.scrollTop / (feed.clientHeight || 1))]; }
+function openInFeed(id) {
+  show("feed");
+  const el = feed.querySelector(`[data-id="${id}"]`);
+  if (el) { feed.scrollTop = el.offsetTop; $("video", el).play().catch(() => {}); }
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
+
+// keyboard: arrows move through the feed, L likes
+document.addEventListener("keydown", e => {
+  if (!feed.classList.contains("active")) return;
+  if (e.key === "ArrowDown") feed.scrollBy({ top: feed.clientHeight, behavior: "smooth" });
+  if (e.key === "ArrowUp") feed.scrollBy({ top: -feed.clientHeight, behavior: "smooth" });
+  if (e.key.toLowerCase() === "l") { const c = currentSlide(); if (c) like(c.dataset.id, !liked.has(c.dataset.id), c); }
+});
+
+buildFeed(); buildLists();
+document.querySelectorAll(".slide").forEach(el => io.observe(el));
+const start = location.hash.slice(1);
+if (start && SHORTS.some(s => s.id === start)) openInFeed(start); else show("feed");
+</script>
 </body>
 </html>
