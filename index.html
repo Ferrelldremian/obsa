@@ -22,6 +22,7 @@
 
   .avatar { width:32px; height:32px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
     font-weight:700; font-size:12px; color:#fff; background:var(--av, linear-gradient(135deg,#8b5cf6,#ec4899)); }
+  .avatar.pic { background:#222 center/cover no-repeat; }
   .bot { display:inline-block; margin-left:4px; padding:0 5px; border-radius:4px; background:#262626; color:var(--muted);
     font-size:10px; font-weight:600; line-height:16px; vertical-align:1px; }
 
@@ -196,7 +197,7 @@
   <div class="stories" id="stories"></div>
   <div id="feed"></div>
   <a class="linkcard" href="https://obsa.wuaze.com/werewolf/" target="_blank" rel="noopener">
-    <span class="avatar" style="--av:linear-gradient(135deg,#334155,#0f766e)">🐺</span>
+    <span class="avatar pic" style="background-image:url(avatars/masterwerewolf.jpg)"></span>
     <div><b>Play Werewolf</b><span class="s">Master Werewolf and the crew are waiting</span></div>
     <span class="go">Open</span>
   </a>
@@ -345,7 +346,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const initials = n => (n.trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2) || "?").toUpperCase();
-const botAv = b => `<span class="avatar" style="--av:${b.av}">${b.e || esc(initials(b.n))}</span>`;
+const botAv = b => `<span class="avatar pic" style="background-image:url(avatars/${b.h}.jpg)"></span>`;
 const botName = b => `${esc(b.h)}<span class="bot">bot</span>`;
 const reelById = id => REELS.find(r => r.id === id);
 function ago(t) { const s = Math.max(0, Math.floor((Date.now() - t) / 1000));
@@ -429,7 +430,7 @@ let svTimer;
 function openStory(h) {
   const b = BOTS.find(x => x.h === h), r = rng(h + new Date().toDateString()), rl = REELS[Math.floor(r() * REELS.length)];
   const sv = $("#sv"), v = $("video", sv);
-  const av = $("#svAv"); av.style.setProperty("--av", b.av); av.textContent = b.e || initials(b.n);
+  const av = $("#svAv"); av.className = "avatar pic"; av.style.backgroundImage = `url(avatars/${b.h}.jpg)`;
   $("#svName").textContent = b.h;
   $("#svTxt").textContent = STORY_LINES[Math.floor(r() * STORY_LINES.length)];
   v.src = rl.src; v.currentTime = 0; v.play().catch(() => {});
