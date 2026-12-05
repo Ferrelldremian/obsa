@@ -226,6 +226,11 @@ create policy "media read"   on storage.objects for select to authenticated usin
 create policy "media upload" on storage.objects for insert to authenticated with check (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text and not public.is_banned(auth.uid()));
 create policy "media delete" on storage.objects for delete to authenticated using (bucket_id = 'media' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
 
+-- lets the sign-up form check whether a username is free
+create or replace function public.username_taken(u text) returns boolean
+language sql stable security definer set search_path = public as $$ select exists (select 1 from public.profiles where username = lower(u)) $$;
+grant execute on function public.username_taken(text) to anon, authenticated;
+
 -- live updates for messages, comments and likes
 do $$ begin
   begin alter publication supabase_realtime add table public.messages; exception when others then null; end;

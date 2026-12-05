@@ -1,0 +1,415 @@
+"use strict";
+// =====================================================================
+// DREX cloud: real accounts, shared posts, likes, comments, follows,
+// messages, reports and admin tools, backed by Supabase.
+// The publishable key below is meant to be public; the database's
+// row-level security rules decide what each signed-in person can do.
+// =====================================================================
+const SB_URL = "https://ltoimrphhrglpzjcyaff.supabase.co";
+const SB_KEY = "sb_publishable_yrx6csWUkC26wpWOzG9ftw_rC4TnPBx";
+
+const CLOUD = [];   // real posts shown in the feed
+const Cloud = {
+  sb: null, user: null, me: null, urls: new Map(), lastFeed: 0, chan: null, people: new Map(),
+
+  async init() {
+    if (!window.supabase) return;
+    this.sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+    const { data } = await this.sb.auth.getSession();
+    await this.setSession(data.session);
+    this.sb.auth.onAuthStateChange((ev, session) => {
+      if (ev === "SIGNED_IN" || ev === "SIGNED_OUT" || ev === "USER_UPDATED") this.setSession(session);
+      if (ev === "PASSWORD_RECOVERY") this.openAuth("reset");
+    });
+  },
+
+  async setSession(session) {
+    const uid = session ? session.user.id : null;
+    if (uid && this.user && this.user.id === uid && this.me) return;
+    this.user = session ? session.user : null;
+    this.me = null;
+    if (this.chan) { this.sb.removeChannel(this.chan); this.chan = null; }
+    if (this.user) {
+      const { data } = await this.sb.from("profiles").select("*").eq("id", this.user.id).maybeSingle();
+      this.me = data;
+      if (this.me) {
+        const pic = this.me.avatar_path ? await this.url(this.me.avatar_path) : "";
+        state.me = { name: this.me.name || this.me.username, handle: this.me.username, bio: this.me.bio || "", pic };
+        state.name = this.me.username; persist();
+        if (this.me.banned) toast("This account has been suspended.");
+      }
+      this.listen();
+    }
+    this.renderAuthUI();
+    await this.loadFeed(true);
+    renderMe(); buildStories(); refresh(); renderInbox();
+  },
+
+  // ---------- media URLs (private bucket → short-lived signed links) ----------
+  async url(path) { return (await this.urlsFor([path]))[path] || ""; },
+  async urlsFor(paths) {
+    const now = Date.now(), need = [...new Set(paths.filter(p => p && !(this.urls.has(p) && this.urls.get(p).exp > now)))];
+    if (need.length) {
+      const { data } = await this.sb.storage.from("media").createSignedUrls(need, 3600);
+      (data || []).forEach(d => { if (d.signedUrl) this.urls.set(d.path, { u: d.signedUrl, exp: now + 3500e3 }); });
+    }
+    const out = {}; paths.forEach(p => { if (p && this.urls.has(p)) out[p] = this.urls.get(p).u; }); return out;
+  },
+
+  // ---------- auth screen ----------
+  renderAuthUI() {
+    let card = $("#authCard");
+    if (!card) {
+      card = document.createElement("div"); card.id = "authCard"; card.className = "authcard";
+      $("#profile .phead").before(card);
+    }
+    card.innerHTML = this.user ? "" : `<b>Join DREX</b><span>Sign up to share posts, follow friends and message each other.</span><div class="ab"><button class="primary" data-a="signup">Sign up</button><button data-a="login">Log in</button></div>`;
+    $$("button[data-a]", card).forEach(b => b.addEventListener("click", () => this.openAuth(b.dataset.a)));
+    $("#feedJoin") && $("#feedJoin").remove();
+    if (!this.user) {
+      const j = document.createElement("div"); j.id = "feedJoin"; j.className = "authcard feed";
+      j.innerHTML = `<b>See what your friends post</b><span>Create a DREX account to share posts and follow friends.</span><div class="ab"><button class="primary" data-a="signup">Sign up</button><button data-a="login">Log in</button></div>`;
+      $$("button[data-a]", j).forEach(b => b.addEventListener("click", () => this.openAuth(b.dataset.a)));
+      $("#stories").after(j);
+    }
+  },
+  openAuth(mode = "login") {
+    let m = $("#auth");
+    if (!m) { m = document.createElement("div"); m.id = "auth"; m.className = "pv"; document.body.appendChild(m); }
+    const titles = { login: "Log in", signup: "Sign up", forgot: "Reset password", reset: "New password" };
+    m.innerHTML = `<div class="chathd"><button id="authX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b class="ttl">${titles[mode]}</b></div>
+      <form class="authf" id="authF">
+        <div class="alogo logo">DREX</div>
+        ${mode === "signup" ? `<p class="asub">Sign up to see posts and reels from your friends.</p>` : ""}
+        ${mode !== "reset" ? `<input id="aEmail" type="email" placeholder="Email" autocomplete="email" required>` : ""}
+        ${mode === "signup" ? `<input id="aName" placeholder="Full name" maxlength="40" autocomplete="name"><input id="aUser" placeholder="Username" maxlength="30" required pattern="[a-z0-9._]{3,30}" autocapitalize="none" title="3–30 lowercase letters, numbers, dots or underscores">` : ""}
+        ${mode !== "forgot" ? `<input id="aPass" type="password" placeholder="Password" minlength="8" required autocomplete="${mode === "login" ? "current-password" : "new-password"}">` : ""}
+        ${mode === "signup" ? `<label class="chk"><input type="checkbox" id="aOk" required> I'll be kind, and I won't post other people's photos without asking them.</label>` : ""}
+        <button class="primary big" type="submit">${{ login: "Log in", signup: "Sign up", forgot: "Send reset link", reset: "Save password" }[mode]}</button>
+        <p class="aerr" id="aErr"></p>
+        ${mode === "login" ? `<button type="button" class="alink" data-m="forgot">Forgot password?</button><div class="aor">Don't have an account? <button type="button" class="alink" data-m="signup">Sign up</button></div>` : ""}
+        ${mode === "signup" ? `<div class="aor">Have an account? <button type="button" class="alink" data-m="login">Log in</button></div>` : ""}
+      </form>`;
+    m.classList.add("open");
+    $("#authX").onclick = () => m.classList.remove("open");
+    $$(".alink[data-m]", m).forEach(b => b.onclick = () => this.openAuth(b.dataset.m));
+    const u = $("#aUser"); if (u) u.addEventListener("input", () => { u.value = u.value.toLowerCase().replace(/[^a-z0-9._]/g, ""); });
+    $("#authF").onsubmit = async e => {
+      e.preventDefault();
+      const err = $("#aErr"), btn = $("#authF button[type=submit]"); err.textContent = ""; btn.disabled = true;
+      try {
+        const email = $("#aEmail") && $("#aEmail").value.trim(), pass = $("#aPass") && $("#aPass").value;
+        if (mode === "login") {
+          const { error } = await this.sb.auth.signInWithPassword({ email, password: pass }); if (error) throw error;
+          m.classList.remove("open"); toast("Logged in");
+        } else if (mode === "signup") {
+          const username = $("#aUser").value.trim();
+          const { data: taken } = await this.sb.rpc("username_taken", { u: username });
+          if (taken) throw new Error("That username is taken.");
+          const { data, error } = await this.sb.auth.signUp({ email, password: pass, options: { data: { username, name: $("#aName").value.trim() }, emailRedirectTo: location.href.split("#")[0] } });
+          if (error) throw error;
+          if (!data.session) { m.innerHTML = `<div class="chathd"><button onclick="this.closest('.pv').classList.remove('open')" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b class="ttl">Check your email</b></div><p class="none"><b>Almost there</b>We sent a confirmation link to ${esc(email)}. Tap it, then come back and log in.</p>`; return; }
+          m.classList.remove("open"); toast("Welcome to DREX!");
+        } else if (mode === "forgot") {
+          const { error } = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split("#")[0] }); if (error) throw error;
+          err.style.color = "#22c55e"; err.textContent = "If that email has an account, a reset link is on its way.";
+        } else if (mode === "reset") {
+          const { error } = await this.sb.auth.updateUser({ password: pass }); if (error) throw error;
+          m.classList.remove("open"); toast("Password updated");
+        }
+      } catch (ex) { err.style.color = ""; err.textContent = friendly(ex); }
+      finally { btn.disabled = false; }
+    };
+    function friendly(ex) {
+      const s = String(ex && ex.message || ex);
+      if (/invalid login/i.test(s)) return "Wrong email or password.";
+      if (/already registered/i.test(s)) return "There's already an account with that email.";
+      if (/rate limit/i.test(s)) return "Too many tries. Wait a few minutes and try again.";
+      if (/not confirmed/i.test(s)) return "Confirm your email first. Check your inbox.";
+      if (/fetch/i.test(s)) return "Can't reach the server. Check your connection.";
+      return s;
+    }
+  },
+  async logout() { await this.sb.auth.signOut(); CLOUD.length = 0; indexPosts(); state.me = Object.assign({}, state.me, { pic: "" }); buildFeed(); toast("Logged out"); },
+
+  // ---------- feed ----------
+  async loadFeed(force) {
+    if (!this.sb || (!force && Date.now() - this.lastFeed < 30000)) return;
+    this.lastFeed = Date.now();
+    CLOUD.length = 0;
+    if (this.user) {
+      const { data, error } = await this.sb.from("posts")
+        .select("id, user_id, caption, media_path, media_type, hidden, created_at, author:profiles!posts_user_id_fkey(id, username, name, avatar_path, is_admin), likes(count), comments(count)")
+        .order("created_at", { ascending: false }).limit(40);
+      if (!error && data) {
+        const ids = data.map(p => p.id);
+        const mine = ids.length ? (await this.sb.from("likes").select("post_id").eq("user_id", this.user.id).in("post_id", ids)).data || [] : [];
+        const liked = new Set(mine.map(x => x.post_id));
+        const urls = await this.urlsFor([...data.map(p => p.media_path), ...data.map(p => p.author && p.author.avatar_path)]);
+        data.forEach(p => CLOUD.push(this.toPost(p, urls, liked)));
+      }
+    }
+    indexPosts();
+    if ($("#feed")) buildFeed();
+  },
+  toPost(p, urls, liked) {
+    const a = p.author || {};
+    const user = { id: p.user_id, username: a.username || "user", name: a.name || "", pic: urls[a.avatar_path] || "", admin: !!a.is_admin };
+    this.people.set(user.id, user);
+    return { id: "c-" + p.id, uuid: p.id, kind: "cloud", user, t: new Date(p.created_at).getTime(), video: p.media_type === "video",
+      src: urls[p.media_path] || "", poster: p.media_type === "video" ? "" : urls[p.media_path] || "", desc: p.caption, title: p.caption || "Post",
+      hidden: p.hidden, path: p.media_path, botLikes: [], botComments: [], likeN: (p.likes[0] || {}).count || 0, cmtN: (p.comments[0] || {}).count || 0,
+      iLike: liked.has(p.id), comments: null, mine: this.user && p.user_id === this.user.id };
+  },
+  async like(p, on) {
+    if (!this.user) return this.openAuth("login");
+    p.iLike = on; p.likeN += on ? 1 : -1; refresh();
+    const q = on ? this.sb.from("likes").insert({ post_id: p.uuid }) : this.sb.from("likes").delete().eq("post_id", p.uuid).eq("user_id", this.user.id);
+    const { error } = await q;
+    if (error && !/duplicate/i.test(error.message)) { p.iLike = !on; p.likeN += on ? -1 : 1; refresh(); toast("Couldn't save your like."); }
+  },
+  async loadComments(p) {
+    const { data } = await this.sb.from("comments").select("id, body, created_at, user_id, author:profiles!comments_user_id_fkey(id, username, name, avatar_path)").eq("post_id", p.uuid).order("created_at").limit(200);
+    const urls = await this.urlsFor((data || []).map(c => c.author && c.author.avatar_path));
+    p.comments = (data || []).map(c => ({ id: c.id, text: c.body, t: new Date(c.created_at).getTime(), cloud: true,
+      user: { id: c.user_id, username: c.author ? c.author.username : "user", pic: c.author ? urls[c.author.avatar_path] || "" : "" },
+      canDelete: this.user && (c.user_id === this.user.id || p.mine || (this.me && this.me.is_admin)) }));
+    p.cmtN = p.comments.length;
+    if (sheetOpen() && openId === p.id) renderComments();
+    refresh();
+  },
+  async comment(p, text) {
+    if (!this.user) return this.openAuth("login");
+    const { error } = await this.sb.from("comments").insert({ post_id: p.uuid, body: text.slice(0, 500) });
+    if (error) return toast("Couldn't post your comment.");
+    await this.loadComments(p); $("#clist").scrollTop = 1e9;
+  },
+  async deleteComment(p, id) { await this.sb.from("comments").delete().eq("id", id); await this.loadComments(p); },
+
+  async createPost(file, caption) {
+    if (this.me && this.me.banned) return toast("Your account can't post right now.");
+    const ext = (file.name.split(".").pop() || (file.type.startsWith("video") ? "mp4" : "jpg")).toLowerCase().replace(/[^a-z0-9]/g, "");
+    const path = `${this.user.id}/${Date.now().toString(36)}.${ext}`;
+    toast("Uploading…");
+    const up = await this.sb.storage.from("media").upload(path, file, { contentType: file.type, upsert: false });
+    if (up.error) return toast(/size/i.test(up.error.message) ? "That file is too big (max 50 MB)." : "Upload failed: " + up.error.message);
+    const { error } = await this.sb.from("posts").insert({ media_path: path, media_type: file.type.startsWith("video") ? "video" : "image", caption });
+    if (error) { await this.sb.storage.from("media").remove([path]); return toast("Couldn't create the post."); }
+    toast("Shared with your followers 🎉");
+    await this.loadFeed(true); show("home"); $("#home").scrollTop = 0;
+  },
+  async deletePost(p) {
+    if (!confirm("Delete this post for everyone?")) return;
+    await this.sb.from("posts").delete().eq("id", p.uuid);
+    await this.sb.storage.from("media").remove([p.path]);
+    closePostView(); await this.loadFeed(true); toast("Post deleted");
+  },
+  async report(kind, target) {
+    if (!this.user) return this.openAuth("login");
+    const reason = prompt(kind === "post" ? "Why are you reporting this post?" : "Why are you reporting this account?");
+    if (!reason || !reason.trim()) return;
+    const row = { reason: reason.trim().slice(0, 300) }; row[kind === "post" ? "post_id" : "user_id"] = target;
+    const { error } = await this.sb.from("reports").insert(row);
+    toast(error ? "Couldn't send the report." : "Thanks. The admin will review it.");
+  },
+  postMenuItems(p) {
+    const items = [];
+    if (p.mine) items.push(["Delete", "red", () => this.deletePost(p)]);
+    else items.push(["Report", "red", () => this.report("post", p.uuid)]);
+    if (this.me && this.me.is_admin && !p.mine) {
+      items.push([p.hidden ? "Admin: unhide post" : "Admin: hide post", "red", async () => { await this.sb.from("posts").update({ hidden: !p.hidden }).eq("id", p.uuid); this.loadFeed(true); }]);
+      items.push(["Admin: ban @" + p.user.username, "red", () => this.ban(p.user.id, true)]);
+    }
+    items.push(["About this account", "", () => this.openProfile(p.user.id)]);
+    return items;
+  },
+  async ban(uid, on) {
+    if (!confirm(on ? "Ban this account? They won't be able to post, comment or message." : "Unban this account?")) return;
+    const { error } = await this.sb.rpc("admin_set_ban", { target: uid, ban: on });
+    toast(error ? "Couldn't change the ban." : on ? "Account banned" : "Account unbanned"); this.loadFeed(true);
+  },
+
+  // ---------- profiles & follows ----------
+  async followState(uid) {
+    if (!this.user) return { out: null, inn: null };
+    const { data } = await this.sb.from("follows").select("follower, followee, status").or(`and(follower.eq.${this.user.id},followee.eq.${uid}),and(follower.eq.${uid},followee.eq.${this.user.id})`);
+    const out = (data || []).find(f => f.follower === this.user.id), inn = (data || []).find(f => f.followee === this.user.id);
+    return { out: out ? out.status : null, inn: inn ? inn.status : null };
+  },
+  async openProfile(uid) {
+    if (!this.user) return this.openAuth("login");
+    if (uid === this.user.id) return show("profile");
+    const { data: prof } = await this.sb.from("profiles").select("*").eq("id", uid).maybeSingle();
+    if (!prof) return toast("This account isn't available.");
+    const pic = prof.avatar_path ? await this.url(prof.avatar_path) : "";
+    const [fs, { count: followers }, { count: following }] = await Promise.all([this.followState(uid),
+      this.sb.from("follows").select("*", { count: "exact", head: true }).eq("followee", uid).eq("status", "accepted"),
+      this.sb.from("follows").select("*", { count: "exact", head: true }).eq("follower", uid).eq("status", "accepted")]);
+    const { data: posts } = await this.sb.from("posts").select("id, media_path, media_type, caption, created_at, hidden, user_id, author:profiles!posts_user_id_fkey(id, username, name, avatar_path, is_admin), likes(count), comments(count)")
+      .eq("user_id", uid).order("created_at", { ascending: false }).limit(60);
+    const canSee = !prof.is_private || fs.out === "accepted" || (this.me && this.me.is_admin);
+    let v = $("#uprof");
+    if (!v) { v = document.createElement("section"); v.id = "uprof"; v.className = "view"; $("#botprof").after(v); }
+    const btn = fs.out === "accepted" ? ["Following", ""] : fs.out === "pending" ? ["Requested", ""] : [fs.inn === "accepted" ? "Follow back" : "Follow", "primary"];
+    v.innerHTML = `<div class="chathd plain"><button class="backbtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>${prof.is_private ? '<svg class="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' : ""}<b class="ttl">${esc(prof.username)}</b>${prof.is_admin ? VERIFIED : ""}<button class="right" id="upDots" aria-label="More">⋯</button></div>
+      <div class="phead"><div class="ptop"><div class="pav">${userAv({ pic, username: prof.username, name: prof.name })}</div><div class="pright"><b class="pname">${esc(prof.name || prof.username)}</b>
+      <div class="stats"><div><b>${(posts || []).length}</b>posts</div><div><b>${followers || 0}</b>followers</div><div><b>${following || 0}</b>following</div></div></div></div>
+      <div class="bio">${esc(prof.bio || "").replace(/\n/g, "<br>")}</div>
+      <div class="pbtns"><button class="${btn[1]}" id="upFollow">${btn[0]}</button><button id="upMsg">Message</button></div></div>
+      <div class="tabs"><button class="on" aria-label="Posts"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button></div>
+      ${canSee ? `<div class="grid" id="upGrid"></div>` : `<div class="private"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>This account is private</b><span>Follow this account to see their photos and videos.</span></div>`}`;
+    $(".backbtn", v).onclick = goBack;
+    $("#upDots").onclick = () => openMenu([["Report", "red", () => this.report("user", uid)], ...(this.me && this.me.is_admin ? [["Admin: " + (prof.banned ? "unban" : "ban") + " account", "red", () => this.ban(uid, !prof.banned)]] : [])]);
+    $("#upFollow").onclick = async () => {
+      if (fs.out) { if (!confirm(fs.out === "pending" ? "Cancel your follow request?" : "Unfollow @" + prof.username + "?")) return;
+        await this.sb.from("follows").delete().eq("follower", this.user.id).eq("followee", uid); }
+      else { const { error } = await this.sb.from("follows").insert({ followee: uid }); if (error) return toast("Couldn't follow."); }
+      this.openProfile(uid); this.lastFeed = 0; this.loadFeed();
+    };
+    $("#upMsg").onclick = async () => {
+      const s = await this.followState(uid);
+      if (s.out !== "accepted" || s.inn !== "accepted") return toast("You can message each other once you both follow each other.");
+      this.openChat(uid);
+    };
+    if (canSee && posts) {
+      const urls = await this.urlsFor([...posts.map(p => p.media_path), ...posts.map(p => p.author && p.author.avatar_path)]);
+      const objs = posts.map(p => this.toPost(p, urls, new Set()));
+      objs.forEach(o => { if (!POSTS.has(o.id)) POSTS.set(o.id, o); });
+      $("#upGrid").innerHTML = objs.map(o => `<button class="tile" data-id="${o.id}">${o.video ? `<video src="${o.src}#t=0.5" muted preload="metadata"></video><span class="kind">${I.reel}</span>` : `<img src="${o.src}" alt="" loading="lazy">`}</button>`).join("")
+        || `<p class="none" style="grid-column:1/-1"><b>No posts yet</b></p>`;
+      $$("#upGrid .tile").forEach(t => t.onclick = () => this.openPostList(objs, t.dataset.id));
+    }
+    show("uprof");
+  },
+  openPostList(list, id) {
+    const body = $("#pvBody"); body.innerHTML = "";
+    list.forEach(x => body.appendChild(makePost(x)));
+    refresh(); $("#pv").classList.add("open");
+    const el = body.querySelector(`[data-id="${CSS.escape(id)}"]`); $("#pv").scrollTop = el ? el.offsetTop - 50 : 0;
+  },
+  async searchUsers(q) {
+    if (!this.user || !q) return [];
+    const { data } = await this.sb.from("profiles").select("id, username, name, avatar_path, is_private").or(`username.ilike.%${q.replace(/[%,()]/g, "")}%,name.ilike.%${q.replace(/[%,()]/g, "")}%`).limit(15);
+    const urls = await this.urlsFor((data || []).map(p => p.avatar_path));
+    return (data || []).filter(p => p.id !== this.user.id).map(p => ({ ...p, pic: urls[p.avatar_path] || "" }));
+  },
+  async saveProfile(me, isPrivate, picFile) {
+    if (!this.user) return;
+    const patch = { name: me.name, username: me.handle, bio: me.bio, is_private: isPrivate };
+    if (picFile) {
+      const path = `${this.user.id}/avatar-${Date.now().toString(36)}.jpg`;
+      const blob = await (await fetch(picFile)).blob();
+      const up = await this.sb.storage.from("media").upload(path, blob, { contentType: "image/jpeg" });
+      if (!up.error) { patch.avatar_path = path; if (this.me && this.me.avatar_path) this.sb.storage.from("media").remove([this.me.avatar_path]); }
+    }
+    const { data, error } = await this.sb.from("profiles").update(patch).eq("id", this.user.id).select().maybeSingle();
+    if (error) { toast(/duplicate|unique/i.test(error.message) ? "That username is taken." : /check/i.test(error.message) ? "Usernames are 3–30 lowercase letters, numbers, dots or underscores." : "Couldn't save your profile."); return false; }
+    this.me = data; return true;
+  },
+
+  // ---------- notifications ----------
+  async activityHTML() {
+    if (!this.user) return "";
+    const uid = this.user.id;
+    const [{ data: reqs }, { data: fols }, { data: myPosts }] = await Promise.all([
+      this.sb.from("follows").select("follower, created_at, who:profiles!follows_follower_fkey(id, username, name, avatar_path)").eq("followee", uid).eq("status", "pending").order("created_at", { ascending: false }),
+      this.sb.from("follows").select("follower, created_at, who:profiles!follows_follower_fkey(id, username, name, avatar_path)").eq("followee", uid).eq("status", "accepted").order("created_at", { ascending: false }).limit(20),
+      this.sb.from("posts").select("id").eq("user_id", uid).limit(60)]);
+    const ids = (myPosts || []).map(p => p.id);
+    const [{ data: lk }, { data: cm }] = ids.length ? await Promise.all([
+      this.sb.from("likes").select("post_id, created_at, who:profiles!likes_user_id_fkey(id, username, avatar_path)").in("post_id", ids).neq("user_id", uid).order("created_at", { ascending: false }).limit(30),
+      this.sb.from("comments").select("post_id, body, created_at, who:profiles!comments_user_id_fkey(id, username, avatar_path)").in("post_id", ids).neq("user_id", uid).order("created_at", { ascending: false }).limit(30)]) : [{ data: [] }, { data: [] }];
+    const all = [...(reqs || []), ...(fols || []), ...(lk || []), ...(cm || [])];
+    const urls = await this.urlsFor(all.map(x => x.who && x.who.avatar_path));
+    const av = w => userAv({ pic: urls[w.avatar_path] || "", username: w.username, id: w.id });
+    let h = "";
+    if (reqs && reqs.length) h += `<div class="agh">Follow requests</div>` + reqs.map(r => `<div class="arow req" data-uid="${r.follower}">${av(r.who)}<span class="txt"><b>${esc(r.who.username)}</b> ${esc(r.who.name || "")}<br><span class="t">wants to follow you</span></span><button class="fbk primary" data-acc="${r.follower}">Confirm</button><button class="fbk" data-del="${r.follower}">Delete</button></div>`).join("");
+    const ev = [...(fols || []).map(x => ({ ...x, k: "f" })), ...(lk || []).map(x => ({ ...x, k: "l" })), ...(cm || []).map(x => ({ ...x, k: "c" }))]
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 30);
+    if (ev.length) h += `<div class="agh">From people you know</div>` + ev.map(x => `<button class="arow" data-uid="${x.who.id}" data-pid="${x.post_id ? "c-" + x.post_id : ""}">${av(x.who)}<span class="txt"><b>${esc(x.who.username)}</b> ${x.k === "f" ? "started following you." : x.k === "l" ? "liked your post." : "commented: " + esc(x.body)} <span class="t">${ago(new Date(x.created_at).getTime())}</span></span></button>`).join("");
+    return h;
+  },
+  wireActivity(box) {
+    $$("[data-acc]", box).forEach(b => b.onclick = async e => { e.stopPropagation(); await this.sb.from("follows").update({ status: "accepted" }).eq("follower", b.dataset.acc).eq("followee", this.user.id); buildActivity(); toast("Request confirmed"); });
+    $$("[data-del]", box).forEach(b => b.onclick = async e => { e.stopPropagation(); await this.sb.from("follows").delete().eq("follower", b.dataset.del).eq("followee", this.user.id); buildActivity(); });
+    $$(".arow[data-uid]", box).forEach(r => r.addEventListener("click", e => { if (e.target.closest("button.fbk")) return;
+      const p = r.dataset.pid && postById(r.dataset.pid); p ? openPostView(p.id) : this.openProfile(r.dataset.uid); }));
+  },
+
+  // ---------- direct messages ----------
+  threads: [], chatUser: null, unread: 0,
+  async loadThreads() {
+    if (!this.user) { this.threads = []; return; }
+    const uid = this.user.id;
+    const { data } = await this.sb.from("messages").select("id, sender, recipient, body, created_at, read_at").or(`sender.eq.${uid},recipient.eq.${uid}`).order("created_at", { ascending: false }).limit(300);
+    const by = new Map();
+    (data || []).forEach(m => { const other = m.sender === uid ? m.recipient : m.sender; if (!by.has(other)) by.set(other, { last: m, unread: 0 }); if (m.recipient === uid && !m.read_at) by.get(other).unread++; });
+    const ids = [...by.keys()];
+    const { data: profs } = ids.length ? await this.sb.from("profiles").select("id, username, name, avatar_path").in("id", ids) : { data: [] };
+    const urls = await this.urlsFor((profs || []).map(p => p.avatar_path));
+    this.threads = (profs || []).map(p => ({ user: { id: p.id, username: p.username, name: p.name, pic: urls[p.avatar_path] || "" }, ...by.get(p.id) }))
+      .sort((a, b) => new Date(b.last.created_at) - new Date(a.last.created_at));
+    this.unread = this.threads.filter(t => t.unread).length;
+  },
+  threadsHTML() {
+    return this.threads.map(t => `<button class="trow ${t.unread ? "unread" : ""}" data-uid="${t.user.id}"><span class="tav">${userAv(t.user)}</span>
+      <span class="tx"><b>${esc(t.user.name || t.user.username)}</b><div class="last">${t.last.sender === this.user.id ? "You: " : ""}${esc(t.last.body)} · ${ago(new Date(t.last.created_at).getTime())}</div></span><i class="udot"></i></button>`).join("");
+  },
+  async openChat(uid) {
+    let u = this.people.get(uid) || (this.threads.find(t => t.user.id === uid) || {}).user;
+    if (!u) { const { data } = await this.sb.from("profiles").select("id, username, name, avatar_path").eq("id", uid).maybeSingle(); if (!data) return; u = { id: data.id, username: data.username, name: data.name, pic: data.avatar_path ? await this.url(data.avatar_path) : "" }; }
+    this.chatUser = u; chatWith = "u:" + uid;
+    $("#chatAv").innerHTML = userAv(u); $("#chatName").textContent = u.name || u.username; $("#chatSub").textContent = u.username;
+    $(".who2 .bot").style.display = "none";
+    show("chat"); chatWith = "u:" + uid; await this.renderChat();
+    await this.sb.from("messages").update({ read_at: new Date().toISOString() }).eq("sender", uid).eq("recipient", this.user.id).is("read_at", null);
+    this.loadThreads().then(() => updateDmBadge());
+  },
+  async renderChat() {
+    const u = this.chatUser, me = this.user.id;
+    const { data } = await this.sb.from("messages").select("*").or(`and(sender.eq.${me},recipient.eq.${u.id}),and(sender.eq.${u.id},recipient.eq.${me})`).order("created_at").limit(300);
+    let html = "", lastT = 0;
+    (data || []).forEach(m => { const t = new Date(m.created_at).getTime();
+      if (t - lastT > 30 * 60000) html += `<div class="mtime">${new Date(t).toLocaleString([], { weekday:"short", hour:"numeric", minute:"2-digit" })}</div>`; lastT = t;
+      const big = /^\p{Extended_Pictographic}{1,3}$/u.test(m.body);
+      html += `<div class="msg ${m.sender === me ? "me" : ""} ${big ? "big" : ""}">${esc(m.body)}</div>`; });
+    const lm = (data || [])[(data || []).length - 1];
+    if (lm && lm.sender === me && lm.read_at) html += `<div class="seen">Seen</div>`;
+    $("#msgs").innerHTML = html || `<p class="none"><b>Say hi to ${esc(u.username)}</b>Messages are only between you two.</p>`;
+    $("#msgs").scrollTop = 1e9;
+  },
+  async send(text) {
+    const { error } = await this.sb.from("messages").insert({ recipient: this.chatUser.id, body: text.slice(0, 1000) });
+    if (error) return toast("You can only message people who follow you back.");
+    this.renderChat();
+  },
+  listen() {
+    this.chan = this.sb.channel("drex-" + this.user.id)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `recipient=eq.${this.user.id}` }, async ({ new: m }) => {
+        if (chatWith === "u:" + m.sender && $("#chat").classList.contains("active")) { this.renderChat(); this.sb.from("messages").update({ read_at: new Date().toISOString() }).eq("id", m.id); }
+        else { await this.loadThreads(); updateDmBadge(); const t = this.threads.find(x => x.user.id === m.sender);
+          toast(`${t ? userAv(t.user) : ""}<span><b>${esc(t ? t.user.username : "New message")}</b>: ${esc(m.body)}</span>`, () => this.openChat(m.sender)); renderInbox(); }
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "follows", filter: `followee=eq.${this.user.id}` }, () => { $("#actDot").classList.add("on"); })
+      .subscribe();
+    this.loadThreads().then(() => { updateDmBadge(); renderInbox(); });
+  },
+
+  // ---------- admin ----------
+  async openReports() {
+    const { data } = await this.sb.from("reports").select("*, post:posts(id, media_path, user_id), who:profiles!reports_user_id_fkey(id, username)").eq("resolved", false).order("created_at", { ascending: false });
+    const items = (data || []).map(r => [`${r.post ? "Post" : "Account @" + (r.who ? r.who.username : "?")}: ${r.reason}`, "", () => openMenu([
+      ...(r.post ? [["Open post", "", () => { const p = postById("c-" + r.post.id); p ? openPostView(p.id) : toast("Post not in your feed"); }], ["Hide post", "red", async () => { await this.sb.from("posts").update({ hidden: true }).eq("id", r.post.id); this.loadFeed(true); }]] : []),
+      ["Ban " + (r.post ? "author" : "account"), "red", () => this.ban(r.post ? r.post.user_id : r.user_id, true)],
+      ["Mark resolved", "", async () => { await this.sb.from("reports").update({ resolved: true }).eq("id", r.id); toast("Resolved"); }]])]);
+    openMenu(items.length ? items : [["No open reports 🎉", "", () => {}]]);
+  },
+};
+function userAv(u) {
+  const attrs = u.id ? ` data-user="${u.id}"` : "";
+  return u.pic ? `<span class="avatar pic"${attrs} style="background-image:url(${u.pic})"></span>` : `<span class="avatar"${attrs}>${esc(initials(u.name || u.username || "?"))}</span>`;
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-user]"); if (!t || t.closest(".trow, #chatAv")) return;
+  e.preventDefault(); e.stopPropagation(); Cloud.openProfile(t.dataset.user);
+}, true);

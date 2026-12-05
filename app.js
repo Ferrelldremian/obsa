@@ -128,7 +128,7 @@ const UPLOADS = [];
 const POSTS = new Map();
 function indexPosts() {
   POSTS.clear();
-  [...REELS, ...CARDS, ...CAROUSELS, ...RESULTS, ...YT, ...UPLOADS].forEach(x => POSTS.set(x.id, x));
+  [...REELS, ...CARDS, ...CAROUSELS, ...RESULTS, ...YT, ...UPLOADS, ...CLOUD].forEach(x => POSTS.set(x.id, x));
 }
 indexPosts();
 
@@ -180,7 +180,7 @@ const VERIFIED = '<svg class="vbadge" viewBox="0 0 24 24"><path d="M12 1l2.6 2.2
 const short = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".0", "") + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(".0", "") + "K" : String(n);
 const reelById = id => REELS.find(r => r.id === id);
 const postById = id => POSTS.get(id);
-const thumbOf = p => p.kind === "card" ? (p.slides ? p.slides[0] : p.img) : p.kind === "result" ? `cards/${p.cards[0]}-0.jpg` : p.poster;
+const thumbOf = p => p.kind === "cloud" ? (p.poster || "icons/icon-192.png") : p.kind === "card" ? (p.slides ? p.slides[0] : p.img) : p.kind === "result" ? `cards/${p.cards[0]}-0.jpg` : p.poster;
 function ago(t) { const s = Math.max(0, Math.floor((Date.now() - t) / 1000));
   if (s < 60) return "now"; if (s < 3600) return Math.floor(s / 60) + "m"; if (s < 86400) return Math.floor(s / 3600) + "h";
   if (s < 604800) return Math.floor(s / 86400) + "d"; return Math.floor(s / 604800) + "w"; }
@@ -195,11 +195,12 @@ const isOpen = id => $("#" + id).classList.contains("open");
 
 function allComments(id) {
   const p = postById(id); if (!p) return [];
+  if (p.kind === "cloud") return p.comments || [];
   const live = (state.live[id] || []).map(c => ({ ...c, bot: botBy(c.h) })).filter(c => c.bot);
   const mine = (state.comments[id] || []).map(c => ({ ...c, mine: true }));
   return [...p.botComments, ...live, ...mine].sort((a, b) => a.t - b.t);
 }
-const likeCount = id => { const p = postById(id); return p ? p.botLikes.length + (state.liked.has(id) ? 1 : 0) : 0; };
+const likeCount = id => { const p = postById(id); if (p && p.kind === "cloud") return p.likeN; return p ? p.botLikes.length + (state.liked.has(id) ? 1 : 0) : 0; };
 
 // =====================================================================
 // HOME
@@ -223,13 +224,14 @@ function mediaHTML(p) {
         <span class="rd">${esc(p.d)}</span><span class="rcards">${p.cards.map(c => `<img src="cards/${c}-0.jpg" alt="">`).join("")}</span><div class="burst">${I.heart}</div></div>`;
     case "yt": return `<div class="media yt" data-yt="${p.yt}"><img src="${p.poster}" alt="${esc(p.title)}" loading="lazy">
         <span class="ytplay">${I.play}</span><div class="burst">${I.heart}</div></div>`;
+    case "cloud":
     case "upload": return `<div class="media up">${p.video ? `<video src="${p.src}" muted playsinline loop preload="metadata"></video>` : `<img src="${p.src}" alt="">`}<div class="burst">${I.heart}</div></div>`;
     default: return `<div class="media"><video src="${p.src}" poster="${p.poster}" muted playsinline loop preload="none"></video>
         <button class="snd" aria-label="Sound">${state.muted ? I.off : I.on}</button><div class="burst">${I.heart}</div></div>`;
   }
 }
-const postAge = p => p.kind === "upload" ? Math.floor((Date.now() - p.t) / 3600000) : p.ago;
-function makePost(p) {
+const postAge = p => p.kind === "upload" || p.kind === "cloud" ? Math.floor((Date.now() - p.t) / 3600000) : p.ago;
+function makePostBase(p) {
   const bot = p.owner;
   const el = document.createElement("article");
   el.className = "post"; el.dataset.id = p.id;
@@ -287,12 +289,32 @@ function makePost(p) {
   $(".dots", el).addEventListener("click", () => postMenu(p));
   return el;
 }
+function makePost(p) { return p.kind === "cloud" ? makeCloudPost(p) : makePostBase(p); }
+function makeCloudPost(p) {
+  const fake = Object.assign({}, p, { kind: "upload" });
+  POSTS.set(p.id, p);
+  const el = makePostBase(fake);
+  el.dataset.id = p.id;
+  const u = p.user;
+  $(".phd .pav-sm", el).innerHTML = userAv(u);
+  $(".hdn b", el).innerHTML = `<span data-user="${u.id}">${esc(u.username)}</span>${u.admin ? VERIFIED : ""}`;
+  const cap = $(".pcap b", el); if (cap) cap.innerHTML = `<span data-user="${u.id}">${esc(u.username)}</span>`;
+  if (p.hidden) el.insertAdjacentHTML("afterbegin", `<div class="hiddenbar">Hidden by admin</div>`);
+  const dots = $(".dots", el), nd = dots.cloneNode(true); dots.replaceWith(nd); nd.addEventListener("click", () => openMenu(Cloud.postMenuItems(p)));
+  const lk = $(".like", el), nl = lk.cloneNode(true); lk.replaceWith(nl);
+  nl.addEventListener("click", () => { Cloud.like(p, !p.iLike); nl.classList.add("pop"); setTimeout(() => nl.classList.remove("pop"), 300); });
+  const m = $(".media", el), nm = m.cloneNode(true); m.replaceWith(nm);
+  let last = 0; nm.addEventListener("click", () => { const now = Date.now(); if (now - last < 300) { if (!p.iLike) Cloud.like(p, true); burst(el); last = 0; return; } last = now;
+    const v = $("video", nm); if (v) setTimeout(() => { if (last) v.paused ? v.play().catch(() => {}) : v.pause(); }, 300); });
+  if (p.video) feedIO.observe(nm);
+  return el;
+}
 function feedOrder() {
   const extras = [];
   const max = Math.max(CAROUSELS.length, RESULTS.length, YT.length);
   for (let i = 0; i < max; i++) { if (CAROUSELS[i]) extras.push(CAROUSELS[i]); if (RESULTS[i]) extras.push(RESULTS[i]); if (YT[i] && i % 2 === 0) extras.push(YT[i]); }
   YT.forEach((y, i) => { if (i % 2 === 1) extras.push(y); });
-  const out = [...UPLOADS];
+  const out = [...CLOUD.filter(x => !x.hidden || x.mine), ...UPLOADS];
   REELS.forEach((r, i) => { out.push(r); out.push(...extras.slice(i * 2, i * 2 + 2)); });
   out.push(...extras.slice(REELS.length * 2));
   return out;
@@ -349,8 +371,14 @@ function refreshPosts() {
   $$(".post").forEach(el => {
     const id = el.dataset.id, p = postById(id); if (!p) return;
     const cs = allComments(id), lc = likeCount(id);
-    $(".like", el).classList.toggle("liked", state.liked.has(id));
+    const isLiked = p.kind === "cloud" ? p.iLike : state.liked.has(id);
+    $(".like", el).classList.toggle("liked", isLiked);
     $(".like .n", el).textContent = lc ? short(lc) : "";
+    if (p.kind === "cloud") {
+      $(".cmt .n", el).textContent = p.cmtN ? short(p.cmtN) : ""; $(".share .n", el).textContent = "";
+      $(".likes", el).innerHTML = ""; $(".viewall", el).textContent = p.cmtN ? `View all ${p.cmtN} comments` : "";
+      $(".previews", el).innerHTML = ""; $(".save", el).classList.toggle("saved", state.saved.has(id)); return;
+    }
     $(".cmt .n", el).textContent = cs.length ? short(cs.length) : "";
     $(".share .n", el).textContent = shareCount(p) || "";
     $(".save", el).classList.toggle("saved", state.saved.has(id));
@@ -477,7 +505,8 @@ const currentReel = () => reels.children[Math.round(reels.scrollTop / (reels.cli
 // =====================================================================
 // SHARED ACTIONS
 // =====================================================================
-function setLike(id, on) { on ? state.liked.add(id) : state.liked.delete(id); persist(); refresh(); }
+function setLike(id, on) {
+  const cp = postById(id); if (cp && cp.kind === "cloud") return Cloud.like(cp, on); on ? state.liked.add(id) : state.liked.delete(id); persist(); refresh(); }
 function toggleSave(id) { state.saved.has(id) ? state.saved.delete(id) : state.saved.add(id); persist(); refresh();
   toast(state.saved.has(id) ? "Saved to your collection" : "Removed from saved"); }
 function setMuted(m) {
@@ -499,7 +528,7 @@ async function share(p) {
 let openId = null;
 const sheet = $("#sheet"), sheetBg = $("#sheetBg");
 const sheetOpen = () => sheet.classList.contains("open");
-function openComments(id) { openId = id; renderComments(); sheet.classList.add("open"); sheetBg.classList.add("open"); }
+function openComments(id) { openId = id; const cp = postById(id); if (cp && cp.kind === "cloud") { cp.comments = cp.comments || []; Cloud.loadComments(cp); } renderComments(); sheet.classList.add("open"); sheetBg.classList.add("open"); }
 function closeComments() { sheet.classList.remove("open"); sheetBg.classList.remove("open"); $("#cinput").blur(); $("#typing").textContent = ""; }
 sheetBg.addEventListener("click", closeComments);
 let y0 = null;
@@ -511,18 +540,20 @@ function renderComments() {
   const list = allComments(openId), box = $("#clist");
   box.innerHTML = list.length ? list.map(c => {
     const key = openId + ":" + c.id, on = state.clikes.has(key), n = (c.likes || 0) + (on ? 1 : 0);
-    const handle = c.mine ? c.name : c.bot.h;
+    const handle = c.cloud ? c.user.username : c.mine ? c.name : c.bot.h;
     return `<div class="c" data-key="${esc(key)}" data-cid="${esc(c.id)}" data-handle="${esc(handle)}">
-      ${c.mine ? `<span class="avatar">${esc(initials(c.name))}</span>` : botAv(c.bot)}
-      <div class="body"><div class="name">${c.mine ? esc(c.name) : botName(c.bot)}<span class="t">${ago(c.t)}</span></div>
+      ${c.cloud ? userAv(c.user) : c.mine ? `<span class="avatar">${esc(initials(c.name))}</span>` : botAv(c.bot)}
+      <div class="body"><div class="name">${c.cloud ? `<span data-user="${c.user.id}">${esc(c.user.username)}</span>` : c.mine ? esc(c.name) : botName(c.bot)}<span class="t">${ago(c.t)}</span></div>
       <div class="txt">${esc(c.text)}</div>
-      <div class="acts"><button class="reply">Reply</button>${c.mine ? '<button class="del">Delete</button>' : ""}</div></div>
+      <div class="acts"><button class="reply">Reply</button>${c.mine || c.canDelete ? '<button class="del">Delete</button>' : ""}</div></div>
       <button class="heart ${on ? "on" : ""}" aria-label="Like comment">${I.heart}<span>${n || ""}</span></button></div>`;
   }).join("") : '<p class="none"><b>No comments yet</b>Start the conversation.</p>';
   $$(".c", box).forEach(row => {
     $(".heart", row).addEventListener("click", () => { const k = row.dataset.key; state.clikes.has(k) ? state.clikes.delete(k) : state.clikes.add(k); persist(); renderComments(); });
     const del = $(".del", row);
-    if (del) del.addEventListener("click", () => { state.comments[openId] = (state.comments[openId] || []).filter(x => x.id !== row.dataset.cid); persist(); renderComments(); refresh(); });
+    const cpp = postById(openId);
+    if (del && cpp && cpp.kind === "cloud") { del.addEventListener("click", () => Cloud.deleteComment(cpp, row.dataset.cid)); }
+    else if (del) del.addEventListener("click", () => { state.comments[openId] = (state.comments[openId] || []).filter(x => x.id !== row.dataset.cid); persist(); renderComments(); refresh(); });
     $(".reply", row).addEventListener("click", () => { const i = $("#cinput"); i.value = "@" + row.dataset.handle.replace(/\s+/g, "") + " "; i.focus(); updatePost(); });
   });
   $("#meAv").innerHTML = meAv();
@@ -538,7 +569,10 @@ function askName() {
 }
 $("#compose").addEventListener("submit", e => {
   e.preventDefault();
-  const text = $("#cinput").value.trim(); if (!text || !askName()) return;
+  const text = $("#cinput").value.trim(); if (!text) return;
+  const cpost = postById(openId);
+  if (cpost && cpost.kind === "cloud") { $("#cinput").value = ""; updatePost(); return Cloud.comment(cpost, text); }
+  if (!askName()) return;
   const id = openId;
   (state.comments[id] ||= []).push({ id: "u" + Date.now().toString(36), name: state.name, text, t: Date.now() });
   $("#cinput").value = ""; updatePost(); persist(); renderComments(); refresh();
@@ -590,6 +624,7 @@ function buildActivity() {
     html += `<button class="arow" data-id="${esc(a.id || "")}" data-dm="${a.kind === "dm" ? b.h : ""}">${botAv(b)}<span class="txt"><b>${esc(b.h)}</b> ${what} <span class="t">${ago(a.t)}</span></span>${right}</button>`;
   });
   $("#alist").innerHTML = html;
+  if (Cloud.user) Cloud.activityHTML().then(h => { if (!h) return; const box = document.createElement("div"); box.innerHTML = h; $("#alist").prepend(box); Cloud.wireActivity(box); });
   $$(".arow").forEach(r => r.addEventListener("click", e => {
     const fb = e.target.closest("[data-fb]"); if (fb) { followBot(fb.dataset.fb, !state.botFollows.has(fb.dataset.fb)); buildActivity(); return; }
     if (e.target.closest("[data-bot]")) return;
@@ -694,7 +729,7 @@ function botDMFirst(b) {
     "rematch tonight?", "I know what card you have 😏", "come play werewolf later"];
   receiveDM(b.h, rand(openers));
 }
-function updateDmBadge() { const n = state.dmUnread.size, el = $("#dmBadge"); el.textContent = n; el.classList.toggle("on", n > 0); }
+function updateDmBadge() { const n = state.dmUnread.size + (Cloud.unread || 0), el = $("#dmBadge"); el.textContent = n; el.classList.toggle("on", n > 0); }
 function activeStatus(h) { const r = rng("act" + h + Math.floor(Date.now() / 600000))(); return r < .35 ? "Active now" : r < .7 ? `Active ${1 + Math.floor(r * 50)}m ago` : `Active ${1 + Math.floor(r * 9)}h ago`; }
 function lastMsg(h) { const m = state.dms[h]; return m && m.length ? m[m.length - 1] : null; }
 function renderInbox() {
@@ -710,14 +745,15 @@ function renderInbox() {
     return `<button class="trow ${state.dmUnread.has(b.h) ? "unread" : ""}" data-h="${b.h}"><span class="tav"><span class="avatar pic" style="background-image:url(avatars/${b.h}.jpg)"></span>${act === "Active now" ? '<i class="online"></i>' : ""}</span>
       <span class="tx"><b>${esc(b.n)}</b><div class="last">${m ? last : esc(act)}</div></span><i class="udot"></i><svg class="tcam" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>`;
   }).join("");
-  $$("#notes .note-item[data-h], #threads .trow").forEach(x => x.addEventListener("click", () => openChat(x.dataset.h)));
+  if (Cloud.user && Cloud.threads.length) { $("#threads").insertAdjacentHTML("afterbegin", Cloud.threadsHTML()); $$("#threads .trow[data-uid]").forEach(x => x.addEventListener("click", () => Cloud.openChat(x.dataset.uid))); }
+  $$("#notes .note-item[data-h], #threads .trow[data-h]").forEach(x => x.addEventListener("click", () => openChat(x.dataset.h)));
   const q = ($("#dmq").value || "").toLowerCase();
   $$("#threads .trow").forEach(x => { x.hidden = !!q && !(x.dataset.h + " " + botBy(x.dataset.h).n).toLowerCase().includes(q); });
 }
 let chatWith = null;
 function openChat(h) {
   const b = botBy(h); if (!b) return;
-  chatWith = h; state.dmUnread.delete(h); persist(); updateDmBadge();
+  chatWith = h; state.dmUnread.delete(h); $(".who2 .bot").style.display = ""; persist(); updateDmBadge();
   $("#chatAv").innerHTML = `<span class="avatar pic" data-bot="${h}" style="background-image:url(avatars/${h}.jpg)"></span>`;
   $("#chatName").textContent = b.n; $("#chatSub").textContent = activeStatus(h) === "Active now" ? "Active now" : h;
   show("chat"); renderChat();
@@ -748,7 +784,9 @@ $("#chatCall").addEventListener("click", () => toast("Calls aren't available wit
 $("#chatVideo").addEventListener("click", () => toast("Video chat isn't available with bots."));
 $("#mcompose").addEventListener("submit", e => {
   e.preventDefault(); const t = $("#minput").value.trim(); if (!t || !chatWith) return;
-  $("#minput").value = ""; $("#msend").hidden = true; $("#micons").hidden = false; sendDM(chatWith, t);
+  $("#minput").value = ""; $("#msend").hidden = true; $("#micons").hidden = false;
+  if (chatWith && chatWith.startsWith("u:")) return Cloud.send(t);
+  sendDM(chatWith, t);
 });
 $("#chatBack").addEventListener("click", () => { chatWith = null; show("inbox"); });
 
@@ -783,14 +821,17 @@ function search(q) {
   $$(".xrow", box).forEach(x => x.addEventListener("click", () => x.dataset.me ? show("profile") : openBotProfile(x.dataset.h)));
   $$(".tile", box).forEach(t => t.addEventListener("click", () => openPostAnywhere(postById(t.dataset.id))));
 }
-$("#q").addEventListener("input", e => search(e.target.value));
+$("#q").addEventListener("input", e => { search(e.target.value); clearTimeout(search.t); const q = e.target.value.trim();
+  search.t = setTimeout(async () => { const users = await Cloud.searchUsers(q); if (!users.length || $("#q").value.trim() !== q) return;
+    $("#xresults").insertAdjacentHTML("afterbegin", `<div class="xhead">People</div>` + users.map(u => `<button class="xrow" data-uid="${u.id}">${userAv({ pic: u.pic, username: u.username, name: u.name })}<span><b>${esc(u.username)}</b>${u.is_private ? ' 🔒' : ""}<div class="sub">${esc(u.name || "")}</div></span></button>`).join(""));
+    $$("#xresults .xrow[data-uid]").forEach(x => x.onclick = () => Cloud.openProfile(x.dataset.uid)); }, 350); });
 
 // =====================================================================
 // MY PROFILE
 // =====================================================================
 let tab = "all";
 function buildGrid() {
-  const list = tab === "all" ? [...UPLOADS, ...REELS, ...YT] : tab === "reels" ? REELS : [...POSTS.values()].filter(r => state.saved.has(r.id));
+  const list = tab === "all" ? [...CLOUD.filter(x => x.mine), ...UPLOADS, ...REELS, ...YT] : tab === "reels" ? REELS : [...POSTS.values()].filter(r => state.saved.has(r.id));
   const g = $("#grid"); g.innerHTML = "";
   list.forEach(r => {
     const b = document.createElement("button"); b.className = "tile";
@@ -830,12 +871,17 @@ $("#menuBtn").addEventListener("click", () => openMenu([
   ["Surfr (the DREX web)", "", () => location.href = "web/"],
   ["Play Werewolf", "", openWerewolf],
   ["Install the app", "", () => $("#installBtn").click()],
+  ...(Cloud.user ? [...(Cloud.me && Cloud.me.is_admin ? [["Admin: reports", "", () => Cloud.openReports()]] : []), ["Log out @" + (Cloud.me ? Cloud.me.username : ""), "red", () => Cloud.logout()]]
+    : [["Log in", "", () => Cloud.openAuth("login")], ["Sign up", "", () => Cloud.openAuth("signup")]]),
   ["Clear my data on this device", "red", () => { if (confirm("Delete your likes, comments, messages and profile on this device?")) { Object.keys(localStorage).filter(k => k.startsWith("drex-")).forEach(k => localStorage.removeItem(k)); location.reload(); } }],
 ]));
 // edit profile
 let epPic = null;
 $("#editProf").addEventListener("click", () => {
   const m = state.me; epPic = m.pic;
+  let pr = $("#epPrivate");
+  if (!pr) { $("#epBio").closest(".field").insertAdjacentHTML("afterend", `<label class="field row" id="epPrivRow">Private account<input type="checkbox" id="epPrivate"></label>`); pr = $("#epPrivate"); }
+  $("#epPrivRow").hidden = !Cloud.user; pr.checked = Cloud.me ? Cloud.me.is_private : true;
   $("#epName").value = m.name; $("#epHandle").value = m.handle; $("#epBio").value = m.bio;
   $("#epPic").innerHTML = meAv(); $("#ep").classList.add("open");
 });
@@ -848,9 +894,11 @@ $("#epFile").addEventListener("change", e => {
     $("#epPic").innerHTML = `<span class="avatar pic" style="background-image:url(${epPic})"></span>`; URL.revokeObjectURL(img.src); };
   img.src = URL.createObjectURL(f);
 });
-$("#epDone").addEventListener("click", () => {
+$("#epDone").addEventListener("click", async () => {
   const h = $("#epHandle").value.trim().toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 30) || "drex";
-  state.me = { name: $("#epName").value.trim() || "DREX", handle: h, bio: $("#epBio").value.trim(), pic: epPic || "" };
+  const next = { name: $("#epName").value.trim() || "DREX", handle: h, bio: $("#epBio").value.trim(), pic: epPic || "" };
+  if (Cloud.user && !(await Cloud.saveProfile(next, $("#epPrivate").checked, epPic && epPic !== state.me.pic ? epPic : null))) return;
+  state.me = next;
   state.name = state.me.handle; persist(); $("#ep").classList.remove("open");
   renderMe(); buildStories(); buildFeed(); buildReels(); $$(".reel").forEach(el => reelIO.observe(el)); refresh(); toast("Profile saved");
 });
@@ -979,6 +1027,7 @@ $("#upFile").addEventListener("change", e => {
 });
 $("#upShare").addEventListener("click", async () => {
   if (!upFile) return;
+  if (Cloud.user) { const f = upFile, cap = $("#upCap").value.trim(); closeUpload(); return Cloud.createPost(f, cap); }
   const rec = { id: "up-" + Date.now().toString(36), t: Date.now(), type: upFile.type || "image/jpeg", blob: upFile, caption: $("#upCap").value.trim() };
   const ok = await DB.put(rec);
   if (!ok) { toast("Couldn't save the post in this browser."); return; }
@@ -1022,7 +1071,8 @@ function show(view) {
   if (view !== "reels") $$(".reel video").forEach(v => v.pause());
   if (view !== "home") $$("#feed video").forEach(v => v.pause());
   if (view === "activity") buildActivity();
-  if (view === "inbox") { chatWith = null; renderInbox(); }
+  if (view === "inbox") { chatWith = null; renderInbox(); if (Cloud.user) Cloud.loadThreads().then(() => { renderInbox(); }); }
+  if (view === "home") Cloud.loadFeed && Cloud.sb && Cloud.loadFeed();
   if (view === "explore" && !$("#mosaic").children.length) buildMosaic();
   if (view !== "chat") chatWith = null;
   closeComments(); if (isOpen("pv")) closePostView(); resume();
@@ -1080,4 +1130,5 @@ $("#installX").addEventListener("click", () => { $("#installBar").hidden = true;
   $$(".reel").forEach(el => reelIO.observe(el));
   if (!routeHash()) show("home");
   navStack.length = 0;
+  if (typeof Cloud !== "undefined") Cloud.init().catch(e => console.warn("cloud", e));
 })();

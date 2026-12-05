@@ -217,3 +217,32 @@ nav { height:calc(50px + env(safe-area-inset-bottom)); }
 nav svg { width:27px; height:27px; }
 .toast { top:auto; bottom:calc(64px + env(safe-area-inset-bottom)); transform:translate(-50%,20px); border-radius:10px; background:#262626; }
 .toast.show { transform:translate(-50%,0); }
+
+/* ===== accounts ===== */
+.authcard { max-width:560px; margin:10px auto 6px; padding:16px; border:1px solid var(--line); border-radius:14px; text-align:center; display:flex; flex-direction:column; gap:6px; }
+.authcard b { font-size:16px; } .authcard span { color:var(--sub); font-size:13px; }
+.authcard .ab { display:flex; gap:8px; margin-top:8px; }
+.authcard .ab button { flex:1; background:var(--gray); border-radius:8px; padding:9px; font-weight:600; }
+#profile .authcard { margin:10px 16px 4px; }
+.authcard.feed { margin:4px 12px 14px; }
+.authf { max-width:380px; margin:0 auto; padding:24px 24px 40px; display:flex; flex-direction:column; gap:10px; }
+.authf .alogo { text-align:center; font-size:44px; margin:6px 0 10px; }
+.authf .asub { text-align:center; color:var(--sub); font-weight:600; margin-bottom:6px; }
+.authf input:not([type=checkbox]) { background:#121212; border:1px solid var(--gray); border-radius:10px; padding:13px 12px; color:#fff; font:inherit; outline:none; }
+.authf input:focus { border-color:#555; }
+.authf .chk { display:flex; gap:8px; align-items:flex-start; color:var(--sub); font-size:12px; line-height:1.4; }
+.authf .big { border-radius:10px; padding:12px; font-weight:700; margin-top:4px; }
+.authf .big:disabled { opacity:.5; }
+.authf .aerr { color:#ed4956; text-align:center; font-size:13px; min-height:18px; }
+.authf .alink { color:#0095f6; font-weight:600; }
+.authf .aor { text-align:center; color:var(--sub); margin-top:14px; padding-top:16px; border-top:1px solid var(--line); }
+.private { display:flex; flex-direction:column; align-items:center; gap:6px; padding:40px 24px; text-align:center; }
+.private svg { width:54px; height:54px; padding:12px; border:2px solid #fff; border-radius:50%; margin-bottom:6px; }
+.private span { color:var(--sub); }
+.grid .tile video { width:100%; height:100%; object-fit:cover; }
+.hiddenbar { background:#7f1d1d; color:#fff; font-size:12px; padding:4px 12px; }
+.field.row { display:flex; align-items:center; justify-content:space-between; color:#fff; font-size:15px; }
+.field.row input { width:auto; display:inline; }
+.arow.req { cursor:default; }
+.arow .fbk + .fbk { margin-left:-4px; }
+.authcard:empty { display:none; }
