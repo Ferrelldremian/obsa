@@ -30,3 +30,12 @@ document.addEventListener("DOMContentLoaded", () => Wallet.set(Wallet.get()));
 // deterministic random for consistent "live" data across visitors
 function wrng(seed) { let s = 0; for (const c of String(seed)) s = (s * 31 + c.charCodeAt(0)) >>> 0;
   return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// When this page runs inside the DREX phone, links back to DREX close the app instead of loading DREX inside it.
+if (window.top !== window) document.addEventListener("click", e => {
+  const a = e.target.closest("a[href]"); if (!a) return;
+  const u = new URL(a.href, location.href), root = new URL("../", location.href).pathname;
+  if (u.origin === location.origin && (u.pathname === root || u.pathname === root + "index.html")) {
+    e.preventDefault(); parent.postMessage({ drexPhone: "open", hash: u.hash }, location.origin);
+  }
+}, true);

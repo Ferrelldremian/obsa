@@ -286,6 +286,15 @@ $("#post").onclick = async () => {
     $("#post").textContent = "Shared to DREX ✓";
   } catch (e) { $("#post").disabled = false; $("#post").textContent = "Couldn't share. Try again"; }
 };
+
+// When this page runs inside the DREX phone, links back to DREX close the app instead of loading DREX inside it.
+if (window.top !== window) document.addEventListener("click", e => {
+  const a = e.target.closest("a[href]"); if (!a) return;
+  const u = new URL(a.href, location.href), root = new URL("./", location.href).pathname;
+  if (u.origin === location.origin && (u.pathname === root || u.pathname === root + "index.html")) {
+    e.preventDefault(); parent.postMessage({ drexPhone: "open", hash: u.hash }, location.origin);
+  }
+}, true);
 // idle background
 (function idle() { if (!running) { st.scroll = (st.scroll + 2) % 80; draw(H - CAR_H() * 1.9); } requestAnimationFrame(idle); })();
 </script>

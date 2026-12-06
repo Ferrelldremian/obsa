@@ -1135,7 +1135,7 @@ function openReel(id) {
 $$("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
 $("#goActivity").addEventListener("click", () => show("activity"));
 $("#goDM").addEventListener("click", () => show("inbox"));
-$("#logoBtn").addEventListener("click", () => openMenu([["Following", "", () => toast("Showing everyone you follow")], ["Favourites", "", () => toast("No favourites yet")], ["Surfr", "", () => location.href = "web/"]]));
+$("#logoBtn").addEventListener("click", () => Phone.open());
 sheetBg.addEventListener("click", closeMenu);
 $$(".backbtn").forEach(b => b.addEventListener("click", goBack));
 document.addEventListener("keydown", e => {
