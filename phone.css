@@ -453,3 +453,11 @@ html.phone-gta5 #callUI { background:linear-gradient(180deg, #1d4f86, #05070c); 
 #phone.skin-gta5 .app[data-i="0"] .tile { background:linear-gradient(45deg, #f9ce34, #ee2a7b, #6228d7); }
 #phone.skin-gta5 .app[data-i="0"] .tile .lg { color:#fff; font:italic 900 24px system-ui, sans-serif; letter-spacing:.02em; text-shadow:0 2px 6px rgba(0,0,0,.3); }
 #phone .skinb .pvw i:first-child { position:relative; }
+
+#phone .skins.two { grid-template-columns:1fr 1fr; }
+#phone .s-dx-match .pvw { background:#4f7fb5; } #phone .s-dx-match .pvw i { background:#2f5f96; border-radius:4px; }
+#phone .s-dx-normal .pvw { background:#000; } #phone .s-dx-normal .pvw i { background:#262626; border-radius:0; }
+#phone .s-dx-normal .pvw i:first-child { background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7); border-radius:50%; }
+/* with the normal Instagram look, the DREX icon is the classic Instagram-style one in every phone style */
+#phone.dx-normal .app[data-i="0"] .tile { background:radial-gradient(circle at 30% 110%, #fdf497 0%, #fd5949 42%, #d6249f 62%, #6a3cf0 92%); }
+#phone.dx-normal .app[data-i="0"] .tile .lg { color:#fff; font:italic 900 24px system-ui, sans-serif; }

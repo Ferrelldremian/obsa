@@ -119,6 +119,9 @@ const Phone = (() => {
   function skin(k) {
     if (!SKINS.some(x => x[0] === k)) k = "tank";
     SKINS.forEach(([x]) => { el.classList.toggle("skin-" + x, x === k); document.documentElement.classList.toggle("phone-" + x, x === k); });
+    const dx = opt("dxlook", "match") === "normal" ? "normal" : k;
+    ["normal", "tank", "gta6", "gta5"].forEach(x => document.documentElement.classList.toggle("dx-" + x, x === dx));
+    el.classList.toggle("dx-normal", dx === "normal");
     el.querySelector("#phFind").placeholder = k === "gta6" ? "Search" : "SEARCH";
     el.querySelectorAll("#phScr iframe").forEach(f => { try { f.contentWindow.postMessage({ drexSkin: k }, location.origin); } catch (e) {} });
   }
@@ -384,6 +387,7 @@ const Phone = (() => {
       s.className = "scr tt settings";
       const sk = opt("skin", "tank");
       s.innerHTML = `<div class="sec">Phone style</div><div class="skins">${SKINS.map(([k, n, d]) => `<button class="skinb s-${k} ${k === sk ? "on" : ""}" data-s="${k}"><span class="pvw"><i></i><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join("")}</div>
+        <div class="sec">DREX app look</div><div class="skins two">${[["match", "Match phone", "DREX follows the phone style"], ["normal", "Normal Instagram", "The classic DREX look"]].map(([k, n, d]) => `<button class="skinb s-dx-${k} ${k === opt("dxlook", "match") ? "on" : ""}" data-dx="${k}"><span class="pvw"><i></i><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join("")}</div>
         <div class="sec">${sk === "gta6" ? "Wallpaper" : sk === "gta5" ? "Colour" : "Home screen"}</div><div class="swatches">${THEMES.map((t, i) => `<button data-t="${i}" class="${i === th ? "on" : ""}" style="--c:${t[1]}" aria-label="${t[0]}"></button>`).join("")}</div>
         <div class="sec">Phone</div>
         <button class="row" id="phSnd">Phone sounds<span class="tog ${opt("sound", true) ? "on" : ""}"></span></button>
@@ -392,6 +396,7 @@ const Phone = (() => {
         ${typeof installed === "function" && !installed() ? `<button class="row" id="phInst">Install the DREX app</button>` : ""}
         <div class="note">DREX phone · Calls are direct voice calls between phones. Some networks block them; messages always work.</div>`;
       s.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { setOpt("skin", b.dataset.s); skin(b.dataset.s); beep(1100, .05); draw(); });
+      s.querySelectorAll("[data-dx]").forEach(b => b.onclick = () => { setOpt("dxlook", b.dataset.dx); skin(opt("skin", "tank")); beep(1100, .05); draw(); });
       s.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { setOpt("theme", +b.dataset.t); theme(+b.dataset.t); beep(990, .04); draw(); });
       s.querySelector("#phSnd").onclick = () => { setOpt("sound", !opt("sound", true)); draw(); beep(); };
       const o = s.querySelector("#phOut"); if (o) o.onclick = async () => { await Cloud.logout(); draw(); };
@@ -438,5 +443,12 @@ const Phone = (() => {
   return { open, close, isOpen: () => !!el && !el.hidden, onMessage };
 })();
 
+// apply the saved phone style and DREX look right away, even if the phone isn't opened (links straight to a post)
+(function () {
+  const get = (k, d) => { try { const v = localStorage.getItem("drex-phone-" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+  let k = get("skin", "tank"); if (!["tank", "gta6", "gta5"].includes(k)) k = "tank";
+  const dx = get("dxlook", "match") === "normal" ? "normal" : k, r = document.documentElement;
+  r.classList.add("phone-" + k, "dx-" + dx);
+})();
 // the site starts on the phone, unless someone followed a link to a post or profile
 addEventListener("load", () => { if (!location.hash) Phone.open(true); });
