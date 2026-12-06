@@ -7,13 +7,23 @@
 
 // ===== reels: add new ones here (newest first); files live in videos/<id>.mp4 and videos/<id>.jpg =====
 const REELS = [
-  { id:"best_weaves", title:"Best Weaves",          desc:"The closest, fastest gaps from every session, cut back to back.", ago:2 },
-  { id:"bmw1m_weave", title:"1M Weave",             desc:"Splitting cars left and right at 270 km/h.", ago:9 },
-  { id:"viper_cutup", title:"Viper Cut Up",         desc:"Switching lanes through evening traffic in the Viper.", ago:20 },
-  { id:"300kmh_run",  title:"300 km/h Traffic Run", desc:"Flat out past 300 km/h, threading through night traffic.", ago:31 },
-  { id:"bmw1m_cutup", title:"1M Cut Up",            desc:"Diving between lanes through a busy pack at over 200 km/h.", ago:52 },
-  { id:"r34_weave",   title:"R34 Weave",            desc:"The Skyline picking through traffic under the overpasses.", ago:75 },
-  { id:"m5_cutup",    title:"M5 Cut Up",            desc:"The M5 switching lanes through heavy traffic at 200 km/h.", ago:98 },
+  { id:"m4_highway_weave", title:"M4 Highway Weave",  desc:"Green M4 splitting the highway pack, points stacking up fast.", ago:1 },
+  { id:"civic_cutup",      title:"Civic Cut Up",      desc:"Little red Civic diving through traffic on the expressway.", ago:4 },
+  { id:"blue_gap_hunt",    title:"Gap Hunt",          desc:"Hunting every gap at 230+ km/h, close calls on both sides.", ago:7 },
+  { id:"m4_cutup",         title:"M4 Cut Up",         desc:"Over 300 km/h through the city traffic in the M4.", ago:12 },
+  { id:"supra_weave",      title:"Supra Weave",       desc:"Red Supra slicing left and right down the highway.", ago:16 },
+  { id:"bmw1m_split",      title:"1M Split",          desc:"Threading the 1M between cars at 240+ km/h.", ago:24 },
+  { id:"supra_cutup",      title:"Supra Cut Up",      desc:"Lane to lane through the afternoon pack.", ago:28 },
+  { id:"supra_traffic",    title:"Supra Traffic Run", desc:"Flat out in 8th, cutting past everything on the road.", ago:36 },
+  { id:"blue_night_run",   title:"Dusk Run",          desc:"Weaving through the evening rush, no lifting.", ago:42 },
+  { id:"m4_tunnel_run",    title:"M4 Tunnel Run",     desc:"Into the tunnel and through the traffic in the M4.", ago:48 },
+  { id:"best_weaves", title:"Best Weaves",          desc:"The closest, fastest gaps from every session, cut back to back.", ago:60 },
+  { id:"bmw1m_weave", title:"1M Weave",             desc:"Splitting cars left and right at 270 km/h.", ago:70 },
+  { id:"viper_cutup", title:"Viper Cut Up",         desc:"Switching lanes through evening traffic in the Viper.", ago:85 },
+  { id:"300kmh_run",  title:"300 km/h Traffic Run", desc:"Flat out past 300 km/h, threading through night traffic.", ago:100 },
+  { id:"bmw1m_cutup", title:"1M Cut Up",            desc:"Diving between lanes through a busy pack at over 200 km/h.", ago:120 },
+  { id:"r34_weave",   title:"R34 Weave",            desc:"The Skyline picking through traffic under the overpasses.", ago:140 },
+  { id:"m5_cutup",    title:"M5 Cut Up",            desc:"The M5 switching lanes through heavy traffic at 200 km/h.", ago:165 },
 ];
 REELS.forEach(r => { r.kind = "reel"; r.src = `videos/${r.id}.mp4`; r.poster = `videos/${r.id}.jpg`; });
 
