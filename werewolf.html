@@ -746,10 +746,11 @@ async function results(tally) {
   const outTxt = G.out.length ? G.out.map(id => `${P(id).you ? "You" : P(id).n} (${P(id).card})`).join(" and ") + (G.out.length > 1 ? " were" : " was") + " voted out." : "Nobody got more than one vote, so nobody was voted out.";
   const why = villageWins ? (outCards.some(isWolf) ? "A Werewolf was caught." : "There were no Werewolves among the players.") : (anyWolf ? "The Werewolves survived the vote." : "");
   // stats
+  const cc = earnCC(iWon ? 2000 : 300);
   const s = stats(); s.played++; if (iWon) { s.won++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0; s[myTeam]++; save("ww-stats", s);
   G.result = { iWon, winner, myTeam, outTxt, why };
   $("#resultBox").innerHTML = `<div class="banner ${iWon ? "win" : "lose"}"><h2>${iWon ? "You win! 🏆" : "You lose 💀"}</h2>
-    <p><b>${winner === "village" ? "Village" : "Werewolves"} win.</b> ${esc(why)}<br>${esc(outTxt)}<br>You started as ${an(G.you.orig)} and ended as <b>${an(G.you.card)}</b> (${myTeam === "wolf" ? "wolf team" : "village"}).</p></div>`;
+    <p><b>${winner === "village" ? "Village" : "Werewolves"} win.</b> ${esc(why)}<br>${esc(outTxt)}<br>You started as ${an(G.you.orig)} and ended as <b>${an(G.you.card)}</b> (${myTeam === "wolf" ? "wolf team" : "village"}).<br>+${cc.toLocaleString()} CC to spend at Cove Mart 🛍️</p></div>`;
   // night recap + commentary
   const recap = (G.night || []).map(x => `<li><b>${esc(x.you ? "You" : x.who)}</b> (${esc(x.role)}) ${esc(x.text)}</li>`).join("");
   const cards = G.players.map(p => `<li><b>${esc(p.you ? "You" : p.n)}</b>: ${esc(p.orig)}${p.orig !== p.card ? ` → <b>${esc(p.card)}</b>` : ""}${p.claim ? ` · claimed ${esc(p.claim.role)}` : ""}</li>`).join("");
@@ -766,6 +767,9 @@ async function results(tally) {
   $("#share").onclick = shareResult;
   if (window.__onResult) window.__onResult(G);
 }
+
+// pretend money (CC) for the Cove Mart shop on DrexNet, kept in this browser
+function earnCC(n) { try { const w = JSON.parse(localStorage.getItem("surfr-wallet")) || { cash: 25000 }; w.cash = Math.round((w.cash ?? 25000) + n); localStorage.setItem("surfr-wallet", JSON.stringify(w)); } catch (e) {} return n; }
 
 // ---------- share the result as a DREX post (same account as the app) ----------
 const SB_URL = "https://ltoimrphhrglpzjcyaff.supabase.co", SB_KEY = "sb_publishable_yrx6csWUkC26wpWOzG9ftw_rC4TnPBx";

@@ -87,7 +87,7 @@ const Cloud = {
         ${mode === "reset" ? `<b class="ahead">Create a new password</b>` : ""}
         ${mode === "signup" ? `<p class="asub">Sign up to see posts and reels from your friends.</p>` : ""}
         ${mode !== "reset" ? `<input id="aEmail" type="email" placeholder="${mode === "signup" ? "Email" : "Email address"}" autocomplete="email" required>` : ""}
-        ${mode === "signup" ? `<input id="aName" placeholder="Full name" maxlength="40" autocomplete="name"><input id="aUser" placeholder="Username" maxlength="30" required pattern="[a-z0-9._]{3,30}" autocapitalize="none" title="3–30 lowercase letters, numbers, dots or underscores">` : ""}
+        ${mode === "signup" ? `<input id="aName" placeholder="Full name" maxlength="40" autocomplete="name"><p class="asub" id="aUserP"></p><input id="aUser" type="hidden" title="3–30 lowercase letters, numbers, dots or underscores">` : ""}
         ${mode !== "forgot" ? `<input id="aPass" type="password" placeholder="Password" minlength="8" required autocomplete="${mode === "login" ? "current-password" : "new-password"}">` : ""}
         ${mode === "signup" ? `<label class="chk"><input type="checkbox" id="aOk" required> I'll be kind, and I won't post other people's photos without asking them.</label>` : ""}
         <button class="primary big" type="submit">${{ login: "Log in", signup: "Sign up", forgot: "Send reset link", reset: "Save password" }[mode]}</button>
@@ -101,7 +101,9 @@ const Cloud = {
     m.classList.add("open");
     $("#authX").onclick = $("#authNot").onclick = () => m.classList.remove("open");
     $$(".alink[data-m]", m).forEach(b => b.onclick = () => this.openAuth(b.dataset.m));
-    const u = $("#aUser"); if (u) u.addEventListener("input", () => { u.value = u.value.toLowerCase().replace(/[^a-z0-9._]/g, ""); });
+    // usernames come from the email: name@example.com -> "name" (made unique by the database if taken)
+    const u = $("#aUser"), em = $("#aEmail");
+    if (u && em) em.addEventListener("input", () => { u.value = userFromEmail(em.value); $("#aUserP").textContent = u.value ? `Your username will be @${u.value}` : ""; });
     $("#authF").onsubmit = async e => {
       e.preventDefault();
       const err = $("#aErr"), btn = $("#authF button[type=submit]"); err.textContent = ""; btn.disabled = true;
@@ -111,9 +113,7 @@ const Cloud = {
           const { error } = await this.sb.auth.signInWithPassword({ email, password: pass }); if (error) throw error;
           m.classList.remove("open"); toast("Logged in");
         } else if (mode === "signup") {
-          const username = $("#aUser").value.trim();
-          const { data: taken } = await this.sb.rpc("username_taken", { u: username });
-          if (taken) throw new Error("That username is taken.");
+          const username = userFromEmail(email);
           const { data, error } = await this.sb.auth.signUp({ email, password: pass, options: { data: { username, name: $("#aName").value.trim() }, emailRedirectTo: location.href.split("#")[0] } });
           if (error) throw error;
           if (!data.session) { m.innerHTML = `<div class="chathd"><button onclick="this.closest('.pv').classList.remove('open')" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b class="ttl">Check your email</b></div><p class="none"><b>Almost there</b>We sent a confirmation link to ${esc(email)}. Tap it, then come back and log in.</p>`; return; }
@@ -422,7 +422,7 @@ const Cloud = {
   },
   async saveProfile(me, isPrivate, picFile) {
     if (!this.user) return;
-    const patch = { name: me.name, username: me.handle, bio: me.bio, is_private: isPrivate };
+    const patch = { name: me.name, bio: me.bio, is_private: isPrivate };   // the username can't be changed
     if (picFile) {
       const path = `${this.user.id}/avatar-${Date.now().toString(36)}.jpg`;
       const blob = await (await fetch(picFile)).blob();
@@ -480,7 +480,7 @@ const Cloud = {
   },
   threadsHTML() {
     return this.threads.map(t => `<button class="trow ${t.unread ? "unread" : ""}" data-uid="${t.user.id}"><span class="tav">${userAv(t.user)}</span>
-      <span class="tx"><b>${esc(t.user.name || t.user.username)}</b><div class="last">${t.last.sender === this.user.id ? "You: " : ""}${esc(t.last.body)} · ${ago(new Date(t.last.created_at).getTime())}</div></span><i class="udot"></i></button>`).join("");
+      <span class="tx"><b>${esc(t.user.name || t.user.username)}</b><div class="last">${t.last.sender === this.user.id ? "You: " : ""}${esc(t.last.body.replace(/\s*\[gift:[a-z-]+\]/, ""))} · ${ago(new Date(t.last.created_at).getTime())}</div></span><i class="udot"></i></button>`).join("");
   },
   async openChat(uid) {
     let u = this.people.get(uid) || (this.threads.find(t => t.user.id === uid) || {}).user;
@@ -499,7 +499,7 @@ const Cloud = {
     (data || []).forEach(m => { const t = new Date(m.created_at).getTime();
       if (t - lastT > 30 * 60000) html += `<div class="mtime">${new Date(t).toLocaleString([], { weekday:"short", hour:"numeric", minute:"2-digit" })}</div>`; lastT = t;
       const big = /^\p{Extended_Pictographic}{1,3}$/u.test(m.body);
-      html += `<div class="msg ${m.sender === me ? "me" : ""} ${big ? "big" : ""}">${esc(m.body)}</div>`; });
+      html += `<div class="msg ${m.sender === me ? "me" : ""} ${big ? "big" : ""}">${esc(m.body.replace(/\s*\[gift:[a-z-]+\]/, ""))}</div>`; });
     const lm = (data || [])[(data || []).length - 1];
     if (lm && lm.sender === me && lm.read_at) html += `<div class="seen">Seen</div>`;
     $("#msgs").innerHTML = html || `<p class="none"><b>Say hi to ${esc(u.username)}</b>Messages are only between you two.</p>`;
@@ -533,6 +533,11 @@ const Cloud = {
     openMenu(items.length ? items : [["No open reports 🎉", "", () => {}]]);
   },
 };
+function userFromEmail(email) {
+  let u = String(email || "").split("@")[0].split("+")[0].toLowerCase().replace(/[^a-z0-9._]/g, "").replace(/^[._]+|[._]+$/g, "").slice(0, 26);
+  if (u && u.length < 3) u = (u + "___").slice(0, 3);
+  return u;
+}
 function userAv(u) {
   const attrs = u.id ? ` data-user="${u.id}"` : "";
   return u.pic ? `<span class="avatar pic"${attrs} style="background-image:url(${u.pic})"></span>` : `<span class="avatar"${attrs}>${esc(initials(u.name || u.username || "?"))}</span>`;

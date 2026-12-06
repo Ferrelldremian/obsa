@@ -400,7 +400,7 @@ const feedIO = new IntersectionObserver(es => es.forEach(e => {
   const visible = e.target.closest("#pv") ? isOpen("pv") : $("#home").classList.contains("active");
   if (e.isIntersecting && e.intersectionRatio > 0.65 && visible && !isOpen("sv")) v.play().catch(() => {}); else v.pause();
 }), { threshold: [0, 0.65, 1] });
-function shareCount(p) { return p ? Math.floor(rng("sh" + p.id)() * 6) : 0; }
+function shareCount(p) { return 0; }   // no made-up share counts
 function refreshPosts() {
   $$(".post").forEach(el => {
     const id = el.dataset.id, p = postById(id); if (!p) return;
@@ -903,7 +903,7 @@ function buildGrid() {
   list.forEach(r => {
     const b = document.createElement("button"); b.className = "tile";
     const icon = r.kind === "reel" ? I.reel : r.slides ? CARO_ICON : "";
-    const views = tab === "reels" ? `<span class="ov">${I.play.replace('width="34" height="34"', 'width="14" height="14"')} ${short(grow("v" + r.id, 300 + rng("v" + r.id)() * 3000, 25))}</span>` : "";
+    const views = "";   // no made-up view counts
     const pin = tab === "all" && pins.includes(r) ? `<span class="pin"><svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg></span>` : "";
     b.innerHTML = `<img src="${thumbOf(r)}" alt="${esc(r.title || "")}" loading="lazy" ${r.kind === "card" ? 'style="object-fit:contain;background:#0b0b0f"' : ""}>${icon && tab !== "reels" && !pin ? `<span class="kind">${icon}</span>` : ""}${pin}${views}`;
     b.addEventListener("click", () => openPostAnywhere(r));
@@ -958,6 +958,7 @@ $("#editProf").addEventListener("click", () => {
   if (!pr) { $("#epBio").closest(".field").insertAdjacentHTML("afterend", `<label class="field row" id="epPrivRow">Private account<input type="checkbox" id="epPrivate"></label>`); pr = $("#epPrivate"); }
   $("#epPrivRow").hidden = !Cloud.user; pr.checked = Cloud.me ? Cloud.me.is_private : true;
   $("#epName").value = m.name; $("#epHandle").value = m.handle; $("#epBio").value = m.bio;
+  $("#epHandle").readOnly = !!Cloud.user; $("#epHandle").title = Cloud.user ? "Your username comes from your email and can't be changed" : "";
   $("#epPic").innerHTML = meAv(); $("#ep").classList.add("open");
 });
 $("#epX").addEventListener("click", () => $("#ep").classList.remove("open"));
@@ -970,7 +971,7 @@ $("#epFile").addEventListener("change", e => {
   img.src = URL.createObjectURL(f);
 });
 $("#epDone").addEventListener("click", async () => {
-  const h = $("#epHandle").value.trim().toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 30) || "drex";
+  const h = Cloud.user && Cloud.me ? Cloud.me.username : $("#epHandle").value.trim().toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 30) || "drex";
   const next = { name: $("#epName").value.trim() || "DREX", handle: h, bio: $("#epBio").value.trim(), pic: epPic || "" };
   if (Cloud.user && !(await Cloud.saveProfile(next, $("#epPrivate").checked, epPic && epPic !== state.me.pic ? epPic : null))) return;
   state.me = next;

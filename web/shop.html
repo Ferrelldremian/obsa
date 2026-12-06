@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cove Mart — gifts and phone gear</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  body { background:#fff7ed; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; background:#f97316; color:#fff; }
+  .brand { font-weight:900; font-size:24px; letter-spacing:-.01em; } .brand span { color:#fde047; }
+  .top .wallet { background:rgba(0,0,0,.18); color:#fff; }
+  .hero { margin:14px 16px 0; padding:18px; border-radius:18px; background:linear-gradient(135deg,#fb923c,#db2777); color:#fff; display:flex; gap:14px; align-items:center; }
+  .hero b { font-size:20px; display:block; } .hero p { opacity:.92; font-size:14px; }
+  .hero .bonus { margin-left:auto; flex:none; background:#fff; color:#db2777; }
+  .tabs { display:flex; gap:8px; padding:14px 16px 4px; overflow-x:auto; }
+  .tabs button { flex:none; border:0; border-radius:20px; padding:8px 16px; background:#ffedd5; color:#9a3412; font-weight:700; }
+  .tabs button.on { background:#f97316; color:#fff; }
+  .note { padding:6px 16px 0; color:#9a3412; font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; padding:12px 16px; }
+  .item { background:#fff; border-radius:18px; padding:14px 12px; text-align:center; box-shadow:0 2px 8px rgba(154,52,18,.08); display:flex; flex-direction:column; gap:6px; }
+  .item .em { font-size:46px; line-height:1.1; }
+  .item .sw { height:64px; border-radius:12px; }
+  .item b { font-size:15px; } .item small { color:#78716c; font-size:12px; min-height:30px; }
+  .item .price { font-weight:900; color:#ea580c; }
+  .item .own { font-size:12px; font-weight:700; color:#16a34a; }
+  .item .btns { display:flex; gap:6px; margin-top:auto; }
+  .item .btns button { flex:1; border:0; border-radius:10px; padding:9px 6px; font-weight:800; font-size:13px; background:#f97316; color:#fff; }
+  .item .btns button.alt { background:#ffedd5; color:#9a3412; }
+  .item .btns button:disabled { opacity:.45; }
+  .earn { margin:8px 16px 0; padding:14px 16px; border-radius:16px; background:#fff; font-size:14px; color:#57534e; }
+  .earn b { color:#111; }
+  .sheet { position:fixed; inset:0; z-index:150; background:rgba(0,0,0,.45); display:flex; align-items:flex-end; justify-content:center; }
+  .sheet[hidden] { display:none; }
+  .sheet .in { width:min(520px,100%); max-height:80dvh; background:#fff; border-radius:20px 20px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px; }
+  .sheet h3 { font-size:18px; }
+  .sheet input { border:1px solid #e7e5e4; border-radius:12px; padding:11px 14px; font:inherit; outline:none; }
+  .sheet .list { overflow:auto; display:flex; flex-direction:column; }
+  .sheet .p { display:flex; align-items:center; gap:10px; padding:10px 4px; border:0; background:none; border-bottom:1px solid #f5f5f4; text-align:left; }
+  .sheet .p .av { width:40px; height:40px; border-radius:50%; background:#fdba74 center/cover; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; flex:none; }
+  .sheet .p small { display:block; color:#78716c; }
+  .sheet .x { align-self:stretch; border:0; border-radius:12px; padding:12px; background:#f5f5f4; font-weight:700; }
+</style>
+</head>
+<body data-url="covemart.drex">
+<div class="top"><span class="brand">COVE<span>MART</span></span><span class="wallet">💳 <span data-wallet></span></span></div>
+<div class="hero"><div><b>Gifts for your people, gear for your phone.</b><p>Buy a gift and send it in a message, or deck out your DREX phone.</p></div><button class="btn bonus" id="bonus">Daily 1,000 CC</button></div>
+<div class="tabs" id="tabs"></div>
+<div class="note" id="tabNote"></div>
+<div class="grid" id="grid"></div>
+<div class="earn"><b>Need more CC?</b> Win at <b>Pure Deception</b> (Werewolf) for 2,000 CC, play <b>Gap Runner</b> for CC from your score, trade on <a href="combo-exchange.html">Combo Exchange</a>, or grab the daily bonus.</div>
+
+<div class="sheet" id="pick" hidden><div class="in"><h3 id="pickT">Send to…</h3><input id="pickQ" placeholder="Search people on DREX" autocomplete="off"><div class="list" id="pickL"></div><button class="x" id="pickX">Cancel</button></div></div>
+
+<script src="../vendor/supabase.js"></script>
+<script src="web.js"></script>
+<script>
+"use strict";
+// ---------- what's for sale ----------
+const ITEMS = [
+  // gifts you send to someone in a message
+  { id:"rose", kind:"gift", n:"Rose", e:"🌹", p:500, d:"Classic. Says a lot." },
+  { id:"energy", kind:"gift", n:"Energy Drink", e:"🥤", p:800, d:"For the late-night sessions." },
+  { id:"nitro", kind:"gift", n:"Nitro Boost", e:"🔥", p:1500, d:"For someone who sends it." },
+  { id:"trophy", kind:"gift", n:"Clean Run Trophy", e:"🏆", p:3000, d:"Zero contact, full send." },
+  { id:"plush", kind:"gift", n:"Wolf Plush", e:"🐺", p:5000, d:"Fresh from the den." },
+  { id:"keys", kind:"gift", n:"Supra Keychain", e:"🔑", p:8000, d:"The closest you'll get to the real one." },
+  { id:"diamond", kind:"gift", n:"Diamond", e:"💎", p:20000, d:"Big spender energy." },
+  // things you use on your phone
+  { id:"wall-sunset", kind:"wall", n:"Sunset Strip", sw:"linear-gradient(165deg,#ff3d8b,#ff8a5c 45%,#ffc46b 60%,#1fc8c8)", p:4000, d:"Wallpaper for your phone's home screen." },
+  { id:"wall-neon", kind:"wall", n:"Neon Night", sw:"linear-gradient(160deg,#0f0c29,#302b63 50%,#ff00cc)", p:4000, d:"Wallpaper for your phone's home screen." },
+  { id:"wall-forest", kind:"wall", n:"Cove Forest", sw:"linear-gradient(170deg,#14532d,#22c55e 55%,#bef264)", p:4000, d:"Wallpaper for your phone's home screen." },
+  { id:"wall-tarmac", kind:"wall", n:"Night Tarmac", sw:"repeating-linear-gradient(90deg,#1f2937 0 46%,#facc15 46% 54%,#1f2937 54% 100%)", p:6000, d:"Wallpaper for your phone's home screen." },
+  { id:"case-carbon", kind:"case", n:"Carbon Case", sw:"repeating-linear-gradient(45deg,#18181b 0 6px,#3f3f46 6px 12px)", p:6000, d:"Phone case. Light and fast." },
+  { id:"case-gold", kind:"case", n:"Gold Case", sw:"linear-gradient(135deg,#a16207,#facc15 45%,#a16207)", p:12000, d:"Phone case. Loud on purpose." },
+  { id:"case-candy", kind:"case", n:"Candy Case", sw:"linear-gradient(135deg,#f472b6,#a78bfa)", p:6000, d:"Phone case. Sweet." },
+];
+const TABS = [["gift", "🎁 Gifts", "Buy a gift, then send it to anyone on DREX in a message. It shows up in their chat."], ["wall", "🖼️ Wallpapers", "Bought wallpapers show on your phone's home screen. Tap Use to switch."], ["case", "📱 Phone cases", "Changes the colour of your phone."], ["mine", "🎒 My stuff", "Everything you own, plus gifts people sent you."]];
+let tab = "gift";
+
+// wallet lives in this browser (pretend money, shared with the other DrexNet sites)
+function W() { const w = Wallet.get(); w.items = w.items || {}; w.equip = w.equip || {}; return w; }
+function save(w) { Wallet.set(w); try { parent.postMessage({ drexShop: 1 }, location.origin); } catch (e) {} }
+
+function render() {
+  const w = W();
+  document.getElementById("tabs").innerHTML = TABS.map(([k, l]) => `<button class="${k === tab ? "on" : ""}" data-k="${k}">${l}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { tab = b.dataset.k; render(); });
+  document.getElementById("tabNote").textContent = TABS.find(t => t[0] === tab)[2];
+  const list = tab === "mine" ? ITEMS.filter(i => (w.items[i.id] || 0) > 0) : ITEMS.filter(i => i.kind === tab);
+  document.getElementById("grid").innerHTML = list.length ? list.map(i => {
+    const n = w.items[i.id] || 0, used = i.kind !== "gift" && (w.equip[i.kind] === i.id);
+    const pic = i.e ? `<div class="em">${i.e}</div>` : `<div class="sw" style="background:${i.sw}"></div>`;
+    const btns = i.kind === "gift"
+      ? `<button data-buy="${i.id}">Buy</button><button class="alt" data-send="${i.id}" ${n ? "" : "disabled"}>Send${n ? ` (${n})` : ""}</button>`
+      : n ? `<button data-use="${i.id}" class="${used ? "alt" : ""}">${used ? "In use ✓" : "Use"}</button>` : `<button data-buy="${i.id}">Buy</button>`;
+    return `<div class="item">${pic}<b>${i.n}</b><small>${i.d}</small><span class="price">${money(i.p)}</span>${n ? `<span class="own">You have ${i.kind === "gift" ? n : "it"}</span>` : ""}<div class="btns">${btns}</div></div>`;
+  }).join("") : `<p style="padding:20px;color:#78716c">Nothing here yet. Buy something, or wait for someone to send you a gift.</p>`;
+  document.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => buy(b.dataset.buy));
+  document.querySelectorAll("[data-send]").forEach(b => b.onclick = () => pickPerson(b.dataset.send));
+  document.querySelectorAll("[data-use]").forEach(b => b.onclick = () => use(b.dataset.use));
+  const d = new Date().toDateString(), bb = document.getElementById("bonus");
+  bb.disabled = w.bonus === d; bb.textContent = w.bonus === d ? "Come back tomorrow" : "Daily 1,000 CC";
+}
+function buy(id) {
+  const i = ITEMS.find(x => x.id === id), w = W();
+  if (w.cash < i.p) return wtoast(`You need ${money(i.p - w.cash)} more.`);
+  w.cash -= i.p; w.items[id] = (w.items[id] || 0) + 1;
+  if (i.kind !== "gift") w.equip[i.kind] = id;   // new phone gear goes on straight away
+  save(w); render(); wtoast(i.kind === "gift" ? `Bought a ${i.n}. Tap Send to give it to someone.` : `${i.n} is on your phone now.`);
+}
+function use(id) {
+  const i = ITEMS.find(x => x.id === id), w = W();
+  w.equip[i.kind] = w.equip[i.kind] === id ? null : id; save(w); render();
+  wtoast(w.equip[i.kind] ? `${i.n} is on your phone now.` : `${i.n} taken off.`);
+}
+document.getElementById("bonus").onclick = () => { const w = W(), d = new Date().toDateString(); if (w.bonus === d) return; w.bonus = d; w.cash += 1000; save(w); render(); wtoast("+1,000 CC. See you tomorrow."); };
+
+// ---------- sending a gift: it goes to them as a DREX message ----------
+const SB_URL = "https://ltoimrphhrglpzjcyaff.supabase.co", SB_KEY = "sb_publishable_yrx6csWUkC26wpWOzG9ftw_rC4TnPBx";
+let sb = null; try { sb = window.supabase.createClient(SB_URL, SB_KEY); } catch (e) {}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+let people = [], me = null, sending = null;
+async function pickPerson(id) {
+  sending = ITEMS.find(x => x.id === id);
+  const { data } = sb ? await sb.auth.getSession() : { data: {} };
+  me = data && data.session ? data.session.user : null;
+  if (!me) return wtoast("Log in to DREX to send gifts.");
+  document.getElementById("pickT").textContent = `Send a ${sending.n} ${sending.e} to…`;
+  document.getElementById("pick").hidden = false; document.getElementById("pickQ").value = "";
+  if (!people.length) {
+    const { data: rows } = await sb.from("profiles").select("id, username, name, avatar_path").neq("id", me.id).order("username").limit(300);
+    people = rows || [];
+    const paths = people.map(p => p.avatar_path).filter(Boolean);
+    if (paths.length) { const r = await sb.storage.from("media").createSignedUrls(paths, 3600); const u = {}; (r.data || []).forEach(d => u[d.path] = d.signedUrl); people.forEach(p => p.pic = u[p.avatar_path] || ""); }
+  }
+  drawPeople("");
+}
+function drawPeople(q) {
+  const list = people.filter(p => !q || ((p.name || "") + " " + p.username).toLowerCase().includes(q));
+  document.getElementById("pickL").innerHTML = list.length ? list.map(p => `<button class="p" data-id="${p.id}"><span class="av" style="${p.pic ? `background-image:url(${p.pic})` : ""}">${p.pic ? "" : esc(p.username.slice(0, 2).toUpperCase())}</span><span><b>${esc(p.name || p.username)}</b><small>@${esc(p.username)}</small></span></button>`).join("")
+    : `<p style="color:#78716c;padding:10px 4px">${people.length ? "No one by that name." : "Nobody else is on DREX yet."}</p>`;
+  document.querySelectorAll("#pickL .p").forEach(b => b.onclick = () => send(people.find(p => p.id === b.dataset.id)));
+}
+document.getElementById("pickQ").oninput = e => drawPeople(e.target.value.trim().toLowerCase());
+document.getElementById("pickX").onclick = () => document.getElementById("pick").hidden = true;
+async function send(p) {
+  const w = W(), i = sending; if (!(w.items[i.id] > 0)) return;
+  const { error } = await sb.from("messages").insert({ recipient: p.id, body: `🎁 Sent you a ${i.n} ${i.e} [gift:${i.id}]` });
+  if (error) return wtoast("Couldn't send it right now.");
+  w.items[i.id]--; save(w); render(); document.getElementById("pick").hidden = true;
+  wtoast(`Sent a ${i.n} to @${p.username} 🎁`);
+}
+
+// gifts other people sent you land in "My stuff"
+async function collectGifts() {
+  if (!sb) return;
+  const { data } = await sb.auth.getSession(); const u = data && data.session ? data.session.user : null; if (!u) return;
+  const { data: msgs } = await sb.from("messages").select("id, body").eq("recipient", u.id).like("body", "%[gift:%").limit(200);
+  const w = W(); w.claimed = w.claimed || []; let got = 0;
+  (msgs || []).forEach(m => { const k = (m.body.match(/\[gift:([a-z-]+)\]/) || [])[1]; if (k && ITEMS.some(i => i.id === k) && !w.claimed.includes(m.id)) { w.claimed.push(m.id); w.items[k] = (w.items[k] || 0) + 1; got++; } });
+  if (got) { w.claimed = w.claimed.slice(-500); save(w); render(); wtoast(`You got ${got} gift${got > 1 ? "s" : ""}! They're in My stuff.`); }
+}
+render(); collectGifts();
+</script>
+</body>
+</html>

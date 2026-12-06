@@ -430,3 +430,13 @@ html.phone-tank #callUI .cav { border-radius:28px; }
 html.phone-tank #callUI .cbtns i { border-radius:20px; box-shadow:inset 0 -5px 0 rgba(0,0,0,.2); }
 html.phone-gta6 #callUI { background:linear-gradient(170deg, #3a0f3f, #0b0b10 60%); }
 html.phone-gta5 #callUI { background:linear-gradient(180deg, #1d4f86, #05070c); font-family:"Arial Narrow", Arial, sans-serif; }
+
+/* Cove Mart gear: wallpaper on the home screen, case on the phone body */
+#phone.has-wall:not(.inapp) .screen, #phone.skin-gta6.has-wall:not(.inapp) .screen { background:var(--shopwall); }
+#phone.skin-gta5.has-wall:not(.inapp) .home { background:var(--shopwall); }
+#phone.has-case .body, #phone.skin-gta6.has-case .body, #phone.skin-gta5.has-case .body { background:var(--case); }
+@media (min-width:600px) { #phone.skin-gta5.has-case .body { border-color:transparent; } }
+/* gifts in chats */
+#phone .bub .gift { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 10px 2px; text-align:center; }
+#phone .bub .gift .ge { font-size:54px; line-height:1.1; }
+#phone .bub .gift b { font-size:16px; } #phone .bub .gift small { font-size:9px; opacity:.7; letter-spacing:.08em; }

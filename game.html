@@ -84,6 +84,7 @@
     <h1>CRASHED</h1>
     <div class="score" id="fScore">0</div>
     <div class="newbest" id="nb" hidden>🏆 New personal best!</div>
+    <div class="newbest" id="cc" style="color:#86efac"></div>
     <div class="stats"><div><b id="fDist">0</b>km</div><div><b id="fNear">0</b>near misses</div><div><b id="fTop">0</b>top km/h</div></div>
     <button class="big" id="again">Play again</button>
     <button class="sec" id="post">Share to DREX</button>
@@ -255,12 +256,16 @@ function crash() {
   $("#fScore").textContent = score.toLocaleString(); $("#fDist").textContent = st.dist.toFixed(2);
   $("#fNear").textContent = st.near; $("#fTop").textContent = Math.round(st.top); $("#nb").hidden = !wasBest;
   setTimeout(() => { $("#over").hidden = false; }, 500);
+  const cc = earnCC(Math.min(20000, Math.floor(score / 20))); $("#cc").textContent = cc ? `+${cc.toLocaleString()} CC to spend at Cove Mart` : "";
   saveScore(score).then(() => leaderboard("#lb2"));
 }
 $("#go").onclick = start; $("#again").onclick = start;
 
 // ---------- leaderboard ----------
 async function getUser() { if (!sb) return null; try { const { data } = await sb.auth.getSession(); return data.session ? data.session.user : null; } catch (e) { return null; } }
+
+// pretend money (CC) for the Cove Mart shop on DrexNet, kept in this browser
+function earnCC(n) { try { const w = JSON.parse(localStorage.getItem("surfr-wallet")) || { cash: 25000 }; w.cash = Math.round((w.cash ?? 25000) + n); localStorage.setItem("surfr-wallet", JSON.stringify(w)); } catch (e) {} return n; }
 async function saveScore(score) {
   user = user || await getUser();
   if (!user || score < 50) return;

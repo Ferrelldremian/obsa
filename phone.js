@@ -31,7 +31,21 @@ const Phone = (() => {
     { id: "race", name: "Gap Runner", c: "#ffa53a", sc: ["#e08a22", "#8a4a08"], go: () => frame("Gap Runner", "game.html") },
     { id: "gear", name: "Settings", c: "#7ab8e0", sc: ["#5b8fc7", "#2f5f96"], go: () => settings() },
   ];
-  const DOCK = ["drex", "msg", "contacts", "cam"];   // GTA VI style keeps these in a dock at the bottom
+  const DOCK = ["drex", "msg", "contacts", "cam"];
+  // things bought at Cove Mart (DrexNet): gifts show up in chats, wallpapers and cases change the phone
+  const GIFTS = { rose: ["Rose", "🌹"], energy: ["Energy Drink", "🥤"], nitro: ["Nitro Boost", "🔥"], trophy: ["Clean Run Trophy", "🏆"], plush: ["Wolf Plush", "🐺"], keys: ["Supra Keychain", "🔑"], diamond: ["Diamond", "💎"] };
+  const GEAR = { "wall-sunset": "linear-gradient(165deg,#ff3d8b,#ff8a5c 45%,#ffc46b 60%,#1fc8c8)", "wall-neon": "linear-gradient(160deg,#0f0c29,#302b63 50%,#ff00cc)",
+    "wall-forest": "linear-gradient(170deg,#14532d,#22c55e 55%,#bef264)", "wall-tarmac": "repeating-linear-gradient(90deg,#1f2937 0 46%,#facc15 46% 54%,#1f2937 54% 100%)",
+    "case-carbon": "repeating-linear-gradient(45deg,#18181b 0 6px,#3f3f46 6px 12px)", "case-gold": "linear-gradient(135deg,#a16207,#facc15 45%,#a16207)", "case-candy": "linear-gradient(135deg,#f472b6,#a78bfa)" };
+  function gear() {
+    let w = {}; try { w = JSON.parse(localStorage.getItem("surfr-wallet")) || {}; } catch (e) {}
+    const e = w.equip || {}, wall = GEAR[e.wall], cs = GEAR[e.case];
+    el.classList.toggle("has-wall", !!wall); el.style.setProperty("--shopwall", wall || "none");
+    el.classList.toggle("has-case", !!cs); el.style.setProperty("--case", cs || "none");
+  }
+  const giftOf = body => { const k = (String(body).match(/\[gift:([a-z-]+)\]/) || [])[1]; return k && GIFTS[k] ? GIFTS[k] : null; };
+  const plain = body => String(body).replace(/\s*\[gift:[a-z-]+\]/, "");
+  const bubbleBody = body => { const g = giftOf(body); return g ? `<span class="gift"><span class="ge">${g[1]}</span><b>${esc(g[0])}</b><small>GIFT FROM COVE MART</small></span>` : esc(body); };   // GTA VI style keeps these in a dock at the bottom
   const SKINS = [["tank", "Tank Team", "Bright, chunky and cartoony"], ["gta6", "GTA VI", "Vice City glass, sunset wallpaper"], ["gta5", "GTA V", "The classic DREX phone"]];
   let el, depth = 0, sel = -1, ac = null, lastHash = location.hash;
 
@@ -72,7 +86,7 @@ const Phone = (() => {
     el.querySelector("#phHome").onclick = () => { if (el.classList.contains("inapp")) { beep(520, .05); home(); } };
     el.querySelector("#phFind").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase();
       el.querySelectorAll(".home .app").forEach(b => b.hidden = !!q && !APPS[+b.dataset.i].name.toLowerCase().includes(q)); });
-    theme(opt("theme", 0)); skin(opt("skin", "tank")); tick(); setInterval(tick, 15000);
+    theme(opt("theme", 0)); skin(opt("skin", "tank")); gear(); tick(); setInterval(tick, 15000);
     if (navigator.getBattery) navigator.getBattery().then(b => { const up = () => { el.querySelector(".bat i").style.setProperty("--b", Math.round(b.level * 100) + "%"); }; up(); b.onlevelchange = up; }).catch(() => {});
     addEventListener("keydown", e => {
       if (el.hidden || el.classList.contains("inapp")) return;
@@ -83,6 +97,7 @@ const Phone = (() => {
     });
     // the app pages inside the phone ask to go back to DREX through this message
     addEventListener("message", e => {
+      if (e.origin === location.origin && e.data && e.data.drexShop) { gear(); return; }
       if (e.origin !== location.origin || !e.data || e.data.drexPhone !== "open") return;
       const h = e.data.hash || "";
       toDrex("home"); if (h) setTimeout(() => { location.hash = h; }, 50);
@@ -146,8 +161,9 @@ const Phone = (() => {
     if (typeof Live !== "undefined") Live.online.forEach(u => out.set(u.id, Object.assign({}, u)));
     if (!Cloud.user) return out;
     try {
-      const { data } = await Cloud.sb.from("follows").select("followee, who:profiles!follows_followee_fkey(id, username, name, avatar_path)").eq("follower", Cloud.user.id).eq("status", "accepted");
-      const rows = (data || []).map(r => r.who).filter(Boolean);
+      // everyone on DREX is a contact: you can text or call anyone
+      const { data } = await Cloud.sb.from("profiles").select("id, username, name, avatar_path").neq("id", Cloud.user.id).order("username").limit(300);
+      const rows = (data || []).filter(Boolean);
       const urls = await Cloud.urlsFor(rows.map(r => r.avatar_path));
       rows.forEach(r => out.set(r.id, Object.assign({}, out.get(r.id) || {}, { id: r.id, username: r.username, name: r.name, pic: urls[r.avatar_path] || (out.get(r.id) || {}).pic || "" })));
     } catch (e) {}
@@ -172,7 +188,7 @@ const Phone = (() => {
       const shown = list.filter(u => !q || ((u.name || u.n || "") + " " + (u.username || "")).toLowerCase().includes(q));
       box.innerHTML = shown.length ? shown.map((u, i) => { const on = u.bot ? false : isOn(u.id);
         return `<button class="ctile ${u.bot ? "bot" : on ? "on" : "off"}" data-k="${list.indexOf(u)}">${avTile(u)}<b>${esc(u.name || u.n || u.username)}</b>${u.bot ? '<em class="tag">BOT</em>' : on ? '<em class="tag live">ONLINE</em>' : LOCK}</button>`; }).join("")
-        : `<div class="note big">${tab === 1 ? "Nobody's online right now. Message them anyway, they'll see it later." : q ? "No one by that name." : "No contacts yet. Follow people on DREX and they'll show up here."}</div>${tab !== 2 && !q ? `<button class="pill" id="phFindP">FIND PEOPLE</button>` : ""}`;
+        : `<div class="note big">${tab === 1 ? "Nobody's online right now. Message them anyway, they'll see it later." : q ? "No one by that name." : "Nobody else has joined DREX yet."}</div>${tab !== 2 && !q ? `<button class="pill" id="phFindP">FIND PEOPLE</button>` : ""}`;
       box.querySelectorAll(".ctile").forEach(t => t.onclick = () => { beep(700, .04); const u = list[+t.dataset.k]; contactCard(u.bot ? { bot: u.bot } : { user: u }); });
       const fp = box.querySelector("#phFindP"); if (fp) fp.onclick = () => toDrex("explore", () => { const q = document.getElementById("q"); q && q.focus(); });
     };
@@ -216,7 +232,7 @@ const Phone = (() => {
     const draw = q => {
       const shown = rows.filter(r => !q || ((r.u.name || "") + " " + r.u.username).toLowerCase().includes(q));
       box.innerHTML = shown.length ? shown.map((r, i) => {
-        const last = r.last ? `${r.last.sender === Cloud.user.id ? "You: " : ""}${esc(r.last.body)}` : "Tap to say hi";
+        const last = r.last ? `${r.last.sender === Cloud.user.id ? "You: " : ""}${esc(plain(r.last.body))}` : "Tap to say hi";
         const t = r.last ? ago(new Date(r.last.created_at).getTime()) : "";
         return `<button class="mrow ${r.unread ? "unread" : ""}" data-k="${rows.indexOf(r)}">${avTile(r.u, isOn(r.u.id) ? "on" : "")}<span class="mt"><b>${esc(r.u.name || r.u.username)}</b><small>${last}</small></span><span class="mr">${t ? `<i>${t}</i>` : ""}${r.unread ? `<em>${r.unread}</em>` : ""}</span></button>`; }).join("")
         : `<div class="note big">${tab === 1 ? "Nobody's online right now." : q ? "No chats match that." : "No messages yet. Tap + to start one."}</div>`;
@@ -263,7 +279,7 @@ const Phone = (() => {
   function addBubble(m) {
     const b = el.querySelector("#phB"); if (!b) return;
     const n = b.querySelector(".note"); if (n) n.remove();
-    b.insertAdjacentHTML("beforeend", `<div class="bub ${m.me ? "me" : ""} ${m.pending ? "pending" : ""}">${esc(m.body)}<i>${new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</i></div>`);
+    b.insertAdjacentHTML("beforeend", `<div class="bub ${m.me ? "me" : ""} ${m.pending ? "pending" : ""}">${bubbleBody(m.body)}<i>${new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</i></div>`);
     b.scrollTop = 1e9;
   }
   async function loadChat() {
@@ -273,7 +289,7 @@ const Phone = (() => {
     let html = "", day = "";
     (data || []).forEach(m => { const t = new Date(m.created_at), d = t.toDateString();
       if (d !== day) { day = d; html += `<div class="day">${t.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }).toUpperCase()}</div>`; }
-      html += `<div class="bub ${m.sender === me ? "me" : ""}">${esc(m.body)}<i>${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${m.sender === me && m.read_at ? " ✓✓" : ""}</i></div>`; });
+      html += `<div class="bub ${m.sender === me ? "me" : ""} ${giftOf(m.body) ? "isgift" : ""}">${bubbleBody(m.body)}<i>${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${m.sender === me && m.read_at ? " ✓✓" : ""}</i></div>`; });
     b.innerHTML = html || `<div class="note big">No messages yet. Say hi to ${esc(u.username)} 👋</div>`;
     b.scrollTop = 1e9;
     await Cloud.sb.from("messages").update({ read_at: new Date().toISOString() }).eq("sender", u.id).eq("recipient", me).is("read_at", null);
