@@ -221,11 +221,17 @@ const likeCount = id => { const p = postById(id); if (p && p.kind === "cloud") r
 // =====================================================================
 function buildStories() {
   const box = $("#stories");
-  box.innerHTML = `<button class="story mine" id="myStory"><div class="ring none">${meAv()}<i class="plus">+</i></div><span>Your story</span></button>` +
+  const mine = Cloud.myStory(), real = Cloud.stories.filter(g => !Cloud.user || g.user.id !== Cloud.user.id);
+  box.innerHTML = `<button class="story mine" id="myStory"><div class="ring ${mine ? "" : "none"}">${meAv()}<i class="plus">+</i></div><span>Your story</span></button>` +
+    real.map(g => `<button class="story ${g.seen ? "seen" : ""}" data-uid="${g.user.id}"><div class="ring">${userAv(g.user)}</div><span>${esc(g.user.username)}</span></button>`).join("") +
     [...BOTS].sort((a, b) => state.seenStories.has(a.h) - state.seenStories.has(b.h)).map(b =>
       `<button class="story ${state.seenStories.has(b.h) ? "seen" : ""}" data-h="${b.h}"><div class="ring"><span class="avatar pic" style="background-image:url(avatars/${b.h}.jpg)"></span></div><span>${esc(b.h)}</span></button>`).join("");
   $$(".story[data-h]", box).forEach(s => s.addEventListener("click", () => openStory(s.dataset.h)));
-  $("#myStory").addEventListener("click", openUpload);
+  $$(".story[data-uid]", box).forEach(s => s.addEventListener("click", () => Cloud.openStories(s.dataset.uid)));
+  $("#myStory").addEventListener("click", e => {
+    if (!Cloud.user) return Cloud.sb ? Cloud.openAuth("login") : openUpload();
+    if (mine && !e.target.closest(".plus")) Cloud.openStories(Cloud.user.id); else Cloud.pickStory();
+  });
 }
 function burst(el) { const b = $(".burst", el); if (!b) return; b.classList.remove("show"); void b.offsetWidth; b.classList.add("show"); }
 
@@ -456,18 +462,24 @@ $$("#svReact button").forEach(btn => btn.addEventListener("click", e => {
 // REELS
 // =====================================================================
 const reels = $("#reels");
+function reelList() {
+  const vids = CLOUD.filter(p => p.video && !p.hidden && p.src), out = []; let k = 0;
+  REELS.forEach((r, i) => { out.push(r); if (i % 2 === 0 && k < vids.length) out.push(vids[k++]); });
+  return out.concat(vids.slice(k));
+}
 function buildReels() {
   reels.innerHTML = "";
-  REELS.forEach(r => {
+  reelList().forEach(r => {
+    const c = r.kind === "cloud", who = c ? `${userAv(r.user)}<b data-user="${r.user.id}">${esc(r.user.username)}</b>${r.user.admin ? VERIFIED : ""}` : `${meAv()}<b>${meName()}</b>${VERIFIED}`;
     const el = document.createElement("article");
     el.className = "reel"; el.dataset.id = r.id;
     el.innerHTML = `
-      <video src="${r.src}" poster="${r.poster}" playsinline loop muted preload="metadata"></video>
+      <video src="${r.src}" ${r.poster ? `poster="${r.poster}"` : ""} playsinline loop muted preload="metadata"></video>
       <div class="shade"></div><div class="playicon">${I.play}</div><div class="burst">${I.heart}</div>
       <div class="meta">
-        <div class="who">${meAv()}<b>${meName()}</b>${VERIFIED}</div>
-        <div class="cap clamp"><p><span class="title">${esc(r.title)}</span> ${esc(r.desc)}</p></div>
-        <div class="audio"><span class="mq">${I.music} <span>${meName()} · Original audio</span></span></div>
+        <div class="who">${who}</div>
+        <div class="cap clamp"><p>${c ? "" : `<span class="title">${esc(r.title)}</span> `}${esc(r.desc || "")}</p></div>
+        <div class="audio"><span class="mq">${I.music} <span>${c ? esc(r.user.username) : meName()} · Original audio</span></span></div>
       </div>
       <div class="rail">
         <button class="like" aria-label="Like">${I.heart}<span class="n"></span></button>
@@ -475,7 +487,7 @@ function buildReels() {
         <button class="share" aria-label="Share">${I.send}<span class="n"></span></button>
         <button class="save" aria-label="Save">${I.save}</button>
         <button class="rdots" aria-label="More">⋯</button>
-        <span class="disc">${meAv()}</span>
+        <span class="disc">${c ? userAv(Object.assign({}, r.user, { id: "" })) : meAv()}</span>
       </div>
       <div class="progress"><i></i></div>`;
     reels.appendChild(el);
@@ -484,7 +496,7 @@ function buildReels() {
     let last = 0, timer;
     v.addEventListener("click", () => {
       const now = Date.now();
-      if (now - last < 280) { clearTimeout(timer); last = 0; setLike(r.id, true); burst(el); return; }
+      if (now - last < 280) { clearTimeout(timer); last = 0; c ? (r.iLike || Cloud.like(r, true)) : setLike(r.id, true); burst(el); return; }
       last = now;
       timer = setTimeout(() => {
         if (state.muted) { setMuted(false); v.play().catch(() => {}); el.classList.remove("paused"); return; }
@@ -492,17 +504,19 @@ function buildReels() {
       }, 280);
     });
     $(".cap", el).addEventListener("click", e => e.currentTarget.classList.toggle("clamp"));
-    $(".like", el).addEventListener("click", () => setLike(r.id, !state.liked.has(r.id)));
+    $(".like", el).addEventListener("click", () => c ? Cloud.like(r, !r.iLike) : setLike(r.id, !state.liked.has(r.id)));
     $(".save", el).addEventListener("click", () => toggleSave(r.id));
     $(".cmt", el).addEventListener("click", () => openComments(r.id));
     $(".share", el).addEventListener("click", () => share(r));
-    $(".rdots", el).addEventListener("click", () => postMenu(r));
+    $(".rdots", el).addEventListener("click", () => c ? openMenu([...Cloud.postMenuItems(r), ["Save", "", () => toggleSave(r.id)], ["Share to WhatsApp", "", () => shareWA(r)]]) : postMenu(r));
   });
+  Cloud.reelSig = reelList().map(r => r.id).join();
 }
 function refreshReels() {
   $$(".reel").forEach(el => {
     const id = el.dataset.id;
-    $(".like", el).classList.toggle("liked", state.liked.has(id));
+    const rp = postById(id);
+    $(".like", el).classList.toggle("liked", rp && rp.kind === "cloud" ? !!rp.iLike : state.liked.has(id));
     $(".like .n", el).textContent = short(likeCount(id));
     $(".cmt .n", el).textContent = short(allComments(id).length);
     $(".save", el).classList.toggle("saved", state.saved.has(id));

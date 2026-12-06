@@ -269,3 +269,32 @@ body.moon #mePav::after { content:"🌕"; position:absolute; right:-2px; bottom:
 .tile .pin svg { width:18px; height:18px; stroke:#fff; fill:#fff; transform:rotate(45deg); }
 /* the hidden attribute must always win over display rules */
 [hidden] { display:none !important; }
+
+/* real stories */
+.csv img, .csv video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+.csv .cbars { position:absolute; top:calc(8px + env(safe-area-inset-top)); left:8px; right:8px; display:flex; gap:3px; z-index:2; }
+.csv .cbars span { flex:1; height:2px; background:rgba(255,255,255,.35); border-radius:2px; overflow:hidden; }
+.csv .cbars i { display:block; height:100%; background:#fff; }
+.csv .svh { z-index:3; }
+.csv .svh .avatar { width:32px; height:32px; font-size:12px; }
+.csv .ctap { position:absolute; top:70px; bottom:90px; width:35%; background:none; z-index:1; }
+.csv .ctap.l { left:0; } .csv .ctap.r { right:0; width:65%; }
+.csv .svreply { z-index:3; }
+.csv .cmine { position:absolute; left:12px; right:12px; bottom:calc(16px + env(safe-area-inset-bottom)); display:flex; justify-content:space-between; z-index:3; }
+.csv .cmine button { background:rgba(0,0,0,.5); padding:8px 14px; border-radius:18px; font-weight:600; }
+.story.mine .ring { position:relative; }
+
+/* Instagram-style login pages */
+.authpage { display:none; flex-direction:column; }
+.authpage.open { display:flex; }
+.authpage .chathd { border:0; }
+.authpage .authf { flex:1; justify-content:center; width:100%; padding-top:0; }
+.authpage .alogo { font-size:52px; margin:0 0 22px; }
+.authpage .alock { font-size:44px; text-align:center; border:3px solid #f5f5f5; width:92px; height:92px; border-radius:50%; line-height:86px; margin:0 auto 6px; }
+.authpage .ahead { text-align:center; font-size:17px; }
+.authpage .alink { align-self:center; margin-top:6px; }
+.authpage .aterms { color:var(--sub); font-size:12px; text-align:center; line-height:1.4; }
+.authpage .anot { color:var(--sub); font-size:13px; align-self:center; margin-top:10px; }
+.authpage .abottom { border-top:1px solid var(--gray); padding:16px 16px calc(16px + env(safe-area-inset-bottom)); text-align:center; color:var(--sub); font-size:14px; }
+.authpage .abottom .alink { margin:0; }
+.authpage { padding-bottom:0; }

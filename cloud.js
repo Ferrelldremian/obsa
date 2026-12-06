@@ -10,7 +10,7 @@ const SB_KEY = "sb_publishable_yrx6csWUkC26wpWOzG9ftw_rC4TnPBx";
 
 const CLOUD = [];   // real posts shown in the feed
 const Cloud = {
-  sb: null, user: null, me: null, urls: new Map(), lastFeed: 0, chan: null, people: new Map(),
+  sb: null, user: null, me: null, stories: [], reelSig: "", urls: new Map(), lastFeed: 0, chan: null, people: new Map(),
 
   async init() {
     if (!window.supabase) return;
@@ -71,27 +71,34 @@ const Cloud = {
       j.innerHTML = `<b>See what your friends post</b><span>Create a DREX account to share posts and follow friends.</span><div class="ab"><button class="primary" data-a="signup">Sign up</button><button data-a="login">Log in</button></div>`;
       $$("button[data-a]", j).forEach(b => b.addEventListener("click", () => this.openAuth(b.dataset.a)));
       $("#stories").after(j);
+      if (!localStorage.getItem("drex-welcomed")) { localStorage.setItem("drex-welcomed", "1"); setTimeout(() => !this.user && this.openAuth("login"), 600); }
     }
   },
   openAuth(mode = "login") {
     let m = $("#auth");
     if (!m) { m = document.createElement("div"); m.id = "auth"; m.className = "pv"; document.body.appendChild(m); }
     const titles = { login: "Log in", signup: "Sign up", forgot: "Reset password", reset: "New password" };
-    m.innerHTML = `<div class="chathd"><button id="authX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b class="ttl">${titles[mode]}</b></div>
+    m.classList.add("authpage");
+    m.innerHTML = `<div class="chathd"><button id="authX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b class="ttl"></b></div>
       <form class="authf" id="authF">
         <div class="alogo logo">DREX</div>
+        ${mode === "forgot" ? `<div class="alock">🔒</div><b class="ahead">Trouble logging in?</b><p class="asub">Enter your email and we'll send you a link to get back into your account.</p>` : ""}
+        ${mode === "reset" ? `<b class="ahead">Create a new password</b>` : ""}
         ${mode === "signup" ? `<p class="asub">Sign up to see posts and reels from your friends.</p>` : ""}
-        ${mode !== "reset" ? `<input id="aEmail" type="email" placeholder="Email" autocomplete="email" required>` : ""}
+        ${mode !== "reset" ? `<input id="aEmail" type="email" placeholder="${mode === "signup" ? "Email" : "Email address"}" autocomplete="email" required>` : ""}
         ${mode === "signup" ? `<input id="aName" placeholder="Full name" maxlength="40" autocomplete="name"><input id="aUser" placeholder="Username" maxlength="30" required pattern="[a-z0-9._]{3,30}" autocapitalize="none" title="3–30 lowercase letters, numbers, dots or underscores">` : ""}
         ${mode !== "forgot" ? `<input id="aPass" type="password" placeholder="Password" minlength="8" required autocomplete="${mode === "login" ? "current-password" : "new-password"}">` : ""}
         ${mode === "signup" ? `<label class="chk"><input type="checkbox" id="aOk" required> I'll be kind, and I won't post other people's photos without asking them.</label>` : ""}
         <button class="primary big" type="submit">${{ login: "Log in", signup: "Sign up", forgot: "Send reset link", reset: "Save password" }[mode]}</button>
         <p class="aerr" id="aErr"></p>
-        ${mode === "login" ? `<button type="button" class="alink" data-m="forgot">Forgot password?</button><div class="aor">Don't have an account? <button type="button" class="alink" data-m="signup">Sign up</button></div>` : ""}
-        ${mode === "signup" ? `<div class="aor">Have an account? <button type="button" class="alink" data-m="login">Log in</button></div>` : ""}
-      </form>`;
+        ${mode === "login" ? `<button type="button" class="alink" data-m="forgot">Forgot password?</button>` : ""}
+        ${mode === "signup" ? `<p class="aterms">People who use DREX may be able to find you by your username. Your account starts private, so only followers you approve see your posts.</p>` : ""}
+        ${mode === "forgot" ? `<button type="button" class="alink" data-m="signup">Create new account</button>` : ""}
+        <button type="button" class="anot" id="authNot">Not now</button>
+      </form>
+      <div class="abottom">${mode === "signup" ? `Have an account? <button type="button" class="alink" data-m="login">Log in</button>` : mode === "login" ? `Don't have an account? <button type="button" class="alink" data-m="signup">Sign up</button>` : `<button type="button" class="alink" data-m="login">Back to log in</button>`}</div>`;
     m.classList.add("open");
-    $("#authX").onclick = () => m.classList.remove("open");
+    $("#authX").onclick = $("#authNot").onclick = () => m.classList.remove("open");
     $$(".alink[data-m]", m).forEach(b => b.onclick = () => this.openAuth(b.dataset.m));
     const u = $("#aUser"); if (u) u.addEventListener("input", () => { u.value = u.value.toLowerCase().replace(/[^a-z0-9._]/g, ""); });
     $("#authF").onsubmit = async e => {
@@ -152,6 +159,107 @@ const Cloud = {
     }
     indexPosts();
     if ($("#feed")) buildFeed();
+    if (reelList().map(r => r.id).join() !== this.reelSig) { buildReels(); $$(".reel").forEach(el => reelIO.observe(el)); refresh(); }
+    await this.loadStories(); buildStories();
+  },
+
+  // ---------- stories (24 hours) ----------
+  async loadStories() {
+    this.stories = [];
+    if (!this.user) return;
+    const { data, error } = await this.sb.from("stories").select("id, user_id, media_path, media_type, created_at, author:profiles!stories_user_id_fkey(id, username, name, avatar_path)")
+      .gt("expires_at", new Date().toISOString()).order("created_at").limit(200);
+    if (error || !data) return;
+    const urls = await this.urlsFor([...data.map(s => s.media_path), ...data.map(s => s.author && s.author.avatar_path)]);
+    const ids = data.map(s => s.id);
+    const seen = new Set(ids.length ? ((await this.sb.from("story_views").select("story_id").eq("viewer", this.user.id).in("story_id", ids)).data || []).map(v => v.story_id) : []);
+    const muted = this.muted(), groups = new Map();
+    data.forEach(s => {
+      if (muted.has(s.user_id) || !urls[s.media_path]) return;
+      const a = s.author || {};
+      if (!groups.has(s.user_id)) groups.set(s.user_id, { user: { id: s.user_id, username: a.username || "user", name: a.name || "", pic: urls[a.avatar_path] || "" }, items: [] });
+      groups.get(s.user_id).items.push({ id: s.id, src: urls[s.media_path], video: s.media_type === "video", t: new Date(s.created_at).getTime(), seen: seen.has(s.id) || s.user_id === this.user.id });
+    });
+    const all = [...groups.values()]; all.forEach(g => g.seen = g.items.every(i => i.seen));
+    this.stories = [...all.filter(g => g.user.id === this.user.id), ...all.filter(g => g.user.id !== this.user.id).sort((x, y) => x.seen - y.seen)];
+  },
+  myStory() { return this.user ? this.stories.find(g => g.user.id === this.user.id) : null; },
+  pickStory() {
+    if (this.me && this.me.banned) return toast("Your account can't post right now.");
+    const f = document.createElement("input"); f.type = "file"; f.accept = "image/*,video/*";
+    f.onchange = () => f.files[0] && this.addStory(f.files[0]); f.click();
+  },
+  async addStory(file) {
+    if (file.size > 50e6) return toast("That file is too big (max 50 MB).");
+    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const path = `${this.user.id}/story-${Date.now().toString(36)}.${ext}`;
+    toast("Adding to your story…");
+    const up = await this.sb.storage.from("media").upload(path, file, { contentType: file.type, upsert: false });
+    if (up.error) return toast("Upload failed: " + up.error.message);
+    const { error } = await this.sb.from("stories").insert({ media_path: path, media_type: file.type.startsWith("video") ? "video" : "image" });
+    if (error) { await this.sb.storage.from("media").remove([path]); return toast("Couldn't add your story. Ask the admin to run the 002 database update."); }
+    toast("Added to your story ✨"); await this.loadStories(); buildStories();
+  },
+  openStories(uid) {
+    const gi = this.stories.findIndex(g => g.user.id === uid); if (gi < 0) return;
+    const g = this.stories[gi], start = Math.max(0, g.items.findIndex(i => !i.seen));
+    let ov = $("#csv");
+    if (!ov) { ov = document.createElement("div"); ov.id = "csv"; ov.className = "sv csv"; document.body.appendChild(ov); }
+    $$(".reel video, .post video").forEach(x => x.pause());
+    this.sv = { gi, i: start === -1 ? 0 : start, timer: null };
+    ov.classList.add("open"); this.showStory();
+  },
+  showStory() {
+    const ov = $("#csv"), s = this.sv, g = this.stories[s.gi]; if (!g) return this.closeStories();
+    const it = g.items[s.i], mine = this.user && g.user.id === this.user.id;
+    clearTimeout(s.timer);
+    const ago = h => h < 1 ? Math.max(1, Math.round(h * 60)) + "m" : Math.floor(h) + "h";
+    ov.innerHTML = `${it.video ? `<video src="${it.src}" playsinline autoplay ${state.muted ? "muted" : ""}></video>` : `<img src="${it.src}" alt="">`}
+      <div class="cbars">${g.items.map((x, k) => `<span><i style="width:${k < s.i ? 100 : 0}%"></i></span>`).join("")}</div>
+      <div class="svh">${userAv(Object.assign({}, g.user, { id: "" }))}<b class="svlink" id="csvName">${esc(g.user.username)}</b><span class="svt">${ago((Date.now() - it.t) / 3600e3)}</span><button class="x" id="csvX" aria-label="Close">&times;</button></div>
+      <button class="ctap l" aria-label="Previous"></button><button class="ctap r" aria-label="Next"></button>
+      ${mine ? `<div class="cmine"><button id="csvSeen">👁 Seen by …</button><button id="csvDel">Delete</button></div>`
+        : `<form class="svreply" id="csvReply"><input id="csvIn" placeholder="Reply to ${esc(g.user.username)}…" maxlength="300" autocomplete="off"><button type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button></form>`}`;
+    const bar = $(`.cbars span:nth-child(${s.i + 1}) i`, ov);
+    const run = ms => { bar.style.transition = "none"; bar.style.width = "0"; requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `width ${ms}ms linear`; bar.style.width = "100%"; })); s.timer = setTimeout(() => this.stepStory(1), ms); };
+    const v = $("video", ov);
+    if (v) { v.onloadedmetadata = () => run(Math.min(60, v.duration || 15) * 1000); v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else run(5000);
+    const pause = () => { clearTimeout(s.timer); bar.style.transition = "none"; bar.style.width = getComputedStyle(bar).width; if (v) v.pause(); };
+    $("#csvX").onclick = () => this.closeStories();
+    $(".ctap.l", ov).onclick = () => this.stepStory(-1); $(".ctap.r", ov).onclick = () => this.stepStory(1);
+    $("#csvName").onclick = () => { this.closeStories(); this.openProfile(g.user.id); };
+    if (!it.seen && !mine) { it.seen = true; this.sb.from("story_views").insert({ story_id: it.id }).then(() => {}); g.seen = g.items.every(x => x.seen); }
+    if (mine) {
+      this.sb.from("story_views").select("viewer, created_at, who:profiles!story_views_viewer_fkey(id, username, name, avatar_path)").eq("story_id", it.id).then(({ data }) => {
+        const list = data || [], b = $("#csvSeen"); if (!b) return;
+        b.textContent = `👁 Seen by ${list.length}`;
+        b.onclick = () => { pause(); openMenu(list.length ? list.map(w => ["@" + ((w.who && w.who.username) || "user"), "", () => { this.closeStories(); this.openProfile(w.viewer); }]) : [["No views yet", "", () => {}]]); };
+      });
+      $("#csvDel").onclick = async () => {
+        pause(); if (!confirm("Delete this story?")) return this.showStory();
+        await this.sb.from("stories").delete().eq("id", it.id); g.items.splice(s.i, 1); toast("Story deleted");
+        if (!g.items.length) { this.stories.splice(s.gi, 1); this.closeStories(); } else { s.i = Math.min(s.i, g.items.length - 1); this.showStory(); }
+      };
+    } else {
+      $("#csvIn").onfocus = pause;
+      $("#csvReply").onsubmit = async e => {
+        e.preventDefault(); const t = $("#csvIn").value.trim(); if (!t) return;
+        const { error } = await this.sb.from("messages").insert({ recipient: g.user.id, body: ("Replied to your story: " + t).slice(0, 1000) });
+        toast(error ? "You can only message people who follow you back." : "Message sent"); if (!error) this.stepStory(1);
+      };
+    }
+  },
+  stepStory(d) {
+    const s = this.sv; if (!s) return; s.i += d;
+    let g = this.stories[s.gi];
+    if (s.i < 0) { if (s.gi > 0) { s.gi--; g = this.stories[s.gi]; s.i = g.items.length - 1; } else s.i = 0; }
+    else if (s.i >= g.items.length) { s.gi++; s.i = 0; if (s.gi >= this.stories.length || (this.user && this.stories[s.gi].user.id === this.user.id)) return this.closeStories(); }
+    this.showStory();
+  },
+  closeStories() {
+    const ov = $("#csv"); if (this.sv) clearTimeout(this.sv.timer); this.sv = null;
+    if (ov) { ov.classList.remove("open"); ov.innerHTML = ""; }
+    buildStories(); resume();
   },
   toPost(p, urls, liked) {
     const a = p.author || {};
@@ -428,6 +536,6 @@ function userAv(u) {
   return u.pic ? `<span class="avatar pic"${attrs} style="background-image:url(${u.pic})"></span>` : `<span class="avatar"${attrs}>${esc(initials(u.name || u.username || "?"))}</span>`;
 }
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-user]"); if (!t || t.closest(".trow, #chatAv")) return;
+  const t = e.target.closest("[data-user]"); if (!t || t.closest(".trow, #chatAv, .story, #csv")) return;
   e.preventDefault(); e.stopPropagation(); Cloud.openProfile(t.dataset.user);
 }, true);
