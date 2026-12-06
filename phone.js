@@ -24,7 +24,7 @@ const Phone = (() => {
     { id: "drex", name: "DREX", c: "linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)", go: () => toDrex("home") },
     { id: "msg", name: "Messages", c: "#2e9e4f", go: () => toDrex("inbox") },
     { id: "contacts", name: "Contacts", c: "#e07b1a", go: () => contacts() },
-    { id: "web", name: "Surfr", c: "#2f7fd0", go: () => frame("Surfr", "web/") },
+    { id: "web", name: "DrexNet", c: "#2f7fd0", go: () => frame("DrexNet", "web/") },
     { id: "race", name: "Gap Runner", c: "#111827", go: () => frame("Gap Runner", "game.html") },
     { id: "wolf", name: "Werewolf", c: "#7a1a18", go: () => { window.open("https://obsa.wuaze.com/werewolf/", "_blank", "noopener"); } },
     { id: "cam", name: "Camera", c: "#374151", go: () => toDrex("home", () => openUpload()) },
@@ -154,7 +154,7 @@ const Phone = (() => {
         <div class="sec">Account</div>
         ${Cloud.user ? `<button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
         ${typeof installed === "function" && !installed() ? `<button class="row" id="phInst">Install the DREX app</button>` : ""}
-        <div class="note">DREX phone · Apps open parts of DREX, Surfr, Gap Runner and Werewolf.</div>`;
+        <div class="note">DREX phone · Apps open parts of DREX, DrexNet, Gap Runner and Werewolf.</div>`;
       s.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { setOpt("theme", +b.dataset.t); theme(+b.dataset.t); beep(990, .04); draw(); });
       s.querySelector("#phSnd").onclick = () => { setOpt("sound", !opt("sound", true)); draw(); beep(); };
       s.querySelector("#phBoot").onclick = () => { setOpt("boot", !opt("boot", true)); draw(); };

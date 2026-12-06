@@ -896,7 +896,7 @@ function renderMe() {
   const al = $("#meBio .alatest"); if (al) al.onclick = () => openPostAnywhere(latest);
   const top = [...REELS].sort((a, b) => likeCount(b.id) - likeCount(a.id))[0];
   const hls = [["New", latest.poster || latest.src || REELS[0].poster, () => openPostAnywhere(latest)], ["Top", top.poster, () => openReel(top.id)], ["Race", "icons/gap.svg", openGame], ["Werewolf", "avatars/masterwerewolf.jpg", openWerewolf],
-    ["Surfr", "icons/icon-192.png", () => location.href = "web/"], ["YouTube", YT[2].poster, () => openPostView(YT[2].id)], ["Add", "", openUpload]];
+    ["DrexNet", "icons/icon-192.png", () => location.href = "web/"], ["YouTube", YT[2].poster, () => openPostView(YT[2].id)], ["Add", "", openUpload]];
   $("#meHl").innerHTML = hls.map(([t, img], i) => `<button class="hl" data-i="${i}"><span class="hlc">${img ? `<span style="background-image:url(${img})"></span>` : "<em>+</em>"}</span>${t}</button>`).join("");
   $$("#meHl .hl").forEach(h => h.addEventListener("click", () => hls[+h.dataset.i][2]()));
   $("#inboxMe").textContent = m.handle;
@@ -911,7 +911,7 @@ $("#menuBtn").addEventListener("click", () => openMenu([
   ["Saved", "", () => { tab = "saved"; $$("#profile .tabs button[data-tab]").forEach(x => x.classList.toggle("on", x.dataset.tab === "saved")); buildGrid(); }],
   ["Your activity", "", () => show("activity")],
   ["Messages", "", () => show("inbox")],
-  ["Surfr (the DREX web)", "", () => location.href = "web/"],
+  ["DrexNet (the DREX web)", "", () => location.href = "web/"],
   ["Play Gap Runner 🏁", "", openGame],
   ["Play Werewolf", "", openWerewolf],
   ["Share DREX on WhatsApp", "", () => shareWA()],

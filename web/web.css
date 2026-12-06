@@ -1,4 +1,4 @@
-/* Shared styles for the Surfr parody web (in-world sites of the DREX universe) */
+/* Shared styles for the DrexNet parody web (in-world sites of the DREX universe) */
 * { box-sizing:border-box; margin:0; padding:0; }
 html, body { min-height:100%; }
 body { font-family:-apple-system,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; font-size:15px; line-height:1.45; color:#111; background:#f4f4f5; padding-top:calc(52px + env(safe-area-inset-top)); }

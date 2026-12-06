@@ -1,11 +1,11 @@
-// Shared helpers for the Surfr parody web: fake browser bar, wallet, toast.
+// Shared helpers for the DrexNet parody web: fake browser bar, wallet, toast.
 (function () {
-  const here = document.body.dataset.url || "surfr.drex";
+  const here = document.body.dataset.url || "drexnet.drex";
   const bar = document.createElement("div");
   bar.className = "chrome";
   bar.innerHTML = `
     <a href="javascript:history.back()" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
-    <a href="./" aria-label="Surfr home"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/></svg></a>
+    <a href="./" aria-label="DrexNet home"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/></svg></a>
     <div class="url"><svg class="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>${here}</b></div>
     <a class="drex" href="../" aria-label="Back to DREX">DREX</a>`;
   document.body.prepend(bar);
