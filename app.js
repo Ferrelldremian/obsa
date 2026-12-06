@@ -721,8 +721,8 @@ const INTENTS = [
   { re:/\?/, k:"q" },
 ];
 const GENERIC = {
-  game:["Rounds start at obsa.wuaze.com/werewolf. Bring friends.", "Last round was chaos. You should play next one.", "Vote carefully. I'm watching."],
-  cars:["That 1M Weave reel was insane.", "Best Weaves is the one. Every gap is clean.", "300 km/h through traffic and no contact? respect."],
+  game:["Play a round of Pure Deception, it's in the app now.", "Last round was chaos. You should play next one.", "Vote carefully. I'm watching."],
+  cars:["That M4 Highway Weave reel was insane.", "Supra Weave is the one. Every gap is clean.", "300 km/h through traffic and no contact? respect."],
   nice:["thank you 🙏", "appreciate it!", "you're too kind"],
   mean:["wow ok 😐", "I'll remember that at the next vote.", "noted. you're first on my list."],
   bye:["later 👋", "see you at the next round", "don't get voted out"],
@@ -851,15 +851,30 @@ function tileHTML(p, tall) {
 function buildMosaic() {
   const r = rng("explore");
   const all = pickN([...(IG_BOTS.length ? [...CARDS, ...RESULTS] : []), ...YT, ...UPLOADS, ...CLOUD.filter(x => !x.hidden)], 40, r);
-  const out = []; let ri = 0;
-  all.forEach((p, i) => { if (i % 5 === 0 && ri < REELS.length) out.push([REELS[ri++], true]); out.push([p, false]); });
+  // every reel shows up as a tall tile, with the other posts filling the gaps
+  const out = []; let oi = 0;
+  pickN(REELS, REELS.length, r).forEach(rl => { out.push([rl, true]); for (let k = 0; k < 2 && oi < all.length; k++) out.push([all[oi++], false]); });
+  while (oi < all.length) out.push([all[oi++], false]);
   $("#mosaic").innerHTML = out.map(([p, t]) => tileHTML(p, t)).join("");
+  buildGames();
   $$("#mosaic .tile").forEach(t => t.addEventListener("click", () => openPostAnywhere(postById(t.dataset.id))));
+}
+// games and DrexNet, pinned at the top of Explore
+const GAMES = [
+  { t:"Pure Deception", s:"Werewolf · vs the characters", img:"cards/werewolf-6.svg", go:() => openWerewolf(), k:() => { const s = load("ww-stats", null); return s && s.played ? `${s.won}/${s.played} won` : "New"; } },
+  { t:"Gap Runner", s:"Weave through traffic", img:"icons/gap.svg", go:() => openGame(), k:() => { const b = +(localStorage.getItem("gap-best") || 0); return b ? `Best ${short(b)}` : "Play"; } },
+  { t:"DrexNet", s:"News and sites from Cove City", img:"icons/icon-192.png", go:() => location.href = "web/", k:() => "Browse" },
+];
+function buildGames() {
+  let row = $("#games");
+  if (!row) { $("#explore .sbar").insertAdjacentHTML("afterend", `<div class="games" id="games"></div>`); row = $("#games"); }
+  row.innerHTML = GAMES.map((g, i) => `<button class="game" data-i="${i}"><span class="gimg" style="background-image:url(${g.img})"></span><span class="gtx"><b>${esc(g.t)}</b><small>${esc(g.s)}</small></span><span class="gk">${esc(g.k())}</span></button>`).join("");
+  $$("#games .game").forEach(b => b.addEventListener("click", () => GAMES[+b.dataset.i].go()));
 }
 function search(q) {
   q = q.trim().toLowerCase();
   const box = $("#xresults");
-  $("#mosaic").hidden = !!q;
+  $("#mosaic").hidden = !!q; const gr = $("#games"); if (gr) gr.hidden = !!q;
   if (!q) { box.innerHTML = ""; return; }
   const accts = [{ h:state.me.handle, n:state.me.name, sub:"Sim racing · No Hesi", me:true }, ...IG_BOTS.map(b => ({ h:b.h, n:b.n, sub:`${b.roleName} · bot` }))]
     .filter(a => (a.h + " " + a.n + " " + a.sub).toLowerCase().includes(q));
@@ -898,7 +913,7 @@ function buildGrid() {
   empty.innerHTML = "<b>Save</b>Save photos and videos that you want to see again. Only you can see what you've saved.";
 }
 $$("#profile .tabs button[data-tab]").forEach(b => b.addEventListener("click", () => { tab = b.dataset.tab; $$("#profile .tabs button[data-tab]").forEach(x => x.classList.toggle("on", x === b)); buildGrid(); }));
-const openWerewolf = () => window.open("https://obsa.wuaze.com/werewolf/", "_blank", "noopener");
+const openWerewolf = () => location.href = "werewolf.html";
 function renderMe() {
   const m = state.me;
   $("#meHandle").textContent = m.handle; $("#meName").textContent = m.name;
@@ -1015,7 +1030,7 @@ $("#bpDots").addEventListener("click", () => openMenu([["Share this profile", ""
   try { if (navigator.share) await navigator.share({ title: bpBot.n, url }); else { await navigator.clipboard.writeText(url); toast("Link copied"); } } catch (e) {} }],
   ["Open " + SITE_NAMES[bpBot.site], "", () => location.href = `web/${bpBot.site}.html`], ["About this account", "", () => toast("Scripted bot from the DREX Werewolf game")]]));
 $("#bpMsg").addEventListener("click", () => openChat(bpBot.h));
-$("#bpPlay").addEventListener("click", () => window.open("https://obsa.wuaze.com/werewolf/", "_blank", "noopener"));
+$("#bpPlay").addEventListener("click", openWerewolf);
 $("#bpBack").addEventListener("click", goBack);
 
 // post viewer
@@ -1179,7 +1194,7 @@ function applyTheme() {
   body.dataset.tod = tod; body.classList.toggle("moon", moon);
   const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = tod === "night" ? "#05060f" : "#000000";
   let mb = $("#moonBanner");
-  if (moon && !mb) { $("#stories").insertAdjacentHTML("afterend", `<div id="moonBanner" class="moonb">🌕 <b>Full moon tonight.</b> The wolves are restless… <button onclick="window.open('https://obsa.wuaze.com/werewolf/','_blank','noopener')">Play</button></div>`); }
+  if (moon && !mb) { $("#stories").insertAdjacentHTML("afterend", `<div id="moonBanner" class="moonb">🌕 <b>Full moon tonight.</b> The wolves are restless… <button onclick="location.href='werewolf.html'">Play</button></div>`); }
   if (!moon && mb) mb.remove();
   if (changed) renderMe();
 }

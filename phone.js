@@ -26,7 +26,7 @@ const Phone = (() => {
     { id: "contacts", name: "Contacts", c: "#e07b1a", go: () => contacts() },
     { id: "web", name: "DrexNet", c: "#2f7fd0", go: () => frame("DrexNet", "web/") },
     { id: "race", name: "Gap Runner", c: "#111827", go: () => frame("Gap Runner", "game.html") },
-    { id: "wolf", name: "Werewolf", c: "#7a1a18", go: () => { window.open("https://obsa.wuaze.com/werewolf/", "_blank", "noopener"); } },
+    { id: "wolf", name: "Werewolf", c: "#7a1a18", go: () => frame("Werewolf", "werewolf.html") },
     { id: "cam", name: "Camera", c: "#374151", go: () => toDrex("home", () => openUpload()) },
     { id: "reels", name: "Reels", c: "#db2777", go: () => toDrex("reels") },
     { id: "gear", name: "Settings", c: "#6b7280", go: () => settings() },

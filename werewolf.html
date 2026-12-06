@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07060f">
+<title>Pure Deception · Werewolf — DREX</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { min-height:100%; background:#07060f; color:#f3f0ff; font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif; }
+  body { background:radial-gradient(120% 70% at 50% 0%, #2a1340 0%, #07060f 60%) fixed; padding-bottom:calc(230px + env(safe-area-inset-bottom)); }
+  button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  .top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; padding:calc(10px + env(safe-area-inset-top)) 12px 10px; background:rgba(7,6,15,.82); backdrop-filter:blur(10px); border-bottom:1px solid #1f1a33; }
+  .top a, .top .ib { width:36px; height:36px; border-radius:50%; background:#1a1530; display:flex; align-items:center; justify-content:center; color:#fff; text-decoration:none; font-size:20px; flex:none; }
+  .top h1 { flex:1; font-size:17px; font-weight:800; letter-spacing:.01em; }
+  .top h1 small { display:block; font-size:11px; font-weight:600; color:#a79cc9; letter-spacing:.06em; text-transform:uppercase; }
+  .phase { font-size:12px; font-weight:800; padding:5px 10px; border-radius:20px; background:#1a1530; color:#c4b5fd; white-space:nowrap; }
+  .phase.night { background:#1e1b4b; color:#a5b4fc; } .phase.day { background:#422006; color:#fcd34d; } .phase.vote { background:#4c0519; color:#fda4af; } .phase.results { background:#052e16; color:#86efac; }
+  main { max-width:560px; margin:0 auto; padding:14px 12px; }
+
+  /* setup */
+  .panel { background:#120f22; border:1px solid #241e3d; border-radius:18px; padding:18px 16px; margin-bottom:14px; }
+  .hero { text-align:center; }
+  .hero h2 { font-size:30px; font-weight:900; font-style:italic; background:linear-gradient(90deg,#f87171,#c084fc,#60a5fa); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero p { color:#a79cc9; font-size:14px; line-height:1.5; margin-top:8px; }
+  .lbl { font-size:12px; font-weight:800; color:#a79cc9; letter-spacing:.06em; text-transform:uppercase; margin:16px 0 8px; }
+  .stepper { display:flex; align-items:center; gap:12px; }
+  .stepper button { width:40px; height:40px; border-radius:12px; background:#241e3d; font-size:22px; font-weight:700; }
+  .stepper b { font-size:24px; min-width:30px; text-align:center; }
+  .stepper span { color:#a79cc9; font-size:13px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { display:flex; align-items:center; gap:6px; padding:6px 10px 6px 6px; border-radius:22px; background:#1a1530; border:1px solid #2c2550; font-size:13px; font-weight:600; }
+  .chip img { width:26px; height:36px; object-fit:cover; border-radius:5px; }
+  .chip.on { background:#3b1d6e; border-color:#8b5cf6; }
+  .chip.fixed { opacity:.85; }
+  .chip i { font-style:normal; color:#a79cc9; font-weight:700; }
+  .big { display:block; width:100%; padding:14px; border-radius:14px; background:linear-gradient(90deg,#7c3aed,#db2777); font-weight:800; font-size:17px; margin-top:16px; }
+  .sec { display:block; width:100%; padding:12px; border-radius:12px; background:#241e3d; font-weight:700; margin-top:8px; }
+  .stats { display:flex; justify-content:space-around; text-align:center; font-size:12px; color:#a79cc9; margin-top:14px; }
+  .stats b { display:block; color:#fff; font-size:20px; }
+  .rules { font-size:13px; color:#c9c1e6; line-height:1.55; }
+  .rules b { color:#fff; }
+  .rules summary { cursor:pointer; font-weight:800; color:#fff; font-size:14px; }
+  .rules li { margin:6px 0 0 18px; }
+
+  /* table */
+  .felt { background:radial-gradient(90% 80% at 50% 40%, #1f5135 0%, #0f2d1e 70%, #0a1f15 100%); border-radius:22px; padding:14px 10px 16px; box-shadow:inset 0 0 40px rgba(0,0,0,.55), 0 10px 30px rgba(0,0,0,.4); border:6px solid #3b2414; }
+  .center { display:flex; justify-content:center; gap:10px; margin-bottom:14px; }
+  .card { max-width:100%; }
+  .center .lab { text-align:center; font-size:10px; font-weight:800; color:#bbf7d0; opacity:.8; letter-spacing:.08em; margin-bottom:8px; }
+  .seats { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px 8px; }
+  .seat { display:flex; flex-direction:column; align-items:center; gap:4px; position:relative; }
+  .seat .who { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:700; max-width:100%; }
+  .seat .who span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .av { width:22px; height:22px; border-radius:50%; background:#334 center/cover; flex:none; display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; }
+  .seat.you .who { color:#fde68a; }
+  .seat .votes { position:absolute; top:-6px; right:4px; background:#e11d48; color:#fff; font-size:11px; font-weight:800; border-radius:10px; padding:1px 6px; display:none; }
+  .seat .votes.on { display:block; }
+  .seat.out .card { filter:grayscale(.6) brightness(.7); }
+  .seat.out::after { content:"✕"; position:absolute; top:16px; font-size:46px; color:#f43f5e; font-weight:900; text-shadow:0 2px 8px #000; pointer-events:none; }
+  .seat .claim { font-size:10px; color:#d6ccff; background:rgba(0,0,0,.35); border-radius:8px; padding:1px 6px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .card { width:72px; aspect-ratio:5/7; border-radius:9px; position:relative; perspective:600px; transition:transform .15s; }
+  .card .in { position:absolute; inset:0; transition:transform .45s; transform-style:preserve-3d; }
+  .card.up .in { transform:rotateY(180deg); }
+  .card .f, .card .b { position:absolute; inset:0; border-radius:9px; backface-visibility:hidden; -webkit-backface-visibility:hidden; overflow:hidden; box-shadow:0 4px 10px rgba(0,0,0,.45); }
+  .card .b { background:repeating-linear-gradient(45deg,#3b0764 0 6px,#4c1d95 6px 12px); border:2px solid #c4b5fd55; display:flex; align-items:center; justify-content:center; font-size:22px; }
+  .card .f { transform:rotateY(180deg); background:#0b0b12; }
+  .card .f img { width:100%; height:100%; object-fit:cover; }
+  .card .f .nm { position:absolute; left:0; right:0; bottom:0; font-size:9px; font-weight:800; text-align:center; background:rgba(0,0,0,.7); padding:2px 0; }
+  .card.pickable { cursor:pointer; }
+  .card.pickable .b, .card.pickable .f { outline:2px dashed #fde68a; outline-offset:2px; }
+  .card.picked .b, .card.picked .f { outline:3px solid #22d3ee; outline-offset:2px; }
+  .card.picked { transform:translateY(-6px); }
+  .card.moved { animation:shake .5s; }
+  @keyframes shake { 25% { transform:translateX(-4px) rotate(-3deg); } 75% { transform:translateX(4px) rotate(3deg); } }
+  .center .card { width:62px; }
+
+  /* log + chat */
+  .log { margin-top:14px; display:flex; flex-direction:column; gap:8px; }
+  .msg { display:flex; gap:8px; align-items:flex-start; animation:pop .25s; }
+  .msg .bub { background:#1a1530; border-radius:4px 14px 14px 14px; padding:7px 11px; font-size:14px; line-height:1.4; max-width:85%; }
+  .msg .bub b { display:block; font-size:11px; color:#c4b5fd; margin-bottom:1px; }
+  .msg.me { flex-direction:row-reverse; } .msg.me .bub { background:#4c1d95; border-radius:14px 4px 14px 14px; }
+  .msg.sys .bub { background:transparent; border:1px dashed #3a3160; color:#d6ccff; font-size:13px; max-width:100%; border-radius:12px; }
+  .msg.priv .bub { background:#082f49; border:1px solid #0e7490; color:#e0f2fe; max-width:100%; border-radius:12px; }
+  .msg.desk .bub { background:#2a1a05; border:1px solid #92400e; color:#fde68a; font-size:13px; }
+  .typing { display:inline-flex; gap:3px; } .typing i { width:6px; height:6px; border-radius:50%; background:#a79cc9; animation:dot 1s infinite; } .typing i:nth-child(2) { animation-delay:.15s } .typing i:nth-child(3) { animation-delay:.3s }
+  @keyframes dot { 50% { opacity:.3; transform:translateY(-2px); } }
+  @keyframes pop { from { opacity:0; transform:translateY(6px); } }
+
+  /* bottom dock */
+  .dock { position:fixed; left:0; right:0; bottom:0; z-index:6; background:rgba(14,11,28,.96); backdrop-filter:blur(12px); border-top:1px solid #241e3d; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .dock .wrap { max-width:560px; margin:0 auto; }
+  .prompt { font-size:15px; font-weight:700; line-height:1.35; }
+  .prompt small { display:block; font-weight:500; color:#a79cc9; font-size:13px; margin-top:3px; }
+  .row { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .row button { flex:1; min-width:110px; padding:12px; border-radius:12px; background:#241e3d; font-weight:800; }
+  .row button.go { background:linear-gradient(90deg,#7c3aed,#db2777); }
+  .row button.warn { background:#9f1239; }
+  .say { display:flex; gap:8px; margin-top:10px; }
+  .say input, .say select { flex:1; min-width:0; background:#1a1530; border:1px solid #2c2550; color:#fff; border-radius:12px; padding:11px 12px; font:inherit; font-size:14px; }
+  .say select { flex:0 1 46%; }
+  .say button { padding:0 16px; border-radius:12px; background:#7c3aed; font-weight:800; }
+  .timer { font-variant-numeric:tabular-nums; color:#fde68a; font-weight:800; }
+
+  /* results */
+  .banner { text-align:center; padding:18px 12px; border-radius:18px; margin-bottom:12px; }
+  .banner.win { background:linear-gradient(135deg,#065f46,#0e7490); } .banner.lose { background:linear-gradient(135deg,#7f1d1d,#4c0519); }
+  .banner h2 { font-size:28px; font-weight:900; }
+  .banner p { font-size:14px; opacity:.9; margin-top:6px; line-height:1.4; }
+  .recap { font-size:13px; color:#d6ccff; line-height:1.55; }
+  .recap li { margin:4px 0 0 18px; }
+  .recap h4 { color:#fff; font-size:13px; margin-top:12px; }
+  .toast { position:fixed; left:50%; top:calc(70px + env(safe-area-inset-top)); transform:translate(-50%,-20px); opacity:0; background:#f3f0ff; color:#120f22; font-weight:700; font-size:14px; padding:10px 16px; border-radius:22px; transition:.25s; z-index:20; pointer-events:none; max-width:90vw; text-align:center; }
+  .toast.on { opacity:1; transform:translate(-50%,0); }
+  .hide { display:none !important; }
+  @media (min-width:520px) { .card { width:84px; } .center .card { width:70px; } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="./#profile" aria-label="Back to DREX">‹</a>
+  <h1>Pure Deception<small>Werewolf · DREX</small></h1>
+  <span class="phase" id="phase">Setup</span>
+  <button class="ib" id="rulesBtn" aria-label="How to play">?</button>
+</div>
+
+<main>
+  <!-- SETUP -->
+  <section id="setup">
+    <div class="panel hero">
+      <h2>PURE DECEPTION</h2>
+      <p>One night. Hidden roles. Cards move in the dark.<br>Play against the Werewolf characters, find the wolf, and vote them out before sunrise ends.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="panel">
+      <div class="lbl">Players</div>
+      <div class="stepper"><button id="pMinus" aria-label="Fewer players">−</button><b id="pCount">5</b><span>you + <span id="botN">4</span> characters · 3 center cards</span><button id="pPlus" aria-label="More players">+</button></div>
+      <div class="lbl">Roles in this round</div>
+      <div class="chips" id="lineup"></div>
+      <div class="lbl">Extra roles <span style="text-transform:none;font-weight:600;letter-spacing:0">(tap to add, they replace Villagers)</span></div>
+      <div class="chips" id="extras"></div>
+      <button class="big" id="start">Deal the cards</button>
+    </div>
+    <div class="panel rules" id="rulesPanel">
+      <details><summary>How to play</summary>
+        <ul>
+          <li>Everyone gets one secret card. Three more go face down in the <b>center</b>.</li>
+          <li><b>Night:</b> roles wake in order. Some look at cards, some <b>swap</b> them, so your card may change without you knowing.</li>
+          <li><b>Day:</b> everyone claims a role. Werewolves lie. Read the claims, spot who doesn't add up.</li>
+          <li><b>Vote:</b> the player with the most votes is out. Ties take out everyone tied. If nobody gets more than one vote, nobody is out.</li>
+          <li><b>Village wins</b> if a Werewolf is voted out, or if there were no Werewolves among the players. Otherwise the <b>Werewolves</b> (and the Minion) win.</li>
+          <li>You're on the team of the card in front of you <b>at the end</b>, not the one you started with.</li>
+        </ul>
+      </details>
+      <details style="margin-top:10px"><summary>Roles</summary><ul id="roleGuide"></ul></details>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="hide">
+    <div id="resultBox"></div>
+    <div class="felt">
+      <div class="center" id="center"></div>
+      <div class="seats" id="seats"></div>
+    </div>
+    <div class="log" id="log"></div>
+  </section>
+</main>
+
+<div class="dock hide" id="dock"><div class="wrap" id="dockIn"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="vendor/supabase.js"></script>
+<script>
+"use strict";
+// =====================================================================
+// Pure Deception — solo version for DREX.
+// Same rules as the multiplayer game (werewolf/server.js), played against
+// the Werewolf characters. Everything they say is scripted, not AI.
+// =====================================================================
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, FAST ? 0 : ms));
+const rand = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let FAST = /[?&]fast\b/.test(location.search);   // used by automated tests
+
+// ---------- roles ----------
+const ROLES = {
+  "Werewolf":     { slug:"werewolf",     team:"wolf", desc:"Wakes with the other wolves. A lone wolf may look at one center card." },
+  "Alpha Wolf":   { slug:"alpha-wolf",   team:"wolf", desc:"A wolf. Can move a Werewolf card from the center onto another player, turning them into a wolf." },
+  "Dream Wolf":   { slug:"dream-wolf",   team:"wolf", desc:"A wolf who sleeps through the night. The other wolves know who you are, you don't know them." },
+  "Minion":       { slug:"minion",       team:"wolf", desc:"Sees who the wolves are. Wins with the wolves, even if the Minion is voted out." },
+  "Seer":         { slug:"seer",         team:"village", desc:"Looks at one other player's card, or two center cards." },
+  "Aura Seer":    { slug:"aura-seer",    team:"village", desc:"Wakes last and learns which players moved or looked at a card." },
+  "Robber":       { slug:"robber",       team:"village", desc:"Swaps cards with another player and looks at the new card. If it's a wolf, you're a wolf now." },
+  "Witch":        { slug:"witch",        team:"village", desc:"Looks at a center card and must give it to any player (even yourself), taking theirs into the center." },
+  "Troublemaker": { slug:"troublemaker", team:"village", desc:"Swaps two other players' cards without looking." },
+  "Villager":     { slug:"villager",     team:"village", desc:"No power. Use your head." },
+};
+const WOLVES = ["Werewolf", "Alpha Wolf", "Dream Wolf"], AWAKE_WOLVES = ["Werewolf", "Alpha Wolf"];
+const NIGHT_ORDER = ["Werewolf", "Minion", "Alpha Wolf", "Seer", "Robber", "Witch", "Troublemaker", "Aura Seer"];
+const BASE = ["Werewolf", "Werewolf", "Seer", "Robber", "Troublemaker"];
+const EXTRAS = ["Minion", "Witch", "Aura Seer", "Alpha Wolf", "Dream Wolf"];
+const SKINS = ["0.jpg","1.png","2.png","3.png","4.svg","5.svg","6.svg","7.svg","8.jpg"];
+const isWolf = r => WOLVES.includes(r);
+const wolfTeam = r => isWolf(r) || r === "Minion";
+const art = (role, skin = 0) => `cards/${ROLES[role].slug}-${SKINS[skin]}`;
+const an = r => (/^[AEIOU]/.test(r) ? "an " : "a ") + r;
+
+// ---------- characters (the bots from the Werewolf game) ----------
+const CHARS = [
+  { h:"masterwerewolf", n:"Master Werewolf", style:"dramatic" }, { h:"patrick", n:"Patrick", style:"nervous" },
+  { h:"phonker", n:"Phonker", style:"hype" }, { h:"star", n:"Star", style:"mystic" }, { h:"nova", n:"Nova", style:"chill" },
+  { h:"velvet", n:"Velvet", style:"posh" }, { h:"ghost", n:"Ghost", style:"sleepy" }, { h:"cipher", n:"Cipher", style:"cold" },
+  { h:"ember", n:"Ember", style:"loud" }, { h:"sable", n:"Sable", style:"loyal" },
+];
+function voice(c, t) {
+  if (c.style === "sleepy") return t.toLowerCase().replace(/[.!]$/, "") + "…";
+  if (c.style === "loud") return t.toUpperCase();
+  if (c.style === "hype") return t + rand([" 🔊", "", " fr"]);
+  if (c.style === "mystic") return t + rand([" ✨", "", " The cards don't lie."]);
+  if (c.style === "dramatic") return t + rand([" 🐺", "", ""]);
+  if (c.style === "posh") return Math.random() < .35 ? "Darling, " + t[0].toLowerCase() + t.slice(1) : t;
+  if (c.style === "nervous") return t + rand([" 😅", " I swear.", ""]);
+  return t;
+}
+
+// ---------- saved stuff ----------
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const me = load("drex-me", {});
+const myName = (me.handle || "player").slice(0, 16);
+let cfg = Object.assign({ players: 5, extras: ["Minion"] }, load("ww-cfg", {}));
+function stats() { return Object.assign({ played:0, won:0, village:0, wolf:0, streak:0, best:0 }, load("ww-stats", {})); }
+
+// ---------- setup screen ----------
+function lineupFor(n, extras) {
+  const total = n + 3, list = [...BASE];
+  for (const x of EXTRAS) if (extras.includes(x) && list.length < total) list.push(x);
+  while (list.length < total) list.push("Villager");
+  return list;
+}
+function chip(role, cls, count) {
+  return `<span class="chip ${cls}" data-role="${role}"><img src="${art(role)}" alt="">${role}${count > 1 ? ` <i>×${count}</i>` : ""}</span>`;
+}
+function renderSetup() {
+  cfg.players = Math.max(4, Math.min(8, cfg.players));
+  const total = cfg.players + 3;
+  cfg.extras = cfg.extras.filter((x, i) => BASE.length + i < total);
+  $("#pCount").textContent = cfg.players; $("#botN").textContent = cfg.players - 1;
+  const lu = lineupFor(cfg.players, cfg.extras), counts = {};
+  lu.forEach(r => counts[r] = (counts[r] || 0) + 1);
+  $("#lineup").innerHTML = Object.entries(counts).map(([r, c]) => chip(r, "fixed", c)).join("");
+  const room = total - BASE.length - cfg.extras.length;
+  $("#extras").innerHTML = EXTRAS.map(r => { const on = cfg.extras.includes(r); return chip(r, on ? "on" : "", 1).replace("<span", `<span role="button" tabindex="0" ${!on && room <= 0 ? 'style="opacity:.4"' : ""}`); }).join("");
+  document.querySelectorAll("#extras .chip").forEach(c => c.onclick = () => {
+    const r = c.dataset.role;
+    if (cfg.extras.includes(r)) cfg.extras = cfg.extras.filter(x => x !== r);
+    else if (room > 0) cfg.extras.push(r); else return toast("No room. Add a player or remove another extra.");
+    save("ww-cfg", cfg); renderSetup();
+  });
+  const s = stats();
+  $("#stats").innerHTML = `<div><b>${s.played}</b>played</div><div><b>${s.played ? Math.round(s.won / s.played * 100) : 0}%</b>won</div><div><b>${s.streak}</b>streak</div><div><b>${s.best}</b>best streak</div>`;
+  $("#roleGuide").innerHTML = Object.entries(ROLES).map(([r, x]) => `<li><b>${r}</b> (${x.team === "wolf" ? "wolf team" : "village"}): ${x.desc}</li>`).join("");
+}
+$("#pMinus").onclick = () => { cfg.players--; save("ww-cfg", cfg); renderSetup(); };
+$("#pPlus").onclick = () => { cfg.players++; save("ww-cfg", cfg); renderSetup(); };
+$("#rulesBtn").onclick = () => { if (!$("#setup").classList.contains("hide")) { $("#rulesPanel details").open = true; $("#rulesPanel").scrollIntoView({ behavior:"smooth" }); } else showRules(); };
+function showRules() { say("sys", null, "Village wins if a Werewolf is voted out (or there were no wolves among the players). Wolves and the Minion win otherwise. Your team is decided by your card at the END of the night."); }
+
+// ---------- game state ----------
+let G = null;
+function newGame() {
+  const lineup = shuffle(lineupFor(cfg.players, cfg.extras));
+  const bots = shuffle(CHARS).slice(0, cfg.players - 1);
+  const seats = shuffle([{ h:"you", n:myName, you:true }, ...bots]);
+  const skin = Math.floor(Math.random() * SKINS.length);
+  G = {
+    phase: "night", skin, lineup: [...lineup].sort(),
+    players: seats.map((c, i) => ({ id:i, h:c.h, n:c.n, you:!!c.you, c, orig:lineup[i], card:lineup[i], know:{}, info:[], swapped:[], claim:null, claimText:"", accused:{}, vote:null })),
+    center: lineup.slice(seats.length),
+    log: [], activity: new Set(), votes: {},
+  };
+  G.you = G.players.find(p => p.you);
+  $("#setup").classList.add("hide"); $("#game").classList.remove("hide"); $("#resultBox").innerHTML = ""; $("#log").innerHTML = "";
+  render(); scrollTo(0, 0);
+  runNight();
+}
+$("#start").onclick = newGame;
+
+// ---------- table ----------
+const avatar = p => p.you ? (me.pic ? `<span class="av" style="background-image:url(${me.pic})"></span>` : `<span class="av" style="background:#7c3aed">${esc(myName.slice(0, 2).toUpperCase())}</span>`) : `<span class="av" style="background-image:url(avatars/${p.h}.jpg)"></span>`;
+function cardHTML(role, up, attrs = "") {
+  return `<div class="card ${up ? "up" : ""}" ${attrs}><div class="in"><div class="b">🐺</div><div class="f">${role ? `<img src="${art(role, G.skin)}" alt="${esc(role)}"><span class="nm">${esc(role)}</span>` : ""}</div></div></div>`;
+}
+let reveal = {};   // what's face up: "p3" / "c1" -> role shown
+function render() {
+  $("#center").innerHTML = G.center.map((r, i) => `<div><div class="lab">CENTER ${i + 1}</div>${cardHTML(reveal["c" + i], !!reveal["c" + i], `data-c="${i}"`)}</div>`).join("");
+  $("#seats").innerHTML = G.players.map(p => `<div class="seat ${p.you ? "you" : ""} ${G.out && G.out.includes(p.id) ? "out" : ""}" data-seat="${p.id}">
+    <span class="votes" id="v${p.id}"></span>
+    ${cardHTML(reveal["p" + p.id], !!reveal["p" + p.id], `data-p="${p.id}"`)}
+    <div class="who">${avatar(p)}<span>${esc(p.you ? "You" : p.n)}</span></div>
+    ${p.claimText ? `<div class="claim">${esc(p.claimText)}</div>` : ""}</div>`).join("");
+  const ph = $("#phase"); ph.className = "phase " + G.phase; ph.textContent = { night:"🌙 Night", day:"☀️ Day", vote:"🗳️ Vote", results:"🏁 Results" }[G.phase];
+  const myCard = document.querySelector(`[data-p="${G.you.id}"]`);
+  if (myCard && G.phase !== "results") { myCard.style.cursor = "pointer"; myCard.title = "Tap to peek at the card you were dealt"; myCard.onclick = peekOwn; }
+}
+function peekOwn() {
+  if (picking) return;
+  const k = "p" + G.you.id;
+  if (reveal[k]) delete reveal[k]; else { reveal[k] = G.you.orig; setTimeout(() => { if (G.phase !== "results" && reveal[k] === G.you.orig) { delete reveal[k]; render(); } }, 2500); }
+  render();
+}
+function flash(sel) { const el = document.querySelector(sel); if (el) { el.classList.remove("moved"); void el.offsetWidth; el.classList.add("moved"); } }
+
+// ---------- chat log ----------
+function say(kind, p, text) {
+  const who = p ? (p.you ? "You" : p.n) : "";
+  const html = `<div class="msg ${kind}">${p && kind !== "sys" ? avatar(p) : ""}<div class="bub">${p && kind === "bot" ? `<b>${esc(who)}</b>` : kind === "desk" ? `<b>${esc(p ? p.n : "")} · commentary desk</b>` : ""}${esc(text)}</div></div>`;
+  $("#log").insertAdjacentHTML("beforeend", html);
+  G.log.push({ kind, who, text });
+  const last = $("#log").lastElementChild; if (last && !FAST) last.scrollIntoView({ block:"nearest", behavior:"smooth" });
+}
+async function botSays(p, text) {
+  if (!FAST) {
+    $("#log").insertAdjacentHTML("beforeend", `<div class="msg" id="typing">${avatar(p)}<div class="bub"><span class="typing"><i></i><i></i><i></i></span></div></div>`);
+    $("#typing").scrollIntoView({ block:"nearest", behavior:"smooth" });
+    await sleep(500 + Math.min(1400, text.length * 22));
+    $("#typing").remove();
+  }
+  say("bot", p, voice(p.c, text));
+}
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
+
+// ---------- dock + picking ----------
+let picking = null;
+function dock(html) { $("#dock").classList.remove("hide"); $("#dockIn").innerHTML = html; }
+function hideDock() { $("#dock").classList.add("hide"); }
+// ask the player to tap cards. opts: { prompt, sub, players:[ids], center:bool, count, optional:bool, skipLabel, allowCenterPair }
+function pick(opts) {
+  return new Promise(resolve => {
+    const chosen = [];
+    picking = opts;
+    const targets = () => [...(opts.players || []).map(id => `[data-p="${id}"]`), ...(opts.center ? G.center.map((_, i) => `[data-c="${i}"]`) : [])];
+    const mark = () => {
+      document.querySelectorAll(".card").forEach(c => c.classList.remove("pickable", "picked"));
+      targets().forEach(s => { const el = document.querySelector(s); if (el) el.classList.add("pickable"); });
+      chosen.forEach(k => { const el = document.querySelector(k[0] === "p" ? `[data-p="${k.slice(1)}"]` : `[data-c="${k.slice(1)}"]`); if (el) el.classList.add("picked"); });
+      const need = typeof opts.count === "function" ? opts.count(chosen) : opts.count;
+      const ok = chosen.length === need && (!opts.valid || opts.valid(chosen));
+      dock(`<div class="prompt">${opts.prompt}<small>${opts.sub || ""}${chosen.length ? ` · ${chosen.length} selected` : ""}</small></div>
+        <div class="row">${opts.optional ? `<button id="pkSkip">${opts.skipLabel || "Pass"}</button>` : ""}<button class="go" id="pkOk" ${ok ? "" : "disabled"}>${opts.okLabel || "Confirm"}</button></div>`);
+      $("#pkOk").onclick = () => done(chosen);
+      if (opts.optional) $("#pkSkip").onclick = () => done(null);
+    };
+    const onTap = e => {
+      const el = e.target.closest(".card.pickable"); if (!el) return;
+      e.stopPropagation();
+      const k = el.dataset.p != null ? "p" + el.dataset.p : "c" + el.dataset.c;
+      const i = chosen.indexOf(k);
+      if (i >= 0) chosen.splice(i, 1);
+      else {
+        // seer: a player OR center cards, not both
+        if (opts.exclusive && chosen.length && chosen[0][0] !== k[0]) chosen.length = 0;
+        const max = opts.exclusive && k[0] === "p" ? 1 : opts.max || (typeof opts.count === "function" ? 2 : opts.count);
+        if (chosen.length >= max) chosen.shift();
+        chosen.push(k);
+      }
+      mark();
+    };
+    function done(v) { document.removeEventListener("click", onTap, true); picking = null; document.querySelectorAll(".card").forEach(c => c.classList.remove("pickable", "picked")); hideDock(); resolve(v); }
+    document.addEventListener("click", onTap, true);
+    mark();
+    if (FAST && window.__autoPick) setTimeout(() => done(window.__autoPick(opts)), 0);
+  });
+}
+function waitButton(prompt, sub, label = "Continue") {
+  return new Promise(res => { dock(`<div class="prompt">${prompt}<small>${sub || ""}</small></div><div class="row"><button class="go" id="wbOk">${label}</button></div>`); $("#wbOk").onclick = () => { hideDock(); res(); }; if (FAST) { hideDock(); res(); } });
+}
+const P = id => G.players[id];
+const others = p => G.players.filter(x => x !== p);
+const nm = p => p.n;   // bots call you by your DREX username
+
+// =====================================================================
+// NIGHT
+// =====================================================================
+async function runNight() {
+  G.phase = "night"; render();
+  say("sys", null, `Night falls on the village. Roles this round: ${G.lineup.join(", ")}.`);
+  await waitButton(`You were dealt <b>${an(G.you.orig)}</b>.`, `${ROLES[G.you.orig].desc} Tap your card any time to peek at it again.`, "Close your eyes 🌙");
+  for (const role of NIGHT_ORDER) {
+    if (!G.lineup.includes(role) && !(role === "Werewolf" && G.lineup.some(r => AWAKE_WOLVES.includes(r)))) continue;
+    say("sys", null, role === "Werewolf" ? "🐺 Werewolves, wake up…" : `${role}, wake up…`);
+    await sleep(500);
+    const actors = role === "Werewolf" ? G.players.filter(p => AWAKE_WOLVES.includes(p.orig)) : G.players.filter(p => p.orig === role);
+    for (const a of actors) await (a.you ? youAct(role, a) : botAct(role, a));
+    if (!actors.some(a => a.you)) await sleep(700 + Math.random() * 600);
+  }
+  say("sys", null, "☀️ The sun rises. Everyone open your eyes.");
+  runDay();
+}
+function note(p, text, kind) { p.info.push(text); if (p.you) say("priv", null, "🔒 " + text); }
+function logAction(p, role, text) { (G.night ||= []).push({ who: p.n, you: p.you, role, text }); }
+
+async function youAct(role, p) {
+  const oth = others(p).map(x => x.id);
+  if (role === "Werewolf") {
+    const wolves = G.players.filter(x => isWolf(x.orig));
+    if (wolves.length === 1) {
+      const c = await pick({ prompt:"You're the only wolf. Look at one center card.", center:true, count:1 });
+      const i = +c[0].slice(1); reveal["c" + i] = G.center[i]; render(); note(p, `Center card ${i + 1} is ${G.center[i]}.`); p.know.center = { i, role: G.center[i] };
+      G.activity.add(p.id); logAction(p, role, `looked at center card ${i + 1} (${G.center[i]})`);
+      await waitButton("Remember it.", "", "Close your eyes"); delete reveal["c" + i]; render();
+    } else {
+      const team = wolves.filter(x => x !== p);
+      note(p, `Your wolf pack: ${team.map(x => x.n + (x.orig === "Dream Wolf" ? " (Dream Wolf, asleep)" : "")).join(", ")}.`);
+      team.forEach(x => p.know[x.id] = { role: x.orig, wolf: true });
+      logAction(p, role, "met the other wolves");
+      await waitButton("You know your pack now.", "", "Close your eyes");
+    }
+  } else if (role === "Minion") {
+    const wolves = G.players.filter(x => isWolf(x.orig));
+    note(p, wolves.length ? `The wolves are: ${wolves.map(x => x.n).join(", ")}. Protect them.` : "There are no wolves among the players. Get someone voted out.");
+    wolves.forEach(x => p.know[x.id] = { role: x.orig, wolf: true });
+    logAction(p, role, "saw the wolves");
+    await waitButton("Keep it secret.", "", "Close your eyes");
+  } else if (role === "Alpha Wolf") {
+    const ci = G.center.indexOf("Werewolf");
+    const c = await pick({ prompt:"Alpha Wolf: put the center Werewolf card on another player?", sub:"Tap a player who isn't a wolf, or pass.", players: oth.filter(id => !isWolf(P(id).orig)), count:1, optional:true });
+    if (!c) { note(p, "You didn't place a Werewolf card."); logAction(p, role, "passed"); return; }
+    const t = P(+c[0].slice(1));
+    if (ci < 0) { note(p, "There's no Werewolf card in the center, so nothing happened."); logAction(p, role, "tried to place a Werewolf card, but the center had none"); return; }
+    if (isWolf(t.card)) { note(p, `${t.n} already holds a wolf card. Nothing happened.`); return; }
+    G.center[ci] = t.card; t.card = "Werewolf"; G.activity.add(p.id);
+    note(p, `You turned ${t.n} into a Werewolf.`); p.know[t.id] = { role:"Werewolf", wolf:true, placed:true };
+    logAction(p, role, `moved the center Werewolf card onto ${t.n}`); flash(`[data-p="${t.id}"]`);
+  } else if (role === "Seer") {
+    const c = await pick({ prompt:"Seer: look at one player's card, or two center cards.", players: oth, center:true, exclusive:true,
+      count: ch => ch.length && ch[0][0] === "c" ? 2 : 1, valid: ch => ch[0][0] === "p" ? ch.length === 1 : ch.length === 2 });
+    G.activity.add(p.id);
+    if (c[0][0] === "p") { const t = P(+c[0].slice(1)); reveal["p" + t.id] = t.card; note(p, `${t.n}'s card is ${t.card}.`); p.know[t.id] = { role: t.card, seen:true }; logAction(p, role, `looked at ${t.n}'s card (${t.card})`); }
+    else { const [a, b] = c.map(k => +k.slice(1)); reveal["c" + a] = G.center[a]; reveal["c" + b] = G.center[b]; note(p, `Center ${a + 1} is ${G.center[a]} and center ${b + 1} is ${G.center[b]}.`); p.know.centers = [G.center[a], G.center[b]]; logAction(p, role, `looked at two center cards (${G.center[a]}, ${G.center[b]})`); }
+    render(); await waitButton("Remember what you saw.", "", "Close your eyes"); reveal = {}; render();
+  } else if (role === "Robber") {
+    const c = await pick({ prompt:"Robber: swap your card with another player's.", sub:"You'll see your new card.", players: oth, count:1, optional:true, skipLabel:"Don't rob" });
+    if (!c) { note(p, "You didn't rob anyone."); logAction(p, role, "passed"); return; }
+    const t = P(+c[0].slice(1)); [p.card, t.card] = [t.card, p.card]; G.activity.add(p.id);
+    note(p, `You took ${t.n}'s card. You are now ${an(p.card)}${isWolf(p.card) ? " — you're on the WOLF team now!" : "."}`);
+    p.know.self = p.card; p.know[t.id] = { role:"Robber", seen:true }; logAction(p, role, `robbed ${t.n} and became ${p.card}`);
+    reveal["p" + p.id] = p.card; render(); flash(`[data-p="${t.id}"]`); await waitButton("That's your card now.", "", "Close your eyes"); reveal = {}; render();
+  } else if (role === "Witch") {
+    const c = await pick({ prompt:"Witch: look at a center card?", sub:"If you look, you must give it to a player.", center:true, count:1, optional:true, skipLabel:"Pass" });
+    if (!c) { note(p, "You didn't use your potion."); logAction(p, role, "passed"); return; }
+    const i = +c[0].slice(1), seen = G.center[i]; reveal["c" + i] = seen; render();
+    const t2 = await pick({ prompt:`It's ${an(seen)}. Who gets it?`, sub:"Tap any player, including yourself.", players: G.players.map(x => x.id), count:1 });
+    const t = P(+t2[0].slice(1)); [G.center[i], t.card] = [t.card, G.center[i]]; G.activity.add(p.id);
+    note(p, `You gave the ${seen} card to ${t.you ? "yourself" : t.n}.`); if (t.you) p.know.self = seen; else p.know[t.id] = { role: seen, gave:true };
+    logAction(p, role, `looked at center card ${i + 1} (${seen}) and gave it to ${t.you ? "themself" : t.n}`); delete reveal["c" + i]; render(); flash(`[data-p="${t.id}"]`);
+  } else if (role === "Troublemaker") {
+    const c = await pick({ prompt:"Troublemaker: swap two other players' cards.", sub:"You don't get to look.", players: oth, count:2, optional:true });
+    if (!c) { note(p, "You didn't cause any trouble."); logAction(p, role, "passed"); return; }
+    const [a, b] = c.map(k => P(+k.slice(1))); [a.card, b.card] = [b.card, a.card]; G.activity.add(p.id);
+    note(p, `You swapped ${a.n}'s and ${b.n}'s cards.`); p.swapped = [a.id, b.id]; logAction(p, role, `swapped ${a.n} and ${b.n}`);
+    flash(`[data-p="${a.id}"]`); flash(`[data-p="${b.id}"]`);
+  } else if (role === "Aura Seer") {
+    const moved = [...G.activity].filter(id => id !== p.id).map(id => P(id).n);
+    note(p, moved.length ? `These players moved or looked at a card tonight: ${moved.join(", ")}.` : "Nobody else moved or looked at a card tonight.");
+    p.know.aura = [...G.activity].filter(id => id !== p.id); logAction(p, role, "checked who moved or looked at cards");
+    await waitButton("Use it wisely.", "", "Close your eyes");
+  }
+}
+
+function botAct(role, p) {
+  const oth = others(p);
+  if (role === "Werewolf") {
+    const wolves = G.players.filter(x => isWolf(x.orig));
+    if (wolves.length === 1) { const i = Math.floor(Math.random() * 3); p.know.center = { i, role: G.center[i] }; G.activity.add(p.id); logAction(p, role, `looked at center card ${i + 1} (${G.center[i]})`); }
+    else { wolves.filter(x => x !== p).forEach(x => p.know[x.id] = { role:x.orig, wolf:true }); logAction(p, role, "met the other wolves"); }
+  } else if (role === "Minion") {
+    G.players.filter(x => isWolf(x.orig)).forEach(x => p.know[x.id] = { role:x.orig, wolf:true }); logAction(p, role, "saw the wolves");
+  } else if (role === "Alpha Wolf") {
+    const ci = G.center.indexOf("Werewolf"), ts = oth.filter(x => !isWolf(x.card) && !(p.know[x.id] || {}).wolf);
+    if (ci >= 0 && ts.length && Math.random() < .75) { const t = rand(ts); G.center[ci] = t.card; t.card = "Werewolf"; p.know[t.id] = { role:"Werewolf", wolf:true, placed:true }; G.activity.add(p.id); logAction(p, role, `moved the center Werewolf card onto ${nm(t)}`); }
+    else logAction(p, role, "passed");
+  } else if (role === "Seer") {
+    G.activity.add(p.id);
+    if (Math.random() < .65) { const t = rand(oth); p.know[t.id] = { role:t.card, seen:true }; logAction(p, role, `looked at ${nm(t)}'s card (${t.card})`); }
+    else { const [a, b] = shuffle([0, 1, 2]); p.know.centers = [G.center[a], G.center[b]]; logAction(p, role, `looked at two center cards (${G.center[a]}, ${G.center[b]})`); }
+  } else if (role === "Robber") {
+    if (Math.random() < .88) { const t = rand(oth); [p.card, t.card] = [t.card, p.card]; p.know.self = p.card; p.know.robbed = t.id; p.know[t.id] = { role:"Robber" }; G.activity.add(p.id); logAction(p, role, `robbed ${nm(t)} and became ${p.card}`); }
+    else logAction(p, role, "passed");
+  } else if (role === "Witch") {
+    if (Math.random() < .8) {
+      const i = Math.floor(Math.random() * 3), seen = G.center[i];
+      let t = isWolf(seen) ? rand(oth) : Math.random() < .5 ? p : rand(oth);
+      [G.center[i], t.card] = [t.card, G.center[i]]; G.activity.add(p.id);
+      if (t === p) p.know.self = seen; else p.know[t.id] = { role:seen, gave:true };
+      p.know.witch = { seen, to:t.id };
+      logAction(p, role, `looked at center card ${i + 1} (${seen}) and gave it to ${t === p ? "themself" : nm(t)}`);
+    } else logAction(p, role, "passed");
+  } else if (role === "Troublemaker") {
+    if (Math.random() < .9) { const [a, b] = shuffle(oth); [a.card, b.card] = [b.card, a.card]; p.swapped = [a.id, b.id]; G.activity.add(p.id); logAction(p, role, `swapped ${nm(a)} and ${nm(b)}`); }
+    else logAction(p, role, "passed");
+  } else if (role === "Aura Seer") {
+    p.know.aura = [...G.activity].filter(id => id !== p.id); logAction(p, role, "checked who moved or looked at cards");
+  }
+}
+
+// =====================================================================
+// DAY: claims and discussion
+// =====================================================================
+const believedCard = p => p.know.self || p.orig;
+const believesWolfTeam = p => wolfTeam(believedCard(p));
+function honestClaim(p) {
+  const r = p.orig, k = p.know;
+  if (r === "Seer") {
+    const id = Object.keys(k).find(x => /^\d+$/.test(x) && k[x].seen);
+    if (id != null) return { role:r, text:`I'm the Seer. I looked at ${nm(P(+id))}: ${k[id].role}.`, says:{ [id]: k[id].role } };
+    if (k.centers) return { role:r, text:`I'm the Seer. Two center cards were ${k.centers[0]} and ${k.centers[1]}.`, centers:k.centers };
+  }
+  if (r === "Robber") {
+    if (k.robbed != null) return { role:r, text:`I was the Robber. I took ${nm(P(k.robbed))}'s card and became ${an(k.self)}.`, says:{ [k.robbed]:"Robber" }, became:k.self };
+    return { role:r, text:"I was the Robber but I didn't rob anyone." };
+  }
+  if (r === "Witch") {
+    if (k.witch) { const to = P(k.witch.to); return { role:r, text:`I'm the Witch. A center card was ${an(k.witch.seen)} and I gave it to ${to === p ? "myself" : nm(to)}.`, says: to === p ? {} : { [to.id]: k.witch.seen } }; }
+    return { role:r, text:"Witch here. I didn't touch anything." };
+  }
+  if (r === "Troublemaker") {
+    if (p.swapped.length) return { role:r, text:`Troublemaker. I swapped ${nm(P(p.swapped[0]))} and ${nm(P(p.swapped[1]))}.`, swapped:p.swapped };
+    return { role:r, text:"Troublemaker, but I didn't swap anyone." };
+  }
+  if (r === "Aura Seer") {
+    const a = k.aura || [];
+    return { role:r, text: a.length ? `Aura Seer. These people moved or looked at cards: ${a.map(id => nm(P(id))).join(", ")}.` : "Aura Seer. Nobody else touched a card last night.", aura:a };
+  }
+  return { role:"Villager", text: rand(["Just a Villager. No info, sorry.", "Villager. I slept the whole night.", "I'm a plain Villager."]) };
+}
+function lieClaim(p) {
+  // wolves (and anyone who thinks they're on the wolf team) lie
+  const k = p.know, village = G.lineup.filter(r => !wolfTeam(r));
+  const wolves = new Set(Object.keys(k).filter(x => /^\d+$/.test(x) && k[x].wolf).map(Number));
+  wolves.add(p.id);
+  if (p.orig === "Robber" && k.robbed != null) return { role:"Robber", text:`I was the Robber. I took ${nm(P(k.robbed))}'s card. I'm a Villager now.`, says:{ [k.robbed]:"Robber" }, lie:true };
+  if (k.center && !wolfTeam(k.center.role)) return { role:k.center.role, text:k.center.role === "Villager" ? "Villager here." : `I'm the ${k.center.role}. Nothing weird on my end.`, lie:true };
+  const victims = G.players.filter(x => !wolves.has(x.id));
+  const x = Math.random();
+  if (x < .3 && village.includes("Seer") && victims.length) { const v = rand(victims); return { role:"Seer", text:`I'm the Seer. I looked at ${nm(v)}. They're a Werewolf!`, says:{ [v.id]:"Werewolf" }, lie:true, accuse:v.id }; }
+  if (x < .55 && village.includes("Troublemaker") && victims.length > 1) { const [a, b] = shuffle(victims); return { role:"Troublemaker", text:`Troublemaker. I swapped ${nm(a)} and ${nm(b)}.`, swapped:[a.id, b.id], lie:true }; }
+  return { role:"Villager", text:rand(["Villager. Quiet night for me.", "I'm a Villager, I've got nothing.", "Plain Villager here."]), lie:true };
+}
+const ROLE_SAY = ["Villager", "Seer", "Robber", "Troublemaker", "Witch", "Aura Seer", "Minion", "Werewolf", "Alpha Wolf", "Dream Wolf"];
+async function runDay() {
+  G.phase = "day"; render();
+  await sleep(500);
+  const desk = rand(CHARS.filter(c => !G.players.some(p => p.h === c.h)) || CHARS);
+  if (desk) say("desk", desk, rand(["Morning, village. Somebody at this table is lying. Let's find out who.", "We're live. Cards moved last night, nobody knows where. Claims are coming in.", "Big night. Let's hear the claims before anyone gets voted out."]));
+  // bots claim in seat order, you get a turn to claim too
+  const order = [...G.players.filter(p => !p.you)];
+  for (const p of shuffle(order).slice(0, Math.ceil(order.length / 2))) await botClaim(p);
+  await yourClaim();
+  for (const p of order.filter(p => !p.claim)) await botClaim(p);
+  await discussion();
+  runVote();
+}
+async function botClaim(p) {
+  const c = believesWolfTeam(p) ? lieClaim(p) : honestClaim(p);
+  p.claim = c; p.claimText = c.role; render();
+  await botSays(p, c.text);
+  if (c.accuse != null) (P(c.accuse).accused[p.id] = 3);
+}
+function yourClaim() {
+  return new Promise(res => {
+    dock(`<div class="prompt">Your turn. What do you claim?<small>Tap your card to peek at what you were dealt. Lying is allowed.</small></div>
+      <div class="say"><select id="clRole">${ROLE_SAY.map(r => `<option ${r === G.you.orig ? "selected" : ""}>${r}</option>`).join("")}</select>
+      <input id="clText" placeholder="Add details (optional)" maxlength="140"></div>
+      <div class="row"><button class="go" id="clOk">Claim</button></div>`);
+    $("#clOk").onclick = () => {
+      const role = $("#clRole").value, extra = $("#clText").value.trim();
+      G.you.claim = { role, text:`I'm ${an(role)}.${extra ? " " + extra : ""}` }; G.you.claimText = role;
+      say("me", G.you, G.you.claim.text); hideDock(); render();
+      // claims that mention a player as a wolf count as an accusation
+      G.players.forEach(p => { if (!p.you && extra.toLowerCase().includes(p.n.toLowerCase()) && /wolf|werewolf|lying|liar|sus/i.test(extra)) p.accused[G.you.id] = 3; });
+      res();
+    };
+    if (FAST) { $("#clOk").click(); }
+  });
+}
+async function discussion() {
+  // 1) duplicate claims of a role that only exists once
+  const byRole = {};
+  G.players.forEach(p => { if (p.claim && p.claim.role !== "Villager") (byRole[p.claim.role] ||= []).push(p); });
+  for (const [role, ps] of Object.entries(byRole)) {
+    const copies = G.lineup.filter(r => r === role).length;
+    if (ps.length > copies) {
+      const speaker = rand(G.players.filter(x => !x.you && !ps.includes(x)).concat(ps.filter(x => !x.you)));
+      if (speaker) await botSays(speaker, `Wait. ${ps.map(nm).join(" and ")} both claim ${role}. There's only ${copies === 1 ? "one" : copies}. Somebody's lying.`);
+      ps.forEach(x => x.contested = true);
+    }
+  }
+  // 2) people who learned something that contradicts a claim call it out
+  for (const p of G.players.filter(x => !x.you)) {
+    const team = believesWolfTeam(p);
+    for (const q of others(p)) {
+      const k = p.know[q.id]; if (!k || team) continue;
+      if ((k.wolf || isWolf(k.role)) && !p.said) { p.said = 1; q.accused[p.id] = 4; await botSays(p, rand([`${nm(q)} is a wolf. I know it.`, `I'm voting ${nm(q)}. They have a wolf card.`])); }
+      else if (k.seen && q.claim && k.role !== "Robber" && q.claim.role !== k.role && !(q.claim.role === "Robber") && !p.said) { p.said = 1; q.accused[p.id] = 2; await botSays(p, `${nm(q)}, you say ${q.claim.role}, but I saw ${k.role}. Explain.`); }
+    }
+  }
+  // 3) a wolf or two pushes suspicion somewhere else
+  const liars = G.players.filter(p => !p.you && believesWolfTeam(p) && !p.said);
+  for (const p of liars.slice(0, 1)) {
+    const tgt = G.players.filter(q => q !== p && !(p.know[q.id] || {}).wolf).sort((a, b) => Object.keys(b.accused).length - Object.keys(a.accused).length || (b.contested ? 1 : 0) - (a.contested ? 1 : 0))[0];
+    if (tgt) { tgt.accused[p.id] = 2; await botSays(p, rand([`${nm(tgt)}'s story doesn't add up for me.`, `I don't trust ${nm(tgt)}.`, `${nm(tgt)} is way too quiet. Suspicious.`])); }
+  }
+  // 4) you can accuse someone or move straight to the vote
+  await new Promise(res => {
+    dock(`<div class="prompt">Discussion<small>Call someone out before the vote, or go straight to voting.</small></div>
+      <div class="say"><select id="acc"><option value="">Accuse someone…</option>${others(G.you).map(p => `<option value="${p.id}">${esc(p.n)}</option>`).join("")}</select>
+      <input id="accTxt" placeholder="Say something" maxlength="140"><button id="accSend">Send</button></div>
+      <div class="row"><button class="go" id="toVote">Vote now</button></div>`);
+    $("#accSend").onclick = async () => {
+      const id = $("#acc").value, t = $("#accTxt").value.trim();
+      if (!id && !t) return;
+      const q = id !== "" ? P(+id) : null;
+      say("me", G.you, t || `I think ${q.n} is the wolf.`); $("#accTxt").value = "";
+      if (q) {
+        q.accused[G.you.id] = 2;
+        const back = q.claim && q.claim.lie ? rand(["That's a stretch.", "Nope. Wrong person.", "You're just guessing."]) : rand(["I told you my role. Check it.", "It's not me, I promise.", "Wrong. Look at the claims again."]);
+        await botSays(q, back);
+        const ally = G.players.find(p => !p.you && p !== q && (p.know[q.id] || {}).wolf && !believesWolfTeam(p));
+        if (ally) await botSays(ally, `Agreed. ${q.n} is the wolf.`);
+      }
+    };
+    $("#toVote").onclick = () => { hideDock(); res(); };
+    if (FAST) $("#toVote").click();
+  });
+}
+
+// =====================================================================
+// VOTE
+// =====================================================================
+function botVote(p) {
+  const team = believesWolfTeam(p), scores = new Map();
+  for (const q of others(p)) {
+    let s = Math.random() * 1.2;
+    const k = p.know[q.id];
+    if (team) {
+      if (k && k.wolf) s -= 100;                                      // never vote your own pack
+      s += Object.keys(q.accused).filter(id => !(p.know[id] || {}).wolf && +id !== p.id).length * .5;
+      if (q.claim && (q.claim.role === "Seer" || q.claim.role === "Aura Seer")) s += 1.5;  // dangerous info roles
+      if (Object.keys(q.accused).length) s += 1;                       // join the bandwagon on a villager
+      if (Object.entries(p.know).some(([id, x]) => x.wolf && q.accused[id] === undefined && (P(+id).accused[q.id]))) s += 2.5; // they accused my pack
+    } else {
+      if (k && (k.wolf || isWolf(k.role)) && !(p.know.robbed === q.id)) s += 10;
+      if (k && k.role && !isWolf(k.role) && !k.wolf) s -= 2;          // I know they're not a wolf
+      if (p.know.robbed === q.id) s -= 3;
+      if (q.contested) s += 2;
+      for (const [by, w] of Object.entries(q.accused)) if (+by !== p.id) s += w * .7;
+      if (q.claim && q.claim.role === p.orig && !["Villager"].includes(p.orig) && G.lineup.filter(r => r === p.orig).length === 1) s += 8; // they claim MY role
+      if (p.know.aura && q.claim && ["Villager", "Minion"].includes(q.claim.role) && p.know.aura.includes(q.id)) s += 3; // said villager but touched a card
+    }
+    scores.set(q.id, s);
+  }
+  return [...scores.entries()].sort((a, b) => b[1] - a[1])[0][0];
+}
+async function runVote() {
+  G.phase = "vote"; render();
+  say("sys", null, "🗳️ Time to vote. Everyone points at the player they want out.");
+  const c = await pick({ prompt:"Tap the player you want to vote out.", players: others(G.you).map(p => p.id), count:1, okLabel:"Lock in vote" });
+  G.votes[G.you.id] = +c[0].slice(1);
+  for (const p of G.players.filter(x => !x.you)) G.votes[p.id] = botVote(p);
+  // reveal votes one by one
+  const tally = {};
+  for (const p of G.players) {
+    const t = G.votes[p.id]; tally[t] = (tally[t] || 0) + 1;
+    const el = $("#v" + t); if (el) { el.textContent = tally[t]; el.classList.add("on"); }
+    say("sys", null, `${p.you ? "You" : p.n} voted ${P(t).you ? "you" : P(t).n}.`);
+    await sleep(450);
+  }
+  results(tally);
+}
+
+// =====================================================================
+// RESULTS
+// =====================================================================
+async function results(tally) {
+  const top = Math.max(...Object.values(tally));
+  G.out = top > 1 ? Object.keys(tally).filter(id => tally[id] === top).map(Number) : [];
+  const outCards = G.out.map(id => P(id).card);
+  const anyWolf = G.players.some(p => isWolf(p.card));
+  // same as the multiplayer rules: village wins if a wolf is out, or if no player holds a wolf card
+  const villageWins = outCards.some(isWolf) || !anyWolf;
+  const winner = villageWins ? "village" : "wolf";
+  const myTeam = wolfTeam(G.you.card) ? "wolf" : "village";
+  const iWon = myTeam === winner;
+  G.phase = "results";
+  reveal = {}; G.players.forEach(p => reveal["p" + p.id] = p.card); G.center.forEach((r, i) => reveal["c" + i] = r);
+  render();
+  Object.entries(tally).forEach(([id, n]) => { const el = $("#v" + id); if (el) { el.textContent = n; el.classList.add("on"); } });
+  const outTxt = G.out.length ? G.out.map(id => `${P(id).you ? "You" : P(id).n} (${P(id).card})`).join(" and ") + (G.out.length > 1 ? " were" : " was") + " voted out." : "Nobody got more than one vote, so nobody was voted out.";
+  const why = villageWins ? (outCards.some(isWolf) ? "A Werewolf was caught." : "There were no Werewolves among the players.") : (anyWolf ? "The Werewolves survived the vote." : "");
+  // stats
+  const s = stats(); s.played++; if (iWon) { s.won++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0; s[myTeam]++; save("ww-stats", s);
+  G.result = { iWon, winner, myTeam, outTxt, why };
+  $("#resultBox").innerHTML = `<div class="banner ${iWon ? "win" : "lose"}"><h2>${iWon ? "You win! 🏆" : "You lose 💀"}</h2>
+    <p><b>${winner === "village" ? "Village" : "Werewolves"} win.</b> ${esc(why)}<br>${esc(outTxt)}<br>You started as ${an(G.you.orig)} and ended as <b>${an(G.you.card)}</b> (${myTeam === "wolf" ? "wolf team" : "village"}).</p></div>`;
+  // night recap + commentary
+  const recap = (G.night || []).map(x => `<li><b>${esc(x.you ? "You" : x.who)}</b> (${esc(x.role)}) ${esc(x.text)}</li>`).join("");
+  const cards = G.players.map(p => `<li><b>${esc(p.you ? "You" : p.n)}</b>: ${esc(p.orig)}${p.orig !== p.card ? ` → <b>${esc(p.card)}</b>` : ""}${p.claim ? ` · claimed ${esc(p.claim.role)}` : ""}</li>`).join("");
+  $("#log").insertAdjacentHTML("beforeend", `<div class="panel recap"><h4 style="margin-top:0">What happened last night</h4><ul>${recap || "<li>Nobody did anything.</li>"}</ul>
+    <h4>Final cards</h4><ul>${cards}</ul><h4>Center</h4><ul><li>${G.center.map(esc).join(", ")}</li></ul></div>`);
+  const desk = shuffle(CHARS.filter(c => !G.players.some(p => p.h === c.h)));
+  const liar = G.players.find(p => p.claim && p.claim.lie && !p.you);
+  if (desk[0]) say("desk", desk[0], villageWins ? rand(["The village actually did it. I'm shocked.", "Wolf caught. Justice at last.", "Clean vote. Respect to the village."]) : rand(["The wolves walk free. Again.", "That vote was a disaster for the village.", "Wolves win. Somebody bought a very good lie."]));
+  if (desk[1] && liar) say("desk", desk[1], `Replay of the night: ${liar.n} claimed ${liar.claim.role}, but really held ${an(liar.card)}. Sneaky.`);
+  dock(`<div class="prompt">${iWon ? "Nice read. 🐺" : "The cards fooled you this time."}<small>${s.played} played · ${Math.round(s.won / s.played * 100)}% won · streak ${s.streak}</small></div>
+    <div class="row"><button class="go" id="again">Play again</button><button id="share">Share to DREX</button><button id="menu">Setup</button></div>`);
+  $("#again").onclick = () => { hideDock(); reveal = {}; newGame(); };
+  $("#menu").onclick = () => { hideDock(); reveal = {}; G = null; $("#game").classList.add("hide"); $("#setup").classList.remove("hide"); $("#phase").className = "phase"; $("#phase").textContent = "Setup"; renderSetup(); scrollTo(0, 0); };
+  $("#share").onclick = shareResult;
+  if (window.__onResult) window.__onResult(G);
+}
+
+// ---------- share the result as a DREX post (same account as the app) ----------
+const SB_URL = "https://ltoimrphhrglpzjcyaff.supabase.co", SB_KEY = "sb_publishable_yrx6csWUkC26wpWOzG9ftw_rC4TnPBx";
+let sb = null; try { sb = window.supabase.createClient(SB_URL, SB_KEY); } catch (e) {}
+async function getUser() { if (!sb) return null; try { const { data } = await sb.auth.getSession(); return data.session ? data.session.user : null; } catch (e) { return null; } }
+function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
+async function recapImage() {
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const x = c.getContext("2d");
+  const bg = x.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, "#2a1340"); bg.addColorStop(1, "#07060f"); x.fillStyle = bg; x.fillRect(0, 0, 1080, 1350);
+  x.textAlign = "center"; x.fillStyle = "#c084fc"; x.font = "italic 900 86px system-ui"; x.fillText("PURE DECEPTION", 540, 150);
+  x.fillStyle = G.result.iWon ? "#86efac" : "#fda4af"; x.font = "900 120px system-ui"; x.fillText(G.result.iWon ? "I WON" : "I LOST", 540, 300);
+  x.fillStyle = "#fff"; x.font = "700 46px system-ui"; x.fillText(`${G.result.winner === "village" ? "Village" : "Werewolves"} win`, 540, 380);
+  const start = await loadImg(art(G.you.orig, G.skin)), end = await loadImg(art(G.you.card, G.skin));
+  if (start) x.drawImage(start, 170, 460, 320, 448); if (end) x.drawImage(end, 590, 460, 320, 448);
+  x.fillStyle = "#fde68a"; x.font = "800 64px system-ui"; x.fillText("→", 540, 700);
+  x.fillStyle = "#d6ccff"; x.font = "700 40px system-ui"; x.fillText("Started as", 330, 960); x.fillText("Ended as", 750, 960);
+  x.fillStyle = "#fff"; x.font = "800 46px system-ui"; x.fillText(G.you.orig, 330, 1015); x.fillText(G.you.card, 750, 1015);
+  x.fillStyle = "#a79cc9"; x.font = "600 38px system-ui"; x.fillText(G.result.outTxt.length > 52 ? G.result.outTxt.slice(0, 50) + "…" : G.result.outTxt, 540, 1120);
+  x.fillStyle = "#94a3b8"; x.font = "600 40px system-ui"; x.fillText("Play Werewolf on DREX", 540, 1260);
+  return new Promise(r => c.toBlob(r, "image/jpeg", .9));
+}
+async function shareResult() {
+  const b = $("#share"), blob = await recapImage(), user = await getUser();
+  const caption = `Pure Deception: ${G.result.iWon ? "won" : "lost"} as ${an(G.you.card)} (started as ${an(G.you.orig)}) 🐺`;
+  if (!user) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "pure-deception.jpg"; a.click(); toast("Saved the image. Log in to DREX to post it."); return; }
+  b.disabled = true; b.textContent = "Sharing…";
+  try {
+    const path = `${user.id}/ww-${Date.now().toString(36)}.jpg`;
+    const up = await sb.storage.from("media").upload(path, blob, { contentType:"image/jpeg" }); if (up.error) throw up.error;
+    const { error } = await sb.from("posts").insert({ media_path: path, media_type: "image", caption }); if (error) throw error;
+    b.textContent = "Shared ✓";
+  } catch (e) { b.disabled = false; b.textContent = "Try again"; toast("Couldn't share right now."); }
+}
+
+// inside the DREX phone, the back link returns to the app instead of loading it in the phone
+if (window.top !== window) document.addEventListener("click", e => {
+  const a = e.target.closest("a[href]"); if (!a) return;
+  const u = new URL(a.href, location.href), root = new URL("./", location.href).pathname;
+  if (u.origin === location.origin && (u.pathname === root || u.pathname === root + "index.html")) { e.preventDefault(); parent.postMessage({ drexPhone: "open", hash: u.hash }, location.origin); }
+}, true);
+
+renderSetup();
+</script>
+</body>
+</html>

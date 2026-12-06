@@ -1,7 +1,7 @@
 {
   "name": "DREX",
   "short_name": "DREX",
-  "description": "Clean, fast traffic weaves, Werewolf bots and the DREX web.",
+  "description": "Clean, fast traffic weaves, the Pure Deception Werewolf game and the DREX web.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
