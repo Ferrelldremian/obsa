@@ -143,7 +143,7 @@ const Phone = (() => {
   }
   function home() {
     leave(); stack.length = 0;
-    const s = el.querySelector("#phScr"); s.innerHTML = "";
+    const s = el.querySelector("#phScr"); s.innerHTML = ""; s.className = "scr";   // the last app's screen mustn't take up space on the home screen
     el.classList.remove("inapp"); highlight(-1); title("DREX");
   }
   function frame(name, src) { screen(name, `<iframe src="${src}" title="${name}" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame"); }

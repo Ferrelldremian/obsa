@@ -440,3 +440,16 @@ html.phone-gta5 #callUI { background:linear-gradient(180deg, #1d4f86, #05070c); 
 #phone .bub .gift { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 10px 2px; text-align:center; }
 #phone .bub .gift .ge { font-size:54px; line-height:1.1; }
 #phone .bub .gift b { font-size:16px; } #phone .bub .gift small { font-size:9px; opacity:.7; letter-spacing:.08em; }
+
+/* the home screen never shares space with an app screen */
+#phone:not(.inapp) .scr { display:none !important; }
+
+/* the DREX app icon matches the phone style */
+#phone .app[data-i="0"] .tile .lg { font-family:"Lilita One", system-ui, sans-serif; letter-spacing:.02em; }
+#phone.skin-gta6 .app[data-i="0"] .tile { background:radial-gradient(circle at 30% 110%, #fdf497 0%, #fd5949 42%, #d6249f 62%, #6a3cf0 92%); }
+#phone.skin-gta6 .app[data-i="0"] .tile .lg { position:relative; display:flex; align-items:center; justify-content:center; width:66%; height:66%; border:3px solid #fff; border-radius:30%;
+  color:#fff; font:italic 900 17px -apple-system, system-ui, sans-serif; letter-spacing:-.02em; }
+#phone.skin-gta6 .app[data-i="0"] .tile .lg::after { content:""; position:absolute; top:12%; right:12%; width:4px; height:4px; border-radius:50%; background:#fff; }
+#phone.skin-gta5 .app[data-i="0"] .tile { background:linear-gradient(45deg, #f9ce34, #ee2a7b, #6228d7); }
+#phone.skin-gta5 .app[data-i="0"] .tile .lg { color:#fff; font:italic 900 24px system-ui, sans-serif; letter-spacing:.02em; text-shadow:0 2px 6px rgba(0,0,0,.3); }
+#phone .skinb .pvw i:first-child { position:relative; }
