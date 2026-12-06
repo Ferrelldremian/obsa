@@ -85,7 +85,7 @@ const r = wrng("idx" + new Date().toDateString()), v = Math.round(r() * 100);
 document.getElementById("idxN").textContent = v;
 document.getElementById("idxI").style.left = v + "%";
 document.getElementById("idxT").textContent = v < 35 ? "Lanes are calm. Suspiciously calm." : v < 70 ? "Moderate weaving reported. Ministry is monitoring." : "Extreme weaving. Somebody uploaded another reel.";
-const QZ = [["../videos/bmw1m_weave.jpg", 0], ["../videos/300kmh_run.jpg", 0], ["../videos/viper_cutup.jpg", 0], ["../videos/m5_cutup.jpg", 0]];
+const QZ = [["../videos/bmw1m_split.jpg", 0], ["../videos/m4_cutup.jpg", 0], ["../videos/blue_night_run.jpg", 0], ["../videos/supra_traffic.jpg", 0]];
 let qi = Math.floor(Math.random() * QZ.length);
 function quiz() {
   document.getElementById("quiz").innerHTML = `<img src="${QZ[qi][0]}" alt=""><button data-a="0">✅ Clean gap</button><button data-a="1">🚨 Crime</button>`;
