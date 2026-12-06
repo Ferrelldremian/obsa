@@ -4,33 +4,32 @@
 // a part of DREX, a page of this site, or the Werewolf game.
 // =====================================================================
 const Phone = (() => {
-  const THEMES = [["Blue", "#2f7fd0", "#1d4f86"], ["Green", "#2e9e4f", "#1b5e30"], ["Red", "#c8302c", "#7a1a18"], ["Orange", "#e07b1a", "#8a4a0e"],
-    ["Grey", "#6b7280", "#374151"], ["Purple", "#7c3aed", "#4c1d95"], ["Pink", "#db2777", "#831843"], ["Gold", "#c99a1d", "#7a5d10"]];
+  const THEMES = [["Steel", "#4f7fb5"], ["Navy", "#2f4f7f"], ["Teal", "#2f8f8a"], ["Grass", "#4f9a3a"],
+    ["Plum", "#6b4a9a"], ["Rose", "#b5527f"], ["Sand", "#b08a4a"], ["Slate", "#5a6270"]];
   const opt = (k, d) => { try { const v = localStorage.getItem("drex-phone-" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
   const setOpt = (k, v) => { try { localStorage.setItem("drex-phone-" + k, JSON.stringify(v)); } catch (e) {} };
   const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
   const ICONS = {
     drex: `<span class="lg">DX</span>`,
-    msg: svg('<path d="M4 5h16v11H9l-5 4z"/>'),
-    contacts: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
-    web: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>'),
-    race: svg('<path d="M5 21V4M5 4h13l-3 4 3 4H5"/>'),
-    wolf: svg('<path d="M4 4l4 5h8l4-5v9l-3 5-5 3-5-3-3-5z"/><path d="M9 13h.01M15 13h.01"/>'),
-    cam: svg('<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="4"/>'),
-    reels: svg('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 9l5 3-5 3z"/><path d="M3 8h18"/>'),
-    wolfnet: svg('<path d="M4 4l4 5h8l4-5v9l-3 5-5 3-5-3-3-5z"/><circle cx="18.5" cy="18.5" r="3.5" fill="#22c55e" stroke="none"/>'),
-    gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'),
+    wolf: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><circle cx="9" cy="13" r="1.4" class="hole"/><circle cx="15" cy="13" r="1.4" class="hole"/>'),
+    wolfnet: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><circle cx="18" cy="18" r="5" class="hole"/><circle cx="18" cy="18" r="3.2"/>'),
+    web: svg('<circle cx="12" cy="12" r="10"/><path class="hole" d="M7 6c2 1 3 3 2 5s-3 2-3 4 2 3 1 5c-2-1-4-4-4-8 0-3 1-5 4-6zM15 4c2 1 2 3 1 4s-1 3 1 4 3 2 2 5c2-2 3-4 3-6 0-4-3-7-7-7z"/>'),
+    contacts: svg('<circle cx="8" cy="8" r="3.6"/><circle cx="17" cy="8" r="3"/><path d="M1.5 20c0-4.2 3-6.8 6.5-6.8s6.5 2.6 6.5 6.8z"/><path d="M15.5 13.6c3.6-.6 7 1.6 7 5.6h-6.4c0-2.4-.2-4-.6-5.6z"/>'),
+    msg: svg('<path d="M12 2.5c5.8 0 10 3.9 10 8.8s-4.2 8.8-10 8.8c-1.3 0-2.5-.2-3.6-.5L3 21.5l1.6-4.6C3.2 15.3 2 13.4 2 11.3 2 6.4 6.2 2.5 12 2.5z"/><circle cx="7.5" cy="11.3" r="1.4" class="hole"/><circle cx="12" cy="11.3" r="1.4" class="hole"/><circle cx="16.5" cy="11.3" r="1.4" class="hole"/>'),
+    cam: svg('<path d="M2 7.5h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13.5" r="4.6" class="hole"/><circle cx="12" cy="13.5" r="2.8"/>'),
+    race: svg('<path d="M4 2.5h2.2v19H4z"/><path d="M6.2 3.5c3.5-1.6 6 1.6 9.5 0s4.5-.5 5.3 0v10c-.8-.5-2.8-1.4-5.3 0s-6 1.6-9.5 0z"/>'),
+    gear: svg('<path d="M10.3 1.5h3.4l.6 2.9 2.2 1 2.5-1.6 2.4 2.4-1.6 2.5.9 2.2 2.9.6v3.4l-2.9.6-.9 2.2 1.6 2.5-2.4 2.4-2.5-1.6-2.2.9-.6 2.9h-3.4l-.6-2.9-2.2-.9-2.5 1.6-2.4-2.4 1.6-2.5-.9-2.2-2.9-.6v-3.4l2.9-.6.9-2.2-1.6-2.5 2.4-2.4 2.5 1.6 2.2-1z"/><circle cx="12" cy="12" r="3.6" class="hole"/>'),
   };
   const APPS = [
-    { id: "drex", name: "DREX", c: "linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)", go: () => toDrex("home") },
-    { id: "wolf", name: "Werewolf", c: "#7a1a18", go: () => frame("Werewolf", "werewolf.html") },
-    { id: "wolfnet", name: "Wolf Online", c: "#3f0d0c", go: () => wolfOnline() },
-    { id: "web", name: "DrexNet", c: "#2f7fd0", go: () => frame("DrexNet", "web/") },
-    { id: "contacts", name: "Contacts", c: "#e07b1a", go: () => contacts() },
-    { id: "msg", name: "Messages", c: "#2e9e4f", go: () => toDrex("inbox") },
-    { id: "cam", name: "Camera", c: "#374151", go: () => camera() },
-    { id: "race", name: "Gap Runner", c: "#111827", go: () => frame("Gap Runner", "game.html") },
-    { id: "gear", name: "Settings", c: "#6b7280", go: () => settings() },
+    { id: "drex", name: "DREX", c: "#ff6fc8", sc: ["#e0559f", "#9c2a66"], go: () => toDrex("home") },
+    { id: "wolf", name: "Werewolf", c: "#ff5b4f", sc: ["#d9453b", "#8c1f18"], go: () => frame("Werewolf", "werewolf.html") },
+    { id: "wolfnet", name: "Wolf Online", c: "#b27cff", sc: ["#8a5ad6", "#4f2a91"], go: () => wolfOnline() },
+    { id: "web", name: "DrexNet", c: "#4da3ff", sc: ["#3a86d6", "#1d4f8c"], go: () => frame("DrexNet", "web/") },
+    { id: "contacts", name: "Contacts", c: "#14f0b0", sc: ["#22b98a", "#0f6e50"], go: () => contacts() },
+    { id: "msg", name: "Messages", c: "#b5ff3a", sc: ["#7cc242", "#2e7d1f"], go: () => messages() },
+    { id: "cam", name: "Camera", c: "#f5ef4a", sc: ["#c9b72e", "#7a6c0e"], go: () => camera() },
+    { id: "race", name: "Gap Runner", c: "#ffa53a", sc: ["#e08a22", "#8a4a08"], go: () => frame("Gap Runner", "game.html") },
+    { id: "gear", name: "Settings", c: "#7ab8e0", sc: ["#5b8fc7", "#2f5f96"], go: () => settings() },
   ];
   let el, depth = 0, sel = -1, ac = null, lastHash = location.hash;
 
@@ -47,19 +46,25 @@ const Phone = (() => {
 
   function build() {
     el = document.createElement("div"); el.id = "phone"; el.hidden = true;
-    el.innerHTML = `<div class="shell"><div class="wall"></div>
-      <div class="stat"><span class="car">DREX</span><svg viewBox="0 0 18 14"><rect x="0" y="10" width="3" height="4"/><rect x="5" y="7" width="3" height="7"/><rect x="10" y="4" width="3" height="10"/><rect x="15" y="0" width="3" height="14"/></svg><span class="sp"></span><span class="bat"><span id="phBatT"></span><i></i></span></div>
-      <div class="bar"><button class="back" id="phBack" hidden aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="t" id="phTitle">DREX</span><span class="clock" id="phClock"></span></div>
-      <div class="home"><div class="grid">${APPS.map((a, i) => `<button class="app" data-i="${i}" style="--c:${a.c}" aria-label="${a.name}">${ICONS[a.id]}<span class="bd" id="phBd-${a.id}"></span></button>`).join("")}</div>
-        <div class="big"><b id="phBig"></b><span id="phDay"></span></div><div class="dots"><i class="on"></i><i></i><i></i></div></div>
-      <div class="scr" id="phScr"></div>
-      <div class="hint">Tap an app to open it</div></div>`;
+    el.innerHTML = `<div class="park"><i class="h1"></i><i class="h2"></i><i class="t1"></i><i class="t2"></i></div><div class="shell"><div class="body">
+      <div class="stat"><span id="phClock"></span><span class="sp"></span><svg class="wifi" viewBox="0 0 24 18"><path d="M2 6a15 15 0 0 1 20 0M5.5 9.5a10 10 0 0 1 13 0M9 13a5 5 0 0 1 6 0"/><circle cx="12" cy="16" r="1.6"/></svg><span class="bat"><i></i></span></div>
+      <div class="screen">
+        <div class="ttl"><span class="t" id="phTitle">DREX</span></div>
+        <div class="home"><div class="grid">${APPS.map((a, i) => `<button class="app" data-i="${i}" aria-label="${a.name}"><span class="tile" style="--c:${a.c}">${ICONS[a.id]}</span><span class="lb">${a.name}</span><span class="bd" id="phBd-${a.id}"></span></button>`).join("")}</div>
+          <label class="srch"><input id="phFind" placeholder="SEARCH" autocomplete="off"></label></div>
+        <div class="scr" id="phScr"></div>
+      </div>
+      <div class="nav"><button id="phBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M17 4L6 12l11 8z"/></svg></button><button id="phHome" aria-label="Home"><i></i></button></div>
+    </div></div>`;
     document.body.appendChild(el);
     el.querySelectorAll(".app").forEach(b => {
       b.addEventListener("pointerdown", () => highlight(+b.dataset.i));
       b.addEventListener("click", () => openApp(+b.dataset.i));
     });
-    el.querySelector("#phBack").onclick = () => history.back();
+    el.querySelector("#phBack").onclick = () => { if (el.classList.contains("inapp")) history.back(); };
+    el.querySelector("#phHome").onclick = () => { if (el.classList.contains("inapp")) { beep(520, .05); home(); } };
+    el.querySelector("#phFind").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase();
+      el.querySelectorAll(".home .app").forEach(b => b.hidden = !!q && !APPS[+b.dataset.i].name.toLowerCase().includes(q)); });
     theme(opt("theme", 0)); tick(); setInterval(tick, 15000);
     if (navigator.getBattery) navigator.getBattery().then(b => { const up = () => { el.querySelector(".bat i").style.setProperty("--b", Math.round(b.level * 100) + "%"); }; up(); b.onlevelchange = up; }).catch(() => {});
     addEventListener("keydown", e => {
@@ -76,41 +81,40 @@ const Phone = (() => {
       toDrex("home"); if (h) setTimeout(() => { location.hash = h; }, 50);
     });
     addEventListener("popstate", onPop);
-    addEventListener("drex-online", () => { tick(); if (el.querySelector("#phScr .contacts")) contacts(true); });
+    addEventListener("drex-online", () => { tick(); if (el.querySelector("#phScr.contacts")) contacts(true); if (el.querySelector("#phML") && messages.tab === 1) messages(true); });
   }
   function tick() {
     const d = new Date(), t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
-    el.querySelector("#phClock").textContent = t; el.querySelector("#phBig").textContent = t;
-    el.querySelector("#phDay").textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
-    const dm = (document.getElementById("dmBadge") || {}).textContent || "";
-    el.querySelector("#phBd-msg").textContent = dm === "0" ? "" : dm;
+    el.querySelector("#phClock").textContent = t;
+    const dm = (typeof Cloud !== "undefined" && Cloud.unread) || 0;
+    el.querySelector("#phBd-msg").textContent = dm ? dm : "";
     const on = (typeof Live !== "undefined") ? Live.online.size : 0, cb = el.querySelector("#phBd-contacts"); cb.textContent = on ? on : ""; cb.classList.toggle("live", !!on);
   }
-  function theme(i) {
-    const t = THEMES[i] || THEMES[0];
-    el.style.setProperty("--ph", t[1]); el.style.setProperty("--ph2", t[2]);
-  }
+  function theme(i) { const t = THEMES[i] || THEMES[0]; el.style.setProperty("--home", t[1]); }
+  function appColors(a) { el.style.setProperty("--ph", a.sc[0]); el.style.setProperty("--ph2", a.sc[1]); }
   function title(t) { el.querySelector("#phTitle").textContent = t; }
   function highlight(i) {
     sel = i; el.querySelectorAll(".app").forEach((b, k) => b.classList.toggle("sel", k === i));
-    title(i >= 0 ? APPS[i].name : "DREX"); beep(1200, .03);
+    if (!el.classList.contains("inapp")) title("DREX"); beep(1200, .03);
   }
-  function openApp(i) { highlight(i); beep(660, .08, "triangle"); setTimeout(() => APPS[i].go(), 90); }
+  function openApp(i) { highlight(i); beep(660, .08, "triangle"); appColors(APPS[i]); setTimeout(() => APPS[i].go(), 90); }
 
   // ---------- screens inside the phone ----------
   let cleanup = null;
   function leave() { if (cleanup) { const c = cleanup; cleanup = null; try { c(); } catch (e) {} } }
-  function screen(name, html, cls = "", same) {
+  // screens you can go Back to: each one remembers how to redraw itself
+  const stack = [];
+  function screen(name, html, cls = "", same, re) {
     leave();
     const s = el.querySelector("#phScr"); s.className = "scr " + cls; s.innerHTML = html; s.scrollTop = 0;
-    el.classList.add("inapp"); el.querySelector("#phBack").hidden = false; title(name);
-    if (!same) { depth++; history.pushState({ drexPhone: depth }, ""); }
+    el.classList.add("inapp"); title(name);
+    if (!same) { depth++; history.pushState({ drexPhone: depth }, ""); stack.push(re || null); }
     return s;
   }
   function home() {
-    leave();
+    leave(); stack.length = 0;
     const s = el.querySelector("#phScr"); s.innerHTML = "";
-    el.classList.remove("inapp"); el.querySelector("#phBack").hidden = true; highlight(-1); title("DREX");
+    el.classList.remove("inapp"); highlight(-1); title("DREX");
   }
   function frame(name, src) { screen(name, `<iframe src="${src}" title="${name}" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame"); }
   // the multiplayer Werewolf game lives on the old site; some browsers block it inside the phone, so offer a full-screen link too
@@ -118,55 +122,152 @@ const Phone = (() => {
     const url = "https://obsa.wuaze.com/werewolf/";
     screen("Wolf Online", `<a class="openfull" href="${url}" target="_blank" rel="noopener">Open full screen ↗</a><iframe src="${url}" title="Werewolf online" allow="autoplay; fullscreen; clipboard-write"></iframe>`, "frame wolfnet");
   }
-  async function contacts(same) {
-    const s = screen("Contacts", `<div class="contacts"><div class="sec">Loading…</div></div>`, "", same);
-    const box = s.querySelector(".contacts");
-    let friends = [];
-    if (Cloud.user) {
-      try {
-        const { data } = await Cloud.sb.from("follows").select("followee, who:profiles!follows_followee_fkey(id, username, name, avatar_path)").eq("follower", Cloud.user.id).eq("status", "accepted");
-        const rows = (data || []).map(r => r.who).filter(Boolean);
-        const urls = await Cloud.urlsFor(rows.map(r => r.avatar_path));
-        friends = rows.map(r => ({ id: r.id, username: r.username, name: r.name, pic: urls[r.avatar_path] || "" }));
-      } catch (e) {}
-      // people you've messaged count as contacts too
-      (Cloud.threads || []).forEach(t => { if (!friends.some(f => f.id === t.user.id)) friends.push(t.user); });
-    }
-    const live = (typeof Live !== "undefined") ? [...Live.online.values()] : [];
-    const people = new Map(); live.forEach(u => people.set(u.id, u)); friends.forEach(u => people.set(u.id, Object.assign({}, people.get(u.id) || {}, u)));
-    contacts.people = people;
-    const av = (pic, txt) => `<span class="av" style="${pic ? `background-image:url(${pic})` : ""}">${pic ? "" : esc(txt)}</span>`;
-    const row = u => { const on = (typeof Live !== "undefined") && Live.isOnline(u.id);
-      return `<button class="row" data-u="${u.id}">${av(u.pic, (u.username || "?").slice(0, 2).toUpperCase())}<span>${esc(u.name || u.username)}<small>@${esc(u.username)}</small></span><span class="dot ${on ? "on" : ""}">${on ? "Online" : "Offline"}</span></button>`; };
-    const onl = [...people.values()].filter(u => (typeof Live !== "undefined") && Live.isOnline(u.id)), off = [...people.values()].filter(u => !((typeof Live !== "undefined") && Live.isOnline(u.id)));
-    box.innerHTML = !Cloud.user
-      ? `<div class="note">Log in to DREX to see who's online, call them and send messages.</div><button class="row" id="phLogin">Log in or sign up</button>`
-      : (onl.length ? `<div class="sec">Online now · ${onl.length}</div>` + onl.map(row).join("") : `<div class="note">Nobody else is online right now. You can still message anyone below, they'll get it later.</div>`) +
-        (off.length ? `<div class="sec">Offline</div>` + off.map(row).join("") : "") +
-        `<button class="row" id="phFind">Find people on DREX</button>`;
-    box.insertAdjacentHTML("beforeend", `<div class="sec">Werewolf characters</div>` + BOTS.map(b => `<button class="row" data-h="${b.h}">${av(`avatars/${b.h}.jpg`, "")}<span>${esc(b.n)}<small>${esc(b.roleName)}</small></span><span class="tag">BOT</span></button>`).join(""));
-    box.querySelectorAll(".row[data-h]").forEach(r => r.onclick = () => contactCard({ bot: botBy(r.dataset.h) }));
-    box.querySelectorAll(".row[data-u]").forEach(r => r.onclick = () => contactCard({ user: people.get(r.dataset.u) }));
-    const li = box.querySelector("#phLogin"); if (li) li.onclick = () => toDrex(null, () => Cloud.openAuth("login"));
-    const fp = box.querySelector("#phFind"); if (fp) fp.onclick = () => toDrex("explore", () => { const q = document.getElementById("q"); q && q.focus(); });
+  // ---------- shared bits for the Tank Team style screens ----------
+  const tabsHTML = (label) => `<div class="tabs"><button class="arr" data-d="-1" aria-label="Previous">‹</button><b>${esc(label)}</b><button class="arr" data-d="1" aria-label="Next">›</button></div>`;
+  const avTile = (u, cls = "") => `<span class="avt ${cls}" style="${u.pic ? `background-image:url(${u.pic})` : ""}">${u.pic ? "" : esc((u.username || u.n || "?").slice(0, 2).toUpperCase())}</span>`;
+  const LOCK = '<svg class="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  async function people() {
+    const out = new Map();
+    if (typeof Live !== "undefined") Live.online.forEach(u => out.set(u.id, Object.assign({}, u)));
+    if (!Cloud.user) return out;
+    try {
+      const { data } = await Cloud.sb.from("follows").select("followee, who:profiles!follows_followee_fkey(id, username, name, avatar_path)").eq("follower", Cloud.user.id).eq("status", "accepted");
+      const rows = (data || []).map(r => r.who).filter(Boolean);
+      const urls = await Cloud.urlsFor(rows.map(r => r.avatar_path));
+      rows.forEach(r => out.set(r.id, Object.assign({}, out.get(r.id) || {}, { id: r.id, username: r.username, name: r.name, pic: urls[r.avatar_path] || (out.get(r.id) || {}).pic || "" })));
+    } catch (e) {}
+    (Cloud.threads || []).forEach(t => { if (!out.has(t.user.id)) out.set(t.user.id, t.user); });
+    return out;
   }
-  function contactCard({ bot, user }) {
-    const name = bot ? bot.n : user.name || user.username, pic = bot ? `avatars/${bot.h}.jpg` : user.pic;
-    const s = screen(name, `<div class="card"><div class="av" style="${pic ? `background-image:url(${pic})` : ""}"></div><h2>${esc(name)}</h2>
-      <p>${bot ? `${esc(bot.roleName)} · <b>bot</b> (scripted character)` : "@" + esc(user.username)}</p>
-      <div class="btns"><button id="phCall">Call</button><button id="phText">Message</button><button id="phProf">Profile</button></div></div>`);
-    // bots aren't on the DREX app any more: their "profile" is their DrexNet site, and texting them isn't possible
-    if (bot && !igBot(bot.h)) { const t = s.querySelector("#phText"); t.textContent = "Website"; t.onclick = () => frame(bot.n, `web/${bot.site}.html`);
-      s.querySelector("#phProf").hidden = true; }
-    else s.querySelector("#phText").onclick = () => bot ? toDrex(null, () => openChat(bot.h)) : toDrex(null, () => Cloud.openChat(user.id));
-    s.querySelector("#phProf").onclick = () => bot ? toDrex(null, () => openBotProfile(bot.h)) : toDrex(null, () => Cloud.openProfile(user.id));
-    const cb = s.querySelector("#phCall");
-    if (user) {
-      const on = (typeof Live !== "undefined") && Live.isOnline(user.id);
-      if (!on) { cb.disabled = true; cb.textContent = "Offline"; }
+  const isOn = id => typeof Live !== "undefined" && Live.isOnline(id);
+
+  const CT_TABS = ["Everyone", "Online", "Characters"];
+  async function contacts(same, tab) {
+    tab = tab ?? contacts.tab ?? 0; contacts.tab = tab;
+    const s = screen("Contacts", `${tabsHTML(CT_TABS[tab])}<div class="tiles" id="phTiles"><div class="note">Loading…</div></div><label class="srch"><input id="phCtQ" placeholder="SEARCH" autocomplete="off"></label>`, "contacts tt", same, () => contacts(true));
+    s.querySelectorAll(".tabs .arr").forEach(b => b.onclick = () => { beep(900, .03); contacts(true, (tab + +b.dataset.d + CT_TABS.length) % CT_TABS.length); });
+    const box = s.querySelector("#phTiles");
+    let list = [];
+    if (tab === 2) list = BOTS.map(b => ({ bot: b, n: b.n, username: b.h, pic: `avatars/${b.h}.jpg` }));
+    else if (!Cloud.user) { box.innerHTML = `<div class="note big">Log in to see who's online, call them and send messages.</div><button class="pill" id="phLogin">LOG IN</button>`; box.querySelector("#phLogin").onclick = () => toDrex(null, () => Cloud.openAuth("login")); return; }
+    else { const all = [...(await people()).values()]; list = (tab === 1 ? all.filter(u => isOn(u.id)) : all).sort((a, b) => isOn(b.id) - isOn(a.id) || (a.username || "").localeCompare(b.username || "")); }
+    if (!el.querySelector("#phTiles")) return;
+    contacts.list = list;
+    const draw = q => {
+      const shown = list.filter(u => !q || ((u.name || u.n || "") + " " + (u.username || "")).toLowerCase().includes(q));
+      box.innerHTML = shown.length ? shown.map((u, i) => { const on = u.bot ? false : isOn(u.id);
+        return `<button class="ctile ${u.bot ? "bot" : on ? "on" : "off"}" data-k="${list.indexOf(u)}">${avTile(u)}<b>${esc(u.name || u.n || u.username)}</b>${u.bot ? '<em class="tag">BOT</em>' : on ? '<em class="tag live">ONLINE</em>' : LOCK}</button>`; }).join("")
+        : `<div class="note big">${tab === 1 ? "Nobody's online right now. Message them anyway, they'll see it later." : q ? "No one by that name." : "No contacts yet. Follow people on DREX and they'll show up here."}</div>${tab !== 2 && !q ? `<button class="pill" id="phFindP">FIND PEOPLE</button>` : ""}`;
+      box.querySelectorAll(".ctile").forEach(t => t.onclick = () => { beep(700, .04); const u = list[+t.dataset.k]; contactCard(u.bot ? { bot: u.bot } : { user: u }); });
+      const fp = box.querySelector("#phFindP"); if (fp) fp.onclick = () => toDrex("explore", () => { const q = document.getElementById("q"); q && q.focus(); });
+    };
+    s.querySelector("#phCtQ").oninput = e => draw(e.target.value.trim().toLowerCase());
+    draw("");
+  }
+  function contactCard({ bot, user }, same) {
+    const name = bot ? bot.n : user.name || user.username, pic = bot ? `avatars/${bot.h}.jpg` : user.pic, on = user && isOn(user.id);
+    const s = screen(name, `<div class="card"><div class="bigav ${bot ? "bot" : on ? "on" : "off"}" style="${pic ? `background-image:url(${pic})` : ""}">${pic ? "" : esc((user.username || "?").slice(0, 2).toUpperCase())}</div>
+      <h2>${esc(name)}</h2><p>${bot ? `${esc(bot.roleName)} · scripted character` : "@" + esc(user.username)}</p>
+      ${user ? `<p class="st ${on ? "on" : ""}">${on ? "● ONLINE" : "● OFFLINE"}</p>` : ""}
+      <div class="btns"><button id="phCall" class="g">CALL</button><button id="phText" class="g">MESSAGE</button><button id="phProf">PROFILE</button></div></div>`, "tt", same, () => contactCard({ bot, user }, true));
+    const cb = s.querySelector("#phCall"), tb = s.querySelector("#phText"), pb = s.querySelector("#phProf");
+    if (bot) {
+      // bots aren't on the DREX app: their "profile" is their DrexNet site, and you can't text them
+      tb.textContent = "WEBSITE"; tb.onclick = () => frame(bot.n, `web/${bot.site}.html`); pb.hidden = true;
+      cb.onclick = () => call(name, pic, true);
+    } else {
+      if (!on) { cb.disabled = true; cb.classList.add("red"); cb.innerHTML = `${LOCK} CALL`; }
       cb.onclick = () => Live.callUser(user);
-      s.querySelector("p").insertAdjacentHTML("beforeend", ` · <span class="dot ${on ? "on" : ""}">${on ? "Online" : "Offline"}</span>`);
-    } else cb.onclick = () => call(name, pic, true);
+      tb.onclick = () => chat(user);
+      pb.onclick = () => toDrex(null, () => Cloud.openProfile(user.id));
+    }
+  }
+
+  // ---------- messages: chats live in the phone ----------
+  const MS_TABS = ["Chats", "Online"];
+  async function messages(same, tab) {
+    tab = tab ?? messages.tab ?? 0; messages.tab = tab;
+    const s = screen("Messages", `${tabsHTML(MS_TABS[tab])}<div class="mlist" id="phML"><div class="note">Loading…</div></div><div class="srch row2"><input id="phMsQ" placeholder="SEARCH" autocomplete="off"><button class="plus" id="phNew" aria-label="New message">+</button></div>`, "msgs tt", same, () => messages(true));
+    s.querySelectorAll(".tabs .arr").forEach(b => b.onclick = () => { beep(900, .03); messages(true, (tab + +b.dataset.d + MS_TABS.length) % MS_TABS.length); });
+    const box = s.querySelector("#phML");
+    if (!Cloud.user) { box.innerHTML = `<div class="note big">Log in to DREX to send and get messages.</div><button class="pill" id="phLogin">LOG IN</button>`; box.querySelector("#phLogin").onclick = () => toDrex(null, () => Cloud.openAuth("login")); s.querySelector("#phNew").hidden = true; return; }
+    s.querySelector("#phNew").onclick = () => { beep(800, .04); newMessage(); };
+    let rows;
+    try {
+      if (tab === 0) { await Cloud.loadThreads(); rows = Cloud.threads.map(t => ({ u: t.user, last: t.last, unread: t.unread })); }
+      else rows = [...(await people()).values()].filter(u => isOn(u.id)).map(u => ({ u }));
+    } catch (e) { rows = []; }
+    if (!el.querySelector("#phML")) return;
+    const draw = q => {
+      const shown = rows.filter(r => !q || ((r.u.name || "") + " " + r.u.username).toLowerCase().includes(q));
+      box.innerHTML = shown.length ? shown.map((r, i) => {
+        const last = r.last ? `${r.last.sender === Cloud.user.id ? "You: " : ""}${esc(r.last.body)}` : "Tap to say hi";
+        const t = r.last ? ago(new Date(r.last.created_at).getTime()) : "";
+        return `<button class="mrow ${r.unread ? "unread" : ""}" data-k="${rows.indexOf(r)}">${avTile(r.u, isOn(r.u.id) ? "on" : "")}<span class="mt"><b>${esc(r.u.name || r.u.username)}</b><small>${last}</small></span><span class="mr">${t ? `<i>${t}</i>` : ""}${r.unread ? `<em>${r.unread}</em>` : ""}</span></button>`; }).join("")
+        : `<div class="note big">${tab === 1 ? "Nobody's online right now." : q ? "No chats match that." : "No messages yet. Tap + to start one."}</div>`;
+      box.querySelectorAll(".mrow").forEach(b => b.onclick = () => { beep(700, .04); chat(rows[+b.dataset.k].u); });
+    };
+    s.querySelector("#phMsQ").oninput = e => draw(e.target.value.trim().toLowerCase());
+    draw("");
+  }
+  async function newMessage(same) {
+    const s = screen("New message", `<div class="tabs"><b>To:</b></div><div class="mlist" id="phNL"><div class="note">Loading…</div></div><label class="srch"><input id="phNQ" placeholder="SEARCH PEOPLE" autocomplete="off"></label>`, "msgs tt", same, () => newMessage(true));
+    const box = s.querySelector("#phNL"), mine = [...(await people()).values()];
+    let found = [];
+    const draw = list => {
+      box.innerHTML = list.length ? list.map((u, i) => `<button class="mrow" data-k="${i}">${avTile(u, isOn(u.id) ? "on" : "")}<span class="mt"><b>${esc(u.name || u.username)}</b><small>@${esc(u.username)}${isOn(u.id) ? " · online" : ""}</small></span></button>`).join("")
+        : `<div class="note big">Type a name to find someone on DREX.</div>`;
+      box.querySelectorAll(".mrow").forEach(b => b.onclick = () => chat(list[+b.dataset.k]));
+    };
+    draw(mine);
+    let t; s.querySelector("#phNQ").oninput = e => { const q = e.target.value.trim(); clearTimeout(t);
+      const local = mine.filter(u => ((u.name || "") + " " + u.username).toLowerCase().includes(q.toLowerCase())); draw(local);
+      if (q.length < 2) return;
+      t = setTimeout(async () => { try { const users = await Cloud.searchUsers(q); found = users.map(u => ({ id: u.id, username: u.username, name: u.name, pic: u.pic || "" }));
+        const ids = new Set(local.map(u => u.id)); draw([...local, ...found.filter(u => !ids.has(u.id) && u.id !== Cloud.user.id)]); } catch (e) {} }, 300); };
+  }
+  let chatUser = null;
+  async function chat(u, same) {
+    if (!Cloud.user) return toDrex(null, () => Cloud.openAuth("login"));
+    chatUser = u;
+    const on = isOn(u.id);
+    const s = screen(u.name || u.username, `<div class="chd">${avTile(u, on ? "on" : "")}<span><b>${esc(u.name || u.username)}</b><small>${on ? "● online" : "offline · they'll see it later"}</small></span><button class="callb" id="phCC" ${on ? "" : "disabled"} aria-label="Call">${on ? "CALL" : LOCK}</button></div>
+      <div class="bubbles" id="phB"><div class="note">Loading…</div></div>
+      <form class="srch row2 send" id="phSend"><input id="phMsg" placeholder="TYPE A MESSAGE" autocomplete="off" maxlength="1000"><button class="plus go" aria-label="Send">➤</button></form>`, "chat tt", same, () => chat(u, true));
+    s.querySelector("#phCC").onclick = () => Live.callUser(u);
+    s.querySelector("#phSend").onsubmit = async e => {
+      e.preventDefault(); const inp = s.querySelector("#phMsg"), text = inp.value.trim(); if (!text) return;
+      inp.value = ""; addBubble({ me: true, body: text, t: Date.now(), pending: true }); beep(1000, .04);
+      const { error } = await Cloud.sb.from("messages").insert({ recipient: u.id, body: text.slice(0, 1000) });
+      if (error) { toast("Couldn't send. Messaging is limited to people who follow each other until the DREX phone update is run."); const p = s.querySelector(".bub.pending:last-child"); if (p) p.classList.add("fail"); return; }
+      loadChat(true);
+    };
+    cleanup = () => { chatUser = null; };
+    await loadChat();
+  }
+  function addBubble(m) {
+    const b = el.querySelector("#phB"); if (!b) return;
+    const n = b.querySelector(".note"); if (n) n.remove();
+    b.insertAdjacentHTML("beforeend", `<div class="bub ${m.me ? "me" : ""} ${m.pending ? "pending" : ""}">${esc(m.body)}<i>${new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</i></div>`);
+    b.scrollTop = 1e9;
+  }
+  async function loadChat() {
+    const u = chatUser, me = Cloud.user && Cloud.user.id; if (!u || !me) return;
+    const { data } = await Cloud.sb.from("messages").select("*").or(`and(sender.eq.${me},recipient.eq.${u.id}),and(sender.eq.${u.id},recipient.eq.${me})`).order("created_at").limit(300);
+    const b = el.querySelector("#phB"); if (!b || chatUser !== u) return;
+    let html = "", day = "";
+    (data || []).forEach(m => { const t = new Date(m.created_at), d = t.toDateString();
+      if (d !== day) { day = d; html += `<div class="day">${t.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }).toUpperCase()}</div>`; }
+      html += `<div class="bub ${m.sender === me ? "me" : ""}">${esc(m.body)}<i>${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${m.sender === me && m.read_at ? " ✓✓" : ""}</i></div>`; });
+    b.innerHTML = html || `<div class="note big">No messages yet. Say hi to ${esc(u.username)} 👋</div>`;
+    b.scrollTop = 1e9;
+    await Cloud.sb.from("messages").update({ read_at: new Date().toISOString() }).eq("sender", u.id).eq("recipient", me).is("read_at", null);
+    Cloud.loadThreads().then(() => { typeof updateDmBadge === "function" && updateDmBadge(); tick(); });
+  }
+  // a new message arrived: if that chat is open in the phone, show it there
+  function onMessage(m) {
+    if (!el || el.hidden || !chatUser || m.sender !== chatUser.id) { if (el) setTimeout(tick, 600); if (el && !el.hidden && el.querySelector("#phML")) messages(true); return false; }
+    loadChat(); beep(1300, .05); return true;
   }
   function call(name, pic, bot) {
     const c = document.createElement("div"); c.className = "call";
@@ -249,6 +350,7 @@ const Phone = (() => {
     const s = screen("Settings", "");
     const draw = () => {
       const th = opt("theme", 0);
+      s.className = "scr tt settings";
       s.innerHTML = `<div class="sec">Theme</div><div class="swatches">${THEMES.map((t, i) => `<button data-t="${i}" class="${i === th ? "on" : ""}" style="--c:${t[1]}" aria-label="${t[0]}"></button>`).join("")}</div>
         <div class="sec">Phone</div>
         <button class="row" id="phSnd">Phone sounds<span class="tog ${opt("sound", true) ? "on" : ""}"></span></button>
@@ -293,9 +395,13 @@ const Phone = (() => {
     if (el.hidden) { open(); return; }
     if (el.querySelector(".call")) { el.querySelector(".call").remove(); return; }
     if (!el.classList.contains("inapp")) { history.pushState({ drexPhone: 0 }, ""); return; }   // the phone is the start screen: stay on it
-    if (el.classList.contains("inapp")) { depth = Math.max(0, depth - 1); home(); }
+    if (el.classList.contains("inapp")) {
+      depth = Math.max(0, depth - 1); stack.pop();
+      const prev = stack[stack.length - 1];
+      if (prev) prev(); else home();
+    }
   }
-  return { open, close, isOpen: () => !!el && !el.hidden };
+  return { open, close, isOpen: () => !!el && !el.hidden, onMessage };
 })();
 
 // the site starts on the phone, unless someone followed a link to a post or profile
