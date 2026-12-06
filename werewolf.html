@@ -7,6 +7,9 @@
 <title>Pure Deception · Werewolf — DREX</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<script src="skin.js"></script>
+
 <style>
   * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
   html, body { min-height:100%; background:#07060f; color:#f3f0ff; font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif; }
@@ -117,6 +120,42 @@
   .toast { position:fixed; left:50%; top:calc(70px + env(safe-area-inset-top)); transform:translate(-50%,-20px); opacity:0; background:#f3f0ff; color:#120f22; font-weight:700; font-size:14px; padding:10px 16px; border-radius:22px; transition:.25s; z-index:20; pointer-events:none; max-width:90vw; text-align:center; }
   .toast.on { opacity:1; transform:translate(-50%,0); }
   .hide { display:none !important; }
+
+  /* ===== inside the DREX phone: match the phone's style ===== */
+  /* Tank Team: red screen, chunky tiles, big outlined titles */
+  .skin-tank body { background:#d9453b; font-family:"Lilita One", system-ui, sans-serif; letter-spacing:.02em; }
+  .skin-tank .top { background:#d9453b; border-bottom:0; }
+  .skin-tank .top a, .skin-tank .top .ib { background:#8c1f18; border-radius:12px; box-shadow:inset 0 -4px 0 rgba(0,0,0,.2); }
+  .skin-tank .top h1 { font-size:22px; font-weight:400; text-transform:uppercase; text-shadow:0 2px 0 rgba(0,0,0,.2); }
+  .skin-tank .top h1 small { color:#ffd6d2; font-family:system-ui; }
+  .skin-tank .phase { background:#8c1f18; color:#fff; border-radius:10px; font-weight:400; }
+  .skin-tank .panel { background:#8c1f18; border:0; border-radius:20px; box-shadow:inset 0 -6px 0 rgba(0,0,0,.2); }
+  .skin-tank .hero h2 { color:#fff; background:none; -webkit-text-fill-color:#fff; font-style:normal; font-weight:400; font-size:36px; text-shadow:0 3px 0 rgba(0,0,0,.25); }
+  .skin-tank .hero p, .skin-tank .lbl, .skin-tank .stats, .skin-tank .rules, .skin-tank .prompt small { color:#ffe1dd; font-family:system-ui, sans-serif; letter-spacing:0; }
+  .skin-tank .lbl { font-family:inherit; letter-spacing:.06em; }
+  .skin-tank .chip { background:#d9453b; border:0; box-shadow:inset 0 -3px 0 rgba(0,0,0,.2); font-weight:400; }
+  .skin-tank .chip.on { background:#fff; color:#8c1f18; }
+  .skin-tank .stepper button, .skin-tank .sec, .skin-tank .row button { background:#d9453b; border-radius:14px; box-shadow:inset 0 -4px 0 rgba(0,0,0,.2); font-weight:400; }
+  .skin-tank .big, .skin-tank .row button.go { background:#fff; color:#8c1f18; border-radius:14px; box-shadow:inset 0 -4px 0 rgba(0,0,0,.12); font-weight:400; font-size:20px; }
+  .skin-tank .dock { background:#8c1f18; border-top:0; }
+  .skin-tank .msg .bub { background:#8c1f18; font-family:system-ui, sans-serif; letter-spacing:0; }
+  .skin-tank .msg.me .bub { background:#fff; color:#2a0b08; }
+  .skin-tank .msg.sys .bub { border-color:#ffb3ab; color:#fff; }
+  .skin-tank .say input, .skin-tank .say select { background:#fff; color:#2a0b08; border:0; }
+  .skin-tank .say button { background:#fff; color:#8c1f18; font-weight:400; }
+  .skin-tank .felt { border-color:#8c1f18; border-radius:24px; }
+  /* GTA VI: black glass, pink-orange accents */
+  .skin-gta6 body { background:#0b0b10; font-family:-apple-system, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif; }
+  .skin-gta6 .top { background:rgba(11,11,16,.85); border-bottom:1px solid #1f1f26; }
+  .skin-gta6 .top a, .skin-gta6 .top .ib { background:#1f1f26; }
+  .skin-gta6 .panel { background:#17171d; border-color:#24242c; border-radius:22px; }
+  .skin-gta6 .hero h2 { background:linear-gradient(90deg,#ff4f9a,#ff8a5c,#ffc46b); -webkit-background-clip:text; background-clip:text; font-style:normal; }
+  .skin-gta6 .big, .skin-gta6 .row button.go { background:linear-gradient(90deg,#ff4f9a,#ff7a59); border-radius:22px; }
+  .skin-gta6 .chip { background:#1f1f26; border-color:#2a2a33; } .skin-gta6 .chip.on { background:#3a1a2c; border-color:#ff4f9a; }
+  .skin-gta6 .dock { background:rgba(23,23,29,.96); border-top-color:#24242c; }
+  .skin-gta6 .msg .bub { background:#26262e; border-radius:18px 18px 18px 6px; } .skin-gta6 .msg.me .bub { background:linear-gradient(160deg,#ff4f9a,#ff7a59); border-radius:18px 18px 6px 18px; }
+  .skin-gta6 .say input, .skin-gta6 .say select { background:#1f1f26; border-color:#2a2a33; border-radius:14px; }
+  .skin-gta6 .say button { background:#ff4f9a; }
   @media (min-width:520px) { .card { width:84px; } .center .card { width:70px; } }
   @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 </style>

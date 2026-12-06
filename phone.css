@@ -234,3 +234,199 @@
 #callUI .cbtns .red svg, #callUI .cbtns .green svg { fill:#fff; stroke:none; }
 #callUI .cbtns em { font-style:normal; }
 #callUI .cbtns button:disabled { opacity:.4; }
+
+/* =====================================================================
+   PHONE STYLES. Tank Team is the default (above). GTA VI and GTA V below.
+   ===================================================================== */
+#phone .lock, #phone .dock, #phone .tback, #phone .tclock, #phone .vice, #phone .island { display:none; }
+
+/* ---------- style picker in Settings ---------- */
+#phone .skins { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:0 12px 6px; }
+#phone .skinb { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 6px 10px; border:0; border-radius:14px; background:var(--ph2); color:#fff; outline:4px solid transparent; outline-offset:2px; }
+#phone .skinb.on { outline-color:#fff; }
+#phone .skinb b { font-size:15px; font-weight:400; }
+#phone .skinb small { font-family:system-ui, sans-serif; font-size:10px; opacity:.8; letter-spacing:0; line-height:1.2; text-align:center; }
+#phone .skinb .pvw { width:56px; height:92px; border-radius:10px; border:4px solid #3a3a3a; display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:12px 6px 6px; align-content:start; }
+#phone .skinb .pvw i { aspect-ratio:1; border-radius:3px; }
+#phone .s-tank .pvw { background:#4f7fb5; } #phone .s-tank .pvw i:nth-child(1) { background:#14f0b0; } #phone .s-tank .pvw i:nth-child(2) { background:#4da3ff; } #phone .s-tank .pvw i:nth-child(3) { background:#f5ef4a; } #phone .s-tank .pvw i:nth-child(4) { background:#b5ff3a; }
+#phone .s-gta6 .pvw { background:linear-gradient(170deg,#ff4fa0,#ff9a5a 55%,#2fd3d0); border-color:#000; border-radius:14px; } #phone .s-gta6 .pvw i { border-radius:6px; background:rgba(255,255,255,.55); }
+#phone .s-gta5 .pvw { background:#0a0d14; border-top:16px solid #2f7fd0; padding-top:6px; } #phone .s-gta5 .pvw i { background:#2f7fd0; border-radius:2px; } #phone .s-gta5 .pvw i:nth-child(2) { background:#2e9e4f; } #phone .s-gta5 .pvw i:nth-child(3) { background:#e07b1a; } #phone .s-gta5 .pvw i:nth-child(4) { background:#c8302c; }
+
+/* =====================================================================
+   GTA VI: black glass phone, Vice City sunset wallpaper, squircle icons,
+   a dock, big lock-screen clock, iMessage-style chats.
+   ===================================================================== */
+#phone.skin-gta6 { font-family:-apple-system, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif; letter-spacing:0;
+  --wall:linear-gradient(165deg, #ff3d8b 0%, #ff8a5c 38%, #ffc46b 55%, color-mix(in srgb, var(--home) 60%, #1fc8c8) 100%);
+  background:linear-gradient(180deg, #2b0b3d 0%, #b0246c 38%, #ff7a4d 60%, #ffb15c 70%, #1b6f8a 70%, #0d3b52 100%); }
+#phone.skin-gta6 .park { display:none; }
+#phone.skin-gta6 .vice { display:block; position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+#phone.skin-gta6 .vice i { position:absolute; display:block; }
+#phone.skin-gta6 .vice .sun { left:50%; top:24%; width:46vmin; height:46vmin; margin-left:-23vmin; border-radius:50%;
+  background:repeating-linear-gradient(180deg, #ffe27a 0 14px, #ff7a7a 14px 18px); -webkit-mask:linear-gradient(#000 0 66%, transparent 66%); mask:linear-gradient(#000 0 66%, transparent 66%); opacity:.9; }
+#phone.skin-gta6 .vice .sea { left:0; right:0; top:70%; bottom:0; background:repeating-linear-gradient(180deg, rgba(255,255,255,.08) 0 2px, transparent 2px 14px); }
+#phone.skin-gta6 .vice .palm { bottom:30%; width:10px; height:42%; background:#1a0820; border-radius:8px; transform-origin:bottom; }
+#phone.skin-gta6 .vice .palm::before { content:""; position:absolute; left:-70px; top:-40px; width:150px; height:80px; background:
+  radial-gradient(60px 18px at 30px 40px, #1a0820 98%, transparent), radial-gradient(60px 18px at 120px 40px, #1a0820 98%, transparent),
+  radial-gradient(18px 50px at 75px 10px, #1a0820 98%, transparent); }
+#phone.skin-gta6 .vice .p1 { left:9%; transform:rotate(-8deg); } #phone.skin-gta6 .vice .p2 { right:11%; height:50%; transform:rotate(6deg); }
+#phone.skin-gta6 .body { background:#000; padding-top:calc(6px + env(safe-area-inset-top)); }
+@media (min-width:600px) { #phone.skin-gta6 .body { border-radius:58px; padding:12px 12px 0; box-shadow:0 0 0 2px #444, 0 30px 80px rgba(0,0,0,.6); } }
+#phone.skin-gta6 .island { display:block; position:absolute; left:50%; top:calc(14px + env(safe-area-inset-top)); width:110px; height:30px; margin-left:-55px; border-radius:16px; background:#000; z-index:5; }
+#phone.skin-gta6 .stat { position:absolute; left:12px; right:12px; top:calc(10px + env(safe-area-inset-top)); z-index:4; background:none; padding:8px 26px; font-size:16px; font-weight:600; }
+@media (min-width:600px) { #phone.skin-gta6 .stat { top:12px; } }
+#phone.skin-gta6 .screen { border-radius:46px; background:var(--wall); }
+@media (max-width:599px) { #phone.skin-gta6 .screen { border-radius:34px; } }
+#phone.skin-gta6.inapp .screen { background:#0b0b10; }
+#phone.skin-gta6 .lock { display:block; text-align:center; color:#fff; padding:52px 0 8px; text-shadow:0 2px 12px rgba(0,0,0,.2); }
+#phone.skin-gta6 .lock b { display:block; font-size:64px; font-weight:700; line-height:1; letter-spacing:-.02em; }
+#phone.skin-gta6 .lock span { font-size:15px; font-weight:600; opacity:.9; }
+#phone.skin-gta6 .home { padding:0 14px 8px; }
+#phone.skin-gta6 .grid { grid-template-columns:repeat(4,1fr); gap:14px 10px; padding:14px 4px; }
+#phone.skin-gta6 .app .tile { border-radius:24%; background:linear-gradient(145deg, color-mix(in srgb, var(--c) 85%, #fff), color-mix(in srgb, var(--c) 70%, #000));
+  box-shadow:0 6px 14px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.4); }
+#phone.skin-gta6 .app .tile svg { width:56%; height:56%; fill:#fff; }
+#phone.skin-gta6 .app .tile svg .hole { fill:color-mix(in srgb, var(--c) 75%, #000); }
+#phone.skin-gta6 .app .tile .lg { color:#fff; font-weight:900; font-style:italic; font-size:22px; }
+#phone.skin-gta6 .app .lb { font-size:11px; font-weight:500; text-transform:none; text-shadow:0 1px 4px rgba(0,0,0,.35); }
+#phone.skin-gta6 .app.sel .tile { outline:3px solid rgba(255,255,255,.9); }
+#phone.skin-gta6 .app .bd { border:0; min-width:20px; height:20px; font-size:12px; font-weight:700; background:#ff3b30; }
+#phone.skin-gta6 .home .srch { margin:auto auto 10px; width:96px; }
+#phone.skin-gta6 .srch input { height:32px; border-radius:16px; background:rgba(255,255,255,.28); color:#fff; font-size:13px; font-weight:600; box-shadow:none; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+#phone.skin-gta6 .srch input::placeholder { color:rgba(255,255,255,.85); }
+#phone.skin-gta6 .home .srch input:focus { width:220px; margin-left:-62px; }
+#phone.skin-gta6 .dock { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:12px; margin:0 -2px 6px; border-radius:30px; background:rgba(255,255,255,.25);
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
+#phone.skin-gta6 .dock .lb { display:none; }
+#phone.skin-gta6 .grid .app:is([data-i="0"],[data-i="4"],[data-i="5"],[data-i="6"]) { display:none; }   /* these live in the dock */
+#phone.skin-gta6 .nav { position:absolute; left:0; right:0; bottom:0; padding:0 0 calc(8px + env(safe-area-inset-bottom)); z-index:6; pointer-events:none; }
+#phone.skin-gta6 .nav #phBack { display:none; }
+#phone.skin-gta6 .nav #phHome { width:140px; height:22px; pointer-events:auto; }
+#phone.skin-gta6 .nav #phHome i { width:134px; height:5px; border-radius:3px; background:#fff; opacity:.9; }
+@media (min-width:600px) { #phone.skin-gta6 .nav { bottom:10px; } }
+/* app screens */
+#phone.skin-gta6:not(.inapp) .ttl { display:none; }
+#phone.skin-gta6.inapp .ttl { display:flex; align-items:center; gap:4px; padding:56px 14px 6px; text-align:left; }
+#phone.skin-gta6 .tback { display:block; width:32px; height:40px; border:0; background:none; color:var(--ac, #ff4f9a); font-size:40px; line-height:30px; font-weight:300; }
+#phone.skin-gta6 .ttl .t, #phone.skin-gta6.inapp .ttl .t { font-size:30px; font-weight:800; text-transform:none; -webkit-text-stroke:0; text-shadow:none; letter-spacing:-.01em; }
+#phone.skin-gta6 .scr { color:#fff; padding-bottom:26px; }
+#phone.skin-gta6 .tabs { justify-content:flex-start; padding:2px 14px 10px; }
+#phone.skin-gta6 .tabs b { flex:none; order:2; font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; padding:6px 14px; border-radius:14px; background:var(--ac, #ff4f9a); color:#111; text-shadow:none; }
+#phone.skin-gta6 .tabs .arr { order:1; width:28px; height:28px; font-size:22px; line-height:24px; border-radius:50%; background:#1f1f26; text-shadow:none; }
+#phone.skin-gta6 .tabs .arr[data-d="1"] { order:3; }
+#phone.skin-gta6 .srch { margin:6px 14px 12px; }
+#phone.skin-gta6 .scr .srch input { height:40px; border-radius:12px; background:#1f1f26; text-align:left; font-weight:400; font-size:15px; backdrop-filter:none; }
+#phone.skin-gta6 .scr .srch input::placeholder { color:#8a8a93; }
+#phone.skin-gta6 .srch .plus { width:40px; height:40px; border-radius:50%; background:var(--ac, #ff4f9a); color:#111; font-size:24px; box-shadow:none; }
+#phone.skin-gta6 .mlist { gap:0; padding:0 14px; }
+#phone.skin-gta6 .mrow { background:none; border-radius:0; box-shadow:none; padding:10px 0; border-bottom:1px solid #1f1f26; }
+#phone.skin-gta6 .mrow .avt, #phone.skin-gta6 .chd .avt, #phone.skin-gta6 .ctile .avt { border-radius:50%; background-color:#2a2a33; color:#fff; box-shadow:none; }
+#phone.skin-gta6 .avt.on { box-shadow:0 0 0 2px #0b0b10, 0 0 0 4px #30d158; }
+#phone.skin-gta6 .mrow .mt b, #phone.skin-gta6 .chd b { font-weight:600; font-size:16px; }
+#phone.skin-gta6 .mrow .mt small { font-family:inherit; color:#9a9aa3; opacity:1; }
+#phone.skin-gta6 .mrow .mr em { background:var(--ac, #ff4f9a); color:#111; }
+#phone.skin-gta6 .tiles { gap:10px; padding:0 14px; }
+#phone.skin-gta6 .ctile { border-radius:22px; background:#17171d; box-shadow:none; border:1px solid #24242c; }
+#phone.skin-gta6 .ctile.on { background:linear-gradient(160deg, #123d2a, #17171d); border-color:#30d15855; }
+#phone.skin-gta6 .ctile.off { background:#17171d; } #phone.skin-gta6 .ctile.bot { background:#1d1424; }
+#phone.skin-gta6 .ctile b { font-weight:600; font-size:14px; text-shadow:none; }
+#phone.skin-gta6 .ctile .lock { stroke:#8a8a93; }
+#phone.skin-gta6 .ctile .tag.live { background:#30d158; color:#000; }
+#phone.skin-gta6 .chd { background:#17171d; margin:0 14px 8px; border-radius:18px; }
+#phone.skin-gta6 .chd small { font-family:inherit; color:#9a9aa3; }
+#phone.skin-gta6 .callb { background:#30d158; color:#000; font-weight:700; border-radius:18px; }
+#phone.skin-gta6 .bubbles .day { background:none; color:#8a8a93; font-weight:600; }
+#phone.skin-gta6 .bub { font-family:inherit; background:#26262e; box-shadow:none; border-radius:20px 20px 20px 6px; }
+#phone.skin-gta6 .bub.me { background:linear-gradient(160deg, #ff4f9a, #ff7a59); color:#fff; border-radius:20px 20px 6px 20px; }
+#phone.skin-gta6 .scr .srch .plus.go { color:#fff; background:linear-gradient(160deg, #ff4f9a, #ff7a59); }
+#phone.skin-gta6 .note { font-family:inherit; color:#b0b0b8; }
+#phone.skin-gta6 .pill { background:var(--ac, #ff4f9a); color:#111; font-weight:700; font-size:15px; box-shadow:none; border-radius:22px; }
+#phone.skin-gta6 .card .bigav { border-radius:50%; background-color:#2a2a33; box-shadow:0 0 0 4px #17171d, 0 0 0 7px #2a2a33; }
+#phone.skin-gta6 .card .bigav.on { box-shadow:0 0 0 4px #0b0b10, 0 0 0 7px #30d158; }
+#phone.skin-gta6 .card h2 { font-weight:800; font-size:28px; text-transform:none; -webkit-text-stroke:0; text-shadow:none; }
+#phone.skin-gta6 .card p { font-family:inherit; color:#9a9aa3; }
+#phone.skin-gta6 .card p.st { color:#ff6b6b; } #phone.skin-gta6 .card p.st.on { color:#30d158; }
+#phone.skin-gta6 .card .btns button { background:#1f1f26; color:#fff; font-weight:600; font-size:15px; box-shadow:none; border-radius:16px; }
+#phone.skin-gta6 .card .btns button.g { background:#30d158; color:#000; }
+#phone.skin-gta6 .card .btns button.red, #phone.skin-gta6 .card .btns button:disabled { background:#2a1a1d; color:#ff6b6b; }
+#phone.skin-gta6 .card .btns button .lock { stroke:#ff6b6b; }
+#phone.skin-gta6 .sec { font-size:12px; font-weight:700; color:#8a8a93; letter-spacing:.06em; text-shadow:none; padding:14px 18px 6px; }
+#phone.skin-gta6 .row { background:#17171d; box-shadow:none; border-radius:14px; font-size:15px; }
+#phone.skin-gta6 .skinb { background:#17171d; } #phone.skin-gta6 .skinb.on { outline-color:var(--ac, #ff4f9a); }
+#phone.skin-gta6 .skinb b { font-weight:700; }
+#phone.skin-gta6 .swatches button { border-radius:50%; box-shadow:none; } #phone.skin-gta6 .swatches button.on { outline-color:#fff; }
+#phone.skin-gta6 .tog.on { background:#30d158; } #phone.skin-gta6 .tog.on::after { background:#fff; }
+#phone.skin-gta6 .openfull { background:#17171d; color:#ff8fb8; }
+
+/* =====================================================================
+   GTA V: the original DREX phone. Coloured header with the app name,
+   square tiles on a dark screen, light list screens.
+   ===================================================================== */
+#phone.skin-gta5 { font-family:"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif; letter-spacing:.02em; background:rgba(5,6,10,.96); }
+#phone.skin-gta5 .park { display:none; }
+#phone.skin-gta5 .body { background:#0a0d14; padding:calc(6px + env(safe-area-inset-top)) 0 0; }
+@media (min-width:600px) { #phone.skin-gta5 .body { border-radius:44px; border:12px solid #15161a; padding:6px 0 0; box-shadow:0 0 0 2px #333, 0 30px 80px rgba(0,0,0,.7); } }
+#phone.skin-gta5 .stat { background:none; font-size:13px; font-weight:700; padding:2px 14px 4px; }
+#phone.skin-gta5 .screen, #phone.skin-gta5.inapp .screen { background:linear-gradient(180deg, #0c111c, #06080d); margin:0 10px; }
+#phone.skin-gta5 .ttl, #phone.skin-gta5:not(.inapp) .ttl { display:flex; align-items:center; gap:8px; padding:8px 12px; margin:4px 0 0; min-height:44px; background:var(--home); border-radius:6px 6px 0 0; text-align:left; }
+#phone.skin-gta5 .ttl .t, #phone.skin-gta5.inapp .ttl .t { flex:1; font-size:19px; font-weight:800; -webkit-text-stroke:0; text-shadow:none; letter-spacing:.04em; }
+#phone.skin-gta5 .tclock { display:block; font-size:16px; font-weight:700; color:#fff; }
+#phone.skin-gta5.inapp .tback { display:block; width:26px; border:0; background:none; color:#fff; font-size:30px; line-height:24px; font-weight:800; }
+#phone.skin-gta5 .home { background:rgba(8,12,20,.72); padding:14px 10px 12px; }
+#phone.skin-gta5 .lock { display:block; order:3; margin-top:auto; text-align:center; color:#fff; }
+#phone.skin-gta5 .lock b { display:block; font-size:54px; font-weight:800; line-height:1; }
+#phone.skin-gta5 .lock span { font-size:14px; opacity:.75; text-transform:uppercase; letter-spacing:.12em; }
+#phone.skin-gta5 .grid { flex:none; gap:30px 14px; padding:6px 4px 26px; }
+#phone.skin-gta5 .app .tile { border-radius:14px; box-shadow:inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 10px rgba(0,0,0,.35); background:color-mix(in srgb, var(--c) 70%, #000); }
+#phone.skin-gta5 .app .tile svg { fill:#fff; width:52%; height:52%; } #phone.skin-gta5 .app .tile svg .hole { fill:color-mix(in srgb, var(--c) 70%, #000); }
+#phone.skin-gta5 .app .tile .lg { color:#fff; font:italic 900 22px system-ui; }
+#phone.skin-gta5 .app .lb { font-size:12px; font-weight:700; letter-spacing:.05em; text-shadow:none; }
+#phone.skin-gta5 .app.sel .tile { outline:3px solid #fff; outline-offset:3px; }
+#phone.skin-gta5 .home .srch { display:none; }
+#phone.skin-gta5 .nav { padding:8px 0 calc(10px + env(safe-area-inset-bottom)); }
+#phone.skin-gta5 .nav svg { fill:#9aa0aa; width:20px; } #phone.skin-gta5 .nav i { width:30px; height:30px; background:none; border:3px solid #9aa0aa; }
+/* list screens: light like the in-game contacts */
+#phone.skin-gta5 .scr.tt, #phone.skin-gta5 .scr.settings { background:#f2f2f2; color:#111; }
+#phone.skin-gta5 .tabs b { font-size:18px; font-weight:800; color:#111; text-shadow:none; }
+#phone.skin-gta5 .tabs .arr { color:var(--home); text-shadow:none; font-size:34px; }
+#phone.skin-gta5 .tiles { grid-template-columns:1fr; gap:0; padding:0; }
+#phone.skin-gta5 .ctile { aspect-ratio:auto; flex-direction:row; justify-content:flex-start; gap:12px; padding:10px 14px; border-radius:0; background:none; color:#111; box-shadow:none; border-bottom:1px solid #ddd; }
+#phone.skin-gta5 .ctile.off, #phone.skin-gta5 .ctile.bot, #phone.skin-gta5 .ctile.on { background:none; }
+#phone.skin-gta5 .ctile:active { background:var(--home); color:#fff; transform:none; }
+#phone.skin-gta5 .ctile .avt { width:42px; border-radius:6px; background-color:#999; color:#fff; font-size:15px; box-shadow:none; }
+#phone.skin-gta5 .ctile b { font-size:17px; font-weight:700; text-shadow:none; }
+#phone.skin-gta5 .ctile .lock, #phone.skin-gta5 .ctile .tag { position:static; margin-left:auto; } #phone.skin-gta5 .ctile .lock { stroke:#999; }
+#phone.skin-gta5 .ctile .tag { background:#444; } #phone.skin-gta5 .ctile .tag.live { background:#16a34a; color:#fff; }
+#phone.skin-gta5 .mlist { gap:0; padding:0; }
+#phone.skin-gta5 .mrow { background:none; color:#111; border-radius:0; box-shadow:none; border-bottom:1px solid #ddd; padding:10px 14px; }
+#phone.skin-gta5 .mrow:active { background:var(--home); color:#fff; transform:none; }
+#phone.skin-gta5 .mrow .avt, #phone.skin-gta5 .chd .avt { border-radius:6px; background-color:#999; color:#fff; box-shadow:none; }
+#phone.skin-gta5 .avt.on { box-shadow:0 0 0 3px #16a34a; }
+#phone.skin-gta5 .mrow .mr em { background:var(--home); color:#fff; }
+#phone.skin-gta5 .srch input { border-radius:4px; border:1px solid #ccc; box-shadow:none; height:40px; font-family:inherit; text-align:left; }
+#phone.skin-gta5 .srch .plus { border-radius:4px; background:var(--home); box-shadow:none; height:40px; width:40px; }
+#phone.skin-gta5 .chd { background:var(--home); border-radius:4px; color:#fff; }
+#phone.skin-gta5 .callb { border-radius:4px; color:#111; }
+#phone.skin-gta5 .bubbles .day { background:#ddd; color:#555; }
+#phone.skin-gta5 .bub { background:#fff; color:#111; border:1px solid #ddd; box-shadow:none; border-radius:4px; }
+#phone.skin-gta5 .bub.me { background:var(--home); color:#fff; border-color:transparent; }
+#phone.skin-gta5 .note { color:#555; font-family:inherit; }
+#phone.skin-gta5 .pill { background:var(--home); color:#fff; border-radius:4px; box-shadow:none; }
+#phone.skin-gta5 .card h2 { color:#111; font-size:24px; -webkit-text-stroke:0; text-shadow:none; }
+#phone.skin-gta5 .card p { color:#555; } #phone.skin-gta5 .card p.st { color:#c0262b; } #phone.skin-gta5 .card p.st.on { color:#16a34a; }
+#phone.skin-gta5 .card .bigav { border-radius:10px; background-color:#999; box-shadow:none; }
+#phone.skin-gta5 .card .btns button, #phone.skin-gta5 .card .btns button.g { border-radius:8px; background:var(--home); color:#fff; box-shadow:none; text-transform:uppercase; font-weight:800; }
+#phone.skin-gta5 .card .btns button.red, #phone.skin-gta5 .card .btns button:disabled { background:#9ca3af; }
+#phone.skin-gta5 .sec { color:#666; font-size:13px; font-weight:800; text-shadow:none; }
+#phone.skin-gta5 .row { margin:0; width:100%; border-radius:0; background:none; color:#111; box-shadow:none; border-bottom:1px solid #ddd; font-weight:600; }
+#phone.skin-gta5 .row:active { background:var(--home); color:#fff; }
+#phone.skin-gta5 .skinb { background:#e5e5e5; color:#111; } #phone.skin-gta5 .skinb.on { outline-color:var(--home); }
+#phone.skin-gta5 .swatches button { border-radius:6px; box-shadow:none; } #phone.skin-gta5 .swatches button.on { outline-color:#111; }
+#phone.skin-gta5 .tog { background:#bbb; } #phone.skin-gta5 .tog.on { background:var(--home); } #phone.skin-gta5 .tog.on::after { background:#fff; }
+
+/* call screen follows the phone style */
+html.phone-tank #callUI { background:linear-gradient(180deg, #4f7fb5, #2f5f96); font-family:"Lilita One", system-ui, sans-serif; letter-spacing:.02em; }
+html.phone-tank #callUI .cav { border-radius:28px; }
+html.phone-tank #callUI .cbtns i { border-radius:20px; box-shadow:inset 0 -5px 0 rgba(0,0,0,.2); }
+html.phone-gta6 #callUI { background:linear-gradient(170deg, #3a0f3f, #0b0b10 60%); }
+html.phone-gta5 #callUI { background:linear-gradient(180deg, #1d4f86, #05070c); font-family:"Arial Narrow", Arial, sans-serif; }

@@ -31,6 +31,8 @@ const Phone = (() => {
     { id: "race", name: "Gap Runner", c: "#ffa53a", sc: ["#e08a22", "#8a4a08"], go: () => frame("Gap Runner", "game.html") },
     { id: "gear", name: "Settings", c: "#7ab8e0", sc: ["#5b8fc7", "#2f5f96"], go: () => settings() },
   ];
+  const DOCK = ["drex", "msg", "contacts", "cam"];   // GTA VI style keeps these in a dock at the bottom
+  const SKINS = [["tank", "Tank Team", "Bright, chunky and cartoony"], ["gta6", "GTA VI", "Vice City glass, sunset wallpaper"], ["gta5", "GTA V", "The classic DREX phone"]];
   let el, depth = 0, sel = -1, ac = null, lastHash = location.hash;
 
   // ---------- little phone sounds, made in the browser ----------
@@ -46,12 +48,16 @@ const Phone = (() => {
 
   function build() {
     el = document.createElement("div"); el.id = "phone"; el.hidden = true;
-    el.innerHTML = `<div class="park"><i class="h1"></i><i class="h2"></i><i class="t1"></i><i class="t2"></i></div><div class="shell"><div class="body">
+    const appBtn = (a, i, dock) => `<button class="app" data-i="${i}" aria-label="${a.name}"><span class="tile" style="--c:${a.c}">${ICONS[a.id]}</span><span class="lb">${a.name}</span>${dock ? "" : `<span class="bd" id="phBd-${a.id}"></span>`}</button>`;
+    el.innerHTML = `<div class="park"><i class="h1"></i><i class="h2"></i><i class="t1"></i><i class="t2"></i></div>
+      <div class="vice"><i class="sun"></i><i class="sea"></i><i class="palm p1"></i><i class="palm p2"></i></div><div class="shell"><div class="body"><i class="island"></i>
       <div class="stat"><span id="phClock"></span><span class="sp"></span><svg class="wifi" viewBox="0 0 24 18"><path d="M2 6a15 15 0 0 1 20 0M5.5 9.5a10 10 0 0 1 13 0M9 13a5 5 0 0 1 6 0"/><circle cx="12" cy="16" r="1.6"/></svg><span class="bat"><i></i></span></div>
       <div class="screen">
-        <div class="ttl"><span class="t" id="phTitle">DREX</span></div>
-        <div class="home"><div class="grid">${APPS.map((a, i) => `<button class="app" data-i="${i}" aria-label="${a.name}"><span class="tile" style="--c:${a.c}">${ICONS[a.id]}</span><span class="lb">${a.name}</span><span class="bd" id="phBd-${a.id}"></span></button>`).join("")}</div>
-          <label class="srch"><input id="phFind" placeholder="SEARCH" autocomplete="off"></label></div>
+        <div class="ttl"><button class="tback" id="phTBack" aria-label="Back">‹</button><span class="t" id="phTitle">DREX</span><span class="tclock" id="phTClock"></span></div>
+        <div class="home"><div class="lock"><b id="phBig"></b><span id="phDay"></span></div>
+          <div class="grid">${APPS.map((a, i) => appBtn(a, i)).join("")}</div>
+          <label class="srch"><input id="phFind" placeholder="SEARCH" autocomplete="off"></label>
+          <div class="dock">${DOCK.map(id => { const i = APPS.findIndex(a => a.id === id); return appBtn(APPS[i], i, true); }).join("")}</div></div>
         <div class="scr" id="phScr"></div>
       </div>
       <div class="nav"><button id="phBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M17 4L6 12l11 8z"/></svg></button><button id="phHome" aria-label="Home"><i></i></button></div>
@@ -62,10 +68,11 @@ const Phone = (() => {
       b.addEventListener("click", () => openApp(+b.dataset.i));
     });
     el.querySelector("#phBack").onclick = () => { if (el.classList.contains("inapp")) history.back(); };
+    el.querySelector("#phTBack").onclick = () => { if (el.classList.contains("inapp")) history.back(); };
     el.querySelector("#phHome").onclick = () => { if (el.classList.contains("inapp")) { beep(520, .05); home(); } };
     el.querySelector("#phFind").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase();
       el.querySelectorAll(".home .app").forEach(b => b.hidden = !!q && !APPS[+b.dataset.i].name.toLowerCase().includes(q)); });
-    theme(opt("theme", 0)); tick(); setInterval(tick, 15000);
+    theme(opt("theme", 0)); skin(opt("skin", "tank")); tick(); setInterval(tick, 15000);
     if (navigator.getBattery) navigator.getBattery().then(b => { const up = () => { el.querySelector(".bat i").style.setProperty("--b", Math.round(b.level * 100) + "%"); }; up(); b.onlevelchange = up; }).catch(() => {});
     addEventListener("keydown", e => {
       if (el.hidden || el.classList.contains("inapp")) return;
@@ -85,16 +92,24 @@ const Phone = (() => {
   }
   function tick() {
     const d = new Date(), t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
-    el.querySelector("#phClock").textContent = t;
+    el.querySelector("#phClock").textContent = t; el.querySelector("#phTClock").textContent = t; el.querySelector("#phBig").textContent = t;
+    el.querySelector("#phDay").textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
     const dm = (typeof Cloud !== "undefined" && Cloud.unread) || 0;
     el.querySelector("#phBd-msg").textContent = dm ? dm : "";
     const on = (typeof Live !== "undefined") ? Live.online.size : 0, cb = el.querySelector("#phBd-contacts"); cb.textContent = on ? on : ""; cb.classList.toggle("live", !!on);
   }
   function theme(i) { const t = THEMES[i] || THEMES[0]; el.style.setProperty("--home", t[1]); }
-  function appColors(a) { el.style.setProperty("--ph", a.sc[0]); el.style.setProperty("--ph2", a.sc[1]); }
+  function appColors(a) { el.style.setProperty("--ph", a.sc[0]); el.style.setProperty("--ph2", a.sc[1]); el.style.setProperty("--ac", a.c); }
+  // the phone's look: Tank Team, GTA VI or GTA V. Pages opened inside the phone read the same setting.
+  function skin(k) {
+    if (!SKINS.some(x => x[0] === k)) k = "tank";
+    SKINS.forEach(([x]) => { el.classList.toggle("skin-" + x, x === k); document.documentElement.classList.toggle("phone-" + x, x === k); });
+    el.querySelector("#phFind").placeholder = k === "gta6" ? "Search" : "SEARCH";
+    el.querySelectorAll("#phScr iframe").forEach(f => { try { f.contentWindow.postMessage({ drexSkin: k }, location.origin); } catch (e) {} });
+  }
   function title(t) { el.querySelector("#phTitle").textContent = t; }
   function highlight(i) {
-    sel = i; el.querySelectorAll(".app").forEach((b, k) => b.classList.toggle("sel", k === i));
+    sel = i; el.querySelectorAll(".app").forEach(b => b.classList.toggle("sel", +b.dataset.i === i));
     if (!el.classList.contains("inapp")) title("DREX"); beep(1200, .03);
   }
   function openApp(i) { highlight(i); beep(660, .08, "triangle"); appColors(APPS[i]); setTimeout(() => APPS[i].go(), 90); }
@@ -351,13 +366,16 @@ const Phone = (() => {
     const draw = () => {
       const th = opt("theme", 0);
       s.className = "scr tt settings";
-      s.innerHTML = `<div class="sec">Theme</div><div class="swatches">${THEMES.map((t, i) => `<button data-t="${i}" class="${i === th ? "on" : ""}" style="--c:${t[1]}" aria-label="${t[0]}"></button>`).join("")}</div>
+      const sk = opt("skin", "tank");
+      s.innerHTML = `<div class="sec">Phone style</div><div class="skins">${SKINS.map(([k, n, d]) => `<button class="skinb s-${k} ${k === sk ? "on" : ""}" data-s="${k}"><span class="pvw"><i></i><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join("")}</div>
+        <div class="sec">${sk === "gta6" ? "Wallpaper" : sk === "gta5" ? "Colour" : "Home screen"}</div><div class="swatches">${THEMES.map((t, i) => `<button data-t="${i}" class="${i === th ? "on" : ""}" style="--c:${t[1]}" aria-label="${t[0]}"></button>`).join("")}</div>
         <div class="sec">Phone</div>
         <button class="row" id="phSnd">Phone sounds<span class="tog ${opt("sound", true) ? "on" : ""}"></span></button>
         <div class="sec">Account</div>
         ${Cloud.user ? `<button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
         ${typeof installed === "function" && !installed() ? `<button class="row" id="phInst">Install the DREX app</button>` : ""}
         <div class="note">DREX phone · Calls are direct voice calls between phones. Some networks block them; messages always work.</div>`;
+      s.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { setOpt("skin", b.dataset.s); skin(b.dataset.s); beep(1100, .05); draw(); });
       s.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { setOpt("theme", +b.dataset.t); theme(+b.dataset.t); beep(990, .04); draw(); });
       s.querySelector("#phSnd").onclick = () => { setOpt("sound", !opt("sound", true)); draw(); beep(); };
       const o = s.querySelector("#phOut"); if (o) o.onclick = async () => { await Cloud.logout(); draw(); };
