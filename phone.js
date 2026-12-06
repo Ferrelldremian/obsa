@@ -18,17 +18,18 @@ const Phone = (() => {
     wolf: svg('<path d="M4 4l4 5h8l4-5v9l-3 5-5 3-5-3-3-5z"/><path d="M9 13h.01M15 13h.01"/>'),
     cam: svg('<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="4"/>'),
     reels: svg('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 9l5 3-5 3z"/><path d="M3 8h18"/>'),
+    wolfnet: svg('<path d="M4 4l4 5h8l4-5v9l-3 5-5 3-5-3-3-5z"/><circle cx="18.5" cy="18.5" r="3.5" fill="#22c55e" stroke="none"/>'),
     gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'),
   };
   const APPS = [
     { id: "drex", name: "DREX", c: "linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)", go: () => toDrex("home") },
-    { id: "msg", name: "Messages", c: "#2e9e4f", go: () => toDrex("inbox") },
-    { id: "contacts", name: "Contacts", c: "#e07b1a", go: () => contacts() },
-    { id: "web", name: "DrexNet", c: "#2f7fd0", go: () => frame("DrexNet", "web/") },
-    { id: "race", name: "Gap Runner", c: "#111827", go: () => frame("Gap Runner", "game.html") },
     { id: "wolf", name: "Werewolf", c: "#7a1a18", go: () => frame("Werewolf", "werewolf.html") },
-    { id: "cam", name: "Camera", c: "#374151", go: () => toDrex("home", () => openUpload()) },
-    { id: "reels", name: "Reels", c: "#db2777", go: () => toDrex("reels") },
+    { id: "wolfnet", name: "Wolf Online", c: "#3f0d0c", go: () => wolfOnline() },
+    { id: "web", name: "DrexNet", c: "#2f7fd0", go: () => frame("DrexNet", "web/") },
+    { id: "contacts", name: "Contacts", c: "#e07b1a", go: () => contacts() },
+    { id: "msg", name: "Messages", c: "#2e9e4f", go: () => toDrex("inbox") },
+    { id: "cam", name: "Camera", c: "#374151", go: () => camera() },
+    { id: "race", name: "Gap Runner", c: "#111827", go: () => frame("Gap Runner", "game.html") },
     { id: "gear", name: "Settings", c: "#6b7280", go: () => settings() },
   ];
   let el, depth = 0, sel = -1, ac = null, lastHash = location.hash;
@@ -52,14 +53,13 @@ const Phone = (() => {
       <div class="home"><div class="grid">${APPS.map((a, i) => `<button class="app" data-i="${i}" style="--c:${a.c}" aria-label="${a.name}">${ICONS[a.id]}<span class="bd" id="phBd-${a.id}"></span></button>`).join("")}</div>
         <div class="big"><b id="phBig"></b><span id="phDay"></span></div><div class="dots"><i class="on"></i><i></i><i></i></div></div>
       <div class="scr" id="phScr"></div>
-      <div class="hint">Tap an app · Back to close</div></div>`;
+      <div class="hint">Tap an app to open it</div></div>`;
     document.body.appendChild(el);
     el.querySelectorAll(".app").forEach(b => {
       b.addEventListener("pointerdown", () => highlight(+b.dataset.i));
       b.addEventListener("click", () => openApp(+b.dataset.i));
     });
     el.querySelector("#phBack").onclick = () => history.back();
-    el.addEventListener("click", e => { if (e.target === el) close(); });
     theme(opt("theme", 0)); tick(); setInterval(tick, 15000);
     if (navigator.getBattery) navigator.getBattery().then(b => { const up = () => { el.querySelector(".bat i").style.setProperty("--b", Math.round(b.level * 100) + "%"); }; up(); b.onlevelchange = up; }).catch(() => {});
     addEventListener("keydown", e => {
@@ -76,6 +76,7 @@ const Phone = (() => {
       toDrex("home"); if (h) setTimeout(() => { location.hash = h; }, 50);
     });
     addEventListener("popstate", onPop);
+    addEventListener("drex-online", () => { tick(); if (el.querySelector("#phScr .contacts")) contacts(true); });
   }
   function tick() {
     const d = new Date(), t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -83,6 +84,7 @@ const Phone = (() => {
     el.querySelector("#phDay").textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
     const dm = (document.getElementById("dmBadge") || {}).textContent || "";
     el.querySelector("#phBd-msg").textContent = dm === "0" ? "" : dm;
+    const on = (typeof Live !== "undefined") ? Live.online.size : 0, cb = el.querySelector("#phBd-contacts"); cb.textContent = on ? on : ""; cb.classList.toggle("live", !!on);
   }
   function theme(i) {
     const t = THEMES[i] || THEMES[0];
@@ -96,19 +98,29 @@ const Phone = (() => {
   function openApp(i) { highlight(i); beep(660, .08, "triangle"); setTimeout(() => APPS[i].go(), 90); }
 
   // ---------- screens inside the phone ----------
-  function screen(name, html, cls = "") {
+  let cleanup = null;
+  function leave() { if (cleanup) { const c = cleanup; cleanup = null; try { c(); } catch (e) {} } }
+  function screen(name, html, cls = "", same) {
+    leave();
     const s = el.querySelector("#phScr"); s.className = "scr " + cls; s.innerHTML = html; s.scrollTop = 0;
     el.classList.add("inapp"); el.querySelector("#phBack").hidden = false; title(name);
-    depth++; history.pushState({ drexPhone: depth }, "");
+    if (!same) { depth++; history.pushState({ drexPhone: depth }, ""); }
     return s;
   }
   function home() {
+    leave();
     const s = el.querySelector("#phScr"); s.innerHTML = "";
     el.classList.remove("inapp"); el.querySelector("#phBack").hidden = true; highlight(-1); title("DREX");
   }
-  function frame(name, src) { screen(name, `<iframe src="${src}" title="${name}" allow="autoplay; fullscreen"></iframe>`, "frame"); }
-  async function contacts() {
-    const s = screen("Contacts", `<div class="sec">Loading…</div>`);
+  function frame(name, src) { screen(name, `<iframe src="${src}" title="${name}" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame"); }
+  // the multiplayer Werewolf game lives on the old site; some browsers block it inside the phone, so offer a full-screen link too
+  function wolfOnline() {
+    const url = "https://obsa.wuaze.com/werewolf/";
+    screen("Wolf Online", `<a class="openfull" href="${url}" target="_blank" rel="noopener">Open full screen ↗</a><iframe src="${url}" title="Werewolf online" allow="autoplay; fullscreen; clipboard-write"></iframe>`, "frame wolfnet");
+  }
+  async function contacts(same) {
+    const s = screen("Contacts", `<div class="contacts"><div class="sec">Loading…</div></div>`, "", same);
+    const box = s.querySelector(".contacts");
     let friends = [];
     if (Cloud.user) {
       try {
@@ -117,13 +129,26 @@ const Phone = (() => {
         const urls = await Cloud.urlsFor(rows.map(r => r.avatar_path));
         friends = rows.map(r => ({ id: r.id, username: r.username, name: r.name, pic: urls[r.avatar_path] || "" }));
       } catch (e) {}
+      // people you've messaged count as contacts too
+      (Cloud.threads || []).forEach(t => { if (!friends.some(f => f.id === t.user.id)) friends.push(t.user); });
     }
+    const live = (typeof Live !== "undefined") ? [...Live.online.values()] : [];
+    const people = new Map(); live.forEach(u => people.set(u.id, u)); friends.forEach(u => people.set(u.id, Object.assign({}, people.get(u.id) || {}, u)));
+    contacts.people = people;
     const av = (pic, txt) => `<span class="av" style="${pic ? `background-image:url(${pic})` : ""}">${pic ? "" : esc(txt)}</span>`;
-    s.innerHTML = (friends.length ? `<div class="sec">Friends</div>` + friends.map(f => `<button class="row" data-u="${f.id}">${av(f.pic, (f.username || "?").slice(0, 2).toUpperCase())}<span>${esc(f.name || f.username)}<small>@${esc(f.username)}</small></span></button>`).join("")
-        : `<div class="note">${Cloud.user ? "Follow people on DREX and they'll show up here." : "Log in to DREX to see your friends here."}</div>`) +
-      `<div class="sec">Werewolf characters</div>` + BOTS.map(b => `<button class="row" data-h="${b.h}">${av(`avatars/${b.h}.jpg`, "")}<span>${esc(b.n)}<small>${esc(b.roleName)}</small></span><span class="tag">BOT</span></button>`).join("");
-    s.querySelectorAll(".row[data-h]").forEach(r => r.onclick = () => contactCard({ bot: botBy(r.dataset.h) }));
-    s.querySelectorAll(".row[data-u]").forEach(r => r.onclick = () => contactCard({ user: friends.find(f => f.id === r.dataset.u) }));
+    const row = u => { const on = (typeof Live !== "undefined") && Live.isOnline(u.id);
+      return `<button class="row" data-u="${u.id}">${av(u.pic, (u.username || "?").slice(0, 2).toUpperCase())}<span>${esc(u.name || u.username)}<small>@${esc(u.username)}</small></span><span class="dot ${on ? "on" : ""}">${on ? "Online" : "Offline"}</span></button>`; };
+    const onl = [...people.values()].filter(u => (typeof Live !== "undefined") && Live.isOnline(u.id)), off = [...people.values()].filter(u => !((typeof Live !== "undefined") && Live.isOnline(u.id)));
+    box.innerHTML = !Cloud.user
+      ? `<div class="note">Log in to DREX to see who's online, call them and send messages.</div><button class="row" id="phLogin">Log in or sign up</button>`
+      : (onl.length ? `<div class="sec">Online now · ${onl.length}</div>` + onl.map(row).join("") : `<div class="note">Nobody else is online right now. You can still message anyone below, they'll get it later.</div>`) +
+        (off.length ? `<div class="sec">Offline</div>` + off.map(row).join("") : "") +
+        `<button class="row" id="phFind">Find people on DREX</button>`;
+    box.insertAdjacentHTML("beforeend", `<div class="sec">Werewolf characters</div>` + BOTS.map(b => `<button class="row" data-h="${b.h}">${av(`avatars/${b.h}.jpg`, "")}<span>${esc(b.n)}<small>${esc(b.roleName)}</small></span><span class="tag">BOT</span></button>`).join(""));
+    box.querySelectorAll(".row[data-h]").forEach(r => r.onclick = () => contactCard({ bot: botBy(r.dataset.h) }));
+    box.querySelectorAll(".row[data-u]").forEach(r => r.onclick = () => contactCard({ user: people.get(r.dataset.u) }));
+    const li = box.querySelector("#phLogin"); if (li) li.onclick = () => toDrex(null, () => Cloud.openAuth("login"));
+    const fp = box.querySelector("#phFind"); if (fp) fp.onclick = () => toDrex("explore", () => { const q = document.getElementById("q"); q && q.focus(); });
   }
   function contactCard({ bot, user }) {
     const name = bot ? bot.n : user.name || user.username, pic = bot ? `avatars/${bot.h}.jpg` : user.pic;
@@ -131,11 +156,17 @@ const Phone = (() => {
       <p>${bot ? `${esc(bot.roleName)} · <b>bot</b> (scripted character)` : "@" + esc(user.username)}</p>
       <div class="btns"><button id="phCall">Call</button><button id="phText">Message</button><button id="phProf">Profile</button></div></div>`);
     // bots aren't on the DREX app any more: their "profile" is their DrexNet site, and texting them isn't possible
-    if (bot && !igBot(bot.h)) { const t = s.querySelector("#phText"); t.textContent = "Website"; t.onclick = () => location.href = `web/${bot.site}.html`;
+    if (bot && !igBot(bot.h)) { const t = s.querySelector("#phText"); t.textContent = "Website"; t.onclick = () => frame(bot.n, `web/${bot.site}.html`);
       s.querySelector("#phProf").hidden = true; }
     else s.querySelector("#phText").onclick = () => bot ? toDrex(null, () => openChat(bot.h)) : toDrex(null, () => Cloud.openChat(user.id));
     s.querySelector("#phProf").onclick = () => bot ? toDrex(null, () => openBotProfile(bot.h)) : toDrex(null, () => Cloud.openProfile(user.id));
-    s.querySelector("#phCall").onclick = () => call(name, pic, !!bot);
+    const cb = s.querySelector("#phCall");
+    if (user) {
+      const on = (typeof Live !== "undefined") && Live.isOnline(user.id);
+      if (!on) { cb.disabled = true; cb.textContent = "Offline"; }
+      cb.onclick = () => Live.callUser(user);
+      s.querySelector("p").insertAdjacentHTML("beforeend", ` · <span class="dot ${on ? "on" : ""}">${on ? "Online" : "Offline"}</span>`);
+    } else cb.onclick = () => call(name, pic, true);
   }
   function call(name, pic, bot) {
     const c = document.createElement("div"); c.className = "call";
@@ -146,6 +177,74 @@ const Phone = (() => {
     function end(msg) { clearInterval(ring); const st = c.querySelector("#phCallSt"); if (st) st.textContent = msg; setTimeout(() => c.remove(), 1800); }
     c.querySelector("button").onclick = () => { clearInterval(ring); c.remove(); beep(300, .12); };
   }
+  // ---------- camera: a real viewfinder using the phone's camera ----------
+  function camera() {
+    const s = screen("Camera", `<div class="cam">
+      <video id="camV" autoplay playsinline muted></video><img id="camShot" hidden alt=""><video id="camClip" hidden playsinline controls loop></video>
+      <div class="camTop"><span id="camRec" hidden>● REC <b id="camT">0:00</b></span></div>
+      <div class="camMsg" id="camMsg" hidden></div>
+      <div class="camModes"><button data-m="photo" class="on">Photo</button><button data-m="video">Video</button></div>
+      <div class="camBar"><button id="camLast" class="last" aria-label="Last shot"></button><button id="camShut" class="shut" aria-label="Take photo"></button><button id="camFlip" class="flip" aria-label="Flip camera">⟲</button></div>
+      <div class="camAfter" hidden><button id="camRetake">Retake</button><button id="camSave">Save</button><button id="camPost" class="go">Post to DREX</button></div>
+      <input type="file" id="camFile" accept="image/*,video/*" capture="environment" hidden></div>`, "camscr");
+    let stream = null, facing = "environment", mode = "photo", rec = null, chunks = [], recT = 0, recTimer = null, shot = null;
+    const $c = q => s.querySelector(q), v = $c("#camV");
+    async function startCam() {
+      stopCam();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fallback("This browser can't open the camera here.");
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: mode === "video" });
+        v.srcObject = stream; v.classList.toggle("mirror", facing === "user"); $c("#camMsg").hidden = true;
+      } catch (e) { fallback(e && e.name === "NotAllowedError" ? "Camera access was blocked. Allow it in your browser settings, or use your phone's camera app." : "Couldn't start the camera."); }
+    }
+    function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
+    function fallback(msg) {
+      const m = $c("#camMsg"); m.hidden = false;
+      m.innerHTML = `<p>${esc(msg)}</p><button id="camNative">Open the camera app</button>`;
+      m.querySelector("#camNative").onclick = () => $c("#camFile").click();
+    }
+    $c("#camFile").onchange = e => { const f = e.target.files[0]; if (f) review(f); };
+    function review(file) {
+      shot = file; stopCam(); const url = URL.createObjectURL(file), vid = file.type.startsWith("video");
+      v.hidden = true; $c(".camModes").hidden = true; $c(".camBar").hidden = true; $c(".camAfter").hidden = false; $c("#camMsg").hidden = true;
+      if (vid) { const c = $c("#camClip"); c.src = url; c.hidden = false; c.play().catch(() => {}); } else { const i = $c("#camShot"); i.src = url; i.hidden = false; }
+      const l = $c("#camLast"); l.style.backgroundImage = vid ? "" : `url(${url})`;
+    }
+    function back() {
+      shot = null; $c("#camShot").hidden = true; const c = $c("#camClip"); c.pause(); c.hidden = true; v.hidden = false;
+      $c(".camModes").hidden = false; $c(".camBar").hidden = false; $c(".camAfter").hidden = true; startCam();
+    }
+    function snap() {
+      if (!stream) return $c("#camFile").click();
+      const c = document.createElement("canvas"); c.width = v.videoWidth || 1080; c.height = v.videoHeight || 1920; const x = c.getContext("2d");
+      if (facing === "user") { x.translate(c.width, 0); x.scale(-1, 1); }
+      x.drawImage(v, 0, 0, c.width, c.height); beep(1500, .05);
+      s.querySelector(".cam").classList.add("flash"); setTimeout(() => s.querySelector(".cam").classList.remove("flash"), 200);
+      c.toBlob(b => review(new File([b], `drex-${Date.now()}.jpg`, { type: "image/jpeg" })), "image/jpeg", .92);
+    }
+    function record() {
+      if (!stream) return $c("#camFile").click();
+      if (rec) { rec.stop(); return; }
+      if (!window.MediaRecorder) return toast("Video recording isn't supported in this browser.");
+      const type = ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+      chunks = []; rec = new MediaRecorder(stream, type ? { mimeType: type } : {});
+      rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+      rec.onstop = () => { clearInterval(recTimer); $c("#camRec").hidden = true; $c("#camShut").classList.remove("rec");
+        const t = rec.mimeType || type || "video/webm"; const b = new Blob(chunks, { type: t.split(";")[0] }); rec = null;
+        review(new File([b], `drex-${Date.now()}.${t.includes("mp4") ? "mp4" : "webm"}`, { type: t.split(";")[0] })); };
+      rec.start(250); recT = Date.now(); $c("#camRec").hidden = false; $c("#camShut").classList.add("rec");
+      recTimer = setInterval(() => { const sec = Math.floor((Date.now() - recT) / 1000); $c("#camT").textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; if (sec >= 60) rec && rec.stop(); }, 250);
+    }
+    $c("#camShut").onclick = () => mode === "photo" ? snap() : record();
+    $c("#camFlip").onclick = () => { if (rec) return; facing = facing === "user" ? "environment" : "user"; startCam(); };
+    s.querySelectorAll(".camModes button").forEach(b => b.onclick = () => { if (rec) return; mode = b.dataset.m; s.querySelectorAll(".camModes button").forEach(x => x.classList.toggle("on", x === b)); $c("#camShut").classList.toggle("vid", mode === "video"); startCam(); });
+    $c("#camLast").onclick = () => $c("#camFile").click();
+    $c("#camRetake").onclick = back;
+    $c("#camSave").onclick = () => { if (!shot) return; const a = document.createElement("a"); a.href = URL.createObjectURL(shot); a.download = shot.name; a.click(); toast("Saved"); };
+    $c("#camPost").onclick = () => { if (!shot) return; const f = shot; toDrex(null, () => openUploadWith(f)); };
+    cleanup = () => { if (rec) try { rec.stop(); } catch (e) {} stopCam(); };
+    startCam();
+  }
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -153,14 +252,12 @@ const Phone = (() => {
       s.innerHTML = `<div class="sec">Theme</div><div class="swatches">${THEMES.map((t, i) => `<button data-t="${i}" class="${i === th ? "on" : ""}" style="--c:${t[1]}" aria-label="${t[0]}"></button>`).join("")}</div>
         <div class="sec">Phone</div>
         <button class="row" id="phSnd">Phone sounds<span class="tog ${opt("sound", true) ? "on" : ""}"></span></button>
-        <button class="row" id="phBoot">Open the phone when DREX starts<span class="tog ${opt("boot", true) ? "on" : ""}"></span></button>
         <div class="sec">Account</div>
         ${Cloud.user ? `<button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
         ${typeof installed === "function" && !installed() ? `<button class="row" id="phInst">Install the DREX app</button>` : ""}
-        <div class="note">DREX phone · Apps open parts of DREX, DrexNet, Gap Runner and Werewolf.</div>`;
+        <div class="note">DREX phone · Calls are direct voice calls between phones. Some networks block them; messages always work.</div>`;
       s.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { setOpt("theme", +b.dataset.t); theme(+b.dataset.t); beep(990, .04); draw(); });
       s.querySelector("#phSnd").onclick = () => { setOpt("sound", !opt("sound", true)); draw(); beep(); };
-      s.querySelector("#phBoot").onclick = () => { setOpt("boot", !opt("boot", true)); draw(); };
       const o = s.querySelector("#phOut"); if (o) o.onclick = async () => { await Cloud.logout(); draw(); };
       const li = s.querySelector("#phIn"); if (li) li.onclick = () => toDrex(null, () => Cloud.openAuth("login"));
       const ins = s.querySelector("#phInst"); if (ins) ins.onclick = () => toDrex("home", () => { const b = document.getElementById("installBtn"); b && b.click(); });
@@ -195,13 +292,11 @@ const Phone = (() => {
     if (location.hash !== lastHash) { lastHash = location.hash; return; }   // a link to a post, not the Back button
     if (el.hidden) { open(); return; }
     if (el.querySelector(".call")) { el.querySelector(".call").remove(); return; }
+    if (!el.classList.contains("inapp")) { history.pushState({ drexPhone: 0 }, ""); return; }   // the phone is the start screen: stay on it
     if (el.classList.contains("inapp")) { depth = Math.max(0, depth - 1); home(); }
   }
   return { open, close, isOpen: () => !!el && !el.hidden };
 })();
 
-// open on start unless someone followed a link to a post, or turned it off
-addEventListener("load", () => {
-  let boot = true; try { boot = JSON.parse(localStorage.getItem("drex-phone-boot") ?? "true"); } catch (e) {}
-  if (boot && !location.hash) Phone.open(true);
-});
+// the site starts on the phone, unless someone followed a link to a post or profile
+addEventListener("load", () => { if (!location.hash) Phone.open(true); });

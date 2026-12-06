@@ -43,6 +43,7 @@ const Cloud = {
     this.renderAuthUI();
     await this.loadFeed(true);
     renderMe(); buildStories(); refresh(); renderInbox();
+    if ((typeof Live !== "undefined")) Live.sync();
   },
 
   // ---------- media URLs (private bucket → short-lived signed links) ----------
@@ -71,7 +72,7 @@ const Cloud = {
       j.innerHTML = `<b>See what your friends post</b><span>Create a DREX account to share posts and follow friends.</span><div class="ab"><button class="primary" data-a="signup">Sign up</button><button data-a="login">Log in</button></div>`;
       $$("button[data-a]", j).forEach(b => b.addEventListener("click", () => this.openAuth(b.dataset.a)));
       $("#stories").after(j);
-      if (!localStorage.getItem("drex-welcomed")) { localStorage.setItem("drex-welcomed", "1"); setTimeout(() => !this.user && this.openAuth("login"), 600); }
+      if (!localStorage.getItem("drex-welcomed")) { localStorage.setItem("drex-welcomed", "1"); setTimeout(() => !this.user && location.hash && !((typeof Phone !== "undefined") && Phone.isOpen()) && this.openAuth("login"), 600); }   // not over the phone start screen
     }
   },
   openAuth(mode = "login") {
@@ -506,7 +507,7 @@ const Cloud = {
   },
   async send(text) {
     const { error } = await this.sb.from("messages").insert({ recipient: this.chatUser.id, body: text.slice(0, 1000) });
-    if (error) return toast("You can only message people who follow you back.");
+    if (error) return toast("Couldn't send. You can only message people who follow you back, unless the DREX phone update (supabase/003_phone.sql) has been run.");
     this.renderChat();
   },
   listen() {

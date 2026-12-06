@@ -95,3 +95,64 @@
 
 /* phone button inside DREX */
 .logo-btn .phico { width:18px; height:18px; margin-left:6px; fill:none; stroke:currentColor; stroke-width:2; }
+
+/* the phone is the start screen, so no see-through backdrop */
+#phone { background:#05060a; }
+@media (min-width:600px) { #phone { background:radial-gradient(80% 60% at 50% 30%, #1b2233, #05060a); } }
+#phone .app .bd.live { background:#16a34a; }
+#phone .dot { margin-left:auto; font-size:12px; font-weight:700; color:#888; display:flex; align-items:center; gap:5px; }
+#phone .dot::before { content:""; width:9px; height:9px; border-radius:50%; background:#bbb; }
+#phone .dot.on { color:#16a34a; } #phone .dot.on::before { background:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.2); }
+#phone .card p .dot { display:inline-flex; margin-left:0; }
+#phone .card .btns button:disabled { background:#9ca3af; }
+#phone .scr.wolfnet { display:flex; flex-direction:column; }
+#phone.inapp .scr.wolfnet { display:flex; }
+#phone .openfull { display:block; padding:8px 12px; background:#111; color:#fca5a5; font:700 13px system-ui; text-decoration:none; text-align:right; }
+#phone .scr.wolfnet iframe { flex:1; height:auto; }
+
+/* camera */
+#phone .scr.camscr { background:#000; overflow:hidden; }
+#phone .cam { position:absolute; inset:0; background:#000; color:#fff; }
+#phone .cam video, #phone .cam img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+#phone .cam #camClip, #phone .cam #camShot { object-fit:contain; }
+#phone .cam video.mirror { transform:scaleX(-1); }
+#phone .cam.flash::after { content:""; position:absolute; inset:0; background:#fff; animation:camfl .2s forwards; }
+@keyframes camfl { to { opacity:0; } }
+#phone .camTop { position:absolute; top:10px; left:0; right:0; text-align:center; font:800 14px system-ui; color:#ef4444; text-shadow:0 1px 4px #000; }
+#phone .camTop b { color:#fff; }
+#phone .camMsg { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; font:600 15px system-ui; line-height:1.4; }
+#phone .camMsg button, #phone .camAfter button { padding:12px 18px; border-radius:24px; background:#fff; color:#000; font:800 15px system-ui; }
+#phone .camModes { position:absolute; left:0; right:0; bottom:118px; display:flex; justify-content:center; gap:18px; }
+#phone .camModes button { color:#fff; opacity:.6; font:800 13px system-ui; letter-spacing:.08em; text-transform:uppercase; text-shadow:0 1px 4px #000; }
+#phone .camModes button.on { opacity:1; color:#fde047; }
+#phone .camBar { position:absolute; left:0; right:0; bottom:22px; display:flex; align-items:center; justify-content:space-around; }
+#phone .camBar .shut { width:74px; height:74px; border-radius:50%; background:#fff; box-shadow:0 0 0 5px rgba(255,255,255,.35); transition:.15s; }
+#phone .camBar .shut.vid { background:#ef4444; }
+#phone .camBar .shut.rec { border-radius:18px; transform:scale(.7); background:#ef4444; }
+#phone .camBar .last { width:46px; height:46px; border-radius:10px; background:#222 center/cover; border:2px solid #fff; }
+#phone .camBar .flip { width:46px; height:46px; border-radius:50%; background:rgba(255,255,255,.2); color:#fff; font-size:24px; }
+#phone .camAfter { position:absolute; left:0; right:0; bottom:26px; display:flex; justify-content:center; gap:10px; }
+#phone .camAfter button { background:rgba(255,255,255,.18); color:#fff; }
+#phone .camAfter button.go { background:#0095f6; }
+#phone .camAfter[hidden], #phone .camModes[hidden], #phone .camBar[hidden], #phone .cam [hidden] { display:none; }
+
+/* call screen (shows on top of everything, in the phone or in DREX) */
+#callUI { position:fixed; inset:0; z-index:300; display:flex; flex-direction:column; align-items:center; padding:calc(80px + env(safe-area-inset-top)) 20px calc(50px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg, #1d4f86, #05070c); color:#fff; font-family:system-ui,sans-serif; text-align:center; }
+#callUI[hidden] { display:none; }
+#callUI .cav { width:130px; height:130px; border-radius:50%; background:#555 center/cover; display:flex; align-items:center; justify-content:center; font-size:44px; font-weight:800;
+  box-shadow:0 0 0 8px rgba(255,255,255,.1); animation:cring 1.4s infinite; }
+@keyframes cring { 50% { box-shadow:0 0 0 18px rgba(255,255,255,.04); } }
+#callUI b { font-size:28px; margin-top:22px; } #callUI small { opacity:.6; margin-top:2px; }
+#callUI #cSt { margin-top:12px; font-size:17px; opacity:.9; font-variant-numeric:tabular-nums; }
+#callUI .cbtns { margin-top:auto; display:flex; gap:34px; }
+#callUI .cbtns button { display:flex; flex-direction:column; align-items:center; gap:8px; color:#fff; background:none; border:0; font:600 13px system-ui; }
+#callUI .cbtns i { width:68px; height:68px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#374151; }
+#callUI .cbtns .red i { background:#e11d48; } #callUI .cbtns .red i svg { transform:rotate(135deg); }
+#callUI .cbtns .green i { background:#16a34a; animation:cbounce 1s infinite; }
+@keyframes cbounce { 50% { transform:translateY(-5px); } }
+#callUI .cbtns .on i { background:#fff; } #callUI .cbtns .on i svg { stroke:#111; }
+#callUI .cbtns svg { width:30px; height:30px; fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#callUI .cbtns .red svg, #callUI .cbtns .green svg { fill:#fff; stroke:none; }
+#callUI .cbtns em { font-style:normal; }
+#callUI .cbtns button:disabled { opacity:.4; }

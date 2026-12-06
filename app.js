@@ -1095,6 +1095,12 @@ function openUpload() {
   upFile = null; $("#upPrev").innerHTML = ""; $("#upCap").value = ""; $("#upShare").disabled = true; $("#upPick").hidden = false;
   $("#up").classList.add("open");
 }
+// open the new-post sheet with a photo or video that's already been taken (from the phone's camera)
+function openUploadWith(f) {
+  openUpload(); upFile = f; const url = URL.createObjectURL(f);
+  $("#upPrev").innerHTML = f.type.startsWith("video") ? `<video src="${url}" controls playsinline></video>` : `<img src="${url}" alt="">`;
+  $("#upShare").disabled = false; $("#upPick").hidden = true;
+}
 function closeUpload() { $("#up").classList.remove("open"); $("#upPrev").innerHTML = ""; }
 $("#upX").addEventListener("click", closeUpload);
 $("#upFile").addEventListener("change", e => {
