@@ -45,6 +45,10 @@ const BOTS = [
   { h:"sable",          n:"Sable",           role:"minion",       roleName:"Minion",       site:"fullsend" },
 ];
 const botBy = h => BOTS.find(b => b.h === h);
+// The Instagram side of DREX shows real people only. The bots still live in the Werewolf game,
+// the DrexNet sites (news etc.) and the in-world phone. Put bots in this list to bring them back to the app.
+const IG_BOTS = [];
+const igBot = h => IG_BOTS.find(b => b.h === h);
 
 const LINES = [
   "that gap at the start 😮", "clean. no contact. respect 🏁", "how is this not a crash", "smoothest lane change I've seen today",
@@ -79,7 +83,8 @@ function grow(seed, base, perDay) {
 function timeOfDay(h = new Date().getHours()) { return h < 5 ? "night" : h < 7 ? "dawn" : h < 17 ? "day" : h < 19 ? "dusk" : "night"; }
 function moonPhase(t = Date.now()) { const syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14); return (((t - ref) / 86400000) % syn + syn) % syn / syn; }
 const isFullMoon = () => { const p = moonPhase(); return p > 0.46 && p < 0.54; };
-function seedEngagement(post, lines, pool = BOTS, minL = 1, maxL = 3, minC = 0, maxC = 1) {
+function seedEngagement(post, lines, pool = IG_BOTS, minL = 1, maxL = 3, minC = 0, maxC = 1) {
+  if (!IG_BOTS.length) { post.botLikes = []; post.botComments = []; return; }
   const r = rng(post.id);
   // bots only react to roughly one post in every 2–3
   if (r() > 0.4) { post.botLikes = []; post.botComments = []; return; }
@@ -145,7 +150,7 @@ const UPLOADS = [];
 const POSTS = new Map();
 function indexPosts() {
   POSTS.clear();
-  [...REELS, ...CARDS, ...CAROUSELS, ...RESULTS, ...YT, ...UPLOADS, ...CLOUD].forEach(x => POSTS.set(x.id, x));
+  [...REELS, ...(IG_BOTS.length ? [...CARDS, ...CAROUSELS, ...RESULTS] : []), ...YT, ...UPLOADS, ...CLOUD].forEach(x => POSTS.set(x.id, x));
 }
 indexPosts();
 
@@ -174,6 +179,10 @@ const state = {
   me: Object.assign({ name:"DREX", handle:"drex", bio:"Sim racing · Assetto Corsa · No Hesi\nClean, fast traffic weaves. 🏁", pic:"" }, load("drex-me", {})),
   muted: true,
 };
+if (!IG_BOTS.length) {
+  state.activity = state.activity.filter(a => !botBy(a.h)); state.dmUnread = new Set([...state.dmUnread].filter(h => !botBy(h)));
+  state.botFollows = new Set(); for (const id in state.live) state.live[id] = state.live[id].filter(c => igBot(c.h));
+}
 function persist() {
   state.activity = state.activity.slice(0, 80);
   for (const h in state.dms) state.dms[h] = state.dms[h].slice(-80);
@@ -213,7 +222,7 @@ const isOpen = id => $("#" + id).classList.contains("open");
 function allComments(id) {
   const p = postById(id); if (!p) return [];
   if (p.kind === "cloud") return p.comments || [];
-  const live = (state.live[id] || []).map(c => ({ ...c, bot: botBy(c.h) })).filter(c => c.bot);
+  const live = (state.live[id] || []).map(c => ({ ...c, bot: igBot(c.h) })).filter(c => c.bot);
   const mine = (state.comments[id] || []).map(c => ({ ...c, mine: true }));
   return [...p.botComments, ...live, ...mine].sort((a, b) => a.t - b.t);
 }
@@ -227,7 +236,7 @@ function buildStories() {
   const mine = Cloud.myStory(), real = Cloud.stories.filter(g => !Cloud.user || g.user.id !== Cloud.user.id);
   box.innerHTML = `<button class="story mine" id="myStory"><div class="ring ${mine ? "" : "none"}">${meAv()}<i class="plus">+</i></div><span>Your story</span></button>` +
     real.map(g => `<button class="story ${g.seen ? "seen" : ""}" data-uid="${g.user.id}"><div class="ring">${userAv(g.user)}</div><span>${esc(g.user.username)}</span></button>`).join("") +
-    [...BOTS].sort((a, b) => state.seenStories.has(a.h) - state.seenStories.has(b.h)).map(b =>
+    [...IG_BOTS].sort((a, b) => state.seenStories.has(a.h) - state.seenStories.has(b.h)).map(b =>
       `<button class="story ${state.seenStories.has(b.h) ? "seen" : ""}" data-h="${b.h}"><div class="ring"><span class="avatar pic" style="background-image:url(avatars/${b.h}.jpg)"></span></div><span>${esc(b.h)}</span></button>`).join("");
   $$(".story[data-h]", box).forEach(s => s.addEventListener("click", () => openStory(s.dataset.h)));
   $$(".story[data-uid]", box).forEach(s => s.addEventListener("click", () => Cloud.openStories(s.dataset.uid)));
@@ -336,6 +345,7 @@ function feedOrder() {
   // your own posts first, with one bot post mixed in after every 3 of yours
   const mine = [...CLOUD.filter(x => !x.hidden || x.mine), ...UPLOADS, ...REELS, ...YT];
   const botPosts = [];
+  if (IG_BOTS.length)
   for (let i = 0; i < Math.max(CAROUSELS.length, RESULTS.length); i++) { if (CAROUSELS[i]) botPosts.push(CAROUSELS[i]); if (RESULTS[i]) botPosts.push(RESULTS[i]); }
   const out = [];
   let bi = 0;
@@ -354,10 +364,10 @@ function buildFeed() {
 function suggestedBlock() {
   const d = document.createElement("div"); d.className = "suggest";
   const hidden = load("drex-sugx", []);
-  const list = BOTS.filter(b => !state.botFollows.has(b.h) && !hidden.includes(b.h));
+  const list = IG_BOTS.filter(b => !state.botFollows.has(b.h) && !hidden.includes(b.h));
   if (!list.length) return d;
   d.innerHTML = `<div class="sg-h"><b>Suggested for you</b><button>See all</button></div><div class="sg-row">${list.map((b, i) => {
-    const mut = BOTS.filter(x => x !== b)[(i * 3 + 1) % 9];
+    const mut = IG_BOTS.filter(x => x !== b)[(i * 3 + 1) % (IG_BOTS.length - 1)] || b;
     return `<div class="sg" data-h="${b.h}"><button class="x" aria-label="Dismiss">&times;</button><span class="sgav">${botAv(b)}</span><b>${esc(b.h)}<span class="bot">bot</span></b><span class="sub">Followed by ${esc(mut.h)}</span><button class="primary sgf">Follow</button></div>`; }).join("")}</div>`;
   $(".sg-h button", d).addEventListener("click", () => show("explore"));
   $$(".sg", d).forEach(c => {
@@ -440,7 +450,7 @@ function runStoryBar(ms) {
   clearTimeout(svTimer); svTimer = setTimeout(nextStory, ms);
 }
 function pauseStory() { clearTimeout(svTimer); const bar = $("#sv .bars i"); bar.style.transition = "none"; bar.style.width = getComputedStyle(bar).width; $("#sv video").pause(); }
-function nextStory() { const nx = BOTS.find(x => !state.seenStories.has(x.h)); nx ? openStory(nx.h) : closeStory(); }
+function nextStory() { const nx = IG_BOTS.find(x => !state.seenStories.has(x.h)); nx ? openStory(nx.h) : closeStory(); }
 function closeStory() { clearTimeout(svTimer); $("#sv").classList.remove("open"); $("#sv video").pause(); svBot = null; buildStories(); resume(); }
 $("#svClose").addEventListener("click", e => { e.stopPropagation(); closeStory(); });
 $("#sv").addEventListener("click", e => {
@@ -615,8 +625,8 @@ $("#compose").addEventListener("submit", e => {
   (state.comments[id] ||= []).push({ id: "u" + Date.now().toString(36), name: state.name, text, t: Date.now() });
   $("#cinput").value = ""; updatePost(); persist(); renderComments(); refresh();
   $("#clist").scrollTop = 1e9;
-  if (Math.random() > 0.35) return; // bots only sometimes reply
-  const b = rand(BOTS);
+  if (!IG_BOTS.length || Math.random() > 0.35) return; // bots only sometimes reply
+  const b = rand(IG_BOTS);
   setTimeout(() => { if (sheetOpen() && openId === id) $("#typing").textContent = `${b.h} is typing…`; }, 1500);
   setTimeout(() => botComment(id, b, `@${state.name.replace(/\s+/g, "")} ${rand(REPLIES)}`), 4200);
 });
@@ -633,8 +643,8 @@ function botComment(id, b, text, quiet) {
   else if (!quiet) toast(`${botAv(b)}<span><b>${esc(b.h)}</b> commented: ${esc(text)}</span>`);
 }
 function liveTick() {
-  if (document.hidden || isOpen("sv")) return;
-  const b = rand(BOTS), x = Math.random();
+  if (document.hidden || isOpen("sv") || !IG_BOTS.length) return;
+  const b = rand(IG_BOTS), x = Math.random();
   const mine = [...REELS.slice(0, 4), ...UPLOADS];
   const p = rand(mine);
   if (x < 0.05) return botDMFirst(b);
@@ -654,7 +664,7 @@ function buildActivity() {
   const groups = [["New", 3600e3], ["Today", 86400e3], ["This week", 604800e3], ["This month", 2.6e9], ["Earlier", Infinity]];
   let html = "", gi = -1;
   items.forEach(a => {
-    const b = botBy(a.h), p = postById(a.id); if (!b) return;
+    const b = igBot(a.h), p = postById(a.id); if (!b) return;
     const age = Date.now() - a.t, g = groups.findIndex(([, ms]) => age < ms);
     if (g !== gi) { gi = g; html += `<div class="agh">${groups[g][0]}</div>`; }
     const what = a.kind === "comment" ? `commented: ${esc(a.text)}` : a.kind === "follow" ? "started following you." : a.kind === "dm" ? "sent you a message." : "liked your post.";
@@ -662,7 +672,7 @@ function buildActivity() {
       : p ? `<img src="${thumbOf(p)}" alt="">` : "";
     html += `<button class="arow" data-id="${esc(a.id || "")}" data-dm="${a.kind === "dm" ? b.h : ""}">${botAv(b)}<span class="txt"><b>${esc(b.h)}</b> ${what} <span class="t">${ago(a.t)}</span></span>${right}</button>`;
   });
-  $("#alist").innerHTML = html;
+  $("#alist").innerHTML = html || (Cloud.user ? "" : `<p class="none"><b>No activity yet</b>Likes, comments and follows from people on DREX will show up here.</p>`);
   if (Cloud.user) Cloud.activityHTML().then(h => { if (!h) return; const box = document.createElement("div"); box.innerHTML = h; $("#alist").prepend(box); Cloud.wireActivity(box); });
   $$(".arow").forEach(r => r.addEventListener("click", e => {
     const fb = e.target.closest("[data-fb]"); if (fb) { followBot(fb.dataset.fb, !state.botFollows.has(fb.dataset.fb)); buildActivity(); return; }
@@ -758,7 +768,7 @@ function receiveDM(h, text) {
   (state.dms[h] ||= []).push({ me: false, text, t: Date.now() });
   if (chatWith !== h || !$("#chat").classList.contains("active")) {
     state.dmUnread.add(h); addActivity({ h, kind: "dm", id: "" });
-    const b = botBy(h);
+    const b = igBot(h); if (!b) return;
     toast(`${botAv(b)}<span><b>${esc(h)}</b>: ${esc(text)}</span>`, () => openChat(h));
   }
   persist(); renderInbox(); if (chatWith === h) { showTyping(false); renderChat(); }
@@ -775,8 +785,8 @@ function renderInbox() {
   updateDmBadge();
   if (!$("#inbox")) return;
   $("#inboxMe").textContent = state.me.handle;
-  $("#notes").innerHTML = `<button class="note-item"><span class="bub add">Note…</span>${meAv()}Your note</button>` + BOTS.map(b => `<button class="note-item" data-h="${b.h}"><span class="bub">${esc(rng("note" + b.h + new Date().toDateString())() < 0.5 ? rand(PERSONA[b.h].mood) : PERSONA[b.h].hi[0])}</span><span class="avatar pic" style="background-image:url(avatars/${b.h}.jpg)"></span>${esc(b.h)}</button>`).join("");
-  const order = [...BOTS].sort((a, b) => ((lastMsg(b.h) || {}).t || 0) - ((lastMsg(a.h) || {}).t || 0));
+  $("#notes").innerHTML = `<button class="note-item"><span class="bub add">Note…</span>${meAv()}Your note</button>` + IG_BOTS.map(b => `<button class="note-item" data-h="${b.h}"><span class="bub">${esc(rng("note" + b.h + new Date().toDateString())() < 0.5 ? rand(PERSONA[b.h].mood) : PERSONA[b.h].hi[0])}</span><span class="avatar pic" style="background-image:url(avatars/${b.h}.jpg)"></span>${esc(b.h)}</button>`).join("");
+  const order = [...IG_BOTS].sort((a, b) => ((lastMsg(b.h) || {}).t || 0) - ((lastMsg(a.h) || {}).t || 0));
   $("#threads").innerHTML = order.map(b => {
     const m = lastMsg(b.h);
     const last = m ? `${m.me ? "You: " : ""}${esc(m.text)} · ${ago(m.t)}` : `Tap to chat · ${esc(b.roleName)}`;
@@ -784,14 +794,15 @@ function renderInbox() {
     return `<button class="trow ${state.dmUnread.has(b.h) ? "unread" : ""}" data-h="${b.h}"><span class="tav"><span class="avatar pic" style="background-image:url(avatars/${b.h}.jpg)"></span>${act === "Active now" ? '<i class="online"></i>' : ""}</span>
       <span class="tx"><b>${esc(b.n)}</b><div class="last">${m ? last : esc(act)}</div></span><i class="udot"></i><svg class="tcam" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>`;
   }).join("");
+  if (!order.length && !(Cloud.user && Cloud.threads.length)) $("#threads").innerHTML = `<p class="none"><b>No messages yet</b>${Cloud.user ? "Find people in Search and send them a message." : "Log in to message people on DREX."}</p>`;
   if (Cloud.user && Cloud.threads.length) { $("#threads").insertAdjacentHTML("afterbegin", Cloud.threadsHTML()); $$("#threads .trow[data-uid]").forEach(x => x.addEventListener("click", () => Cloud.openChat(x.dataset.uid))); }
   $$("#notes .note-item[data-h], #threads .trow[data-h]").forEach(x => x.addEventListener("click", () => openChat(x.dataset.h)));
   const q = ($("#dmq").value || "").toLowerCase();
-  $$("#threads .trow").forEach(x => { x.hidden = !!q && !(x.dataset.h + " " + botBy(x.dataset.h).n).toLowerCase().includes(q); });
+  $$("#threads .trow").forEach(x => { x.hidden = !!q && !x.textContent.toLowerCase().includes(q); });
 }
 let chatWith = null;
 function openChat(h) {
-  const b = botBy(h); if (!b) return;
+  const b = igBot(h); if (!b) return;
   chatWith = h; state.dmUnread.delete(h); $(".who2 .bot").style.display = ""; persist(); updateDmBadge();
   $("#chatAv").innerHTML = `<span class="avatar pic" data-bot="${h}" style="background-image:url(avatars/${h}.jpg)"></span>`;
   $("#chatName").textContent = b.n; $("#chatSub").textContent = activeStatus(h) === "Active now" ? "Active now" : h;
@@ -818,7 +829,8 @@ function showTyping(on) {
 }
 $("#minput").addEventListener("input", () => { const on = !!$("#minput").value.trim(); $("#msend").hidden = !on; $("#micons").hidden = on; });
 $("#dmq").addEventListener("input", renderInbox);
-$("#newMsg").addEventListener("click", () => openMenu(BOTS.map(b => [b.n + " · @" + b.h, "", () => openChat(b.h)])));
+$("#newMsg").addEventListener("click", () => IG_BOTS.length ? openMenu(IG_BOTS.map(b => [b.n + " · @" + b.h, "", () => openChat(b.h)]))
+  : (show("explore"), $("#q").focus(), toast("Search for someone to message")));
 $("#chatCall").addEventListener("click", () => toast("Calls aren't available with bots."));
 $("#chatVideo").addEventListener("click", () => toast("Video chat isn't available with bots."));
 $("#mcompose").addEventListener("submit", e => {
@@ -838,7 +850,7 @@ function tileHTML(p, tall) {
 }
 function buildMosaic() {
   const r = rng("explore");
-  const all = pickN([...CARDS, ...RESULTS, ...YT, ...UPLOADS], 40, r);
+  const all = pickN([...(IG_BOTS.length ? [...CARDS, ...RESULTS] : []), ...YT, ...UPLOADS, ...CLOUD.filter(x => !x.hidden)], 40, r);
   const out = []; let ri = 0;
   all.forEach((p, i) => { if (i % 5 === 0 && ri < REELS.length) out.push([REELS[ri++], true]); out.push([p, false]); });
   $("#mosaic").innerHTML = out.map(([p, t]) => tileHTML(p, t)).join("");
@@ -849,14 +861,14 @@ function search(q) {
   const box = $("#xresults");
   $("#mosaic").hidden = !!q;
   if (!q) { box.innerHTML = ""; return; }
-  const accts = [{ h:state.me.handle, n:state.me.name, sub:"Sim racing · No Hesi", me:true }, ...BOTS.map(b => ({ h:b.h, n:b.n, sub:`${b.roleName} · bot` }))]
+  const accts = [{ h:state.me.handle, n:state.me.name, sub:"Sim racing · No Hesi", me:true }, ...IG_BOTS.map(b => ({ h:b.h, n:b.n, sub:`${b.roleName} · bot` }))]
     .filter(a => (a.h + " " + a.n + " " + a.sub).toLowerCase().includes(q));
   const posts = [...POSTS.values()].filter(p => ((p.title || "") + " " + (p.desc || "") + " " + (p.owner ? p.owner.h : "drex")).toLowerCase().includes(q)).slice(0, 30);
   box.innerHTML = (accts.length ? `<div class="xhead">Accounts</div>` + accts.map(a => `<button class="xrow" data-h="${a.h}" data-me="${a.me ? 1 : ""}">
       ${a.me ? meAv() : `<span class="avatar pic" style="background-image:url(avatars/${a.h}.jpg)"></span>`}
       <span><b>${esc(a.h)}</b>${a.me ? "" : '<span class="bot">bot</span>'}<div class="sub">${esc(a.n)} · ${esc(a.sub)}</div></span></button>`).join("") : "") +
     (posts.length ? `<div class="xhead">Posts</div><div class="mosaic">${posts.map(p => tileHTML(p, false)).join("")}</div>` : "") +
-    (!accts.length && !posts.length ? `<p class="none"><b>No results</b>Try "wolf", "1M" or "seer".</p>` : "");
+    (!accts.length && !posts.length ? `<p class="none"><b>No results</b>Try "M4", "Supra" or "1M".</p>` : "");
   $$(".xrow", box).forEach(x => x.addEventListener("click", () => x.dataset.me ? show("profile") : openBotProfile(x.dataset.h)));
   $$(".tile", box).forEach(t => t.addEventListener("click", () => openPostAnywhere(postById(t.dataset.id))));
 }
@@ -963,7 +975,7 @@ function closeMenu() { $("#menu").classList.remove("open"); if (!sheetOpen()) sh
 // =====================================================================
 let bpBot = null;
 function openBotProfile(h) {
-  const b = botBy(h); if (!b) return;
+  const b = igBot(h); if (!b) return;
   bpBot = b; closeComments(); closePostView();
   $("#bpHandle").textContent = b.h;
   $("#bpAv").style.backgroundImage = `url(avatars/${b.h}.jpg)`;
@@ -1042,7 +1054,7 @@ const DB = { db: null,
 function toUploadPost(rec) {
   const p = { id: rec.id, kind: "upload", t: rec.t, video: rec.type.startsWith("video"), src: URL.createObjectURL(rec.blob), desc: rec.caption, title: rec.caption || "Your post", ago: 0 };
   const mins = (Date.now() - rec.t) / 60000;
-  p.botLikes = pickN(BOTS, Math.min(BOTS.length, 2 + Math.floor(mins / 3)), rng(rec.id));
+  p.botLikes = pickN(IG_BOTS, Math.min(IG_BOTS.length, 2 + Math.floor(mins / 3)), rng(rec.id));
   p.botComments = [];
   p.poster = p.video ? "" : p.src;
   return p;
@@ -1089,7 +1101,7 @@ $("#upShare").addEventListener("click", async () => {
   show("home"); buildFeed(); refresh(); $("#home").scrollTop = 0;
   toast("Posted! Only you can see it on this device.");
   // bots react
-  const fans = pickN(BOTS, 1, rng(rec.id + "f"));
+  const fans = pickN(IG_BOTS, 1, rng(rec.id + "f"));
   fans.forEach((b, i) => setTimeout(() => {
     if (!p.botLikes.includes(b)) p.botLikes.push(b);
     if (i % 2 === 0) botComment(p.id, b, rand(UP_LINES), i > 0); else { addActivity({ h: b.h, kind: "like", id: p.id }); persist(); refresh(); }
@@ -1103,7 +1115,7 @@ async function deleteUpload(id) { await DB.del(id); const i = UPLOADS.findIndex(
 function refresh() {
   refreshPosts(); refreshReels();
   $("#statPosts").textContent = REELS.length + YT.length + UPLOADS.length;
-  $("#statFollowers").textContent = BOTS.length + new Set(state.activity.filter(a => a.kind === "follow").map(a => a.h)).size;
+  $("#statFollowers").textContent = IG_BOTS.length + new Set(state.activity.filter(a => a.kind === "follow").map(a => a.h)).size;
   $("#statFollowing").textContent = state.botFollows.size;
   buildGrid(); updateDmBadge();
 }
@@ -1149,8 +1161,8 @@ document.addEventListener("keydown", e => {
 });
 function routeHash() {
   const h = decodeURIComponent(location.hash.slice(1));
-  if (h.startsWith("@") && botBy(h.slice(1))) openBotProfile(h.slice(1));
-  else if (h.startsWith("dm-") && botBy(h.slice(3))) openChat(h.slice(3));
+  if (h.startsWith("@") && igBot(h.slice(1))) openBotProfile(h.slice(1));
+  else if (h.startsWith("dm-") && igBot(h.slice(3))) openChat(h.slice(3));
   else if (reelById(h)) openReel(h);
   else if (NAV_VIEWS.includes(h)) show(h);
   else return false;

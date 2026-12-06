@@ -130,7 +130,10 @@ const Phone = (() => {
     const s = screen(name, `<div class="card"><div class="av" style="${pic ? `background-image:url(${pic})` : ""}"></div><h2>${esc(name)}</h2>
       <p>${bot ? `${esc(bot.roleName)} · <b>bot</b> (scripted character)` : "@" + esc(user.username)}</p>
       <div class="btns"><button id="phCall">Call</button><button id="phText">Message</button><button id="phProf">Profile</button></div></div>`);
-    s.querySelector("#phText").onclick = () => bot ? toDrex(null, () => openChat(bot.h)) : toDrex(null, () => Cloud.openChat(user.id));
+    // bots aren't on the DREX app any more: their "profile" is their DrexNet site, and texting them isn't possible
+    if (bot && !igBot(bot.h)) { const t = s.querySelector("#phText"); t.textContent = "Website"; t.onclick = () => location.href = `web/${bot.site}.html`;
+      s.querySelector("#phProf").hidden = true; }
+    else s.querySelector("#phText").onclick = () => bot ? toDrex(null, () => openChat(bot.h)) : toDrex(null, () => Cloud.openChat(user.id));
     s.querySelector("#phProf").onclick = () => bot ? toDrex(null, () => openBotProfile(bot.h)) : toDrex(null, () => Cloud.openProfile(user.id));
     s.querySelector("#phCall").onclick = () => call(name, pic, !!bot);
   }
