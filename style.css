@@ -303,3 +303,6 @@ nav .badge.on { display:block; }
 /* post-a-reel button in the Reels top bar */
 .topbar .upreel { margin-left:auto; margin-right:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; color:#fff; pointer-events:auto; }
 .topbar .upreel svg { width:26px; height:26px; }
+.svrx { position:absolute; left:12px; right:12px; bottom:calc(66px + env(safe-area-inset-bottom)); display:flex; justify-content:space-around; z-index:3; }
+.svrx button { background:none; border:0; font-size:30px; line-height:1; padding:4px; transition:transform .15s; }
+.svrx button:active, .svrx button.pop { transform:scale(1.35); }

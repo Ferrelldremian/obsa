@@ -10,6 +10,8 @@ const Phone = (() => {
   const setOpt = (k, v) => { try { localStorage.setItem("drex-phone-" + k, JSON.stringify(v)); } catch (e) {} };
   const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
   const ICONS = {
+    goal: svg('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6" class="hole"/><circle cx="12" cy="12" r="2.6"/>'),
+    mod: svg('<path d="M12 1.5l9 3.5v6.5c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V5z"/><path d="M12 6.5l4.2 1.7v3.2c0 2.7-1.8 4.8-4.2 5.6-2.4-.8-4.2-2.9-4.2-5.6V8.2z" class="hole"/>'),
     drex: `<span class="lg">DX</span>`,
     wolf: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><circle cx="9" cy="13" r="1.4" class="hole"/><circle cx="15" cy="13" r="1.4" class="hole"/>'),
     wolfnet: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><circle cx="18" cy="18" r="5" class="hole"/><circle cx="18" cy="18" r="3.2"/>'),
@@ -29,6 +31,8 @@ const Phone = (() => {
     { id: "msg", name: "Messages", c: "#b5ff3a", sc: ["#7cc242", "#2e7d1f"], go: () => messages() },
     { id: "cam", name: "Camera", c: "#f5ef4a", sc: ["#c9b72e", "#7a6c0e"], go: () => camera() },
     { id: "race", name: "Gap Runner", c: "#ffa53a", sc: ["#e08a22", "#8a4a08"], go: () => frame("Gap Runner", "game.html") },
+    { id: "goal", name: "Missions", c: "#ff8fb1", sc: ["#e0577f", "#8c1f42"], go: () => frame("Missions", "web/shop.html#missions") },
+    { id: "mod", name: "Admin", c: "#9aa4b8", sc: ["#6b7280", "#374151"], go: () => admin() },
     { id: "gear", name: "Settings", c: "#7ab8e0", sc: ["#5b8fc7", "#2f5f96"], go: () => settings() },
   ];
   const DOCK = ["drex", "msg", "contacts", "cam"];
@@ -123,6 +127,25 @@ const Phone = (() => {
     const dm = (typeof Cloud !== "undefined" && Cloud.unread) || 0;
     el.querySelector("#phBd-msg").textContent = dm ? dm : "";
     const on = (typeof Live !== "undefined") ? Live.online.size : 0, cb = el.querySelector("#phBd-contacts"); cb.textContent = on ? on : ""; cb.classList.toggle("live", !!on);
+    const mr = typeof Missions !== "undefined" ? Missions.list().ready : 0; el.querySelector("#phBd-goal").textContent = mr ? mr : "";
+    const isAdm = !!(Cloud.me && Cloud.me.is_admin); el.querySelectorAll(`.app[data-i="${APPS.findIndex(a => a.id === "mod")}"]`).forEach(b => b.classList.toggle("adm-off", !isAdm));
+    streak();
+  }
+  // ---------- daily streak: the first time the phone opens each day ----------
+  async function streak() {
+    if (!Cloud.user || typeof CC === "undefined" || streak.busy) return;
+    const k = "drex-streak-shown", d = new Date().toDateString(); if (localStorage.getItem(k) === d + Cloud.user.id) return;
+    streak.busy = true;
+    try { const r = await CC.checkin(); if (r && !r.already) { localStorage.setItem(k, d + Cloud.user.id); showStreak(r); } else if (r) localStorage.setItem(k, d + Cloud.user.id); } finally { streak.busy = false; }
+  }
+  function showStreak(r) {
+    const n = r.streak || 1, pay = r.pay || 500 * Math.min(n, 7);
+    const box = document.createElement("div"); box.className = "phstreak";
+    box.innerHTML = `<div class="in"><div class="fl">🔥</div><b>${n}-day streak</b><p>+${pay.toLocaleString()} CC for coming back${n < 7 ? `. Tomorrow pays ${(500 * Math.min(n + 1, 7)).toLocaleString()} CC.` : "."}</p>
+      <div class="days">${[1, 2, 3, 4, 5, 6, 7].map(i => `<i class="${i <= Math.min(n, 7) ? "on" : ""}">${i}</i>`).join("")}</div><button id="phStkGo">See today's missions</button><button class="alt" id="phStkX">Nice</button></div>`;
+    el.querySelector(".screen").appendChild(box); beep(1200, .08);
+    box.querySelector("#phStkX").onclick = () => box.remove();
+    box.querySelector("#phStkGo").onclick = () => { box.remove(); const a = APPS.find(x => x.id === "goal"); appColors(a); a.go(); };
   }
   function theme(i) { const t = THEMES[i] || THEMES[0]; el.style.setProperty("--home", t[1]); }
   function appColors(a) { el.style.setProperty("--ph", a.sc[0]); el.style.setProperty("--ph2", a.sc[1]); el.style.setProperty("--ac", a.c); }
@@ -308,7 +331,7 @@ const Phone = (() => {
     const s = screen("New message", `<div class="tabs"><b>To:</b></div><div class="mlist" id="phNL"><div class="note">Loading…</div></div><label class="srch"><input id="phNQ" placeholder="SEARCH PEOPLE" autocomplete="off"></label>`, "msgs tt", same, () => newMessage(true));
     const box = s.querySelector("#phNL"); await loadExtras(); const mine = [...(await people()).values()].filter(u => !blocked.has(u.id));
     const draw = list => {
-      box.innerHTML = list.length ? list.map((u, i) => `<button class="mrow" data-k="${i}">${avTile(u, isOn(u.id) ? "on" : "")}<span class="mt"><b>${esc(u.name || u.username)}</b><small>@${esc(u.username)}${isOn(u.id) ? " · online" : ""}</small></span></button>`).join("")
+      box.innerHTML = list.length ? list.map((u, i) => `<button class="mrow" data-k="${i}">${avTile(u, isOn(u.id) ? "on" : "")}<span class="mt"><b data-fx="${u.id || ""}">${esc(u.name || u.username)}</b><small>@${esc(u.username)}${isOn(u.id) ? " · online" : ""}</small></span></button>`).join("")
         : `<div class="note big">Type a name to find someone on DREX.</div>`;
       box.querySelectorAll(".mrow").forEach(b => b.onclick = () => { accept(list[+b.dataset.k].id); chat(list[+b.dataset.k]); });
     };
@@ -346,7 +369,7 @@ const Phone = (() => {
       inp.value = ""; inp.dispatchEvent(new Event("input")); addBubble({ me: true, body: text, t: Date.now(), pending: true }); beep(1000, .04);
       const { error } = await Cloud.sb.from("messages").insert({ recipient: u.id, body: text.slice(0, 1000) });
       if (error) { failBubble(); return; }
-      accept(u.id); pushTo(u.id, "msg", text); loadChat();
+      accept(u.id); pushTo(u.id, "msg", text); loadChat(); if (typeof Missions !== "undefined") Missions.track("msg");
     };
     const c0 = cleanup; cleanup = () => { c0 && c0(); chatUser = null; };
     await loadExtras(); await loadChat();
@@ -387,7 +410,7 @@ const Phone = (() => {
       inp.value = ""; inp.dispatchEvent(new Event("input")); addBubble({ me: true, body: text, t: Date.now(), pending: true }); beep(1000, .04);
       const { error } = await Cloud.sb.from("group_messages").insert({ group_id: g.id, body: text.slice(0, 1000) });
       if (error) { failBubble(); return; }
-      pushGroup(g, text); loadChat();
+      pushGroup(g, text); loadChat(); if (typeof Missions !== "undefined") Missions.track("msg");
     };
     // live: new group messages
     if (gChan) try { Cloud.sb.removeChannel(gChan); } catch (e) {}
@@ -594,7 +617,7 @@ const Phone = (() => {
       <div class="camMsg" id="camMsg" hidden></div>
       <div class="camModes"><button data-m="photo" class="on">Photo</button><button data-m="video">Video</button></div>
       <div class="camBar"><button id="camLast" class="last" aria-label="Last shot"></button><button id="camShut" class="shut" aria-label="Take photo"></button><button id="camFlip" class="flip" aria-label="Flip camera">⟲</button></div>
-      <div class="camAfter" hidden><button id="camRetake">Retake</button><button id="camSave">Save</button><button id="camPost" class="go">Post to DREX</button></div>
+      <div class="camAfter" hidden><button id="camRetake">Retake</button><button id="camSave">Save</button><button id="camStory">Story</button><button id="camPost" class="go">Post</button></div>
       <input type="file" id="camFile" accept="image/*,video/*" capture="environment" hidden></div>`, "camscr");
     let stream = null, facing = "environment", mode = "photo", rec = null, chunks = [], recT = 0, recTimer = null, shot = null;
     const $c = q => s.querySelector(q), v = $c("#camV");
@@ -651,8 +674,67 @@ const Phone = (() => {
     $c("#camRetake").onclick = back;
     $c("#camSave").onclick = () => { if (!shot) return; const a = document.createElement("a"); a.href = URL.createObjectURL(shot); a.download = shot.name; a.click(); toast("Saved"); };
     $c("#camPost").onclick = () => { if (!shot) return; const f = shot; toDrex(null, () => openUploadWith(f)); };
+    $c("#camStory").onclick = async () => { if (!shot) return; if (!Cloud.user) return toDrex(null, () => Cloud.openAuth("login")); const f = shot; await Cloud.addStory(f); };
     cleanup = () => { if (rec) try { rec.stop(); } catch (e) {} stopCam(); };
     startCam();
+  }
+  // ---------- admin: reports, people and posts (admins only) ----------
+  const ADM_TABS = ["Reports", "People", "Posts"];
+  async function admin(same, tab) {
+    if (!(Cloud.me && Cloud.me.is_admin)) return toast("Only DREX admins can open this.");
+    tab = tab ?? admin.tab ?? 0; admin.tab = tab;
+    const s = screen("Admin", `${tabsHTML(ADM_TABS[tab])}${tab === 1 ? `<label class="srch top"><input id="phAdQ" placeholder="SEARCH PEOPLE" autocomplete="off"></label>` : ""}<div class="adm" id="phAdm"><div class="note">Loading…</div></div>`, "admin tt", same, () => admin(true));
+    s.querySelectorAll(".tabs .arr").forEach(b => b.onclick = () => { beep(900, .03); admin(true, (tab + +b.dataset.d + ADM_TABS.length) % ADM_TABS.length); });
+    const box = s.querySelector("#phAdm"), sb = Cloud.sb, ago = t => { const h = (Date.now() - new Date(t)) / 36e5; return h < 1 ? Math.max(1, Math.round(h * 60)) + "m" : h < 48 ? Math.round(h) + "h" : Math.round(h / 24) + "d"; };
+    const thumb = (p, urls) => p && p.media_path ? (p.media_type === "video" ? `<video src="${urls[p.media_path] || ""}" muted playsinline preload="metadata"></video>` : `<img src="${urls[p.media_path] || ""}" alt="">`) : "";
+    const ban = async (uid, on, name) => { if (on && !confirm(`Ban @${name}? They won't be able to post, comment or message.`)) return false;
+      const { error } = await sb.rpc("admin_set_ban", { target: uid, ban: on }); toast(error ? "Couldn't change the ban." : on ? `@${name} is banned.` : `@${name} is unbanned.`); return !error; };
+    const hide = async (pid, on) => { const { error } = await sb.from("posts").update({ hidden: on }).eq("id", pid); toast(error ? "Couldn't change that post." : on ? "Post hidden." : "Post visible again."); return !error; };
+    const del = async pid => { if (!confirm("Delete this post for good?")) return false; const { error } = await sb.from("posts").delete().eq("id", pid); toast(error ? "Couldn't delete it." : "Post deleted."); return !error; };
+    const redraw = () => admin(true, tab);
+    if (tab === 0) {
+      const { data, error } = await sb.from("reports").select("id, reason, created_at, post_id, user_id, post:posts(id, media_path, media_type, caption, hidden, user_id, author:profiles!posts_user_id_fkey(id, username, banned)), who:profiles!reports_user_id_fkey(id, username, banned), by:profiles!reports_reporter_fkey(username)").eq("resolved", false).order("created_at", { ascending: false }).limit(50);
+      if (!el.querySelector("#phAdm")) return;
+      if (error) { box.innerHTML = `<div class="note">Couldn't load reports.</div>`; return; }
+      const urls = await Cloud.urlsFor((data || []).map(r => r.post && r.post.media_path));
+      box.innerHTML = (data || []).length ? data.map(r => { const tgt = r.post ? r.post.author : r.who;
+        return `<div class="arep" data-id="${r.id}">${thumb(r.post, urls)}<div class="t"><b>${r.post ? "Post by" : "Account"} @${esc(tgt ? tgt.username : "?")}</b>${tgt && tgt.banned ? ` <span class="tag">BANNED</span>` : ""}${r.post && r.post.hidden ? ` <span class="tag">HIDDEN</span>` : ""}
+          <small>“${esc(r.reason)}” · from @${esc(r.by ? r.by.username : "?")} · ${ago(r.created_at)}</small>${r.post && r.post.caption ? `<small class="cap">${esc(r.post.caption.slice(0, 120))}</small>` : ""}
+          <div class="acts">${r.post ? `<button data-a="hide">${r.post.hidden ? "Unhide" : "Hide"}</button><button data-a="del">Delete</button>` : ""}${tgt ? `<button data-a="ban">${tgt.banned ? "Unban" : "Ban"}</button><button data-a="see">Profile</button>` : ""}<button data-a="ok" class="ok">Resolve</button></div></div></div>`; }).join("")
+        : `<div class="note big">No open reports 🎉</div>`;
+      box.querySelectorAll(".arep").forEach(row => { const r = data.find(x => x.id === row.dataset.id), tgt = r.post ? r.post.author : r.who;
+        row.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => { const a = b.dataset.a;
+          if (a === "hide" && await hide(r.post.id, !r.post.hidden)) redraw();
+          if (a === "del" && await del(r.post.id)) { await sb.from("reports").update({ resolved: true }).eq("id", r.id); redraw(); }
+          if (a === "ban" && await ban(tgt.id, !tgt.banned, tgt.username)) redraw();
+          if (a === "see") toDrex(null, () => Cloud.openProfile(tgt.id));
+          if (a === "ok") { await sb.from("reports").update({ resolved: true }).eq("id", r.id); toast("Resolved"); redraw(); } }); });
+    } else if (tab === 1) {
+      const q = s.querySelector("#phAdQ"); q.value = admin.q || "";
+      const load = async () => {
+        const { data, error } = await sb.rpc("admin_users", { q: (admin.q || "").trim(), lim: 60 });
+        if (!el.querySelector("#phAdm")) return;
+        if (error) { box.innerHTML = `<div class="note">Couldn't load people. Run the 006 database update first.</div>`; return; }
+        const urls = await Cloud.urlsFor(data.map(u => u.avatar_path));
+        box.innerHTML = data.map(u => `<div class="aus" data-id="${u.id}">${avTile({ username: u.username, pic: urls[u.avatar_path] || "" })}<div class="t"><b data-fx="${u.id}">@${esc(u.username)}</b>${u.is_admin ? ` <span class="tag ad">ADMIN</span>` : ""}${u.banned ? ` <span class="tag">BANNED</span>` : ""}
+          <small>${u.posts} posts · ${u.reports ? `<span class="rd">${u.reports} open reports</span>` : "no reports"} · joined ${ago(u.created_at)} ago</small></div>
+          <div class="acts"><button data-a="see">View</button>${u.is_admin ? "" : `<button data-a="ban">${u.banned ? "Unban" : "Ban"}</button>`}</div></div>`).join("") || `<div class="note">No one found.</div>`;
+        box.querySelectorAll(".aus").forEach(row => { const u = data.find(x => x.id === row.dataset.id);
+          row.querySelector("[data-a=see]").onclick = () => toDrex(null, () => Cloud.openProfile(u.id));
+          const b = row.querySelector("[data-a=ban]"); if (b) b.onclick = async () => { if (await ban(u.id, !u.banned, u.username)) load(); }; });
+      };
+      let t; q.oninput = () => { admin.q = q.value; clearTimeout(t); t = setTimeout(load, 300); }; load();
+    } else {
+      const { data, error } = await sb.from("posts").select("id, media_path, media_type, caption, hidden, created_at, author:profiles!posts_user_id_fkey(id, username, banned)").order("created_at", { ascending: false }).limit(40);
+      if (!el.querySelector("#phAdm")) return;
+      if (error) { box.innerHTML = `<div class="note">Couldn't load posts.</div>`; return; }
+      const urls = await Cloud.urlsFor(data.map(p => p.media_path));
+      box.innerHTML = `<div class="apgrid">${data.map(p => `<div class="apost ${p.hidden ? "hid" : ""}" data-id="${p.id}">${thumb(p, urls)}<div class="t"><b>@${esc(p.author ? p.author.username : "?")}</b><small>${ago(p.created_at)}${p.hidden ? " · hidden" : ""}</small></div>
+        <div class="acts"><button data-a="hide">${p.hidden ? "Unhide" : "Hide"}</button><button data-a="del">Delete</button></div></div>`).join("")}</div>`;
+      box.querySelectorAll(".apost").forEach(row => { const p = data.find(x => x.id === row.dataset.id);
+        row.querySelector("[data-a=hide]").onclick = async () => { if (await hide(p.id, !p.hidden)) redraw(); };
+        row.querySelector("[data-a=del]").onclick = async () => { if (await del(p.id)) redraw(); }; });
+    }
   }
   function settings() {
     const s = screen("Settings", "");
@@ -725,7 +807,8 @@ const Phone = (() => {
     if (!el || el.hidden) open(true);
     appColors(APPS.find(a => a.id === "msg")); chat({ id: data.id, username: data.username, name: data.name, pic: urls[data.avatar_path] || "" });
   }
-  return { open, close, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };
+  function launch(id, src) { if (!el || el.hidden) open(true); const a = APPS.find(x => x.id === id); if (!a) return; appColors(a); if (src) frame(a.name, src); else a.go(); }
+  return { open, close, openApp: launch, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };
 })();
 
 // apply the saved phone style and DREX look right away, even if the phone isn't opened (links straight to a post)

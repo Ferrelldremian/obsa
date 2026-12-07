@@ -43,7 +43,7 @@ const Cloud = {
     this.renderAuthUI();
     await this.loadFeed(true);
     renderMe(); buildStories(); refresh(); renderInbox();
-    if ((typeof Live !== "undefined")) Live.sync();
+    if ((typeof Live !== "undefined")) Live.sync(); if (typeof CC !== "undefined") CC.reset().then(() => typeof Flex !== "undefined" && Flex.scan());
   },
 
   // ---------- media URLs (private bucket → short-lived signed links) ----------
@@ -199,7 +199,7 @@ const Cloud = {
     if (up.error) return toast("Upload failed: " + up.error.message);
     const { error } = await this.sb.from("stories").insert({ media_path: path, media_type: file.type.startsWith("video") ? "video" : "image" });
     if (error) { await this.sb.storage.from("media").remove([path]); return toast("Couldn't add your story. Ask the admin to run the 002 database update."); }
-    toast("Added to your story ✨"); await this.loadStories(); buildStories();
+    toast("Added to your story ✨"); if (typeof Missions !== "undefined") Missions.track("story"); await this.loadStories(); buildStories();
   },
   openStories(uid) {
     const gi = this.stories.findIndex(g => g.user.id === uid); if (gi < 0) return;
@@ -220,7 +220,7 @@ const Cloud = {
       <div class="svh">${userAv(Object.assign({}, g.user, { id: "" }))}<b class="svlink" id="csvName">${esc(g.user.username)}</b><span class="svt">${ago((Date.now() - it.t) / 3600e3)}</span><button class="x" id="csvX" aria-label="Close">&times;</button></div>
       <button class="ctap l" aria-label="Previous"></button><button class="ctap r" aria-label="Next"></button>
       ${mine ? `<div class="cmine"><button id="csvSeen">👁 Seen by …</button><button id="csvDel">Delete</button></div>`
-        : `<form class="svreply" id="csvReply"><input id="csvIn" placeholder="Reply to ${esc(g.user.username)}…" maxlength="300" autocomplete="off"><button type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button></form>`}`;
+        : `<div class="svrx" id="csvRx">${["🔥", "😂", "😮", "😍", "👏", "🏁"].map(e => `<button data-e="${e}">${e}</button>`).join("")}</div><form class="svreply" id="csvReply"><input id="csvIn" placeholder="Reply to ${esc(g.user.username)}…" maxlength="300" autocomplete="off"><button type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button></form>`}`;
     const bar = $(`.cbars span:nth-child(${s.i + 1}) i`, ov);
     const run = ms => { bar.style.transition = "none"; bar.style.width = "0"; requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `width ${ms}ms linear`; bar.style.width = "100%"; })); s.timer = setTimeout(() => this.stepStory(1), ms); };
     const v = $("video", ov);
@@ -243,6 +243,11 @@ const Cloud = {
       };
     } else {
       $("#csvIn").onfocus = pause;
+      $$("#csvRx button", ov).forEach(b => b.onclick = async () => {
+        b.classList.add("pop"); const { error } = await this.sb.from("messages").insert({ recipient: g.user.id, body: `Reacted ${b.dataset.e} to your story` });
+        toast(error ? "You can only message people who follow you back." : `Sent ${b.dataset.e}`);
+        if (!error) try { this.sb.functions.invoke("push", { body: { to: g.user.id, kind: "msg", text: `Reacted ${b.dataset.e} to your story` } }).catch(() => {}); } catch (e) {}
+      });
       $("#csvReply").onsubmit = async e => {
         e.preventDefault(); const t = $("#csvIn").value.trim(); if (!t) return;
         const { error } = await this.sb.from("messages").insert({ recipient: g.user.id, body: ("Replied to your story: " + t).slice(0, 1000) });
@@ -305,7 +310,7 @@ const Cloud = {
     if (up.error) return toast(/size/i.test(up.error.message) ? "That file is too big (max 50 MB)." : "Upload failed: " + up.error.message);
     const { error } = await this.sb.from("posts").insert({ media_path: path, media_type: file.type.startsWith("video") ? "video" : "image", caption });
     if (error) { await this.sb.storage.from("media").remove([path]); return toast("Couldn't create the post."); }
-    toast("Shared with your followers 🎉");
+    toast("Shared with your followers 🎉"); if (typeof Missions !== "undefined") Missions.track("post");
     await this.loadFeed(true); show("home"); $("#home").scrollTop = 0;
   },
   async deletePost(p) {
@@ -454,9 +459,31 @@ const Cloud = {
     const ev = [...(fols || []).map(x => ({ ...x, k: "f" })), ...(lk || []).map(x => ({ ...x, k: "l" })), ...(cm || []).map(x => ({ ...x, k: "c" }))]
       .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 30);
     if (ev.length) h += `<div class="agh">From people you know</div>` + ev.map(x => `<button class="arow" data-uid="${x.who.id}" data-pid="${x.post_id ? "c-" + x.post_id : ""}">${av(x.who)}<span class="txt"><b>${esc(x.who.username)}</b> ${x.k === "f" ? "started following you." : x.k === "l" ? "liked your post." : "commented: " + esc(x.body)} <span class="t">${ago(new Date(x.created_at).getTime())}</span></span></button>`).join("");
+    // gifts, Werewolf invites and story replies people sent you
+    const GIFT = { rose: "🌹 Rose", energy: "🥤 Energy Drink", nitro: "🔥 Nitro Boost", trophy: "🏆 Clean Run Trophy", plush: "🐺 Wolf Plush", keys: "🔑 Supra Keychain", diamond: "💎 Diamond" };
+    let extra = [];
+    try {
+      const { data } = await this.sb.from("messages").select("id, sender, body, created_at").eq("recipient", uid).neq("sender", uid)
+        .or("body.ilike.%[gift:%,body.ilike.%werewolf.html?room=%,body.ilike.Replied to your story%,body.ilike.Reacted % to your story").order("created_at", { ascending: false }).limit(20);
+      const ids = [...new Set((data || []).map(m => m.sender))];
+      const { data: ps } = ids.length ? await this.sb.from("profiles").select("id, username, avatar_path").in("id", ids) : { data: [] };
+      const pm = new Map((ps || []).map(x => [x.id, x])); const u2 = await this.urlsFor((ps || []).map(x => x.avatar_path));
+      extra = (data || []).filter(m => pm.has(m.sender) && /\[gift:|werewolf\.html\?room=|^Replied to your story|^Reacted \S+ to your story/.test(m.body)).map(m => { const w = pm.get(m.sender), g = (m.body.match(/\[gift:([a-z-]+)\]/) || [])[1], room = (m.body.match(/werewolf\.html\?room=([A-Z0-9]{5})/) || [])[1];
+        const txt = g ? `sent you a ${GIFT[g] || "gift"} 🎁` : room ? `invited you to a Werewolf game 🐺`   : /^Reacted /.test(m.body) ? `reacted ${esc(m.body.split(" ")[1])} to your story` : `replied to your story: ${esc(m.body.replace(/^Replied to your story:\s*/, "").slice(0, 60))}`;
+        return `<button class="arow" data-dm="${w.id}">${userAv({ pic: u2[w.avatar_path] || "", username: w.username, id: w.id })}<span class="txt"><b>${esc(w.username)}</b> ${txt}<span class="t"> ${ago(new Date(m.created_at).getTime())}</span></span>${room ? `<span class="fbk primary" data-room="${room}">Join</span>` : ""}</button>`; });
+    } catch (e) {}
+    const mis = typeof Missions !== "undefined" ? Missions.list().ready : 0;
+    const top = (mis ? `<button class="arow mis" data-mis="1"><span class="avatar" style="background:#f97316;color:#fff">🎯</span><span class="txt"><b>${mis} mission${mis > 1 ? "s" : ""} ready to claim</b><br><span class="t">Tap to collect your CC</span></span></button>` : "")
+      + (extra.length ? `<div class="agh">Gifts, invites and replies</div>` + extra.join("") : "");
+    h = top + h;
     return h;
   },
   wireActivity(box) {
+    $$("[data-dm]", box).forEach(r => r.addEventListener("click", e => { const room = e.target.closest("[data-room]");
+      if (typeof Phone === "undefined") return; e.stopPropagation();
+      if (room) { Phone.openApp("wolf", "werewolf.html?room=" + room.dataset.room); return; }
+      Phone.openDM(r.dataset.dm); }));
+    $$("[data-mis]", box).forEach(r => r.addEventListener("click", () => { if (typeof Phone !== "undefined" && Phone.openApp) Phone.openApp("goal"); else location.href = "web/shop.html#missions"; }));
     $$("[data-acc]", box).forEach(b => b.onclick = async e => { e.stopPropagation(); await this.sb.from("follows").update({ status: "accepted" }).eq("follower", b.dataset.acc).eq("followee", this.user.id); buildActivity(); toast("Request confirmed"); });
     $$("[data-del]", box).forEach(b => b.onclick = async e => { e.stopPropagation(); await this.sb.from("follows").delete().eq("follower", b.dataset.del).eq("followee", this.user.id); buildActivity(); });
     $$(".arow[data-uid]", box).forEach(r => r.addEventListener("click", e => { if (e.target.closest("button.fbk")) return;
@@ -509,6 +536,7 @@ const Cloud = {
     const { error } = await this.sb.from("messages").insert({ recipient: this.chatUser.id, body: text.slice(0, 1000) });
     if (!error) try { this.sb.functions.invoke("push", { body: { to: this.chatUser.id, kind: "msg", text: text.slice(0, 120) } }).catch(() => {}); } catch (e) {}
     if (error) return toast("Couldn't send. You can only message people who follow you back, unless the latest DREX database update has been run.");
+    if (typeof Missions !== "undefined") Missions.track("msg");
     this.renderChat();
   },
   listen() {

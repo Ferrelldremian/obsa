@@ -37,6 +37,14 @@
   .sheet[hidden] { display:none; }
   .sheet .in { width:min(520px,100%); max-height:80dvh; background:#fff; border-radius:20px 20px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px; }
   .sheet h3 { font-size:18px; }
+  .fav { display:inline-flex; width:54px; height:54px; border-radius:50%; background:#fed7aa; align-items:center; justify-content:center; font-size:30px; }
+  .mis { padding:4px 0; }
+  .streak { padding:14px 16px; background:linear-gradient(90deg,#fff7ed,#ffedd5); border-bottom:1px solid #f5f5f4; } .streak b { font-size:17px; } .streak small { display:block; color:#78716c; margin-top:3px; }
+  .ms { display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid #f5f5f4; } .ms.got { opacity:.55; }
+  .ms .me { font-size:28px; } .ms .mt { flex:1; min-width:0; } .ms .mt b { font-size:14px; } .ms small { color:#78716c; font-size:12px; }
+  .ms .bar { height:6px; border-radius:3px; background:#f5f5f4; margin:5px 0 2px; overflow:hidden; } .ms .bar i { display:block; height:100%; background:#f97316; }
+  .ms button { border:0; border-radius:10px; padding:9px 10px; font-weight:800; font-size:12px; background:#f97316; color:#fff; white-space:nowrap; } .ms button:disabled { background:#ffedd5; color:#9a3412; }
+  .mnote { padding:10px 16px; color:#a8a29e; font-size:12px; }
   .sheet input { border:1px solid #e7e5e4; border-radius:12px; padding:11px 14px; font:inherit; outline:none; }
   .sheet .list { overflow:auto; display:flex; flex-direction:column; }
   .sheet .p { display:flex; align-items:center; gap:10px; padding:10px 4px; border:0; background:none; border-bottom:1px solid #f5f5f4; text-align:left; }
@@ -78,9 +86,21 @@ const ITEMS = [
   { id:"case-carbon", kind:"case", n:"Carbon Case", sw:"repeating-linear-gradient(45deg,#18181b 0 6px,#3f3f46 6px 12px)", p:6000, d:"Phone case. Light and fast." },
   { id:"case-gold", kind:"case", n:"Gold Case", sw:"linear-gradient(135deg,#a16207,#facc15 45%,#a16207)", p:12000, d:"Phone case. Loud on purpose." },
   { id:"case-candy", kind:"case", n:"Candy Case", sw:"linear-gradient(135deg,#f472b6,#a78bfa)", p:6000, d:"Phone case. Sweet." },
+  { id:"frame-fire", kind:"frame", n:"Fire Frame", fr:"fx-fire", p:8000, d:"A burning ring around your picture." },
+  { id:"frame-ice", kind:"frame", n:"Ice Frame", fr:"fx-ice", p:8000, d:"Cold as your weaving." },
+  { id:"frame-gold", kind:"frame", n:"Gold Frame", fr:"fx-gold", p:15000, d:"For main characters." },
+  { id:"frame-rainbow", kind:"frame", n:"Rainbow Frame", fr:"fx-rainbow", p:25000, d:"The loudest frame there is." },
+  { id:"badge-flag", kind:"badge", n:"Finish Flag Badge", e:"🏁", p:3000, d:"Shows next to your name." },
+  { id:"badge-wolf", kind:"badge", n:"Wolf Badge", e:"🐺", p:5000, d:"For Werewolf regulars." },
+  { id:"badge-bolt", kind:"badge", n:"Lightning Badge", e:"⚡", p:5000, d:"Fast, obviously." },
+  { id:"badge-goat", kind:"badge", n:"GOAT Badge", e:"🐐", p:12000, d:"Bold claim. Back it up." },
+  { id:"color-pink", kind:"color", n:"Pink Name", nc:"#ff4f9a", p:4000, d:"Your username in pink." },
+  { id:"color-cyan", kind:"color", n:"Cyan Name", nc:"#22d3ee", p:4000, d:"Your username in cyan." },
+  { id:"color-lime", kind:"color", n:"Lime Name", nc:"#84cc16", p:4000, d:"Your username in lime." },
+  { id:"color-gold", kind:"color", n:"Gold Name", nc:"#eab308", p:10000, d:"Your username in gold." },
 ];
-const TABS = [["rich", "🏆 Richest", "The players with the most CC on DREX."], ["gift", "🎁 Gifts", "Buy a gift, then send it to anyone on DREX in a message. It shows up in their chat."], ["wall", "🖼️ Wallpapers", "Bought wallpapers show on your phone's home screen. Tap Use to switch."], ["case", "📱 Phone cases", "Changes the colour of your phone."], ["mine", "🎒 My stuff", "Everything you own, plus gifts people sent you."]];
-let tab = "gift";
+const TABS = [["missions", "🎯 Missions", "New missions every day. Finish them for CC, and come back daily to grow your streak."], ["rich", "🏆 Richest", "The players with the most CC on DREX. Number 1 gets a 👑 next to their name."], ["gift", "🎁 Gifts", "Buy a gift, then send it to anyone on DREX in a message. It shows up in their chat."], ["wall", "🖼️ Wallpapers", "Bought wallpapers show on your phone's home screen. Tap Use to switch."], ["case", "📱 Phone cases", "Changes the colour of your phone."], ["flex", "😎 Profile flex", "Frames, badges and name colours. Everyone sees them next to your name on DREX."], ["mine", "🎒 My stuff", "Everything you own, plus gifts people sent you."]];
+let tab = ["missions", "rich", "gift", "wall", "case", "flex", "mine"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "gift";
 
 // the wallet is on your DREX account when you're logged in (see wallet.js), otherwise in this browser
 function W() { const w = CC.local(); w.items = w.items || {}; w.equip = w.equip || {}; return w; }
@@ -93,10 +113,12 @@ function render() {
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { tab = b.dataset.k; render(); });
   document.getElementById("tabNote").textContent = TABS.find(t => t[0] === tab)[2];
   if (tab === "rich") return richest();
-  const list = tab === "mine" ? ITEMS.filter(i => (w.items[i.id] || 0) > 0) : ITEMS.filter(i => i.kind === tab);
+  if (tab === "missions") return missions();
+  const FLEX = ["frame", "badge", "color"];
+  const list = tab === "mine" ? ITEMS.filter(i => (w.items[i.id] || 0) > 0) : tab === "flex" ? ITEMS.filter(i => FLEX.includes(i.kind)) : ITEMS.filter(i => i.kind === tab);
   document.getElementById("grid").innerHTML = list.length ? list.map(i => {
     const n = w.items[i.id] || 0, used = i.kind !== "gift" && (w.equip[i.kind] === i.id);
-    const pic = i.e ? `<div class="em">${i.e}</div>` : `<div class="sw" style="background:${i.sw}"></div>`;
+    const pic = i.fr ? `<div class="em"><span class="fav ${i.fr}">🙂</span></div>` : i.nc ? `<div class="em" style="font-size:20px;font-weight:900;color:${i.nc};padding:14px 0">@you</div>` : i.e ? `<div class="em">${i.e}</div>` : `<div class="sw" style="background:${i.sw}"></div>`;
     const btns = i.kind === "gift"
       ? `<button data-buy="${i.id}">Buy</button><button class="alt" data-send="${i.id}" ${n ? "" : "disabled"}>Send${n ? ` (${n})` : ""}</button>`
       : n ? `<button data-use="${i.id}" class="${used ? "alt" : ""}">${used ? "In use ✓" : "Use"}</button>` : `<button data-buy="${i.id}">Buy</button>`;
@@ -114,7 +136,7 @@ async function buy(id) {
   const err = await CC.buy(id, i.p, i.kind);   // new phone gear goes on straight away
   if (err) return wtoast(err === "not enough CC" ? `You need ${money(i.p - W().cash)} more.` : "Couldn't buy that right now.");
   render(); try { parent.postMessage({ drexShop: 1 }, location.origin); } catch (e) {}
-  wtoast(i.kind === "gift" ? `Bought a ${i.n}. Tap Send to give it to someone.` : `${i.n} is on your phone now.`);
+  wtoast(i.kind === "gift" ? `Bought a ${i.n}. Tap Send to give it to someone.` : ["frame", "badge", "color"].includes(i.kind) ? `${i.n} is on your profile now.` : `${i.n} is on your phone now.`);
 }
 async function use(id) {
   const i = ITEMS.find(x => x.id === id), on = W().equip[i.kind] === id;
@@ -122,11 +144,25 @@ async function use(id) {
   wtoast(on ? `${i.n} taken off.` : `${i.n} is on your phone now.`);
 }
 document.getElementById("bonus").onclick = async () => { if (await CC.bonus()) { render(); wtoast("+1,000 CC. See you tomorrow."); } else { render(); wtoast("Already claimed today."); } };
+// ---------- daily missions ----------
+addEventListener("missions-change", () => tab === "missions" && render());
+async function missions() {
+  const g = document.getElementById("grid"), L = Missions.list(), sk = CC.local().streak || 0;
+  const row = m => `<div class="ms ${m.claimed ? "got" : ""}"><span class="me">${m.e}</span><div class="mt"><b>${m.n}</b>${m.goal ? `<div class="bar"><i style="width:${Math.round(100 * m.have / m.goal)}%"></i></div><small>${m.goal > 100 ? m.have.toLocaleString() + " / " + m.goal.toLocaleString() : m.have + " / " + m.goal}</small>` : ""}</div>
+    <button data-claim="${m.id}" ${m.done && !m.claimed ? "" : "disabled"}>${m.claimed ? "Claimed ✓" : m.done ? "Claim " + money(m.cc) : money(m.cc)}</button></div>`;
+  g.innerHTML = `<div class="rich mis"><div class="streak">🔥 <b id="stk">${sk ? sk + "-day streak" : "Start a streak"}</b><small>Open DREX every day. Day 1 pays 500 CC, day 7 and up pays 3,500 CC.</small></div>
+    ${L.list.map(row).join("")}${row(L.bonus)}<p class="mnote">Missions reset at midnight. Progress counts on this device.</p></div>`;
+  g.querySelectorAll("[data-claim]").forEach(b => b.onclick = async () => {
+    b.disabled = true; const err = await Missions.claim(b.dataset.claim);
+    if (err) { wtoast(err === "not ready" ? "Not finished yet." : "Couldn't claim that right now."); b.disabled = false; return; }
+    const m = [...L.list, L.bonus].find(x => x.id === b.dataset.claim); wtoast(`+${money(m.cc)} ${m.e}`); render();
+  });
+}
 async function richest() {
   const g = document.getElementById("grid"); g.innerHTML = `<p style="padding:20px;color:#78716c">Loading…</p>`;
   const rows = await CC.board();
   if (!rows) { g.innerHTML = `<p style="padding:20px;color:#78716c">Log in to DREX to see the richest players.</p>`; return; }
-  g.innerHTML = `<div class="rich">${rows.map((r, n) => `<div class="rr"><span class="n">${["🥇","🥈","🥉"][n] || n + 1}</span><b>@${esc(r.username)}</b><span class="c">${money(r.cash)}</span></div>`).join("") || "<p>No one yet.</p>"}</div>`;
+  g.innerHTML = `<div class="rich">${rows.map((r, n) => `<div class="rr"><span class="n">${["🥇","🥈","🥉"][n] || n + 1}</span><b>@${esc(r.username)}${n === 0 ? " 👑" : ""}</b><span class="c">${money(r.cash)}</span></div>`).join("") || "<p>No one yet.</p>"}</div>`;
 }
 
 // ---------- sending a gift: it goes to them as a DREX message ----------
@@ -165,7 +201,7 @@ async function send(p) {
     if (error) return wtoast("Couldn't send it right now.");
     w.items[i.id]--; save(w);
   } else if (r) return wtoast("Couldn't send it: " + r);
-  render(); document.getElementById("pick").hidden = true;
+  render(); document.getElementById("pick").hidden = true; if (typeof Missions !== "undefined") Missions.track("gift");
   try { sb.functions.invoke("push", { body: { to: p.id, kind: "msg", text: `🎁 Sent you a ${i.n} ${i.e}` } }).catch(() => {}); } catch (e) {}
   wtoast(`Sent a ${i.n} to @${p.username} 🎁`);
 }

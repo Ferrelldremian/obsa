@@ -1072,7 +1072,7 @@ const Online = (() => {
 const remoteAct = (role, p) => Online.remoteAct(role, p);
 
 // ---------- leaderboard (on your DREX account) ----------
-async function recordResult(won, team, mode) { const u = await getUser(); if (u) try { await sb.from("ww_results").insert({ won, team, mode }); } catch (e) {} }
+async function recordResult(won, team, mode) { if (typeof Missions !== "undefined") { Missions.track("ww_play"); if (won) Missions.track("ww_win"); } const u = await getUser(); if (u) try { await sb.from("ww_results").insert({ won, team, mode }); } catch (e) {} }
 async function loadBoard() {
   const box = $("#board"); if (!box) return;
   const u = await getUser(); if (!u) { box.innerHTML = `<p class="rules">Log in to DREX to get on the leaderboard.</p>`; return; }

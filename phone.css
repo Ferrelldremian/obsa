@@ -525,3 +525,43 @@ html.phone-gta5 #callUI { background:linear-gradient(180deg, #1d4f86, #05070c); 
 
 #phone .bub .joinww { display:block; margin:8px 0 2px; padding:10px 14px; border:0; border-radius:12px; background:#fff; color:#a3201c; font:inherit; font-size:15px; width:100%; }
 #phone .bub.me .joinww { background:var(--ph2); color:#fff; }
+
+/* ===== missions, streak popup and admin ===== */
+#phone .app.adm-off { display:none; }
+#phone .phstreak { position:absolute; inset:0; z-index:40; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:18px; animation:phfade .2s; }
+@keyframes phfade { from { opacity:0 } }
+#phone .phstreak .in { width:100%; max-width:300px; background:var(--ph, #e08a22); color:#fff; border-radius:22px; padding:20px 18px; text-align:center; box-shadow:inset 0 -6px 0 rgba(0,0,0,.2), 0 20px 50px rgba(0,0,0,.5); }
+#phone .phstreak .fl { font-size:54px; line-height:1; animation:phpop .5s cubic-bezier(.3,1.6,.6,1); }
+@keyframes phpop { from { transform:scale(.2) } }
+#phone .phstreak b { display:block; font-size:24px; margin-top:6px; }
+#phone .phstreak p { font-size:14px; opacity:.92; margin:6px 0 12px; font-family:system-ui, sans-serif; }
+#phone .phstreak .days { display:flex; gap:5px; justify-content:center; margin-bottom:14px; }
+#phone .phstreak .days i { width:28px; height:28px; border-radius:50%; background:rgba(0,0,0,.22); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:13px; }
+#phone .phstreak .days i.on { background:#fff; color:var(--ph2, #8a4a08); }
+#phone .phstreak button { display:block; width:100%; border:0; border-radius:14px; padding:12px; font:inherit; font-size:16px; background:#fff; color:var(--ph2, #8a4a08); margin-top:8px; box-shadow:inset 0 -4px 0 rgba(0,0,0,.12); }
+#phone .phstreak button.alt { background:rgba(0,0,0,.22); color:#fff; }
+#phone .scr.admin .srch.top { position:static; margin:0 10px 8px; }
+#phone .adm { padding:0 10px 14px; display:flex; flex-direction:column; gap:8px; font-family:system-ui, sans-serif; }
+#phone .adm .note { color:#fff; text-align:center; padding:20px 8px; }
+#phone .arep, #phone .aus, #phone .apost { background:rgba(255,255,255,.95); color:#1f2937; border-radius:14px; padding:10px; display:flex; gap:10px; align-items:flex-start; }
+#phone .arep img, #phone .arep video { width:62px; height:62px; object-fit:cover; border-radius:10px; flex:none; background:#e5e7eb; }
+#phone .arep .t, #phone .aus .t { flex:1; min-width:0; }
+#phone .arep b, #phone .aus b { font-size:14px; }
+#phone .adm small { display:block; color:#6b7280; font-size:12px; margin-top:2px; overflow-wrap:anywhere; }
+#phone .adm small.cap { color:#374151; }
+#phone .adm .rd { color:#dc2626; font-weight:700; }
+#phone .adm .tag { font-size:10px; font-weight:800; background:#fee2e2; color:#b91c1c; border-radius:6px; padding:2px 5px; vertical-align:2px; }
+#phone .adm .tag.ad { background:#dbeafe; color:#1d4ed8; }
+#phone .adm .acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+#phone .adm .acts button { border:0; border-radius:9px; padding:7px 10px; font:700 12px system-ui, sans-serif; background:#f3f4f6; color:#111827; }
+#phone .adm .acts button[data-a=del], #phone .adm .acts button[data-a=ban] { background:#fee2e2; color:#b91c1c; }
+#phone .adm .acts button.ok { background:#dcfce7; color:#166534; }
+#phone .aus { align-items:center; }
+#phone .aus .avt { width:44px; height:44px; flex:none; }
+#phone .aus .acts { margin:0; flex-direction:column; }
+#phone .apgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+#phone .apost { flex-direction:column; gap:6px; padding:6px; }
+#phone .apost img, #phone .apost video { width:100%; aspect-ratio:1; object-fit:cover; border-radius:10px; background:#e5e7eb; }
+#phone .apost.hid img, #phone .apost.hid video { opacity:.4; }
+#phone .apost .t { padding:0 4px; } #phone .apost b { font-size:13px; }
+#phone .apost .acts { margin:0; padding:0 4px 4px; }

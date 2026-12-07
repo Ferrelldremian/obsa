@@ -42,6 +42,17 @@
   .lb li .u { flex:1; }
   .lb li.me { color:#67e8f9; }
   .lb .note { color:#a5a8c5; font-size:12px; }
+  .lbh { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; } .lbh h3 { margin:0 !important; }
+  .lbt { display:flex; gap:4px; } .lbt button { padding:5px 9px; border-radius:20px; background:rgba(255,255,255,.08); font-size:12px; font-weight:700; } .lbt button.on { background:#0095f6; }
+  .lb li b { font-variant-numeric:tabular-nums; } .lb .gh { background:none; font-size:18px; padding:0 2px; }
+  .row2 { display:flex; gap:8px; } .row2 .sec { flex:1; }
+  .race { text-align:left; margin-top:12px; }
+  .race input { width:100%; padding:12px; border-radius:12px; border:1px solid #23264a; background:#05060f; color:#fff; font:inherit; font-size:18px; letter-spacing:.2em; text-transform:uppercase; text-align:center; }
+  .rcode { font-size:40px; font-weight:900; letter-spacing:.18em; text-align:center; color:#67e8f9; }
+  .rlist { list-style:none; margin:10px 0; } .rlist li { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid #23264a; } .rlist li i { width:12px; height:12px; border-radius:50%; flex:none; }
+  .rlist li .s { margin-left:auto; font-weight:800; font-variant-numeric:tabular-nums; }
+  #count { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; font-size:120px; font-weight:900; font-style:italic; color:#fff; text-shadow:0 6px 30px #ee2a7b; pointer-events:none; }
+  #count[hidden] { display:none; }
   .how { display:flex; justify-content:center; gap:18px; font-size:12px; color:#a5a8c5; margin-bottom:6px; }
   .how span { display:flex; flex-direction:column; align-items:center; gap:4px; }
   .how i { font-style:normal; font-size:22px; }
@@ -75,6 +86,8 @@
     <p>Weave through traffic as fast as you can. Pass cars close for <b>near-miss</b> bonuses and build your combo. One touch and it's over.</p>
     <div class="how"><span><i>👆</i>Drag left/right</span><span><i>⌨️</i>Arrow keys</span><span><i>💨</i>Near miss = bonus</span></div>
     <button class="big" id="go">Start</button>
+    <button class="sec" id="ghostMe" hidden>👻 Race your best</button>
+    <button class="sec" id="raceBtn">🏁 Race friends live</button>
     <div class="lb" id="lb1"></div>
   </div>
 </div>
@@ -87,11 +100,28 @@
     <div class="newbest" id="cc" style="color:#86efac"></div>
     <div class="stats"><div><b id="fDist">0</b>km</div><div><b id="fNear">0</b>near misses</div><div><b id="fTop">0</b>top km/h</div></div>
     <button class="big" id="again">Play again</button>
+    <div class="race" id="raceRes" hidden></div>
     <button class="sec" id="post">Share to DREX</button>
+    <button class="sec" id="raceLeave" hidden>Leave race</button>
     <div class="lb" id="lb2"></div>
   </div>
 </div>
 
+<div class="panel" id="race" hidden>
+  <div class="card">
+    <h1>RACE FRIENDS</h1>
+    <div id="rJoin"><p>Everyone gets the same traffic. Highest score when the last car crashes wins.</p>
+      <button class="big" id="rCreate">Create a race</button>
+      <div class="race"><input id="rCode" maxlength="5" placeholder="CODE" autocomplete="off"><button class="sec" id="rGo">Join with code</button></div>
+      <button class="sec" id="rBack">Back</button></div>
+    <div id="rLobby" hidden><p>Share this code with your friends:</p><div class="rcode" id="rShow"></div>
+      <button class="sec" id="rShare">Share the link</button>
+      <ul class="rlist" id="rPeople"></ul>
+      <button class="big" id="rStart">Start race</button><p class="note" id="rWait" hidden style="text-align:center">Waiting for the host to start…</p>
+      <button class="sec" id="rLeave">Leave</button></div>
+  </div>
+</div>
+<div id="count" hidden></div>
 <script src="vendor/supabase.js"></script>
 <script src="wallet.js"></script>
 <script>
@@ -118,9 +148,15 @@ addEventListener("resize", resize); resize();
 const CAR_W = () => laneW * 0.56, CAR_H = () => laneW * 1.05;
 const COLORS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6", "#a855f7", "#e5e7eb", "#64748b", "#111827"];
 let st, running = false, last = 0, muted = localStorage.getItem("gap-mute") === "1";
+// traffic uses its own random numbers so everyone in a race gets the same cars
+let rnd = Math.random;
+const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+// other cars on the road that aren't traffic: your ghost, a leaderboard ghost or friends in a live race
+let rivals = [];
+const PXM = 6.84;   // screen pixels per metre of road
 function reset() {
   st = { x: roadX + roadW / 2, tx: roadX + roadW / 2, speed: 140, dist: 0, score: 0, combo: 1, comboT: 0, near: 0, top: 0,
-    cars: [], spawn: 0, scroll: 0, pops: [], shake: 0, t: 0 };
+    cars: [], spawn: 0, scroll: 0, pops: [], shake: 0, t: 0, tr: { x: [], d: [] }, tk: 0 };
 }
 reset();
 
@@ -165,13 +201,13 @@ function start() {
   last = performance.now(); requestAnimationFrame(loop);
 }
 function spawnCar() {
-  const lane = Math.floor(Math.random() * LANES);
-  const lx = roadX + laneW * (lane + .5) + (Math.random() - .5) * laneW * .18;
+  const lane = Math.floor(rnd() * LANES);
+  const lx = roadX + laneW * (lane + .5) + (rnd() - .5) * laneW * .18;
   if (st.cars.some(c => Math.abs(c.y + CAR_H()) < CAR_H() * 2.2 && Math.abs(c.x - lx) < laneW * .8)) return;
   const busy = st.cars.filter(c => c.y < CAR_H() * 3).map(c => Math.round((c.x - roadX) / laneW - .5));
   if (new Set([...busy, lane]).size >= LANES) return;          // always leave a gap
-  st.cars.push({ x: lx, y: -CAR_H() * 1.5, v: 60 + Math.random() * 70, col: COLORS[Math.floor(Math.random() * COLORS.length)],
-    truck: Math.random() < .14, passed: false, drift: Math.random() < .15 ? (Math.random() < .5 ? -1 : 1) : 0 });
+  st.cars.push({ x: lx, y: -CAR_H() * 1.5, v: 60 + rnd() * 70, col: COLORS[Math.floor(rnd() * COLORS.length)],
+    truck: rnd() < .14, passed: false, drift: rnd() < .15 ? (rnd() < .5 ? -1 : 1) : 0 });
 }
 function loop(now) {
   if (!running) return;
@@ -186,7 +222,10 @@ function loop(now) {
   st.x += (st.tx - st.x) * Math.min(1, dt * 14);
   // world
   st.scroll = (st.scroll + px * dt) % 80; st.dist += st.speed * dt / 3600;
-  st.spawn -= dt; if (st.spawn <= 0) { spawnCar(); st.spawn = Math.max(.28, .9 - st.t * .012) * (0.7 + Math.random() * .6); }
+  st.spawn -= dt; if (st.spawn <= 0) { spawnCar(); st.spawn = Math.max(.28, .9 - st.t * .012) * (0.7 + rnd() * .6); }
+  // record the run ten times a second (for ghosts)
+  st.tk += dt; while (st.tk >= .1) { st.tk -= .1; st.tr.x.push(+((st.x - roadX) / roadW).toFixed(3)); st.tr.d.push(Math.round(st.dist * 1000)); }
+  if (Race.on) Race.tick();
   const pY = H - CAR_H() * 1.9, pw = CAR_W() * .86, ph = CAR_H() * .9;
   for (const c of st.cars) {
     c.y += (px - c.v * 1.9) * dt;
@@ -244,23 +283,50 @@ function draw(pY) {
   // speed lines
   if (st.speed > 240) { g.strokeStyle = `rgba(255,255,255,${(st.speed - 240) / 600})`; g.lineWidth = 1; for (let i = 0; i < 10; i++) { const x = roadX + Math.random() * roadW, y = Math.random() * H; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 40); g.stroke(); } }
   for (const c of st.cars) carShape(c.x, c.y, CAR_W() * (c.truck ? 1.08 : .86), CAR_H() * (c.truck ? 1.7 : .9), c.col, false, c.truck);
+  drawRivals(pY);
   carShape(st.x, pY, CAR_W() * .86, CAR_H() * .9, "#ee2a7b", true, false);
   g.font = "800 16px system-ui"; g.textAlign = "center";
   for (const p of st.pops) { g.globalAlpha = 1 - p.t; g.fillStyle = "#fde047"; g.fillText(p.txt, p.x, p.y - p.t * 50); }
   g.globalAlpha = 1; g.restore();
 }
+function rivalPos(r) {
+  if (r.live) return r.x == null ? null : { x: r.x, d: r.d, dead: !r.alive };
+  const n = r.x.length; if (!n) return null; const i = Math.min(n - 1, Math.floor(st.t * 10));
+  return { x: r.x[i], d: r.d[i], dead: i >= n - 1 };
+}
+function drawRivals(pY) {
+  const me = st.dist * 1000;
+  for (const r of rivals) {
+    const p = rivalPos(r); if (!p) continue;
+    const x = roadX + p.x * roadW, y = pY - (p.d - me) * PXM;
+    g.save(); g.globalAlpha = p.dead ? .25 : .5;
+    if (y > -CAR_H() && y < H + CAR_H()) { carShape(x, y, CAR_W() * .86, CAR_H() * .9, r.col, false, false);
+      g.globalAlpha = .95; g.font = "700 12px system-ui"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText((p.dead ? "💥 " : "") + r.name, x, y - CAR_H() * .6); }
+    else { const up = y < 0, yy = up ? 74 : H - 30; g.globalAlpha = .9; g.fillStyle = r.col; g.beginPath(); g.moveTo(x, up ? yy - 10 : yy + 10); g.lineTo(x - 8, yy); g.lineTo(x + 8, yy); g.fill();
+      g.font = "700 11px system-ui"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(`${r.name} ${up ? "+" : "−"}${Math.round(Math.abs(p.d - me))}m`, x, up ? yy + 14 : yy - 6); }
+    g.restore();
+  }
+}
 function crash() {
   running = false; crashSound(); if (engGain) engGain.gain.value = 0; if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
   st.shake = 14; draw(H - CAR_H() * 1.9);
   const score = Math.floor(st.score), wasBest = score > best();
-  if (wasBest) localStorage.setItem("gap-best", score);
+  if (wasBest) { localStorage.setItem("gap-best", score); try { localStorage.setItem("gap-ghost", JSON.stringify({ x: st.tr.x, d: st.tr.d, score })); } catch (e) {} }
+  if (Race.on) Race.done(score);
   $("#fScore").textContent = score.toLocaleString(); $("#fDist").textContent = st.dist.toFixed(2);
   $("#fNear").textContent = st.near; $("#fTop").textContent = Math.round(st.top); $("#nb").hidden = !wasBest;
   setTimeout(() => { $("#over").hidden = false; }, 500);
   const cc = earnCC(Math.min(20000, Math.floor(score / 20))); $("#cc").textContent = cc ? `+${cc.toLocaleString()} CC to spend at Cove Mart` : "";
+  if (typeof Missions !== "undefined") { Missions.track("gap_run", score); Missions.track("gap_near", st.near); }
   saveScore(score).then(() => leaderboard("#lb2"));
 }
-$("#go").onclick = start; $("#again").onclick = start;
+$("#go").onclick = () => { rivals = []; rnd = Math.random; start(); };
+$("#again").onclick = () => { if (Race.on) return Race.again(); rivals = rivals.filter(r => !r.live); rnd = Math.random; start(); };
+// race your own best run
+$("#ghostMe").onclick = () => { const gh = myGhost(); if (!gh) return; rivals = [{ name: "Your best", col: "#67e8f9", x: gh.x, d: gh.d }]; rnd = Math.random; start(); };
+function myGhost() { try { const g = JSON.parse(localStorage.getItem("gap-ghost")); return g && g.x && g.x.length ? g : null; } catch (e) { return null; } }
+function ghostBtn() { const gh = myGhost(); $("#ghostMe").hidden = !gh; if (gh) $("#ghostMe").textContent = `👻 Race your best (${gh.score.toLocaleString()})`; }
+ghostBtn();
 
 // ---------- leaderboard ----------
 async function getUser() { if (!sb) return null; try { const { data } = await sb.auth.getSession(); return data.session ? data.session.user : null; } catch (e) { return null; } }
@@ -270,22 +336,120 @@ function earnCC(n) { if (typeof CC !== "undefined") CC.earn("gaprunner", n); els
 async function saveScore(score) {
   user = user || await getUser();
   if (!user || score < 50) return;
-  try { await sb.from("scores").insert({ score: Math.min(score, 5000000), distance: Math.round(st.dist * 1000) }); } catch (e) {}
+  const row = { score: Math.min(score, 5000000), distance: Math.round(st.dist * 1000) };
+  const tr = st.tr.x.length <= 3000 ? { x: st.tr.x, d: st.tr.d } : null;   // runs up to 5 minutes keep a ghost
+  try { const { error } = await sb.from("scores").insert(tr ? { ...row, ghost: tr } : row); if (error && tr) await sb.from("scores").insert(row); } catch (e) {}
 }
+let lbPeriod = "week";
 async function leaderboard(sel) {
   const box = $(sel); user = user || await getUser();
   const mine = `Your best: <b>${best().toLocaleString()}</b>`;
+  const head = `<div class="lbh"><h3>🏆 Leaderboard</h3><div class="lbt"><button data-p="week" class="${lbPeriod === "week" ? "on" : ""}">This week</button><button data-p="all" class="${lbPeriod === "all" ? "on" : ""}">All time</button></div></div>`;
+  const wire = () => box.querySelectorAll(".lbt button").forEach(b => b.onclick = () => { lbPeriod = b.dataset.p; leaderboard("#lb1"); leaderboard("#lb2"); });
   if (!user) { box.innerHTML = `<h3>🏆 Leaderboard</h3><p class="note">${mine}<br><a href="./#profile" style="color:#67e8f9">Log in to DREX</a> to join the leaderboard.</p>`; return; }
-  box.innerHTML = `<h3>🏆 Leaderboard</h3><p class="note">Loading…</p>`;
+  box.innerHTML = head + `<p class="note">Loading…</p>`; wire();
   try {
-    const { data, error } = await sb.rpc("leaderboard", { lim: 10 });
+    let { data, error } = await sb.rpc("gap_board", { period: lbPeriod, lim: 10 });
+    if (error) { ({ data, error } = await sb.rpc("leaderboard", { lim: 10 })); }   // before the 006 update
     if (error) throw error;
     const paths = (data || []).map(r => r.avatar_path).filter(Boolean);
     const urls = {}; if (paths.length) { const r = await sb.storage.from("media").createSignedUrls(paths, 3600); (r.data || []).forEach(d => urls[d.path] = d.signedUrl); }
-    box.innerHTML = `<h3>🏆 Leaderboard</h3><ol>${(data || []).map((r, i) => `<li class="${r.user_id === user.id ? "me" : ""}"><span class="n">${i + 1}</span><span class="av" style="${urls[r.avatar_path] ? `background-image:url(${urls[r.avatar_path]})` : ""}">${urls[r.avatar_path] ? "" : esc((r.username || "?").slice(0, 2).toUpperCase())}</span><span class="u">${esc(r.username || "player")}</span><b>${r.score.toLocaleString()}</b></li>`).join("") || '<li class="note">No scores yet. Be the first!</li>'}</ol><p class="note">${mine}</p>`;
+    box.innerHTML = head + (data && data.length ? `<ol>${data.map((r, i) => `<li class="${r.user_id === user.id ? "me" : ""}"><span class="n">${i + 1}</span><span class="av" style="${urls[r.avatar_path] ? `background-image:url(${urls[r.avatar_path]})` : ""}">${urls[r.avatar_path] ? "" : esc((r.username || "?").slice(0, 2).toUpperCase())}</span><span class="u">${esc(r.username)}</span><b>${r.score.toLocaleString()}</b>${r.has_ghost && r.user_id !== user.id ? `<button class="gh" data-sid="${r.id}" data-n="${esc(r.username)}" aria-label="Race their ghost">👻</button>` : ""}</li>`).join("")}</ol><p class="note">${mine}. Tap 👻 to race someone's best run.</p>`
+      : `<p class="note">No runs ${lbPeriod === "week" ? "this week" : ""} yet. Be the first.</p>`);
+    wire();
+    box.querySelectorAll(".gh").forEach(b => b.onclick = async () => {
+      b.disabled = true; const { data: gh, error: e2 } = await sb.rpc("gap_ghost", { sid: b.dataset.sid }); b.disabled = false;
+      if (e2 || !gh || !gh.x) return alert("Couldn't load that ghost.");
+      rivals = [{ name: b.dataset.n, col: "#fde047", x: gh.x, d: gh.d }]; rnd = Math.random; start();
+    });
   } catch (e) { console.warn("leaderboard", e); box.innerHTML = `<h3>🏆 Leaderboard</h3><p class="note">${mine}<br>Leaderboard isn't available right now.</p>`; }
 }
 leaderboard("#lb1");
+
+// ---------- live races with friends ----------
+const Race = (() => {
+  const COLS = ["#22d3ee", "#fde047", "#a3e635", "#f97316", "#c084fc", "#f472b6", "#60a5fa", "#f87171"];
+  let ch = null, code = null, me = null, host = false, sawHost = false, people = new Map(), round = 0, sendT = 0, results = new Map();
+  const R = { on: false };
+  async function ident() {
+    user = user || await getUser(); let name = "guest" + Math.random().toString(36).slice(2, 5);
+    if (user) { try { const { data } = await sb.from("profiles").select("username").eq("id", user.id).maybeSingle(); if (data) name = data.username; } catch (e) {} }
+    return { id: (user && user.id) || ("g" + Math.random().toString(36).slice(2, 10)), name };
+  }
+  function show(which) { $("#start").hidden = true; $("#over").hidden = true; $("#race").hidden = false; $("#rJoin").hidden = which !== "join"; $("#rLobby").hidden = which !== "lobby"; }
+  const newCode = () => Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+  async function join(c, asHost) {
+    if (!sb) return alert("Races need an internet connection.");
+    me = me || await ident(); code = c.toUpperCase(); host = asHost; sawHost = false;
+    const myAt = Date.now();
+    ch = sb.channel("gap-" + code, { config: { presence: { key: me.id }, broadcast: { self: false } } });
+    ch.on("presence", { event: "sync" }, () => { people = new Map(); Object.entries(ch.presenceState()).forEach(([k, v]) => people.set(k, v[0])); drawPeople(); })
+      .on("broadcast", { event: "r" }, ({ payload }) => msg(payload))
+      .subscribe(async st => { if (st === "SUBSCRIBED") await ch.track({ name: me.name, host, at: myAt }); });
+    $("#rShow").textContent = code; show("lobby"); lobbyButtons();
+    try { history.replaceState(null, "", "?race=" + code); } catch (e) {}
+  }
+  function lobbyButtons() { $("#rStart").hidden = !host; $("#rWait").hidden = host; }
+  function colOf(id) { const ids = [...people.keys()].sort(); const i = ids.indexOf(id); return COLS[(i < 0 ? 0 : i) % COLS.length]; }
+  function drawPeople() {
+    $("#rPeople").innerHTML = [...people.entries()].map(([id, p]) => `<li><i style="background:${colOf(id)}"></i>${esc(p.name)}${id === me.id ? " (you)" : ""}${p.host ? " · host" : ""}</li>`).join("");
+    // if the host leaves, whoever joined first takes over
+    if ([...people.values()].some(p => p.host)) sawHost = true;
+    else if (sawHost && people.size) {
+      const first = [...people.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+      if (first[0] === me.id && !host) { host = true; ch.track({ name: me.name, host: true, at: first[1].at }); lobbyButtons(); againBtn(); }
+    }
+    if (R.on) drawResults();
+  }
+  const send = p => { if (ch) ch.send({ type: "broadcast", event: "r", payload: p }); };
+  function msg(p) {
+    if (p.t === "go") go(p.seed, p.in, p.round);
+    else if (p.t === "pos" && p.round === round) { const r = rivals.find(x => x.id === p.id); if (r) { r.x = p.x; r.d = p.d; r.score = p.s; } }
+    else if (p.t === "done" && p.round === round) { results.set(p.id, p.s); const r = rivals.find(x => x.id === p.id); if (r) { r.alive = false; r.score = p.s; } drawResults(); }
+  }
+  function startRace() {
+    if (!host) return;
+    if (people.size < 2 && !confirm("Nobody else is here yet. Start anyway?")) return;
+    const p = { t: "go", seed: (Math.random() * 2147483647) | 0, in: 3500, round: round + 1 }; send(p); go(p.seed, p.in, p.round);
+  }
+  function go(seed, delay, rd) {
+    round = rd; R.on = true; results = new Map(); rnd = seeded(seed);
+    rivals = [...people.entries()].filter(([id]) => id !== me.id).map(([id, p]) => ({ id, live: true, name: p.name, col: colOf(id), x: null, d: 0, alive: true, score: 0 }));
+    $("#race").hidden = true; $("#over").hidden = true; $("#start").hidden = true; $("#raceRes").hidden = true;
+    running = false; reset(); draw(H - CAR_H() * 1.9);
+    const at = Date.now() + delay, c = $("#count"); c.hidden = false;
+    const step = () => { const left = at - Date.now(); if (left > 0) { c.textContent = Math.ceil(left / 1000); setTimeout(step, 100); } else { c.textContent = "GO!"; setTimeout(() => c.hidden = true, 700); start(); } };
+    step();
+  }
+  R.tick = () => { const now = performance.now(); if (now - sendT < 150) return; sendT = now; send({ t: "pos", id: me.id, round, x: +((st.x - roadX) / roadW).toFixed(3), d: Math.round(st.dist * 1000), s: Math.floor(st.score) }); };
+  R.done = score => { results.set(me.id, score); send({ t: "done", id: me.id, round, s: score }); drawResults(); againBtn(); $("#raceLeave").hidden = false; };
+  function againBtn() { if (!R.on) return; const b = $("#again"); b.textContent = host ? "Next race" : "Waiting for the host…"; b.disabled = !host; }
+  function drawResults() {
+    const box = $("#raceRes"); box.hidden = false;
+    const rows = [...people.entries()].map(([id, p]) => { const r = rivals.find(x => x.id === id), done = results.has(id);
+      return { id, name: p.name, score: done ? results.get(id) : (id === me.id ? Math.floor(st.score) : (r ? r.score : 0)), done }; }).sort((a, b) => b.score - a.score);
+    const all = rows.every(r => r.done);
+    box.innerHTML = `<h3 style="font-size:14px">${all ? `🏆 ${esc(rows[0].name)} wins!` : "🏁 Race in progress…"}</h3><ul class="rlist">${rows.map((r, i) => `<li><i style="background:${colOf(r.id)}"></i>${i + 1}. ${esc(r.name)}${r.id === me.id ? " (you)" : ""}<span class="s">${r.done ? "" : "🚗 "}${r.score.toLocaleString()}</span></li>`).join("")}</ul>`;
+  }
+  async function leave() {
+    if (ch) { try { await ch.untrack(); sb.removeChannel(ch); } catch (e) {} } ch = null; R.on = false; host = false; rivals = []; rnd = Math.random;
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    $("#race").hidden = true; $("#over").hidden = true; $("#raceRes").hidden = true; $("#raceLeave").hidden = true; $("#again").textContent = "Play again"; $("#again").disabled = false; $("#start").hidden = false;
+  }
+  R.again = () => { if (host) startRace(); };
+  $("#raceBtn").onclick = () => show("join");
+  $("#rBack").onclick = () => { $("#race").hidden = true; $("#start").hidden = false; };
+  $("#rCreate").onclick = () => join(newCode(), true);
+  $("#rGo").onclick = () => { const c = $("#rCode").value.trim().toUpperCase(); if (c.length === 5) join(c, false); else $("#rCode").focus(); };
+  $("#rStart").onclick = startRace;
+  $("#rLeave").onclick = leave; $("#raceLeave").onclick = leave;
+  $("#rShare").onclick = async () => {
+    const url = new URL("game.html?race=" + code, location.href).href, text = `Race me in Gap Runner on DREX 🏁 Code ${code}`;
+    try { if (navigator.share) await navigator.share({ title: "Gap Runner race", text, url }); else { await navigator.clipboard.writeText(url); $("#rShare").textContent = "Link copied ✓"; } } catch (e) {}
+  };
+  const q = new URLSearchParams(location.search).get("race"); if (q && /^[A-Z0-9]{5}$/i.test(q)) setTimeout(() => join(q, false), 300);
+  return R;
+})();
 
 // ---------- share result as a DREX post ----------
 $("#post").onclick = async () => {
