@@ -4,13 +4,17 @@
 <script>
 // Hands one of your own DREX videos to the TikTok upload tab that opened this page.
 (async () => {
-  const v = new URLSearchParams(location.search).get("v") || "";
-  const s = document.getElementById("s");
-  if (!/^[a-z0-9_]+$/.test(v) || !window.opener) { s.textContent = "Nothing to send."; return; }
-  try {
-    const r = await fetch("videos/yt/" + v + ".mp4"); const b = await r.blob();
-    window.opener.postMessage({ drexVideo: v, blob: b }, "https://www.tiktok.com");
-    s.textContent = "Sent ✓ You can close this tab.";
-  } catch (e) { s.textContent = "Couldn't load the video."; }
+  const q = new URLSearchParams(location.search), s = document.getElementById("s");
+  const list = (q.get("v") || "").split(",").filter(v => /^[a-z0-9_]+$/.test(v));
+  if (!list.length || !window.opener) { s.textContent = "Nothing to send."; return; }
+  let n = 0;
+  for (const v of list) {
+    try {
+      s.textContent = `Sending ${n + 1} of ${list.length}…`;
+      const r = await fetch("videos/yt/" + v + ".mp4"); const b = await r.blob();
+      window.opener.postMessage({ drexVideo: v, blob: b }, "https://www.tiktok.com"); n++;
+    } catch (e) {}
+  }
+  s.textContent = `Sent ${n} of ${list.length} ✓ You can close this tab.`;
 })();
 </script></body></html>
