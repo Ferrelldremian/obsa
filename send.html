@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Sending video…</title></head>
+<body style="font:16px system-ui;background:#111;color:#fff;padding:20px">
+<p id="s">Sending the video to TikTok…</p>
+<script>
+// Hands one of your own DREX videos to the TikTok upload tab that opened this page.
+(async () => {
+  const v = new URLSearchParams(location.search).get("v") || "";
+  const s = document.getElementById("s");
+  if (!/^[a-z0-9_]+$/.test(v) || !window.opener) { s.textContent = "Nothing to send."; return; }
+  try {
+    const r = await fetch("videos/yt/" + v + ".mp4"); const b = await r.blob();
+    window.opener.postMessage({ drexVideo: v, blob: b }, "https://www.tiktok.com");
+    s.textContent = "Sent ✓ You can close this tab.";
+  } catch (e) { s.textContent = "Couldn't load the video."; }
+})();
+</script></body></html>
