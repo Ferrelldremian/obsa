@@ -5,3 +5,4 @@ __pycache__/
 # full-length videos stay off GitHub; only small Shorts in videos/
 *.mp4
 !videos/*.mp4
+!videos/yt/*.mp4
