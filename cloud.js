@@ -468,13 +468,13 @@ const Cloud = {
   async loadThreads() {
     if (!this.user) { this.threads = []; return; }
     const uid = this.user.id;
-    const { data } = await this.sb.from("messages").select("id, sender, recipient, body, created_at, read_at").or(`sender.eq.${uid},recipient.eq.${uid}`).order("created_at", { ascending: false }).limit(300);
+    const { data } = await this.sb.from("messages").select("*").or(`sender.eq.${uid},recipient.eq.${uid}`).order("created_at", { ascending: false }).limit(300);
     const by = new Map();
-    (data || []).forEach(m => { const other = m.sender === uid ? m.recipient : m.sender; if (!by.has(other)) by.set(other, { last: m, unread: 0 }); if (m.recipient === uid && !m.read_at) by.get(other).unread++; });
+    (data || []).forEach(m => { const other = m.sender === uid ? m.recipient : m.sender; if (!by.has(other)) by.set(other, { last: m, unread: 0, iSent: false }); if (m.sender === uid) by.get(other).iSent = true; if (m.recipient === uid && !m.read_at) by.get(other).unread++; });
     const ids = [...by.keys()];
     const { data: profs } = ids.length ? await this.sb.from("profiles").select("id, username, name, avatar_path").in("id", ids) : { data: [] };
     const urls = await this.urlsFor((profs || []).map(p => p.avatar_path));
-    this.threads = (profs || []).map(p => ({ user: { id: p.id, username: p.username, name: p.name, pic: urls[p.avatar_path] || "" }, ...by.get(p.id) }))
+    this.threads = (profs || []).filter(p => by.has(p.id)).map(p => ({ user: { id: p.id, username: p.username, name: p.name, pic: urls[p.avatar_path] || "" }, ...by.get(p.id) }))
       .sort((a, b) => new Date(b.last.created_at) - new Date(a.last.created_at));
     this.unread = this.threads.filter(t => t.unread).length;
   },
@@ -507,7 +507,8 @@ const Cloud = {
   },
   async send(text) {
     const { error } = await this.sb.from("messages").insert({ recipient: this.chatUser.id, body: text.slice(0, 1000) });
-    if (error) return toast("Couldn't send. You can only message people who follow you back, unless the DREX phone update (supabase/003_phone.sql) has been run.");
+    if (!error) try { this.sb.functions.invoke("push", { body: { to: this.chatUser.id, kind: "msg", text: text.slice(0, 120) } }).catch(() => {}); } catch (e) {}
+    if (error) return toast("Couldn't send. You can only message people who follow you back, unless the latest DREX database update has been run.");
     this.renderChat();
   },
   listen() {

@@ -37,7 +37,16 @@ const Phone = (() => {
   const GEAR = { "wall-sunset": "linear-gradient(165deg,#ff3d8b,#ff8a5c 45%,#ffc46b 60%,#1fc8c8)", "wall-neon": "linear-gradient(160deg,#0f0c29,#302b63 50%,#ff00cc)",
     "wall-forest": "linear-gradient(170deg,#14532d,#22c55e 55%,#bef264)", "wall-tarmac": "repeating-linear-gradient(90deg,#1f2937 0 46%,#facc15 46% 54%,#1f2937 54% 100%)",
     "case-carbon": "repeating-linear-gradient(45deg,#18181b 0 6px,#3f3f46 6px 12px)", "case-gold": "linear-gradient(135deg,#a16207,#facc15 45%,#a16207)", "case-candy": "linear-gradient(135deg,#f472b6,#a78bfa)" };
-  function gear() {
+  // the account wallet decides what's equipped (refreshed once a minute while the phone is open)
+  let gearAt = 0;
+  async function gearSync() {
+    if (!Cloud.user || Date.now() - gearAt < 60000) return; gearAt = Date.now();
+    try { const { data, error } = await Cloud.sb.rpc("wallet_me"); if (error || !data) return;
+      const w = JSON.parse(localStorage.getItem("surfr-wallet") || "{}"); w.cash = Number(data.cash); w.items = data.items || {}; w.equip = data.equip || {};
+      localStorage.setItem("surfr-wallet", JSON.stringify(w)); gear(true); } catch (e) {}
+  }
+  function gear(fromSync) {
+    if (!fromSync) gearSync();
     let w = {}; try { w = JSON.parse(localStorage.getItem("surfr-wallet")) || {}; } catch (e) {}
     const e = w.equip || {}, wall = GEAR[e.wall], cs = GEAR[e.case];
     el.classList.toggle("has-wall", !!wall); el.style.setProperty("--shopwall", wall || "none");
@@ -45,7 +54,9 @@ const Phone = (() => {
   }
   const giftOf = body => { const k = (String(body).match(/\[gift:([a-z-]+)\]/) || [])[1]; return k && GIFTS[k] ? GIFTS[k] : null; };
   const plain = body => String(body).replace(/\s*\[gift:[a-z-]+\]/, "");
-  const bubbleBody = body => { const g = giftOf(body); return g ? `<span class="gift"><span class="ge">${g[1]}</span><b>${esc(g[0])}</b><small>GIFT FROM COVE MART</small></span>` : esc(body); };   // GTA VI style keeps these in a dock at the bottom
+  const bubbleBody = body => { const g = giftOf(body), room = (String(body).match(/werewolf\.html\?room=([A-Z0-9]{5})/) || [])[1];
+    if (room) return `${esc(String(body).replace(/:?\s*https?:\S+/, ""))}<button class="joinww" data-room="${room}">🐺 JOIN GAME</button>`;
+    return g ? `<span class="gift"><span class="ge">${g[1]}</span><b>${esc(g[0])}</b><small>GIFT FROM COVE MART</small></span>` : esc(body); };   // GTA VI style keeps these in a dock at the bottom
   const SKINS = [["tank", "Tank Team", "Bright, chunky and cartoony"], ["gta6", "GTA VI", "Vice City glass, sunset wallpaper"], ["gta5", "GTA V", "The classic DREX phone"]];
   let el, depth = 0, sel = -1, ac = null, lastHash = location.hash;
 
@@ -210,99 +221,362 @@ const Phone = (() => {
       tb.textContent = "WEBSITE"; tb.onclick = () => frame(bot.n, `web/${bot.site}.html`); pb.hidden = true;
       cb.onclick = () => call(name, pic, true);
     } else {
-      if (!on) { cb.disabled = true; cb.classList.add("red"); cb.innerHTML = `${LOCK} CALL`; }
+      if (!on) cb.title = "They're offline: they'll get a notification and can answer when they open DREX";
       cb.onclick = () => Live.callUser(user);
+      pb.insertAdjacentHTML("beforebegin", `<button id="phVid" class="g">VIDEO</button>`);
+      s.querySelector("#phVid").onclick = () => Live.callUser(user, { video: true });
       tb.onclick = () => chat(user);
       pb.onclick = () => toDrex(null, () => Cloud.openProfile(user.id));
     }
   }
 
-  // ---------- messages: chats live in the phone ----------
-  const MS_TABS = ["Chats", "Online"];
+  // ---------- messages: chats, requests and groups live in the phone ----------
+  // A chat from someone you haven't talked to (and don't follow) lands in Requests until you accept or reply.
+  const MS_TABS = ["Chats", "Requests", "Groups", "Online"];
+  const REACTS = ["❤️", "😂", "😮", "😢", "🔥", "👍"];
+  let accepted = new Set(), following = new Set(), blocked = new Set(), extrasLoaded = 0;
+  const dismissed = () => new Set(opt("dismissed", []));
+  async function loadExtras(force) {
+    if (!Cloud.user || (!force && Date.now() - extrasLoaded < 20000)) return;
+    extrasLoaded = Date.now();
+    const me = Cloud.user.id;
+    const [a, f, b] = await Promise.all([
+      Cloud.sb.from("chat_accepts").select("other").eq("owner", me).then(r => r, () => ({})),
+      Cloud.sb.from("follows").select("followee").eq("follower", me).eq("status", "accepted").then(r => r, () => ({})),
+      Cloud.sb.from("blocks").select("blocked").eq("blocker", me).then(r => r, () => ({})),
+    ]);
+    accepted = new Set((a.data || []).map(x => x.other).concat(opt("accepted", [])));
+    following = new Set((f.data || []).map(x => x.followee));
+    blocked = new Set((b.data || []).map(x => x.blocked));
+  }
+  const isRequest = t => t.last && !accepted.has(t.user.id) && !following.has(t.user.id) && !t.iSent;
+  async function accept(uid) {
+    accepted.add(uid); setOpt("accepted", [...new Set(opt("accepted", []).concat(uid))]);
+    try { await Cloud.sb.from("chat_accepts").upsert({ other: uid }); } catch (e) {}
+  }
+  async function myGroups() {
+    if (!Cloud.user) return [];
+    const { data: mem, error } = await Cloud.sb.from("group_members").select("group_id, last_read").eq("user_id", Cloud.user.id);
+    if (error || !mem || !mem.length) return [];
+    const ids = mem.map(m => m.group_id);
+    const [{ data: gs }, { data: last }] = await Promise.all([
+      Cloud.sb.from("groups").select("id, name").in("id", ids),
+      Cloud.sb.from("group_messages").select("group_id, sender, body, created_at").in("group_id", ids).order("created_at", { ascending: false }).limit(200),
+    ]);
+    return (gs || []).map(g => { const lr = mem.find(m => m.group_id === g.id).last_read, msgs = (last || []).filter(m => m.group_id === g.id);
+      return { g, last: msgs[0], unread: msgs.filter(m => m.sender !== Cloud.user.id && new Date(m.created_at) > new Date(lr)).length }; })
+      .sort((a, b) => new Date(b.last ? b.last.created_at : 0) - new Date(a.last ? a.last.created_at : 0));
+  }
+  const grpAv = g => `<span class="avt grp">${esc(g.name.slice(0, 1).toUpperCase())}</span>`;
+
   async function messages(same, tab) {
     tab = tab ?? messages.tab ?? 0; messages.tab = tab;
-    const s = screen("Messages", `${tabsHTML(MS_TABS[tab])}<div class="mlist" id="phML"><div class="note">Loading…</div></div><div class="srch row2"><input id="phMsQ" placeholder="SEARCH" autocomplete="off"><button class="plus" id="phNew" aria-label="New message">+</button></div>`, "msgs tt", same, () => messages(true));
+    const s = screen("Messages", `${tabsHTML(MS_TABS[tab])}<div class="mlist" id="phML"><div class="note">Loading…</div></div><div class="srch row2"><input id="phMsQ" placeholder="SEARCH" autocomplete="off"><button class="plus" id="phNew" aria-label="New">+</button></div>`, "msgs tt", same, () => messages(true));
     s.querySelectorAll(".tabs .arr").forEach(b => b.onclick = () => { beep(900, .03); messages(true, (tab + +b.dataset.d + MS_TABS.length) % MS_TABS.length); });
     const box = s.querySelector("#phML");
     if (!Cloud.user) { box.innerHTML = `<div class="note big">Log in to DREX to send and get messages.</div><button class="pill" id="phLogin">LOG IN</button>`; box.querySelector("#phLogin").onclick = () => toDrex(null, () => Cloud.openAuth("login")); s.querySelector("#phNew").hidden = true; return; }
-    s.querySelector("#phNew").onclick = () => { beep(800, .04); newMessage(); };
-    let rows;
+    s.querySelector("#phNew").onclick = () => { beep(800, .04); tab === 2 ? newGroup() : newMessage(); };
+    let rows = [];
     try {
-      if (tab === 0) { await Cloud.loadThreads(); rows = Cloud.threads.map(t => ({ u: t.user, last: t.last, unread: t.unread })); }
-      else rows = [...(await people()).values()].filter(u => isOn(u.id)).map(u => ({ u }));
+      await loadExtras();
+      if (tab === 0 || tab === 1) {
+        await Cloud.loadThreads();
+        const gone = dismissed();
+        const ts = Cloud.threads.filter(t => !blocked.has(t.user.id));
+        rows = (tab === 0 ? ts.filter(t => !isRequest(t)) : ts.filter(t => isRequest(t) && !gone.has(t.user.id))).map(t => ({ u: t.user, last: t.last, unread: t.unread }));
+        const reqs = ts.filter(t => isRequest(t) && !gone.has(t.user.id)).length;
+        if (tab === 0 && reqs) box.dataset.reqs = reqs;
+      } else if (tab === 2) rows = (await myGroups()).map(x => ({ g: x.g, last: x.last, unread: x.unread }));
+      else rows = [...(await people()).values()].filter(u => isOn(u.id) && !blocked.has(u.id)).map(u => ({ u }));
     } catch (e) { rows = []; }
     if (!el.querySelector("#phML")) return;
     const draw = q => {
-      const shown = rows.filter(r => !q || ((r.u.name || "") + " " + r.u.username).toLowerCase().includes(q));
-      box.innerHTML = shown.length ? shown.map((r, i) => {
-        const last = r.last ? `${r.last.sender === Cloud.user.id ? "You: " : ""}${esc(plain(r.last.body))}` : "Tap to say hi";
+      const shown = rows.filter(r => !q || (r.g ? r.g.name : (r.u.name || "") + " " + r.u.username).toLowerCase().includes(q));
+      const reqBar = tab === 0 && box.dataset.reqs ? `<button class="reqbar" id="phReq">📨 ${box.dataset.reqs} message request${box.dataset.reqs > 1 ? "s" : ""}</button>` : "";
+      box.innerHTML = reqBar + (shown.length ? shown.map((r, i) => {
+        const lastBody = r.last ? (r.last.sender === Cloud.user.id ? "You: " : "") + esc(plain(r.last.body)) : r.g ? "New group" : "Tap to say hi";
         const t = r.last ? ago(new Date(r.last.created_at).getTime()) : "";
-        return `<button class="mrow ${r.unread ? "unread" : ""}" data-k="${rows.indexOf(r)}">${avTile(r.u, isOn(r.u.id) ? "on" : "")}<span class="mt"><b>${esc(r.u.name || r.u.username)}</b><small>${last}</small></span><span class="mr">${t ? `<i>${t}</i>` : ""}${r.unread ? `<em>${r.unread}</em>` : ""}</span></button>`; }).join("")
-        : `<div class="note big">${tab === 1 ? "Nobody's online right now." : q ? "No chats match that." : "No messages yet. Tap + to start one."}</div>`;
-      box.querySelectorAll(".mrow").forEach(b => b.onclick = () => { beep(700, .04); chat(rows[+b.dataset.k].u); });
+        return `<button class="mrow ${r.unread ? "unread" : ""}" data-k="${rows.indexOf(r)}">${r.g ? grpAv(r.g) : avTile(r.u, isOn(r.u.id) ? "on" : "")}<span class="mt"><b>${esc(r.g ? r.g.name : r.u.name || r.u.username)}</b><small>${lastBody}</small></span><span class="mr">${t ? `<i>${t}</i>` : ""}${r.unread ? `<em>${r.unread}</em>` : ""}</span></button>`; }).join("")
+        : `<div class="note big">${["No messages yet. Tap + to start one.", "No message requests. When someone new messages you, it shows up here first.", "No groups yet. Tap + to make one.", "Nobody's online right now."][tab]}</div>`);
+      box.querySelectorAll(".mrow").forEach(b => b.onclick = () => { beep(700, .04); const r = rows[+b.dataset.k]; r.g ? groupChat(r.g) : chat(r.u); });
+      const rq = box.querySelector("#phReq"); if (rq) rq.onclick = () => messages(true, 1);
     };
     s.querySelector("#phMsQ").oninput = e => draw(e.target.value.trim().toLowerCase());
     draw("");
   }
   async function newMessage(same) {
     const s = screen("New message", `<div class="tabs"><b>To:</b></div><div class="mlist" id="phNL"><div class="note">Loading…</div></div><label class="srch"><input id="phNQ" placeholder="SEARCH PEOPLE" autocomplete="off"></label>`, "msgs tt", same, () => newMessage(true));
-    const box = s.querySelector("#phNL"), mine = [...(await people()).values()];
-    let found = [];
+    const box = s.querySelector("#phNL"); await loadExtras(); const mine = [...(await people()).values()].filter(u => !blocked.has(u.id));
     const draw = list => {
       box.innerHTML = list.length ? list.map((u, i) => `<button class="mrow" data-k="${i}">${avTile(u, isOn(u.id) ? "on" : "")}<span class="mt"><b>${esc(u.name || u.username)}</b><small>@${esc(u.username)}${isOn(u.id) ? " · online" : ""}</small></span></button>`).join("")
         : `<div class="note big">Type a name to find someone on DREX.</div>`;
-      box.querySelectorAll(".mrow").forEach(b => b.onclick = () => chat(list[+b.dataset.k]));
+      box.querySelectorAll(".mrow").forEach(b => b.onclick = () => { accept(list[+b.dataset.k].id); chat(list[+b.dataset.k]); });
     };
     draw(mine);
-    let t; s.querySelector("#phNQ").oninput = e => { const q = e.target.value.trim(); clearTimeout(t);
-      const local = mine.filter(u => ((u.name || "") + " " + u.username).toLowerCase().includes(q.toLowerCase())); draw(local);
-      if (q.length < 2) return;
-      t = setTimeout(async () => { try { const users = await Cloud.searchUsers(q); found = users.map(u => ({ id: u.id, username: u.username, name: u.name, pic: u.pic || "" }));
-        const ids = new Set(local.map(u => u.id)); draw([...local, ...found.filter(u => !ids.has(u.id) && u.id !== Cloud.user.id)]); } catch (e) {} }, 300); };
+    s.querySelector("#phNQ").oninput = e => { const q = e.target.value.trim().toLowerCase(); draw(mine.filter(u => ((u.name || "") + " " + u.username).toLowerCase().includes(q))); };
   }
-  let chatUser = null;
+
+  // ---------- one chat (a person or a group) ----------
+  let chatUser = null, chatGroup = null, gChan = null, typingT = 0;
+  function chatShell(title, head, same, re) {
+    const s = screen(title, `${head}<div class="bubbles" id="phB"><div class="note">Loading…</div></div><div class="typing" id="phTyp" hidden><i></i><i></i><i></i></div>
+      <div class="reqbox" id="phReqBox" hidden></div>
+      <form class="srch row2 send" id="phSend"><button type="button" class="plus att" id="phAtt" aria-label="Send a photo">📷</button><input id="phMsg" placeholder="TYPE A MESSAGE" autocomplete="off" maxlength="1000"><button type="button" class="plus mic" id="phMic" aria-label="Record a voice note">🎤</button><button class="plus go" aria-label="Send">➤</button></form>
+      <input type="file" id="phFile" accept="image/*,video/*" hidden>`, "chat tt", same, re);
+    const inp = s.querySelector("#phMsg"), go = s.querySelector(".plus.go"), mic = s.querySelector("#phMic");
+    const sync = () => { const has = !!inp.value.trim(); go.hidden = !has; mic.hidden = has; };
+    inp.addEventListener("input", () => { sync(); if (chatUser && Date.now() - typingT > 2500) { typingT = Date.now(); Live.typing && Live.typing(chatUser.id); } });
+    sync();
+    s.querySelector("#phAtt").onclick = () => s.querySelector("#phFile").click();
+    s.querySelector("#phFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) sendMedia(f); };
+    voiceButton(mic);
+    return s;
+  }
   async function chat(u, same) {
     if (!Cloud.user) return toDrex(null, () => Cloud.openAuth("login"));
-    chatUser = u;
+    chatUser = u; chatGroup = null;
     const on = isOn(u.id);
-    const s = screen(u.name || u.username, `<div class="chd">${avTile(u, on ? "on" : "")}<span><b>${esc(u.name || u.username)}</b><small>${on ? "● online" : "offline · they'll see it later"}</small></span><button class="callb" id="phCC" ${on ? "" : "disabled"} aria-label="Call">${on ? "CALL" : LOCK}</button></div>
-      <div class="bubbles" id="phB"><div class="note">Loading…</div></div>
-      <form class="srch row2 send" id="phSend"><input id="phMsg" placeholder="TYPE A MESSAGE" autocomplete="off" maxlength="1000"><button class="plus go" aria-label="Send">➤</button></form>`, "chat tt", same, () => chat(u, true));
+    const s = chatShell(u.name || u.username, `<div class="chd">${avTile(u, on ? "on" : "")}<span><b>${esc(u.name || u.username)}</b><small id="phSub">${on ? "● online" : "offline · they'll see it later"}</small></span>
+      <button class="callb" id="phCC" aria-label="Voice call">📞</button><button class="callb" id="phCV" aria-label="Video call">🎥</button><button class="callb more" id="phMore" aria-label="More">⋯</button></div>`, same, () => chat(u, true));
     s.querySelector("#phCC").onclick = () => Live.callUser(u);
+    s.querySelector("#phCV").onclick = () => Live.callUser(u, { video: true });
+    s.querySelector("#phMore").onclick = () => chatMenu(u);
     s.querySelector("#phSend").onsubmit = async e => {
       e.preventDefault(); const inp = s.querySelector("#phMsg"), text = inp.value.trim(); if (!text) return;
-      inp.value = ""; addBubble({ me: true, body: text, t: Date.now(), pending: true }); beep(1000, .04);
+      inp.value = ""; inp.dispatchEvent(new Event("input")); addBubble({ me: true, body: text, t: Date.now(), pending: true }); beep(1000, .04);
       const { error } = await Cloud.sb.from("messages").insert({ recipient: u.id, body: text.slice(0, 1000) });
-      if (error) { toast("Couldn't send. Messaging is limited to people who follow each other until the DREX phone update is run."); const p = s.querySelector(".bub.pending:last-child"); if (p) p.classList.add("fail"); return; }
-      loadChat(true);
+      if (error) { failBubble(); return; }
+      accept(u.id); pushTo(u.id, "msg", text); loadChat();
     };
-    cleanup = () => { chatUser = null; };
+    const c0 = cleanup; cleanup = () => { c0 && c0(); chatUser = null; };
+    await loadExtras(); await loadChat();
+  }
+  function failBubble() { toast("Couldn't send. They may have blocked you, or the DREX phone update hasn't been run yet."); const p = el.querySelector("#phB .bub.pending:last-of-type"); if (p) p.classList.add("fail"); }
+  function chatMenu(u) {
+    const blk = blocked.has(u.id);
+    menu([[`👤 View profile`, () => toDrex(null, () => Cloud.openProfile(u.id))],
+      [`🚩 Report @${u.username}`, () => report(u)],
+      [blk ? `✅ Unblock @${u.username}` : `⛔ Block @${u.username}`, () => blk ? unblock(u) : block(u)]]);
+  }
+  function menu(items) {
+    const m = document.createElement("div"); m.className = "phmenu";
+    m.innerHTML = `<div class="in">${items.map(([t], i) => `<button data-i="${i}">${esc(t)}</button>`).join("")}<button class="x">Cancel</button></div>`;
+    el.querySelector(".screen").appendChild(m);
+    m.onclick = e => { const b = e.target.closest("button"); if (!b && e.target !== m) return; m.remove(); if (b && b.dataset.i) items[+b.dataset.i][1](); };
+  }
+  async function report(u) {
+    const reason = prompt(`Why are you reporting @${u.username}? (spam, harassment, …)`); if (!reason) return;
+    const { error } = await Cloud.sb.from("reports").insert({ user_id: u.id, reason: reason.slice(0, 300) });
+    toast(error ? "Couldn't send the report." : "Thanks, the report was sent to the DREX admins.");
+  }
+  async function block(u) {
+    if (!confirm(`Block @${u.username}? They won't be able to message or call you, and you'll stop following each other.`)) return;
+    const { error } = await Cloud.sb.from("blocks").insert({ blocked: u.id });
+    if (error) return toast("Couldn't block right now.");
+    blocked.add(u.id); toast(`@${u.username} is blocked.`); history.back();
+  }
+  async function unblock(u) { await Cloud.sb.from("blocks").delete().eq("blocked", u.id); blocked.delete(u.id); toast(`@${u.username} is unblocked.`); chat(u, true); }
+
+  async function groupChat(g, same) {
+    if (!Cloud.user) return;
+    chatGroup = g; chatUser = null;
+    const s = chatShell(g.name, `<div class="chd">${grpAv(g)}<span><b>${esc(g.name)}</b><small id="phSub">Group chat</small></span><button class="callb more" id="phMore" aria-label="Group options">⋯</button></div>`, same, () => groupChat(g, true));
+    s.querySelector("#phMore").onclick = () => menu([["👥 Members", () => groupMembers(g)], ["➕ Add people", () => addToGroup(g)], ["✏️ Rename group", () => renameGroup(g)], ["🚪 Leave group", () => leaveGroup(g)]]);
+    s.querySelector("#phSend").onsubmit = async e => {
+      e.preventDefault(); const inp = s.querySelector("#phMsg"), text = inp.value.trim(); if (!text) return;
+      inp.value = ""; inp.dispatchEvent(new Event("input")); addBubble({ me: true, body: text, t: Date.now(), pending: true }); beep(1000, .04);
+      const { error } = await Cloud.sb.from("group_messages").insert({ group_id: g.id, body: text.slice(0, 1000) });
+      if (error) { failBubble(); return; }
+      pushGroup(g, text); loadChat();
+    };
+    // live: new group messages
+    if (gChan) try { Cloud.sb.removeChannel(gChan); } catch (e) {}
+    gChan = Cloud.sb.channel("g-" + g.id).on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages", filter: `group_id=eq.${g.id}` },
+      ({ new: m }) => { if (chatGroup && chatGroup.id === g.id && m.sender !== Cloud.user.id) { loadChat(); beep(1300, .05); } }).subscribe();
+    const c0 = cleanup; cleanup = () => { c0 && c0(); chatGroup = null; if (gChan) try { Cloud.sb.removeChannel(gChan); } catch (e) {} gChan = null; };
     await loadChat();
   }
+  async function groupMembers(g) {
+    const { data } = await Cloud.sb.from("group_members").select("user_id, who:profiles(id, username, name)").eq("group_id", g.id);
+    alert(`${g.name}\n\n` + (data || []).map(m => m.who ? `${m.who.name || m.who.username} (@${m.who.username})` : "").join("\n"));
+  }
+  async function renameGroup(g) {
+    const n = (prompt("New group name", g.name) || "").trim().slice(0, 40); if (!n) return;
+    const { error } = await Cloud.sb.from("groups").update({ name: n }).eq("id", g.id); if (error) return toast("Couldn't rename it.");
+    g.name = n; groupChat(g, true);
+  }
+  async function leaveGroup(g) {
+    if (!confirm(`Leave "${g.name}"?`)) return;
+    await Cloud.sb.from("group_members").delete().eq("group_id", g.id).eq("user_id", Cloud.user.id); toast("You left the group."); history.back();
+  }
+  async function pickPeople(title, done, skip = new Set()) {
+    const s = screen(title, `<div class="mlist" id="phPL"><div class="note">Loading…</div></div><div class="srch row2"><input id="phPQ" placeholder="SEARCH PEOPLE" autocomplete="off"><button class="plus go" id="phPOk" aria-label="Done">✓</button></div>`, "msgs tt");
+    await loadExtras(); const all = [...(await people()).values()].filter(u => !blocked.has(u.id) && !skip.has(u.id)), picked = new Set();
+    const box = s.querySelector("#phPL");
+    const draw = q => { const list = all.filter(u => !q || ((u.name || "") + " " + u.username).toLowerCase().includes(q));
+      box.innerHTML = list.length ? list.map(u => `<button class="mrow ${picked.has(u.id) ? "picked" : ""}" data-id="${u.id}">${avTile(u)}<span class="mt"><b>${esc(u.name || u.username)}</b><small>@${esc(u.username)}</small></span><span class="mr"><em class="tick">${picked.has(u.id) ? "✓" : ""}</em></span></button>`).join("") : `<div class="note big">Nobody to add.</div>`;
+      box.querySelectorAll(".mrow").forEach(b => b.onclick = () => { const id = b.dataset.id; picked.has(id) ? picked.delete(id) : picked.add(id); draw(s.querySelector("#phPQ").value.trim().toLowerCase()); }); };
+    s.querySelector("#phPQ").oninput = e => draw(e.target.value.trim().toLowerCase());
+    s.querySelector("#phPOk").onclick = () => { if (!picked.size) return toast("Pick at least one person."); done(all.filter(u => picked.has(u.id))); };
+    draw("");
+  }
+  function newGroup() {
+    pickPeople("New group", async list => {
+      const name = (prompt("Group name", list.slice(0, 3).map(u => u.username).join(", ")) || "").trim().slice(0, 40); if (!name) return;
+      const { data: g, error } = await Cloud.sb.from("groups").insert({ name }).select().single();
+      if (error || !g) return toast("Couldn't make the group. The DREX phone update may not have been run yet.");
+      await Cloud.sb.from("group_members").insert([{ group_id: g.id, user_id: Cloud.user.id }, ...list.map(u => ({ group_id: g.id, user_id: u.id }))]);
+      await Cloud.sb.from("group_messages").insert({ group_id: g.id, body: `👋 ${Cloud.me.username} made the group` });
+      list.forEach(u => pushTo(u.id, "group", `${Cloud.me.username} added you to "${name}"`));
+      history.back(); groupChat(g);
+    });
+  }
+  async function addToGroup(g) {
+    const { data } = await Cloud.sb.from("group_members").select("user_id").eq("group_id", g.id);
+    pickPeople("Add people", async list => {
+      const { error } = await Cloud.sb.from("group_members").insert(list.map(u => ({ group_id: g.id, user_id: u.id })));
+      if (error) return toast("Couldn't add them.");
+      await Cloud.sb.from("group_messages").insert({ group_id: g.id, body: `➕ ${Cloud.me.username} added ${list.map(u => u.username).join(", ")}` });
+      history.back(); groupChat(g, true);
+    }, new Set((data || []).map(m => m.user_id)));
+  }
+
+  // ---------- photos and voice notes ----------
+  async function sendMedia(file, kind) {
+    if (!Cloud.user) return;
+    const type = kind || (file.type.startsWith("video") ? "video" : file.type.startsWith("audio") ? "audio" : "image");
+    if (file.size > 50e6) return toast("That file is too big (50 MB max).");
+    addBubble({ me: true, body: type === "audio" ? "🎤 Voice note" : type === "video" ? "🎬 Video" : "📷 Photo", t: Date.now(), pending: true });
+    const ext = (file.name && file.name.split(".").pop()) || (type === "audio" ? "webm" : "jpg");
+    const path = `${Cloud.user.id}/${chatGroup ? "grp" : "dm"}-${Date.now().toString(36)}.${ext.slice(0, 5)}`;
+    const up = await Cloud.sb.storage.from("media").upload(path, file, { contentType: file.type || (type === "audio" ? "audio/webm" : "image/jpeg") });
+    if (up.error) { failBubble(); return; }
+    const body = type === "audio" ? "🎤 Voice note" : type === "video" ? "🎬 Video" : "📷 Photo";
+    const row = { body, media_path: path, media_type: type };
+    const { error } = chatGroup ? await Cloud.sb.from("group_messages").insert({ group_id: chatGroup.id, ...row }) : await Cloud.sb.from("messages").insert({ recipient: chatUser.id, ...row });
+    if (error) { failBubble(); return; }
+    chatGroup ? pushGroup(chatGroup, body) : (accept(chatUser.id), pushTo(chatUser.id, "msg", body));
+    loadChat();
+  }
+  function voiceButton(mic) {
+    let rec = null, chunks = [], t0 = 0, timer = null;
+    const stop = send => { if (!rec) return; rec._send = send; rec.stop(); };
+    mic.onclick = async () => {
+      if (rec) return stop(true);
+      if (!navigator.mediaDevices || !window.MediaRecorder) return toast("Voice notes aren't supported in this browser.");
+      let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return toast("Allow the microphone to record voice notes."); }
+      const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+      chunks = []; rec = new MediaRecorder(stream, type ? { mimeType: type } : {});
+      rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+      rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); clearInterval(timer); mic.classList.remove("rec"); mic.textContent = "🎤";
+        const mt = (rec.mimeType || type || "audio/webm").split(";")[0], send = rec._send; rec = null;
+        if (send && Date.now() - t0 > 700) sendMedia(new File([new Blob(chunks, { type: mt })], `voice.${mt.includes("mp4") ? "m4a" : "webm"}`, { type: mt }), "audio"); };
+      rec.start(250); t0 = Date.now(); mic.classList.add("rec");
+      timer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); mic.textContent = `■ ${s}s`; if (s >= 120) stop(true); }, 250);
+      toast("Recording… tap ■ to send");
+    };
+    cleanup = (c => () => { stop(false); c && c(); })(cleanup);
+  }
+
+  // ---------- drawing bubbles ----------
   function addBubble(m) {
     const b = el.querySelector("#phB"); if (!b) return;
     const n = b.querySelector(".note"); if (n) n.remove();
     b.insertAdjacentHTML("beforeend", `<div class="bub ${m.me ? "me" : ""} ${m.pending ? "pending" : ""}">${bubbleBody(m.body)}<i>${new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</i></div>`);
     b.scrollTop = 1e9;
   }
+  function mediaHTML(m, url) {
+    if (!m.media_path) return "";
+    if (!url) return `<span class="mmedia">⏳</span>`;
+    if (m.media_type === "audio") return `<audio class="mmedia" controls preload="none" src="${url}"></audio>`;
+    if (m.media_type === "video") return `<video class="mmedia" controls playsinline preload="metadata" src="${url}"></video>`;
+    return `<img class="mmedia" src="${url}" alt="Photo" loading="lazy">`;
+  }
   async function loadChat() {
-    const u = chatUser, me = Cloud.user && Cloud.user.id; if (!u || !me) return;
-    const { data } = await Cloud.sb.from("messages").select("*").or(`and(sender.eq.${me},recipient.eq.${u.id}),and(sender.eq.${u.id},recipient.eq.${me})`).order("created_at").limit(300);
-    const b = el.querySelector("#phB"); if (!b || chatUser !== u) return;
-    let html = "", day = "";
-    (data || []).forEach(m => { const t = new Date(m.created_at), d = t.toDateString();
+    const me = Cloud.user && Cloud.user.id; if (!me) return;
+    const u = chatUser, g = chatGroup; if (!u && !g) return;
+    let data, names = {};
+    if (g) {
+      ({ data } = await Cloud.sb.from("group_messages").select("*").eq("group_id", g.id).order("created_at").limit(300));
+      const ids = [...new Set((data || []).map(m => m.sender))];
+      if (ids.length) { const { data: ps } = await Cloud.sb.from("profiles").select("id, username").in("id", ids); (ps || []).forEach(p => names[p.id] = p.username); }
+    } else ({ data } = await Cloud.sb.from("messages").select("*").or(`and(sender.eq.${me},recipient.eq.${u.id}),and(sender.eq.${u.id},recipient.eq.${me})`).order("created_at").limit(300));
+    const urls = await Cloud.urlsFor((data || []).map(m => m.media_path).filter(Boolean));
+    const b = el.querySelector("#phB"); if (!b || chatUser !== u || chatGroup !== g) return;
+    let html = "", day = "", prev = null;
+    (data || []).forEach(m => { const t = new Date(m.created_at), d = t.toDateString(), mine = m.sender === me;
       if (d !== day) { day = d; html += `<div class="day">${t.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }).toUpperCase()}</div>`; }
-      html += `<div class="bub ${m.sender === me ? "me" : ""} ${giftOf(m.body) ? "isgift" : ""}">${bubbleBody(m.body)}<i>${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${m.sender === me && m.read_at ? " ✓✓" : ""}</i></div>`; });
-    b.innerHTML = html || `<div class="note big">No messages yet. Say hi to ${esc(u.username)} 👋</div>`;
+      const who = g && !mine && prev !== m.sender ? `<b class="who">${esc(names[m.sender] || "someone")}</b>` : "";
+      const rx = [m.r_sender, m.r_recipient].filter(Boolean);
+      const body = m.media_path ? mediaHTML(m, urls[m.media_path]) : bubbleBody(m.body);
+      html += `<div class="bub ${mine ? "me" : ""} ${giftOf(m.body) ? "isgift" : ""} ${m.media_path ? "hasmedia" : ""}" data-id="${m.id}">${who}${body}<i>${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${!g && mine && m.read_at ? " ✓✓" : ""}</i>${rx.length ? `<span class="rx">${rx.join("")}</span>` : ""}</div>`;
+      prev = m.sender; });
+    b.innerHTML = html || `<div class="note big">No messages yet. Say hi${u ? " to " + esc(u.username) : ""} 👋</div>`;
+    b.querySelectorAll(".joinww").forEach(x => x.onclick = e => { e.stopPropagation(); appColors(APPS.find(a => a.id === "wolf")); frame("Werewolf", "werewolf.html?room=" + x.dataset.room); });
     b.scrollTop = 1e9;
-    await Cloud.sb.from("messages").update({ read_at: new Date().toISOString() }).eq("sender", u.id).eq("recipient", me).is("read_at", null);
+    // double-tap (or long-press) a bubble to react
+    if (!g) b.querySelectorAll(".bub[data-id]").forEach(x => { let lt = 0, hold;
+      x.addEventListener("click", () => { if (Date.now() - lt < 320) reactPicker(x, (data || []).find(m => String(m.id) === x.dataset.id)); lt = Date.now(); });
+      x.addEventListener("touchstart", () => { hold = setTimeout(() => reactPicker(x, (data || []).find(m => String(m.id) === x.dataset.id)), 520); }, { passive: true });
+      x.addEventListener("touchend", () => clearTimeout(hold)); x.addEventListener("touchmove", () => clearTimeout(hold), { passive: true }); });
+    // requests: accept / delete / block before you reply
+    const rb = el.querySelector("#phReqBox");
+    if (u && rb) {
+      const t = (Cloud.threads || []).find(x => x.user.id === u.id), req = t && isRequest({ ...t, iSent: (data || []).some(m => m.sender === me) });
+      rb.hidden = !req;
+      if (req) {
+        rb.innerHTML = `<b>@${esc(u.username)} wants to message you.</b><small>They won't know you've seen this until you accept.</small><div><button id="rqA">ACCEPT</button><button id="rqD">DELETE</button><button id="rqB">BLOCK</button></div>`;
+        rb.querySelector("#rqA").onclick = async () => { await accept(u.id); rb.hidden = true; markRead(u); };
+        rb.querySelector("#rqD").onclick = () => { setOpt("dismissed", [...dismissed()].concat(u.id)); history.back(); };
+        rb.querySelector("#rqB").onclick = () => block(u);
+        return;   // no read receipts for requests until accepted
+      }
+    }
+    if (u) markRead(u);
+    if (g) Cloud.sb.from("group_members").update({ last_read: new Date().toISOString() }).eq("group_id", g.id).eq("user_id", me).then(() => {}, () => {});
+  }
+  async function markRead(u) {
+    await Cloud.sb.from("messages").update({ read_at: new Date().toISOString() }).eq("sender", u.id).eq("recipient", Cloud.user.id).is("read_at", null);
     Cloud.loadThreads().then(() => { typeof updateDmBadge === "function" && updateDmBadge(); tick(); });
   }
+  function reactPicker(bubble, m) {
+    if (!m) return;
+    el.querySelectorAll(".rxpick").forEach(x => x.remove());
+    const p = document.createElement("div"); p.className = "rxpick";
+    p.innerHTML = REACTS.map(r => `<button>${r}</button>`).join("") + `<button class="clr">✕</button>`;
+    bubble.appendChild(p);
+    p.onclick = async e => {
+      e.stopPropagation(); const b = e.target.closest("button"); if (!b) return; p.remove();
+      const mine = m.sender === Cloud.user.id, col = mine ? "r_sender" : "r_recipient", val = b.classList.contains("clr") ? null : b.textContent;
+      const { error } = await Cloud.sb.from("messages").update({ [col]: val }).eq("id", m.id);
+      if (error) return toast("Reactions need the DREX phone update.");
+      beep(1200, .04); Live.ping && Live.ping(chatUser.id, "react"); loadChat();
+    };
+    setTimeout(() => document.addEventListener("click", function off(ev) { if (!p.contains(ev.target)) { p.remove(); document.removeEventListener("click", off, true); } }, true), 0);
+  }
+
+  // ---------- push notifications to the other person ----------
+  function pushTo(to, kind, text) {
+    try { Cloud.sb.functions.invoke("push", { body: { to, kind, text: String(text).slice(0, 120) } }).catch(() => {}); } catch (e) {}
+  }
+  async function pushGroup(g, text) {
+    const { data } = await Cloud.sb.from("group_members").select("user_id").eq("group_id", g.id);
+    (data || []).filter(m => m.user_id !== Cloud.user.id).forEach(m => pushTo(m.user_id, "group", `${g.name}: ${text}`));
+  }
+
   // a new message arrived: if that chat is open in the phone, show it there
   function onMessage(m) {
     if (!el || el.hidden || !chatUser || m.sender !== chatUser.id) { if (el) setTimeout(tick, 600); if (el && !el.hidden && el.querySelector("#phML")) messages(true); return false; }
     loadChat(); beep(1300, .05); return true;
   }
+  // someone is typing to you / reacted
+  addEventListener("drex-typing", e => {
+    if (!el || !chatUser || e.detail.from !== chatUser.id) return;
+    if (e.detail.kind === "react") return loadChat();
+    const t = el.querySelector("#phTyp"); if (!t) return;
+    t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => t.hidden = true, 3500);
+    const b = el.querySelector("#phB"); if (b) b.scrollTop = 1e9;
+  });
   function call(name, pic, bot) {
     const c = document.createElement("div"); c.className = "call";
     c.innerHTML = `<span class="av" style="${pic ? `background-image:url(${pic})` : ""}"></span><b>${esc(name)}</b><span id="phCallSt">Calling…</span><button aria-label="Hang up">✕</button>`;
@@ -390,6 +664,7 @@ const Phone = (() => {
         <div class="sec">DREX app look</div><div class="skins two">${[["match", "Match phone", "DREX follows the phone style"], ["normal", "Normal Instagram", "The classic DREX look"]].map(([k, n, d]) => `<button class="skinb s-dx-${k} ${k === opt("dxlook", "match") ? "on" : ""}" data-dx="${k}"><span class="pvw"><i></i><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join("")}</div>
         <div class="sec">${sk === "gta6" ? "Wallpaper" : sk === "gta5" ? "Colour" : "Home screen"}</div><div class="swatches">${THEMES.map((t, i) => `<button data-t="${i}" class="${i === th ? "on" : ""}" style="--c:${t[1]}" aria-label="${t[0]}"></button>`).join("")}</div>
         <div class="sec">Phone</div>
+        <button class="row" id="phNtf">Notifications for messages and calls<span class="tog ${Notify.on() ? "on" : ""}"></span></button>
         <button class="row" id="phSnd">Phone sounds<span class="tog ${opt("sound", true) ? "on" : ""}"></span></button>
         <div class="sec">Account</div>
         ${Cloud.user ? `<button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
@@ -398,6 +673,7 @@ const Phone = (() => {
       s.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { setOpt("skin", b.dataset.s); skin(b.dataset.s); beep(1100, .05); draw(); });
       s.querySelectorAll("[data-dx]").forEach(b => b.onclick = () => { setOpt("dxlook", b.dataset.dx); skin(opt("skin", "tank")); beep(1100, .05); draw(); });
       s.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { setOpt("theme", +b.dataset.t); theme(+b.dataset.t); beep(990, .04); draw(); });
+      s.querySelector("#phNtf").onclick = async () => { await Notify.toggle(); draw(); };
       s.querySelector("#phSnd").onclick = () => { setOpt("sound", !opt("sound", true)); draw(); beep(); };
       const o = s.querySelector("#phOut"); if (o) o.onclick = async () => { await Cloud.logout(); draw(); };
       const li = s.querySelector("#phIn"); if (li) li.onclick = () => toDrex(null, () => Cloud.openAuth("login"));
@@ -440,7 +716,16 @@ const Phone = (() => {
       if (prev) prev(); else home();
     }
   }
-  return { open, close, isOpen: () => !!el && !el.hidden, onMessage };
+  // open a chat from a notification
+  async function openDM(uid) {
+    for (let i = 0; i < 20 && !Cloud.user; i++) await new Promise(r => setTimeout(r, 500));
+    if (!Cloud.user) return;
+    const { data } = await Cloud.sb.from("profiles").select("id, username, name, avatar_path").eq("id", uid).maybeSingle(); if (!data) return;
+    const urls = await Cloud.urlsFor([data.avatar_path]);
+    if (!el || el.hidden) open(true);
+    appColors(APPS.find(a => a.id === "msg")); chat({ id: data.id, username: data.username, name: data.name, pic: urls[data.avatar_path] || "" });
+  }
+  return { open, close, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };
 })();
 
 // apply the saved phone style and DREX look right away, even if the phone isn't opened (links straight to a post)
@@ -450,5 +735,44 @@ const Phone = (() => {
   const dx = get("dxlook", "match") === "normal" ? "normal" : k, r = document.documentElement;
   r.classList.add("phone-" + k, "dx-" + dx);
 })();
+// ---------- notifications: service worker + push subscription ----------
+const Notify = (() => {
+  const KEY = "BBCBMiuL2MDAM1YoCfS-3wR6-XInkLZ50OmmA0FGZ2SfiE4P2Op_nG-HgGR6fLjf6hm1XQm7cCga9KD2DZ5b-5M";
+  const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  const b64 = s => { const p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+  const on = () => ok && Notification.permission === "granted" && localStorage.getItem("drex-push") === "1";
+  async function save(sub) {
+    const j = sub.toJSON();
+    await Cloud.sb.from("push_subs").upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
+  }
+  async function enable() {
+    if (!ok) return toast(/iPhone|iPad/.test(navigator.userAgent) ? "On iPhone, add DREX to your Home Screen first (Share → Add to Home Screen), then turn notifications on there." : "This browser can't show notifications.");
+    if (!Cloud.user) return toast("Log in first to get notifications.");
+    if (await Notification.requestPermission() !== "granted") return toast("Notifications are blocked. Allow them in your browser's site settings.");
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(KEY) });
+    try { await save(sub); } catch (e) {}
+    localStorage.setItem("drex-push", "1"); toast("Notifications are on 🔔");
+  }
+  async function disable() {
+    localStorage.setItem("drex-push", "0");
+    try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+      if (sub) { await Cloud.sb.from("push_subs").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe(); } } catch (e) {}
+    toast("Notifications are off");
+  }
+  // keep this phone's subscription linked to whoever is logged in
+  addEventListener("load", () => setTimeout(async () => { if (on() && Cloud.user) try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) save(sub); } catch (e) {} }, 4000));
+  // tapping a notification
+  function route(href) {
+    const u = new URL(href, location.href), open = u.searchParams.get("open");
+    if (open === "dm" && u.searchParams.get("u")) setTimeout(() => Phone.openDM(u.searchParams.get("u")), 800);
+    else if (open === "messages") setTimeout(() => Phone.messages(), 800);
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.drexOpen) route(e.data.drexOpen); });
+  if (/[?&]open=/.test(location.search)) { route(location.href); history.replaceState(null, "", location.pathname + location.hash); }
+  return { on, toggle: () => on() ? disable() : enable() };
+})();
+
 // the site starts on the phone, unless someone followed a link to a post or profile
 addEventListener("load", () => { if (!location.hash) Phone.open(true); });

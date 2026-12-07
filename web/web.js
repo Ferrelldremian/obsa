@@ -17,8 +17,14 @@
 
 const Wallet = {
   key: "surfr-wallet",
-  get() { try { return Object.assign({ cash: 25000, shares: {}, cars: [], policy: null }, JSON.parse(localStorage.getItem(this.key)) || {}); } catch (e) { return { cash: 25000, shares: {}, cars: [], policy: null }; } },
-  set(w) { try { localStorage.setItem(this.key, JSON.stringify(w)); } catch (e) {} document.querySelectorAll("[data-wallet]").forEach(el => el.textContent = money(w.cash)); },
+  get() { return CC.local(); },
+  // pages change cash locally (buying a car, selling shares); when logged in the change is made on your account too
+  set(w) {
+    const before = CC.local().cash, delta = Math.round(w.cash - before);
+    CC.store(w);
+    if (delta < 0) CC.spend(-delta).then(ok => { if (!ok) wtoast("Your account doesn't have enough CC for that."); });
+    else if (delta > 0) CC.earn("market", delta);
+  },
 };
 function money(n) { return Math.round(n).toLocaleString("en-US") + " CC"; }
 function wtoast(msg) {

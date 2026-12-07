@@ -461,3 +461,67 @@ html.phone-gta5 #callUI { background:linear-gradient(180deg, #1d4f86, #05070c); 
 /* with the normal Instagram look, the DREX icon is the classic Instagram-style one in every phone style */
 #phone.dx-normal .app[data-i="0"] .tile { background:radial-gradient(circle at 30% 110%, #fdf497 0%, #fd5949 42%, #d6249f 62%, #6a3cf0 92%); }
 #phone.dx-normal .app[data-i="0"] .tile .lg { color:#fff; font:italic 900 24px system-ui, sans-serif; }
+
+/* ---------- messaging extras ---------- */
+#phone .reqbar { display:block; width:100%; padding:12px; margin-bottom:4px; border:0; border-radius:14px; background:#fff; color:var(--ph2); font:inherit; font-size:15px; text-align:left; }
+#phone .reqbox { margin:0 12px 6px; padding:12px; border-radius:16px; background:var(--ph2); color:#fff; display:flex; flex-direction:column; gap:4px; }
+#phone .reqbox[hidden] { display:none; }
+#phone .reqbox small { font-family:system-ui, sans-serif; letter-spacing:0; opacity:.85; font-size:12px; }
+#phone .reqbox div { display:flex; gap:8px; margin-top:6px; }
+#phone .reqbox button { flex:1; padding:10px 4px; border:0; border-radius:12px; background:#fff; color:var(--ph2); font:inherit; font-size:14px; }
+#phone .reqbox button#rqB { background:var(--red); color:#fff; }
+#phone .typing { align-self:flex-start; margin:0 12px 6px; padding:8px 12px; border-radius:14px; background:var(--ph2); display:flex; gap:4px; width:max-content; }
+#phone .typing[hidden] { display:none; }
+#phone .typing i { width:7px; height:7px; border-radius:50%; background:#fff; animation:phdot 1s infinite; }
+#phone .typing i:nth-child(2) { animation-delay:.15s; } #phone .typing i:nth-child(3) { animation-delay:.3s; }
+@keyframes phdot { 50% { opacity:.3; transform:translateY(-2px); } }
+#phone .bub { position:relative; }
+#phone .bub .who { display:block; font-size:11px; opacity:.8; margin-bottom:2px; font-family:"Lilita One", system-ui; letter-spacing:.02em; }
+#phone .bub.hasmedia { padding:4px 4px 4px; }
+#phone .bub .mmedia { display:block; max-width:220px; width:100%; border-radius:12px; }
+#phone .bub audio.mmedia { width:220px; height:40px; }
+#phone .bub .rx { position:absolute; bottom:-12px; right:8px; background:#fff; color:#000; border-radius:12px; padding:1px 6px; font-size:13px; box-shadow:0 1px 4px rgba(0,0,0,.2); }
+#phone .bub.me .rx { right:auto; left:8px; }
+#phone .bub:has(.rx) { margin-bottom:12px; }
+#phone .rxpick { position:absolute; bottom:calc(100% + 6px); left:0; z-index:5; display:flex; gap:2px; padding:5px 6px; border-radius:22px; background:#fff; box-shadow:0 4px 14px rgba(0,0,0,.3); }
+#phone .bub.me .rxpick { left:auto; right:0; }
+#phone .rxpick button { border:0; background:none; font-size:22px; width:34px; height:34px; border-radius:50%; }
+#phone .rxpick button:active { background:#eee; transform:scale(1.2); }
+#phone .rxpick .clr { font-size:14px; color:#666; }
+#phone .srch .plus.att, #phone .srch .plus.mic { font-size:20px; }
+#phone .srch .plus[hidden] { display:none; }
+#phone .srch .plus.mic.rec { width:auto; padding:0 12px; font-size:15px; background:var(--red); animation:phpulse 1s infinite; }
+@keyframes phpulse { 50% { opacity:.7; } }
+#phone .avt.grp { background:#fff; color:var(--ph2); font-size:22px; }
+#phone .mrow.picked { outline:3px solid #fff; }
+#phone .mrow .tick { background:#fff; color:var(--ph2); }
+#phone .chd .callb { padding:0 10px; font-size:17px; }
+#phone .chd .callb.more { font-size:20px; padding:0 10px; }
+#phone .phmenu { position:absolute; inset:0; z-index:8; background:rgba(0,0,0,.45); display:flex; align-items:flex-end; }
+#phone .phmenu .in { width:100%; padding:10px 10px 14px; display:flex; flex-direction:column; gap:8px; background:var(--ph); border-radius:20px 20px 0 0; }
+#phone .phmenu button { padding:14px; border:0; border-radius:14px; background:var(--ph2); color:#fff; font:inherit; font-size:17px; text-align:left; box-shadow:inset 0 -4px 0 rgba(0,0,0,.2); }
+#phone .phmenu button.x { background:#fff; color:var(--ph2); text-align:center; }
+#phone.skin-gta6 .phmenu .in { background:#17171d; } #phone.skin-gta6 .phmenu button { background:#24242c; box-shadow:none; font-weight:600; font-size:15px; }
+#phone.skin-gta6 .phmenu button.x { background:#fff; color:#000; }
+#phone.skin-gta6 .reqbox, #phone.skin-gta6 .typing { background:#17171d; } #phone.skin-gta6 .reqbar { background:#17171d; color:#ff8fb8; }
+#phone.skin-gta6 .avt.grp { background:linear-gradient(160deg,#ff4f9a,#ff7a59); color:#fff; }
+#phone.skin-gta5 .phmenu .in { background:#f2f2f2; border-radius:0; } #phone.skin-gta5 .phmenu button { background:#fff; color:#111; border-radius:0; box-shadow:none; border-bottom:1px solid #ddd; }
+#phone.skin-gta5 .phmenu button.x { background:var(--home); color:#fff; }
+#phone.skin-gta5 .reqbox { background:#fff; color:#111; border:1px solid #ddd; border-radius:4px; } #phone.skin-gta5 .reqbox button { background:var(--home); color:#fff; border-radius:4px; }
+#phone.skin-gta5 .reqbar { background:var(--home); color:#fff; border-radius:4px; }
+#phone.skin-gta5 .typing { background:#fff; border:1px solid #ddd; } #phone.skin-gta5 .typing i { background:#999; }
+#phone.skin-gta5 .avt.grp { background:var(--home); color:#fff; border-radius:6px; }
+
+/* ---------- video calls ---------- */
+#callUI #cRemote, #callUI #cLocal { display:none; }
+#callUI.live #cRemote { display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; background:#000; }
+#callUI.video #cLocal { display:block; position:absolute; right:14px; top:calc(14px + env(safe-area-inset-top)); width:104px; height:150px; object-fit:cover; border-radius:16px; z-index:2;
+  box-shadow:0 0 0 2px rgba(255,255,255,.6), 0 6px 20px rgba(0,0,0,.4); background:#111; }
+#callUI #cLocal.mirror { transform:scaleX(-1); }
+#callUI > *:not(video) { position:relative; z-index:1; }
+#callUI.live .cav { display:none; }
+#callUI.live b, #callUI.live small, #callUI.live #cSt { text-shadow:0 1px 6px rgba(0,0,0,.6); }
+#callUI .cbtns { gap:22px; }
+
+#phone .bub .joinww { display:block; margin:8px 0 2px; padding:10px 14px; border:0; border-radius:12px; background:#fff; color:#a3201c; font:inherit; font-size:15px; width:100%; }
+#phone .bub.me .joinww { background:var(--ph2); color:#fff; }

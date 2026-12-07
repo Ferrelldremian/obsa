@@ -93,6 +93,7 @@
 </div>
 
 <script src="vendor/supabase.js"></script>
+<script src="wallet.js"></script>
 <script>
 "use strict";
 // ---------- accounts (shares the DREX login on this device) ----------
@@ -265,7 +266,7 @@ $("#go").onclick = start; $("#again").onclick = start;
 async function getUser() { if (!sb) return null; try { const { data } = await sb.auth.getSession(); return data.session ? data.session.user : null; } catch (e) { return null; } }
 
 // pretend money (CC) for the Cove Mart shop on DrexNet, kept in this browser
-function earnCC(n) { try { const w = JSON.parse(localStorage.getItem("surfr-wallet")) || { cash: 25000 }; w.cash = Math.round((w.cash ?? 25000) + n); localStorage.setItem("surfr-wallet", JSON.stringify(w)); } catch (e) {} return n; }
+function earnCC(n) { if (typeof CC !== "undefined") CC.earn("gaprunner", n); else { try { const w = JSON.parse(localStorage.getItem("surfr-wallet")) || { cash: 25000 }; w.cash = Math.round((w.cash ?? 25000) + n); localStorage.setItem("surfr-wallet", JSON.stringify(w)); } catch (e) {} } return n; }
 async function saveScore(score) {
   user = user || await getUser();
   if (!user || score < 50) return;

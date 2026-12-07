@@ -480,6 +480,11 @@ function reelList() {
   REELS.forEach((r, i) => { out.push(r); if (i % 2 === 0 && k < vids.length) out.push(vids[k++]); });
   return out.concat(vids.slice(k));
 }
+// post your own reel: pick a video, then the normal new-post sheet opens with it
+$("#upReel").addEventListener("click", () => { if (Cloud.sb && !Cloud.user) return Cloud.openAuth("login"); $("#reelFile").click(); });
+$("#reelFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (f.size > 50e6) return toast("Reels can be up to 50 MB. Trim the video and try again.");
+  openUploadWith(f); toast("Add a caption and share it. Video posts show up in Reels."); });
 function buildReels() {
   reels.innerHTML = "";
   reelList().forEach(r => {

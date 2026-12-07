@@ -30,6 +30,9 @@
   .item .btns button:disabled { opacity:.45; }
   .earn { margin:8px 16px 0; padding:14px 16px; border-radius:16px; background:#fff; font-size:14px; color:#57534e; }
   .earn b { color:#111; }
+  .rich { grid-column:1/-1; background:#fff; border-radius:18px; overflow:hidden; }
+  .rr { display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid #f5f5f4; }
+  .rr .n { width:28px; text-align:center; font-weight:900; } .rr b { flex:1; } .rr .c { font-weight:900; color:#ea580c; }
   .sheet { position:fixed; inset:0; z-index:150; background:rgba(0,0,0,.45); display:flex; align-items:flex-end; justify-content:center; }
   .sheet[hidden] { display:none; }
   .sheet .in { width:min(520px,100%); max-height:80dvh; background:#fff; border-radius:20px 20px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px; }
@@ -53,6 +56,7 @@
 <div class="sheet" id="pick" hidden><div class="in"><h3 id="pickT">Send to…</h3><input id="pickQ" placeholder="Search people on DREX" autocomplete="off"><div class="list" id="pickL"></div><button class="x" id="pickX">Cancel</button></div></div>
 
 <script src="../vendor/supabase.js"></script>
+<script src="../wallet.js"></script>
 <script src="web.js"></script>
 <script>
 "use strict";
@@ -75,18 +79,20 @@ const ITEMS = [
   { id:"case-gold", kind:"case", n:"Gold Case", sw:"linear-gradient(135deg,#a16207,#facc15 45%,#a16207)", p:12000, d:"Phone case. Loud on purpose." },
   { id:"case-candy", kind:"case", n:"Candy Case", sw:"linear-gradient(135deg,#f472b6,#a78bfa)", p:6000, d:"Phone case. Sweet." },
 ];
-const TABS = [["gift", "🎁 Gifts", "Buy a gift, then send it to anyone on DREX in a message. It shows up in their chat."], ["wall", "🖼️ Wallpapers", "Bought wallpapers show on your phone's home screen. Tap Use to switch."], ["case", "📱 Phone cases", "Changes the colour of your phone."], ["mine", "🎒 My stuff", "Everything you own, plus gifts people sent you."]];
+const TABS = [["rich", "🏆 Richest", "The players with the most CC on DREX."], ["gift", "🎁 Gifts", "Buy a gift, then send it to anyone on DREX in a message. It shows up in their chat."], ["wall", "🖼️ Wallpapers", "Bought wallpapers show on your phone's home screen. Tap Use to switch."], ["case", "📱 Phone cases", "Changes the colour of your phone."], ["mine", "🎒 My stuff", "Everything you own, plus gifts people sent you."]];
 let tab = "gift";
 
-// wallet lives in this browser (pretend money, shared with the other DrexNet sites)
-function W() { const w = Wallet.get(); w.items = w.items || {}; w.equip = w.equip || {}; return w; }
-function save(w) { Wallet.set(w); try { parent.postMessage({ drexShop: 1 }, location.origin); } catch (e) {} }
+// the wallet is on your DREX account when you're logged in (see wallet.js), otherwise in this browser
+function W() { const w = CC.local(); w.items = w.items || {}; w.equip = w.equip || {}; return w; }
+function save(w) { CC.store(w); try { parent.postMessage({ drexShop: 1 }, location.origin); } catch (e) {} }
+addEventListener("cc-change", () => render());
 
 function render() {
   const w = W();
   document.getElementById("tabs").innerHTML = TABS.map(([k, l]) => `<button class="${k === tab ? "on" : ""}" data-k="${k}">${l}</button>`).join("");
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { tab = b.dataset.k; render(); });
   document.getElementById("tabNote").textContent = TABS.find(t => t[0] === tab)[2];
+  if (tab === "rich") return richest();
   const list = tab === "mine" ? ITEMS.filter(i => (w.items[i.id] || 0) > 0) : ITEMS.filter(i => i.kind === tab);
   document.getElementById("grid").innerHTML = list.length ? list.map(i => {
     const n = w.items[i.id] || 0, used = i.kind !== "gift" && (w.equip[i.kind] === i.id);
@@ -102,19 +108,26 @@ function render() {
   const d = new Date().toDateString(), bb = document.getElementById("bonus");
   bb.disabled = w.bonus === d; bb.textContent = w.bonus === d ? "Come back tomorrow" : "Daily 1,000 CC";
 }
-function buy(id) {
+async function buy(id) {
   const i = ITEMS.find(x => x.id === id), w = W();
   if (w.cash < i.p) return wtoast(`You need ${money(i.p - w.cash)} more.`);
-  w.cash -= i.p; w.items[id] = (w.items[id] || 0) + 1;
-  if (i.kind !== "gift") w.equip[i.kind] = id;   // new phone gear goes on straight away
-  save(w); render(); wtoast(i.kind === "gift" ? `Bought a ${i.n}. Tap Send to give it to someone.` : `${i.n} is on your phone now.`);
+  const err = await CC.buy(id, i.p, i.kind);   // new phone gear goes on straight away
+  if (err) return wtoast(err === "not enough CC" ? `You need ${money(i.p - W().cash)} more.` : "Couldn't buy that right now.");
+  render(); try { parent.postMessage({ drexShop: 1 }, location.origin); } catch (e) {}
+  wtoast(i.kind === "gift" ? `Bought a ${i.n}. Tap Send to give it to someone.` : `${i.n} is on your phone now.`);
 }
-function use(id) {
-  const i = ITEMS.find(x => x.id === id), w = W();
-  w.equip[i.kind] = w.equip[i.kind] === id ? null : id; save(w); render();
-  wtoast(w.equip[i.kind] ? `${i.n} is on your phone now.` : `${i.n} taken off.`);
+async function use(id) {
+  const i = ITEMS.find(x => x.id === id), on = W().equip[i.kind] === id;
+  await CC.equip(i.kind, on ? null : id); render(); try { parent.postMessage({ drexShop: 1 }, location.origin); } catch (e) {}
+  wtoast(on ? `${i.n} taken off.` : `${i.n} is on your phone now.`);
 }
-document.getElementById("bonus").onclick = () => { const w = W(), d = new Date().toDateString(); if (w.bonus === d) return; w.bonus = d; w.cash += 1000; save(w); render(); wtoast("+1,000 CC. See you tomorrow."); };
+document.getElementById("bonus").onclick = async () => { if (await CC.bonus()) { render(); wtoast("+1,000 CC. See you tomorrow."); } else { render(); wtoast("Already claimed today."); } };
+async function richest() {
+  const g = document.getElementById("grid"); g.innerHTML = `<p style="padding:20px;color:#78716c">Loading…</p>`;
+  const rows = await CC.board();
+  if (!rows) { g.innerHTML = `<p style="padding:20px;color:#78716c">Log in to DREX to see the richest players.</p>`; return; }
+  g.innerHTML = `<div class="rich">${rows.map((r, n) => `<div class="rr"><span class="n">${["🥇","🥈","🥉"][n] || n + 1}</span><b>@${esc(r.username)}</b><span class="c">${money(r.cash)}</span></div>`).join("") || "<p>No one yet.</p>"}</div>`;
+}
 
 // ---------- sending a gift: it goes to them as a DREX message ----------
 const SB_URL = "https://ltoimrphhrglpzjcyaff.supabase.co", SB_KEY = "sb_publishable_yrx6csWUkC26wpWOzG9ftw_rC4TnPBx";
@@ -146,15 +159,20 @@ document.getElementById("pickQ").oninput = e => drawPeople(e.target.value.trim()
 document.getElementById("pickX").onclick = () => document.getElementById("pick").hidden = true;
 async function send(p) {
   const w = W(), i = sending; if (!(w.items[i.id] > 0)) return;
-  const { error } = await sb.from("messages").insert({ recipient: p.id, body: `🎁 Sent you a ${i.n} ${i.e} [gift:${i.id}]` });
-  if (error) return wtoast("Couldn't send it right now.");
-  w.items[i.id]--; save(w); render(); document.getElementById("pick").hidden = true;
+  const r = await CC.send(i.id, p.id);   // on your account: the gift moves to their wallet and a message goes to their chat
+  if (r === "local") {
+    const { error } = await sb.from("messages").insert({ recipient: p.id, body: `🎁 Sent you a ${i.n} ${i.e} [gift:${i.id}]` });
+    if (error) return wtoast("Couldn't send it right now.");
+    w.items[i.id]--; save(w);
+  } else if (r) return wtoast("Couldn't send it: " + r);
+  render(); document.getElementById("pick").hidden = true;
+  try { sb.functions.invoke("push", { body: { to: p.id, kind: "msg", text: `🎁 Sent you a ${i.n} ${i.e}` } }).catch(() => {}); } catch (e) {}
   wtoast(`Sent a ${i.n} to @${p.username} 🎁`);
 }
 
 // gifts other people sent you land in "My stuff"
 async function collectGifts() {
-  if (!sb) return;
+  await CC.ready(); if (!sb || CC.isServer()) return;   // on your account, gifts already land in your wallet
   const { data } = await sb.auth.getSession(); const u = data && data.session ? data.session.user : null; if (!u) return;
   const { data: msgs } = await sb.from("messages").select("id, body").eq("recipient", u.id).like("body", "%[gift:%").limit(200);
   const w = W(); w.claimed = w.claimed || []; let got = 0;
