@@ -10,6 +10,8 @@ const Phone = (() => {
   const setOpt = (k, v) => { try { localStorage.setItem("drex-phone-" + k, JSON.stringify(v)); } catch (e) {} };
   const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
   const ICONS = {
+    math: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3.5v6M4 6.5h6M14 6.5h6M4.5 15.5l5 5M9.5 15.5l-5 5M14 16h6M14 20h6"/>'),
+    addmath: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M18 5H6l6.5 7L6 19h12"/>'),
     physics: svg('<circle cx="12" cy="12" r="2.1"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-60 12 12)"/>'),
     vault: svg('<path d="M9.2 3h2.3l-1 5h4l1-5h2.3l-1 5H20v2.2h-3.6l-.8 3.6H19V16h-3.8l-1 5h-2.3l1-5h-4l-1 5H6.6l1-5H4v-2.2h4l.8-3.6H5V8h4.2zm1.2 7.2l-.8 3.6h4l.8-3.6z"/>'),
     goal: svg('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6" class="hole"/><circle cx="12" cy="12" r="2.6"/>'),
@@ -36,6 +38,8 @@ const Phone = (() => {
     { id: "goal", name: "Missions", c: "#ff8fb1", sc: ["#e0577f", "#8c1f42"], go: () => frame("Missions", "web/shop.html#missions") },
     { id: "mod", name: "Admin", c: "#9aa4b8", sc: ["#6b7280", "#374151"], go: () => admin() },
     { id: "physics", name: "Physics", c: "#7c4dff", sc: ["#6a3df0", "#3a1d8c"], go: () => window.open("https://examforge.uk/join/7CC0AC8C", "_blank", "noopener") },
+    { id: "math", name: "Math", c: "#2fb8ff", sc: ["#1f95d6", "#0e5a8a"], go: () => window.open("https://examforge.uk/join/21CC748D", "_blank", "noopener") },
+    { id: "addmath", name: "Add Math", c: "#ff6b3d", sc: ["#e0502a", "#8a2a0e"], go: () => window.open("https://examforge.uk/join/D611821C", "_blank", "noopener") },
     { id: "vault", name: "Hashtag", c: "#111111", sc: ["#2b2b2b", "#000000"], go: () => vault() },
     { id: "gear", name: "Settings", c: "#7ab8e0", sc: ["#5b8fc7", "#2f5f96"], go: () => settings() },
   ];
