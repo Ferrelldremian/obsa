@@ -958,4 +958,6 @@ const Notify = (() => {
 })();
 
 // the site starts on the phone, unless someone followed a link to a post or profile
-addEventListener("load", () => { if (!location.hash) Phone.open(true); });
+// open right away instead of waiting for every picture and video on the DREX page to load
+if (!location.hash) { try { Phone.open(true); } catch (e) { addEventListener("load", () => Phone.open(true)); } }
+document.documentElement.classList.remove("phone-boot");
