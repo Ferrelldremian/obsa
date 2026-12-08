@@ -10,6 +10,7 @@ const Phone = (() => {
   const setOpt = (k, v) => { try { localStorage.setItem("drex-phone-" + k, JSON.stringify(v)); } catch (e) {} };
   const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
   const ICONS = {
+    vault: svg('<path d="M9.2 3h2.3l-1 5h4l1-5h2.3l-1 5H20v2.2h-3.6l-.8 3.6H19V16h-3.8l-1 5h-2.3l1-5h-4l-1 5H6.6l1-5H4v-2.2h4l.8-3.6H5V8h4.2zm1.2 7.2l-.8 3.6h4l.8-3.6z"/>'),
     goal: svg('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6" class="hole"/><circle cx="12" cy="12" r="2.6"/>'),
     mod: svg('<path d="M12 1.5l9 3.5v6.5c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V5z"/><path d="M12 6.5l4.2 1.7v3.2c0 2.7-1.8 4.8-4.2 5.6-2.4-.8-4.2-2.9-4.2-5.6V8.2z" class="hole"/>'),
     drex: `<span class="lg">DX</span>`,
@@ -33,6 +34,7 @@ const Phone = (() => {
     { id: "race", name: "Gap Runner", c: "#ffa53a", sc: ["#e08a22", "#8a4a08"], go: () => frame("Gap Runner", "game.html") },
     { id: "goal", name: "Missions", c: "#ff8fb1", sc: ["#e0577f", "#8c1f42"], go: () => frame("Missions", "web/shop.html#missions") },
     { id: "mod", name: "Admin", c: "#9aa4b8", sc: ["#6b7280", "#374151"], go: () => admin() },
+    { id: "vault", name: "Hashtag", c: "#111111", sc: ["#2b2b2b", "#000000"], go: () => vault() },
     { id: "gear", name: "Settings", c: "#7ab8e0", sc: ["#5b8fc7", "#2f5f96"], go: () => settings() },
   ];
   const DOCK = ["drex", "msg", "contacts", "cam"];
@@ -182,6 +184,7 @@ const Phone = (() => {
     leave(); stack.length = 0;
     const s = el.querySelector("#phScr"); s.innerHTML = ""; s.className = "scr";   // the last app's screen mustn't take up space on the home screen
     el.classList.remove("inapp"); highlight(-1); title("DREX");
+    try { vstate.key = null; } catch (e) {}   // Hashtag locks again whenever you leave it
   }
   function frame(name, src) { screen(name, `<iframe src="${src}" title="${name}" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame"); }
   // the multiplayer Werewolf game lives on the old site; some browsers block it inside the phone, so offer a full-screen link too
@@ -736,6 +739,97 @@ const Phone = (() => {
         row.querySelector("[data-a=del]").onclick = async () => { if (await del(p.id)) redraw(); }; });
     }
   }
+  // ---------- Hashtag: a black vault app. Notes and photos are encrypted on this device with the passcode ----------
+  const VKEY = "drex-vault", VDB = "drexvault";
+  const vstate = { key: null, tries: 0, until: 0 };
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const vmeta = () => { try { return JSON.parse(localStorage.getItem(VKEY)); } catch (e) { return null; } };
+  async function vderive(pin, salt) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function venc(key, data) { const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv: b64(iv), ct: await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, data) }; }
+  async function vdec(key, rec) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(rec.iv) }, key, rec.ct); }
+  function vdb() { return new Promise((res, rej) => { const o = indexedDB.open(VDB, 1); o.onupgradeneeded = () => o.result.createObjectStore("items", { keyPath: "id" }); o.onsuccess = () => res(o.result); o.onerror = () => rej(o.error); }); }
+  async function vall() { const db = await vdb(); return new Promise(r => { const q = db.transaction("items").objectStore("items").getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); }
+  async function vput(rec) { const db = await vdb(); return new Promise(r => { const t = db.transaction("items", "readwrite"); t.objectStore("items").put(rec); t.oncomplete = r; }); }
+  async function vdel(id) { const db = await vdb(); return new Promise(r => { const t = db.transaction("items", "readwrite"); t.objectStore("items").delete(id); t.oncomplete = r; }); }
+  async function vwipe() { localStorage.removeItem(VKEY); vstate.key = null; await new Promise(r => { const q = indexedDB.deleteDatabase(VDB); q.onsuccess = q.onerror = q.onblocked = r; }); }
+
+  // the fake screen shown blurred behind the lock: looks like a busy chat list
+  function vfake() {
+    const names = ["Mum", "Work group", "Gym", "Delivery", "Bank", "Carl", "Uni notes", "Landlord", "Mia", "Football", "Pharmacy", "Steam"];
+    const cols = ["#5b8def", "#f2994a", "#27ae60", "#9b51e0", "#eb5757", "#2d9cdb", "#f2c94c", "#56ccf2", "#bb6bd9", "#6fcf97", "#e0577f", "#828282"];
+    return `<div class="vfake" aria-hidden="true">${names.map((n, i) => `<div class="vf"><i style="background:${cols[i]}"></i><div><b>${n}</b><span style="width:${40 + (i * 37) % 50}%"></span></div><em>${(9 + i) % 12 + 1}:${String((i * 17) % 60).padStart(2, "0")}</em></div>`).join("")}</div>`;
+  }
+  function vault() {
+    if (vstate.key) return vaultOpen();
+    const m = vmeta(), setup = !m;
+    let pin = "", first = "";
+    const s = screen("Hashtag", `${vfake()}<div class="vlock">
+        <div class="vlogo">#</div><p id="vMsg">${setup ? "Create a passcode" : "Enter passcode"}</p><div class="vdots" id="vDots"></div>
+        <div class="vpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].map(k => k === "" ? `<span></span>` : `<button data-k="${k}">${k}</button>`).join("")}</div>
+        ${setup ? `<small>4 to 8 digits. If you forget it, the vault can only be reset (everything inside is deleted).</small>` : `<button class="vok" id="vGo">Unlock</button><a href="#" id="vForgot">Forgot passcode?</a>`}
+      </div>`, "vault", false, () => vault());
+    const msg = s.querySelector("#vMsg"), dots = s.querySelector("#vDots");
+    const draw = () => { dots.innerHTML = Array.from({ length: Math.max(4, pin.length) }, (_, i) => `<i class="${i < pin.length ? "on" : ""}"></i>`).join(""); };
+    const shake = t => { msg.textContent = t; dots.classList.remove("shake"); void dots.offsetWidth; dots.classList.add("shake"); if (navigator.vibrate) navigator.vibrate(120); pin = ""; draw(); };
+    async function submit() {
+      if (setup) {
+        if (pin.length < 4) return shake("At least 4 digits");
+        if (!first) { first = pin; pin = ""; draw(); msg.textContent = "Type it again"; return; }
+        if (pin !== first) { first = ""; return shake("Didn't match. Create a passcode"); }
+        const salt = crypto.getRandomValues(new Uint8Array(16)), key = await vderive(pin, salt), check = await venc(key, new TextEncoder().encode("drex-vault-ok"));
+        localStorage.setItem(VKEY, JSON.stringify({ salt: b64(salt), iv: check.iv, ct: b64(check.ct) }));
+        vstate.key = key; beep(1200, .06); return vaultOpen();
+      }
+      if (Date.now() < vstate.until) return shake(`Try again in ${Math.ceil((vstate.until - Date.now()) / 1000)}s`);
+      msg.textContent = "Checking…";
+      try { const key = await vderive(pin, unb64(m.salt)); await vdec(key, { iv: m.iv, ct: unb64(m.ct) }); vstate.key = key; vstate.tries = 0; beep(1200, .06); vaultOpen(); }
+      catch (e) { vstate.tries++; if (vstate.tries >= 5) { vstate.until = Date.now() + 30000; vstate.tries = 0; } shake(vstate.until > Date.now() ? "Too many tries. Wait 30s" : "Wrong passcode"); }
+    }
+    s.querySelectorAll(".vpad button").forEach(b => b.onclick = () => {
+      const k = b.dataset.k; beep(700, .02);
+      if (k === "⌫") pin = pin.slice(0, -1); else if (pin.length < 8) pin += k;
+      draw(); if (setup && pin.length === 8) submit();
+    });
+    const go = s.querySelector("#vGo"); if (go) go.onclick = submit;
+    if (setup) s.querySelector(".vlock").insertAdjacentHTML("beforeend", `<button class="vok" id="vSet">Next</button>`), s.querySelector("#vSet").onclick = submit;
+    const fg = s.querySelector("#vForgot"); if (fg) fg.onclick = async e => { e.preventDefault(); if (confirm("Reset Hashtag? Everything inside will be deleted for good.")) { await vwipe(); toast("Hashtag reset"); vault(); } };
+    draw();
+  }
+  async function vaultOpen(tab) {
+    tab = tab || vaultOpen.tab || "notes"; vaultOpen.tab = tab;
+    const s = screen("Hashtag", `<div class="vin"><div class="vtop"><div class="vlogo sm">#</div><div class="vtabs"><button data-t="notes" class="${tab === "notes" ? "on" : ""}">Notes</button><button data-t="photos" class="${tab === "photos" ? "on" : ""}">Photos</button></div><button id="vLock" title="Lock">🔒</button></div>
+      <div id="vBody"><p class="vnote">Opening…</p></div>
+      <button class="vadd" id="vAdd">${tab === "notes" ? "+ New note" : "+ Add photos"}</button><input type="file" id="vFile" accept="image/*" multiple hidden></div>`, "vault in", true, () => vault());
+    s.querySelector("#vLock").onclick = () => { vstate.key = null; vault(); };
+    s.querySelectorAll(".vtabs button").forEach(b => b.onclick = () => vaultOpen(b.dataset.t));
+    const body = s.querySelector("#vBody"), key = vstate.key;
+    const items = (await vall()).filter(x => x.kind === (tab === "notes" ? "note" : "photo")).sort((a, b) => b.at - a.at);
+    if (tab === "notes") {
+      const out = [];
+      for (const it of items) { try { out.push({ ...it, text: new TextDecoder().decode(await vdec(key, it)) }); } catch (e) {} }
+      body.innerHTML = out.length ? out.map(n => `<div class="vnoteit" data-id="${n.id}"><p>${esc(n.text).replace(/\n/g, "<br>")}</p><small>${new Date(n.at).toLocaleString()}</small><button data-del="${n.id}">Delete</button></div>`).join("") : `<p class="vnote">No notes yet. Everything you add here is locked with your passcode.</p>`;
+      s.querySelector("#vAdd").onclick = () => {
+        const sc = screen("New note", `<div class="vin"><textarea id="vTxt" placeholder="Write something private…"></textarea><button class="vadd" id="vSave">Save</button></div>`, "vault in", false, () => vaultOpen("notes"));
+        sc.querySelector("#vTxt").focus();
+        sc.querySelector("#vSave").onclick = async () => { const t = sc.querySelector("#vTxt").value.trim(); if (!t) return; const e = await venc(key, new TextEncoder().encode(t)); await vput({ id: crypto.randomUUID(), kind: "note", at: Date.now(), iv: e.iv, ct: e.ct }); history.back(); };
+      };
+    } else {
+      const urls = [];
+      for (const it of items) { try { urls.push({ id: it.id, url: URL.createObjectURL(new Blob([await vdec(key, it)], { type: it.type || "image/jpeg" })) }); } catch (e) {} }
+      body.innerHTML = urls.length ? `<div class="vgrid">${urls.map(u => `<button data-id="${u.id}" style="background-image:url(${u.url})"></button>`).join("")}</div>` : `<p class="vnote">No photos yet. Photos you add are encrypted and only open here.</p>`;
+      body.querySelectorAll(".vgrid button").forEach(b => b.onclick = () => {
+        const u = urls.find(x => x.id === b.dataset.id), sc = screen("Photo", `<div class="vin vphoto"><img src="${u.url}" alt=""><button class="vadd red" id="vDelP">Delete photo</button></div>`, "vault in", false, () => vaultOpen("photos"));
+        sc.querySelector("#vDelP").onclick = async () => { if (confirm("Delete this photo?")) { await vdel(u.id); history.back(); } };
+      });
+      const f = s.querySelector("#vFile");
+      s.querySelector("#vAdd").onclick = () => f.click();
+      f.onchange = async () => { for (const file of f.files) { const e = await venc(key, await file.arrayBuffer()); await vput({ id: crypto.randomUUID(), kind: "photo", type: file.type, at: Date.now(), iv: e.iv, ct: e.ct }); } toast(`Added ${f.files.length} photo${f.files.length > 1 ? "s" : ""}`); vaultOpen("photos"); };
+    }
+    body.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (confirm("Delete this note?")) { await vdel(b.dataset.del); vaultOpen("notes"); } });
+  }
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -773,7 +867,7 @@ const Phone = (() => {
     if (!fromStart) beep(740, .06);
     depth = 0;
   }
-  function close() {
+  function close() { try { vstate.key = null; } catch (e) {}
     if (!el || el.hidden) return;
     el.classList.add("down"); beep(520, .06);
     setTimeout(() => { el.hidden = true; home(); }, 300);
