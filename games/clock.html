@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Stop the Clock</title>
+<style>
+  body { background:#0b0f24; touch-action:none; }
+  .half { position:fixed; left:0; right:0; height:50dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:10px; text-align:center; transition:background .2s; }
+  body.one .half { height:100dvh; } body.one #p1 { display:none; }
+  #p1 { top:0; transform:rotate(180deg); background:#2a1238; } #p0 { bottom:0; background:#0f2a3a; }
+  .half small { font-size:13px; letter-spacing:.12em; font-weight:700; opacity:.75; }
+  .half .tg { font-family:"Lilita One",system-ui; font-size:clamp(40px, 13vw, 64px); line-height:1; color:#fde047; }
+  .half .clk { font-family:"Lilita One",system-ui; font-size:clamp(34px, 11vw, 54px); line-height:1.1; font-variant-numeric:tabular-nums; }
+  .half .msg { font-size:16px; font-weight:700; min-height:1.4em; }
+  .half .sc { position:absolute; top:12px; right:14px; font-family:"Lilita One",system-ui; font-size:22px; opacity:.85; }
+  .half.done { background:#1f2937 !important; } .half.win { background:#a16207 !important; }
+  #mid { position:fixed; left:0; right:0; top:50%; height:4px; margin-top:-2px; background:#000; } body.one #mid { display:none; }
+</style></head>
+<body>
+<div class="half" id="p1"><span class="sc">0</span><small>STOP AT</small><div class="tg">–</div><div class="clk">0.00</div><div class="msg"></div></div>
+<div class="half" id="p0"><span class="sc">0</span><small>STOP AT</small><div class="tg">–</div><div class="clk">0.00</div><div class="msg"></div></div>
+<div id="mid"></div>
+<script src="../vendor/supabase.js"></script><script src="room.js"></script><script>
+// Everyone sees a target time. The clock starts, then hides after 2 seconds. Tap to stop it as close to the target as you can. Closest wins the round, first to 3.
+const HALF = [document.getElementById("p0"), document.getElementById("p1")], WIN = 3, SHOW = 2;
+let mode, room, me = 0, target = 0, t0 = 0, state = "idle", stops = [null, null], score = [0, 0], ready = new Set(), raf;
+const fmt = s => s.toFixed(2);
+function set(i, part, v) { HALF[i].querySelector(part).textContent = v; }
+const seats = () => mode === "online" ? [me] : [0, 1];
+function newRound(tg, delay) {
+  target = tg; stops = [null, null]; state = "count";
+  [0, 1].forEach(i => { HALF[i].className = "half"; set(i, ".tg", fmt(target) + "s"); set(i, ".clk", "0.00"); set(i, ".msg", "Get ready…"); set(i, ".sc", score[i]); });
+  const at = performance.now() + delay;
+  let n = 3; const tick = () => { const left = Math.ceil((at - performance.now()) / 1000); if (left > 0) { if (left !== n) { n = left; Room.sound(440, .06); } seats().forEach(i => set(i, ".msg", `Starting in ${left}…`)); setTimeout(tick, 50); } else start(); };
+  tick();
+}
+function start() {
+  state = "run"; t0 = performance.now(); Room.sound(880, .1, "square", .06);
+  seats().forEach(i => set(i, ".msg", "Tap to stop!"));
+  cancelAnimationFrame(raf);
+  const run = () => {
+    const t = (performance.now() - t0) / 1000;
+    seats().forEach(i => { if (stops[i] == null) set(i, ".clk", t < SHOW ? fmt(t) : "?.??"); });
+    if (t > target + 6) seats().forEach(i => { if (stops[i] == null) stop(i); });
+    if (state === "run") raf = requestAnimationFrame(run);
+  };
+  run();
+}
+function stop(i) {
+  if (state !== "run" || stops[i] != null) return;
+  const t = (performance.now() - t0) / 1000; stops[i] = t;
+  set(i, ".clk", fmt(t)); set(i, ".msg", "Stopped. Waiting…"); HALF[i].classList.add("done"); Room.sound(620, .05, "triangle");
+  if (mode === "online") room.send({ t: "stop", v: t });
+  check();
+}
+function check() {
+  if (stops[0] == null || stops[1] == null) return;
+  state = "shown"; cancelAnimationFrame(raf);
+  const d = stops.map(s => Math.abs(s - target)), w = d[0] === d[1] ? -1 : d[0] < d[1] ? 0 : 1;
+  if (w >= 0) score[w]++;
+  [0, 1].forEach(i => {
+    set(i, ".clk", fmt(stops[i])); set(i, ".sc", score[i]); HALF[i].className = "half " + (i === w ? "win" : "done");
+    const off = `${d[i] < .005 ? "Perfect!" : (stops[i] > target ? "+" : "−") + fmt(d[i]) + "s"}`;
+    set(i, ".msg", `${i === w ? "You win the round! " : w < 0 ? "Tie! " : ""}${off} · they got ${fmt(stops[1 - i])}`);
+  });
+  Room.sound(w === me || mode === "local" ? 900 : 260, .2, "triangle", .06); if (navigator.vibrate) navigator.vibrate(40);
+  if (w >= 0 && score[w] >= WIN) setTimeout(() => {
+    const t = mode === "online" ? (w === me ? "You win!" : "You lose") : (w === 0 ? "Bottom wins!" : "Top wins!");
+    Room.result(t, `${score[0]} – ${score[1]}`, again, room);
+  }, 2200);
+  else setTimeout(next, 2800);
+}
+const rndTarget = () => Math.round((3 + Math.random() * 6) * 100) / 100;
+function next() {
+  if (mode === "local") return newRound(rndTarget(), 3000);
+  if (room.host) { const p = { t: "go", tg: rndTarget(), sc: score }; room.send(p); newRound(p.tg, 3000); }
+}
+function again() {
+  if (mode !== "online") { score = [0, 0]; return next(); }
+  room.send({ t: "again" }); ready.add(me); maybeRestart();
+}
+function maybeRestart() { if (ready.size === 2 && room.host) { ready.clear(); score = [0, 0]; Room.hide(); next(); } }
+HALF.forEach((h, i) => h.addEventListener("pointerdown", e => { e.preventDefault(); if (mode === "local") stop(i); else if (i === 0) stop(me); }));
+addEventListener("keydown", e => { if (e.code === "Space" && mode === "online") stop(me); });
+Room.menu({ id: "clock", title: "Stop the Clock", color: "#fde047",
+  help: "You get a time, like 6.38s. The clock starts, then hides after 2 seconds. Tap to stop it as close to the time as you can. Closest wins the round. First to 3.",
+  local: () => { mode = "local"; next(); },
+  online: r => {
+    mode = "online"; room = r; me = r.host ? 0 : 1; document.body.classList.add("one");
+    // online each phone only shows its own player, in the bottom panel
+    HALF[me] = document.getElementById("p0"); HALF[1 - me] = document.getElementById("p1");
+    r.on(p => {
+      if (p.t === "go" && !room.host) { score = p.sc; ready.clear(); Room.hide(); newRound(p.tg, 3000); }
+      else if (p.t === "stop") { stops[1 - me] = p.v; check(); }
+      else if (p.t === "again") { ready.add(1 - me); maybeRestart(); }
+      else if (p.t === "hi" && room.host && state === "idle") next();
+    });
+    // the guest says hello once it's listening; the host starts the first round then
+    if (!room.host) room.send({ t: "hi" });
+  } });
+</script></body></html>

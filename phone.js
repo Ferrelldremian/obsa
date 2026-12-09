@@ -926,6 +926,7 @@ const Phone = (() => {
     { id: "pong", name: "Pong", c: "#22d3ee", e: "🏓", d: "First to 7", tag: "ONLINE" },
     { id: "connect4", name: "Connect 4", c: "#facc15", e: "🟡", d: "Four in a row wins", tag: "ONLINE" },
     { id: "tictactoe", name: "Tic-Tac-Toe", c: "#38bdf8", e: "❌", d: "Three in a row", tag: "ONLINE" },
+    { id: "clock", name: "Stop the Clock", c: "#fde047", e: "⏱️", d: "Stop closest to the time", tag: "ONLINE" },
     { id: "reflex", name: "Reflex Duel", c: "#4ade80", e: "⚡", d: "Tap first when it goes green", tag: "1 PHONE" },
   ];
   function arcade(same) {
