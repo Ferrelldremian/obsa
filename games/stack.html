@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Stack</title></head>
+<body><script src="arcade.js"></script><script>
+const WW = 400, BH = 34; let k = 1, WH = 700, tower, mov, dir, speed, cam, last = 0, falls = [], hue0;
+const A = Arcade({ id: "stack", title: "Stack", color: "#fb923c", bg: "#1b1030",
+  help: "Tap (or press space) to drop the moving block. Only the part on top of the tower stays. Land it perfectly to keep it full size.", start: reset,
+  resize: v => { k = v.W / WW; WH = v.H / k; } });
+const V = A.canvas();
+function reset() { hue0 = Math.random() * 360; tower = [{ x: 100, w: 200 }]; cam = 0; speed = 190; falls = []; next(); }
+function next() { const top = tower[tower.length - 1]; dir = tower.length % 2 ? 1 : -1; mov = { x: dir > 0 ? -top.w : WW, w: top.w }; }
+function drop() {
+  if (!A.playing || !mov) return;
+  const top = tower[tower.length - 1], l = Math.max(top.x, mov.x), r = Math.min(top.x + top.w, mov.x + mov.w);
+  if (r - l <= 0) { falls.push({ x: mov.x, w: mov.w, y: tower.length, vy: 0, hue: hueAt(tower.length) }); mov = null; return A.over(); }
+  if (Math.abs(mov.x - top.x) < 5) { tower.push({ x: top.x, w: top.w, perfect: .4 }); A.sound(1040 + Math.min(tower.length, 20) * 20, .1, "triangle", .07); }
+  else {
+    const cut = mov.x < top.x ? { x: mov.x, w: top.x - mov.x } : { x: r, w: mov.x + mov.w - r };
+    falls.push({ ...cut, y: tower.length, vy: 0, hue: hueAt(tower.length) });
+    tower.push({ x: l, w: r - l }); A.sound(520, .06, "square", .05);
+  }
+  A.add(1); speed = Math.min(420, speed + 8); next();
+}
+addEventListener("pointerdown", e => { if (!e.target.closest(".apanel")) drop(); });
+addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); drop(); } });
+const hueAt = i => (hue0 + i * 7) % 360;
+function step(dt) {
+  falls.forEach(f => { f.vy += 1400 * dt; f.y -= f.vy * dt / BH; }); falls = falls.filter(f => f.y > -40);
+  if (!tower) return;
+  tower.forEach(t => t.perfect && (t.perfect = Math.max(0, t.perfect - dt)));
+  cam += (Math.max(0, tower.length - 9) * BH - cam) * Math.min(1, dt * 6);
+  if (A.playing && mov) { mov.x += dir * speed * dt; if (mov.x > WW - mov.w + 40 && dir > 0 || mov.x < -40 && dir < 0) dir = -dir; }
+}
+function block(ctx, x, w, i, alpha = 1) {
+  const y = WH - 110 - i * BH + cam, h = hueAt(i);
+  ctx.globalAlpha = alpha; ctx.fillStyle = `hsl(${h} 70% 58%)`; ctx.fillRect(x, y, w, BH);
+  ctx.fillStyle = `hsl(${h} 70% 70%)`; ctx.fillRect(x, y, w, 6); ctx.fillStyle = `hsl(${h} 60% 42%)`; ctx.fillRect(x, y + BH - 5, w, 5); ctx.globalAlpha = 1;
+}
+function draw() {
+  const { ctx, W, H } = V, h = tower ? hueAt(tower.length) : 260;
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `hsl(${h} 45% 22%)`); g.addColorStop(1, `hsl(${(h + 40) % 360} 50% 10%)`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); if (!tower) return;
+  ctx.save(); ctx.scale(k, k);
+  ctx.fillStyle = "#0006"; ctx.fillRect(100, WH - 110 + BH + cam, 200, WH);
+  tower.forEach((t, i) => { block(ctx, t.x, t.w, i); if (t.perfect) { ctx.strokeStyle = `rgba(255,255,255,${t.perfect * 2.5})`; ctx.lineWidth = 3; ctx.strokeRect(t.x - 4, WH - 110 - i * BH + cam - 4, t.w + 8, BH + 8); } });
+  falls.forEach(f => { ctx.fillStyle = `hsl(${f.hue} 70% 58%)`; ctx.fillRect(f.x, WH - 110 - f.y * BH + cam, f.w, BH); });
+  if (mov) block(ctx, mov.x, mov.w, tower.length);
+  if (!A.playing && tower.length === 1) { ctx.fillStyle = "#fff8"; ctx.textAlign = "center"; ctx.font = "700 15px system-ui"; ctx.fillText("Tap to drop", WW / 2, WH / 2); ctx.textAlign = "left"; }
+  ctx.restore();
+}
+function loop(now) { const dt = Math.min(.033, (now - (last || now)) / 1000); last = now; step(dt); draw(); requestAnimationFrame(loop); }
+reset(); requestAnimationFrame(loop);
+</script></body></html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>2048</title>
+<style>
+  #b { position:fixed; left:50%; top:52%; transform:translate(-50%,-50%); width:min(92vw, 62dvh); aspect-ratio:1; background:#bbada0; border-radius:14px; padding:2.2%; }
+  #b .bg, #b .t { position:absolute; width:22.2%; height:22.2%; border-radius:8px; }
+  #b .bg { background:#cdc1b4; }
+  #b .t { display:flex; align-items:center; justify-content:center; font-family:"Lilita One",system-ui; color:#776e65; transition:left .1s, top .1s; }
+  #b .t.pop { animation:pop .15s; } @keyframes pop { 50% { transform:scale(1.15); } }
+  #b .t.nw { animation:nw .15s; } @keyframes nw { from { transform:scale(.2); } }
+  #hint { position:fixed; bottom:calc(14px + env(safe-area-inset-bottom)); left:0; right:0; text-align:center; color:#776e65; font-size:13px; }
+</style></head>
+<body><div id="b"></div><div id="hint">Swipe to slide the tiles</div><script src="arcade.js"></script><script>
+const C = { 2: ["#eee4da", "#776e65"], 4: ["#ede0c8", "#776e65"], 8: ["#f2b179", "#fff"], 16: ["#f59563", "#fff"], 32: ["#f67c5f", "#fff"], 64: ["#f65e3b", "#fff"], 128: ["#edcf72", "#fff"], 256: ["#edcc61", "#fff"], 512: ["#edc850", "#fff"], 1024: ["#edc53f", "#fff"], 2048: ["#edc22e", "#fff"] };
+const B = document.getElementById("b"); let grid, tiles, id = 0, won;
+const A = Arcade({ id: "2048", title: "2048", color: "#edc22e", bg: "#faf8ef",
+  help: "Swipe (or use the arrow keys) to slide all the tiles. Matching numbers join together. Try to reach 2048!", start: reset });
+document.querySelector(".atop").style.color = "#776e65"; document.querySelector(".atop").style.textShadow = "none";
+for (let i = 0; i < 16; i++) { const d = document.createElement("div"); d.className = "bg"; pos(d, i % 4, i / 4 | 0); B.appendChild(d); }
+function pos(el, x, y) { el.style.left = (2.2 + x * 24.2) + "%"; el.style.top = (2.2 + y * 24.2) + "%"; }
+function reset() { B.querySelectorAll(".t").forEach(t => t.remove()); grid = Array.from({ length: 4 }, () => Array(4).fill(null)); won = false; spawn(); spawn(); }
+function spawn() {
+  const free = []; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (!grid[y][x]) free.push([x, y]);
+  if (!free.length) return; const [x, y] = free[Math.random() * free.length | 0];
+  grid[y][x] = make(Math.random() < .9 ? 2 : 4, x, y, "nw");
+}
+function make(v, x, y, cls) { const el = document.createElement("div"); el.className = "t " + (cls || ""); B.appendChild(el); const t = { v, el }; paint(t); pos(el, x, y); return t; }
+function paint(t) { const [bg, fg] = C[t.v] || ["#3c3a32", "#fff"]; t.el.style.background = bg; t.el.style.color = fg; t.el.textContent = t.v; t.el.style.fontSize = `calc(min(92vw, 62dvh) * ${t.v < 100 ? .11 : t.v < 1000 ? .09 : .07})`; }
+A.swipe(d => {
+  if (!A.playing) return;
+  const dx = { left: -1, right: 1, up: 0, down: 0 }[d], dy = { left: 0, right: 0, up: -1, down: 1 }[d];
+  let moved = false; const merged = new Set();
+  const xs = dx > 0 ? [3, 2, 1, 0] : [0, 1, 2, 3], ys = dy > 0 ? [3, 2, 1, 0] : [0, 1, 2, 3];
+  for (const y of ys) for (const x of xs) {
+    const t = grid[y][x]; if (!t) continue;
+    let nx = x, ny = y;
+    while (true) {
+      const tx = nx + dx, ty = ny + dy; if (tx < 0 || ty < 0 || tx > 3 || ty > 3) break;
+      const o = grid[ty][tx];
+      if (!o) { nx = tx; ny = ty; continue; }
+      if (o.v === t.v && !merged.has(o)) { nx = tx; ny = ty; }
+      break;
+    }
+    if (nx === x && ny === y) continue;
+    moved = true; grid[y][x] = null; const o = grid[ny][nx];
+    pos(t.el, nx, ny);
+    if (o) { o.v *= 2; merged.add(o); A.add(o.v); setTimeout(() => { t.el.remove(); paint(o); o.el.classList.remove("pop"); void o.el.offsetWidth; o.el.classList.add("pop"); }, 100); if (o.v === 2048 && !won) { won = true; A.sound(1200, .3, "triangle", .08); } }
+    else grid[ny][nx] = t;
+  }
+  if (!moved) return;
+  A.sound(merged.size ? 660 : 330, .05, "triangle", .04);
+  setTimeout(() => { spawn(); if (stuck()) A.over(); }, 110);
+});
+function stuck() {
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const t = grid[y][x]; if (!t) return false; if (x < 3 && grid[y][x + 1] && grid[y][x + 1].v === t.v) return false; if (y < 3 && grid[y + 1][x] && grid[y + 1][x].v === t.v) return false; }
+  return true;
+}
+</script></body></html>

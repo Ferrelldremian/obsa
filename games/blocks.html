@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Blocks</title>
+<style>
+  .pad { position:fixed; left:0; right:0; bottom:calc(10px + env(safe-area-inset-bottom)); display:flex; justify-content:center; gap:10px; padding:0 10px; z-index:4; }
+  .pad button { flex:1; max-width:78px; height:58px; border:0; border-radius:16px; background:#ffffff1f; color:#fff; font-size:26px; box-shadow:inset 0 -4px 0 #0005; }
+  .pad button:active { background:#ffffff40; transform:translateY(2px); }
+</style></head>
+<body><div class="pad"><button data-k="left" aria-label="Left">◀</button><button data-k="rot" aria-label="Turn">⟳</button><button data-k="down" aria-label="Down">▼</button><button data-k="drop" aria-label="Drop">⤓</button><button data-k="right" aria-label="Right">▶</button></div>
+<script src="arcade.js"></script><script>
+const COLS = 10, ROWS = 20;
+const SH = { I: [[0, 1], [1, 1], [2, 1], [3, 1]], O: [[1, 0], [2, 0], [1, 1], [2, 1]], T: [[1, 0], [0, 1], [1, 1], [2, 1]], S: [[1, 0], [2, 0], [0, 1], [1, 1]], Z: [[0, 0], [1, 0], [1, 1], [2, 1]], J: [[0, 0], [0, 1], [1, 1], [2, 1]], L: [[2, 0], [0, 1], [1, 1], [2, 1]] };
+const COL = { I: "#22d3ee", O: "#facc15", T: "#a855f7", S: "#22c55e", Z: "#ef4444", J: "#3b82f6", L: "#f97316" };
+let board, cur, next, bag = [], fall, acc, last = 0, cell = 20, ox = 0, oy = 0, lines, flash = [];
+const A = Arcade({ id: "blocks", title: "Blocks", color: "#22d3ee", bg: "#0a0b1e",
+  help: "Use the buttons (or arrow keys, up to turn, space to drop). Fill a whole row to clear it.", start: reset, resize: fit });
+const V = A.canvas();
+function fit(v) { const top = 64, bottom = 86; cell = Math.floor(Math.min((v.W - 20) / (COLS + 4.5), (v.H - top - bottom) / ROWS)); ox = Math.floor((v.W - cell * (COLS + 4.5)) / 2); oy = top + Math.floor((v.H - top - bottom - cell * ROWS) / 2); }
+function take() { if (!bag.length) bag = Object.keys(SH).sort(() => Math.random() - .5); return bag.pop(); }
+function piece(t) { return { t, cells: SH[t].map(c => [...c]), x: 3, y: t === "I" ? -1 : 0 }; }
+function reset() { board = Array.from({ length: ROWS }, () => Array(COLS).fill(null)); lines = 0; fall = .8; acc = 0; next = take(); spawn(); }
+function spawn() { cur = piece(next); next = take(); if (hit(cur, 0, 0)) A.over(); }
+function hit(p, dx, dy, cells = p.cells) { return cells.some(([x, y]) => { const nx = p.x + x + dx, ny = p.y + y + dy; return nx < 0 || nx >= COLS || ny >= ROWS || (ny >= 0 && board[ny][nx]); }); }
+function rotate() {
+  if (cur.t === "O") return;
+  const n = cur.t === "I" ? 3 : 2, r = cur.cells.map(([x, y]) => [n - y, x]);
+  for (const k of [0, -1, 1, -2, 2]) if (!hit(cur, k, 0, r)) { cur.cells = r; cur.x += k; A.sound(500, .03, "triangle", .04); return; }
+}
+function lock() {
+  cur.cells.forEach(([x, y]) => { const by = cur.y + y; if (by >= 0) board[by][cur.x + x] = cur.t; });
+  const full = []; board.forEach((r, y) => { if (r.every(Boolean)) full.push(y); });
+  if (full.length) {
+    full.forEach(y => { board.splice(y, 1); board.unshift(Array(COLS).fill(null)); });
+    lines += full.length; A.add([0, 100, 300, 500, 800][full.length]); fall = Math.max(.1, .8 - Math.floor(lines / 8) * .07);
+    flash = full.map(y => ({ y, t: .25 })); A.sound(880 + full.length * 120, .15, "square", .05);
+  } else A.sound(220, .04, "triangle", .04);
+  if (cur.y < 0 && cur.cells.some(([, y]) => cur.y + y < 0)) return A.over();
+  spawn();
+}
+function act(k) {
+  if (!A.playing || !cur) return;
+  if (k === "left" && !hit(cur, -1, 0)) cur.x--;
+  else if (k === "right" && !hit(cur, 1, 0)) cur.x++;
+  else if (k === "rot" || k === "up") rotate();
+  else if (k === "down") { if (!hit(cur, 0, 1)) { cur.y++; acc = 0; } else lock(); }
+  else if (k === "drop") { let d = 0; while (!hit(cur, 0, 1)) { cur.y++; d++; } A.add(d); lock(); }
+}
+// hold a button to repeat
+document.querySelectorAll(".pad button").forEach(b => {
+  let rep;
+  b.onpointerdown = e => { e.preventDefault(); act(b.dataset.k); if (b.dataset.k === "left" || b.dataset.k === "right" || b.dataset.k === "down") { clearTimeout(rep); rep = setTimeout(function r() { act(b.dataset.k); rep = setTimeout(r, 60); }, 220); } };
+  b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(rep);
+});
+addEventListener("keydown", e => { const k = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "rot", ArrowDown: "down", " ": "drop" }[e.key]; if (k) { e.preventDefault(); act(k); } });
+function step(dt) { flash.forEach(f => f.t -= dt); flash = flash.filter(f => f.t > 0); if (!A.playing || !cur) return; acc += dt; if (acc >= fall) { acc = 0; if (!hit(cur, 0, 1)) cur.y++; else lock(); } }
+function sq(ctx, x, y, c, a = 1) {
+  ctx.globalAlpha = a; ctx.fillStyle = c; ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+  ctx.fillStyle = "#ffffff55"; ctx.fillRect(x + 1, y + 1, cell - 2, cell * .2); ctx.fillStyle = "#0000003a"; ctx.fillRect(x + 1, y + cell * .8, cell - 2, cell * .2 - 1); ctx.globalAlpha = 1;
+}
+function draw() {
+  const { ctx, W, H } = V; ctx.fillStyle = "#0a0b1e"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#14163a"; ctx.fillRect(ox, oy, cell * COLS, cell * ROWS);
+  ctx.strokeStyle = "#ffffff0d"; for (let x = 1; x < COLS; x++) { ctx.beginPath(); ctx.moveTo(ox + x * cell, oy); ctx.lineTo(ox + x * cell, oy + ROWS * cell); ctx.stroke(); }
+  if (!board) return;
+  board.forEach((r, y) => r.forEach((t, x) => t && sq(ctx, ox + x * cell, oy + y * cell, COL[t])));
+  flash.forEach(f => { ctx.fillStyle = `rgba(255,255,255,${f.t * 3})`; ctx.fillRect(ox, oy + f.y * cell, COLS * cell, cell); });
+  if (cur) {
+    let g = 0; while (!hit(cur, 0, g + 1)) g++;
+    cur.cells.forEach(([x, y]) => { if (cur.y + y + g >= 0) sq(ctx, ox + (cur.x + x) * cell, oy + (cur.y + y + g) * cell, COL[cur.t], .22); });
+    cur.cells.forEach(([x, y]) => { if (cur.y + y >= 0) sq(ctx, ox + (cur.x + x) * cell, oy + (cur.y + y) * cell, COL[cur.t]); });
+  }
+  const nx = ox + COLS * cell + cell * .5; ctx.fillStyle = "#fff9"; ctx.font = `700 ${Math.max(10, cell * .55)}px system-ui`; ctx.fillText("NEXT", nx, oy + cell * .8);
+  const s = cell * .8; SH[next].forEach(([x, y]) => { const c = cell; cell = s; sq(ctx, nx + x * s, oy + cell * 1.6 + y * s, COL[next]); cell = c; });
+  ctx.fillStyle = "#fff9"; ctx.fillText("LINES", nx, oy + cell * 5); ctx.fillStyle = "#fff"; ctx.font = `400 ${cell * 1.1}px "Lilita One", system-ui`; ctx.fillText(lines, nx, oy + cell * 6.3);
+}
+function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; step(dt); draw(); requestAnimationFrame(loop); }
+next = take(); requestAnimationFrame(loop);
+</script></body></html>

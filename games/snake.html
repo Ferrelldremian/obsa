@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Snake</title></head>
+<body><script src="arcade.js"></script><script>
+const COLS = 17;
+let ROWS = 25, cell = 20, ox = 0, oy = 0, snake, dir, queue, food, tick, acc, last = 0, dead, pulse = 0;
+const A = Arcade({ id: "snake", title: "Snake", color: "#4ade80", bg: "#0b1a10",
+  help: "Swipe (or use the arrow keys) to turn. Eat the apples and don't hit the walls or yourself.",
+  start: reset, resize: fit });
+const V = A.canvas();
+function fit(v) { const top = 70; cell = Math.floor(Math.min(v.W / COLS, (v.H - top - 16) / 18)); ROWS = Math.max(14, Math.floor((v.H - top - 16) / cell)); ox = Math.floor((v.W - cell * COLS) / 2); oy = top; }
+function reset() {
+  const y = Math.floor(ROWS / 2); snake = [{ x: 6, y }, { x: 5, y }, { x: 4, y }];
+  dir = { x: 1, y: 0 }; queue = []; tick = .14; acc = 0; dead = false; place();
+}
+function place() { do { food = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) }; } while (snake.some(s => s.x === food.x && s.y === food.y)); }
+A.swipe(d => {
+  if (!A.playing) return;
+  const v = { left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 }, down: { x: 0, y: 1 } }[d];
+  const prev = queue.length ? queue[queue.length - 1] : dir;
+  if (v.x === -prev.x && v.y === -prev.y || (v.x === prev.x && v.y === prev.y)) return;
+  if (queue.length < 3) queue.push(v);
+});
+function step(dt) {
+  pulse += dt;
+  if (!A.playing || dead || !snake) return;
+  acc += dt; if (acc < tick) return; acc -= tick;
+  if (queue.length) dir = queue.shift();
+  const h = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+  if (h.x < 0 || h.y < 0 || h.x >= COLS || h.y >= ROWS || snake.some(s => s.x === h.x && s.y === h.y)) { dead = true; return A.over(); }
+  snake.unshift(h);
+  if (h.x === food.x && h.y === food.y) { A.add(1); A.sound(880, .06, "square", .05); tick = Math.max(.065, tick - .003); place(); } else snake.pop();
+}
+function draw() {
+  const { ctx, W, H } = V;
+  ctx.fillStyle = "#0b1a10"; ctx.fillRect(0, 0, W, H);
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { ctx.fillStyle = (x + y) % 2 ? "#a7d948" : "#8ecc39"; ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell); }
+  ctx.strokeStyle = "#2e5a12"; ctx.lineWidth = 4; ctx.strokeRect(ox - 2, oy - 2, cell * COLS + 4, cell * ROWS + 4);
+  if (!snake) return;
+  const r = cell * (.42 + Math.sin(pulse * 6) * .03);
+  ctx.fillStyle = "#e7471d"; ctx.beginPath(); ctx.arc(ox + (food.x + .5) * cell, oy + (food.y + .55) * cell, r, 0, 7); ctx.fill();
+  ctx.fillStyle = "#4a8f1c"; ctx.fillRect(ox + (food.x + .5) * cell - 1, oy + food.y * cell + 1, 3, cell * .25);
+  snake.forEach((s, i) => {
+    const t = i / snake.length; ctx.fillStyle = `hsl(220 ${80 - t * 25}% ${55 - t * 15}%)`;
+    const p = i === 0 ? 1 : 3; ctx.beginPath(); ctx.roundRect(ox + s.x * cell + p, oy + s.y * cell + p, cell - p * 2, cell - p * 2, cell * .3); ctx.fill();
+  });
+  const h = snake[0], cx = ox + (h.x + .5) * cell, cy = oy + (h.y + .5) * cell;
+  for (const sgn of [-1, 1]) {
+    const ex = cx + dir.x * cell * .15 + dir.y * sgn * cell * .2, ey = cy + dir.y * cell * .15 + dir.x * sgn * cell * .2;
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex, ey, cell * .14, 0, 7); ctx.fill();
+    ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(ex + dir.x * 2, ey + dir.y * 2, cell * .07, 0, 7); ctx.fill();
+  }
+}
+function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; step(dt); draw(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+</script></body></html>

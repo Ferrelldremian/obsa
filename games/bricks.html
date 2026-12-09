@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Bricks</title></head>
+<body><script src="arcade.js"></script><script>
+const WW = 400; let k = 1, WH = 700, pad, balls, bricks, lives, level, last = 0, stuck, sparks = [];
+const A = Arcade({ id: "bricks", title: "Bricks", color: "#f472b6", bg: "#0d0820",
+  help: "Drag to move the paddle (or use the arrow keys). Tap to launch the ball. Break every brick.", start: reset,
+  resize: v => { k = v.W / WW; WH = v.H / k; } });
+const V = A.canvas();
+const HUES = [350, 25, 48, 140, 195, 265];
+function reset() { lives = 3; level = 1; build(); serve(); }
+function build() {
+  bricks = []; const rows = Math.min(4 + level, 8), cols = 8, bw = (WW - 20) / cols;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if (level > 1 && (r + c + level) % 7 === 0) continue;
+    bricks.push({ x: 10 + c * bw, y: 90 + r * 24, w: bw - 4, h: 18, hp: r < level - 1 ? 2 : 1, hue: HUES[r % HUES.length] });
+  }
+}
+function serve() { pad = pad || { x: WW / 2, w: 84 }; pad.w = Math.max(56, 90 - level * 4); balls = [{ x: pad.x, y: WH - 70, vx: 0, vy: 0 }]; stuck = true; }
+function launch() { if (!A.playing || !stuck) return; stuck = false; const sp = 330 + level * 25; balls[0].vx = (Math.random() - .5) * sp * .8; balls[0].vy = -sp; A.sound(600, .05); }
+addEventListener("pointermove", e => { if (pad && A.playing) pad.x = Math.max(pad.w / 2, Math.min(WW - pad.w / 2, e.clientX / k)); });
+addEventListener("pointerdown", e => { if (e.target.closest(".apanel")) return; if (pad && A.playing) pad.x = Math.max(pad.w / 2, Math.min(WW - pad.w / 2, e.clientX / k)); launch(); });
+const keys = {}; addEventListener("keydown", e => { keys[e.key] = true; if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); launch(); } }); addEventListener("keyup", e => keys[e.key] = false);
+function step(dt) {
+  sparks.forEach(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 500 * dt; s.t -= dt; }); sparks = sparks.filter(s => s.t > 0);
+  if (!A.playing || !balls) return;
+  if (keys.ArrowLeft) pad.x -= 420 * dt; if (keys.ArrowRight) pad.x += 420 * dt; pad.x = Math.max(pad.w / 2, Math.min(WW - pad.w / 2, pad.x));
+  const py = WH - 56;
+  for (const b of balls) {
+    if (stuck) { b.x = pad.x; b.y = py - 9; continue; }
+    // move in small pieces so the ball never skips through a brick
+    const n = Math.ceil(Math.hypot(b.vx, b.vy) * dt / 4);
+    for (let i = 0; i < n; i++) {
+      b.x += b.vx * dt / n; b.y += b.vy * dt / n;
+      if (b.x < 8) { b.x = 8; b.vx = Math.abs(b.vx); } if (b.x > WW - 8) { b.x = WW - 8; b.vx = -Math.abs(b.vx); }
+      if (b.y < 60) { b.y = 60; b.vy = Math.abs(b.vy); }
+      if (b.vy > 0 && b.y + 8 > py && b.y < py + 12 && Math.abs(b.x - pad.x) < pad.w / 2 + 8) {
+        const sp = Math.hypot(b.vx, b.vy) * 1.01, a = (b.x - pad.x) / (pad.w / 2) * 1.05;
+        b.vx = Math.sin(a) * sp; b.vy = -Math.cos(a) * sp; b.y = py - 8; A.sound(420, .04, "triangle", .05);
+      }
+      const hitB = bricks.find(r => b.x + 7 > r.x && b.x - 7 < r.x + r.w && b.y + 7 > r.y && b.y - 7 < r.y + r.h);
+      if (hitB) {
+        const ox = Math.min(b.x + 7 - hitB.x, hitB.x + hitB.w - (b.x - 7)), oy = Math.min(b.y + 7 - hitB.y, hitB.y + hitB.h - (b.y - 7));
+        if (ox < oy) b.vx = -b.vx; else b.vy = -b.vy;
+        if (--hitB.hp <= 0) { bricks.splice(bricks.indexOf(hitB), 1); A.add(10 * level); for (let j = 0; j < 8; j++) sparks.push({ x: b.x, y: b.y, vx: (Math.random() - .5) * 300, vy: -Math.random() * 200, t: .5, hue: hitB.hue }); }
+        A.sound(700 + Math.random() * 300, .04, "square", .04); break;
+      }
+    }
+  }
+  balls = balls.filter(b => b.y < WH + 20);
+  if (!balls.length) { lives--; A.sound(150, .3, "sawtooth", .05); if (lives <= 0) return A.over(); serve(); }
+  if (!bricks.length) { level++; A.add(100); A.sound(1100, .3, "triangle", .07); build(); serve(); }
+}
+function draw() {
+  const { ctx, W, H } = V; ctx.fillStyle = "#0d0820"; ctx.fillRect(0, 0, W, H); if (!bricks) return;
+  ctx.save(); ctx.scale(k, k);
+  bricks.forEach(r => { ctx.fillStyle = `hsl(${r.hue} 85% ${r.hp > 1 ? 40 : 58}%)`; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 5); ctx.fill(); ctx.fillStyle = "#ffffff40"; ctx.fillRect(r.x + 3, r.y + 2, r.w - 6, 4); if (r.hp > 1) { ctx.strokeStyle = "#fff8"; ctx.lineWidth = 2; ctx.strokeRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4); } });
+  sparks.forEach(s => { ctx.globalAlpha = s.t * 2; ctx.fillStyle = `hsl(${s.hue} 90% 65%)`; ctx.fillRect(s.x, s.y, 4, 4); }); ctx.globalAlpha = 1;
+  const py = WH - 56; const g = ctx.createLinearGradient(0, py, 0, py + 12); g.addColorStop(0, "#f9a8d4"); g.addColorStop(1, "#db2777");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(pad.x - pad.w / 2, py, pad.w, 12, 6); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.shadowColor = "#fff"; ctx.shadowBlur = 10; balls.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, 7); ctx.fill(); }); ctx.shadowBlur = 0;
+  ctx.fillStyle = "#fff9"; ctx.font = "700 14px system-ui"; ctx.fillText("LEVEL " + level, 12, WH - 18); ctx.textAlign = "right"; ctx.fillText("♥".repeat(Math.max(0, lives)), WW - 12, WH - 18); ctx.textAlign = "left";
+  if (stuck && A.playing) { ctx.fillStyle = "#fffc"; ctx.textAlign = "center"; ctx.font = "700 16px system-ui"; ctx.fillText("Tap to launch", WW / 2, WH / 2 + 80); ctx.textAlign = "left"; }
+  ctx.restore();
+}
+function loop(now) { const dt = Math.min(.033, (now - (last || now)) / 1000); last = now; step(dt); draw(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+</script></body></html>

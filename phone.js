@@ -10,6 +10,7 @@ const Phone = (() => {
   const setOpt = (k, v) => { try { localStorage.setItem("drex-phone-" + k, JSON.stringify(v)); } catch (e) {} };
   const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
   const ICONS = {
+    arcade: svg('<path d="M7.5 7h9a5 5 0 0 1 4.9 6l-.8 3.9a2.6 2.6 0 0 1-4.6 1L14.5 16h-5L8 17.9a2.6 2.6 0 0 1-4.6-1L2.6 13A5 5 0 0 1 7.5 7z"/><path fill="#000" fill-opacity=".45" d="M7 9.5h1.6v1.6h1.6v1.6H8.6v1.6H7v-1.6H5.4v-1.6H7zM16.2 10a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm2 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>'),
     math: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3.5v6M4 6.5h6M14 6.5h6M4.5 15.5l5 5M9.5 15.5l-5 5M14 16h6M14 20h6"/>'),
     addmath: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M18 5H6l6.5 7L6 19h12"/>'),
     physics: svg('<circle cx="12" cy="12" r="2.1"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-60 12 12)"/>'),
@@ -37,6 +38,7 @@ const Phone = (() => {
     { id: "race", name: "Gap Runner", c: "#ffa53a", sc: ["#e08a22", "#8a4a08"], go: () => frame("Gap Runner", "game.html") },
     { id: "goal", name: "Missions", c: "#ff8fb1", sc: ["#e0577f", "#8c1f42"], go: () => frame("Missions", "web/shop.html#missions") },
     { id: "mod", name: "Admin", c: "#9aa4b8", sc: ["#6b7280", "#374151"], go: () => admin() },
+    { id: "arcade", name: "Games", c: "#ffd23f", sc: ["#f2b705", "#8a5a00"], go: () => arcade() },
     { id: "physics", name: "Physics", c: "#7c4dff", sc: ["#6a3df0", "#3a1d8c"], go: () => window.open("https://examforge.uk/join/7CC0AC8C", "_blank", "noopener") },
     { id: "math", name: "Math", c: "#2fb8ff", sc: ["#1f95d6", "#0e5a8a"], go: () => window.open("https://examforge.uk/join/21CC748D", "_blank", "noopener") },
     { id: "addmath", name: "Add Math", c: "#ff6b3d", sc: ["#e0502a", "#8a2a0e"], go: () => window.open("https://examforge.uk/join/D611821C", "_blank", "noopener") },
@@ -910,6 +912,25 @@ const Phone = (() => {
       f.onchange = async () => { for (const file of f.files) { const e = await venc(key, await file.arrayBuffer()); await vput({ id: crypto.randomUUID(), kind: "photo", type: file.type, at: Date.now(), iv: e.iv, ct: e.ct }); } toast(`Added ${f.files.length} photo${f.files.length > 1 ? "s" : ""}`); vaultOpen("photos"); };
     }
     body.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (confirm("Delete this note?")) { await vdel(b.dataset.del); vaultOpen("notes"); } });
+  }
+  // ---------- Games: a little arcade of quick games (each one lives in games/) ----------
+  const GAMES = [
+    { id: "flappy", name: "Flappy", c: "#4ec0ca", e: "🐤", d: "Tap to fly through the pipes" },
+    { id: "snake", name: "Snake", c: "#4ade80", e: "🐍", d: "Swipe to turn and eat apples" },
+    { id: "2048", name: "2048", c: "#edc22e", e: "🔢", d: "Swipe to join the numbers" },
+    { id: "blocks", name: "Blocks", c: "#22d3ee", e: "🧱", d: "Fill rows to clear them" },
+    { id: "bricks", name: "Bricks", c: "#f472b6", e: "🏓", d: "Bounce the ball, break the bricks" },
+    { id: "stack", name: "Stack", c: "#fb923c", e: "🏗️", d: "Tap to stack the blocks high" },
+  ];
+  function arcade(same) {
+    const best = id => { try { return +(localStorage.getItem("drex-arcade-" + id) || 0); } catch (e) { return 0; } };
+    const s = screen("Games", `<div class="arcgrid">${GAMES.map(g => `<button class="arcg" data-id="${g.id}" style="--g:${g.c}"><span class="arce">${g.e}</span><b>${g.name}</b><small>${g.d}</small><i>${best(g.id) ? "BEST " + best(g.id) : "NEW"}</i></button>`).join("")}
+      <button class="arcg" data-go="race" style="--g:#ffa53a"><span class="arce">🏎️</span><b>Gap Runner</b><small>Weave through traffic</small><i>DREX</i></button></div>`, "arcade", same, () => arcade(true));
+    s.querySelectorAll(".arcg").forEach(b => b.onclick = () => {
+      beep(820, .05);
+      if (b.dataset.go) return frame("Gap Runner", "game.html");
+      const g = GAMES.find(x => x.id === b.dataset.id); frame(g.name, `games/${g.id}.html`);
+    });
   }
   function settings() {
     const s = screen("Settings", "");
