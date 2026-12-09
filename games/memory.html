@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Memory</title>
+<style>
+  #g { position:fixed; left:50%; top:52%; transform:translate(-50%,-50%); width:min(92vw, 62dvh); display:grid; grid-template-columns:repeat(4,1fr); gap:8px; perspective:600px; }
+  .c { aspect-ratio:3/4; position:relative; transform-style:preserve-3d; transition:transform .3s; cursor:pointer; }
+  .c.up { transform:rotateY(180deg); }
+  .c i, .c b { position:absolute; inset:0; border-radius:12px; backface-visibility:hidden; display:flex; align-items:center; justify-content:center; }
+  .c i { background:linear-gradient(135deg,#7c3aed,#db2777); box-shadow:inset 0 -4px 0 #0004; font-style:normal; font-size:22px; color:#fff6; }
+  .c b { background:#fff; transform:rotateY(180deg); font-size:min(9vw, 6dvh); }
+  .c.done b { background:#bbf7d0; }
+  #info { position:fixed; bottom:calc(16px + env(safe-area-inset-bottom)); left:0; right:0; text-align:center; color:#c4b5fd; font:600 15px system-ui; }
+</style></head>
+<body><div id="g"></div><div id="info"></div>
+<script src="arcade.js"></script><script>
+const E = ["🚗", "🏎️", "🚓", "🚕", "🏍️", "🚀", "🛻", "🚙"], G = document.getElementById("g"), I = document.getElementById("info");
+let cards, up, moves, found, lock, t0;
+const A = Arcade({ id: "memory", title: "Memory", color: "#c084fc", bg: "#160d2e",
+  help: "Flip two cards at a time and find all 8 matching pairs. Fewer flips and less time = more points.", start: reset });
+function reset() {
+  cards = [...E, ...E].sort(() => Math.random() - .5).map((e, i) => ({ e, i, done: false })); up = []; moves = 0; found = 0; lock = false; t0 = performance.now();
+  G.innerHTML = cards.map(c => `<div class="c" data-i="${c.i}"><i>?</i><b>${c.e}</b></div>`).join("");
+  G.querySelectorAll(".c").forEach(el => el.onclick = () => flip(cards[+el.dataset.i], el)); info();
+}
+const info = () => I.textContent = `Pairs ${found}/8 · Flips ${moves}`;
+function flip(c, el) {
+  if (!A.playing || lock || c.done || up.some(u => u.c === c)) return;
+  el.classList.add("up"); up.push({ c, el }); A.sound(520, .03, "triangle");
+  if (up.length < 2) return;
+  moves++; lock = true; info();
+  const [a, b] = up;
+  if (a.c.e === b.c.e) {
+    setTimeout(() => { a.c.done = b.c.done = true; a.el.classList.add("done"); b.el.classList.add("done"); up = []; lock = false; found++; info(); A.sound(880, .08, "square", .05);
+      A.set(Math.max(10, 400 - moves * 8 - Math.floor((performance.now() - t0) / 1000)));
+      if (found === 8) { A.sound(1100, .3, "triangle", .07); A.over("All matched!"); } }, 350);
+  } else setTimeout(() => { a.el.classList.remove("up"); b.el.classList.remove("up"); up = []; lock = false; }, 800);
+}
+G.innerHTML = Array.from({ length: 16 }, () => `<div class="c"><i>?</i><b></b></div>`).join("");
+</script></body></html>

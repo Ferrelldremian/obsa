@@ -25,11 +25,12 @@ function TurnGame(game) {
   function play(i, who) {
     if (over || who !== turn || !game.canMove(i)) return false;
     const res = game.move(i, who); Room.sound(who ? 440 : 620, .06, "triangle", .06);
-    if (res.win || res.draw) { game.draw(-1, res.win); finish(res, who); }
-    else { turn = 1 - turn; label(); game.draw(turn); }
+    if (res.win || res.draw) { game.draw(-1, res.win); finish(res, res.winner ?? who); }
+    else { if (!res.again) turn = 1 - turn; label(); game.draw(turn); }
     return true;
   }
   // the board calls this when someone taps a spot
+  game.state = () => ({ turn, mine, mode, over });
   game.tap = i => {
     if (mode === "online") { if (turn !== mine) return; if (play(i, mine)) room.send({ t: "mv", i }); }
     else play(i, turn);

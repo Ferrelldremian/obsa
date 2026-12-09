@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Dots and Boxes</title>
+<style>
+  body { background:radial-gradient(circle at 50% 30%, #1d3a3a, #07130f); }
+  #b { position:fixed; left:50%; top:53%; transform:translate(-50%,-50%); width:min(86vw, 58dvh); aspect-ratio:1; }
+  #b .dot { position:absolute; width:4%; height:4%; margin:-2% 0 0 -2%; border-radius:50%; background:#e2e8f0; z-index:3; pointer-events:none; }
+  #b .e { position:absolute; border:0; padding:0; background:transparent; z-index:2; cursor:pointer; }
+  #b .e::after { content:""; position:absolute; border-radius:4px; background:#ffffff14; }
+  #b .e.h { height:10%; margin-top:-5%; } #b .e.h::after { left:6%; right:6%; top:42%; height:16%; }
+  #b .e.v { width:10%; margin-left:-5%; } #b .e.v::after { top:6%; bottom:6%; left:42%; width:16%; }
+  #b .e.p0::after { background:#38bdf8; } #b .e.p1::after { background:#fb7185; }
+  #b .e.last::after { box-shadow:0 0 10px currentColor; }
+  #b .bx { position:absolute; display:flex; align-items:center; justify-content:center; font:400 min(9vw,6dvh) "Lilita One",system-ui; z-index:1; transition:background .2s; }
+  #b .bx.p0 { background:#38bdf840; color:#38bdf8; } #b .bx.p1 { background:#fb718540; color:#fb7185; }
+  #tally { position:fixed; bottom:calc(16px + env(safe-area-inset-bottom)); left:0; right:0; text-align:center; font:700 16px system-ui; color:#cbd5e1; }
+</style></head>
+<body><div id="b"></div><div id="tally"></div>
+<script src="../vendor/supabase.js"></script><script src="room.js"></script><script src="turns.js"></script><script>
+// 5 x 5 dots → 16 boxes. Edges 0-19 are horizontal (row r, col c), 20-39 vertical.
+const N = 4, B = document.getElementById("b"), TL = document.getElementById("tally");
+let edges, boxes, lastE = -1;
+const hz = (r, c) => r * N + c, vt = (r, c) => 20 + r * (N + 1) + c;
+const sides = (r, c) => [hz(r, c), hz(r + 1, c), vt(r, c), vt(r, c + 1)];
+const G = {
+  id: "dots", title: "Dots and Boxes", color: "#5eead4", names: ["Blue", "Pink"], cols: ["#38bdf8", "#fb7185"],
+  help: "Take turns drawing a line between two dots. Close a box to claim it and go again. Most boxes wins. Same phone or online.",
+  init() { edges = Array(40).fill(-1); boxes = Array(N * N).fill(-1); lastE = -1; },
+  canMove: e => edges[e] < 0,
+  move(e, who) {
+    edges[e] = who; lastE = e; let got = 0;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (boxes[r * N + c] < 0 && sides(r, c).every(s => edges[s] >= 0)) { boxes[r * N + c] = who; got++; }
+    if (got) Room.sound(880, .08, "square", .05);
+    if (edges.every(x => x >= 0)) { const a = boxes.filter(x => x === 0).length, b = boxes.filter(x => x === 1).length; return a === b ? { draw: true } : { win: [], winner: a > b ? 0 : 1 }; }
+    return { again: got > 0 };
+  },
+  draw(turn) {
+    const pct = i => i * 100 / N; let h = "";
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const o = boxes[r * N + c]; h += `<div class="bx ${o >= 0 ? "p" + o : ""}" style="left:${pct(c)}%;top:${pct(r)}%;width:${100 / N}%;height:${100 / N}%">${o >= 0 ? G.names[o][0] : ""}</div>`; }
+    for (let r = 0; r <= N; r++) for (let c = 0; c < N; c++) { const e = hz(r, c); h += `<button class="e h ${edges[e] >= 0 ? "p" + edges[e] : ""}${e === lastE ? " last" : ""}" data-e="${e}" style="left:${pct(c)}%;top:${pct(r)}%;width:${100 / N}%" aria-label="Line"></button>`; }
+    for (let r = 0; r < N; r++) for (let c = 0; c <= N; c++) { const e = vt(r, c); h += `<button class="e v ${edges[e] >= 0 ? "p" + edges[e] : ""}${e === lastE ? " last" : ""}" data-e="${e}" style="left:${pct(c)}%;top:${pct(r)}%;height:${100 / N}%" aria-label="Line"></button>`; }
+    for (let r = 0; r <= N; r++) for (let c = 0; c <= N; c++) h += `<i class="dot" style="left:${pct(c)}%;top:${pct(r)}%"></i>`;
+    B.innerHTML = h; B.querySelectorAll(".e").forEach(b => b.onclick = () => G.tap(+b.dataset.e));
+    const a = boxes.filter(x => x === 0).length, bb = boxes.filter(x => x === 1).length;
+    TL.innerHTML = `<span style="color:#38bdf8">Blue boxes ${a}</span> · <span style="color:#fb7185">Pink boxes ${bb}</span>`;
+  },
+};
+TurnGame(G);
+</script></body></html>

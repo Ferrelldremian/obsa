@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Tug of War</title>
+<style>
+  body { background:#111; touch-action:none; }
+  .half { position:fixed; left:0; right:0; height:50dvh; display:flex; align-items:center; justify-content:center; font:800 22px system-ui; color:#fff9; }
+  #p1 { top:0; background:#be123c; transform:rotate(180deg); } #p0 { bottom:0; background:#1d4ed8; }
+  .half:active { filter:brightness(1.15); }
+  #rope { position:fixed; left:50%; top:0; bottom:0; width:10px; margin-left:-5px; background:repeating-linear-gradient(#d6b26a 0 10px, #a07c3a 10px 20px); pointer-events:none; }
+  #knot { position:fixed; left:50%; width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%; background:#fde047; box-shadow:0 0 0 6px #0006; display:flex; align-items:center; justify-content:center; font-size:28px; pointer-events:none; transition:top .08s linear; }
+  .line { position:fixed; left:0; right:0; height:4px; background:#fff; opacity:.7; pointer-events:none; }
+  #count { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; font:400 120px "Lilita One",system-ui; pointer-events:none; text-shadow:0 6px 20px #000; }
+</style></head>
+<body><div class="half" id="p1">TAP TAP TAP!</div><div class="half" id="p0">TAP TAP TAP!</div>
+<div id="rope"></div><div class="line" style="top:20%"></div><div class="line" style="top:80%"></div><div id="knot">🪢</div><div id="count"></div>
+<script src="room.js"></script><script>
+// Both players tap their own half as fast as they can. Pull the knot past your line to win.
+let pos = 0, on = false, score = [0, 0];
+const K = document.getElementById("knot"), C = document.getElementById("count");
+const draw = () => K.style.top = (50 - pos * 30) + "%";
+function start() {
+  pos = 0; draw(); on = false; let n = 3;
+  const tick = () => { if (n > 0) { C.textContent = n; Room.sound(440, .08); n--; setTimeout(tick, 700); } else { C.textContent = "PULL!"; Room.sound(880, .15, "square", .06); on = true; setTimeout(() => C.textContent = "", 600); } };
+  tick();
+}
+[["p0", 0], ["p1", 1]].forEach(([id, who]) => document.getElementById(id).addEventListener("pointerdown", e => {
+  e.preventDefault(); if (!on) return;
+  pos += who === 0 ? -.035 : .035; draw(); Room.sound(who ? 300 : 360, .02, "triangle", .03);
+  if (Math.abs(pos) >= 1) { on = false; const w = pos < 0 ? 0 : 1; score[w]++; if (navigator.vibrate) navigator.vibrate(100); setTimeout(() => Room.result(w === 0 ? "Bottom wins!" : "Top wins!", `Wins: bottom ${score[0]} – top ${score[1]}`, start), 300); }
+}));
+draw();
+Room.menu({ id: "tug", title: "Tug of War", color: "#fde047", help: "Two players, one phone. Hold it flat between you and tap your half as fast as you can. Pull the knot past your line to win. Use lots of fingers!", local: start, online: false });
+</script></body></html>

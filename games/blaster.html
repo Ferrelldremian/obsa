@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Blaster</title></head>
+<body><script src="arcade.js"></script><script>
+let k = 1, WH = 700, ship, shots = [], rocks = [], bits = [], fireT, spawnT, t, last = 0, stars = [];
+const A = Arcade({ id: "blaster", title: "Blaster", color: "#60a5fa", bg: "#02030a",
+  help: "Drag to steer your ship (or use the arrow keys). It fires by itself. Blast the rocks and don't let them hit you. Big rocks split in two.", start: reset,
+  resize: v => { k = v.W / 400; WH = v.H / k; } });
+const V = A.canvas();
+for (let i = 0; i < 80; i++) stars.push({ x: Math.random() * 400, y: Math.random() * 1400, s: Math.random() * 2 + .5 });
+function reset() { ship = { x: 200, y: WH - 110, tx: 200, ty: WH - 110, lives: 3, inv: 1.5 }; shots = []; rocks = []; bits = []; fireT = 0; spawnT = 0; t = 0; }
+const clampShip = () => { ship.tx = Math.max(20, Math.min(380, ship.tx)); ship.ty = Math.max(WH * .35, Math.min(WH - 40, ship.ty)); };
+let grab = null;
+addEventListener("pointerdown", e => { if (e.target.closest(".apanel") || !ship) return; grab = { x: e.clientX / k - ship.tx, y: e.clientY / k - ship.ty }; });
+addEventListener("pointermove", e => { if (!grab || !ship) return; ship.tx = e.clientX / k - grab.x; ship.ty = e.clientY / k - grab.y; clampShip(); });
+addEventListener("pointerup", () => grab = null);
+const keys = {}; addEventListener("keydown", e => keys[e.key] = true); addEventListener("keyup", e => keys[e.key] = false);
+function rock(x, y, r, vx, vy) { const pts = Array.from({ length: 9 }, (_, i) => r * (.75 + Math.random() * .35)); rocks.push({ x, y, r, vx, vy, rot: 0, vr: (Math.random() - .5) * 2, pts, hp: Math.ceil(r / 14) }); }
+function boom(x, y, n, col) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, s = 60 + Math.random() * 200; bits.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: .6, col }); } }
+function step(dt) {
+  stars.forEach(s => { s.y += s.s * 40 * dt; if (s.y > WH) { s.y = 0; s.x = Math.random() * 400; } });
+  bits.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt; }); bits = bits.filter(b => b.t > 0);
+  if (!A.playing || !ship) return;
+  t += dt;
+  if (keys.ArrowLeft) ship.tx -= 320 * dt; if (keys.ArrowRight) ship.tx += 320 * dt; if (keys.ArrowUp) ship.ty -= 320 * dt; if (keys.ArrowDown) ship.ty += 320 * dt; clampShip();
+  ship.x += (ship.tx - ship.x) * Math.min(1, dt * 18); ship.y += (ship.ty - ship.y) * Math.min(1, dt * 18); ship.inv = Math.max(0, ship.inv - dt);
+  fireT -= dt; if (fireT <= 0) { fireT = .16; const dbl = t > 30; shots.push({ x: ship.x - (dbl ? 8 : 0), y: ship.y - 20 }); if (dbl) shots.push({ x: ship.x + 8, y: ship.y - 20 }); A.sound(900, .02, "square", .015); }
+  shots.forEach(s => s.y -= 620 * dt); shots = shots.filter(s => s.y > -20);
+  spawnT -= dt; if (spawnT <= 0) { spawnT = Math.max(.35, 1.2 - t * .015); const r = Math.random() < .3 ? 34 : 16 + Math.random() * 10; rock(20 + Math.random() * 360, -40, r, (Math.random() - .5) * 60, 70 + Math.random() * 60 + t * 2); }
+  rocks.forEach(r => { r.x += r.vx * dt; r.y += r.vy * dt; r.rot += r.vr * dt; if (r.x < r.r || r.x > 400 - r.r) r.vx *= -1; });
+  for (const s of shots) for (const r of rocks) if (!s.dead && !r.dead && Math.hypot(s.x - r.x, s.y - r.y) < r.r) {
+    s.dead = true; if (--r.hp <= 0) { r.dead = true; A.add(r.r > 30 ? 5 : 2); boom(r.x, r.y, 12, "#fbbf24"); A.sound(220, .1, "sawtooth", .04);
+      if (r.r > 30) { rock(r.x, r.y, 18, -80, r.vy * .9); rock(r.x, r.y, 18, 80, r.vy * .9); } } else boom(s.x, s.y, 3, "#fff");
+  }
+  shots = shots.filter(s => !s.dead);
+  for (const r of rocks) if (!r.dead && !ship.inv && Math.hypot(ship.x - r.x, ship.y - r.y) < r.r + 12) {
+    r.dead = true; ship.lives--; ship.inv = 1.5; boom(ship.x, ship.y, 24, "#60a5fa"); A.sound(120, .35, "sawtooth", .06); if (navigator.vibrate) navigator.vibrate(100);
+    if (ship.lives <= 0) { A.over(); break; }
+  }
+  rocks = rocks.filter(r => !r.dead && r.y < WH + 60);
+}
+function draw() {
+  const { ctx } = V; ctx.save(); ctx.scale(k, k); ctx.fillStyle = "#02030a"; ctx.fillRect(0, 0, 400, WH);
+  stars.forEach(s => { ctx.fillStyle = `rgba(255,255,255,${s.s / 3})`; ctx.fillRect(s.x, s.y, s.s, s.s); });
+  if (ship) {
+    rocks.forEach(r => { ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.rot); ctx.fillStyle = "#6b5b4b"; ctx.strokeStyle = "#a8957f"; ctx.lineWidth = 2; ctx.beginPath(); r.pts.forEach((p, i) => { const a = i / r.pts.length * Math.PI * 2; ctx[i ? "lineTo" : "moveTo"](Math.cos(a) * p, Math.sin(a) * p); }); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); });
+    ctx.fillStyle = "#fde047"; shots.forEach(s => ctx.fillRect(s.x - 2, s.y - 8, 4, 14));
+    if (ship.lives > 0 && !(ship.inv && Math.floor(ship.inv * 10) % 2)) {
+      ctx.save(); ctx.translate(ship.x, ship.y);
+      ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(-6, 14); ctx.lineTo(0, 22 + Math.random() * 8); ctx.lineTo(6, 14); ctx.fill();
+      ctx.fillStyle = "#60a5fa"; ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(16, 14); ctx.lineTo(0, 8); ctx.lineTo(-16, 14); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#dbeafe"; ctx.beginPath(); ctx.ellipse(0, -3, 4, 7, 0, 0, 7); ctx.fill(); ctx.restore();
+    }
+    ctx.fillStyle = "#fff"; ctx.font = "16px system-ui"; ctx.fillText("❤️".repeat(Math.max(0, ship.lives)), 10, WH - 16);
+  }
+  bits.forEach(b => { ctx.globalAlpha = b.t / .6; ctx.fillStyle = b.col; ctx.fillRect(b.x, b.y, 3, 3); }); ctx.globalAlpha = 1;
+  ctx.restore();
+}
+function loop(now) { const dt = Math.min(.033, (now - (last || now)) / 1000); last = now; step(dt); draw(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+</script></body></html>

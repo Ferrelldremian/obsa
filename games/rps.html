@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Rock Paper Scissors</title>
+<style>
+  body { background:radial-gradient(circle at 50% 35%, #3b1d6e, #0b0820); }
+  #arena { position:fixed; top:22%; left:0; right:0; display:flex; justify-content:center; align-items:center; gap:8vw; font-size:min(22vw, 120px); height:30dvh; }
+  #arena span { display:inline-block; min-width:1.1em; text-align:center; }
+  #arena .shake { animation:sh .25s 3; } @keyframes sh { 50% { transform:translateY(-18%) rotate(-12deg); } }
+  #arena small { font-size:16px; color:#c4b5fd; display:block; text-align:center; font-family:system-ui; }
+  #msg { position:fixed; top:58%; left:0; right:0; text-align:center; font:800 22px system-ui; padding:0 16px; }
+  #pick { position:fixed; bottom:calc(18px + env(safe-area-inset-bottom)); left:0; right:0; display:flex; justify-content:center; gap:12px; }
+  #pick button { width:min(27vw, 110px); aspect-ratio:1; border:0; border-radius:24px; background:#ffffff1a; font-size:min(13vw, 56px); box-shadow:inset 0 -6px 0 #0005; }
+  #pick button:active { transform:translateY(3px); } #pick.off button { opacity:.35; }
+</style></head>
+<body><div id="arena"><div><span id="a0">❔</span><small id="n0">You</small></div><div><span id="a1">❔</span><small id="n1">Friend</small></div></div><div id="msg"></div>
+<div id="pick" class="off"><button data-p="0" aria-label="Rock">✊</button><button data-p="1" aria-label="Paper">✋</button><button data-p="2" aria-label="Scissors">✌️</button></div>
+<script src="../vendor/supabase.js"></script><script src="room.js"></script><script>
+const H = ["✊", "✋", "✌️"], NAME = ["Rock", "Paper", "Scissors"], WIN = 3, $ = id => document.getElementById(id);
+const bar = document.createElement("div"); bar.className = "rbar"; document.body.appendChild(bar);
+let mode, room, me = 0, picks, score = [0, 0], stage, ready = new Set(), pending = null;
+const names = () => mode === "online" ? ["You", "Friend"] : ["Player 1", "Player 2"];
+function label() { const n = names(); bar.innerHTML = `<span>${n[0]} ${score[0]}</span><span>First to ${WIN}</span><span>${n[1]} ${score[1]}</span>`; $("n0").textContent = n[0]; $("n1").textContent = n[1]; }
+function round() {
+  picks = [null, null]; $("a0").textContent = $("a1").textContent = "❔"; label();
+  if (mode === "online") { stage = "pick"; say("Pick one!"); if (pending != null) { picks[1] = pending; pending = null; say("Your friend picked. Your turn!"); } } else { stage = 0; say("Player 1: pick (don't let Player 2 see)"); }
+  $("pick").classList.remove("off");
+}
+const say = t => $("msg").textContent = t;
+document.querySelectorAll("#pick button").forEach(b => b.onclick = () => choose(+b.dataset.p));
+function choose(p) {
+  if (mode === "online") { if (stage !== "pick" || picks[0] != null) return; picks[0] = p; room.send({ t: "pick", p }); $("pick").classList.add("off"); $("a0").textContent = H[p]; say("Waiting for your friend…"); Room.sound(600, .05); return reveal(); }
+  if (stage === 0) { picks[0] = p; stage = 1; Room.sound(600, .05); say("Player 2: your turn to pick"); }
+  else if (stage === 1) { picks[1] = p; stage = 2; $("pick").classList.add("off"); reveal(); }
+}
+function reveal() {
+  if (picks[0] == null || picks[1] == null) return;
+  stage = "show"; const a = [$("a0"), $("a1")]; a.forEach(x => { x.textContent = "✊"; x.classList.add("shake"); }); say("Rock… paper… scissors…");
+  [0, 1, 2].forEach(i => setTimeout(() => Room.sound(400 + i * 100, .06), i * 250));
+  setTimeout(() => {
+    a.forEach((x, i) => { x.classList.remove("shake"); x.textContent = H[picks[i]]; });
+    const d = (picks[0] - picks[1] + 3) % 3, w = d === 0 ? -1 : d === 1 ? 0 : 1, n = names();
+    if (w < 0) say(`Both ${NAME[picks[0]]}. Tie!`);
+    else { score[w]++; say(`${NAME[picks[w]]} beats ${NAME[picks[1 - w]]}. ${w === 0 && mode === "online" ? "You win the round!" : mode === "online" ? "Friend wins the round" : n[w] + " wins the round!"}`); }
+    label(); Room.sound(w === 0 || (mode !== "online" && w >= 0) ? 900 : 300, .2, "triangle", .06);
+    if (w >= 0 && score[w] >= WIN) setTimeout(() => Room.result(mode === "online" ? (w === 0 ? "You win!" : "You lose") : `${n[w]} wins!`, `${score[0]} – ${score[1]}`, again, room), 1300);
+    else setTimeout(round, 2000);
+  }, 800);
+}
+function again() {
+  if (mode !== "online") { score = [0, 0]; return round(); }
+  room.send({ t: "again" }); ready.add("me"); if (ready.size === 2) { ready.clear(); score = [0, 0]; Room.hide(); round(); }
+}
+Room.menu({ id: "rps", title: "Rock Paper Scissors", color: "#c084fc", help: "First to 3 wins. On one phone, take turns picking without peeking. Online, you both pick on your own phones at the same time.",
+  local: () => { mode = "local"; round(); },
+  online: r => { mode = "online"; room = r; r.on(p => {
+      if (p.t === "pick" && stage !== "pick") { pending = p.p; return; }
+      if (p.t === "pick") { picks[1] = p.p; if (picks[0] == null) say("Your friend picked. Your turn!"); reveal(); }
+      else if (p.t === "again") { ready.add("them"); if (ready.size === 2) { ready.clear(); score = [0, 0]; Room.hide(); round(); } }
+    }); round(); } });
+</script></body></html>

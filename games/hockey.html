@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Air Hockey</title>
+<style> body { background:#020617; touch-action:none; } canvas { display:block; width:100vw; height:100dvh; } </style></head>
+<body><canvas id="c"></canvas><script src="room.js"></script><script>
+// one phone: each player drags their mallet on their own half. First to 7.
+const CW = 400, CH = 700, MR = 30, PR = 18, GOAL = 130, WIN = 7;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let k = 1, ox = 0, oy = 0, m, puck, score = [0, 0], on = false, last = 0, pause = 0;
+function fit() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; k = Math.min(innerWidth / CW, innerHeight / CH); ox = (innerWidth - CW * k) / 2; oy = (innerHeight - CH * k) / 2; ctx.setTransform(d, 0, 0, d, 0, 0); }
+addEventListener("resize", fit); fit();
+function reset(full) { if (full) score = [0, 0]; m = [{ x: CW / 2, y: CH - 90, px: CW / 2, py: CH - 90, vx: 0, vy: 0 }, { x: CW / 2, y: 90, px: CW / 2, py: 90, vx: 0, vy: 0 }]; serve(Math.random() < .5 ? 0 : 1); on = true; }
+function serve(toward) { puck = { x: CW / 2, y: CH / 2 + (toward === 0 ? 60 : -60), vx: 0, vy: 0 }; pause = .6; }
+const touches = new Map();
+function setTarget(id, cx, cy) {
+  const x = (cx - ox) / k, y = (cy - oy) / k; let who = touches.get(id); if (who == null) { who = y > CH / 2 ? 0 : 1; touches.set(id, who); }
+  const t = m[who]; t.tx = Math.max(MR, Math.min(CW - MR, x)); t.ty = who === 0 ? Math.max(CH / 2 + MR, Math.min(CH - MR, y)) : Math.max(MR, Math.min(CH / 2 - MR, y));
+}
+addEventListener("pointerdown", e => { if (on && !e.target.closest(".rpanel")) setTarget(e.pointerId, e.clientX, e.clientY); });
+addEventListener("pointermove", e => { if (on && (e.buttons || e.pointerType === "touch")) setTarget(e.pointerId, e.clientX, e.clientY); });
+addEventListener("pointerup", e => touches.delete(e.pointerId)); addEventListener("pointercancel", e => touches.delete(e.pointerId));
+function step(dt) {
+  if (!on) return;
+  m.forEach(t => { if (t.tx != null) { t.px = t.x; t.py = t.y; t.x += (t.tx - t.x) * Math.min(1, dt * 30); t.y += (t.ty - t.y) * Math.min(1, dt * 30); t.vx = (t.x - t.px) / dt; t.vy = (t.y - t.py) / dt; } else { t.vx = t.vy = 0; } });
+  if (pause > 0) { pause -= dt; return; }
+  const n = 4;
+  for (let s = 0; s < n; s++) {
+    puck.x += puck.vx * dt / n; puck.y += puck.vy * dt / n;
+    if (puck.x < PR) { puck.x = PR; puck.vx = Math.abs(puck.vx); Room.sound(300, .02); } if (puck.x > CW - PR) { puck.x = CW - PR; puck.vx = -Math.abs(puck.vx); Room.sound(300, .02); }
+    const inGoal = Math.abs(puck.x - CW / 2) < GOAL / 2;
+    if (puck.y < PR && !inGoal) { puck.y = PR; puck.vy = Math.abs(puck.vy); } if (puck.y > CH - PR && !inGoal) { puck.y = CH - PR; puck.vy = -Math.abs(puck.vy); }
+    if (puck.y < -PR) return goal(0); if (puck.y > CH + PR) return goal(1);
+    m.forEach(t => {
+      const dx = puck.x - t.x, dy = puck.y - t.y, d = Math.hypot(dx, dy);
+      if (d < MR + PR && d > 0) {
+        const nx = dx / d, ny = dy / d; puck.x = t.x + nx * (MR + PR); puck.y = t.y + ny * (MR + PR);
+        const rv = (puck.vx - t.vx) * nx + (puck.vy - t.vy) * ny;
+        if (rv < 0) { puck.vx -= 1.9 * rv * nx; puck.vy -= 1.9 * rv * ny; Room.sound(500, .03, "square", .04); }
+      }
+    });
+  }
+  puck.vx *= Math.pow(.6, dt); puck.vy *= Math.pow(.6, dt);
+  const sp = Math.hypot(puck.vx, puck.vy); if (sp > 1500) { puck.vx *= 1500 / sp; puck.vy *= 1500 / sp; }
+}
+function goal(w) {
+  score[w]++; Room.sound(900, .25, "triangle", .07); if (navigator.vibrate) navigator.vibrate(80);
+  if (score[w] >= WIN) { on = false; setTimeout(() => Room.result(w === 0 ? "Bottom wins!" : "Top wins!", `${score[0]} – ${score[1]}`, () => reset(true)), 500); }
+  else serve(1 - w);
+}
+function draw() {
+  ctx.fillStyle = "#020617"; ctx.fillRect(0, 0, innerWidth, innerHeight);
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
+  ctx.fillStyle = "#e0f2fe"; ctx.beginPath(); ctx.roundRect(0, 0, CW, CH, 26); ctx.fill();
+  ctx.strokeStyle = "#ef444488"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, CH / 2); ctx.lineTo(CW, CH / 2); ctx.stroke(); ctx.beginPath(); ctx.arc(CW / 2, CH / 2, 56, 0, 7); ctx.stroke();
+  ctx.strokeStyle = "#3b82f688"; for (const y of [0, CH]) { ctx.beginPath(); ctx.arc(CW / 2, y, 80, 0, 7); ctx.stroke(); }
+  ctx.fillStyle = "#0f172a"; ctx.fillRect(CW / 2 - GOAL / 2, -6, GOAL, 12); ctx.fillRect(CW / 2 - GOAL / 2, CH - 6, GOAL, 12);
+  ctx.font = '400 60px "Lilita One", system-ui'; ctx.textAlign = "center"; ctx.fillStyle = "#0f172a22";
+  ctx.fillText(score[0], CW / 2, CH * .75 + 20); ctx.save(); ctx.translate(CW / 2, CH * .25); ctx.rotate(Math.PI); ctx.fillText(score[1], 0, 20); ctx.restore();
+  if (m) {
+    const cols = ["#2563eb", "#e11d48"];
+    m.forEach((t, i) => { ctx.fillStyle = cols[i]; ctx.beginPath(); ctx.arc(t.x, t.y, MR, 0, 7); ctx.fill(); ctx.fillStyle = "#ffffff55"; ctx.beginPath(); ctx.arc(t.x, t.y, MR * .5, 0, 7); ctx.fill(); });
+    ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.arc(puck.x, puck.y, PR, 0, 7); ctx.fill(); ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(puck.x, puck.y, PR - 5, 0, 7); ctx.stroke();
+  }
+  ctx.restore();
+}
+function loop(now) { const dt = Math.min(.033, (now - (last || now)) / 1000) || .016; last = now; step(dt); draw(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+Room.menu({ id: "hockey", title: "Air Hockey", color: "#60a5fa", help: "Two players, one phone. Lay it flat between you. Drag your mallet on your half and smash the puck into the other goal. First to 7.", local: () => reset(true), online: false });
+</script></body></html>

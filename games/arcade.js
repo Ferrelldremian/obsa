@@ -36,12 +36,12 @@ const Arcade = (opts) => {
   function start() { panel.hidden = true; playing = true; set(0); sound(520, .06); opts.start(); }
   function set(n) { score = n; $s.textContent = n; }
   function add(n = 1) { set(score + n); }
-  function over() {
+  function over(title = "Game over") {
     if (!playing) return; playing = false;
     const isNew = score > best;
     if (isNew) { best = score; try { localStorage.setItem(KEY, best); } catch (e) {} $b.textContent = best; }
     sound(160, .25, "sawtooth"); if (navigator.vibrate) navigator.vibrate(80);
-    setTimeout(() => card(`<h1>Game over</h1>${isNew && score ? '<div class="new">New best!</div>' : ""}<div class="sc"><div><b>${score}</b><small>SCORE</small></div><div><b>${best}</b><small>BEST</small></div></div>`, "Play again"), 450);
+    setTimeout(() => card(`<h1>${title}</h1>${isNew && score ? '<div class="new">New best!</div>' : ""}<div class="sc"><div><b>${score}</b><small>SCORE</small></div><div><b>${best}</b><small>BEST</small></div></div>`, "Play again"), 450);
   }
   let ac;
   function sound(freq, dur = .08, type = "square", vol = .05) {

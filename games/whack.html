@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Whack</title>
+<style>
+  body { background:linear-gradient(#7dd3fc 0 22%, #4ade80 22%); }
+  #g { position:fixed; left:50%; top:56%; transform:translate(-50%,-50%); width:min(92vw, 60dvh); display:grid; grid-template-columns:repeat(3,1fr); gap:6%; }
+  .h { aspect-ratio:1; position:relative; overflow:hidden; border-radius:50% 50% 46% 46% / 30% 30% 70% 70%; }
+  .h::after { content:""; position:absolute; left:4%; right:4%; bottom:4%; height:34%; border-radius:50%; background:#3f2a14; box-shadow:inset 0 6px 10px #0008; }
+  .m { position:absolute; left:50%; bottom:12%; width:66%; aspect-ratio:1; transform:translate(-50%, 110%); transition:transform .12s; z-index:1; font-size:min(15vw, 10dvh); display:flex; align-items:center; justify-content:center; line-height:1; }
+  .h.up .m { transform:translate(-50%, 0); }
+  .m.hit { filter:grayscale(1) brightness(1.5); }
+  #time { position:fixed; top:calc(64px + env(safe-area-inset-top)); left:12%; right:12%; height:10px; border-radius:6px; background:#0003; overflow:hidden; }
+  #time i { display:block; height:100%; background:#fde047; width:100%; }
+</style></head>
+<body><div id="time"><i></i></div><div id="g"></div>
+<script src="arcade.js"></script><script>
+const G = document.getElementById("g"), T = document.querySelector("#time i"), LEN = 30;
+G.innerHTML = Array.from({ length: 9 }, (_, i) => `<div class="h" data-i="${i}"><div class="m"></div></div>`).join("");
+const holes = [...G.children].map(el => ({ el, m: el.firstChild, up: false, bomb: false, until: 0 }));
+let t0, last = 0, nextAt;
+const A = Arcade({ id: "whack", title: "Whack", color: "#a3e635", bg: "#4ade80",
+  help: "Tap the moles before they hide. Golden ones are worth 5. Don't hit the bombs! You have 30 seconds.", start: () => { t0 = performance.now(); nextAt = 0; holes.forEach(hide); } });
+document.querySelector(".atop").style.color = "#14532d"; document.querySelector(".atop").style.textShadow = "none";
+function hide(h) { h.up = false; h.el.classList.remove("up"); h.m.classList.remove("hit"); }
+holes.forEach(h => h.el.addEventListener("pointerdown", e => {
+  e.preventDefault(); if (!A.playing || !h.up || h.m.classList.contains("hit")) return;
+  h.m.classList.add("hit"); setTimeout(() => hide(h), 150);
+  if (h.bomb) { A.set(Math.max(0, A.score - 10)); A.sound(120, .25, "sawtooth", .06); if (navigator.vibrate) navigator.vibrate(120); }
+  else { A.add(h.gold ? 5 : 1); A.sound(h.gold ? 1200 : 800, .06, "square", .05); }
+}));
+function loop(now) {
+  if (A.playing) {
+    const t = (now - t0) / 1000; T.style.width = Math.max(0, 100 - t / LEN * 100) + "%";
+    holes.forEach(h => { if (h.up && now > h.until) hide(h); });
+    if (now > nextAt) {
+      const free = holes.filter(h => !h.up); if (free.length) {
+        const h = free[Math.random() * free.length | 0], r = Math.random(); h.bomb = r < .15; h.gold = !h.bomb && r > .9;
+        h.m.textContent = h.bomb ? "💣" : h.gold ? "🤩" : "🐹"; h.up = true; h.el.classList.add("up");
+        h.until = now + Math.max(450, 1100 - t * 20);
+      }
+      nextAt = now + Math.max(260, 750 - t * 16);
+    }
+    if (t >= LEN) { holes.forEach(hide); A.over("Time's up!"); }
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script></body></html>

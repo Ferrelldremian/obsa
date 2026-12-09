@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Checkers</title>
+<style>
+  body { background:radial-gradient(circle at 50% 30%, #3a2414, #120a05); }
+  #b { position:fixed; left:50%; top:52%; transform:translate(-50%,-50%); width:min(94vw, 64dvh); aspect-ratio:1; display:grid; grid-template-columns:repeat(8,1fr); border:6px solid #5b3a1e; border-radius:10px; box-shadow:0 12px 40px #000a; }
+  #b div { position:relative; display:flex; align-items:center; justify-content:center; }
+  #b .l { background:#e8d0a8; } #b .d { background:#7a4e2a; }
+  #b .sel { box-shadow:inset 0 0 0 4px #fde047; } #b .to::after { content:""; width:30%; height:30%; border-radius:50%; background:#fde04799; }
+  #b .last { box-shadow:inset 0 0 0 3px #ffffff55; }
+  #b i { width:78%; height:78%; border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:min(5vw, 3.4dvh); box-shadow:inset 0 -5px 0 #0006, 0 3px 4px #0007; }
+  #b i.p0 { background:radial-gradient(circle at 40% 35%, #f8fafc, #cbd5e1); color:#b45309; } #b i.p1 { background:radial-gradient(circle at 40% 35%, #ef4444, #991b1b); color:#fde047; }
+  #hint { position:fixed; bottom:calc(14px + env(safe-area-inset-bottom)); left:0; right:0; text-align:center; color:#e7c9a0; font:600 14px system-ui; padding:0 16px; }
+</style></head>
+<body><div id="b"></div><div id="hint">Tap one of your pieces, then where to move it. Jumps are a must.</div>
+<script src="../vendor/supabase.js"></script><script src="room.js"></script><script src="turns.js"></script><script>
+// squares 0-63, row = i>>3. Player 0 (white) starts at the bottom and moves up; player 1 (red) moves down.
+const B = document.getElementById("b");
+let pc, sel = -1, chain = -1, last = [];
+const rc = i => [i >> 3, i & 7], at = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8 ? r * 8 + c : -1;
+function stepsFor(i, jumpsOnly) {
+  const p = pc[i]; if (!p) return [];
+  const [r, c] = rc(i), dirs = p.k ? [-1, 1] : [p.o === 0 ? -1 : 1], out = [];
+  for (const dr of dirs) for (const dc of [-1, 1]) {
+    const a = at(r + dr, c + dc); if (a < 0) continue;
+    if (!pc[a]) { if (!jumpsOnly) out.push({ to: a }); }
+    else if (pc[a].o !== p.o) { const b = at(r + 2 * dr, c + 2 * dc); if (b >= 0 && !pc[b]) out.push({ to: b, cap: a }); }
+  }
+  return out;
+}
+function legal(o) {
+  const mine = pc.map((p, i) => p && p.o === o ? i : -1).filter(i => i >= 0);
+  const from = chain >= 0 ? [chain] : mine;
+  const jumps = from.flatMap(i => stepsFor(i, true).map(s => ({ from: i, ...s })));
+  if (jumps.length || chain >= 0) return jumps;
+  return from.flatMap(i => stepsFor(i, false).map(s => ({ from: i, ...s })));
+}
+const G = {
+  id: "checkers", title: "Checkers", color: "#f59e0b", names: ["White", "Red"], cols: ["#f8fafc", "#ef4444"],
+  help: "Move pieces diagonally. Jump over the other player's pieces to take them (you have to if you can). Reach the far side to become a king. Same phone or online.",
+  init() { pc = Array(64).fill(null); for (let i = 0; i < 64; i++) { const [r, c] = rc(i); if ((r + c) % 2) { if (r < 3) pc[i] = { o: 1, k: false }; else if (r > 4) pc[i] = { o: 0, k: false }; } } sel = -1; chain = -1; last = []; },
+  canMove(m) { const s = G.state(); return legal(s.turn).some(x => x.from === (m >> 6) && x.to === (m & 63)); },
+  move(m, who) {
+    const from = m >> 6, to = m & 63, mv = legal(who).find(x => x.from === from && x.to === to);
+    pc[to] = pc[from]; pc[from] = null; last = [from, to]; sel = -1;
+    let crowned = false; const [r] = rc(to);
+    if (!pc[to].k && (who === 0 ? r === 0 : r === 7)) { pc[to].k = true; crowned = true; Room.sound(1000, .15, "triangle", .06); }
+    if (mv.cap != null) { pc[mv.cap] = null; Room.sound(300, .08, "square", .05); }
+    chain = -1;
+    if (mv.cap != null && !crowned && stepsFor(to, true).length) { chain = to; return { again: true }; }
+    const opp = 1 - who;
+    if (!pc.some(p => p && p.o === opp) || !legal(opp).length) return { win: [], winner: who };
+    return {};
+  },
+  draw() {
+    const s = G.state(), flip = s.mode === "online" && s.mine === 1, myTurn = !s.over && (s.mode !== "online" || s.turn === s.mine);
+    if (myTurn && chain >= 0) sel = chain;
+    const moves = myTurn ? legal(s.turn) : [], targets = sel >= 0 ? moves.filter(x => x.from === sel).map(x => x.to) : [];
+    let h = "";
+    for (let v = 0; v < 64; v++) {
+      const i = flip ? 63 - v : v, [r, c] = rc(i), p = pc[i];
+      h += `<div class="${(r + c) % 2 ? "d" : "l"}${i === sel ? " sel" : ""}${targets.includes(i) ? " to" : ""}${last.includes(i) ? " last" : ""}" data-i="${i}">${p ? `<i class="p${p.o}">${p.k ? "♛" : ""}</i>` : ""}</div>`;
+    }
+    B.innerHTML = h;
+    B.querySelectorAll("div").forEach(d => d.onclick = () => {
+      const i = +d.dataset.i, st = G.state(); if (st.over || (st.mode === "online" && st.turn !== st.mine)) return;
+      if (sel >= 0 && targets.includes(i)) return G.tap(sel * 64 + i);
+      if (chain < 0 && pc[i] && pc[i].o === st.turn && moves.some(x => x.from === i)) { sel = i; Room.sound(500, .03, "triangle"); G.draw(); }
+      else if (pc[i] && pc[i].o === st.turn) { Room.sound(200, .05); document.getElementById("hint").textContent = moves.some(x => x.cap != null) ? "You have a jump, you have to take it." : "That piece can't move."; }
+    });
+  },
+};
+TurnGame(G);
+</script></body></html>

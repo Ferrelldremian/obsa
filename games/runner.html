@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Runner</title></head>
+<body><script src="arcade.js"></script><script>
+// world: 700 wide units scaled to screen width; ground line in the lower part of the screen
+let k = 1, WH = 1000, GY, car, obs, speed, dist, nextGap, last = 0, hills = [], stars = [];
+const A = Arcade({ id: "runner", title: "Runner", color: "#fb7185", bg: "#1a1033",
+  help: "Tap (or press space) to jump over the cones and barriers. Tap again in the air for a double jump. It keeps getting faster.", start: reset,
+  resize: v => { k = v.W / 700; WH = v.H / k; GY = WH * .7; } });
+const V = A.canvas();
+for (let i = 0; i < 40; i++) stars.push([Math.random() * 700, Math.random() * 400, Math.random()]);
+function reset() { car = { y: 0, v: 0, jumps: 0 }; obs = []; speed = 360; dist = 0; nextGap = 500; }
+function jump() { if (!A.playing || !car || car.jumps >= 2) return; car.v = car.jumps ? 620 : 760; car.jumps++; A.sound(car.jumps === 1 ? 600 : 800, .06, "triangle", .05); }
+addEventListener("pointerdown", e => { if (!e.target.closest(".apanel")) jump(); });
+addEventListener("keydown", e => { if (e.code === "Space" || e.key === "ArrowUp") { e.preventDefault(); jump(); } });
+function step(dt) {
+  hills.forEach(h => h.x -= speed * .2 * dt); if (!hills.length || hills[hills.length - 1].x < 700) hills.push({ x: (hills.length ? hills[hills.length - 1].x : 0) + 160 + Math.random() * 120, h: 60 + Math.random() * 90 }); hills = hills.filter(h => h.x > -300);
+  if (!A.playing || !car) return;
+  speed += 6 * dt; dist += speed * dt; A.set(Math.floor(dist / 50));
+  car.v -= 2200 * dt; car.y += car.v * dt; if (car.y <= 0) { car.y = 0; car.v = 0; car.jumps = 0; }
+  nextGap -= speed * dt;
+  if (nextGap <= 0) { const big = Math.random() < .3; obs.push({ x: 760, w: big ? 46 : 26, h: big ? 44 : 34, big }); nextGap = 260 + Math.random() * 380 + speed * .25; }
+  obs.forEach(o => o.x -= speed * dt); obs = obs.filter(o => o.x > -80);
+  const cx = 120, cw = 70, ch = 30;
+  if (obs.some(o => cx + cw - 8 > o.x && cx + 8 < o.x + o.w && car.y < o.h - 4)) { A.sound(140, .3, "sawtooth", .06); A.over("Crashed!"); }
+}
+function draw() {
+  const { ctx, W, H } = V; ctx.save(); ctx.scale(k, k);
+  const sky = ctx.createLinearGradient(0, 0, 0, GY); sky.addColorStop(0, "#1a1033"); sky.addColorStop(1, "#7c2d6b"); ctx.fillStyle = sky; ctx.fillRect(0, 0, 700, WH);
+  stars.forEach(([x, y, b]) => { ctx.fillStyle = `rgba(255,255,255,${.3 + b * .5})`; ctx.fillRect(x, y, 2, 2); });
+  ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(560, GY - 170, 60, 0, 7); ctx.fill();
+  ctx.fillStyle = "#3b1a52"; hills.forEach(h => { ctx.beginPath(); ctx.moveTo(h.x - 160, GY); ctx.quadraticCurveTo(h.x, GY - h.h * 2, h.x + 160, GY); ctx.fill(); });
+  ctx.fillStyle = "#26262e"; ctx.fillRect(0, GY, 700, WH - GY);
+  ctx.fillStyle = "#facc15"; const off = (dist || 0) % 80; for (let x = -off; x < 700; x += 80) ctx.fillRect(x, GY + 40, 44, 6);
+  if (obs) obs.forEach(o => {
+    if (o.big) { ctx.fillStyle = "#ef4444"; ctx.fillRect(o.x, GY - o.h, o.w, o.h); ctx.fillStyle = "#fff"; for (let i = 0; i < 3; i++) ctx.fillRect(o.x + 4 + i * 14, GY - o.h + 6, 8, o.h - 12); }
+    else { ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(o.x, GY); ctx.lineTo(o.x + o.w / 2, GY - o.h); ctx.lineTo(o.x + o.w, GY); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillRect(o.x + o.w * .28, GY - o.h * .5, o.w * .44, 5); }
+  });
+  if (car) {
+    const x = 120, y = GY - car.y, tilt = car.y > 0 ? -Math.min(.25, car.v / 3000) : 0;
+    ctx.save(); ctx.translate(x + 35, y - 16); ctx.rotate(tilt);
+    ctx.fillStyle = "#22d3ee"; ctx.beginPath(); ctx.roundRect(-35, -12, 70, 20, 6); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-18, -12); ctx.lineTo(-8, -26); ctx.lineTo(14, -26); ctx.lineTo(24, -12); ctx.fill();
+    ctx.fillStyle = "#0e7490"; ctx.fillRect(-6, -23, 8, 10); ctx.fillRect(6, -23, 10, 10);
+    ctx.fillStyle = "#fde047"; ctx.fillRect(30, -8, 6, 5);
+    ctx.fillStyle = "#111"; for (const wx of [-20, 20]) { ctx.beginPath(); ctx.arc(wx, 8, 9, 0, 7); ctx.fill(); ctx.fillStyle = "#999"; ctx.beginPath(); ctx.arc(wx, 8, 4, 0, 7); ctx.fill(); ctx.fillStyle = "#111"; }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function loop(now) { const dt = Math.min(.033, (now - (last || now)) / 1000); last = now; step(dt); draw(); requestAnimationFrame(loop); }
+reset(); requestAnimationFrame(loop);
+</script></body></html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Mines</title>
+<style>
+  #g { position:fixed; left:50%; top:50%; transform:translate(-50%,-48%); display:grid; gap:3px; }
+  #g button { width:var(--s); height:var(--s); border:0; border-radius:6px; background:#4b5a8a; box-shadow:inset 0 -3px 0 #0005; color:#fff; font:700 calc(var(--s) * .55)/1 system-ui; display:flex; align-items:center; justify-content:center; padding:0; }
+  #g button.o { background:#1c2340; box-shadow:none; }
+  #g button.b { background:#dc2626; }
+  .n1{color:#60a5fa!important}.n2{color:#4ade80!important}.n3{color:#f87171!important}.n4{color:#c084fc!important}.n5{color:#fb923c!important}.n6,.n7,.n8{color:#fde047!important}
+  #mode { position:fixed; bottom:calc(14px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); padding:12px 22px; border:0; border-radius:16px; background:#ffffff1f; color:#fff; font:700 16px system-ui; box-shadow:inset 0 -4px 0 #0005; }
+  #mode.on { background:#f59e0b; color:#111; }
+  #left { position:fixed; top:calc(62px + env(safe-area-inset-top)); left:0; right:0; text-align:center; color:#b9bce0; font:600 14px system-ui; }
+</style></head>
+<body><div id="left"></div><div id="g"></div><button id="mode">🚩 Flag mode: off</button>
+<script src="arcade.js"></script><script>
+const C = 9, R = 12, M = 18; let cells, first, alive, opened, flagMode = false, t0, timer;
+const G = document.getElementById("g"), L = document.getElementById("left"), MB = document.getElementById("mode");
+const A = Arcade({ id: "mines", title: "Mines", color: "#f59e0b", bg: "#0f1328",
+  help: "Tap a square to open it. Numbers show how many mines touch it. Use flag mode (or hold a square) to mark mines. Open every safe square to win. Faster = more points.", start: reset });
+function fit() { const s = Math.floor(Math.min((innerWidth - 20) / C, (innerHeight - 190) / R)) - 3; G.style.setProperty("--s", s + "px"); G.style.gridTemplateColumns = `repeat(${C}, ${s}px)`; }
+addEventListener("resize", fit); fit();
+MB.onclick = () => { flagMode = !flagMode; MB.classList.toggle("on", flagMode); MB.textContent = `🚩 Flag mode: ${flagMode ? "on" : "off"}`; };
+function reset() {
+  cells = Array.from({ length: C * R }, (_, i) => ({ i, x: i % C, y: i / C | 0, mine: false, open: false, flag: false, n: 0 }));
+  first = true; alive = true; opened = 0; clearInterval(timer); t0 = 0; draw();
+}
+const nb = c => { const o = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = c.x + dx, y = c.y + dy; if ((dx || dy) && x >= 0 && y >= 0 && x < C && y < R) o.push(cells[y * C + x]); } return o; };
+function plant(safe) {
+  const ban = new Set([safe, ...nb(safe)]); let n = 0;
+  while (n < M) { const c = cells[Math.random() * cells.length | 0]; if (!c.mine && !ban.has(c)) { c.mine = true; n++; } }
+  cells.forEach(c => c.n = nb(c).filter(o => o.mine).length);
+  t0 = performance.now(); timer = setInterval(() => A.set(points()), 500);
+}
+const points = () => Math.max(0, opened * 10 - Math.floor((performance.now() - t0) / 1000));
+function open(c) {
+  if (c.open || c.flag) return; c.open = true; opened++;
+  if (!c.n && !c.mine) nb(c).forEach(open);
+}
+function hit(c, flag) {
+  if (!A.playing || !alive || c.open) return;
+  if (flag) { c.flag = !c.flag; A.sound(500, .03, "triangle"); return draw(); }
+  if (c.flag) return;
+  if (first) { first = false; plant(c); }
+  if (c.mine) { alive = false; clearInterval(timer); cells.forEach(x => { if (x.mine) x.open = true; }); c.boom = true; draw(); return A.over("Boom!"); }
+  open(c); A.sound(660, .03, "triangle");
+  if (opened === C * R - M) { alive = false; clearInterval(timer); A.set(points() + 200); draw(); A.sound(1100, .3, "triangle", .07); return A.over("You win!"); }
+  A.set(points()); draw();
+}
+function draw() {
+  const flags = cells.filter(c => c.flag).length; L.textContent = `💣 ${M - flags} mines left`;
+  G.innerHTML = cells.map(c => `<button class="${c.open ? "o" : ""}${c.boom ? " b" : ""}${c.open && c.n && !c.mine ? " n" + c.n : ""}" data-i="${c.i}">${c.open ? (c.mine ? "💣" : c.n || "") : c.flag ? "🚩" : ""}</button>`).join("");
+  G.querySelectorAll("button").forEach(b => {
+    let hold, held = false; const c = cells[+b.dataset.i];
+    b.onpointerdown = () => { held = false; hold = setTimeout(() => { held = true; hit(c, true); if (navigator.vibrate) navigator.vibrate(20); }, 380); };
+    b.onpointerup = b.onpointerleave = () => clearTimeout(hold);
+    b.onclick = () => { if (!held) hit(c, flagMode); };
+    b.oncontextmenu = e => { e.preventDefault(); };
+  });
+}
+reset();
+</script></body></html>

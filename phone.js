@@ -35,7 +35,6 @@ const Phone = (() => {
     { id: "contacts", name: "Contacts", c: "#14f0b0", sc: ["#22b98a", "#0f6e50"], go: () => contacts() },
     { id: "msg", name: "Messages", c: "#b5ff3a", sc: ["#7cc242", "#2e7d1f"], go: () => messages() },
     { id: "cam", name: "Camera", c: "#f5ef4a", sc: ["#c9b72e", "#7a6c0e"], go: () => camera() },
-    { id: "race", name: "Gap Runner", c: "#ffa53a", sc: ["#e08a22", "#8a4a08"], go: () => frame("Gap Runner", "game.html") },
     { id: "goal", name: "Missions", c: "#ff8fb1", sc: ["#e0577f", "#8c1f42"], go: () => frame("Missions", "web/shop.html#missions") },
     { id: "mod", name: "Admin", c: "#9aa4b8", sc: ["#6b7280", "#374151"], go: () => admin() },
     { id: "arcade", name: "Games", c: "#ffd23f", sc: ["#f2b705", "#8a5a00"], go: () => arcade() },
@@ -921,12 +920,22 @@ const Phone = (() => {
     { id: "blocks", name: "Blocks", c: "#22d3ee", e: "🧱", d: "Fill rows to clear them" },
     { id: "bricks", name: "Bricks", c: "#f472b6", e: "🏓", d: "Bounce the ball, break the bricks" },
     { id: "stack", name: "Stack", c: "#fb923c", e: "🏗️", d: "Tap to stack the blocks high" },
+    { id: "runner", name: "Runner", c: "#fb7185", e: "🚗", d: "Jump the cones, don't crash" },
+    { id: "blaster", name: "Blaster", c: "#60a5fa", e: "🚀", d: "Blast the rocks in space" },
+    { id: "whack", name: "Whack", c: "#a3e635", e: "🐹", d: "Tap the moles, not the bombs" },
+    { id: "memory", name: "Memory", c: "#c084fc", e: "🃏", d: "Find all the matching pairs" },
+    { id: "mines", name: "Mines", c: "#f59e0b", e: "💣", d: "Clear the board, avoid mines" },
   ];
   const DUOS = [
     { id: "pong", name: "Pong", c: "#22d3ee", e: "🏓", d: "First to 7", tag: "ONLINE" },
     { id: "connect4", name: "Connect 4", c: "#facc15", e: "🟡", d: "Four in a row wins", tag: "ONLINE" },
     { id: "tictactoe", name: "Tic-Tac-Toe", c: "#38bdf8", e: "❌", d: "Three in a row", tag: "ONLINE" },
     { id: "clock", name: "Stop the Clock", c: "#fde047", e: "⏱️", d: "Stop closest to the time", tag: "ONLINE" },
+    { id: "rps", name: "Rock Paper Scissors", c: "#c084fc", e: "✌️", d: "First to 3", tag: "ONLINE" },
+    { id: "checkers", name: "Checkers", c: "#f59e0b", e: "🔴", d: "Jump and crown your pieces", tag: "ONLINE" },
+    { id: "dots", name: "Dots & Boxes", c: "#5eead4", e: "⬛", d: "Close boxes to claim them", tag: "ONLINE" },
+    { id: "hockey", name: "Air Hockey", c: "#60a5fa", e: "🏒", d: "Smash the puck in the goal", tag: "1 PHONE" },
+    { id: "tug", name: "Tug of War", c: "#fde047", e: "🪢", d: "Tap fast to pull the rope", tag: "1 PHONE" },
     { id: "reflex", name: "Reflex Duel", c: "#4ade80", e: "⚡", d: "Tap first when it goes green", tag: "1 PHONE" },
   ];
   function arcade(same) {
