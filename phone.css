@@ -611,3 +611,24 @@ html.phone-gta5 #callUI { background:linear-gradient(180deg, #1d4f86, #05070c); 
 #phone .vfake .vf i { box-shadow:0 0 0 3px #ffffff22; }
 #phone .app[aria-label="Physics"] .tile svg { fill:#fff; color:#fff; }
 #phone .app[aria-label="Math"] .tile svg, #phone .app[aria-label="Add Math"] .tile svg { fill:#fff; color:#fff; }
+/* Messages: DREX / WhatsApp switch */
+#phone .msmode { display:flex; gap:4px; margin:8px 12px 4px; padding:4px; border-radius:14px; background:rgba(0,0,0,.18); }
+#phone .msmode button { flex:1; padding:8px 0; border:0; border-radius:10px; background:transparent; color:#fff; font:inherit; font-size:16px; opacity:.75; }
+#phone .msmode button.on { background:#fff; color:var(--ph2); opacity:1; box-shadow:inset 0 -3px 0 rgba(0,0,0,.1); }
+#phone .scr.wa { --ph2:#128c7e; background:linear-gradient(#075e54, #0b3d36); }
+#phone .scr.wa .msmode button.on { color:#075e54; }
+#phone .avt.wa { display:grid; place-items:center; background:hsl(var(--h) 55% 45%); color:#fff; font-size:20px; }
+#phone .waopen { display:block; margin:4px 12px 8px; width:calc(100% - 24px); padding:10px; border:0; border-radius:14px; background:#25d366; color:#063; font:inherit; font-size:17px; box-shadow:inset 0 -4px 0 rgba(0,0,0,.15); }
+#phone .waopen.sm { font-size:14px; padding:8px; margin-bottom:0; }
+#phone .scr.wa .mlist { flex:1; overflow:auto; }
+#phone .wahead { display:flex; align-items:center; gap:10px; padding:8px 12px; }
+#phone .wahead .avt { flex:0 0 42px; width:42px; height:42px; }
+#phone .wahead > span:not(.avt) { flex:1; display:flex; flex-direction:column; }
+#phone .wahead small { font-family:system-ui, sans-serif; opacity:.8; font-size:13px; }
+#phone .waedit { border:0; background:rgba(255,255,255,.15); color:#fff; width:38px; height:38px; border-radius:12px; font-size:18px; }
+#phone .scr.wa .bub.me { background:#dcf8c6; color:#111; }
+#phone .waform { display:flex; flex-direction:column; gap:12px; padding:14px; font-family:system-ui, sans-serif; color:#fff; }
+#phone .waform label { display:flex; flex-direction:column; gap:6px; font-size:14px; }
+#phone .waform input { padding:12px; border:0; border-radius:12px; font-size:16px; }
+#phone .waform small { opacity:.75; font-size:12px; }
+#phone .waform .pill.del { background:#ffdddd; color:#a11; }

@@ -302,9 +302,11 @@ const Phone = (() => {
   const grpAv = g => `<span class="avt grp">${esc(g.name.slice(0, 1).toUpperCase())}</span>`;
 
   async function messages(same, tab) {
+    if (msgMode() === "wa") return waMessages(same);
     tab = tab ?? messages.tab ?? 0; messages.tab = tab;
-    const s = screen("Messages", `${tabsHTML(MS_TABS[tab])}<div class="mlist" id="phML"><div class="note">Loading…</div></div><div class="srch row2"><input id="phMsQ" placeholder="SEARCH" autocomplete="off"><button class="plus" id="phNew" aria-label="New">+</button></div>`, "msgs tt", same, () => messages(true));
+    const s = screen("Messages", `${modeBar("drex")}${tabsHTML(MS_TABS[tab])}<div class="mlist" id="phML"><div class="note">Loading…</div></div><div class="srch row2"><input id="phMsQ" placeholder="SEARCH" autocomplete="off"><button class="plus" id="phNew" aria-label="New">+</button></div>`, "msgs tt", same, () => messages(true));
     s.querySelectorAll(".tabs .arr").forEach(b => b.onclick = () => { beep(900, .03); messages(true, (tab + +b.dataset.d + MS_TABS.length) % MS_TABS.length); });
+    bindMode(s);
     const box = s.querySelector("#phML");
     if (!Cloud.user) { box.innerHTML = `<div class="note big">Log in to DREX to send and get messages.</div><button class="pill" id="phLogin">LOG IN</button>`; box.querySelector("#phLogin").onclick = () => toDrex(null, () => Cloud.openAuth("login")); s.querySelector("#phNew").hidden = true; return; }
     s.querySelector("#phNew").onclick = () => { beep(800, .04); tab === 2 ? newGroup() : newMessage(); };
@@ -335,6 +337,79 @@ const Phone = (() => {
     };
     s.querySelector("#phMsQ").oninput = e => draw(e.target.value.trim().toLowerCase());
     draw("");
+  }
+  // ---------- WhatsApp mode: your own contact list, chats open in the real WhatsApp ----------
+  const msgMode = () => { try { return localStorage.getItem("drex-msg-mode") || "drex"; } catch (e) { return "drex"; } };
+  const modeBar = m => `<div class="msmode"><button data-m="drex" class="${m === "drex" ? "on" : ""}">DREX</button><button data-m="wa" class="${m === "wa" ? "on" : ""}">WhatsApp</button></div>`;
+  function bindMode(s) {
+    s.querySelectorAll(".msmode button").forEach(b => b.onclick = () => {
+      if (b.classList.contains("on")) return;
+      beep(880, .04); try { localStorage.setItem("drex-msg-mode", b.dataset.m); } catch (e) {}
+      messages(true);
+    });
+  }
+  const WAK = "drex-wa-contacts";
+  const waAll = () => { try { return JSON.parse(localStorage.getItem(WAK)) || []; } catch (e) { return []; } };
+  const waSave = list => { try { localStorage.setItem(WAK, JSON.stringify(list)); } catch (e) { toast("Couldn't save on this device."); } };
+  const isMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  // numbers starting with 0 are taken as Malaysian (+60)
+  const waNum = v => { let d = String(v || "").replace(/\D/g, ""); if (d.startsWith("00")) d = d.slice(2); else if (d.startsWith("0")) d = "60" + d.slice(1); return d.length >= 8 && d.length <= 15 ? d : ""; };
+  const waPretty = d => { if (d.startsWith("60")) { const r = d.slice(2); return `+60 ${r.slice(0, 2)}-${r.slice(2, -4)} ${r.slice(-4)}`; } return "+" + d; };
+  const waGo = (num, text) => window.open(num ? `https://wa.me/${num}${text ? "?text=" + encodeURIComponent(text) : ""}` : (isMobile() ? "whatsapp://" : "https://web.whatsapp.com/"), "_blank", "noopener");
+  const waAv = c => `<span class="avt wa" style="--h:${[...c.name].reduce((h, ch) => h + ch.charCodeAt(0), 0) % 360}">${esc(c.name.trim().slice(0, 1).toUpperCase() || "?")}</span>`;
+  function waMessages(same) {
+    const s = screen("Messages", `${modeBar("wa")}<button class="waopen" id="waOpen">Open WhatsApp</button><div class="mlist" id="waL"></div><div class="srch row2"><input id="waQ" placeholder="SEARCH" autocomplete="off"><button class="plus" id="waNew" aria-label="Add a contact">+</button></div>`, "msgs tt wa", same, () => waMessages(true));
+    bindMode(s);
+    s.querySelector("#waOpen").onclick = () => { beep(700, .04); waGo(); };
+    s.querySelector("#waNew").onclick = () => { beep(800, .04); waEdit(); };
+    const box = s.querySelector("#waL"), list = waAll().sort((a, b) => (b.at || 0) - (a.at || 0));
+    const draw = q => {
+      const shown = list.filter(c => !q || (c.name + " " + c.num).toLowerCase().includes(q));
+      box.innerHTML = shown.length ? shown.map(c => {
+        const last = c.sent && c.sent.length ? c.sent[c.sent.length - 1] : null;
+        return `<button class="mrow" data-id="${c.id}">${waAv(c)}<span class="mt"><b>${esc(c.name)}</b><small>${last ? "You: " + esc(last.t) : waPretty(c.num)}</small></span><span class="mr">${last ? `<i>${ago(last.at)}</i>` : ""}</span></button>`; }).join("")
+        : `<div class="note big">${list.length ? "Nobody matches that." : "Add the people you WhatsApp with. Tap + and type their name and number. They're only saved on this device."}</div>`;
+      box.querySelectorAll(".mrow").forEach(b => b.onclick = () => { beep(700, .04); waChat(list.find(c => c.id === b.dataset.id)); });
+    };
+    s.querySelector("#waQ").oninput = e => draw(e.target.value.trim().toLowerCase());
+    draw("");
+  }
+  function waEdit(c) {
+    const s = screen(c ? "Edit contact" : "New contact", `<form class="waform" id="waF">
+      <label>Name<input id="waN" maxlength="40" autocomplete="off" value="${c ? esc(c.name) : ""}" required></label>
+      <label>WhatsApp number<input id="waP" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="012-345 6789 or +44 7700 900123" value="${c ? "+" + c.num : ""}" required></label>
+      <small>Numbers starting with 0 are treated as Malaysian. For other countries, start with + and the country code.</small>
+      <button class="pill" type="submit">SAVE</button>${c ? `<button class="pill del" type="button" id="waDel">DELETE</button>` : ""}</form>`, "msgs tt wa", false, null);
+    s.querySelector("#waF").onsubmit = e => {
+      e.preventDefault();
+      const name = s.querySelector("#waN").value.trim(), num = waNum(s.querySelector("#waP").value);
+      if (!name) return toast("Type a name.");
+      if (!num) return toast("That number doesn't look right.");
+      const list = waAll();
+      if (c) Object.assign(list.find(x => x.id === c.id) || {}, { name, num });
+      else list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, num, at: Date.now(), sent: [] });
+      waSave(list); beep(900, .05); toast("Saved"); history.back();
+    };
+    const d = s.querySelector("#waDel");
+    if (d) d.onclick = () => { if (!confirm(`Delete ${c.name} from this list? Nothing changes in WhatsApp.`)) return; waSave(waAll().filter(x => x.id !== c.id)); history.back(); setTimeout(() => history.back(), 80); };
+  }
+  function waChat(c, same) {
+    c = waAll().find(x => x.id === c.id) || c;
+    const s = screen(c.name, `<div class="wahead">${waAv(c)}<span><b>${esc(c.name)}</b><small>${waPretty(c.num)}</small></span><button class="waedit" id="waEd" aria-label="Edit">✎</button></div>
+      <div class="bubbles" id="waB">${(c.sent || []).map(m => `<div class="bub me"><span>${esc(m.t)}</span><i>${ago(m.at)}</i></div>`).join("") || `<div class="note">Type a message and tap send. WhatsApp opens with it ready, and you send it there.</div>`}</div>
+      <button class="waopen sm" id="waOpenC">Open chat in WhatsApp</button>
+      <form class="srch row2 send" id="waS"><input id="waM" placeholder="TYPE A MESSAGE" autocomplete="off" maxlength="1000"><button class="plus go" aria-label="Send in WhatsApp">➤</button></form>`, "chat tt wa", same, () => waChat(c, true));
+    const b = s.querySelector("#waB"); b.scrollTop = b.scrollHeight;
+    s.querySelector("#waEd").onclick = () => waEdit(c);
+    s.querySelector("#waOpenC").onclick = () => { beep(700, .04); waGo(c.num); };
+    s.querySelector("#waS").onsubmit = e => {
+      e.preventDefault();
+      const t = s.querySelector("#waM").value.trim(); if (!t) return;
+      waGo(c.num, t);
+      const list = waAll(), me = list.find(x => x.id === c.id);
+      if (me) { me.sent = [...(me.sent || []), { t, at: Date.now() }].slice(-30); me.at = Date.now(); waSave(list); }
+      beep(900, .05); waChat(c, true);
+    };
   }
   async function newMessage(same) {
     const s = screen("New message", `<div class="tabs"><b>To:</b></div><div class="mlist" id="phNL"><div class="note">Loading…</div></div><label class="srch"><input id="phNQ" placeholder="SEARCH PEOPLE" autocomplete="off"></label>`, "msgs tt", same, () => newMessage(true));
