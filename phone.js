@@ -922,13 +922,21 @@ const Phone = (() => {
     { id: "bricks", name: "Bricks", c: "#f472b6", e: "🏓", d: "Bounce the ball, break the bricks" },
     { id: "stack", name: "Stack", c: "#fb923c", e: "🏗️", d: "Tap to stack the blocks high" },
   ];
+  const DUOS = [
+    { id: "pong", name: "Pong", c: "#22d3ee", e: "🏓", d: "First to 7", tag: "ONLINE" },
+    { id: "connect4", name: "Connect 4", c: "#facc15", e: "🟡", d: "Four in a row wins", tag: "ONLINE" },
+    { id: "tictactoe", name: "Tic-Tac-Toe", c: "#38bdf8", e: "❌", d: "Three in a row", tag: "ONLINE" },
+    { id: "reflex", name: "Reflex Duel", c: "#4ade80", e: "⚡", d: "Tap first when it goes green", tag: "1 PHONE" },
+  ];
   function arcade(same) {
     const best = id => { try { return +(localStorage.getItem("drex-arcade-" + id) || 0); } catch (e) { return 0; } };
-    const s = screen("Games", `<div class="arcgrid">${GAMES.map(g => `<button class="arcg" data-id="${g.id}" style="--g:${g.c}"><span class="arce">${g.e}</span><b>${g.name}</b><small>${g.d}</small><i>${best(g.id) ? "BEST " + best(g.id) : "NEW"}</i></button>`).join("")}
-      <button class="arcg" data-go="race" style="--g:#ffa53a"><span class="arce">🏎️</span><b>Gap Runner</b><small>Weave through traffic</small><i>DREX</i></button></div>`, "arcade", same, () => arcade(true));
+    const s = screen("Games", `<div class="arcwrap"><h3 class="arch">1 player</h3><div class="arcgrid">${GAMES.map(g => `<button class="arcg" data-id="${g.id}" style="--g:${g.c}"><span class="arce">${g.e}</span><b>${g.name}</b><small>${g.d}</small><i>${best(g.id) ? "BEST " + best(g.id) : "NEW"}</i></button>`).join("")}
+      <button class="arcg" data-go="race" style="--g:#ffa53a"><span class="arce">🏎️</span><b>Gap Runner</b><small>Weave through traffic</small><i>DREX</i></button></div>
+      <h3 class="arch">2 players</h3><div class="arcgrid">${DUOS.map(g => `<button class="arcg" data-duo="${g.id}" style="--g:${g.c}"><span class="arce">${g.e}</span><b>${g.name}</b><small>${g.d}</small><i>${g.tag}</i></button>`).join("")}</div></div>`, "arcade", same, () => arcade(true));
     s.querySelectorAll(".arcg").forEach(b => b.onclick = () => {
       beep(820, .05);
       if (b.dataset.go) return frame("Gap Runner", "game.html");
+      if (b.dataset.duo) { const g = DUOS.find(x => x.id === b.dataset.duo); return frame(g.name, `games/${g.id}.html`); }
       const g = GAMES.find(x => x.id === b.dataset.id); frame(g.name, `games/${g.id}.html`);
     });
   }

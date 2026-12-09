@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Reflex Duel</title>
+<style>
+  body { background:#111; touch-action:none; }
+  .half { position:fixed; left:0; right:0; height:50dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; transition:background .15s; }
+  #p1 { top:0; transform:rotate(180deg); } #p0 { bottom:0; }
+  .half b { font-family:"Lilita One",system-ui; font-weight:400; font-size:44px; }
+  .half span { font-size:17px; font-weight:700; opacity:.9; text-align:center; padding:0 20px; }
+  .wait { background:#7f1d1d; } .go { background:#16a34a; } .won { background:#ca8a04; } .lost { background:#1f2937; }
+  #mid { position:fixed; left:0; right:0; top:50%; height:4px; margin-top:-2px; background:#000; }
+</style></head>
+<body><div class="half" id="p1"><b>0</b><span></span></div><div class="half" id="p0"><b>0</b><span></span></div><div id="mid"></div>
+<script src="room.js"></script><script>
+// one phone, two thumbs: wait for green, then tap your half first. Tapping too early gives the point away.
+const H = [document.getElementById("p0"), document.getElementById("p1")], WIN = 5;
+let state = "idle", score = [0, 0], goAt = 0, timer;
+function show(cls, msgs) { H.forEach((h, i) => { h.className = "half " + (Array.isArray(cls) ? cls[i] : cls); h.querySelector("span").textContent = msgs[i]; h.querySelector("b").textContent = score[i]; }); }
+function round() {
+  state = "wait"; show("wait", ["Wait for green…", "Wait for green…"]);
+  clearTimeout(timer); timer = setTimeout(() => { state = "go"; goAt = performance.now(); show("go", ["TAP!", "TAP!"]); Room.sound(880, .12, "square", .06); }, 1200 + Math.random() * 3000);
+}
+function tap(who) {
+  if (state === "wait") { clearTimeout(timer); award(1 - who, ["", ""].map((_, i) => i === who ? "Too early!" : "They jumped too early. Point to you!")); }
+  else if (state === "go") { const ms = Math.round(performance.now() - goAt); award(who, ["", ""].map((_, i) => i === who ? `You won! ${ms} ms` : "Too slow")); }
+}
+function award(w, msgs) {
+  state = "pause"; score[w]++; Room.sound(w ? 520 : 660, .1, "triangle", .06); if (navigator.vibrate) navigator.vibrate(40);
+  show([w === 0 ? "won" : "lost", w === 1 ? "won" : "lost"], msgs);
+  if (score[w] >= WIN) setTimeout(() => Room.result(w === 0 ? "Bottom wins!" : "Top wins!", `${score[0]} – ${score[1]}`, () => { score = [0, 0]; round(); }), 900);
+  else setTimeout(round, 1500);
+}
+H.forEach((h, i) => h.addEventListener("pointerdown", e => { e.preventDefault(); tap(i); }));
+show("lost", ["", ""]);
+Room.menu({ id: "reflex", title: "Reflex Duel", color: "#4ade80", help: "Two players, one phone. Hold it flat between you. When your half turns green, tap it before your friend. Tap too early and they get the point. First to 5.", local: round, online: false });
+</script></body></html>

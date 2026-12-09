@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Tic-Tac-Toe</title>
+<style>
+  body { background:radial-gradient(circle at 50% 30%, #1e2a5a, #0a0d22); }
+  #b { position:fixed; left:50%; top:52%; transform:translate(-50%,-50%); width:min(88vw, 60dvh); aspect-ratio:1; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  #b button { border:0; border-radius:18px; background:#ffffff12; box-shadow:inset 0 -5px 0 #0004; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  #b button:active { background:#ffffff22; }
+  #b svg { width:62%; height:62%; fill:none; stroke-width:14; stroke-linecap:round; }
+  #b .x svg { stroke:#38bdf8; } #b .o svg { stroke:#fb7185; }
+  #b .new svg path, #b .new svg circle { stroke-dasharray:300; stroke-dashoffset:300; animation:draw .25s forwards; } @keyframes draw { to { stroke-dashoffset:0; } }
+  #b .win { background:#fde04733; box-shadow:0 0 0 3px #fde047 inset; }
+  #b.dim button:not(.win) { opacity:.45; }
+</style></head>
+<body><div id="b"></div>
+<script src="../vendor/supabase.js"></script><script src="room.js"></script><script src="turns.js"></script><script>
+const B = document.getElementById("b"); let cells, lastI = -1;
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const X = '<svg viewBox="0 0 100 100"><path d="M20 20 80 80M80 20 20 80"/></svg>', O = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="32"/></svg>';
+const G = {
+  id: "ttt", title: "Tic-Tac-Toe", color: "#38bdf8", names: ["X", "O"], cols: ["#38bdf8", "#fb7185"],
+  help: "Get three in a row. Play on this phone with a friend, or online with a room code.",
+  init() { cells = Array(9).fill(-1); lastI = -1; },
+  canMove: i => cells[i] < 0,
+  move(i, who) { cells[i] = who; lastI = i; const w = LINES.find(l => l.every(j => cells[j] === who)); return { win: w || null, draw: !w && cells.every(c => c >= 0) }; },
+  draw(turn, win) {
+    B.innerHTML = cells.map((c, i) => `<button class="${c === 0 ? "x" : c === 1 ? "o" : ""}${win && win.includes(i) ? " win" : ""}${i === lastI ? " new" : ""}" data-i="${i}" aria-label="Square ${i + 1}">${c === 0 ? X : c === 1 ? O : ""}</button>`).join("");
+    B.classList.toggle("dim", !!win);
+    B.querySelectorAll("button").forEach(b => b.onclick = () => G.tap(+b.dataset.i));
+  },
+};
+TurnGame(G);
+</script></body></html>

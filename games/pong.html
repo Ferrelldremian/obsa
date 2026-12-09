@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Pong</title>
+<style> body { background:#060816; touch-action:none; } canvas { display:block; width:100vw; height:100dvh; } </style></head>
+<body><canvas id="c"></canvas>
+<script src="../vendor/supabase.js"></script><script src="room.js"></script><script>
+// the court is 400 x 700; player 0 is at the bottom, player 1 at the top. Online, each phone shows itself at the bottom.
+const CW = 400, CH = 700, PW = 86, PH = 14, R = 9, WIN = 7;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let k = 1, ox = 0, oy = 0, mode = null, room = null, me = 0, flip = false;
+let pad = [CW / 2, CW / 2], ball, score, serveAt, over = true, last = 0, sendT = 0, ready = new Set(), trail = [];
+function fit() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; k = Math.min(innerWidth / CW, innerHeight / CH); ox = (innerWidth - CW * k) / 2; oy = (innerHeight - CH * k) / 2; ctx.setTransform(d, 0, 0, d, 0, 0); }
+addEventListener("resize", fit); fit();
+function reset() { score = [0, 0]; pad = [CW / 2, CW / 2]; over = false; ready.clear(); serve(Math.random() < .5 ? 1 : -1); }
+function serve(dir) { ball = { x: CW / 2, y: CH / 2, vx: (Math.random() - .5) * 220, vy: 300 * dir }; serveAt = performance.now() + 900; trail = []; }
+// touch: in local mode each half of the screen moves its own paddle; online you move yours anywhere
+const toCourt = (cx, cy) => { let x = (cx - ox) / k, y = (cy - oy) / k; if (flip) { x = CW - x; y = CH - y; } return { x, y }; };
+function movePad(e) {
+  if (over || !mode) return;
+  const p = toCourt(e.clientX, e.clientY), who = mode === "online" ? me : (p.y > CH / 2 ? 0 : 1);
+  pad[who] = Math.max(PW / 2, Math.min(CW - PW / 2, p.x));
+}
+addEventListener("pointerdown", movePad); addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !e.buttons && mode === "local") return; movePad(e); });
+const keys = {}; addEventListener("keydown", e => keys[e.key] = true); addEventListener("keyup", e => keys[e.key] = false);
+function physics(dt) {
+  if (keys.ArrowLeft) pad[mode === "online" ? me : 0] -= 400 * dt; if (keys.ArrowRight) pad[mode === "online" ? me : 0] += 400 * dt;
+  if (mode === "local") { if (keys.a) pad[1] -= 400 * dt; if (keys.d) pad[1] += 400 * dt; }
+  pad = pad.map(x => Math.max(PW / 2, Math.min(CW - PW / 2, x)));
+  if (performance.now() < serveAt) return;
+  const n = Math.ceil(Math.hypot(ball.vx, ball.vy) * dt / 5);
+  for (let i = 0; i < n; i++) {
+    ball.x += ball.vx * dt / n; ball.y += ball.vy * dt / n;
+    if (ball.x < R) { ball.x = R; ball.vx = Math.abs(ball.vx); } if (ball.x > CW - R) { ball.x = CW - R; ball.vx = -Math.abs(ball.vx); }
+    for (const who of [0, 1]) {
+      const py = who === 0 ? CH - 40 : 40, toward = who === 0 ? ball.vy > 0 : ball.vy < 0;
+      if (toward && Math.abs(ball.y - py) < R + PH / 2 && Math.abs(ball.x - pad[who]) < PW / 2 + R) {
+        const sp = Math.min(760, Math.hypot(ball.vx, ball.vy) * 1.06), a = (ball.x - pad[who]) / (PW / 2) * 1.0;
+        ball.vx = Math.sin(a) * sp; ball.vy = Math.cos(a) * sp * (who === 0 ? -1 : 1); ball.y = py + (who === 0 ? -1 : 1) * (R + PH / 2);
+        Room.sound(who ? 520 : 660, .05, "square", .05); if (navigator.vibrate) navigator.vibrate(15);
+      }
+    }
+    if (ball.y > CH + 20 || ball.y < -20) { const scorer = ball.y < 0 ? 0 : 1; point(scorer); return; }
+  }
+  trail.push([ball.x, ball.y]); if (trail.length > 8) trail.shift();
+}
+function point(who) {
+  score[who]++; Room.sound(who === me || mode === "local" ? 880 : 220, .2, "triangle", .06);
+  if (score[who] >= WIN) { over = true; end(who); if (mode === "online") room.send({ t: "end", w: who, sc: score }); }
+  else serve(who === 0 ? 1 : -1);
+}
+function end(w) {
+  const t = mode === "online" ? (w === me ? "You win!" : "You lose") : (w === 0 ? "Bottom wins!" : "Top wins!");
+  setTimeout(() => Room.result(t, `${score[0]} – ${score[1]}`, again, room), 600);
+}
+function again() {
+  if (mode !== "online") return reset();
+  room.send({ t: "again" }); ready.add(me); if (ready.size === 2 && room.host) { reset(); room.send({ t: "go" }); Room.hide(); }
+}
+function loop(now) {
+  const dt = Math.min(.033, (now - (last || now)) / 1000); last = now;
+  if (mode && !over) {
+    if (mode === "local" || room.host) physics(dt);
+    else { // guest: move the ball along until the next update arrives
+      if (performance.now() >= serveAt) { ball.x += ball.vx * dt; ball.y += ball.vy * dt; }
+      if (keys.ArrowLeft) pad[me] -= 400 * dt; if (keys.ArrowRight) pad[me] += 400 * dt;
+      trail.push([ball.x, ball.y]); if (trail.length > 8) trail.shift();
+    }
+    if (mode === "online" && now - sendT > 33) {
+      sendT = now;
+      if (room.host) room.send({ t: "s", b: [ball.x, ball.y, ball.vx, ball.vy], p: pad[0], sc: score, w: Math.max(0, serveAt - performance.now()) });
+      else room.send({ t: "p", x: pad[1] });
+    }
+  }
+  draw(); requestAnimationFrame(loop);
+}
+function draw() {
+  const W = innerWidth, H = innerHeight; ctx.fillStyle = "#060816"; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
+  if (flip) { ctx.translate(CW, CH); ctx.rotate(Math.PI); }
+  ctx.fillStyle = "#0c1030"; ctx.fillRect(0, 0, CW, CH);
+  ctx.strokeStyle = "#ffffff22"; ctx.lineWidth = 3; ctx.setLineDash([14, 12]); ctx.beginPath(); ctx.moveTo(0, CH / 2); ctx.lineTo(CW, CH / 2); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = "#ffffff18"; ctx.beginPath(); ctx.arc(CW / 2, CH / 2, 60, 0, 7); ctx.stroke();
+  if (score) {
+    ctx.save(); ctx.font = '400 64px "Lilita One", system-ui'; ctx.textAlign = "center"; ctx.fillStyle = "#ffffff26";
+    for (const who of [0, 1]) { ctx.save(); ctx.translate(CW / 2, who === 0 ? CH * .75 : CH * .25); if (flip ? who === 0 : who === 1) ctx.rotate(Math.PI); ctx.fillText(score[who], 0, 22); ctx.restore(); }
+    ctx.restore();
+  }
+  const cols = ["#22d3ee", "#f472b6"];
+  for (const who of [0, 1]) { const py = who === 0 ? CH - 40 : 40; ctx.fillStyle = cols[who]; ctx.shadowColor = cols[who]; ctx.shadowBlur = 16; ctx.beginPath(); ctx.roundRect(pad[who] - PW / 2, py - PH / 2, PW, PH, 7); ctx.fill(); }
+  ctx.shadowBlur = 0;
+  if (ball && mode) {
+    trail.forEach(([x, y], i) => { ctx.fillStyle = `rgba(255,255,255,${i / trail.length * .25})`; ctx.beginPath(); ctx.arc(x, y, R * (i / trail.length), 0, 7); ctx.fill(); });
+    ctx.fillStyle = "#fff"; ctx.shadowColor = "#fff"; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(ball.x, ball.y, R, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  }
+  if (mode === "local" && !over && score && score[0] + score[1] === 0 && performance.now() < serveAt + 1500) {
+    ctx.fillStyle = "#fff9"; ctx.font = "600 14px system-ui"; ctx.textAlign = "center";
+    ctx.fillText("Bottom player: drag here", CW / 2, CH * .62);
+    ctx.save(); ctx.translate(CW / 2, CH * .38); ctx.rotate(Math.PI); ctx.fillText("Top player: drag here", 0, 0); ctx.restore();
+  }
+  ctx.restore();
+}
+Room.menu({ id: "pong", title: "Pong", color: "#22d3ee", help: "First to 7. On one phone, each player drags their own half of the screen. Online, you each play on your own phone.",
+  local: () => { mode = "local"; flip = false; reset(); },
+  online: r => {
+    mode = "online"; room = r; me = r.host ? 0 : 1; flip = me === 1;
+    r.on(p => {
+      if (p.t === "p" && room.host) pad[1] = p.x;
+      else if (p.t === "s" && !room.host) { ball = { x: p.b[0], y: p.b[1], vx: p.b[2], vy: p.b[3] }; pad[0] = p.p; score = p.sc; serveAt = performance.now() + p.w; }
+      else if (p.t === "end" && !room.host) { score = p.sc; over = true; end(p.w); }
+      else if (p.t === "again") { ready.add(1 - me); if (ready.size === 2 && room.host) { reset(); room.send({ t: "go" }); Room.hide(); } }
+      else if (p.t === "go" && !room.host) { reset(); Room.hide(); }
+    });
+    reset();
+  } });
+requestAnimationFrame(loop);
+</script></body></html>
