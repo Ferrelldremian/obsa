@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Reversi</title>
+<style>
+  body { background:radial-gradient(circle at 50% 30%, #14532d, #04140a); }
+  #b { position:fixed; left:50%; top:52%; transform:translate(-50%,-50%); width:min(94vw, 64dvh); aspect-ratio:1; display:grid; grid-template-columns:repeat(8,1fr); gap:2px; padding:6px; background:#0b3b1f; border-radius:12px; box-shadow:0 12px 40px #000a; }
+  #b div { background:#15803d; border-radius:4px; display:flex; align-items:center; justify-content:center; position:relative; cursor:pointer; }
+  #b div.ok::after { content:""; width:26%; height:26%; border-radius:50%; background:#ffffff40; }
+  #b i { width:82%; height:82%; border-radius:50%; box-shadow:inset 0 -4px 0 #0005, 0 2px 3px #0006; transition:background .25s; }
+  #b i.p0 { background:radial-gradient(circle at 40% 35%, #475569, #020617); } #b i.p1 { background:radial-gradient(circle at 40% 35%, #fff, #cbd5e1); }
+  #b i.flip { animation:fl .3s; } @keyframes fl { 50% { transform:scaleX(.1); } }
+  #b div.last { box-shadow:inset 0 0 0 3px #fde047; }
+  #tally { position:fixed; bottom:calc(14px + env(safe-area-inset-bottom)); left:0; right:0; text-align:center; font:700 16px system-ui; color:#bbf7d0; }
+</style></head>
+<body><div id="b"></div><div id="tally"></div>
+<script src="../vendor/supabase.js"></script><script src="room.js"></script><script src="turns.js"></script><script>
+const B = document.getElementById("b"), TL = document.getElementById("tally"), D = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+let g, last = -1, flipped = [];
+function flips(i, o, board = g) {
+  if (board[i] >= 0) return [];
+  const r = i >> 3, c = i & 7, out = [];
+  for (const [dr, dc] of D) {
+    const run = []; let rr = r + dr, cc = c + dc;
+    while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && board[rr * 8 + cc] === 1 - o) { run.push(rr * 8 + cc); rr += dr; cc += dc; }
+    if (run.length && rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && board[rr * 8 + cc] === o) out.push(...run);
+  }
+  return out;
+}
+const movesFor = o => g.map((_, i) => i).filter(i => flips(i, o).length);
+const count = o => g.filter(x => x === o).length;
+const G = {
+  id: "reversi", title: "Reversi", color: "#4ade80", names: ["Black", "White"], cols: ["#94a3b8", "#f8fafc"],
+  help: "Place a disc so it traps the other player's discs in a line, and they flip to your colour. If you can't move, your turn is skipped. Most discs at the end wins.",
+  init() { g = Array(64).fill(-1); g[27] = g[36] = 1; g[28] = g[35] = 0; last = -1; flipped = []; },
+  canMove: i => flips(i, G.state().turn).length > 0,
+  move(i, who) {
+    flipped = flips(i, who); flipped.forEach(j => g[j] = who); g[i] = who; last = i;
+    const opp = 1 - who, oppCan = movesFor(opp).length, meCan = movesFor(who).length;
+    if (!oppCan && !meCan) { const a = count(0), b = count(1); return a === b ? { draw: true } : { win: [], winner: a > b ? 0 : 1 }; }
+    if (!oppCan) { TL.textContent = `${G.names[opp]} can't move, so ${G.names[who]} goes again`; return { again: true }; }
+    return {};
+  },
+  draw() {
+    const s = G.state(), myTurn = !s.over && (s.mode !== "online" || s.turn === s.mine), ok = myTurn ? movesFor(s.turn) : [];
+    B.innerHTML = g.map((v, i) => `<div class="${ok.includes(i) ? "ok" : ""}${i === last ? " last" : ""}" data-i="${i}">${v >= 0 ? `<i class="p${v}${flipped.includes(i) ? " flip" : ""}"></i>` : ""}</div>`).join("");
+    B.querySelectorAll("div").forEach(d => d.onclick = () => G.tap(+d.dataset.i));
+    setTimeout(() => TL.textContent = `⚫ ${count(0)}  ·  ⚪ ${count(1)}`, 1200);
+  },
+};
+TurnGame(G);
+</script></body></html>

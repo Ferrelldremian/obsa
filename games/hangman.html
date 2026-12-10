@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Hangman</title>
+<style>
+  body { background:radial-gradient(circle at 50% 25%, #1e293b, #020617); }
+  #wrap { position:fixed; inset:calc(48px + env(safe-area-inset-top)) 0 calc(8px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:center; gap:10px; padding:0 10px; }
+  svg { width:min(52vw, 26dvh); stroke:#e2e8f0; stroke-width:4; stroke-linecap:round; fill:none; }
+  svg .p { opacity:0; transition:opacity .2s; } svg .p.on { opacity:1; stroke:#f87171; }
+  #word { font:400 min(9vw, 44px) "Lilita One",system-ui; letter-spacing:.18em; color:#fff; text-align:center; min-height:1.2em; }
+  #info { color:#94a3b8; font:600 14px system-ui; text-align:center; min-height:1.2em; }
+  #keys { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; width:min(96vw, 460px); margin-top:auto; }
+  #keys button { padding:12px 0; border:0; border-radius:10px; background:#334155; color:#fff; font:800 17px system-ui; box-shadow:inset 0 -3px 0 #0006; }
+  #keys button.y { background:#16a34a; } #keys button.n { background:#7f1d1d; color:#fff6; } #keys.off button { pointer-events:none; }
+  #setw { display:flex; flex-direction:column; gap:10px; width:min(92vw, 360px); margin-top:20px; } #setw[hidden] { display:none; }
+  #setw input { padding:14px; border:0; border-radius:14px; font:800 20px system-ui; text-align:center; text-transform:uppercase; letter-spacing:.1em; -webkit-text-security:disc; }
+  #setw button { padding:14px; border:0; border-radius:14px; font:800 17px system-ui; background:#fbbf24; color:#111; } #setw button.sec { background:#334155; color:#fff; }
+  #setw p { color:#cbd5e1; font:600 15px system-ui; text-align:center; }
+</style></head>
+<body>
+<div id="wrap">
+  <svg viewBox="0 0 120 130"><path d="M10 125h70M30 125V8h52v14"/><circle class="p" cx="82" cy="32" r="10"/><path class="p" d="M82 42v34"/><path class="p" d="M82 52l-15 12"/><path class="p" d="M82 52l15 12"/><path class="p" d="M82 76l-13 20"/><path class="p" d="M82 76l13 20"/></svg>
+  <div id="word"></div><div id="info"></div>
+  <div id="setw" hidden><p id="setP"></p><input id="wIn" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TYPE A WORD"><button id="wGo">Use this word</button><button class="sec" id="wRnd">Pick a random word for me</button></div>
+  <div id="keys"></div>
+</div>
+<script src="../vendor/supabase.js"></script><script src="room.js"></script><script>
+// One player picks a secret word, the other guesses letters. 6 wrong guesses and you're out. Swap roles every round; first to 3 points.
+const WORDS = ["SUPRA", "CIVIC", "TURBO", "DRIFT", "HIGHWAY", "TRAFFIC", "PISTON", "EXHAUST", "GEARBOX", "SPOILER", "BRAKES", "ENGINE", "TUNNEL", "SPEEDO", "NITRO", "RACING", "MIRROR", "WHEEL", "CLUTCH", "BUMPER", "JAPAN", "TOKYO", "PHONK", "CAMERA", "PLANET", "GUITAR", "PIZZA", "DRAGON", "JUNGLE", "ROCKET", "WINTER", "PENCIL", "CASTLE", "PUZZLE", "BANANA", "WIZARD"];
+const $ = id => document.getElementById(id), MAX = 6, WIN = 3;
+const bar = document.createElement("div"); bar.className = "rbar"; document.body.appendChild(bar);
+let mode, room, me = 0, setter = 0, word = "", got, bad, score = [0, 0], ready = new Set(), state = "idle";
+const names = () => mode === "online" ? [me === 0 ? "You" : "Friend", me === 1 ? "You" : "Friend"] : ["Player 1", "Player 2"];
+function label() { const n = names(); bar.innerHTML = `<span>${n[0]} ${score[0]}</span><span>First to ${WIN}</span><span>${n[1]} ${score[1]}</span>`; }
+$("keys").innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(l => `<button data-l="${l}">${l}</button>`).join("");
+$("keys").querySelectorAll("button").forEach(b => b.onclick = () => guess(b.dataset.l));
+function showWord() { $("word").textContent = word ? word.split("").map(c => got.has(c) ? c : "_").join("") : ""; document.querySelectorAll("svg .p").forEach((p, i) => p.classList.toggle("on", i < bad.size)); }
+function keys(on) { $("keys").classList.toggle("off", !on); $("keys").querySelectorAll("button").forEach(b => b.className = got && got.has(b.dataset.l) ? "y" : bad && bad.has(b.dataset.l) ? "n" : ""); }
+function setRound() {
+  word = ""; got = new Set(); bad = new Set(); showWord(); keys(false); label(); state = "set";
+  const n = names(), guesser = 1 - setter, iSet = mode !== "online" || setter === me;
+  if (iSet) {
+    $("setw").hidden = false; $("keys").style.display = "none"; $("wIn").value = "";
+    $("setP").textContent = mode === "online" ? "Pick a secret word for your friend to guess" : `${n[setter]}: pick a secret word. ${n[guesser]}, look away!`;
+    $("info").textContent = "";
+  } else { $("setw").hidden = true; $("keys").style.display = ""; $("info").textContent = "Your friend is picking a word…"; }
+}
+function useWord(w) {
+  w = w.toUpperCase().replace(/[^A-Z]/g, ""); if (w.length < 3) { $("setP").textContent = "Use a word with at least 3 letters (A to Z only)."; return; }
+  $("setw").hidden = true; $("keys").style.display = ""; Room.sound(700, .06);
+  if (mode === "online") { room.send({ t: "word", w }); startGuess(w, false); } else startGuess(w, true);
+}
+$("wGo").onclick = () => useWord($("wIn").value); $("wIn").onkeydown = e => { if (e.key === "Enter") useWord($("wIn").value); };
+$("wRnd").onclick = () => useWord(WORDS[Math.random() * WORDS.length | 0]);
+function startGuess(w, canTap) {
+  word = w; state = "guess"; showWord(); keys(canTap);
+  const n = names(); $("info").textContent = canTap ? `${n[1 - setter]}: guess a letter (${MAX} wrong guesses allowed)` : "Your friend is guessing your word…";
+}
+function guess(l) {
+  if (state !== "guess" || got.has(l) || bad.has(l)) return;
+  if (mode === "online") { if (setter === me) return; room.send({ t: "g", l }); }
+  apply(l);
+}
+function apply(l) {
+  if (word.includes(l)) { got.add(l); Room.sound(880, .05, "square", .04); } else { bad.add(l); Room.sound(220, .1, "sawtooth", .04); if (navigator.vibrate) navigator.vibrate(30); }
+  showWord(); keys(mode !== "online" || setter !== me);
+  const solved = word.split("").every(c => got.has(c)), dead = bad.size >= MAX;
+  if (!solved && !dead) return;
+  state = "done"; keys(false); got = new Set(word); showWord();
+  const w = solved ? 1 - setter : setter; score[w]++; label();
+  const n = names(); $("info").textContent = solved ? `${n[1 - setter]} got it!` : `Out of guesses. The word was ${word}.`;
+  Room.sound(solved ? 1000 : 180, .3, "triangle", .06);
+  setTimeout(() => {
+    if (score[w] >= WIN) return Room.result(mode === "online" ? (w === me ? "You win!" : "You lose") : `${n[w]} wins!`, `${score[0]} – ${score[1]}`, again, room);
+    setter = 1 - setter; setRound();
+  }, 2200);
+}
+function again() { if (mode !== "online") { score = [0, 0]; setter = 0; return setRound(); } room.send({ t: "again" }); ready.add(me); if (ready.size === 2) { ready.clear(); score = [0, 0]; setter = 0; Room.hide(); setRound(); } }
+Room.menu({ id: "hangman", title: "Hangman", color: "#fbbf24", help: "One player picks a secret word, the other guesses letters before the stick figure is finished. Swap every round. First to 3 points. Same phone or online.",
+  local: () => { mode = "local"; setRound(); },
+  online: r => { mode = "online"; room = r; me = r.host ? 0 : 1;
+    r.on(p => { if (p.t === "word") startGuess(p.w, true); else if (p.t === "g") apply(p.l); else if (p.t === "again") { ready.add(1 - me); if (ready.size === 2) { ready.clear(); score = [0, 0]; setter = 0; Room.hide(); setRound(); } } });
+    setRound(); } });
+</script></body></html>

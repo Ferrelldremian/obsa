@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Math Duel</title>
+<style>
+  body { background:#111; touch-action:none; }
+  .half { position:fixed; left:0; right:0; height:50dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:10px; transition:background .2s; }
+  #p1 { top:0; transform:rotate(180deg); background:#4c1d95; } #p0 { bottom:0; background:#0c4a6e; }
+  .half.good { background:#15803d !important; } .half.bad { background:#991b1b !important; }
+  .q { font:400 min(12vw, 7dvh) "Lilita One",system-ui; color:#fff; } .sc { font:800 14px system-ui; color:#fff9; letter-spacing:.1em; }
+  .ans { display:flex; gap:10px; } .ans button { min-width:min(24vw, 100px); padding:min(4vw, 16px) 0; border:0; border-radius:16px; background:#ffffff22; color:#fff; font:400 min(8vw, 34px) "Lilita One",system-ui; box-shadow:inset 0 -5px 0 #0005; }
+  .ans button:active { transform:translateY(3px); }
+  #mid { position:fixed; left:0; right:0; top:50%; height:4px; margin-top:-2px; background:#000; }
+</style></head>
+<body><div class="half" id="p1"><div class="sc"></div><div class="q"></div><div class="ans"></div></div><div class="half" id="p0"><div class="sc"></div><div class="q"></div><div class="ans"></div></div><div id="mid"></div>
+<script src="room.js"></script><script>
+// Same sum on both halves. First to tap the right answer gets the point; a wrong tap gives the point away. First to 7.
+const H = [document.getElementById("p0"), document.getElementById("p1")], WIN = 7;
+let score = [0, 0], q, open = false, level = 0;
+function make() {
+  const ops = level < 4 ? ["+", "−"] : ["+", "−", "×"], op = ops[Math.random() * ops.length | 0];
+  let a, b, ans;
+  if (op === "×") { a = 2 + Math.random() * 10 | 0; b = 2 + Math.random() * 10 | 0; ans = a * b; }
+  else { const top = 10 + level * 10; a = 1 + Math.random() * top | 0; b = 1 + Math.random() * top | 0; if (op === "−" && b > a) [a, b] = [b, a]; ans = op === "+" ? a + b : a - b; }
+  const opts = new Set([ans]); while (opts.size < 3) { const step = op === "×" && Math.random() < .5 ? (Math.random() < .5 ? a : b) : 1 + (Math.random() * 9 | 0), o = ans + (Math.random() < .5 ? -step : step); if (o >= 0) opts.add(o); }
+  return { text: `${a} ${op} ${b}`, ans, opts: [...opts].sort(() => Math.random() - .5) };
+}
+function show() {
+  q = make(); open = true;
+  H.forEach((h, i) => { h.classList.remove("good", "bad"); h.querySelector(".q").textContent = q.text + " = ?"; h.querySelector(".sc").textContent = `YOU ${score[i]} · THEM ${score[1 - i]}`;
+    const box = h.querySelector(".ans"); box.innerHTML = q.opts.map(o => `<button data-v="${o}">${o}</button>`).join("");
+    box.querySelectorAll("button").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); pick(i, +b.dataset.v); })); });
+  Room.sound(520, .05);
+}
+function pick(who, v) {
+  if (!open) return; open = false; const right = v === q.ans, w = right ? who : 1 - who; score[w]++; level++;
+  H[who].classList.add(right ? "good" : "bad"); H[who].querySelector(".q").textContent = right ? `${q.text} = ${q.ans} ✓` : `Wrong! It's ${q.ans}`;
+  H[1 - who].querySelector(".q").textContent = right ? "Too slow!" : "They got it wrong. Point to you!";
+  if (!right) H[1 - who].classList.add("good");
+  Room.sound(right ? 900 : 200, .15, "triangle", .06); if (navigator.vibrate) navigator.vibrate(40);
+  if (score[w] >= WIN) setTimeout(() => Room.result(w === 0 ? "Bottom wins!" : "Top wins!", `${score[0]} – ${score[1]}`, () => { score = [0, 0]; level = 0; show(); }), 1100);
+  else setTimeout(show, 1200);
+}
+Room.menu({ id: "mathduel", title: "Math Duel", color: "#38bdf8", help: "Two players, one phone. The same sum shows on both halves. Tap the right answer first to score. A wrong tap gives your friend the point! First to 7. It gets harder as you go.", local: show, online: false });
+</script></body></html>

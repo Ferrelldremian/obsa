@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Light Bikes</title>
+<style>
+  body { background:#020412; touch-action:none; } canvas { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); }
+  .pad { position:fixed; left:0; right:0; display:flex; justify-content:space-between; padding:10px 14px; z-index:4; }
+  .pad button { width:min(34vw, 150px); height:min(15dvh, 86px); border:0; border-radius:22px; font-size:34px; color:#fff; box-shadow:inset 0 -5px 0 #0006; }
+  .pad button:active { filter:brightness(1.3); transform:translateY(3px); }
+  #pad0 { bottom:calc(env(safe-area-inset-bottom)); } #pad0 button { background:#0891b2aa; }
+  #pad1 { top:0; transform:rotate(180deg); } #pad1 button { background:#db2777aa; }
+  body.online #pad1 { display:none; }
+  #count { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; font:400 110px "Lilita One",system-ui; color:#fff; pointer-events:none; text-shadow:0 0 30px #0ff; }
+</style></head>
+<body><canvas id="c"></canvas><div class="pad" id="pad1"><button data-d="-1" aria-label="Turn left">↺</button><button data-d="1" aria-label="Turn right">↻</button></div><div class="pad" id="pad0"><button data-d="-1" aria-label="Turn left">↺</button><button data-d="1" aria-label="Turn right">↻</button></div><div id="count"></div>
+<script src="../vendor/supabase.js"></script><script src="room.js"></script><script>
+// grid of 30 x 46. Player 0 (cyan) starts at the bottom going up, player 1 (pink) at the top going down. Turn with the buttons; don't hit any trail or wall.
+const CO = 30, RO = 46, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]], COL = ["#22d3ee", "#f472b6"], WIN = 3, TICK = 85;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d"), CNT = document.getElementById("count");
+let started = false, cell = 10, mode, room, me = 0, flip = false, grid, bikes, running = false, timer, score = [0, 0], queue = [[], []], ready = new Set();
+function fit() { const top = 110, d = Math.min(devicePixelRatio || 1, 2); cell = Math.floor(Math.min(innerWidth / CO, (innerHeight - top * 1.6) / RO)); cv.width = CO * cell * d; cv.height = RO * cell * d; cv.style.width = CO * cell + "px"; cv.style.height = RO * cell + "px"; ctx.setTransform(d, 0, 0, d, 0, 0); draw(); }
+function reset() {
+  grid = Array(CO * RO).fill(-1); bikes = [{ x: 9, y: RO - 4, d: 0, alive: true }, { x: CO - 10, y: 3, d: 2, alive: true }];
+  bikes.forEach((b, i) => grid[b.y * CO + b.x] = i); queue = [[], []]; draw();
+}
+function countdown(then) { let n = 3; const t = () => { if (n) { CNT.textContent = n--; Room.sound(440, .08); setTimeout(t, 650); } else { CNT.textContent = ""; Room.sound(880, .12, "square", .06); then(); } }; t(); }
+function round() { reset(); label(); countdown(() => { running = true; clearInterval(timer); timer = setInterval(tick, TICK); }); }
+function turn(who, d) { if (queue[who].length < 3) queue[who].push(d); Room.sound(who ? 500 : 600, .02, "triangle", .03); }
+function tick() {
+  if (!running) return;
+  bikes.forEach((b, i) => { const d = queue[i].shift(); if (d) b.d = (b.d + d + 4) % 4; });
+  const next = bikes.map(b => ({ x: b.x + DIRS[b.d][0], y: b.y + DIRS[b.d][1] }));
+  const dead = next.map((n, i) => n.x < 0 || n.y < 0 || n.x >= CO || n.y >= RO || grid[n.y * CO + n.x] >= 0);
+  if (next[0].x === next[1].x && next[0].y === next[1].y) dead[0] = dead[1] = true;
+  bikes.forEach((b, i) => { if (!dead[i]) { b.x = next[i].x; b.y = next[i].y; grid[b.y * CO + b.x] = i; } });
+  if (mode === "online") room.send({ t: "s", h: bikes.map(b => [b.x, b.y, b.d]), dead });
+  draw();
+  if (dead[0] || dead[1]) end(dead);
+}
+function end(dead) {
+  running = false; clearInterval(timer); if (navigator.vibrate) navigator.vibrate(120); Room.sound(150, .35, "sawtooth", .06);
+  const w = dead[0] && dead[1] ? -1 : dead[0] ? 1 : 0; if (w >= 0) score[w]++; label();
+  const n = mode === "online" ? ["You", "Friend"].map((x, i) => i === me ? "You" : "Friend") : ["Cyan", "Pink"];
+  CNT.style.fontSize = "44px"; CNT.textContent = w < 0 ? "Crash! Tie" : `${n[w]} ${mode === "online" ? (w === me ? "win the round" : "wins the round") : "wins the round"}`;
+  setTimeout(() => { CNT.style.fontSize = ""; CNT.textContent = "";
+    if (w >= 0 && score[w] >= WIN) Room.result(mode === "online" ? (w === me ? "You win!" : "You lose") : `${["Cyan", "Pink"][w]} wins!`, `${score[0]} – ${score[1]}`, again, room);
+    else if (mode !== "online" || room.host) { if (mode === "online") room.send({ t: "round" }); round(); }
+  }, 1800);
+}
+function again() { if (mode !== "online") { score = [0, 0]; return round(); } room.send({ t: "again" }); ready.add(me); maybe(); }
+function maybe() { if (ready.size === 2 && room.host) { ready.clear(); score = [0, 0]; Room.hide(); room.send({ t: "round", fresh: true }); round(); } }
+function label() { /* score shown on the canvas */ draw(); }
+function draw() {
+  if (!grid) return; const W = CO * cell, H = RO * cell;
+  ctx.save(); if (flip) { ctx.translate(W, H); ctx.rotate(Math.PI); }
+  ctx.fillStyle = "#050a1f"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#0e1a3a"; ctx.lineWidth = 1; for (let x = 0; x <= CO; x += 2) { ctx.beginPath(); ctx.moveTo(x * cell, 0); ctx.lineTo(x * cell, H); ctx.stroke(); } for (let y = 0; y <= RO; y += 2) { ctx.beginPath(); ctx.moveTo(0, y * cell); ctx.lineTo(W, y * cell); ctx.stroke(); }
+  ctx.font = `400 ${cell * 6}px "Lilita One", system-ui`; ctx.textAlign = "center"; ctx.fillStyle = "#ffffff12";
+  ctx.fillText(score[0], W / 2, H * .75); ctx.save(); ctx.translate(W / 2, H * .25); ctx.rotate(Math.PI); ctx.fillText(score[1], 0, cell * 2); ctx.restore();
+  for (let i = 0; i < grid.length; i++) if (grid[i] >= 0) { ctx.fillStyle = COL[grid[i]] + "aa"; ctx.fillRect((i % CO) * cell + 1, (i / CO | 0) * cell + 1, cell - 2, cell - 2); }
+  bikes.forEach((b, i) => { ctx.fillStyle = "#fff"; ctx.shadowColor = COL[i]; ctx.shadowBlur = 14; ctx.fillRect(b.x * cell, b.y * cell, cell, cell); ctx.shadowBlur = 0; });
+  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.strokeRect(1, 1, W - 2, H - 2);
+  ctx.restore();
+}
+document.querySelectorAll(".pad").forEach((pad, pi) => pad.querySelectorAll("button").forEach(btn => btn.addEventListener("pointerdown", e => {
+  e.preventDefault(); const seat = pad.id === "pad0" ? 0 : 1, d = +btn.dataset.d;
+  if (mode === "online") { if (seat !== 0) return; if (room.host) turn(0, d); else { room.send({ t: "turn", d }); Room.sound(500, .02, "triangle", .03); } }
+  else if (running) turn(seat, d);
+})));
+addEventListener("keydown", e => { const k = { ArrowLeft: [0, -1], ArrowRight: [0, 1], a: [1, -1], d: [1, 1] }[e.key]; if (!k || !running && mode !== "online") return; if (mode === "online") { if (k[0] !== 0) return; if (room.host) turn(0, k[1]); else room.send({ t: "turn", d: k[1] }); } else turn(k[0], k[1]); });
+addEventListener("resize", fit); fit();
+Room.menu({ id: "bikes", title: "Light Bikes", color: "#22d3ee", help: "Your bike leaves a wall of light behind it. Turn left or right to make your friend crash into a wall first. First to 3. One phone: each player uses the buttons on their side.",
+  local: () => { mode = "local"; round(); },
+  online: r => { mode = "online"; room = r; me = r.host ? 0 : 1; flip = me === 1; document.body.classList.add("online");
+    r.on(p => {
+      if (p.t === "turn" && room.host) turn(1, p.d);
+      else if (p.t === "s" && !room.host) { bikes.forEach((b, i) => { if (!p.dead[i]) { b.x = p.h[i][0]; b.y = p.h[i][1]; b.d = p.h[i][2]; grid[b.y * CO + b.x] = i; } }); draw(); if (p.dead[0] || p.dead[1]) end(p.dead); }
+      else if (p.t === "round" && !room.host) { if (p.fresh) { score = [0, 0]; ready.clear(); Room.hide(); } reset(); countdown(() => {}); }
+      else if (p.t === "again") { ready.add(1 - me); maybe(); }
+      else if (p.t === "hi" && room.host && !started) { started = true; room.send({ t: "round" }); round(); }
+    });
+    reset(); if (!room.host) room.send({ t: "hi" });
+  } });
+</script></body></html>

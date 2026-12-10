@@ -936,6 +936,12 @@ const Phone = (() => {
     { id: "dots", name: "Dots & Boxes", c: "#5eead4", e: "⬛", d: "Close boxes to claim them", tag: "ONLINE" },
     { id: "hockey", name: "Air Hockey", c: "#60a5fa", e: "🏒", d: "Smash the puck in the goal", tag: "1 PHONE" },
     { id: "tug", name: "Tug of War", c: "#fde047", e: "🪢", d: "Tap fast to pull the rope", tag: "1 PHONE" },
+    { id: "battleship", name: "Battleships", c: "#38bdf8", e: "🚢", d: "Sink your friend's fleet", tag: "ONLINE" },
+    { id: "bikes", name: "Light Bikes", c: "#22d3ee", e: "🏍️", d: "Make them crash into your trail", tag: "ONLINE" },
+    { id: "hangman", name: "Hangman", c: "#fbbf24", e: "🔤", d: "Guess your friend's word", tag: "ONLINE" },
+    { id: "reversi", name: "Reversi", c: "#4ade80", e: "⚫", d: "Trap and flip their discs", tag: "ONLINE" },
+    { id: "gomoku", name: "Five in a Row", c: "#d9a75f", e: "⚪", d: "Get 5 stones in a line", tag: "ONLINE" },
+    { id: "mathduel", name: "Math Duel", c: "#0ea5e9", e: "➕", d: "Fastest right answer wins", tag: "1 PHONE" },
     { id: "reflex", name: "Reflex Duel", c: "#4ade80", e: "⚡", d: "Tap first when it goes green", tag: "1 PHONE" },
   ];
   function arcade(same) {
