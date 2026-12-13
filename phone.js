@@ -946,15 +946,37 @@ const Phone = (() => {
   ];
   function arcade(same) {
     const best = id => { try { return +(localStorage.getItem("drex-arcade-" + id) || 0); } catch (e) { return 0; } };
-    const s = screen("Games", `<div class="arcwrap"><h3 class="arch">1 player</h3><div class="arcgrid">${GAMES.map(g => `<button class="arcg" data-id="${g.id}" style="--g:${g.c}"><span class="arce">${g.e}</span><b>${g.name}</b><small>${g.d}</small><i>${best(g.id) ? "BEST " + best(g.id) : "NEW"}</i></button>`).join("")}
+    const s = screen("Games", `<div class="arcwrap"><button class="arclb" id="arcLb">🏆 Leaderboards</button><h3 class="arch">1 player</h3><div class="arcgrid">${GAMES.map(g => `<button class="arcg" data-id="${g.id}" style="--g:${g.c}"><span class="arce">${g.e}</span><b>${g.name}</b><small>${g.d}</small><i>${best(g.id) ? "BEST " + best(g.id) : "NEW"}</i></button>`).join("")}
       <button class="arcg" data-go="race" style="--g:#ffa53a"><span class="arce">🏎️</span><b>Gap Runner</b><small>Weave through traffic</small><i>DREX</i></button></div>
       <h3 class="arch">2 players</h3><div class="arcgrid">${DUOS.map(g => `<button class="arcg" data-duo="${g.id}" style="--g:${g.c}"><span class="arce">${g.e}</span><b>${g.name}</b><small>${g.d}</small><i>${g.tag}</i></button>`).join("")}</div></div>`, "arcade", same, () => arcade(true));
+    s.querySelector("#arcLb").onclick = () => { beep(820, .05); leaderboard(GAMES[0].id); };
     s.querySelectorAll(".arcg").forEach(b => b.onclick = () => {
       beep(820, .05);
       if (b.dataset.go) return frame("Gap Runner", "game.html");
       if (b.dataset.duo) { const g = DUOS.find(x => x.id === b.dataset.duo); return frame(g.name, `games/${g.id}.html`); }
       const g = GAMES.find(x => x.id === b.dataset.id); frame(g.name, `games/${g.id}.html`);
     });
+  }
+  // ---------- Leaderboards: everyone's best score in each 1-player game ----------
+  async function leaderboard(game, same) {
+    const g = GAMES.find(x => x.id === game) || GAMES[0];
+    const s = screen("Leaderboards", `<div class="lbchips">${GAMES.map(x => `<button data-id="${x.id}" class="${x.id === g.id ? "on" : ""}">${x.e} ${esc(x.name)}</button>`).join("")}</div><div class="lblist" id="lbL"><div class="note">Loading…</div></div>`, "arcade lb", same, () => leaderboard(g.id, true));
+    s.querySelectorAll(".lbchips button").forEach(b => b.onclick = () => { beep(700, .03); leaderboard(b.dataset.id, true); });
+    const on = s.querySelector(".lbchips .on"); if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
+    const box = s.querySelector("#lbL");
+    if (!Cloud.sb || !Cloud.user) { box.innerHTML = `<div class="note big">Log in to see the leaderboards.</div>`; return; }
+    let { data, error } = await Cloud.sb.from("arcade_scores").select("best,user_id,updated_at,profiles(username,name)").eq("game", g.id).order("best", { ascending: false }).limit(25);
+    if (!box.isConnected) return;
+    if (error) { box.innerHTML = `<div class="note big">${/relation|does not exist|schema cache/i.test(error.message) ? "Leaderboards aren't switched on yet." : "Couldn't load the leaderboard. Try again in a moment."}</div>`; return; }
+    data = Array.isArray(data) ? data : [];
+    let mine = data.findIndex(r => r.user_id === Cloud.user.id), myRow = null;
+    if (mine < 0) { const r = await Cloud.sb.from("arcade_scores").select("best").eq("game", g.id).eq("user_id", Cloud.user.id).maybeSingle(); if (r.data) { const c = await Cloud.sb.from("arcade_scores").select("user_id", { count: "exact", head: true }).eq("game", g.id).gt("best", r.data.best); myRow = { rank: (c.count || 0) + 1, best: r.data.best }; } }
+    const medal = i => ["🥇", "🥈", "🥉"][i] || `${i + 1}`;
+    box.innerHTML = (data.length ? data.map((r, i) => `<div class="lbrow${r.user_id === Cloud.user.id ? " me" : ""}"><span class="lbr">${medal(i)}</span><span class="lbn"><b>${esc(r.profiles ? r.profiles.name || r.profiles.username : "Player")}</b><small>@${esc(r.profiles ? r.profiles.username : "")}</small></span><span class="lbs">${r.best.toLocaleString()}</span></div>`).join("")
+      : `<div class="note big">No scores yet for ${esc(g.name)}. Play it and be first!</div>`)
+      + (myRow ? `<div class="lbrow me"><span class="lbr">${myRow.rank}</span><span class="lbn"><b>You</b></span><span class="lbs">${myRow.best.toLocaleString()}</span></div>` : "")
+      + `<button class="pill lbplay" id="lbPlay">PLAY ${esc(g.name.toUpperCase())}</button>`;
+    box.querySelector("#lbPlay").onclick = () => { beep(820, .05); frame(g.name, `games/${g.id}.html`); };
   }
   function settings() {
     const s = screen("Settings", "");

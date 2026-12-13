@@ -648,3 +648,36 @@ html.phone-gta5 #callUI { background:linear-gradient(180deg, #1d4f86, #05070c); 
 /* home screen: the original 3 icons per row; extra room at the bottom so the last row can always be scrolled clear of the search bar */
 #phone .grid { padding-bottom:96px; touch-action:pan-y; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
 #phone .scr { touch-action:pan-y; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+/* sign-in gate: covers the whole app until you're logged in */
+#gate { position:fixed; inset:0; z-index:2147483000; display:flex; align-items:center; justify-content:center; padding:20px; overflow:auto;
+  background:radial-gradient(circle at 50% 20%, #3b1450, #0a0614 70%); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:#fff; }
+#gate[hidden] { display:none; }
+html.gated body { overflow:hidden; }
+#gate .gcard { width:min(380px,100%); text-align:center; }
+#gate .glogo { width:84px; height:84px; border-radius:22px; box-shadow:0 10px 30px #0008; }
+#gate h1 { font-family:"Lilita One",system-ui; font-weight:400; font-size:36px; margin:14px 0 4px; }
+#gate .gsub { color:#c4b5d8; margin:0 0 18px; font-size:15px; }
+#gate form { display:flex; flex-direction:column; gap:10px; }
+#gate input:not([type=checkbox]) { width:100%; box-sizing:border-box; padding:14px 16px; border:1px solid #ffffff26; border-radius:14px; background:#ffffff10; color:#fff; font-size:16px; outline:none; }
+#gate input:focus { border-color:#ff6fc8; background:#ffffff18; }
+#gate .gpw { position:relative; } #gate .gpw button { position:absolute; right:8px; top:50%; transform:translateY(-50%); border:0; background:none; font-size:18px; opacity:.7; padding:6px; cursor:pointer; }
+#gate .gchk { display:flex; gap:10px; text-align:left; font-size:13px; color:#c4b5d8; align-items:flex-start; }
+#gate .gbtn { margin-top:4px; padding:15px; border:0; border-radius:14px; background:linear-gradient(90deg,#ff6fc8,#a855f7); color:#fff; font-size:17px; font-weight:800; cursor:pointer; box-shadow:inset 0 -4px 0 #0003; }
+#gate .gbtn:disabled { opacity:.6; }
+#gate .gerr { min-height:1.2em; margin:4px 0 0; color:#fca5a5; font-size:14px; }
+#gate .glink { border:0; background:none; color:#f9a8d4; font-size:15px; font-weight:700; cursor:pointer; padding:6px; }
+#gate .gfoot { margin-top:16px; color:#c4b5d8; font-size:15px; }
+/* leaderboards */
+#phone .arclb { display:block; margin:12px 12px 0; width:calc(100% - 24px); padding:12px; border:0; border-radius:16px; background:linear-gradient(90deg,#fbbf24,#f59e0b); color:#3b2300; font:inherit; font-size:18px; box-shadow:inset 0 -4px 0 rgba(0,0,0,.2); }
+#phone .lbchips { display:flex; gap:8px; overflow-x:auto; padding:12px; scrollbar-width:none; }
+#phone .lbchips::-webkit-scrollbar { display:none; }
+#phone .lbchips button { flex:0 0 auto; padding:8px 12px; border:0; border-radius:12px; background:rgba(255,255,255,.12); color:#fff; font:inherit; font-size:15px; }
+#phone .lbchips button.on { background:#fbbf24; color:#3b2300; }
+#phone .lblist { padding:0 12px 16px; display:flex; flex-direction:column; gap:6px; }
+#phone .lbrow { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; background:rgba(255,255,255,.08); color:#fff; }
+#phone .lbrow.me { background:rgba(251,191,36,.25); box-shadow:inset 0 0 0 2px #fbbf24; }
+#phone .lbr { width:34px; text-align:center; font-size:18px; }
+#phone .lbn { flex:1; min-width:0; display:flex; flex-direction:column; } #phone .lbn b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#phone .lbn small { font-family:system-ui,sans-serif; opacity:.7; font-size:12px; }
+#phone .lbs { font-size:20px; font-variant-numeric:tabular-nums; }
+#phone .lbplay { margin-top:8px; }

@@ -39,6 +39,8 @@ const Arcade = (opts) => {
   function over(title = "Game over") {
     if (!playing) return; playing = false;
     const isNew = score > best;
+    // send the score to the DREX leaderboard (the games run inside the DREX page, so its sign-in is next door)
+    try { const C = window.parent !== window && window.parent.Cloud; if (C && C.sb && C.user && score > 0) C.sb.rpc("submit_score", { g: opts.id, s: score }).then(() => {}, () => {}); } catch (e) {}
     if (isNew) { best = score; try { localStorage.setItem(KEY, best); } catch (e) {} $b.textContent = best; }
     sound(160, .25, "sawtooth"); if (navigator.vibrate) navigator.vibrate(80);
     setTimeout(() => card(`<h1>${title}</h1>${isNew && score ? '<div class="new">New best!</div>' : ""}<div class="sc"><div><b>${score}</b><small>SCORE</small></div><div><b>${best}</b><small>BEST</small></div></div>`, "Play again"), 450);
