@@ -247,4 +247,21 @@ begin
 end $$;
 
 grant execute on function public.ww_flip(bigint), public.ww_use_wild(bigint, text), public.ww_open_case(text) to authenticated;
-select 'casino and flip ready' as ok;
+-- 3-card packs: three skins at once, a bit cheaper than three cases
+create or replace function public.ww_open_pack(pack_id text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare price integer; base text; w public.wallets; sk text; out jsonb := '[]'::jsonb; i int; item bigint;
+begin
+  price := case pack_id when 'wolf' then 750 when 'moon' then 2200 when 'alpha' then 6000 else null end;
+  if price is null then raise exception 'no such pack'; end if;
+  w := public.ww_take_cash(price);
+  for i in 1..3 loop
+    sk := public.ww_roll(pack_id);
+    insert into public.ww_items (user_id, skin_id) values (auth.uid(), sk) returning id into item;
+    out := out || jsonb_build_object('item', item, 'skin', sk);
+  end loop;
+  return jsonb_build_object('cards', out, 'cash', w.cash);
+end $$;
+grant execute on function public.ww_open_pack(text) to authenticated;
+
+select 'casino, flip and packs ready' as ok;

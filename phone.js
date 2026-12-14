@@ -46,7 +46,7 @@ const Phone = (() => {
     { id: "physics", name: "Physics", c: "#7c4dff", sc: ["#6a3df0", "#3a1d8c"], go: () => window.open("https://examforge.uk/join/7CC0AC8C", "_blank", "noopener") },
     { id: "math", name: "Math", c: "#2fb8ff", sc: ["#1f95d6", "#0e5a8a"], go: () => window.open("https://examforge.uk/join/21CC748D", "_blank", "noopener") },
     { id: "addmath", name: "Add Math", c: "#ff6b3d", sc: ["#e0502a", "#8a2a0e"], go: () => window.open("https://examforge.uk/join/D611821C", "_blank", "noopener") },
-    { id: "vault", name: "People", c: "#111111", sc: ["#2b2b2b", "#000000"], go: () => people() },
+    { id: "vault", name: "People", c: "#4f8fe8", sc: ["#3b74c9", "#1e3f7a"], go: () => peopleApp() },
     { id: "gear", name: "Settings", c: "#7ab8e0", sc: ["#5b8fc7", "#2f5f96"], go: () => settings() },
   ];
   const DOCK = ["drex", "msg", "contacts", "cam"];
@@ -936,8 +936,8 @@ const Phone = (() => {
     return `<div class="vfake" aria-hidden="true">${names.map((n, i) => `<div class="vf"><i style="background:${cols[i]}"></i><div><b>${n}</b><span style="width:${40 + (i * 37) % 50}%"></span></div><em>${(9 + i) % 12 + 1}:${String((i * 17) % 60).padStart(2, "0")}</em></div>`).join("")}</div>`;
   }
   // ---------- People (was Hashtag): everyone on DREX, what they're doing, and their profile ----------
-  async function people(same) {
-    const s = screen("People", `<label class="srch top"><input id="ppQ" placeholder="SEARCH PEOPLE" autocomplete="off"></label><div class="adm" id="ppL"><div class="note">Loading…</div></div><button class="pill" id="ppVault">PRIVATE VAULT</button>`, "admin tt people", same, () => people(true));
+  async function peopleApp(same) {
+    const s = screen("People", `<div class="tiles" id="ppL"><div class="note">Loading…</div></div><button class="pill" id="ppVault">PRIVATE VAULT</button><label class="srch"><input id="ppQ" placeholder="SEARCH PEOPLE" autocomplete="off"></label>`, "contacts tt", same, () => peopleApp(true));
     s.querySelector("#ppVault").onclick = () => vault();
     const box = s.querySelector("#ppL"), q = s.querySelector("#ppQ");
     if (!Cloud.sb || !Cloud.user) { box.innerHTML = `<div class="note big">Log in to see everyone on DREX.</div>`; return; }
@@ -952,8 +952,8 @@ const Phone = (() => {
       const urls = await Cloud.urlsFor(data.map(u => u.avatar_path));
       const on = u => (typeof Live !== "undefined" && Live.isOnline(u.id)) || (u.last_seen && Date.now() - new Date(u.last_seen) < 150000);
       const list = data.filter(u => u.id !== Cloud.user.id).sort((a, b) => on(b) - on(a));
-      box.innerHTML = list.map(u => `<div class="aus pl" data-id="${u.id}">${avTile({ username: u.username, pic: urls[u.avatar_path] || "" }, on(u) ? "on" : "")}<div class="t"><b>${esc(u.name || u.username)}</b><small>@${esc(u.username)}</small><small>${on(u) ? esc(u.status || "Online") : u.last_seen ? "Last seen " + ago(u.last_seen) : ""}</small></div></div>`).join("") || `<div class="note">No one found.</div>`;
-      box.querySelectorAll(".pl").forEach(r => r.onclick = () => { beep(820, .04); toDrex(null, () => Cloud.openProfile(r.dataset.id)); });
+      box.innerHTML = list.map(u => `<button class="ctile ${on(u) ? "on" : "off"}" data-id="${u.id}">${avTile({ username: u.username, pic: urls[u.avatar_path] || "" })}<b>${esc(u.name || u.username)}</b><em class="tag ${on(u) ? "live" : ""}">${on(u) ? esc((u.status || "ONLINE").toUpperCase()) : u.last_seen ? ago(u.last_seen).toUpperCase() : "OFFLINE"}</em></button>`).join("") || `<div class="note big">No one found.</div>`;
+      box.querySelectorAll(".ctile").forEach(r => r.onclick = () => { beep(820, .04); toDrex(null, () => Cloud.openProfile(r.dataset.id)); });
     };
     let t; q.oninput = () => { clearTimeout(t); t = setTimeout(load, 300); };
     load();

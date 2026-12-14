@@ -54,6 +54,12 @@ const WW = (() => {
     { id: "alpha", n: "Alpha Case", price: 2500, col: "#f59e0b", e: "👑", odds: { rare: 25, epic: 35, legendary: 28, mythic: 12 } },
     { id: "eclipse", n: "Eclipse Case", price: 1500, col: "#0ea5e9", e: "🌘", fx: true, note: "Only effect skins and the animated Arcana and Sketchbook cards.", odds: { rare: 35, epic: 32, legendary: 23, mythic: 10 } },
   ];
+  // 3-card packs: same odds as the matching case, three cards at once
+  const PACKS = [
+    { id: "wolf", n: "Wolf Pack", price: 750, col: "#64748b" },
+    { id: "moon", n: "Moon Pack", price: 2200, col: "#6366f1" },
+    { id: "alpha", n: "Alpha Pack", price: 6000, col: "#f59e0b" },
+  ];
   const RECIPES = [
     { maker: "patrick", need: [["common", 6]], cc: 200, line: "I-I made this myself… please be nice about it." },
     { maker: "ghost", need: [["common", 4], ["rare", 2]], cc: 300, line: "zzz… oh, a trade? Sure, sure…" },
@@ -149,5 +155,5 @@ const WW = (() => {
     const items = (it.data || []).sort((a, b) => (SKINS[a.skin_id] && SKINS[b.skin_id]) ? byRarity(SKINS[a.skin_id], SKINS[b.skin_id]) : 0);
     return { items, loadout: Object.fromEntries((lo.data || []).map(r => [r.role, r.skin_id])), me: u };
   }
-  return { wildRoles, wildName, RANK, byRarity, casePool, caseFiller, ROLES, roleName, RAR, SKINS, ALL, CASES, RECIPES, RECIPES2, MAKERS, value, artURL, avatarURL, face, injectCSS, rpc, mine, sb, clean, base };
+  return { PACKS, wildRoles, wildName, RANK, byRarity, casePool, caseFiller, ROLES, roleName, RAR, SKINS, ALL, CASES, RECIPES, RECIPES2, MAKERS, value, artURL, avatarURL, face, injectCSS, rpc, mine, sb, clean, base };
 })();

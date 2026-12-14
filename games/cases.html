@@ -51,6 +51,11 @@
   @keyframes spin{to{transform:rotate(360deg)}}
   .win h2{font-size:26px}.win .rr{font-weight:900;color:var(--rc);letter-spacing:.14em;font-size:12px}
   .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.btns button{padding:12px 18px;border:0;border-radius:10px;font:inherit;font-weight:800;background:#e8ecf3;color:#0d1017}.btns button.alt{background:#ffffff14;color:#fff}
+  .pk{display:flex;gap:10px;justify-content:center;padding:0 10px;width:100%}
+  .pc{flex:1;max-width:150px;text-align:center;perspective:800px}.pc .in{position:relative;aspect-ratio:112/182;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.4,.5,1)}
+  .pc.up .in{transform:rotateY(180deg)}.pc .bk,.pc .fr{position:absolute;inset:0;border-radius:10px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .pc .bk{background:repeating-linear-gradient(45deg,#312e81 0 8px,#4338ca 8px 16px);box-shadow:0 0 0 2px #a5b4fc}.pc .fr{transform:rotateY(180deg);box-shadow:0 0 0 3px var(--rc),0 0 30px var(--rc)}
+  .pc b{display:block;font-size:11px;margin-top:8px;opacity:0;transition:opacity .3s .4s}.pc small{color:var(--rc);font-weight:800;font-size:11px;opacity:0;transition:opacity .3s .4s}.pc.up b,.pc.up small{opacity:1}
   .skip{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));background:#ffffff14;color:#cbd5e1;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:700}
 </style></head>
 <body>
@@ -91,8 +96,11 @@ function draw() {
   }
   if (tab === "cases") {
     $("view").innerHTML = `<p class="note">Each card has 24 skins, from Common to Mythic. Tap a case to see what's inside.</p>
-      <div class="cases">${WW.CASES.map(c => `<div class="case" style="--c:${c.col}" data-c="${c.id}">${fan(c)}<h2>${c.n}</h2><span class="pr">${c.price.toLocaleString()} CC</span></div>`).join("")}</div>`;
+      <div class="cases">${WW.CASES.map(c => `<div class="case" style="--c:${c.col}" data-c="${c.id}">${fan(c)}<h2>${c.n}</h2><span class="pr">${c.price.toLocaleString()} CC</span></div>`).join("")}</div>
+      <div class="rh" style="--rc:#f472b6">3-CARD PACKS</div><p class="note">Three skins at once, with the same odds as the matching case.</p>
+      <div class="cases">${WW.PACKS.map(pk => { const c = WW.CASES.find(x => x.id === pk.id); return `<div class="case pack" style="--c:${pk.col}" data-p="${pk.id}">${fan(c)}<h2>${pk.n}</h2><span class="pr">${pk.price.toLocaleString()} CC</span></div>`; }).join("")}</div>`;
     document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { caseId = b.dataset.c; scrollTo(0, 0); draw(); });
+    document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => openPack(b.dataset.p));
     return;
   }
   if (!INV) { $("view").innerHTML = `<p class="note">Loading…</p>`; load().then(draw); return; }
@@ -140,6 +148,18 @@ async function openCase(cid, btn) {
   $("wEq").onclick = async () => { try { await WW.rpc("ww_equip", { card: win.role, skin: win.id }); } catch (e) {} o.hidden = true; caseId = null; tab = "mine"; role = win.role; draw(); };
   $("wAgain").onclick = () => { o.hidden = true; openCase(cid, btn); };
   $("wX").onclick = () => { o.hidden = true; draw(); };
+}
+// a 3-card pack: the cards come out face down and flip one at a time
+async function openPack(pid) {
+  const pk = WW.PACKS.find(x => x.id === pid);
+  if (!confirm(`Open a ${pk.n} for ${pk.price.toLocaleString()} CC?`)) return;
+  let res; try { res = await WW.rpc("ww_open_pack", { pack_id: pid }); } catch (e) { alert(e.message); return; }
+  INV = null; const cards = res.cards.map(c => WW.SKINS[c.skin]), o = $("open"); o.hidden = false;
+  o.innerHTML = `<h2 class="lil" style="font-size:26px">${pk.n}</h2><div class="pk">${cards.map((s, i) => `<div class="pc" id="pc${i}" style="--rc:${RC(s.r)}"><div class="in"><div class="bk"></div><div class="fr">${WW.face(s.id)}</div></div><b>${esc(s.n)}</b><small>${WW.RAR[s.r].n}</small></div>`).join("")}</div>
+    <div class="btns"><button id="pkAgain" class="alt">Open another</button><button id="pkX">Done</button></div>`;
+  for (let i = 0; i < 3; i++) { await new Promise(r => setTimeout(r, i ? 700 : 400)); $("pc" + i).classList.add("up"); const big = ["legendary", "mythic"].includes(cards[i].r);
+    snd(big ? 1046 : 523 + i * 130, big ? .35 : .15, "triangle", .06); if (big && navigator.vibrate) navigator.vibrate([60, 40, 120]); }
+  $("pkAgain").onclick = () => { o.hidden = true; openPack(pid); }; $("pkX").onclick = () => { o.hidden = true; draw(); };
 }
 if (location.hash === "#mine") tab = "mine";
 CC.ready().then(() => CC.store(CC.local()));
