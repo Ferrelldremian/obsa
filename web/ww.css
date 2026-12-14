@@ -1,0 +1,25 @@
+/* shared look for the Werewolf X DrexNet sites: Lucky Den, Pelt Market, The Forge, Trade Post */
+.wwsite { min-height:100dvh; }
+.wwhead { padding:22px 16px 16px; color:#fff; }
+.wwhead .wrap { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.wwhead h1 { font-size:30px; font-weight:900; letter-spacing:-.02em; } .wwhead p { opacity:.85; font-size:14px; }
+.wwhead .wallet { background:#fde047; color:#3b2300; padding:6px 12px; border-radius:12px; font-weight:800; white-space:nowrap; }
+.tabsw { display:flex; gap:8px; margin:14px 0; flex-wrap:wrap; }
+.tabsw button { padding:9px 14px; border:0; border-radius:12px; background:#e4e4e7; font-weight:700; }
+.tabsw button.on { background:#18181b; color:#fff; }
+.boxw { background:#fff; border-radius:18px; padding:16px; box-shadow:0 2px 10px rgba(0,0,0,.07); margin-bottom:14px; }
+.boxw h2 { font-size:18px; margin-bottom:6px; } .muted { color:#71717a; font-size:13px; }
+.items { display:grid; grid-template-columns:repeat(auto-fill,minmax(98px,1fr)); gap:10px; }
+.it { position:relative; border:2px solid var(--rc,#e4e4e7); border-radius:14px; padding:8px 6px 6px; text-align:center; background:#fafafa; cursor:pointer; }
+.it .pv { width:62px; height:87px; margin:0 auto 6px; border-radius:8px; overflow:hidden; }
+.it b { display:block; font-size:11px; line-height:1.2; } .it small { font-size:10px; font-weight:800; color:var(--rc); }
+.it .pr { display:block; margin-top:4px; font-weight:900; font-size:13px; }
+.it.sel { background:#fef9c3; box-shadow:0 0 0 3px #facc15; }
+.it.dim { opacity:.35; pointer-events:none; }
+.it .tagw { position:absolute; top:-8px; left:50%; transform:translateX(-50%); background:#18181b; color:#fff; font-size:9px; font-weight:900; padding:2px 6px; border-radius:6px; white-space:nowrap; }
+.rowb { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+.rowb input, .rowb select { padding:11px 12px; border:1px solid #d4d4d8; border-radius:12px; font-size:16px; min-width:0; }
+.go { padding:12px 18px; border:0; border-radius:12px; background:#18181b; color:#fff; font-weight:800; font-size:15px; }
+.go.alt { background:#e4e4e7; color:#18181b; } .go.warn { background:#dc2626; } .go:disabled { opacity:.45; }
+.empty { padding:18px; text-align:center; color:#71717a; }
+.loginw { padding:30px 16px; text-align:center; }

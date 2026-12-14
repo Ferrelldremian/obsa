@@ -9,7 +9,6 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
 <script src="skin.js"></script>
-<script src="games/wwskins.js"></script>
 
 <style>
   * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
@@ -54,10 +53,11 @@
   .felt { background:radial-gradient(90% 80% at 50% 40%, #1f5135 0%, #0f2d1e 70%, #0a1f15 100%); border-radius:22px; padding:14px 10px 16px; box-shadow:inset 0 0 40px rgba(0,0,0,.55), 0 10px 30px rgba(0,0,0,.4); border:6px solid #3b2414; }
   .center { display:flex; justify-content:center; gap:10px; margin-bottom:14px; }
   .card { max-width:100%; }
-  .card .b .wwb { border-radius:9px; }
-  .skinsbar { display:flex; gap:14px; align-items:center; }
-  .casebtn { display:inline-block; text-decoration:none; padding:10px 16px !important; font-size:16px !important; width:auto !important; margin-top:6px; color:#fff !important; background:linear-gradient(90deg,#a855f7,#ec4899) !important; border-radius:14px; }
-  .skinsbar .mycard { position:relative; flex:0 0 72px; height:101px; border-radius:9px; overflow:hidden; box-shadow:0 6px 14px rgba(0,0,0,.5); }
+  .card .f .wwf { border-radius:9px; }
+  #stepper[hidden], .stepper[hidden], #start[hidden] { display:none !important; }
+  .myskins { display:flex; gap:8px; overflow-x:auto; padding:4px 0 10px; scrollbar-width:none; }
+  .myskins .ms { flex:0 0 58px; text-align:center; font-size:10px; } .myskins .ms .c { width:58px; height:81px; border-radius:8px; overflow:hidden; margin-bottom:3px; box-shadow:0 4px 10px #0007; }
+  .casebtn { display:inline-block; text-decoration:none; padding:10px 16px; font-size:16px; font-weight:800; color:#fff; background:linear-gradient(90deg,#a855f7,#ec4899); border-radius:14px; }
   .center .lab { text-align:center; font-size:10px; font-weight:800; color:#bbf7d0; opacity:.8; letter-spacing:.08em; margin-bottom:8px; }
   .seats { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px 8px; }
   .seat { display:flex; flex-direction:column; align-items:center; gap:4px; position:relative; }
@@ -185,7 +185,7 @@
 <body>
 <div class="top">
   <a href="./#profile" aria-label="Back to DREX">‹</a>
-  <h1>Werewolf X<small>Skins edition · DREX</small></h1>
+  <h1>Werewolf X<small>Online · skins · DREX</small></h1>
   <span class="phase" id="phase">Setup</span>
   <button class="ib" id="rulesBtn" aria-label="How to play">?</button>
 </div>
@@ -195,24 +195,24 @@
   <section id="setup">
     <div class="panel hero">
       <h2>WEREWOLF X</h2>
-      <p>One night. Hidden roles. Cards move in the dark.<br>Play against the Werewolf characters, find the wolf, and vote them out before sunrise ends.</p>
+      <p>The online Werewolf. Make a room, invite your friends, and play with the card skins you've collected.<br>Win skins in the Cases app; sell, forge and trade them on DrexNet.</p>
       <div class="stats" id="stats"></div>
     </div>
-    <div class="panel skinsbar"><div class="mycard" id="myBack"></div><div><div class="lbl" style="margin-top:0">Your skin</div><p class="rules" id="mySkinTxt"></p><a class="big casebtn" href="games/cases.html">🎁 Open cases</a></div></div>
+    <div class="panel skinsbar"><div class="lbl" style="margin-top:0">Your card skins</div><div class="myskins" id="mySkins"><p class="rules">Loading your skins…</p></div><a class="casebtn" href="games/cases.html">🎁 Open cases</a></div>
+    <div class="panel online">
+      <div class="lbl" style="margin-top:0">🌐 Play online with friends</div>
+      <p class="rules">Make a room and invite people from DREX, or join a friend's room with its code. Empty seats are filled with the Werewolf characters. Winning pays a little CC.</p>
+      <button class="big" id="olCreate">Create a room</button>
+      <div class="joinrow"><input id="olCode" placeholder="ROOM CODE" maxlength="5" autocapitalize="characters" autocomplete="off"><button class="sec" id="olJoin">Join</button></div>
+    </div>
     <div class="panel">
-      <div class="lbl">Players</div>
-      <div class="stepper"><button id="pMinus" aria-label="Fewer players">−</button><b id="pCount">5</b><span>you + <span id="botN">4</span> characters · 3 center cards</span><button id="pPlus" aria-label="More players">+</button></div>
+      <div class="lbl" style="margin-top:0">Room settings (for when you host)</div>
+      <div class="stepper" hidden><button id="pMinus" aria-label="Fewer players">−</button><b id="pCount">5</b><span>you + <span id="botN">4</span> characters · 3 center cards</span><button id="pPlus" aria-label="More players">+</button></div>
       <div class="lbl">Roles in this round</div>
       <div class="chips" id="lineup"></div>
       <div class="lbl">Extra roles <span style="text-transform:none;font-weight:600;letter-spacing:0">(tap to add, they replace Villagers)</span></div>
       <div class="chips" id="extras"></div>
-      <button class="big" id="start">Deal the cards</button>
-    </div>
-    <div class="panel online">
-      <div class="lbl" style="margin-top:0">🌐 Play online with friends</div>
-      <p class="rules">Make a room and invite people from DREX, or join a friend's room with its code. Empty seats are filled with the Werewolf characters.</p>
-      <button class="big" id="olCreate">Create a room</button>
-      <div class="joinrow"><input id="olCode" placeholder="ROOM CODE" maxlength="5" autocapitalize="characters" autocomplete="off"><button class="sec" id="olJoin">Join</button></div>
+      <button class="big" id="start" hidden>Deal the cards</button>
     </div>
     <div class="panel"><div class="lbl" style="margin-top:0">🏆 Leaderboard</div><div id="board"><p class="rules">Loading…</p></div></div>
     <div class="panel rules" id="rulesPanel">
@@ -267,6 +267,7 @@
 
 <script src="vendor/supabase.js"></script>
 <script src="wallet.js"></script>
+<script src="games/wwskins.js"></script>
 <script>
 "use strict";
 // =====================================================================
@@ -301,14 +302,17 @@ const EXTRAS = ["Minion", "Witch", "Aura Seer", "Alpha Wolf", "Dream Wolf"];
 const SKINS = ["0.jpg","1.png","2.png","3.png","4.svg","5.svg","6.svg","7.svg","8.jpg"];
 const isWolf = r => WOLVES.includes(r);
 const wolfTeam = r => isWolf(r) || r === "Minion";
-const art = (role) => `cards/${ROLES[role].slug}-${SKINS[MY.deck] || SKINS[0]}`;
-// Werewolf X: your skins (from the Cases app) and the characters' card backs
-WWSkins.injectCSS();
-const MY = WWSkins.load();
-const botBack = () => { const w = { common: 50, rare: 30, epic: 14, legendary: 5, mythic: 1 }, r = Math.random() * 100; let a = 0, rar = "common"; for (const k in w) { a += w[k]; if (r < a) { rar = k; break; } } const pool = WWSkins.BACKS.filter(b => b.r === rar); return pool[Math.floor(Math.random() * pool.length)].id; };
-function showMySkin() { const b = WWSkins.byId[MY.back] || WWSkins.byId["b-classic"], d = WWSkins.DECKS.find(x => x.deck === MY.deck) || WWSkins.DECKS[0];
-  const el = document.getElementById("myBack"); if (el) el.innerHTML = WWSkins.backHTML(b.id);
-  const t = document.getElementById("mySkinTxt"); if (t) t.textContent = `${b.n} card back · ${d.n}. Everyone sees your card back at your seat.`; }
+const art = (role, skin = 0) => `cards/${ROLES[role].slug}-${SKINS[skin]}`;
+// Werewolf X: every card face you see uses your skin for that card (Cases app)
+WW.injectCSS();
+let LOADOUT = {};
+const faceHTML = role => WW.face(LOADOUT[ROLES[role].slug] || ROLES[role].slug);
+async function loadSkins() {
+  const box = document.getElementById("mySkins");
+  try { const m = await WW.mine(); LOADOUT = m.loadout; } catch (e) { if (box) box.innerHTML = `<p class="rules">${esc(e.message)}</p>`; return; }
+  if (box) box.innerHTML = WW.ROLES.map(([slug, n]) => `<div class="ms"><div class="c">${WW.face(LOADOUT[slug] || slug)}</div>${esc(n)}</div>`).join("");
+  if (typeof G !== "undefined" && G && G.players) render();
+}
 const an = r => (/^[AEIOU]/.test(r) ? "an " : "a ") + r;
 
 // ---------- characters (the bots from the Werewolf game) ----------
@@ -382,7 +386,7 @@ function newGame() {
   const skin = Math.floor(Math.random() * SKINS.length);
   G = {
     phase: "night", skin, lineup: [...lineup].sort(),
-    players: seats.map((c, i) => ({ id:i, h:c.h, n:c.n, you:!!c.you, back: c.you ? MY.back : botBack(), c, orig:lineup[i], card:lineup[i], know:{}, info:[], swapped:[], claim:null, claimText:"", accused:{}, vote:null })),
+    players: seats.map((c, i) => ({ id:i, h:c.h, n:c.n, you:!!c.you, c, orig:lineup[i], card:lineup[i], know:{}, info:[], swapped:[], claim:null, claimText:"", accused:{}, vote:null })),
     center: lineup.slice(seats.length),
     log: [], activity: new Set(), votes: {},
   };
@@ -391,21 +395,21 @@ function newGame() {
   render(); scrollTo(0, 0);
   runNight();
 }
-$("#start").onclick = newGame;
-showMySkin();
+$("#start").onclick = () => toast("Werewolf X is online only. Create a room below.");
+loadSkins();
 
 // ---------- table ----------
 const isBot = p => !p.you && !p.human;
 const avatar = p => p.human && !p.you ? (p.pic ? `<span class="av" style="background-image:url(${p.pic})"></span>` : `<span class="av" style="background:#0e7490">${esc(p.n.slice(0, 2).toUpperCase())}</span>`) : p.you ? (me.pic ? `<span class="av" style="background-image:url(${me.pic})"></span>` : `<span class="av" style="background:#7c3aed">${esc(myName.slice(0, 2).toUpperCase())}</span>`) : `<span class="av" style="background-image:url(avatars/${p.h}.jpg)"></span>`;
-function cardHTML(role, up, attrs = "", back = "") {
-  return `<div class="card ${up ? "up" : ""}" ${attrs}><div class="in"><div class="b">${WWSkins.backHTML(back || "b-classic")}</div><div class="f">${role ? `<img src="${art(role)}" alt="${esc(role)}"><span class="nm">${esc(role)}</span>` : ""}</div></div></div>`;
+function cardHTML(role, up, attrs = "") {
+  return `<div class="card ${up ? "up" : ""}" ${attrs}><div class="in"><div class="b">🐺</div><div class="f">${role ? `${faceHTML(role)}<span class="nm">${esc(role)}</span>` : ""}</div></div></div>`;
 }
 let reveal = {};   // what's face up: "p3" / "c1" -> role shown
 function render() {
   $("#center").innerHTML = G.center.map((r, i) => `<div><div class="lab">CENTER ${i + 1}</div>${cardHTML(reveal["c" + i], !!reveal["c" + i], `data-c="${i}"`)}</div>`).join("");
   $("#seats").innerHTML = G.players.map(p => `<div class="seat ${p.you ? "you" : ""} ${G.out && G.out.includes(p.id) ? "out" : ""}" data-seat="${p.id}">
     <span class="votes" id="v${p.id}"></span>
-    ${cardHTML(reveal["p" + p.id], !!reveal["p" + p.id], `data-p="${p.id}"`, p.back)}
+    ${cardHTML(reveal["p" + p.id], !!reveal["p" + p.id], `data-p="${p.id}"`)}
     <div class="who">${avatar(p)}<span>${esc(p.you ? "You" : p.n)}</span></div>
     ${p.claimText ? `<div class="claim">${esc(p.claimText)}</div>` : ""}</div>`).join("");
   const ph = $("#phase"); ph.className = "phase " + G.phase; ph.textContent = { night:"🌙 Night", day:"☀️ Day", vote:"🗳️ Vote", results:"🏁 Results" }[G.phase];
@@ -811,12 +815,14 @@ async function results(tally) {
   const outTxt = G.out.length ? G.out.map(id => `${P(id).you ? "You" : P(id).n} (${P(id).card})`).join(" and ") + (G.out.length > 1 ? " were" : " was") + " voted out." : "Nobody got more than one vote, so nobody was voted out.";
   const why = villageWins ? (outCards.some(isWolf) ? "A Werewolf was caught." : "There were no Werewolves among the players.") : (anyWolf ? "The Werewolves survived the vote." : "");
   // stats
-  const cc = earnCC(iWon ? 2000 : 300);
+  // CC only for games with at least one other real person, so it can't be farmed against the characters
+  const others = G.players.filter(p => p.human && !p.you).length;
+  const cc = NET && others ? earnCC(iWon ? 150 : 50) : 0;
   recordResult(iWon, myTeam, NET ? "online" : "solo");
   const s = stats(); s.played++; if (iWon) { s.won++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0; s[myTeam]++; save("wwx-stats", s);
   G.result = { iWon, winner, myTeam, outTxt, why };
   $("#resultBox").innerHTML = `<div class="banner ${iWon ? "win" : "lose"}"><h2>${iWon ? "You win! 🏆" : "You lose 💀"}</h2>
-    <p><b>${winner === "village" ? "Village" : "Werewolves"} win.</b> ${esc(why)}<br>${esc(outTxt)}<br>You started as ${an(G.you.orig)} and ended as <b>${an(G.you.card)}</b> (${myTeam === "wolf" ? "wolf team" : "village"}).<br>+${cc.toLocaleString()} CC to spend at Cove Mart 🛍️</p></div>`;
+    <p><b>${winner === "village" ? "Village" : "Werewolves"} win.</b> ${esc(why)}<br>${esc(outTxt)}<br>You started as ${an(G.you.orig)} and ended as <b>${an(G.you.card)}</b> (${myTeam === "wolf" ? "wolf team" : "village"}).<br>${cc ? `+${cc.toLocaleString()} CC` : "No CC this time: games pay CC when another real player is in the room."}</p></div>`;
   // night recap + commentary
   const recap = (G.night || []).map(x => `<li><b>${esc(x.you ? "You" : x.who)}</b> (${esc(x.role)}) ${esc(x.text)}</li>`).join("");
   const cards = G.players.map(p => `<li><b>${esc(p.you ? "You" : p.n)}</b>: ${esc(p.orig)}${p.orig !== p.card ? ` → <b>${esc(p.card)}</b>` : ""}${p.claim ? ` · claimed ${esc(p.claim.role)}` : ""}</li>`).join("");
@@ -857,10 +863,10 @@ const Online = (() => {
       const { data } = await sb.from("profiles").select("username, avatar_path").eq("id", u.id).maybeSingle();
       let pic = "";
       if (data && data.avatar_path) { const r = await sb.storage.from("media").createSignedUrl(data.avatar_path, 3600); pic = (r.data && r.data.signedUrl) || ""; }
-      myInfo = { cid, n: (data && data.username) || myName, pic, uid: u.id, back: MY.back };
+      myInfo = { cid, n: (data && data.username) || myName, pic, uid: u.id };
     } else {
       cid = sessionStorage.getItem(cidKey) || ("g" + Math.random().toString(36).slice(2, 10)); sessionStorage.setItem(cidKey, cid);
-      myInfo = { cid, n: myName === "player" ? "guest" + cid.slice(-3) : myName, pic: "", back: MY.back };
+      myInfo = { cid, n: myName === "player" ? "guest" + cid.slice(-3) : myName, pic: "" };
     }
   }
   const send = msg => { if (NET && NET.ch) NET.ch.send({ type: "broadcast", event: "ww", payload: Object.assign({ from: cid }, msg) }); };
@@ -944,11 +950,11 @@ const Online = (() => {
     if (ppl.length > 8) return toast("8 players max.");
     const lineup = shuffle(lineupFor(seats, cfg.extras));
     const bots = shuffle(CHARS).slice(0, seats - ppl.length);
-    const seatList = shuffle([...ppl.map(m => ({ h: "u-" + m.cid, n: m.n, human: true, cid: m.cid, pic: m.pic, back: m.back })), ...bots]);
+    const seatList = shuffle([...ppl.map(m => ({ h: "u-" + m.cid, n: m.n, human: true, cid: m.cid, pic: m.pic })), ...bots]);
     const skin = Math.floor(Math.random() * SKINS.length);
     G = {
       phase: "night", skin, lineup: [...lineup].sort(),
-      players: seatList.map((c, i) => ({ id: i, h: c.h, n: c.n, human: !!c.human, cid: c.cid || null, pic: c.pic || "", back: c.back && WWSkins.byId[c.back] ? c.back : botBack(), you: c.cid === cid, c: c.human ? null : c,
+      players: seatList.map((c, i) => ({ id: i, h: c.h, n: c.n, human: !!c.human, cid: c.cid || null, pic: c.pic || "", you: c.cid === cid, c: c.human ? null : c,
         orig: lineup[i], card: lineup[i], know: {}, info: [], swapped: [], claim: null, claimText: "", accused: {}, vote: null })),
       center: lineup.slice(seatList.length), log: [], activity: new Set(), votes: {},
     };
@@ -959,7 +965,7 @@ const Online = (() => {
   }
   function snapshot(full) {
     return { skin: G.skin, lineup: G.lineup, center: G.center, activity: [...G.activity],
-      players: G.players.map(p => ({ id: p.id, h: p.h, n: p.n, human: p.human, cid: p.cid, pic: p.pic, back: p.back, orig: p.orig, card: p.card, claim: p.claim, claimText: p.claimText })) };
+      players: G.players.map(p => ({ id: p.id, h: p.h, n: p.n, human: p.human, cid: p.cid, pic: p.pic, orig: p.orig, card: p.card, claim: p.claim, claimText: p.claimText })) };
   }
   function begin() {
     $("#lobby").classList.add("hide"); $("#setup").classList.add("hide"); $("#game").classList.remove("hide");

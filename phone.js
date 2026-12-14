@@ -72,8 +72,8 @@ const Phone = (() => {
   }
   const giftOf = body => { const k = (String(body).match(/\[gift:([a-z-]+)\]/) || [])[1]; return k && GIFTS[k] ? GIFTS[k] : null; };
   const plain = body => String(body).replace(/\s*\[gift:[a-z-]+\]/, "");
-  const bubbleBody = body => { const g = giftOf(body), room = (String(body).match(/werewolf\.html\?room=([A-Z0-9]{5})/) || [])[1];
-    if (room) return `${esc(String(body).replace(/:?\s*https?:\S+/, ""))}<button class="joinww" data-room="${room}">🐺 JOIN GAME</button>`;
+  const bubbleBody = body => { const g = giftOf(body), rm = String(body).match(/(werewolf|wolfx)\.html\?room=([A-Z0-9]{5})/) || [], room = rm[2];
+    if (room) return `${esc(String(body).replace(/:?\s*https?:\S+/, ""))}<button class="joinww" data-room="${room}" data-x="${rm[1] === "wolfx" ? 1 : ""}">🐺 JOIN GAME</button>`;
     return g ? `<span class="gift"><span class="ge">${g[1]}</span><b>${esc(g[0])}</b><small>GIFT FROM COVE MART</small></span>` : esc(body); };   // GTA VI style keeps these in a dock at the bottom
   const SKINS = [["tank", "Tank Team", "Bright, chunky and cartoony"], ["gta6", "GTA VI", "Vice City glass, sunset wallpaper"], ["gta5", "GTA V", "The classic DREX phone"]];
   let el, depth = 0, sel = -1, ac = null, lastHash = location.hash;
@@ -658,7 +658,7 @@ const Phone = (() => {
       html += `<div class="bub ${mine ? "me" : ""} ${giftOf(m.body) ? "isgift" : ""} ${m.media_path ? "hasmedia" : ""}" data-id="${m.id}">${who}${body}<i>${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${!g && mine && m.read_at ? " ✓✓" : ""}</i>${rx.length ? `<span class="rx">${rx.join("")}</span>` : ""}</div>`;
       prev = m.sender; });
     b.innerHTML = html || `<div class="note big">No messages yet. Say hi${u ? " to " + esc(u.username) : ""} 👋</div>`;
-    b.querySelectorAll(".joinww").forEach(x => x.onclick = e => { e.stopPropagation(); appColors(APPS.find(a => a.id === "wolf")); frame("Werewolf", "werewolf.html?room=" + x.dataset.room); });
+    b.querySelectorAll(".joinww").forEach(x => x.onclick = e => { e.stopPropagation(); const wx = !!x.dataset.x; appColors(APPS.find(a => a.id === (wx ? "wolfx" : "wolf"))); frame(wx ? "Werewolf X" : "Werewolf", (wx ? "wolfx" : "werewolf") + ".html?room=" + x.dataset.room); });
     b.scrollTop = 1e9;
     // double-tap (or long-press) a bubble to react
     if (!g) b.querySelectorAll(".bub[data-id]").forEach(x => { let lt = 0, hold;

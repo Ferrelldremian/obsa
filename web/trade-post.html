@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trade Post — swap Werewolf skins with friends</title>
+<link rel="stylesheet" href="web.css"><link rel="stylesheet" href="ww.css">
+<style>
+  body { background:linear-gradient(180deg,#134e4a 0,#042f2e 300px,#f4f4f5 300px); }
+  .offer { border:1px solid #e4e4e7; border-radius:14px; padding:12px; margin-bottom:10px; } .offer .sides { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:8px 0; }
+  .offer .sides > div { background:#fafafa; border-radius:10px; padding:8px; } .offer .sides h3 { font-size:12px; color:#71717a; margin-bottom:6px; }
+  .mini { display:flex; gap:4px; flex-wrap:wrap; } .mini .pv { width:40px; height:56px; border-radius:5px; overflow:hidden; } .cc { font-weight:900; margin-top:4px; }
+  .people { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; } .people button { padding:8px 12px; border:1px solid #d4d4d8; border-radius:999px; background:#fff; font-weight:700; }
+</style></head>
+<body data-url="tradepost.drex" class="wwsite">
+<div class="wwhead"><div class="wrap"><div><h1>🤝 Trade Post</h1><p>Swap skins and CC with other DREX players. Both sides have to agree.</p></div><span class="wallet" data-wallet></span></div></div>
+<main class="wrap" id="main">
+  <div class="tabsw"><button data-t="inbox" class="on">Offers</button><button data-t="new">New trade</button></div>
+  <section class="boxw" id="pane"></section>
+</main>
+<script src="../wallet.js"></script><script src="web.js"></script><script src="../games/wwskins.js"></script><script src="wwweb.js"></script>
+<script>
+const pane = document.getElementById("pane"); let tab = "inbox", other = null, give = new Set(), want = new Set();
+document.querySelectorAll(".tabsw button").forEach(b => b.onclick = () => { tab = b.dataset.t; document.querySelectorAll(".tabsw button").forEach(x => x.classList.toggle("on", x === b)); draw(); });
+const mini = (ids, skinOf) => `<div class="mini">${ids.map(id => skinOf[id] ? `<div class="pv" title="${wesc(WW.SKINS[skinOf[id]].n)}">${WW.face(skinOf[id])}</div>` : "").join("")}</div>`;
+async function draw() {
+  pane.innerHTML = `<p class="muted">Loading…</p>`;
+  try { const { c, u } = await WW.sb(); tab === "inbox" ? await inbox(c, u) : await make(c, u); }
+  catch (e) { pane.innerHTML = `<div class="loginw"><h2>${wesc(e.message)}</h2></div>`; }
+}
+async function inbox(c, u) {
+  const { data, error } = await c.from("ww_trades").select("*").eq("status", "open").order("created_at", { ascending: false });
+  if (error) throw new Error(WW.clean(error));
+  const ts = data || [], ids = ts.flatMap(t => [...t.give_items, ...t.want_items]);
+  const its = ids.length ? (await c.from("ww_items").select("id, skin_id").in("id", ids)).data || [] : [];
+  const skinOf = Object.fromEntries(its.map(i => [i.id, i.skin_id])), names = await wwNames(ts.flatMap(t => [t.from_user, t.to_user]));
+  pane.innerHTML = `<h2>Open offers</h2>${ts.map(t => { const inc = t.to_user === u.id, them = names[inc ? t.from_user : t.to_user] || "Player";
+    const theyGive = inc ? [t.give_items, t.give_cc] : [t.want_items, t.want_cc], youGive = inc ? [t.want_items, t.want_cc] : [t.give_items, t.give_cc];
+    return `<div class="offer"><b>${inc ? `${wesc(them)} wants to trade` : `Waiting for ${wesc(them)}`}</b><div class="sides">
+      <div><h3>You get</h3>${mini(theyGive[0], skinOf)}${theyGive[1] ? `<div class="cc">${theyGive[1].toLocaleString()} CC</div>` : ""}</div>
+      <div><h3>You give</h3>${mini(youGive[0], skinOf)}${youGive[1] ? `<div class="cc">${youGive[1].toLocaleString()} CC</div>` : ""}</div></div>
+      <div class="rowb">${inc ? `<button class="go" data-a="${t.id}">Accept</button><button class="go alt" data-d="${t.id}">Decline</button>` : `<button class="go alt" data-d="${t.id}">Cancel</button>`}</div></div>`; }).join("") || `<div class="empty">No offers right now. Start one from New trade.</div>`}`;
+  pane.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => { if (!confirm("Accept this trade? It can't be undone.")) return; try { await WW.rpc("ww_answer", { trade: +b.dataset.a, accept: true }); wtoast("Trade done."); draw(); } catch (e) { wwFail(e); } });
+  pane.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => { try { await WW.rpc("ww_answer", { trade: +b.dataset.d, accept: false }); draw(); } catch (e) { wwFail(e); } });
+}
+async function make(c, u) {
+  if (!other) {
+    pane.innerHTML = `<h2>Who do you want to trade with?</h2><div class="rowb"><input id="q" placeholder="Their username" autocomplete="off" style="flex:1"><button class="go" id="find">Find</button></div><div class="people" id="people"></div>`;
+    const find = async () => {
+      const q = document.getElementById("q").value.trim().replace(/^@/, "").replace(/[%_,()]/g, ""); if (!q) return;
+      const { data } = await c.from("profiles").select("id, username, name").ilike("username", q + "%").neq("id", u.id).limit(12);
+      document.getElementById("people").innerHTML = (data || []).map(p => `<button data-p="${p.id}" data-n="${wesc(p.name || p.username)}">@${wesc(p.username)}</button>`).join("") || `<p class="muted">Nobody found.</p>`;
+      document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { other = { id: b.dataset.p, name: b.dataset.n }; give.clear(); want.clear(); draw(); });
+    };
+    document.getElementById("find").onclick = find; document.getElementById("q").onkeydown = e => e.key === "Enter" && find();
+    return;
+  }
+  const [mine, theirs] = await Promise.all([WW.mine(), c.from("ww_items").select("id, skin_id, listed").eq("user_id", other.id)]);
+  const grid = (list, set, key) => `<div class="items">${list.filter(i => !i.listed && WW.SKINS[i.skin_id]).map(i => itTile(i.skin_id, { extra: `data-${key}="${i.id}"`, cls: set.has(i.id) ? "sel" : "" })).join("") || `<div class="empty">No skins.</div>`}</div>`;
+  pane.innerHTML = `<div class="rowb" style="margin-top:0"><h2 style="flex:1">Trade with ${wesc(other.name)}</h2><button class="go alt" id="back">Change</button></div>
+    <h2 style="font-size:15px;margin-top:10px">You give</h2>${grid(mine.items, give, "g")}<div class="rowb"><input id="gcc" type="number" min="0" value="0" inputmode="numeric" aria-label="CC you give"> <span class="muted">CC you add</span></div>
+    <h2 style="font-size:15px;margin-top:14px">You want from them</h2>${grid(theirs.data || [], want, "w")}<div class="rowb"><input id="wcc" type="number" min="0" value="0" inputmode="numeric" aria-label="CC you want"> <span class="muted">CC you want</span></div>
+    <div class="rowb"><button class="go" id="send">Send offer</button></div>`;
+  document.getElementById("back").onclick = () => { other = null; draw(); };
+  const tog = (set, id) => { set.has(id) ? set.delete(id) : set.add(id); };
+  pane.querySelectorAll("[data-g]").forEach(el => el.onclick = () => { tog(give, +el.dataset.g); el.classList.toggle("sel"); });
+  pane.querySelectorAll("[data-w]").forEach(el => el.onclick = () => { tog(want, +el.dataset.w); el.classList.toggle("sel"); });
+  document.getElementById("send").onclick = async () => {
+    const gcc = Math.max(0, Math.round(+document.getElementById("gcc").value || 0)), wcc = Math.max(0, Math.round(+document.getElementById("wcc").value || 0));
+    if (!give.size && !want.size && !gcc && !wcc) return wtoast("Pick something to trade.");
+    try { await WW.rpc("ww_offer", { to_user: other.id, give_items: [...give], give_cc: gcc, want_items: [...want], want_cc: wcc }); wtoast(`Offer sent to ${other.name}.`); other = null; tab = "inbox"; document.querySelectorAll(".tabsw button").forEach(x => x.classList.toggle("on", x.dataset.t === "inbox")); draw(); } catch (e) { wwFail(e); }
+  };
+}
+draw();
+</script></body></html>

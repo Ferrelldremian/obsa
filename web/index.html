@@ -55,7 +55,7 @@
     <a class="ad" href="fullsend.html" style="background:linear-gradient(135deg,#ef4444,#f97316)"><small>AD</small><b style="font-size:20px">FullSend Insurance</b><br>We cover everything*.<br><span style="font-size:11px;opacity:.85">*except what actually happened</span></a>
   </div>
 
-  <h2>Markets · Combo Exchange</h2>
+  <h2>Werewolf skin prices</h2>
   <div class="tick" id="tick"></div>
 </main>
 
@@ -66,7 +66,10 @@ const SITES = [
   { f:"shop.html", n:"Cove Mart", d:"Gifts to send, gear for your phone", c:"#f97316", i:"🛍️", k:"shop store buy gift gifts wallpaper case cove mart" },
   { f:"howl-daily.html", n:"The Howl Daily", d:"News from Cove City", c:"#111827", i:"🐺", k:"news werewolf howl daily paper" },
   { f:"gapfinder.html", n:"Gapfinder Motors", d:"Cars for clean gaps", c:"#dc2626", i:"🏎️", k:"cars dealer buy gapfinder motors" },
-  { f:"combo-exchange.html", n:"Combo Exchange", d:"Trade, ride the combo", c:"#059669", i:"📈", k:"stocks market exchange trade combo money" },
+  { f:"lucky-den.html", n:"Lucky Den", d:"Coin flip and crash", c:"#15803d", i:"🍀", k:"casino gamble coin flip crash bet lucky den" },
+  { f:"pelt-market.html", n:"Pelt Market", d:"Buy and sell card skins", c:"#9a3412", i:"🐺", k:"market skins buy sell werewolf pelt" },
+  { f:"forge.html", n:"The Forge", d:"Craft and upgrade skins", c:"#4338ca", i:"⚒️", k:"forge craft upgrade trade up traders skins signature" },
+  { f:"trade-post.html", n:"Trade Post", d:"Swap skins with friends", c:"#0f766e", i:"🤝", k:"trade swap friends skins offer post" },
   { f:"fullsend.html", n:"FullSend Insurance", d:"We cover everything*", c:"#ea580c", i:"🛡️", k:"insurance fullsend quote" },
   { f:"phonk-fm.html", n:"Phonk FM", d:"Radio for the night drive", c:"#7c3aed", i:"📻", k:"radio music phonk fm" },
   { f:"lane-ministry.html", n:"Ministry of Lane Discipline", d:"Fines, permits, shame", c:"#1d4ed8", i:"🏛️", k:"government fines ministry lane police" },
@@ -85,11 +88,11 @@ const r = wrng("wx" + new Date().toDateString());
 const conds = ["Clear night, perfect for a full moon 🌕", "Light fog. Use your lights, villagers.", "Wet roads. Gaps get tighter. 🌧️", "Windy. Hold your cards. 💨", "Hot and hazy. Engines run warm. ☀️"];
 document.getElementById("wxT").textContent = Math.round(24 + r() * 9) + "°C";
 document.getElementById("wxD").textContent = conds[Math.floor(r() * conds.length)];
-const TICK = ["HOWL","GAPF","PHNK","FSND","NOVA","CPHR","MOON","LANE"];
+const TICK = ["COMMON","RARE","EPIC","LEGEND","SIGNTR","MYTHIC"];
 function ticker() { const t = Math.floor(Date.now() / 60000);
   document.getElementById("tick").innerHTML = TICK.map(s => { const r = wrng(s + t); const ch = ((r() - .48) * 8).toFixed(2); return `${s} <span class="${ch >= 0 ? "up" : "dn"}">${ch >= 0 ? "▲" : "▼"}${Math.abs(ch)}%</span>`; }).join(" &nbsp; "); }
 ticker(); setInterval(ticker, 15000);
-document.getElementById("tick").onclick = () => location.href = "combo-exchange.html";
+document.getElementById("tick").onclick = () => location.href = "pelt-market.html";
 document.getElementById("sf").addEventListener("submit", e => {
   e.preventDefault(); const q = document.getElementById("sq").value.trim().toLowerCase();
   const hits = SITES.filter(s => (s.n + " " + s.d + " " + s.k).toLowerCase().includes(q));

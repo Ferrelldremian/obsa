@@ -47,7 +47,7 @@
 <div class="filters" id="filters"></div>
 <div class="grid" id="grid"></div>
 <div class="garage"><h2>🏠 Your garage</h2><div id="garage"></div></div>
-<div class="fin"><b>Short on cash?</b><br>Earn some on <a href="combo-exchange.html">Combo Exchange</a>, or insure your new ride with <a href="fullsend.html">FullSend</a>. Financing available to Villagers only. Werewolves pay up front.</div>
+<div class="fin"><b>Short on cash?</b><br>Win some in <a href="../wolfx.html">Werewolf X</a>, or insure your new ride with <a href="fullsend.html">FullSend</a>. Financing available to Villagers only. Werewolves pay up front.</div>
 <div class="review">
   <div><img src="../avatars/ember.jpg" alt=""><b>ember</b> ★★★★★<br>BOUGHT THE KESTREL. HIT 340. NO REGRETS. 🔥</div>
   <div><img src="../avatars/patrick.jpg" alt=""><b>patrick</b> ★★★☆☆<br>Got the Pebble. It's fine. Nobody suspects a guy in a Pebble.</div>
@@ -85,7 +85,7 @@ function draw() {
 }
 function buy(id) {
   const c = CARS.find(x => x.id === id), w = Wallet.get();
-  if (w.cash < c.p) { wtoast(`Declined. You need ${money(c.p - w.cash)} more. Try Combo Exchange 📈`); return; }
+  if (w.cash < c.p) { wtoast(`Declined. You need ${money(c.p - w.cash)} more. Win some in Werewolf X 🐺`); return; }
   w.cash -= c.p; w.cars.push(id); Wallet.set(w); draw();
   wtoast(`🔑 The ${c.n} is yours. Drive clean.`);
 }

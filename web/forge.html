@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Forge — craft and upgrade Werewolf skins</title>
+<link rel="stylesheet" href="web.css"><link rel="stylesheet" href="ww.css">
+<style>
+  body { background:linear-gradient(180deg,#1e1b4b 0,#0c0a1f 300px,#f4f4f5 300px); }
+  .traders { display:grid; gap:10px; } .tr { display:flex; gap:12px; align-items:center; padding:10px; border-radius:16px; background:#fafafa; border:2px solid #e4e4e7; cursor:pointer; }
+  .tr.on { border-color:#14b8a6; background:#f0fdfa; } .tr img.av { width:52px; height:52px; border-radius:50%; object-fit:cover; flex:none; }
+  .tr .pv { width:46px; height:64px; flex:none; border-radius:6px; overflow:hidden; } .tr b { display:block; } .tr q { display:block; font-size:12px; color:#52525b; font-style:italic; } .tr small { font-size:12px; font-weight:700; color:#0f766e; }
+  .need { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; } .need span { padding:4px 9px; border-radius:999px; font-size:12px; font-weight:800; color:#fff; background:var(--rc); } .need span.ok::after { content:" ✓"; }
+  .gauge { height:18px; border-radius:9px; background:#e4e4e7; overflow:hidden; margin:10px 0 4px; } .gauge i { display:block; height:100%; background:linear-gradient(90deg,#22c55e,#eab308); }
+</style></head>
+<body data-url="theforge.drex" class="wwsite">
+<div class="wwhead"><div class="wrap"><div><h1>⚒️ The Forge</h1><p>Turn skins you don't want into better ones. Traders make their own signature skins.</p></div><span class="wallet" data-wallet></span></div></div>
+<main class="wrap" id="main">
+  <div class="tabsw"><button data-t="traders" class="on">Traders</button><button data-t="tradeup">Trade-up</button><button data-t="upgrade">Upgrader</button></div>
+  <section class="boxw" id="pane"></section>
+</main>
+<script src="../wallet.js"></script><script src="web.js"></script><script src="../games/wwskins.js"></script><script src="wwweb.js"></script>
+<script>
+const pane = document.getElementById("pane"), NEXT = { common: "rare", rare: "epic", epic: "legendary", legendary: "mythic" };
+let tab = "traders", pick = new Set(), who = null, target = null, items = [];
+document.querySelectorAll(".tabsw button").forEach(b => b.onclick = () => { tab = b.dataset.t; pick.clear(); target = null; document.querySelectorAll(".tabsw button").forEach(x => x.classList.toggle("on", x === b)); draw(); });
+const free = () => items.filter(i => !i.listed && WW.SKINS[i.skin_id]);
+const rarOf = id => WW.SKINS[(items.find(i => i.id === id) || {}).skin_id].r;
+function myGrid(filter, max) {
+  return `<div class="items">${free().filter(filter).map(i => itTile(i.skin_id, { extra: `data-i="${i.id}"`, cls: pick.has(i.id) ? "sel" : "" })).join("") || `<div class="empty">No skins that fit. Open cases in the Cases app.</div>`}</div>`;
+}
+function hookPick(max, after) {
+  pane.querySelectorAll("[data-i]").forEach(el => el.onclick = () => { const id = +el.dataset.i; if (pick.has(id)) pick.delete(id); else if (pick.size < max) pick.add(id); else return wtoast(`You can pick ${max}.`); after ? after() : draw(true); });
+}
+async function draw(keep) {
+  if (!keep) pane.innerHTML = `<p class="muted">Loading…</p>`;
+  try {
+    if (!keep) items = (await WW.mine()).items;
+    if (tab === "traders") traders(); else if (tab === "tradeup") tradeup(); else upgrade();
+  } catch (e) { pane.innerHTML = `<div class="loginw"><h2>${wesc(e.message)}</h2></div>`; }
+}
+function traders() {
+  const r = WW.RECIPES.find(x => x.maker === who);
+  const have = {}; [...pick].forEach(id => { const k = rarOf(id); have[k] = (have[k] || 0) + 1; });
+  pane.innerHTML = `<h2>Traders</h2><p class="muted">The Werewolf characters will make you their own signature skin if you bring them the right skins and a bit of CC.</p>
+    <div class="traders">${WW.RECIPES.map(x => { const s = WW.SKINS["sig-" + x.maker]; return `<div class="tr ${x.maker === who ? "on" : ""}" data-w="${x.maker}"><img class="av" src="${WW.avatarURL(x.maker)}" alt=""><div style="flex:1;min-width:0"><b>${WW.MAKERS[x.maker]}</b><q>${wesc(x.line)}</q><small>${wesc(s.n)} · ${x.need.map(([k, n]) => `${n} ${WW.RAR[k].n}`).join(" + ")} + ${x.cc} CC</small></div><div class="pv">${WW.face(s.id)}</div></div>`; }).join("")}</div>
+    ${r ? `<h2 style="margin-top:16px">Bring ${WW.MAKERS[r.maker]}…</h2><div class="need">${r.need.map(([k, n]) => `<span style="--rc:${WW.RAR[k].col}" class="${(have[k] || 0) === n ? "ok" : ""}">${have[k] || 0}/${n} ${WW.RAR[k].n}</span>`).join("")}<span style="--rc:#18181b">${r.cc} CC</span></div>
+      ${myGrid(i => r.need.some(([k]) => k === WW.SKINS[i.skin_id].r))}
+      <div class="rowb"><button class="go" id="craft" ${r.need.every(([k, n]) => (have[k] || 0) === n) ? "" : "disabled"}>Make the skin</button></div>` : ""}`;
+  pane.querySelectorAll("[data-w]").forEach(el => el.onclick = () => { who = el.dataset.w; pick.clear(); draw(true); });
+  if (r) {
+    const total = r.need.reduce((a, [, n]) => a + n, 0);
+    hookPick(total);
+    document.getElementById("craft").onclick = async () => {
+      try { const res = await WW.rpc("ww_craft", { who, items: [...pick] }); pick.clear(); wtoast(`${WW.MAKERS[who]} made you ${WW.SKINS[res.skin].n}!`); draw(); } catch (e) { wwFail(e); }
+    };
+  }
+}
+function tradeup() {
+  const r = pick.size ? rarOf([...pick][0]) : null;
+  pane.innerHTML = `<h2>Trade-up</h2><p class="muted">Give 5 skins of the same rarity and get 1 random skin of the next rarity up. Commons become a rare, rares an epic, and so on up to mythic.</p>
+    <div class="need"><span style="--rc:${r ? WW.RAR[r].col : "#71717a"}">${pick.size}/5 ${r ? WW.RAR[r].n : "picked"}</span>${r ? `<span style="--rc:${WW.RAR[NEXT[r]].col}">→ 1 ${WW.RAR[NEXT[r]].n}</span>` : ""}</div>
+    ${myGrid(i => NEXT[WW.SKINS[i.skin_id].r] && (!r || WW.SKINS[i.skin_id].r === r))}
+    <div class="rowb"><button class="go" id="tu" ${pick.size === 5 ? "" : "disabled"}>Trade up</button></div>`;
+  hookPick(5);
+  document.getElementById("tu").onclick = async () => {
+    if (!confirm("These 5 skins will be gone for good. Trade them up?")) return;
+    try { const res = await WW.rpc("ww_tradeup", { items: [...pick] }); pick.clear(); wtoast(`You got ${WW.SKINS[res.skin].n}!`); draw(); } catch (e) { wwFail(e); }
+  };
+}
+function upgrade() {
+  const id = [...pick][0], mineS = id && WW.SKINS[items.find(i => i.id === id).skin_id];
+  const v1 = mineS ? WW.RAR[mineS.r].v : 0, t = target && WW.SKINS[target];
+  const chance = t ? Math.min(0.8, 0.92 * v1 / WW.RAR[t.r].v) : 0;
+  pane.innerHTML = `<h2>Upgrader</h2><p class="muted">Risk one skin for a chance at a better one. The bigger the jump, the lower the chance. If it fails, your skin is gone.</p>
+    <h2 style="font-size:15px;margin-top:10px">1. Your skin</h2>${myGrid(() => true)}
+    ${mineS ? `<h2 style="font-size:15px;margin-top:14px">2. The skin you want</h2><div class="items">${WW.ALL.filter(s => WW.RAR[s.r].v > v1).map(s => itTile(s.id, { extra: `data-t="${s.id}"`, cls: s.id === target ? "sel" : "", tag: Math.round(Math.min(0.8, 0.92 * v1 / WW.RAR[s.r].v) * 100) + "%" })).join("") || `<div class="empty">That's already as good as it gets.</div>`}</div>` : ""}
+    ${t ? `<div class="gauge"><i style="width:${chance * 100}%"></i></div><p class="muted">${(chance * 100).toFixed(1)}% chance to get ${wesc(t.n)}</p><div class="rowb"><button class="go warn" id="up">Upgrade</button></div>` : ""}`;
+  hookPick(1, () => { target = null; draw(true); });
+  pane.querySelectorAll("[data-i]").forEach(el => el.onclick = () => { const v = +el.dataset.i; pick.clear(); if (v !== id) pick.add(v); target = null; draw(true); });
+  pane.querySelectorAll("[data-t]").forEach(el => el.onclick = () => { target = el.dataset.t; draw(true); });
+  const up = document.getElementById("up");
+  if (up) up.onclick = async () => {
+    if (!confirm(`${(chance * 100).toFixed(1)}% chance. If it fails you lose ${mineS.n}. Go?`)) return;
+    up.disabled = true;
+    try { const res = await WW.rpc("ww_upgrade", { item: id, target }); pick.clear(); target = null; wtoast(res.won ? `It worked! You got ${t.n}.` : `It didn't work. ${mineS.n} is gone.`); draw(); } catch (e) { wwFail(e); up.disabled = false; }
+  };
+}
+draw();
+</script></body></html>

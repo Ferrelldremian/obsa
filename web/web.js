@@ -23,7 +23,8 @@ const Wallet = {
     const before = CC.local().cash, delta = Math.round(w.cash - before);
     CC.store(w);
     if (delta < 0) CC.spend(-delta).then(ok => { if (!ok) wtoast("Your account doesn't have enough CC for that."); });
-    else if (delta > 0) CC.earn("market", delta);
+    // no free money: a page can't add CC any more. If one tries, the real balance is loaded again.
+    else if (delta > 0 && CC.isServer()) CC.reset();
   },
 };
 function money(n) { return Math.round(n).toLocaleString("en-US") + " CC"; }

@@ -11,7 +11,7 @@ const CC = (() => {
   const SB_URL = "https://ltoimrphhrglpzjcyaff.supabase.co", SB_KEY = "sb_publishable_yrx6csWUkC26wpWOzG9ftw_rC4TnPBx";
   const base = (document.currentScript && document.currentScript.src) ? new URL(".", document.currentScript.src).href : "./";
   let sb = null, user = null, server = false, ready = null;
-  const local = () => { try { return Object.assign({ cash: 25000, shares: {}, cars: [], policy: null, items: {}, equip: {} }, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return { cash: 25000, shares: {}, cars: [], policy: null, items: {}, equip: {} }; } };
+  const local = () => { try { return Object.assign({ cash: 1000, shares: {}, cars: [], policy: null, items: {}, equip: {} }, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return { cash: 1000, shares: {}, cars: [], policy: null, items: {}, equip: {} }; } };
   const store = w => { try { localStorage.setItem(KEY, JSON.stringify(w)); } catch (e) {} document.querySelectorAll("[data-wallet]").forEach(el => el.textContent = Math.round(w.cash).toLocaleString("en-US") + " CC"); };
   // copy the account wallet into this browser so every page shows the same numbers
   function mirror(row) {

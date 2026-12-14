@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pelt Market — buy and sell Werewolf skins</title>
+<link rel="stylesheet" href="web.css"><link rel="stylesheet" href="ww.css">
+<style>body { background:linear-gradient(180deg,#7c2d12 0,#431407 300px,#f4f4f5 300px); } .filt { display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; } .filt button { flex:none; padding:7px 11px; border:0; border-radius:999px; background:#e4e4e7; font-size:13px; font-weight:700; } .filt button.on { background:#7c2d12; color:#fff; }</style>
+</head>
+<body data-url="peltmarket.drex" class="wwsite">
+<div class="wwhead"><div class="wrap"><div><h1>🐺 Pelt Market</h1><p>Buy and sell Werewolf card skins with other players. Sellers get 95%.</p></div><span class="wallet" data-wallet></span></div></div>
+<main class="wrap" id="main">
+  <div class="tabsw"><button data-t="buy" class="on">Buy</button><button data-t="sell">Sell</button><button data-t="mine">My listings</button></div>
+  <section class="boxw" id="pane"></section>
+</main>
+<script src="../wallet.js"></script><script src="web.js"></script><script src="../games/wwskins.js"></script><script src="wwweb.js"></script>
+<script>
+const pane = document.getElementById("pane"); let tab = "buy", rar = "all", sel = null, me = null;
+document.querySelectorAll(".tabsw button").forEach(b => b.onclick = () => { tab = b.dataset.t; sel = null; document.querySelectorAll(".tabsw button").forEach(x => x.classList.toggle("on", x === b)); draw(); });
+const filt = () => `<div class="filt">${["all", ...Object.keys(WW.RAR)].map(r => `<button data-r="${r}" class="${r === rar ? "on" : ""}">${r === "all" ? "All" : WW.RAR[r].n}</button>`).join("")}</div>`;
+const hookFilt = () => pane.querySelectorAll(".filt button").forEach(b => b.onclick = () => { rar = b.dataset.r; draw(); });
+async function listings() {
+  const { c } = await WW.sb();
+  const { data, error } = await c.from("ww_listings").select("id, price, seller, item_id, ww_items(skin_id)").order("created_at", { ascending: false }).limit(200);
+  if (error) throw new Error(WW.clean(error));
+  return (data || []).map(l => ({ ...l, skin: l.ww_items && l.ww_items.skin_id })).filter(l => WW.SKINS[l.skin]);
+}
+async function draw() {
+  pane.innerHTML = `<p class="muted">Loading…</p>`;
+  try {
+    const m = await WW.mine(); me = m.me;
+    if (tab === "buy") {
+      const ls = (await listings()).filter(l => l.seller !== me.id && (rar === "all" || WW.SKINS[l.skin].r === rar));
+      const names = await wwNames(ls.map(l => l.seller));
+      pane.innerHTML = `<h2>For sale</h2><p class="muted">Tap a skin to buy it.</p>${filt()}<div class="items">${ls.map(l => itTile(l.skin, { extra: `data-l="${l.id}"`, price: l.price, tag: names[l.seller] || "Player" })).join("") || `<div class="empty">Nothing for sale here yet.</div>`}</div>`;
+      hookFilt();
+      pane.querySelectorAll("[data-l]").forEach(el => el.onclick = async () => {
+        const l = ls.find(x => x.id == el.dataset.l); if (!confirm(`Buy ${WW.SKINS[l.skin].n} for ${l.price.toLocaleString()} CC?`)) return;
+        try { await WW.rpc("ww_buy", { listing: l.id }); wtoast(`Bought ${WW.SKINS[l.skin].n}. It's in your skins.`); draw(); } catch (e) { wwFail(e); }
+      });
+    } else if (tab === "sell") {
+      const free = m.items.filter(i => !i.listed && WW.SKINS[i.skin_id] && (rar === "all" || WW.SKINS[i.skin_id].r === rar));
+      const s = sel && WW.SKINS[(m.items.find(i => i.id === sel) || {}).skin_id];
+      pane.innerHTML = `<h2>Sell a skin</h2><p class="muted">Pick one of your skins and set a price. The guide price is what the game says it's worth.</p>${filt()}
+        <div class="items">${free.map(i => itTile(i.skin_id, { extra: `data-i="${i.id}"`, cls: i.id === sel ? "sel" : "", price: WW.RAR[WW.SKINS[i.skin_id].r].v })).join("") || `<div class="empty">You have no skins to sell. Open cases in the Cases app.</div>`}</div>
+        ${s ? `<div class="rowb"><b>${wesc(s.n)}</b><input id="ask" type="number" inputmode="numeric" min="10" value="${WW.RAR[s.r].v}" aria-label="Price in CC"><button class="go" id="listGo">List it</button></div><p class="muted">You'd get <span id="net"></span> CC after the 5% fee.</p>` : ""}`;
+      hookFilt();
+      pane.querySelectorAll("[data-i]").forEach(el => el.onclick = () => { sel = +el.dataset.i; draw(); });
+      const ask = document.getElementById("ask");
+      if (ask) {
+        const net = () => document.getElementById("net").textContent = Math.floor((+ask.value || 0) * 0.95).toLocaleString(); net(); ask.oninput = net;
+        document.getElementById("listGo").onclick = async () => { try { await WW.rpc("ww_list", { item: sel, ask: Math.round(+ask.value) }); wtoast("Listed on the market."); sel = null; draw(); } catch (e) { wwFail(e); } };
+      }
+    } else {
+      const ls = (await listings()).filter(l => l.seller === me.id);
+      pane.innerHTML = `<h2>My listings</h2><p class="muted">Tap one to take it off the market.</p><div class="items">${ls.map(l => itTile(l.skin, { extra: `data-l="${l.id}"`, price: l.price })).join("") || `<div class="empty">You aren't selling anything.</div>`}</div>`;
+      pane.querySelectorAll("[data-l]").forEach(el => el.onclick = async () => { if (!confirm("Take this skin off the market?")) return; try { await WW.rpc("ww_unlist", { listing: +el.dataset.l }); wtoast("Back in your skins."); draw(); } catch (e) { wwFail(e); } });
+    }
+  } catch (e) { pane.innerHTML = `<div class="loginw"><h2>${wesc(e.message)}</h2></div>`; }
+}
+draw();
+</script></body></html>
