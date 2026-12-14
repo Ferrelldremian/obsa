@@ -1,6 +1,6 @@
 "use strict";
 // =====================================================================
-// Werewolf X skins. Every role card has 16 skins to collect (8 art skins and
+// Werewolf X skins. All 29 role cards have 16 skins each (8 art skins and
 // 8 effect skins, 4 of them animated), plus 20 signature skins made by the characters. Skins live on your DREX account
 // (Supabase: ww_skins, ww_items, ww_loadout); cases, the market, the forge,
 // the casino and trades all run as server functions, so nothing here can
@@ -9,7 +9,12 @@
 const WW = (() => {
   const base = (document.currentScript && document.currentScript.src) ? new URL("../", document.currentScript.src).href : "../";
   const ROLES = [["werewolf", "Werewolf"], ["alpha-wolf", "Alpha Wolf"], ["dream-wolf", "Dream Wolf"], ["minion", "Minion"], ["seer", "Seer"],
-    ["aura-seer", "Aura Seer"], ["robber", "Robber"], ["witch", "Witch"], ["troublemaker", "Troublemaker"], ["villager", "Villager"]];
+    ["aura-seer", "Aura Seer"], ["robber", "Robber"], ["witch", "Witch"], ["troublemaker", "Troublemaker"], ["villager", "Villager"],
+    // the rest of the cards from the original game
+    ["copycat", "Copycat"], ["doppelganger", "Doppelgänger"], ["giant-wolf", "Giant Wolf"], ["mystic-wolf", "Mystic Wolf"], ["apprentice-tanner", "Apprentice Tanner"],
+    ["mason", "Mason"], ["apprentice-seer", "Apprentice Seer"], ["paranormal-investigator", "Paranormal Investigator"], ["gremlin", "Gremlin"], ["drunk", "Drunk"],
+    ["insomniac", "Insomniac"], ["squire", "Squire"], ["beholder", "Beholder"], ["revealer", "Revealer"], ["tanner", "Tanner"], ["hunter", "Hunter"],
+    ["bodyguard", "Bodyguard"], ["prince", "Prince"], ["cursed", "Cursed"]];
   const roleName = Object.fromEntries(ROLES);
   const EXT = ["jpg", "png", "png", "png", "svg", "svg", "svg", "svg", "jpg"];
   const STYLE = ["Classic", "Gold Trim", "Rainbow Edge", "Blue Frame", "Fable", "Field Notes", "Wild Ink", "Arcana", "Sketchbook"];

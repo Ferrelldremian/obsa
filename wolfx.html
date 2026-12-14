@@ -294,14 +294,41 @@ const ROLES = {
   "Witch":        { slug:"witch",        team:"village", desc:"Looks at a center card and must give it to any player (even yourself), taking theirs into the center." },
   "Troublemaker": { slug:"troublemaker", team:"village", desc:"Swaps two other players' cards without looking." },
   "Villager":     { slug:"villager",     team:"village", desc:"No power. Use your head." },
+  // the rest of the cards from the original Pure Deception game
+  "Copycat":      { slug:"copycat",      team:"village", desc:"Looks at a center card and becomes that role, then takes its night turn later." },
+  "Doppelgänger": { slug:"doppelganger", team:"village", desc:"Looks at another player's card, copies that role and takes its night turn." },
+  "Giant Wolf":   { slug:"giant-wolf",   team:"wolf", desc:"A wolf. Wakes with the pack. Your vote counts twice." },
+  "Mystic Wolf":  { slug:"mystic-wolf",  team:"wolf", desc:"A wolf. Wakes with the pack, then looks at another player's card." },
+  "Apprentice Tanner": { slug:"apprentice-tanner", team:"tanner", desc:"Learns who the Tanner is. Wins if voted out." },
+  "Mason":        { slug:"mason",        team:"village", desc:"Wakes with the other Mason and learns who they are. Comes in pairs." },
+  "Apprentice Seer": { slug:"apprentice-seer", team:"village", desc:"Looks at one center card." },
+  "Paranormal Investigator": { slug:"paranormal-investigator", team:"village", desc:"Looks at up to two players' cards. If one is a wolf, you join the wolf team and stop." },
+  "Gremlin":      { slug:"gremlin",      team:"village", desc:"Swaps any two players' cards, including your own, or passes." },
+  "Drunk":        { slug:"drunk",        team:"village", desc:"Swaps your card with a center card without looking at it." },
+  "Insomniac":    { slug:"insomniac",    team:"village", desc:"Wakes near the end and looks at their own card." },
+  "Squire":       { slug:"squire",       team:"wolf", desc:"On the wolf team. Wakes late and sees which players hold wolf cards." },
+  "Beholder":     { slug:"beholder",     team:"village", desc:"Wakes late and sees which players hold Seer cards." },
+  "Revealer":     { slug:"revealer",     team:"village", desc:"Looks at a player's card. If it's on the village team, it's flipped face up for everyone." },
+  "Tanner":       { slug:"tanner",       team:"tanner", desc:"Hates the job. Wins alone if voted out." },
+  "Hunter":       { slug:"hunter",       team:"village", desc:"If you're voted out, the player you voted for goes out too." },
+  "Bodyguard":    { slug:"bodyguard",    team:"village", desc:"The player you vote for can't be voted out." },
+  "Prince":       { slug:"prince",       team:"village", desc:"Can't be voted out." },
+  "Cursed":       { slug:"cursed",       team:"village", desc:"Village, unless a wolf votes for you. Then you're a wolf." },
 };
-const WOLVES = ["Werewolf", "Alpha Wolf", "Dream Wolf"], AWAKE_WOLVES = ["Werewolf", "Alpha Wolf"];
-const NIGHT_ORDER = ["Werewolf", "Minion", "Alpha Wolf", "Seer", "Robber", "Witch", "Troublemaker", "Aura Seer"];
+const WOLVES = ["Werewolf", "Alpha Wolf", "Dream Wolf", "Giant Wolf", "Mystic Wolf"], AWAKE_WOLVES = ["Werewolf", "Alpha Wolf", "Giant Wolf", "Mystic Wolf"];
+const NIGHT_ORDER = ["Copycat", "Doppelgänger", "Werewolf", "Minion", "Mason", "Apprentice Tanner", "Alpha Wolf", "Mystic Wolf", "Seer", "Apprentice Seer", "Paranormal Investigator",
+  "Robber", "Witch", "Troublemaker", "Aura Seer", "Gremlin", "Drunk", "Insomniac", "Squire", "Beholder", "Revealer"];
 const BASE = ["Werewolf", "Werewolf", "Seer", "Robber", "Troublemaker"];
-const EXTRAS = ["Minion", "Witch", "Aura Seer", "Alpha Wolf", "Dream Wolf"];
+const EXTRAS = ["Minion", "Witch", "Aura Seer", "Alpha Wolf", "Dream Wolf", "Giant Wolf", "Mystic Wolf", "Squire", "Mason", "Apprentice Seer", "Paranormal Investigator",
+  "Gremlin", "Drunk", "Insomniac", "Beholder", "Revealer", "Copycat", "Doppelgänger", "Tanner", "Apprentice Tanner", "Hunter", "Bodyguard", "Prince", "Cursed"];
+const COPY_ROLES = ["Copycat", "Doppelgänger"];
+// a Copycat or Doppelgänger card counts as the role it copied
+const roleOf = r => COPY_ROLES.includes(r) && typeof G !== "undefined" && G && G.copied && G.copied[r] ? G.copied[r] : r;
+const actRole = p => p.as || p.orig;
 const SKINS = ["0.jpg","1.png","2.png","3.png","4.svg","5.svg","6.svg","7.svg","8.jpg"];
-const isWolf = r => WOLVES.includes(r);
-const wolfTeam = r => isWolf(r) || r === "Minion";
+const isWolf = r => WOLVES.includes(roleOf(r));
+const wolfTeam = r => isWolf(r) || ["Minion", "Squire"].includes(roleOf(r));
+const isTanner = r => ["Tanner", "Apprentice Tanner"].includes(roleOf(r));
 const art = (role, skin = 0) => `cards/${ROLES[role].slug}-${SKINS[skin]}`;
 // Werewolf X: every card face you see uses your skin for that card (Cases app)
 WW.injectCSS();
@@ -345,7 +372,7 @@ function stats() { return Object.assign({ played:0, won:0, village:0, wolf:0, st
 // ---------- setup screen ----------
 function lineupFor(n, extras) {
   const total = n + 3, list = [...BASE];
-  for (const x of EXTRAS) if (extras.includes(x) && list.length < total) list.push(x);
+  for (const x of EXTRAS) if (extras.includes(x) && list.length + (x === "Mason" ? 2 : 1) <= total) { list.push(x); if (x === "Mason") list.push(x); }
   while (list.length < total) list.push("Villager");
   return list;
 }
@@ -355,22 +382,22 @@ function chip(role, cls, count) {
 function renderSetup() {
   cfg.players = Math.max(4, Math.min(8, cfg.players));
   const total = cfg.players + 3;
-  cfg.extras = cfg.extras.filter((x, i) => BASE.length + i < total);
+  { let used = BASE.length; cfg.extras = cfg.extras.filter(x => EXTRAS.includes(x) && (used += x === "Mason" ? 2 : 1) <= total); }
   $("#pCount").textContent = cfg.players; $("#botN").textContent = cfg.players - 1;
   const lu = lineupFor(cfg.players, cfg.extras), counts = {};
   lu.forEach(r => counts[r] = (counts[r] || 0) + 1);
   $("#lineup").innerHTML = Object.entries(counts).map(([r, c]) => chip(r, "fixed", c)).join("");
-  const room = total - BASE.length - cfg.extras.length;
+  const room = total - BASE.length - cfg.extras.reduce((a, x) => a + (x === "Mason" ? 2 : 1), 0);
   $("#extras").innerHTML = EXTRAS.map(r => { const on = cfg.extras.includes(r); return chip(r, on ? "on" : "", 1).replace("<span", `<span role="button" tabindex="0" ${!on && room <= 0 ? 'style="opacity:.4"' : ""}`); }).join("");
   document.querySelectorAll("#extras .chip").forEach(c => c.onclick = () => {
     const r = c.dataset.role;
     if (cfg.extras.includes(r)) cfg.extras = cfg.extras.filter(x => x !== r);
-    else if (room > 0) cfg.extras.push(r); else return toast("No room. Add a player or remove another extra.");
+    else if (room >= (r === "Mason" ? 2 : 1)) cfg.extras.push(r); else return toast("No room. Add a player or remove another extra.");
     save("ww-cfg", cfg); renderSetup();
   });
   const s = stats();
   $("#stats").innerHTML = `<div><b>${s.played}</b>played</div><div><b>${s.played ? Math.round(s.won / s.played * 100) : 0}%</b>won</div><div><b>${s.streak}</b>streak</div><div><b>${s.best}</b>best streak</div>`;
-  $("#roleGuide").innerHTML = Object.entries(ROLES).map(([r, x]) => `<li><b>${r}</b> (${x.team === "wolf" ? "wolf team" : "village"}): ${x.desc}</li>`).join("");
+  $("#roleGuide").innerHTML = Object.entries(ROLES).map(([r, x]) => `<li><b>${r}</b> (${x.team === "wolf" ? "wolf team" : x.team === "tanner" ? "on their own" : "village"}): ${x.desc}</li>`).join("");
 }
 $("#pMinus").onclick = () => { cfg.players--; save("ww-cfg", cfg); renderSetup(); };
 $("#pPlus").onclick = () => { cfg.players++; save("ww-cfg", cfg); renderSetup(); };
@@ -406,6 +433,7 @@ function cardHTML(role, up, attrs = "") {
 }
 let reveal = {};   // what's face up: "p3" / "c1" -> role shown
 function render() {
+  if (G.revealed) for (const k in G.revealed) if (!(k in reveal)) reveal[k] = G.revealed[k];
   $("#center").innerHTML = G.center.map((r, i) => `<div><div class="lab">CENTER ${i + 1}</div>${cardHTML(reveal["c" + i], !!reveal["c" + i], `data-c="${i}"`)}</div>`).join("");
   $("#seats").innerHTML = G.players.map(p => `<div class="seat ${p.you ? "you" : ""} ${G.out && G.out.includes(p.id) ? "out" : ""}" data-seat="${p.id}">
     <span class="votes" id="v${p.id}"></span>
@@ -502,14 +530,16 @@ async function runNight() {
   await waitButton(`You were dealt <b>${an(G.you.orig)}</b>.`, `${ROLES[G.you.orig].desc} Tap your card any time to peek at it again.`, "Close your eyes 🌙");
   if (NET) await sleep(1500);
   for (const role of NIGHT_ORDER) {
-    if (!G.lineup.includes(role) && !(role === "Werewolf" && G.lineup.some(r => AWAKE_WOLVES.includes(r)))) continue;
-    narr(role === "Werewolf" ? "🐺 Werewolves, wake up…" : `${role}, wake up…`);
+    const copied = G.players.some(p => p.as === role || (role === "Werewolf" && AWAKE_WOLVES.includes(p.as)));
+    if (!G.lineup.includes(role) && !copied && !(role === "Werewolf" && G.lineup.some(r => AWAKE_WOLVES.includes(r)))) continue;
+    narr(role === "Werewolf" ? "🐺 Werewolves, wake up…" : role === "Mason" ? "Masons, wake up…" : `${role}, wake up…`);
     await sleep(500);
-    const actors = role === "Werewolf" ? G.players.filter(p => AWAKE_WOLVES.includes(p.orig)) : G.players.filter(p => p.orig === role);
+    const actors = role === "Werewolf" ? G.players.filter(p => AWAKE_WOLVES.includes(actRole(p))) : G.players.filter(p => actRole(p) === role);
     for (const a of actors) await (a.you ? youAct(role, a) : a.human ? remoteAct(role, a) : botAct(role, a));
     if (!actors.some(a => a.you)) await sleep(700 + Math.random() * 600);
   }
   narr("☀️ The sun rises. Everyone open your eyes.");
+  for (const k in (G.revealed || {})) narr(`🔦 The Revealer flipped ${P(+k.slice(1)).n}'s card: ${G.revealed[k]}.`);
   NET ? Online.day() : runDay();
 }
 function note(p, text, kind) { p.info.push(text); if (p.you) say("priv", null, "🔒 " + text); }
@@ -575,6 +605,71 @@ async function youAct(role, p) {
     const [a, b] = c.map(k => P(+k.slice(1))); [a.card, b.card] = [b.card, a.card]; G.activity.add(p.id);
     note(p, `You swapped ${a.n}'s and ${b.n}'s cards.`); p.swapped = [a.id, b.id]; logAction(p, role, `swapped ${a.n} and ${b.n}`);
     flash(`[data-p="${a.id}"]`); flash(`[data-p="${b.id}"]`);
+  } else if (role === "Copycat" || role === "Doppelgänger") {
+    const cat = role === "Copycat";
+    const c = await pick(cat ? { prompt:"Copycat: look at a center card. You become that role.", center:true, count:1 }
+                             : { prompt:"Doppelgänger: look at another player's card. You copy that role.", players: oth, count:1 });
+    const k = c[0], seen = k[0] === "c" ? G.center[+k.slice(1)] : P(+k.slice(1)).card, r = roleOf(seen);
+    p.as = COPY_ROLES.includes(r) ? "Villager" : r; (G.copied ||= {})[role] = p.as; G.activity.add(p.id);
+    reveal[k] = seen; render();
+    note(p, `You saw ${an(seen)}. You are now ${an(p.as)}${wolfTeam(p.as) ? " (wolf team)" : ""}${ROLES[p.as] && p.as !== "Villager" && NIGHT_ORDER.includes(p.as) ? ", and you'll take that turn later tonight" : ""}.`);
+    p.know.self = p.as; logAction(p, role, `${cat ? "looked at a center card" : "looked at " + P(+k.slice(1)).n + "'s card"} (${seen}) and became ${an(p.as)}`);
+    await waitButton("That's who you are now.", "", "Close your eyes"); delete reveal[k]; render();
+  } else if (role === "Mason") {
+    const m = G.players.filter(x => x !== p && actRole(x) === "Mason");
+    note(p, m.length ? `The other Mason is ${m.map(x => x.n).join(", ")}.` : "You're the only Mason. The other Mason card is in the center.");
+    m.forEach(x => p.know[x.id] = { role:"Mason", seen:true }); logAction(p, role, "met the Masons");
+    await waitButton("Now you know.", "", "Close your eyes");
+  } else if (role === "Apprentice Tanner") {
+    const t = G.players.filter(x => x !== p && roleOf(x.orig) === "Tanner");
+    note(p, t.length ? `The Tanner is ${t.map(x => x.n).join(", ")}.` : "There's no Tanner among the players.");
+    logAction(p, role, "looked for the Tanner"); await waitButton("Help them get voted out… or yourself.", "", "Close your eyes");
+  } else if (role === "Mystic Wolf" || role === "Apprentice Seer") {
+    const mw = role === "Mystic Wolf";
+    const c = await pick(mw ? { prompt:"Mystic Wolf: look at another player's card?", players: oth, count:1, optional:true }
+                            : { prompt:"Apprentice Seer: look at one center card.", center:true, count:1 });
+    if (!c) { note(p, "You didn't look at anything."); logAction(p, role, "passed"); return; }
+    const k = c[0], card = k[0] === "c" ? G.center[+k.slice(1)] : P(+k.slice(1)).card; G.activity.add(p.id);
+    reveal[k] = card; render();
+    if (k[0] === "p") { const t = P(+k.slice(1)); note(p, `${t.n}'s card is ${card}.`); p.know[t.id] = { role: card, seen:true }; logAction(p, role, `looked at ${t.n}'s card (${card})`); }
+    else { note(p, `Center card ${+k.slice(1) + 1} is ${card}.`); p.know.centers = [card]; logAction(p, role, `looked at center card ${+k.slice(1) + 1} (${card})`); }
+    await waitButton("Remember it.", "", "Close your eyes"); delete reveal[k]; render();
+  } else if (role === "Paranormal Investigator") {
+    for (let n = 0; n < 2; n++) {
+      const c = await pick({ prompt:`Paranormal Investigator: look at ${n ? "a second" : "a"} player's card?`, sub:"If it's a wolf, you join the wolf team and stop.", players: oth.filter(id => !p.know[id]), count:1, optional:true, skipLabel: n ? "Stop" : "Pass" });
+      if (!c) break;
+      const t = P(+c[0].slice(1)); G.activity.add(p.id); reveal["p" + t.id] = t.card; render();
+      p.know[t.id] = { role: t.card, seen:true };
+      if (wolfTeam(t.card) || isTanner(t.card)) { p.team = isTanner(t.card) ? "tanner" : "wolf"; note(p, `${t.n} is ${an(t.card)}. You've joined the ${p.team === "wolf" ? "WOLF team" : "Tanner"}!`); logAction(p, role, `looked at ${t.n} (${t.card}) and joined the ${p.team === "wolf" ? "wolves" : "Tanner"}`); await waitButton("You've changed sides.", "", "Close your eyes"); delete reveal["p" + t.id]; render(); break; }
+      note(p, `${t.n}'s card is ${t.card}.`); logAction(p, role, `looked at ${t.n} (${t.card})`);
+      await waitButton("Remember it.", "", "OK"); delete reveal["p" + t.id]; render();
+    }
+  } else if (role === "Gremlin") {
+    const c = await pick({ prompt:"Gremlin: swap any two players' cards.", sub:"You can include yourself. You don't get to look.", players: G.players.map(x => x.id), count:2, optional:true });
+    if (!c) { note(p, "You didn't swap anything."); logAction(p, role, "passed"); return; }
+    const [a, b] = c.map(k => P(+k.slice(1))); [a.card, b.card] = [b.card, a.card]; G.activity.add(p.id);
+    note(p, `You swapped ${a.you ? "your" : a.n + "'s"} and ${b.you ? "your" : b.n + "'s"} cards.`); p.swapped = [a.id, b.id]; logAction(p, role, `swapped ${a.n} and ${b.n}`);
+    flash(`[data-p="${a.id}"]`); flash(`[data-p="${b.id}"]`);
+  } else if (role === "Drunk") {
+    const c = await pick({ prompt:"Drunk: swap your card with a center card.", sub:"You won't see your new card.", center:true, count:1 });
+    const i = +c[0].slice(1); [G.center[i], p.card] = [p.card, G.center[i]]; G.activity.add(p.id);
+    note(p, `You swapped your card with center card ${i + 1}. You don't know what you are now.`); p.know.drunk = i; logAction(p, role, `swapped with center card ${i + 1} (became ${p.card})`);
+    flash(`[data-p="${p.id}"]`);
+  } else if (role === "Insomniac") {
+    note(p, `You look at your card: you're ${an(p.card)} now${p.card === p.orig ? " (nothing changed)" : ""}.`); p.know.self = p.card; logAction(p, role, `checked their own card (${p.card})`);
+    reveal["p" + p.id] = p.card; render(); await waitButton("That's your card now.", "", "Close your eyes"); delete reveal["p" + p.id]; render();
+  } else if (role === "Squire" || role === "Beholder") {
+    const sq = role === "Squire", hit = G.players.filter(x => x !== p && (sq ? isWolf(x.card) : ["Seer", "Apprentice Seer"].includes(roleOf(x.card))));
+    note(p, hit.length ? `${sq ? "Wolf" : "Seer"} cards are held by: ${hit.map(x => `${x.n} (${x.card})`).join(", ")}.` : `Nobody holds a ${sq ? "wolf" : "Seer"} card.`);
+    hit.forEach(x => p.know[x.id] = { role: x.card, seen:true, wolf: sq });
+    logAction(p, role, `looked for ${sq ? "wolf" : "Seer"} cards`); await waitButton("Keep it quiet.", "", "Close your eyes");
+  } else if (role === "Revealer") {
+    const c = await pick({ prompt:"Revealer: look at another player's card?", sub:"If it's on the village team, it's flipped face up for everyone.", players: oth, count:1, optional:true });
+    if (!c) { note(p, "You didn't reveal anyone."); logAction(p, role, "passed"); return; }
+    const t = P(+c[0].slice(1)); G.activity.add(p.id); p.know[t.id] = { role: t.card, seen:true };
+    if (!wolfTeam(t.card) && !isTanner(t.card)) { (G.revealed ||= {})["p" + t.id] = t.card; note(p, `${t.n} is ${an(t.card)}. Their card is flipped face up for everyone.`); logAction(p, role, `revealed ${t.n} (${t.card})`); }
+    else { reveal["p" + t.id] = t.card; render(); note(p, `${t.n} is ${an(t.card)}! It stays face down.`); logAction(p, role, `looked at ${t.n} (${t.card}) and kept it hidden`); await waitButton("Use it.", "", "Close your eyes"); delete reveal["p" + t.id]; }
+    render();
   } else if (role === "Aura Seer") {
     const moved = [...G.activity].filter(id => id !== p.id).map(id => P(id).n);
     note(p, moved.length ? `These players moved or looked at a card tonight: ${moved.join(", ")}.` : "Nobody else moved or looked at a card tonight.");
@@ -616,14 +711,45 @@ function botAct(role, p) {
     else logAction(p, role, "passed");
   } else if (role === "Aura Seer") {
     p.know.aura = [...G.activity].filter(id => id !== p.id); logAction(p, role, "checked who moved or looked at cards");
+  } else if (role === "Copycat" || role === "Doppelgänger") {
+    const cat = role === "Copycat", t = cat ? null : rand(oth), i = Math.floor(Math.random() * G.center.length), seen = cat ? G.center[i] : t.card, r = roleOf(seen);
+    p.as = COPY_ROLES.includes(r) ? "Villager" : r; (G.copied ||= {})[role] = p.as; p.know.self = p.as; G.activity.add(p.id);
+    logAction(p, role, `${cat ? "looked at a center card" : "looked at " + nm(t) + "'s card"} (${seen}) and became ${an(p.as)}`);
+  } else if (role === "Mason") {
+    G.players.filter(x => x !== p && actRole(x) === "Mason").forEach(x => p.know[x.id] = { role:"Mason", seen:true }); logAction(p, role, "met the Masons");
+  } else if (role === "Apprentice Tanner") { logAction(p, role, "looked for the Tanner");
+  } else if (role === "Mystic Wolf") {
+    if (Math.random() < .85) { const t = rand(oth.filter(x => !(p.know[x.id] || {}).wolf).concat(oth).slice(0, oth.length)); p.know[t.id] = { role:t.card, seen:true }; G.activity.add(p.id); logAction(p, role, `looked at ${nm(t)}'s card (${t.card})`); }
+    else logAction(p, role, "passed");
+  } else if (role === "Apprentice Seer") {
+    const i = Math.floor(Math.random() * G.center.length); p.know.centers = [G.center[i]]; G.activity.add(p.id); logAction(p, role, `looked at center card ${i + 1} (${G.center[i]})`);
+  } else if (role === "Paranormal Investigator") {
+    for (const t of shuffle(oth).slice(0, 2)) { p.know[t.id] = { role:t.card, seen:true }; G.activity.add(p.id);
+      if (wolfTeam(t.card) || isTanner(t.card)) { p.team = isTanner(t.card) ? "tanner" : "wolf"; logAction(p, role, `looked at ${nm(t)} (${t.card}) and joined the ${p.team === "wolf" ? "wolves" : "Tanner"}`); break; }
+      logAction(p, role, `looked at ${nm(t)} (${t.card})`); }
+  } else if (role === "Gremlin") {
+    if (Math.random() < .8) { const [a, b] = shuffle(G.players); [a.card, b.card] = [b.card, a.card]; p.swapped = [a.id, b.id]; G.activity.add(p.id); logAction(p, role, `swapped ${nm(a)} and ${nm(b)}`); }
+    else logAction(p, role, "passed");
+  } else if (role === "Drunk") {
+    const i = Math.floor(Math.random() * G.center.length); [G.center[i], p.card] = [p.card, G.center[i]]; p.know.drunk = i; G.activity.add(p.id); logAction(p, role, `swapped with center card ${i + 1} (became ${p.card})`);
+  } else if (role === "Insomniac") {
+    p.know.self = p.card; logAction(p, role, `checked their own card (${p.card})`);
+  } else if (role === "Squire" || role === "Beholder") {
+    const sq = role === "Squire";
+    G.players.filter(x => x !== p && (sq ? isWolf(x.card) : ["Seer", "Apprentice Seer"].includes(roleOf(x.card)))).forEach(x => p.know[x.id] = { role:x.card, seen:true, wolf: sq });
+    logAction(p, role, `looked for ${sq ? "wolf" : "Seer"} cards`);
+  } else if (role === "Revealer") {
+    const t = rand(oth); G.activity.add(p.id); p.know[t.id] = { role:t.card, seen:true };
+    if (!wolfTeam(t.card) && !isTanner(t.card)) { (G.revealed ||= {})["p" + t.id] = t.card; logAction(p, role, `revealed ${nm(t)} (${t.card})`); }
+    else logAction(p, role, `looked at ${nm(t)} (${t.card}) and kept it hidden`);
   }
 }
 
 // =====================================================================
 // DAY: claims and discussion
 // =====================================================================
-const believedCard = p => p.know.self || p.orig;
-const believesWolfTeam = p => wolfTeam(believedCard(p));
+const believedCard = p => p.know.self || p.as || p.orig;
+const believesWolfTeam = p => p.team === "wolf" || p.team === "tanner" || wolfTeam(believedCard(p)) || isTanner(believedCard(p));   // the Tanner lies too, hoping to get voted out
 function honestClaim(p) {
   const r = p.orig, k = p.know;
   if (r === "Seer") {
@@ -643,6 +769,17 @@ function honestClaim(p) {
     if (p.swapped.length) return { role:r, text:`Troublemaker. I swapped ${nm(P(p.swapped[0]))} and ${nm(P(p.swapped[1]))}.`, swapped:p.swapped };
     return { role:r, text:"Troublemaker, but I didn't swap anyone." };
   }
+  const seenId = Object.keys(k).find(x => /^\d+$/.test(x) && k[x].seen);
+  if (COPY_ROLES.includes(r)) return { role:r, text:`I was the ${r}. I copied ${an(p.as || "Villager")}.` };
+  if (r === "Mason") { const m = Object.keys(k).filter(x => /^\d+$/.test(x) && k[x].role === "Mason"); return { role:r, text: m.length ? `Mason. ${m.map(id => nm(P(+id))).join(" and ")} is the other Mason, we're clear.` : "Mason, and I'm alone. The other Mason is in the center.", says: Object.fromEntries(m.map(id => [id, "Mason"])) }; }
+  if (r === "Apprentice Seer" && k.centers) return { role:r, text:`Apprentice Seer. A center card was ${an(k.centers[0])}.`, centers:k.centers };
+  if (r === "Paranormal Investigator") return { role:r, text: seenId != null ? `Paranormal Investigator. ${nm(P(+seenId))} is ${an(k[seenId].role)}.` : "Paranormal Investigator. I didn't look at anyone.", says: seenId != null ? { [seenId]: k[seenId].role } : {} };
+  if (r === "Gremlin") return { role:r, text: p.swapped.length ? `Gremlin. I swapped ${nm(P(p.swapped[0]))} and ${nm(P(p.swapped[1]))}.` : "Gremlin. I didn't swap anything.", swapped:p.swapped };
+  if (r === "Drunk") return { role:r, text:`I was the Drunk. I swapped with center card ${(k.drunk || 0) + 1}, so I don't know what I am.` };
+  if (r === "Insomniac") return { role:r, text: k.self === "Insomniac" ? "Insomniac. My card didn't change." : `Insomniac. I woke up as ${an(k.self)}, so someone swapped me.` };
+  if (r === "Beholder") return { role:r, text: seenId != null ? `Beholder. ${nm(P(+seenId))} really is ${an(k[seenId].role)}.` : "Beholder. Nobody's holding a Seer card.", says: seenId != null ? { [seenId]: k[seenId].role } : {} };
+  if (r === "Revealer") return { role:r, text: seenId != null ? `Revealer. I looked at ${nm(P(+seenId))}: ${k[seenId].role}.` : "Revealer, I passed.", says: seenId != null ? { [seenId]: k[seenId].role } : {} };
+  if (["Hunter", "Bodyguard", "Prince", "Cursed"].includes(r)) return { role:r, text: rand([`I'm the ${r}.`, `${r} here. Think before you vote.`]) };
   if (r === "Aura Seer") {
     const a = k.aura || [];
     return { role:r, text: a.length ? `Aura Seer. These people moved or looked at cards: ${a.map(id => nm(P(id))).join(", ")}.` : "Aura Seer. Nobody else touched a card last night.", aura:a };
@@ -662,7 +799,7 @@ function lieClaim(p) {
   if (x < .55 && village.includes("Troublemaker") && victims.length > 1) { const [a, b] = shuffle(victims); return { role:"Troublemaker", text:`Troublemaker. I swapped ${nm(a)} and ${nm(b)}.`, swapped:[a.id, b.id], lie:true }; }
   return { role:"Villager", text:rand(["Villager. Quiet night for me.", "I'm a Villager, I've got nothing.", "Plain Villager here."]), lie:true };
 }
-const ROLE_SAY = ["Villager", "Seer", "Robber", "Troublemaker", "Witch", "Aura Seer", "Minion", "Werewolf", "Alpha Wolf", "Dream Wolf"];
+const ROLE_SAY = Object.keys(ROLES);
 async function runDay() {
   G.phase = "day"; render();
   await sleep(500);
@@ -787,7 +924,7 @@ async function runVote() {
   // reveal votes one by one
   const tally = {};
   for (const p of G.players) {
-    const t = G.votes[p.id]; tally[t] = (tally[t] || 0) + 1;
+    const t = G.votes[p.id]; tally[t] = (tally[t] || 0) + voteWeight(p);
     const el = $("#v" + t); if (el) { el.textContent = tally[t]; el.classList.add("on"); }
     say("sys", null, `${p.you ? "You" : p.n} voted ${P(t).you ? "you" : P(t).n}.`);
     await sleep(450);
@@ -795,40 +932,57 @@ async function runVote() {
   results(tally);
 }
 
+// the shared night state sent between phones in online games
+const stOf = () => ({ cards: G.players.map(x => x.card), center: G.center, activity: [...G.activity], copied: G.copied || {}, revealed: G.revealed || {}, x: G.players.map(x => ({ as: x.as || null, team: x.team || null })) });
+
 // =====================================================================
 // RESULTS
 // =====================================================================
+const voteWeight = p => roleOf(p.card) === "Giant Wolf" ? 2 : 1;
+function teamOf(p) { if (p.cursedWolf || p.team === "wolf" || wolfTeam(p.card)) return "wolf"; if (p.team === "tanner" || isTanner(p.card)) return "tanner"; return "village"; }
 async function results(tally) {
+  // Cursed: a wolf voted for them, so they're a wolf now
+  G.players.forEach(q => { q.cursedWolf = roleOf(q.card) === "Cursed" && G.players.some(p => isWolf(p.card) && G.votes[p.id] === q.id); });
   const top = Math.max(...Object.values(tally));
-  G.out = top > 1 ? Object.keys(tally).filter(id => tally[id] === top).map(Number) : [];
-  const outCards = G.out.map(id => P(id).card);
-  const anyWolf = G.players.some(p => isWolf(p.card));
-  // same as the multiplayer rules: village wins if a wolf is out, or if no player holds a wolf card
-  const villageWins = outCards.some(isWolf) || !anyWolf;
-  const winner = villageWins ? "village" : "wolf";
-  const myTeam = wolfTeam(G.you.card) ? "wolf" : "village";
-  const iWon = myTeam === winner;
+  const voted = top > 1 ? Object.keys(tally).filter(id => tally[id] === top).map(Number) : [];
+  // Bodyguard protects who they voted for; the Prince can't be voted out
+  const safe = new Set([...G.players.filter(p => roleOf(p.card) === "Bodyguard").map(p => G.votes[p.id]), ...G.players.filter(p => roleOf(p.card) === "Prince").map(p => p.id)]);
+  const votedOut = voted.filter(id => !safe.has(id));
+  G.out = [...votedOut];
+  // the Hunter takes the player they voted for with them
+  for (const id of votedOut) { const t = G.votes[id]; if (roleOf(P(id).card) === "Hunter" && t != null && !safe.has(t) && !G.out.includes(t)) G.out.push(t); }
+  const outPs = G.out.map(P), wolfCard = p => isWolf(p.card) || p.cursedWolf;
+  const anyWolf = G.players.some(wolfCard), wolfOut = outPs.some(wolfCard);
+  const tannerWin = votedOut.some(id => isTanner(P(id).card) || P(id).team === "tanner");
+  const villageWins = wolfOut || (!anyWolf && !tannerWin);
+  const wolfWins = anyWolf && !wolfOut && !tannerWin;
+  const winner = tannerWin ? "tanner" : villageWins ? "village" : "wolf";
+  const myTeam = teamOf(G.you);
+  const iWon = myTeam === "village" ? villageWins : myTeam === "wolf" ? wolfWins : votedOut.includes(G.you.id);
+  const saved = voted.filter(id => safe.has(id));
   G.phase = "results";
   reveal = {}; G.players.forEach(p => reveal["p" + p.id] = p.card); G.center.forEach((r, i) => reveal["c" + i] = r);
   render();
   Object.entries(tally).forEach(([id, n]) => { const el = $("#v" + id); if (el) { el.textContent = n; el.classList.add("on"); } });
-  const outTxt = G.out.length ? G.out.map(id => `${P(id).you ? "You" : P(id).n} (${P(id).card})`).join(" and ") + (G.out.length > 1 ? " were" : " was") + " voted out." : "Nobody got more than one vote, so nobody was voted out.";
-  const why = villageWins ? (outCards.some(isWolf) ? "A Werewolf was caught." : "There were no Werewolves among the players.") : (anyWolf ? "The Werewolves survived the vote." : "");
+  const outTxt = (G.out.length ? G.out.map(id => `${P(id).you ? "You" : P(id).n} (${P(id).card}${P(id).cursedWolf ? ", cursed into a wolf" : ""})`).join(" and ") + (G.out.length > 1 ? " were" : " was") + " voted out." : voted.length ? "Nobody was voted out." : "Nobody got more than one vote, so nobody was voted out.")
+    + (saved.length ? ` ${saved.map(id => P(id).n).join(" and ")} couldn't be voted out (${saved.map(id => roleOf(P(id).card) === "Prince" ? "Prince" : "protected by the Bodyguard").join(", ")}).` : "")
+    + (G.out.length > votedOut.length ? " The Hunter took someone down with them." : "");
+  const why = tannerWin ? "The Tanner got voted out and wins alone!" + (wolfOut ? " A wolf went out too, so the village also wins." : "") : villageWins ? (wolfOut ? "A Werewolf was caught." : "There were no Werewolves among the players.") : (anyWolf ? "The Werewolves survived the vote." : "");
   // stats
   // CC only for games with at least one other real person, so it can't be farmed against the characters
   const others = G.players.filter(p => p.human && !p.you).length;
   const cc = NET && others ? earnCC(iWon ? 150 : 50) : 0;
   recordResult(iWon, myTeam, NET ? "online" : "solo");
-  const s = stats(); s.played++; if (iWon) { s.won++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0; s[myTeam]++; save("wwx-stats", s);
+  const s = stats(); s.played++; if (iWon) { s.won++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0; s[myTeam] = (s[myTeam] || 0) + 1; save("wwx-stats", s);
   G.result = { iWon, winner, myTeam, outTxt, why };
   $("#resultBox").innerHTML = `<div class="banner ${iWon ? "win" : "lose"}"><h2>${iWon ? "You win! 🏆" : "You lose 💀"}</h2>
-    <p><b>${winner === "village" ? "Village" : "Werewolves"} win.</b> ${esc(why)}<br>${esc(outTxt)}<br>You started as ${an(G.you.orig)} and ended as <b>${an(G.you.card)}</b> (${myTeam === "wolf" ? "wolf team" : "village"}).<br>${cc ? `+${cc.toLocaleString()} CC` : "No CC this time: games pay CC when another real player is in the room."}</p></div>`;
+    <p><b>${winner === "village" ? "Village" : winner === "tanner" ? "Tanner" : "Werewolves"} win${winner === "tanner" ? "s" : ""}.</b> ${esc(why)}<br>${esc(outTxt)}<br>You started as ${an(G.you.orig)} and ended as <b>${an(G.you.card)}</b> (${myTeam === "wolf" ? "wolf team" : myTeam === "tanner" ? "Tanner" : "village"}).<br>${cc ? `+${cc.toLocaleString()} CC` : "No CC this time: games pay CC when another real player is in the room."}</p></div>`;
   // night recap + commentary
   const recap = (G.night || []).map(x => `<li><b>${esc(x.you ? "You" : x.who)}</b> (${esc(x.role)}) ${esc(x.text)}</li>`).join("");
   const cards = G.players.map(p => `<li><b>${esc(p.you ? "You" : p.n)}</b>: ${esc(p.orig)}${p.orig !== p.card ? ` → <b>${esc(p.card)}</b>` : ""}${p.claim ? ` · claimed ${esc(p.claim.role)}` : ""}</li>`).join("");
   $("#log").insertAdjacentHTML("beforeend", `<div class="panel recap"><h4 style="margin-top:0">What happened last night</h4><ul>${recap || "<li>Nobody did anything.</li>"}</ul>
     <h4>Final cards</h4><ul>${cards}</ul><h4>Center</h4><ul><li>${G.center.map(esc).join(", ")}</li></ul></div>`);
-  const desk = shuffle(CHARS.filter(c => !G.players.some(p => p.h === c.h)));
+  const desk = shuffle(CHARS.filter(c => !G.players.some(p => p.h === c.h))), outCards = G.out.map(id => P(id).card);
   const liar = G.players.find(p => p.claim && p.claim.lie && !p.you);
   if (desk[0]) say("desk", desk[0], villageWins ? rand(["The village actually did it. I'm shocked.", "Wolf caught. Justice at last.", "Clean vote. Respect to the village."]) : rand(["The wolves walk free. Again.", "That vote was a disaster for the village.", "Wolves win. Somebody bought a very good lie."]));
   if (desk[1] && liar) say("desk", desk[1], `Replay of the night: ${liar.n} claimed ${liar.claim.role}, but really held ${an(liar.card)}. Sneaky.`);
@@ -978,20 +1132,21 @@ const Online = (() => {
     if (old && old.players && old.players.length === G.players.length) G.players.forEach((p, i) => { p.know = old.players[i].know || p.know; p.info = old.players[i].info || p.info; p.swapped = old.players[i].swapped || p.swapped; });
     G.you = G.players.find(p => p.you);
   }
-  function syncCards(st) { st.cards.forEach((c, i) => G.players[i].card = c); G.center = st.center; G.activity = new Set(st.activity); }
+  function syncCards(st) { st.cards.forEach((c, i) => G.players[i].card = c); G.center = st.center; G.activity = new Set(st.activity);
+    G.copied = st.copied || {}; G.revealed = st.revealed || {}; (st.x || []).forEach((x, i) => { if (x) { G.players[i].as = x.as; G.players[i].team = x.team; } }); }
 
   // ---------- host: a friend's night turn happens on their phone ----------
   async function remoteAct(role, p) {
     if (p.left) return botAct(role, p);
     const key = "acted-" + p.id;
-    send({ t: "act", to: p.cid, pid: p.id, role, st: { cards: G.players.map(x => x.card), center: G.center, activity: [...G.activity] } });
+    send({ t: "act", to: p.cid, pid: p.id, role, st: stOf() });
     const r = await wait(key, 60000);
     if (!r) { botAct(role, p); send({ t: "toolate", to: p.cid }); return; }
     syncCards(r.st); (G.night ||= []).push(...(r.night || [])); p.know = r.know || p.know; p.swapped = r.swapped || p.swapped;
   }
   // ---------- host: the day ----------
   async function day() {
-    G.phase = "day"; render(); send({ t: "day" });
+    G.phase = "day"; render(); send({ t: "day", st: stOf() });
     await sleep(500);
     const humans = G.players.filter(p => p.human && !p.left);
     const claimed = Promise.all(humans.map(p => p.you ? myClaim() : wait("claim-" + p.id, 120000)));
@@ -1033,7 +1188,7 @@ const Online = (() => {
     humans.forEach((p, i) => { if (votes[i] != null) G.votes[p.id] = votes[i]; else G.votes[p.id] = botVote(p); });
     for (const p of G.players.filter(isBot)) G.votes[p.id] = botVote(p);
     for (const p of G.players.filter(p => p.left)) G.votes[p.id] = botVote(p);
-    send({ t: "reveal", votes: G.votes, st: { cards: G.players.map(x => x.card), center: G.center, activity: [...G.activity] }, night: G.night || [], claims: G.players.map(p => p.claim) });
+    send({ t: "reveal", votes: G.votes, st: stOf(), night: G.night || [], claims: G.players.map(p => p.claim) });
     await showVotes();
   }
   async function myVote() {
@@ -1045,7 +1200,7 @@ const Online = (() => {
   async function showVotes() {
     const tally = {};
     for (const p of G.players) {
-      const t = G.votes[p.id]; if (t == null) continue; tally[t] = (tally[t] || 0) + 1;
+      const t = G.votes[p.id]; if (t == null) continue; tally[t] = (tally[t] || 0) + voteWeight(p);
       const el = $("#v" + t); if (el) { el.textContent = tally[t]; el.classList.add("on"); }
       say("sys", null, `${p.you ? "You" : p.n} voted ${P(t).you ? "you" : P(t).n}.`);
       await sleep(450);
@@ -1071,11 +1226,11 @@ const Online = (() => {
       case "act": if (!host && G) {   // my night turn
           syncCards(m.st); const p = P(m.pid), before = (G.night || []).length;
           await youAct(m.role, p);
-          send({ t: "acted", pid: p.id, st: { cards: G.players.map(x => x.card), center: G.center, activity: [...G.activity] }, night: (G.night || []).slice(before), know: p.know, swapped: p.swapped });
+          send({ t: "acted", pid: p.id, st: stOf(), night: (G.night || []).slice(before), know: p.know, swapped: p.swapped });
         } break;
       case "acted": if (host) resolve("acted-" + m.pid, m); break;
       case "toolate": toast("Too slow! A character took your turn."); hideDock(); break;
-      case "day": if (!host && G) { G.phase = "day"; render(); myClaim(); } break;
+      case "day": if (!host && G) { if (m.st) syncCards(m.st); G.phase = "day"; render(); myClaim(); } break;
       case "claim": if (G) { const p = P(m.pid); p.claim = m.claim; p.claimText = m.claim.role; render(); if (!p.you) say("bot", p, m.claim.text);
           if (host) { G.players.forEach(q => { if (q !== p && m.extra && m.extra.toLowerCase().includes(q.n.toLowerCase()) && /wolf|lying|liar|sus/i.test(m.extra)) q.accused[p.id] = 3; }); resolve("claim-" + m.pid, true); } } break;
       case "claimed": if (!host && G) { const p = P(m.pid); p.claim = m.claim; p.claimText = m.claim.role; render(); } break;
