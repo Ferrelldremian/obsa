@@ -19,6 +19,9 @@ const Phone = (() => {
     mod: svg('<path d="M12 1.5l9 3.5v6.5c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V5z"/><path d="M12 6.5l4.2 1.7v3.2c0 2.7-1.8 4.8-4.2 5.6-2.4-.8-4.2-2.9-4.2-5.6V8.2z" class="hole"/>'),
     drex: `<span class="lg">DX</span>`,
     wolf: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><circle cx="9" cy="13" r="1.4" class="hole"/><circle cx="15" cy="13" r="1.4" class="hole"/>'),
+    wolfx: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><path class="hole" d="M8.2 10.6l1.6-1.6 2.2 2.2 2.2-2.2 1.6 1.6-2.2 2.2 2.2 2.2-1.6 1.6-2.2-2.2-2.2 2.2-1.6-1.6 2.2-2.2z"/>'),
+    cases: svg('<path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path class="hole" d="M12 12L3.6 7.8M12 12l8.4-4.2M12 12v8.4" stroke-width="1.6" fill="none" stroke="#000" stroke-opacity=".35"/><path class="hole" d="M10.6 9.4h2.8v3.2h-2.8z"/>'),
+    plus: svg('<path d="M10.2 3h3.6v7.2H21v3.6h-7.2V21h-3.6v-7.2H3v-3.6h7.2z"/>'),
     wolfnet: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><circle cx="18" cy="18" r="5" class="hole"/><circle cx="18" cy="18" r="3.2"/>'),
     web: svg('<circle cx="12" cy="12" r="10"/><path class="hole" d="M7 6c2 1 3 3 2 5s-3 2-3 4 2 3 1 5c-2-1-4-4-4-8 0-3 1-5 4-6zM15 4c2 1 2 3 1 4s-1 3 1 4 3 2 2 5c2-2 3-4 3-6 0-4-3-7-7-7z"/>'),
     contacts: svg('<circle cx="8" cy="8" r="3.6"/><circle cx="17" cy="8" r="3"/><path d="M1.5 20c0-4.2 3-6.8 6.5-6.8s6.5 2.6 6.5 6.8z"/><path d="M15.5 13.6c3.6-.6 7 1.6 7 5.6h-6.4c0-2.4-.2-4-.6-5.6z"/>'),
@@ -30,6 +33,8 @@ const Phone = (() => {
   const APPS = [
     { id: "drex", name: "DREX", c: "#ff6fc8", sc: ["#e0559f", "#9c2a66"], go: () => toDrex("home") },
     { id: "wolf", name: "Werewolf", c: "#ff5b4f", sc: ["#d9453b", "#8c1f18"], go: () => frame("Werewolf", "werewolf.html") },
+    { id: "wolfx", name: "Werewolf X", c: "#ef4444", sc: ["#dc2626", "#7f1d1d"], go: () => frame("Werewolf X", "wolfx.html") },
+    { id: "cases", name: "Cases", c: "#a855f7", sc: ["#9333ea", "#581c87"], go: () => frame("Cases", "games/cases.html") },
     { id: "wolfnet", name: "Wolf Online", c: "#b27cff", sc: ["#8a5ad6", "#4f2a91"], go: () => wolfOnline() },
     { id: "web", name: "DrexNet", c: "#4da3ff", sc: ["#3a86d6", "#1d4f8c"], go: () => frame("DrexNet", "web/") },
     { id: "contacts", name: "Contacts", c: "#14f0b0", sc: ["#22b98a", "#0f6e50"], go: () => contacts() },
@@ -93,7 +98,7 @@ const Phone = (() => {
       <div class="screen">
         <div class="ttl"><button class="tback" id="phTBack" aria-label="Back">‹</button><span class="t" id="phTitle">DREX</span><span class="tclock" id="phTClock"></span></div>
         <div class="home"><div class="lock"><b id="phBig"></b><span id="phDay"></span></div>
-          <div class="grid">${APPS.map((a, i) => appBtn(a, i)).join("")}</div>
+          <div class="grid">${APPS.map((a, i) => appBtn(a, i)).join("")}<button class="app addapp" id="phAdd" aria-label="Add apps"><span class="tile" style="--c:#ffffff">${ICONS.plus}</span><span class="lb">Add apps</span></button><div class="emptyhome" id="phEmpty">Your home screen is empty.<br>Tap <b>Add apps</b> to choose your apps.</div></div>
           <label class="srch"><input id="phFind" placeholder="SEARCH" autocomplete="off"></label>
           <div class="dock">${DOCK.map(id => { const i = APPS.findIndex(a => a.id === id); return appBtn(APPS[i], i, true); }).join("")}</div></div>
         <div class="scr" id="phScr"></div>
@@ -101,7 +106,8 @@ const Phone = (() => {
       <div class="nav"><button id="phBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M17 4L6 12l11 8z"/></svg></button><button id="phHome" aria-label="Home"><i></i></button></div>
     </div></div>`;
     document.body.appendChild(el);
-    el.querySelectorAll(".app").forEach(b => {
+    el.querySelector("#phAdd").onclick = () => { beep(820, .05); appStore(); };
+    el.querySelectorAll(".app:not(.addapp)").forEach(b => {
       b.addEventListener("pointerdown", () => highlight(+b.dataset.i));
       b.addEventListener("click", () => openApp(+b.dataset.i));
     });
@@ -109,8 +115,8 @@ const Phone = (() => {
     el.querySelector("#phTBack").onclick = () => { if (el.classList.contains("inapp")) history.back(); };
     el.querySelector("#phHome").onclick = () => { if (el.classList.contains("inapp")) { beep(520, .05); home(); } };
     el.querySelector("#phFind").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase();
-      el.querySelectorAll(".home .app").forEach(b => b.hidden = !!q && !APPS[+b.dataset.i].name.toLowerCase().includes(q)); });
-    theme(opt("theme", 0)); skin(opt("skin", "tank")); gear(); tick(); setInterval(tick, 15000);
+      applyHome(q); });
+    theme(opt("theme", 0)); skin(opt("skin", "tank")); gear(); applyHome(); tick(); setInterval(tick, 15000);
     if (navigator.getBattery) navigator.getBattery().then(b => { const up = () => { el.querySelector(".bat i").style.setProperty("--b", Math.round(b.level * 100) + "%"); }; up(); b.onlevelchange = up; }).catch(() => {});
     addEventListener("keydown", e => {
       if (el.hidden || el.classList.contains("inapp")) return;
@@ -128,6 +134,38 @@ const Phone = (() => {
     });
     addEventListener("popstate", onPop);
     addEventListener("drex-online", () => { tick(); if (el.querySelector("#phScr.contacts")) contacts(true); if (el.querySelector("#phML") && messages.tab === 1) messages(true); });
+  }
+  // ---------- your own home screen: it starts empty and you pick the apps (saved on this device) ----------
+  const HOME_KEY = "drex-home-apps";
+  const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(HOME_KEY)); return Array.isArray(v) ? v.filter(id => APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
+  const setHome = ids => { try { localStorage.setItem(HOME_KEY, JSON.stringify(ids)); } catch (e) {} applyHome(); };
+  function applyHome(q) {
+    if (!el) return;
+    q = (q ?? (el.querySelector("#phFind") || {}).value ?? "").trim().toLowerCase();
+    const mine = homeApps();
+    el.querySelectorAll(".home .grid .app:not(.addapp)").forEach(b => {
+      const a = APPS[+b.dataset.i], k = mine.indexOf(a.id);
+      // searching shows every app that matches, even ones not on your home screen
+      b.hidden = q ? !a.name.toLowerCase().includes(q) : k < 0;
+      b.style.order = q ? 0 : k;
+    });
+    const add = el.querySelector("#phAdd"); add.hidden = !!q; add.style.order = 999;
+    el.querySelector("#phEmpty").hidden = !!q || mine.length > 0;
+  }
+  function appStore(same) {
+    const mine = homeApps();
+    const row = a => `<button class="storeapp ${mine.includes(a.id) ? "on" : ""}" data-id="${a.id}"><span class="tile" style="--c:${a.c}">${ICONS[a.id]}</span><b>${esc(a.name)}</b><i>${mine.includes(a.id) ? "On home ✓" : "Add"}</i></button>`;
+    const s = screen("Add apps", `<p class="storenote">Tap an app to put it on your home screen, or tap again to take it off. New apps go at the end.</p>
+      <div class="storebtns"><button class="pill" id="stAll">ADD ALL</button><button class="pill sec" id="stNone">CLEAR</button></div>
+      <div class="storelist">${APPS.map(row).join("")}</div>`, "store", same, () => appStore(true));
+    s.querySelectorAll(".storeapp").forEach(b => b.onclick = () => {
+      const id = b.dataset.id, list = homeApps(), k = list.indexOf(id);
+      if (k < 0) list.push(id); else list.splice(k, 1);
+      setHome(list); beep(k < 0 ? 900 : 500, .04);
+      b.classList.toggle("on", k < 0); b.querySelector("i").textContent = k < 0 ? "On home ✓" : "Add";
+    });
+    s.querySelector("#stAll").onclick = () => { setHome(APPS.map(a => a.id)); appStore(true); };
+    s.querySelector("#stNone").onclick = () => { if (confirm("Take every app off your home screen?")) { setHome([]); appStore(true); } };
   }
   function tick() {
     const d = new Date(), t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
