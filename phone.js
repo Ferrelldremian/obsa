@@ -914,6 +914,7 @@ const Phone = (() => {
   }
   // ---------- Games: a little arcade of quick games (each one lives in games/) ----------
   const GAMES = [
+    { id: "dragon", name: "Dragon Dash", c: "#f97316", e: "🐉", d: "Fly the D.R.E.X. dragon, burn the drones" },
     { id: "flappy", name: "Flappy", c: "#4ec0ca", e: "🐤", d: "Tap to fly through the pipes" },
     { id: "snake", name: "Snake", c: "#4ade80", e: "🐍", d: "Swipe to turn and eat apples" },
     { id: "2048", name: "2048", c: "#edc22e", e: "🔢", d: "Swipe to join the numbers" },
