@@ -1,6 +1,6 @@
 "use strict";
 // =====================================================================
-// Werewolf X skins. All 29 role cards have 16 skins each (8 art skins and
+// Werewolf X skins. All 29 role cards have 24 skins each (every Legendary and Mythic one animated) (8 art skins and
 // 8 effect skins, 4 of them animated), plus 20 signature skins made by the characters. Skins live on your DREX account
 // (Supabase: ww_skins, ww_items, ww_loadout); cases, the market, the forge,
 // the casino and trades all run as server functions, so nothing here can
@@ -31,11 +31,15 @@ const WW = (() => {
   const SIG = [["patrick", "villager", 3], ["phonker", "troublemaker", 5], ["star", "seer", 7], ["nova", "aura-seer", 6], ["velvet", "witch", 8],
     ["ghost", "dream-wolf", 4], ["cipher", "robber", 2], ["ember", "minion", 6], ["sable", "alpha-wolf", 7], ["masterwerewolf", "werewolf", 8]];
   const SKINS = {};
-  for (const [r, rn] of ROLES) for (let a = 1; a <= 8; a++) SKINS[`${r}-${a}`] = { id: `${r}-${a}`, role: r, art: a, r: ART_RAR[a], n: `${STYLE[a]} ${rn}` };
+  // the Legendary (Arcana) and Mythic (Sketchbook) art skins move too
+  const ART_FX = { 7: "arcana", 8: "royal" };
+  for (const [r, rn] of ROLES) for (let a = 1; a <= 8; a++) SKINS[`${r}-${a}`] = { id: `${r}-${a}`, role: r, art: a, r: ART_RAR[a], fx: ART_FX[a], anim: !!ART_FX[a], n: `${STYLE[a]} ${rn}` };
   for (const [m, r, a] of SIG) SKINS["sig-" + m] = { id: "sig-" + m, role: r, art: a, r: "signature", maker: m, n: `${MAKERS[m]}'s ${roleName[r]}` };
   // effect skins (art 9-16): a base picture with a look on top; the animated ones move
   const FX = [[9, "Neon", 0, "rare", "neon"], [10, "Frost", 3, "rare", "frost"], [11, "Gold Leaf", 1, "epic", "gold"], [12, "Pixel", 0, "epic", "pixel"],
-    [13, "Glitch", 6, "legendary", "glitch", 1], [14, "Holo", 5, "legendary", "holo", 1], [15, "Inferno", 7, "mythic", "inferno", 1], [16, "Eclipse", 8, "mythic", "eclipse", 1]];
+    [13, "Glitch", 6, "legendary", "glitch", 1], [14, "Holo", 5, "legendary", "holo", 1], [15, "Inferno", 7, "mythic", "inferno", 1], [16, "Eclipse", 8, "mythic", "eclipse", 1],
+    [17, "Sunset", 0, "common", "sunset"], [18, "Mono", 3, "common", "mono"], [19, "Toxic", 2, "rare", "toxic"], [20, "Comic", 4, "rare", "comic"],
+    [21, "Chrome", 1, "epic", "chrome"], [22, "Shadow", 6, "epic", "shadow"], [23, "Aurora", 5, "legendary", "aurora", 1], [24, "Galaxy", 8, "mythic", "galaxy", 1]];
   for (const [r, rn] of ROLES) for (const [a, nm, b, rar, fx, anim] of FX) SKINS[`${r}-${a}`] = { id: `${r}-${a}`, role: r, art: b, r: rar, fx, anim: !!anim, n: `${nm} ${rn}` };
   // second signatures: animated versions each character makes from their first one
   const SIG2 = { patrick: ["Lucky", "holo"], phonker: ["Bass Boosted", "glitch"], star: ["Starfall", "holo"], nova: ["Supernova", "inferno"], velvet: ["Velvet Night", "eclipse"],
@@ -97,6 +101,17 @@ const WW = (() => {
   .wwf.fx-eclipse>img{filter:brightness(.7) contrast(1.3) saturate(.8)}.wwf.fx-eclipse::before{content:"";position:absolute;left:50%;top:30%;width:70%;aspect-ratio:1;z-index:1;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 3px #fde68a,0 0 30px 8px #fbbf24,inset 0 0 20px #000;background:#0009;animation:wwecl 4s ease-in-out infinite}@keyframes wwecl{0%,100%{opacity:.35}50%{opacity:.9}}
   .wwf.fx-frostanim>img{filter:saturate(.5) hue-rotate(170deg) brightness(1.1)}.wwf.fx-frostanim::before{animation:wwbreath 2.5s ease-in-out infinite}@keyframes wwbreath{50%{opacity:.4}}
   .wwf.fx-bloodmoon>img{animation:wwblood 2.4s ease-in-out infinite}@keyframes wwblood{0%,100%{filter:sepia(.6) saturate(3) hue-rotate(-30deg) brightness(.8)}50%{filter:sepia(.8) saturate(4) hue-rotate(-40deg) brightness(1.05)}}
+  .wwf.fx-arcana::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 3px #fbbf24,inset 0 0 22px #f59e0b;animation:wwarc 2s ease-in-out infinite}@keyframes wwarc{50%{box-shadow:inset 0 0 0 3px #fde68a,inset 0 0 40px #fbbf24}}
+  .wwf.fx-royal::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:conic-gradient(from var(--wwa,0deg),transparent 0 70%,#f43f5e 80%,#fde047 88%,transparent 95%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:3px;border-radius:inherit;animation:wwspin 3s linear infinite}
+  @property --wwa{syntax:"<angle>";inherits:false;initial-value:0deg}@keyframes wwspin{to{--wwa:360deg}}
+  .wwf.fx-sunset>img{filter:sepia(.5) saturate(2) hue-rotate(-25deg) brightness(1.05)}.wwf.fx-sunset::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(#f9731655,transparent 50%,#db277744);mix-blend-mode:soft-light}
+  .wwf.fx-mono>img{filter:grayscale(1) contrast(1.4)}
+  .wwf.fx-toxic>img{filter:hue-rotate(80deg) saturate(2.2) brightness(1.05)}.wwf.fx-toxic{box-shadow:inset 0 0 0 3px #84cc16,inset 0 0 16px #65a30d}
+  .wwf.fx-comic>img{filter:contrast(1.6) saturate(1.8)}.wwf.fx-comic::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(#0005 1px,transparent 1.5px) 0 0/5px 5px;mix-blend-mode:multiply;box-shadow:inset 0 0 0 3px #000}
+  .wwf.fx-chrome>img{filter:grayscale(1) contrast(1.3) brightness(1.15)}.wwf.fx-chrome::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(135deg,#fff6,transparent 40%,#fff3 60%,transparent);box-shadow:inset 0 0 0 3px #e5e7eb}
+  .wwf.fx-shadow>img{filter:brightness(.7) saturate(1.3) hue-rotate(20deg)}.wwf.fx-shadow::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(transparent 40%,#1e0638cc)}
+  .wwf.fx-aurora::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(170deg,transparent 10%,#22d3ee66 25%,#a3e63566 40%,#c084fc66 55%,transparent 70%);background-size:100% 250%;animation:wwaur 4s ease-in-out infinite alternate}@keyframes wwaur{from{background-position:0 0}to{background-position:0 100%}}
+  .wwf.fx-galaxy>img{filter:saturate(1.4) brightness(.85);animation:wwhue 8s linear infinite}.wwf.fx-galaxy::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(#fff 1px,transparent 1.5px) 0 0/23px 29px,radial-gradient(#fff 1px,transparent 1.5px) 11px 13px/31px 37px,radial-gradient(circle at 70% 20%,#7c3aed66,transparent 50%);animation:wwtwinkle 1.8s ease-in-out infinite alternate}@keyframes wwtwinkle{from{opacity:.5}to{opacity:1}}
   .wwf .anim{position:absolute;top:4px;right:4px;z-index:2;font:800 8px system-ui;color:#fff;background:#000a;padding:1px 4px;border-radius:4px}
   .wwf .sig{position:absolute;left:4px;right:4px;bottom:4px;display:flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:999px;background:#000b;border:1px solid #2dd4bf;z-index:1}
   .wwf .sig img{width:18%;max-width:22px;aspect-ratio:1;border-radius:50%;object-fit:cover}.wwf .sig i{font:italic 800 9px system-ui;color:#5eead4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
