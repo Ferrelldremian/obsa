@@ -24,3 +24,16 @@ img { max-width:100%; display:block; }
 .btn { display:inline-block; border:0; border-radius:10px; padding:10px 16px; font-weight:700; text-decoration:none; }
 .ad { display:block; border-radius:12px; padding:16px; text-decoration:none; color:#fff; position:relative; overflow:hidden; }
 .ad small { position:absolute; top:6px; right:10px; font-size:10px; opacity:.7; letter-spacing:.1em; }
+/* ---------- DrexNet dark look (casino and skin sites) ---------- */
+html body.wwsite { background:#0a0c12; color:#e6e9f2; }
+html body.wwsite .wwhead { position:relative; overflow:hidden; background:linear-gradient(135deg,color-mix(in srgb,var(--acc,#7c3aed) 70%,#0a0c12),#0a0c12 85%); border-bottom:1px solid #ffffff12; }
+html body.wwsite .boxw { background:#151925; border:1px solid #ffffff14; box-shadow:none; color:#e6e9f2; }
+html body.wwsite .muted, html body.wwsite .parody { color:#94a3b8; }
+html body.wwsite .tabsw button { background:#1c2130; color:#cbd5e1; } html body.wwsite .tabsw button.on { background:#e6e9f2; color:#0a0c12; }
+html body.wwsite input, html body.wwsite select { background:#0f121b; color:#fff; border:1px solid #ffffff24; }
+html body.wwsite .pick button, html body.wwsite .bets button { background:#1c2130; color:#e6e9f2; border-color:#ffffff1a; }
+html body.wwsite .pick button.on, html body.wwsite .bets button.on { background:#2e1f5e; border-color:#a78bfa; color:#fff; }
+html body.wwsite .it { background:#1c2130; color:#e6e9f2; }
+html body.wwsite .acts button { background:#e6e9f2; color:#0a0c12; }
+html body.wwsite .tr { background:#1c2130; color:#e6e9f2; border-color:#ffffff1a; } html body.wwsite .tr b { color:#fff; } html body.wwsite .tr q { color:#cbd5e1; } html body.wwsite .tr small { color:#5eead4; }
+html body.wwsite .tr.on { background:#22304a; }

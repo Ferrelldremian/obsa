@@ -1057,11 +1057,9 @@ const Phone = (() => {
   const GAMES = [
     { id: "flappy", name: "Flappy", c: "#4ec0ca", d: "Tap to fly through the pipes" },
     { id: "blocks", name: "Blocks", c: "#22d3ee", d: "Fill rows to clear them" },
-    { id: "bricks", name: "Bricks", c: "#f472b6", d: "Bounce the ball, break the bricks" },
     { id: "stack", name: "Stack", c: "#fb923c", d: "Tap to stack the blocks high" },
     { id: "runner", name: "Runner", c: "#fb7185", d: "Jump the cones, don't crash" },
     { id: "mines", name: "Mines", c: "#f59e0b", d: "Clear the board, avoid mines" },
-    { id: "higher", name: "Higher or Lower", c: "#a855f7", d: "Guess which skin is worth more" },
   ];
   const DUOS = [
     { id: "connect4", name: "Connect 4", c: "#facc15", d: "Four in a row wins", tag: "ONLINE" },
@@ -1084,7 +1082,8 @@ const Phone = (() => {
     const best = id => { try { return +(localStorage.getItem("drex-arcade-" + id) || 0); } catch (e) { return 0; } };
     const card = (g, attr, tag) => `<button class="arcg" ${attr} style="--g:${g.c}"><span class="arce">${gIcon(g.id)}</span><b>${g.name}</b><small>${g.d}</small><i>${tag}</i></button>`;
     const s = screen("Games", `<div class="arcwrap"><div class="arctop"><button class="arclb" id="arcLb">Leaderboards</button><button class="arclb" id="arcQ">Missions</button></div>
-      <h3 class="arch">Werewolf X</h3><div class="arcgrid one"><button class="arcg wide" data-go="wolfx" style="--g:#ef4444"><span class="arce">${ICONS.wolfx}</span><b>Werewolf X</b><small>Online card game with your skins. Wins pay CC.</small><i>ONLINE</i></button></div>
+      <h3 class="arch">Werewolf X</h3><div class="arcgrid one"><button class="arcg wide" data-go="wolfx" style="--g:#ef4444"><span class="arce">${ICONS.wolfx}</span><b>Werewolf X</b><small>Online card game with your skins. Wins pay CC.</small><i>ONLINE</i></button>
+        <button class="arcg wide" data-go="flip" style="--g:#a855f7"><span class="arce">${ICONS.cases}</span><b>Card Flip</b><small>Flip skins into new ones and find wild cards.</small><i>SKINS</i></button></div>
       <h3 class="arch">Solo</h3><div class="arcgrid">${GAMES.map(g => card(g, `data-id="${g.id}"`, best(g.id) ? "BEST " + best(g.id) : "NEW")).join("")}${card({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic" }, `data-go="race"`, "DREX")}</div>
       <h3 class="arch">Casino · pretend CC</h3><div class="arcgrid">${CASINO.map(g => card(g, `data-cas="${g.id}"`, "CC")).join("")}</div>
       <h3 class="arch">2 players</h3><div class="arcgrid">${DUOS.map(g => card(g, `data-duo="${g.id}"`, g.tag)).join("")}</div></div>`, "arcade", same, () => arcade(true));
@@ -1094,6 +1093,7 @@ const Phone = (() => {
       beep(820, .05);
       if (b.dataset.cas) { const g = CASINO.find(x => x.id === b.dataset.cas); return frame(g.name, g.f); }
       if (b.dataset.go === "wolfx") return frame("Werewolf X", "wolfx.html");
+      if (b.dataset.go === "flip") return frame("Card Flip", "games/flip.html");
       if (b.dataset.go) return frame("Gap Runner", "game.html");
       if (b.dataset.duo) { const g = DUOS.find(x => x.id === b.dataset.duo); return frame(g.name, `games/${g.id}.html`); }
       const g = GAMES.find(x => x.id === b.dataset.id); frame(g.name, `games/${g.id}.html`);

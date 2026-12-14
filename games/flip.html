@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Card Flip — Werewolf X</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" media="print" onload="this.media='all'">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  body{background:#0d1017;color:#e8ecf3;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh;padding-bottom:30px}
+  .lil{font-family:"Lilita One",system-ui;font-weight:400;letter-spacing:.02em}
+  .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#0d1017f0;backdrop-filter:blur(8px);border-bottom:1px solid #ffffff12}
+  .top h1{font:400 24px "Lilita One",system-ui}.cc{background:#fbbf24;color:#3b2300;padding:6px 12px;border-radius:10px;font-weight:800}
+  .tabs{display:flex;gap:8px;padding:10px 14px}.tabs button{flex:1;padding:10px;border:0;border-radius:10px;background:#ffffff10;color:#cbd5e1;font:inherit;font-weight:700}.tabs button.on{background:#e8ecf3;color:#0d1017}
+  .note{padding:4px 14px 10px;color:#94a3b8;font-size:13px}.err{padding:20px 14px;color:#fecaca}
+  .stage{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 14px 16px}
+  .flipper{width:min(200px,52vw);aspect-ratio:112/182;perspective:900px}
+  .flipper .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,1.4,.5,1)}
+  .flipper.go .in{transform:rotateY(180deg)}
+  .flipper .f,.flipper .b{position:absolute;inset:0;border-radius:12px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 0 0 3px var(--rc,#334155),0 18px 40px #000a}
+  .flipper .b{transform:rotateY(180deg)}
+  .empty{display:grid;place-items:center;width:100%;height:100%;border:2px dashed #ffffff30;border-radius:12px;color:#94a3b8;text-align:center;padding:10px;font-size:13px}
+  .stage b{font-size:16px}.stage small{color:var(--rc);font-weight:800;letter-spacing:.08em;font-size:12px}
+  .go-btn{padding:13px 28px;border:0;border-radius:12px;background:#22c55e;color:#04210f;font:inherit;font-weight:900;font-size:17px;box-shadow:inset 0 -4px 0 #0003}.go-btn:disabled{opacity:.45}
+  .rh{display:flex;align-items:center;gap:8px;padding:14px 14px 8px;font-weight:800;color:var(--rc);letter-spacing:.06em;font-size:12px}.rh::after{content:"";flex:1;height:1px;background:var(--rc);opacity:.35}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;padding:0 14px}
+  .sk{position:relative;border-radius:8px;padding:4px;background:#161b26;text-align:center;cursor:pointer;border-bottom:3px solid var(--rc)}
+  .sk .pv{aspect-ratio:112/182;border-radius:5px;overflow:hidden}.sk b{display:block;font-size:10px;line-height:1.2;margin-top:4px}
+  .sk.sel{outline:3px solid #22c55e}
+  .wild{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;text-align:center;padding:8px;
+    background:conic-gradient(from 0deg,#f43f5e,#f59e0b,#22c55e,#3b82f6,#a855f7,#f43f5e);animation:wspin 6s linear infinite}
+  .wild::before{content:"";position:absolute;inset:6px;border-radius:8px;background:#0d1017e6}
+  .wild>*{position:relative}.wild .w{font:400 26px "Lilita One",system-ui;letter-spacing:.06em;background:linear-gradient(90deg,#fde047,#f472b6,#60a5fa);-webkit-background-clip:text;color:transparent}
+  .wild .r{font-weight:900;font-size:11px;letter-spacing:.12em;color:var(--rc)}.wild .c{font-size:11px;color:#cbd5e1}
+  @keyframes wspin{to{filter:hue-rotate(360deg)}}
+  .drop{margin:0 14px 10px;padding:12px;border-radius:12px;background:linear-gradient(90deg,#7c3aed55,#db277755);border:1px solid #f472b6;text-align:center;font-weight:800}
+  .sheet{position:fixed;inset:0;z-index:20;background:#05070bf2;overflow:auto;padding-bottom:30px}
+  .sheet .hd{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#05070b}
+  .sheet .hd button{background:#ffffff14;color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700}
+</style></head>
+<body>
+<div class="top"><h1>Card Flip</h1><span class="cc" data-wallet>… CC</span></div>
+<div class="tabs"><button data-t="flip" class="on">Flip</button><button data-t="wild">Wild cards <span id="wn"></span></button></div>
+<div id="view"><p class="note">Loading…</p></div>
+<div class="sheet" id="sheet" hidden></div>
+<script src="../wallet.js"></script><script src="wwskins.js"></script><script>
+WW.injectCSS();
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let tab = "flip", INV = null, WILDS = [], sel = null, busy = false, lastDrop = null;
+let ac; function snd(f, d = .08, type = "triangle", v = .05) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+const RC = r => WW.RAR[r].col;
+const wildFace = w => `<div class="wild" style="--rc:${RC(w.rarity)}"><span class="w">WILD</span><span class="r">${WW.RAR[w.rarity].n.toUpperCase()}</span><span class="c">${w.role ? "Any " + esc(WW.roleName[w.role]) + " skin" : "Any card"}</span></div>`;
+function grouped(list, render) {
+  const out = []; let last = null;
+  list.forEach(x => { const s = WW.SKINS[x.skin_id || x.id]; if (s.r !== last) { if (last) out.push(`</div>`); out.push(`<div class="rh" style="--rc:${RC(s.r)}">${WW.RAR[s.r].n.toUpperCase()}</div><div class="grid">`); last = s.r; } out.push(render(x, s)); });
+  if (last) out.push(`</div>`); return out.join("");
+}
+async function load() {
+  try { INV = await WW.mine(); const { c, u } = await WW.sb(); const r = await c.from("ww_wilds").select("id, rarity, role").eq("user_id", u.id).order("id", { ascending: false });
+    WILDS = r.error ? [] : r.data || []; } catch (e) { INV = { error: e.message }; }
+}
+function draw() {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  $("wn").textContent = WILDS.length ? `(${WILDS.length})` : "";
+  if (!INV) { load().then(draw); return; }
+  if (INV.error) { $("view").innerHTML = `<p class="err">${esc(INV.error)}</p>`; return; }
+  if (tab === "flip") {
+    const mine = INV.items.filter(i => !i.listed && WW.SKINS[i.skin_id] && !WW.SKINS[i.skin_id].maker);
+    const s = sel && WW.SKINS[(mine.find(i => i.id === sel) || {}).skin_id];
+    $("view").innerHTML = `<p class="note">Pick a skin and flip it into a random skin of the same rarity. Every flip has a 1 in 8 chance of also dropping a wild card. Cases drop them too.</p>
+      ${lastDrop ? `<div class="drop">You found a wild card: ${WW.RAR[lastDrop.rarity].n}${lastDrop.role ? " · " + esc(WW.roleName[lastDrop.role]) : ""}</div>` : ""}
+      <div class="stage"><div class="flipper" id="fl" style="--rc:${s ? RC(s.r) : "#334155"}"><div class="in"><div class="f">${s ? WW.face(s.id) : `<div class="empty">Pick a skin below</div>`}</div><div class="b"></div></div></div>
+      ${s ? `<b>${esc(s.n)}</b><small style="--rc:${RC(s.r)}">${WW.RAR[s.r].n.toUpperCase()}</small>` : ""}<button class="go-btn" id="go" ${s ? "" : "disabled"}>Flip it</button></div>
+      ${mine.length ? grouped(mine, (i, sk) => `<div class="sk ${i.id === sel ? "sel" : ""}" style="--rc:${RC(sk.r)}" data-i="${i.id}"><div class="pv">${WW.face(sk.id)}</div><b>${esc(sk.n)}</b></div>`) : `<p class="note">You don't have any skins to flip yet. Open a case first.</p>`}`;
+    document.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { sel = +b.dataset.i; lastDrop = null; snd(700, .04); draw(); scrollTo({ top: 0, behavior: "smooth" }); });
+    if (s) $("go").onclick = () => flip(s);
+  } else {
+    $("view").innerHTML = `<p class="note">A wild card turns into any skin of its rarity that you choose. Character wild cards only work for that one card.</p>
+      ${WILDS.length ? `<div class="grid">${WILDS.map(w => `<div class="sk" style="--rc:${RC(w.rarity)}" data-w="${w.id}"><div class="pv">${wildFace(w)}</div><b>Use it</b></div>`).join("")}</div>` : `<p class="note">No wild cards yet. Flip skins or open cases to find them.</p>`}`;
+    document.querySelectorAll("[data-w]").forEach(b => b.onclick = () => choose(WILDS.find(w => w.id === +b.dataset.w)));
+  }
+}
+async function flip(old) {
+  if (busy) return; busy = true; $("go").disabled = true;
+  let r; try { r = await WW.rpc("ww_flip", { item: sel }); } catch (e) { alert(e.message); busy = false; draw(); return; }
+  const nw = WW.SKINS[r.skin], fl = $("fl");
+  fl.querySelector(".b").innerHTML = WW.face(nw.id); fl.style.setProperty("--rc", RC(nw.r));
+  snd(300, .2, "sawtooth", .03); requestAnimationFrame(() => fl.classList.add("go"));
+  setTimeout(() => { [523, 659, 784].forEach((f, i) => setTimeout(() => snd(f, .15), i * 90)); if (r.wild) { snd(1318, .4); if (navigator.vibrate) navigator.vibrate([50, 40, 120]); } }, 700);
+  setTimeout(async () => { lastDrop = r.wild || null; sel = r.item; busy = false; await load(); draw(); }, 1700);
+}
+function choose(w) {
+  const opts = WW.ALL.filter(s => !s.maker && s.r === w.rarity && (!w.role || s.role === w.role)).sort((a, b) => a.n.localeCompare(b.n));
+  const sh = $("sheet"); sh.hidden = false;
+  sh.innerHTML = `<div class="hd"><b>Pick your ${WW.RAR[w.rarity].n} skin</b><button id="shx">Close</button></div><div class="grid">${opts.map(s => `<div class="sk" style="--rc:${RC(s.r)}" data-s="${s.id}"><div class="pv">${WW.face(s.id)}</div><b>${esc(s.n)}</b></div>`).join("")}</div>`;
+  $("shx").onclick = () => { sh.hidden = true; };
+  sh.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => {
+    if (!confirm(`Use your wild card on ${WW.SKINS[b.dataset.s].n}?`)) return;
+    try { await WW.rpc("ww_use_wild", { wild: w.id, skin: b.dataset.s }); sh.hidden = true; snd(1046, .3); await load(); sel = null; tab = "flip"; draw(); alert(`You got ${WW.SKINS[b.dataset.s].n}!`); } catch (e) { alert(e.message); }
+  });
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
+CC.ready().then(() => CC.store(CC.local()));
+draw();
+</script></body></html>
