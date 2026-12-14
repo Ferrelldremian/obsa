@@ -139,7 +139,7 @@ grant execute on function public.casino_plinko(integer, text), public.casino_rou
 -- =====================================================================
 -- Card Flip and wild cards
 --   Flip: give one skin, get a random skin. It can land higher, the same or lower rarity
---   (up 20%, same 45%, down 35%; Commons can't go down, Mythics can't go up). 1 in 8 flips drops a wild card.
+--   (up 20%, same 45%, down 35%; Mythics can't go up; Commons: up 25%, same 55%, LOST 20%). 1 in 8 flips drops a wild card.
 --   Wild cards (from flips, and 1 in 20 cases), each for one rarity:
 --     single  - any skin for 1 character          (40%)
 --     trio    - any skin for one of 3 characters  (30%, special)
@@ -190,6 +190,8 @@ begin
    where i.id = item and i.user_id = auth.uid() and not i.listed and s.maker is null;
   if rar is null then raise exception 'pick one of your skins (not a signature or a listed one)'; end if;
   i := array_position(ord, rar);
+  -- a Common can be lost: 20% of Common flips give nothing back
+  if i = 1 and x >= 0.80 then perform public.ww_burn(array[item]); perform public.ww_fix_loadout(auth.uid()); return jsonb_build_object('lost', true, 'from', rar); end if;
   nr := case when i = 1 then (case when x < 0.25 then ord[2] else ord[1] end)
              when i = 5 then (case when x < 0.40 then ord[4] else ord[5] end)
              else (case when x < 0.20 then ord[i + 1] when x < 0.65 then ord[i] else ord[i - 1] end) end;

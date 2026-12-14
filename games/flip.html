@@ -66,8 +66,8 @@ function draw() {
   if (tab === "flip") {
     const mine = INV.items.filter(i => !i.listed && WW.SKINS[i.skin_id] && !WW.SKINS[i.skin_id].maker);
     const s = sel && WW.SKINS[(mine.find(i => i.id === sel) || {}).skin_id];
-    $("view").innerHTML = `<p class="note">Flip a skin into a random new one. It can go up a rarity (20%), stay the same (45%) or drop a rarity (35%). Every flip has a 1 in 8 chance of a wild card.</p>
-      ${lastMove ? `<div class="drop" style="border-color:${lastMove === "up" ? "#22c55e" : lastMove === "down" ? "#f43f5e" : "#94a3b8"};background:#ffffff0a">${lastMove === "up" ? "Upgraded a rarity!" : lastMove === "down" ? "Dropped a rarity" : "Same rarity"}</div>` : ""}${lastDrop ? `<div class="drop">You found a ${WW.RAR[lastDrop.rarity].n} ${esc(WW.wildName(lastDrop))}!</div>` : ""}
+    $("view").innerHTML = `<p class="note">Flip a skin into a random new one. It can go up a rarity (20%), stay the same (45%) or drop a rarity (35%). Commons are risky: 25% up, 55% same, and 20% of the time the card is lost. Every flip has a 1 in 8 chance of a wild card.</p>
+      ${lastMove ? `<div class="drop" style="border-color:${lastMove === "up" ? "#22c55e" : lastMove === "down" || lastMove === "lost" ? "#f43f5e" : "#94a3b8"};background:#ffffff0a">${lastMove === "up" ? "Upgraded a rarity!" : lastMove === "down" ? "Dropped a rarity" : lastMove === "lost" ? "The flip failed and your Common was lost" : "Same rarity"}</div>` : ""}${lastDrop ? `<div class="drop">You found a ${WW.RAR[lastDrop.rarity].n} ${esc(WW.wildName(lastDrop))}!</div>` : ""}
       <div class="stage"><div class="flipper" id="fl" style="--rc:${s ? RC(s.r) : "#334155"}"><div class="in"><div class="f">${s ? WW.face(s.id) : `<div class="empty">Pick a skin below</div>`}</div><div class="b"></div></div></div>
       ${s ? `<b>${esc(s.n)}</b><small style="--rc:${RC(s.r)}">${WW.RAR[s.r].n.toUpperCase()}</small>` : ""}<button class="go-btn" id="go" ${s ? "" : "disabled"}>Flip it</button></div>
       ${mine.length ? grouped(mine, (i, sk) => `<div class="sk ${i.id === sel ? "sel" : ""}" style="--rc:${RC(sk.r)}" data-i="${i.id}"><div class="pv">${WW.face(sk.id)}</div><b>${esc(sk.n)}</b></div>`) : `<p class="note">You don't have any skins to flip yet. Open a case first.</p>`}`;
@@ -82,6 +82,9 @@ function draw() {
 async function flip(old) {
   if (busy) return; busy = true; $("go").disabled = true;
   let r; try { r = await WW.rpc("ww_flip", { item: sel }); } catch (e) { alert(e.message); busy = false; draw(); return; }
+  if (r.lost) { const fl = $("fl"); fl.querySelector(".b").innerHTML = `<div class="empty" style="border-color:#f43f5e;color:#f43f5e;font-weight:900;font-size:18px">LOST</div>`; fl.style.setProperty("--rc", "#f43f5e");
+    snd(140, .5, "sawtooth", .05); if (navigator.vibrate) navigator.vibrate(200); requestAnimationFrame(() => fl.classList.add("go"));
+    setTimeout(async () => { lastDrop = null; lastMove = "lost"; sel = null; busy = false; await load(); draw(); }, 1700); return; }
   const nw = WW.SKINS[r.skin], fl = $("fl");
   fl.querySelector(".b").innerHTML = WW.face(nw.id); fl.style.setProperty("--rc", RC(nw.r));
   snd(300, .2, "sawtooth", .03); requestAnimationFrame(() => fl.classList.add("go"));
