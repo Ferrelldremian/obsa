@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Higher or Lower</title>
+<style>
+  body{background:radial-gradient(circle at 50% 30%,#1e2340,#07080f 75%)}
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:4vw;padding:70px 12px 110px}
+  .side{flex:1;max-width:190px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+  .cardw{width:100%;aspect-ratio:112/182;border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px var(--rc),0 14px 40px #000a;transition:transform .3s}
+  .side b{font-size:14px}.side small{font-weight:800;color:var(--rc);font-size:12px;letter-spacing:.08em}
+  .val{font:400 26px "Lilita One",system-ui;color:#fde047;min-height:32px}
+  .vs{font:400 28px "Lilita One",system-ui;color:#fff8}
+  .btns{position:fixed;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;padding:0 16px}
+  .btns button{flex:1;max-width:180px;padding:16px;border:0;border-radius:14px;font:800 18px system-ui;box-shadow:inset 0 -4px 0 #0003}
+  #hi{background:#22c55e;color:#04210f}#lo{background:#f43f5e;color:#2a0410}
+  .ok .cardw{transform:scale(1.04)}.bad .cardw{transform:rotate(-3deg)}
+</style></head>
+<body>
+<div class="stage" id="st" hidden><div class="side" id="a"></div><div class="vs">VS</div><div class="side" id="b"></div></div>
+<div class="btns" id="bt" hidden><button id="hi">Higher</button><button id="lo">Lower</button></div>
+<script src="../wallet.js"></script><script src="wwskins.js"></script><script src="arcade.js"></script><script>
+WW.injectCSS();
+const $ = id => document.getElementById(id), pool = WW.ALL;
+let A, B, busy = false;
+const pick = not => { let s; do { s = pool[Math.floor(Math.random() * pool.length)]; } while (not && (s.id === not.id || WW.value(s.id) === WW.value(not.id))); return s; };
+const side = (s, show) => `<div class="cardw" style="--rc:${WW.RAR[s.r].col}">${WW.face(s.id)}</div><b>${s.n}</b><small style="--rc:${WW.RAR[s.r].col}">${WW.RAR[s.r].n.toUpperCase()}</small><div class="val">${show ? WW.value(s.id).toLocaleString() + " CC" : "?"}</div>`;
+function draw(showB) { $("a").innerHTML = side(A, true); $("b").innerHTML = side(B, showB); $("a").style.setProperty("--rc", WW.RAR[A.r].col); $("b").style.setProperty("--rc", WW.RAR[B.r].col); }
+const game = Arcade({ id: "higher", title: "Higher or Lower", color: "#fde047",
+  help: "Is the next skin worth more or less than this one? Every right guess is a point. One wrong guess and it's over.",
+  start() { A = pick(); B = pick(A); busy = false; $("st").hidden = $("bt").hidden = false; draw(false); } });
+function guess(up) {
+  if (busy || !game.playing) return; busy = true;
+  const right = (WW.value(B.id) > WW.value(A.id)) === up; draw(true);
+  $("b").className = "side " + (right ? "ok" : "bad"); game.sound(right ? 880 : 160, .15, right ? "triangle" : "sawtooth");
+  setTimeout(() => { $("b").className = "side";
+    if (!right) { $("bt").hidden = true; return game.over("Wrong!"); }
+    game.add(1); A = B; B = pick(A); draw(false); busy = false; }, 900);
+}
+$("hi").onclick = () => guess(true); $("lo").onclick = () => guess(false);
+addEventListener("keydown", e => { if (e.key === "ArrowUp") guess(true); if (e.key === "ArrowDown") guess(false); });
+</script></body></html>

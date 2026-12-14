@@ -1032,6 +1032,7 @@ const Phone = (() => {
     bricks: '<path d="M2 4h6v3H2zM9 4h6v3H9zM16 4h6v3h-6zM5 8h6v3H5zM12 8h6v3h-6z"/><circle cx="12" cy="16" r="2"/><path d="M7 20h10v2H7z"/>',
     stack: '<path d="M6 18h12v3H6zM7 14h10v3H7zM8 10h8v3H8zM9 6h6v3H9z"/>',
     runner: '<path d="M3 15l2-5h9l3 5h4v4H3z"/><circle cx="7" cy="19" r="2" class="h"/><circle cx="17" cy="19" r="2" class="h"/><path d="M19 6l2 6h-4z"/>',
+    higher: '<path d="M12 2l7 8h-4v4H9v-4H5z"/><path d="M12 22l-7-8h4v-4h6v4h4z" class="h"/>',
     mines: '<circle cx="12" cy="13" r="6"/><path d="M12 3v4M12 19v3M3 13h3M18 13h3M5.6 6.6l2 2M16.4 17.4l2 2M18.4 6.6l-2 2M5.6 19.4l2-2" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="11" r="1.5" class="h"/>',
     gap: '<path d="M2 20L8 4h2L6 20zM22 20L16 4h-2l4 16z"/><path d="M11 6h2v3h-2zM11 11h2v3h-2zM11 16h2v4h-2z"/>',
     pong: '<path d="M3 5h3v8H3zM18 11h3v8h-3z"/><circle cx="12" cy="10" r="2"/>',
@@ -1054,6 +1055,7 @@ const Phone = (() => {
     { id: "stack", name: "Stack", c: "#fb923c", d: "Tap to stack the blocks high" },
     { id: "runner", name: "Runner", c: "#fb7185", d: "Jump the cones, don't crash" },
     { id: "mines", name: "Mines", c: "#f59e0b", d: "Clear the board, avoid mines" },
+    { id: "higher", name: "Higher or Lower", c: "#a855f7", d: "Guess which skin is worth more" },
   ];
   const DUOS = [
     { id: "pong", name: "Pong", c: "#22d3ee", d: "First to 7", tag: "ONLINE" },
