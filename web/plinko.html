@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Drop Zone — Plinko</title>
+<link rel="stylesheet" href="web.css"><link rel="stylesheet" href="ww.css">
+<style>
+  body { background:linear-gradient(180deg,#4c1d95 0,#1e1b4b 320px,#f4f4f5 320px); }
+  canvas { display:block; width:100%; max-width:420px; margin:6px auto; aspect-ratio:1/1.05; border-radius:16px; background:#0f0b24; }
+  .pick { display:flex; gap:8px; margin:8px 0; } .pick button { flex:1; padding:10px; border:2px solid #e4e4e7; border-radius:12px; background:#fff; font-weight:800; } .pick button.on { border-color:#7c3aed; background:#ede9fe; }
+  .last { text-align:center; font-weight:900; font-size:22px; min-height:30px; }
+</style></head>
+<body data-url="dropzone.drex" class="wwsite">
+<div class="wwhead"><div class="wrap"><div><h1>Drop Zone</h1><p>Plinko with pretend CC. Drop the ball and see where it lands.</p></div><span class="wallet" data-wallet></span></div></div>
+<main class="wrap" id="main"><section class="boxw">
+  <canvas id="cv" width="420" height="440"></canvas><div class="last" id="last"></div>
+  <div class="pick"><button data-r="low" class="on">Low risk</button><button data-r="high">High risk</button></div>
+  <div class="rowb"><input id="bet" type="number" inputmode="numeric" min="10" max="5000" value="50" aria-label="Bet in CC"><button class="go" id="go">Drop ball</button></div>
+  <p class="muted">Low risk pays 0.5× to 8×. High risk pays 0.3× to 60×. Results are decided on the server.</p>
+</section></main>
+<script src="../wallet.js"></script><script src="web.js"></script><script src="../games/wwskins.js"></script><script src="wwweb.js"></script><script>
+const M = { low: [8,3,1.6,1.3,1.1,.9,.5,.9,1.1,1.3,1.6,3,8], high: [60,16,5,2,1,.4,.3,.4,1,2,5,16,60] };
+let risk = "low", balls = [];
+const cv = document.getElementById("cv"), x = cv.getContext("2d"), W = 420, H = 440, R = 12, top0 = 40, gap = 28, sx = 30;
+const pegX = (r, i) => W / 2 + (i - r / 2) * sx, pegY = r => top0 + r * gap;
+const col = m => m >= 5 ? "#f43f5e" : m >= 1.5 ? "#f59e0b" : m >= 1 ? "#22c55e" : "#64748b";
+function draw() {
+  x.clearRect(0, 0, W, H);
+  for (let r = 0; r < R; r++) for (let i = 0; i <= r + 1; i++) { x.beginPath(); x.arc(pegX(r + 1, i), pegY(r), 3.2, 0, 7); x.fillStyle = "#c4b5fd"; x.fill(); }
+  M[risk].forEach((m, i) => { const cx = pegX(R, i), y = pegY(R) + 6; x.fillStyle = col(m); x.beginPath(); x.roundRect(cx - 14, y, 28, 22, 5); x.fill(); x.fillStyle = "#fff"; x.font = "bold 9px system-ui"; x.textAlign = "center"; x.fillText(m + "×", cx, y + 14); });
+  balls.forEach(b => { x.beginPath(); x.arc(b.x, b.y, 7, 0, 7); x.fillStyle = "#fde047"; x.shadowColor = "#fde047"; x.shadowBlur = 12; x.fill(); x.shadowBlur = 0; });
+}
+function animate(path, done) {
+  // follow the server's path peg by peg
+  const pts = [[W / 2, top0 - 24]]; let k = 0;
+  path.forEach((b, r) => { k += b; pts.push([pegX(r + 1, k) + (b ? -sx / 2 : sx / 2) * 0, pegY(r) + gap / 2]); });
+  pts.push([pegX(R, k), pegY(R) + 14]);
+  const ball = { x: pts[0][0], y: pts[0][1] }; balls.push(ball); let i = 0, t = 0;
+  (function f() { t += .14; if (t >= 1) { t = 0; i++; if (i >= pts.length - 1) { balls = balls.filter(q => q !== ball); draw(); return done(k); } }
+    const [a, b] = [pts[i], pts[i + 1]]; ball.x = a[0] + (b[0] - a[0]) * t; ball.y = a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * 8; draw(); requestAnimationFrame(f); })();
+}
+document.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { risk = b.dataset.r; document.querySelectorAll("[data-r]").forEach(c => c.classList.toggle("on", c === b)); draw(); });
+document.getElementById("go").onclick = async () => {
+  const bet = +document.getElementById("bet").value;
+  try { const r = await WW.rpc("casino_plinko", { bet, risk });
+    animate(r.path, () => { document.getElementById("last").innerHTML = `${r.mult}× · <span style="color:${r.win >= bet ? "#16a34a" : "#dc2626"}">${r.win >= bet ? "+" : ""}${(r.win - bet).toLocaleString()} CC</span>`; CC.reset(); });
+  } catch (e) { wwFail(e); }
+};
+draw(); wwNeedLogin(document.getElementById("main"));
+</script></body></html>

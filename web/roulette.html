@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Red Moon Roulette</title>
+<link rel="stylesheet" href="web.css"><link rel="stylesheet" href="ww.css">
+<style>
+  body { background:linear-gradient(180deg,#7f1d1d 0,#450a0a 320px,#f4f4f5 320px); }
+  .wheel { width:220px; height:220px; margin:10px auto; border-radius:50%; position:relative; border:8px solid #a16207; box-shadow:0 10px 30px #0006;
+    background:conic-gradient(from -4.86deg, #16a34a 0 9.73deg, transparent 9.73deg), repeating-conic-gradient(from 4.86deg, #dc2626 0 9.73deg, #111827 9.73deg 19.46deg); transition:transform 4s cubic-bezier(.15,.8,.2,1); }
+  .wheel::after { content:""; position:absolute; inset:34%; border-radius:50%; background:#a16207; }
+  .ptr { width:0; height:0; margin:0 auto -14px; border:12px solid transparent; border-top-color:#fde047; position:relative; z-index:2; }
+  .num { text-align:center; font-weight:900; font-size:28px; min-height:36px; }
+  .bets { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0; } .bets button { padding:10px; border:2px solid #e4e4e7; border-radius:10px; background:#fff; font-weight:800; }
+  .bets button.on { border-color:#dc2626; background:#fee2e2; }
+</style></head>
+<body data-url="redmoon.drex" class="wwsite">
+<div class="wwhead"><div class="wrap"><div><h1>Red Moon Roulette</h1><p>One wheel, 37 numbers, pretend CC.</p></div><span class="wallet" data-wallet></span></div></div>
+<main class="wrap" id="main"><section class="boxw">
+  <div class="ptr"></div><div class="wheel" id="wh"></div><div class="num" id="num"></div>
+  <div class="bets"><button data-p="red" class="on">Red 2×</button><button data-p="black">Black 2×</button><button data-p="even">Even 2×</button><button data-p="odd">Odd 2×</button><button data-p="low">1-18 2×</button><button data-p="high">19-36 2×</button></div>
+  <div class="rowb"><input id="one" type="number" inputmode="numeric" min="0" max="36" placeholder="Or one number 0-36 (pays 36×)" style="flex:1;max-width:none" aria-label="Single number"></div>
+  <div class="rowb"><input id="bet" type="number" inputmode="numeric" min="10" max="5000" value="50" aria-label="Bet in CC"><button class="go" id="go">Spin</button></div>
+  <p class="muted">0 is green: only a bet on 0 wins then.</p>
+</section></main>
+<script src="../wallet.js"></script><script src="web.js"></script><script src="../games/wwskins.js"></script><script src="wwweb.js"></script><script>
+let pick = "red", turn = 0;
+document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { pick = b.dataset.p; document.getElementById("one").value = ""; document.querySelectorAll("[data-p]").forEach(c => c.classList.toggle("on", c === b)); });
+document.getElementById("go").onclick = async () => {
+  const one = document.getElementById("one").value.trim(), bet = +document.getElementById("bet").value, p = one !== "" ? String(+one) : pick;
+  try { const r = await WW.rpc("casino_roulette", { bet, pick: p });
+    turn += 1800 + 360 - (r.n * 9.73) - (turn % 360); document.getElementById("wh").style.transform = `rotate(${turn}deg)`; document.getElementById("num").textContent = "…";
+    setTimeout(() => { document.getElementById("num").innerHTML = `<span style="color:${r.n === 0 ? "#16a34a" : r.red ? "#dc2626" : "#111827"}">${r.n}</span> · ${r.win ? `<span style="color:#16a34a">+${(r.win - bet).toLocaleString()} CC</span>` : `<span style="color:#dc2626">-${bet} CC</span>`}`; CC.reset(); }, 4000);
+  } catch (e) { wwFail(e); }
+};
+wwNeedLogin(document.getElementById("main"));
+</script></body></html>

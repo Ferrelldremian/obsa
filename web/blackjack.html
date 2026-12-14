@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Full Moon Blackjack</title>
+<link rel="stylesheet" href="web.css"><link rel="stylesheet" href="ww.css">
+<style>
+  body { background:linear-gradient(180deg,#065f46 0,#022c22 320px,#f4f4f5 320px); }
+  .felt { background:radial-gradient(circle at 50% 30%,#15803d,#064e3b); border-radius:18px; padding:14px; color:#fff; }
+  .hand { display:flex; gap:6px; min-height:86px; margin:6px 0 2px; flex-wrap:wrap; }
+  .c { width:56px; height:80px; border-radius:8px; background:#fff; color:#111; display:flex; flex-direction:column; justify-content:space-between; padding:4px 6px; font-weight:900; box-shadow:0 4px 10px #0005; animation:deal .3s ease-out; }
+  .c.r { color:#dc2626; } .c i { font-style:normal; font-size:22px; align-self:center; } .c.back { background:repeating-linear-gradient(45deg,#1e3a8a 0 6px,#1d4ed8 6px 12px); }
+  @keyframes deal { from { transform:translateY(-20px); opacity:0; } }
+  .lbl { font-size:13px; opacity:.85; } .res { text-align:center; font-weight:900; font-size:22px; min-height:30px; margin-top:6px; }
+  .acts { display:flex; gap:8px; margin-top:10px; } .acts button { flex:1; padding:12px; border:0; border-radius:12px; font-weight:800; background:#fff; } .acts button:disabled { opacity:.4; }
+</style></head>
+<body data-url="fullmoon.drex" class="wwsite">
+<div class="wwhead"><div class="wrap"><div><h1>Full Moon Blackjack</h1><p>Beat the dealer to 21. Pretend CC. Blackjack pays 3 to 2.</p></div><span class="wallet" data-wallet></span></div></div>
+<main class="wrap" id="main"><section class="boxw">
+  <div class="felt"><div class="lbl" id="dl">Dealer</div><div class="hand" id="dh"></div><div class="lbl" id="pl">You</div><div class="hand" id="ph"></div><div class="res" id="res"></div></div>
+  <div class="acts"><button id="hit" disabled>Hit</button><button id="stand" disabled>Stand</button><button id="dbl" disabled>Double</button></div>
+  <div class="rowb"><input id="bet" type="number" inputmode="numeric" min="10" max="5000" value="50" aria-label="Bet in CC"><button class="go" id="deal">Deal</button></div>
+  <p class="muted">The dealer draws to 17. The deck is shuffled on the server.</p>
+</section></main>
+<script src="../wallet.js"></script><script src="web.js"></script><script src="../games/wwskins.js"></script><script src="wwweb.js"></script><script>
+const $ = id => document.getElementById(id), RK = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"], SU = ["♠","♥","♦","♣"];
+const card = n => { const s = Math.floor(n / 13); return `<div class="c ${s === 1 || s === 2 ? "r" : ""}"><span>${RK[n % 13]}</span><i>${SU[s]}</i></div>`; };
+const MSG = { blackjack: "Blackjack!", win: "You win", push: "Push", lose: "Dealer wins", bust: "Bust" };
+function show(g) {
+  $("dh").innerHTML = g.dealer.map(card).join("") + (g.done ? "" : `<div class="c back"></div>`); $("dl").textContent = `Dealer · ${g.dtotal}`;
+  $("ph").innerHTML = g.player.map(card).join(""); $("pl").textContent = `You · ${g.ptotal} · bet ${g.bet} CC`;
+  $("hit").disabled = $("stand").disabled = g.done; $("dbl").disabled = !g.canDouble; $("deal").disabled = !g.done;
+  $("res").innerHTML = g.done ? `${MSG[g.result] || ""}${g.win ? ` <span style="color:#fde047">+${(g.win).toLocaleString()} CC</span>` : ""}` : "";
+  CC.reset();
+}
+const act = a => WW.rpc("bj_act", { act: a }).then(show, wwFail);
+$("deal").onclick = () => WW.rpc("bj_start", { bet: +$("bet").value }).then(show, wwFail);
+$("hit").onclick = () => act("hit"); $("stand").onclick = () => act("stand"); $("dbl").onclick = () => act("double");
+wwNeedLogin($("main")).then(out => { if (!out) WW.sb().then(({ c }) => c.rpc("bj_act", { act: "state" })).then(r => r && r.data && show(r.data)).catch(() => {}); });
+</script></body></html>

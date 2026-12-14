@@ -945,8 +945,10 @@ const Phone = (() => {
     const load = async () => {
       let r = Cloud.sb.from("profiles").select("id, username, name, avatar_path, status, last_seen").order("last_seen", { ascending: false, nullsFirst: false }).limit(80);
       if (q.value.trim()) r = r.ilike("username", "%" + q.value.trim() + "%");
-      const { data, error } = await r; if (!box.isConnected) return;
-      if (error) { box.innerHTML = `<div class="note">Couldn't load people.</div>`; return; }
+      let { data, error } = await r; if (!box.isConnected) return;
+      // before the 013 update there's no status column: load the basic list instead
+      if (error) ({ data, error } = await Cloud.sb.from("profiles").select("id, username, name, avatar_path").ilike("username", "%" + q.value.trim() + "%").limit(80));
+      if (error || !data) { box.innerHTML = `<div class="note">Couldn't load people.</div>`; return; }
       const urls = await Cloud.urlsFor(data.map(u => u.avatar_path));
       const on = u => (typeof Live !== "undefined" && Live.isOnline(u.id)) || (u.last_seen && Date.now() - new Date(u.last_seen) < 150000);
       const list = data.filter(u => u.id !== Cloud.user.id).sort((a, b) => on(b) - on(a));
@@ -1045,6 +1047,10 @@ const Phone = (() => {
     hangman: '<path d="M4 21h10v-2H4zM6 3h2v16H6zM6 3h10v2H6zM15 5h2v3h-2z"/><circle cx="16" cy="10.5" r="2.4"/>',
     reversi: '<circle cx="8" cy="8" r="4.5"/><circle cx="16" cy="16" r="4.5"/><circle cx="16" cy="8" r="4.5" class="h"/><circle cx="8" cy="16" r="4.5" class="h"/>',
     gomoku: '<path d="M3 3h18v18H3z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18" stroke="currentColor" stroke-width="1"/><circle cx="9" cy="9" r="2.4"/><circle cx="15" cy="15" r="2.4"/><circle cx="15" cy="9" r="2.4" class="h"/>',
+    plinko: '<circle cx="12" cy="4" r="2.5"/><circle cx="8" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/><circle cx="5" cy="15" r="1.5"/><circle cx="12" cy="15" r="1.5"/><circle cx="19" cy="15" r="1.5"/><path d="M2 19h20v3H2z"/>',
+    blackjack: '<rect x="3" y="5" width="11" height="15" rx="2" transform="rotate(-10 8 12)"/><rect x="10" y="4" width="11" height="15" rx="2" class="h" transform="rotate(8 15 11)"/>',
+    roulette: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4" class="h"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="#000" stroke-opacity=".4" stroke-width="2"/>',
+    coin: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" class="h"/>',
     reflex: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
   };
   const gIcon = id => `<svg viewBox="0 0 24 24">${GI[id] || ""}</svg>`;
@@ -1058,7 +1064,6 @@ const Phone = (() => {
     { id: "higher", name: "Higher or Lower", c: "#a855f7", d: "Guess which skin is worth more" },
   ];
   const DUOS = [
-    { id: "pong", name: "Pong", c: "#22d3ee", d: "First to 7", tag: "ONLINE" },
     { id: "connect4", name: "Connect 4", c: "#facc15", d: "Four in a row wins", tag: "ONLINE" },
     { id: "clock", name: "Stop the Clock", c: "#fde047", d: "Stop closest to the time", tag: "ONLINE" },
     { id: "checkers", name: "Checkers", c: "#f59e0b", d: "Jump and crown your pieces", tag: "ONLINE" },
@@ -1067,8 +1072,13 @@ const Phone = (() => {
     { id: "hangman", name: "Hangman", c: "#fbbf24", d: "Guess your friend's word", tag: "ONLINE" },
     { id: "reversi", name: "Reversi", c: "#4ade80", d: "Trap and flip their discs", tag: "ONLINE" },
     { id: "gomoku", name: "Five in a Row", c: "#d9a75f", d: "Get 5 stones in a line", tag: "ONLINE" },
-    { id: "tug", name: "Tug of War", c: "#fde047", d: "Tap fast to pull the rope", tag: "1 PHONE" },
     { id: "reflex", name: "Reflex Duel", c: "#4ade80", d: "Tap first when it goes green", tag: "1 PHONE" },
+  ];
+  const CASINO = [
+    { id: "plinko", name: "Plinko", c: "#7c3aed", d: "Drop the ball, up to 60×", f: "web/plinko.html" },
+    { id: "blackjack", name: "Blackjack", c: "#047857", d: "Beat the dealer to 21", f: "web/blackjack.html" },
+    { id: "roulette", name: "Roulette", c: "#b91c1c", d: "Red, black or one number", f: "web/roulette.html" },
+    { id: "coin", name: "Flip & Crash", c: "#15803d", d: "Coin flip and the rocket", f: "web/lucky-den.html" },
   ];
   function arcade(same) {
     const best = id => { try { return +(localStorage.getItem("drex-arcade-" + id) || 0); } catch (e) { return 0; } };
@@ -1076,11 +1086,13 @@ const Phone = (() => {
     const s = screen("Games", `<div class="arcwrap"><div class="arctop"><button class="arclb" id="arcLb">Leaderboards</button><button class="arclb" id="arcQ">Missions</button></div>
       <h3 class="arch">Werewolf X</h3><div class="arcgrid one"><button class="arcg wide" data-go="wolfx" style="--g:#ef4444"><span class="arce">${ICONS.wolfx}</span><b>Werewolf X</b><small>Online card game with your skins. Wins pay CC.</small><i>ONLINE</i></button></div>
       <h3 class="arch">Solo</h3><div class="arcgrid">${GAMES.map(g => card(g, `data-id="${g.id}"`, best(g.id) ? "BEST " + best(g.id) : "NEW")).join("")}${card({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic" }, `data-go="race"`, "DREX")}</div>
+      <h3 class="arch">Casino · pretend CC</h3><div class="arcgrid">${CASINO.map(g => card(g, `data-cas="${g.id}"`, "CC")).join("")}</div>
       <h3 class="arch">2 players</h3><div class="arcgrid">${DUOS.map(g => card(g, `data-duo="${g.id}"`, g.tag)).join("")}</div></div>`, "arcade", same, () => arcade(true));
     s.querySelector("#arcQ").onclick = () => { beep(820, .05); frame("Missions", "games/missions.html"); };
     s.querySelector("#arcLb").onclick = () => { beep(820, .05); leaderboard(GAMES[0].id); };
     s.querySelectorAll(".arcg").forEach(b => b.onclick = () => {
       beep(820, .05);
+      if (b.dataset.cas) { const g = CASINO.find(x => x.id === b.dataset.cas); return frame(g.name, g.f); }
       if (b.dataset.go === "wolfx") return frame("Werewolf X", "wolfx.html");
       if (b.dataset.go) return frame("Gap Runner", "game.html");
       if (b.dataset.duo) { const g = DUOS.find(x => x.id === b.dataset.duo); return frame(g.name, `games/${g.id}.html`); }

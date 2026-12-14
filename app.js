@@ -43,11 +43,12 @@ const BOTS = [
   { h:"cipher",         n:"Cipher",          role:"robber",       roleName:"Robber",       site:"combo-exchange" },
   { h:"ember",          n:"Ember",           role:"alpha-wolf",   roleName:"Alpha Wolf",   site:"gapfinder" },
   { h:"sable",          n:"Sable",           role:"minion",       roleName:"Minion",       site:"fullsend" },
+  { h:"drexhq",         n:"DREX",            role:"werewolf",     roleName:"Site updates", site:"index" },
 ];
 const botBy = h => BOTS.find(b => b.h === h);
 // The Instagram side of DREX shows real people only. The bots still live in the Werewolf game,
 // the DrexNet sites (news etc.) and the in-world phone. Put bots in this list to bring them back to the app.
-const IG_BOTS = [];
+const IG_BOTS = [botBy("patrick"), botBy("nova")];   // two characters post on the Home feed
 const igBot = h => IG_BOTS.find(b => b.h === h);
 
 const LINES = [
@@ -150,7 +151,7 @@ const UPLOADS = [];
 const POSTS = new Map();
 function indexPosts() {
   POSTS.clear();
-  [...REELS, ...(IG_BOTS.length ? [...CARDS, ...CAROUSELS, ...RESULTS] : []), ...YT, ...UPLOADS, ...CLOUD].forEach(x => POSTS.set(x.id, x));
+  [...REELS, ...(IG_BOTS.length ? [...CARDS, ...CAROUSELS, ...RESULTS] : []), ...YT, ...UPLOADS, ...CLOUD, ...(window.INFO || [])].forEach(x => POSTS.set(x.id, x));
 }
 indexPosts();
 
@@ -254,6 +255,7 @@ function mediaHTML(p) {
     case "card": return `<div class="media card"><img src="${p.img}" alt="${esc(p.title)}" loading="lazy"><div class="burst">${I.heart}</div></div>`;
     case "result": return `<div class="media result ${p.win}"><span class="rk">Werewolf · round recap</span><span class="rt">${esc(p.t)}</span>
         <span class="rd">${esc(p.d)}</span><span class="rcards">${p.cards.map(c => `<img src="cards/${c}-0.webp" alt="">`).join("")}</span><div class="burst">${I.heart}</div></div>`;
+    case "info": return `<div class="media result info"><span class="rk">How DREX was made · ${p.n}/${BUILD.length}</span><span class="rt">${esc(p.t)}</span><span class="rd">${esc(p.d)}</span><div class="burst">${I.heart}</div></div>`;
     case "yt": return `<div class="media yt" data-yt="${p.yt}"><img src="${p.poster}" alt="${esc(p.title)}" loading="lazy">
         <span class="ytplay">${I.play}</span><div class="burst">${I.heart}</div></div>`;
     case "cloud":
@@ -267,7 +269,7 @@ function makePostBase(p) {
   const bot = p.owner;
   const el = document.createElement("article");
   el.className = "post"; el.dataset.id = p.id;
-  const sub = { card:"", result:"Werewolf · Cove City", yt:"YouTube", upload:"", reel:`${I.music} ${meName()} · Original audio` }[p.kind];
+  const sub = { info:"About this site", card:"", result:"Werewolf · Cove City", yt:"YouTube", upload:"", reel:`${I.music} ${meName()} · Original audio` }[p.kind];
   const ring = bot && !state.seenStories.has(bot.h);
   const who = bot ? `<span class="pav-sm ${ring ? "ring" : ""}">${botAv(bot)}</span>` : `<span class="pav-sm">${meAv()}</span>`;
   const nameLine = bot ? botName(bot) : `<span>${meName()}</span>${VERIFIED}`;
@@ -343,12 +345,37 @@ function makeCloudPost(p) {
 }
 // the home feed is only what real people post; the DREX videos live on the owner's profile
 const isOwnerMe = () => typeof Cloud !== "undefined" && Cloud.me && Cloud.me.is_admin;
-function feedOrder() { return CLOUD.filter(x => !x.hidden || x.mine); }
+// how DREX was made, in order; posted by the DREX account on the Home feed
+const BUILD = [
+  ["Part 1 · The idea", "DREX started as a plain HTML page on free hosting to show clean Assetto Corsa traffic weaves."],
+  ["Part 2 · Reels", "The site became an Instagram-style app: a scrolling Shorts feed, likes, saves and comments."],
+  ["Part 3 · GitHub Pages", "Moved to GitHub Pages so updates can be pushed from a phone in minutes."],
+  ["Part 4 · Real accounts", "Supabase added sign-ups, shared posts, follows, messages and stories between real people."],
+  ["Part 5 · The phone", "DREX turned into a game-style smartphone with apps: Messages, Contacts, Camera, calls and Settings."],
+  ["Part 6 · Werewolf", "The Pure Deception werewolf game came in, first solo, then online with room codes."],
+  ["Part 7 · Games", "An arcade of solo and 2-player games with online leaderboards."],
+  ["Part 8 · DrexNet", "A fake in-world internet: news, radio, a shop and sites made by the game's characters."],
+  ["Part 9 · Skins and cases", "Werewolf X got 700+ card skins, cases, a market, a forge and trades, all run on the server."],
+  ["Part 10 · Sharp cards", "Every card was redrawn at 4x size, with animated Legendary and Mythic skins."],
+  ["Part 11 · Missions", "Daily missions and achievements that pay CC for playing games, including beating Drex's best."],
+  ["Part 12 · Casino", "DrexNet's car sites became casino games: Plinko, Blackjack and Roulette, using pretend CC."],
+];
+var INFO = BUILD.map(([t, d], i) => ({ id: "info-" + i, kind: "info", owner: botBy("drexhq"), t, d, title: t, desc: d, n: i + 1, ago: (BUILD.length - i) * 30, botLikes: [], botComments: [] }));
+INFO.forEach(x => POSTS.set(x.id, x));
+function feedOrder() {
+  // real people's Home posts first, newest first; the two characters' posts and the DREX build story mixed in
+  const ppl = CLOUD.filter(x => (!x.hidden || x.mine) && x.home !== false);
+  const bots = [...CAROUSELS, ...RESULTS].filter(x => IG_BOTS.includes(x.owner)), info = [...INFO], out = [];   // the build story reads in order, Part 1 first
+  let b = 0, k = 0;
+  ppl.forEach((p, i) => { out.push(p); if (i % 2 === 1 && b < bots.length) out.push(bots[b++]); });
+  while (b < bots.length || k < info.length) { if (k < info.length) out.push(info[k++]); if (b < bots.length) out.push(bots[b++]); }
+  return out;
+}
 function buildFeed() {
   const feed = $("#feed"); feed.innerHTML = "";
   const list = feedOrder();
   list.forEach(x => feed.appendChild(makePost(x)));
-  if (!list.length) feed.insertAdjacentHTML("beforeend", `<div class="caught"><b>${typeof Cloud !== "undefined" && Cloud.user ? "No posts yet" : "Log in to see posts"}</b><span>${typeof Cloud !== "undefined" && Cloud.user ? "When people on DREX post, it shows up here. Tap + to post something." : "Everyone on DREX can post here once they're logged in."}</span></div>`);
+  if (!list.some(x => x.kind === "cloud")) feed.insertAdjacentHTML("beforeend", `<div class="caught"><b>${typeof Cloud !== "undefined" && Cloud.user ? "No posts yet" : "Log in to see posts"}</b><span>${typeof Cloud !== "undefined" && Cloud.user ? "When people on DREX post, it shows up here. Tap + to post something." : "Everyone on DREX can post here once they're logged in."}</span></div>`);
   else feed.insertAdjacentHTML("beforeend", `<div class="caught"><div class="ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><b>You're all caught up</b></div>`);
   refreshPosts();
 }
@@ -1092,7 +1119,7 @@ function makeVideoPoster(p) {
 }
 let upFile = null;
 function openUpload() {
-  upFile = null; $("#upPrev").innerHTML = ""; $("#upCap").value = ""; $("#upShare").disabled = true; $("#upPick").hidden = false;
+  upFile = null; $("#upPrev").innerHTML = ""; $("#upCap").value = ""; $("#upHome").checked = !isOwnerMe(); $("#upShare").disabled = true; $("#upPick").hidden = false;
   $("#up").classList.add("open");
 }
 // open the new-post sheet with a photo or video that's already been taken (from the phone's camera)
@@ -1112,7 +1139,7 @@ $("#upFile").addEventListener("change", e => {
 });
 $("#upShare").addEventListener("click", async () => {
   if (!upFile) return;
-  if (Cloud.user) { const f = upFile, cap = $("#upCap").value.trim(); closeUpload(); return Cloud.createPost(f, cap); }
+  if (Cloud.user) { const f = upFile, cap = $("#upCap").value.trim(); closeUpload(); return Cloud.createPost(f, cap, $("#upHome").checked); }
   const rec = { id: "up-" + Date.now().toString(36), t: Date.now(), type: upFile.type || "image/jpeg", blob: upFile, caption: $("#upCap").value.trim() };
   const ok = await DB.put(rec);
   if (!ok) { toast("Couldn't save the post in this browser."); return; }

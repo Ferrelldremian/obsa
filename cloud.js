@@ -147,7 +147,7 @@ const Cloud = {
     CLOUD.length = 0;
     if (this.user) {
       const { data, error } = await this.sb.from("posts")
-        .select("id, user_id, caption, media_path, media_type, hidden, created_at, author:profiles!posts_user_id_fkey(id, username, name, avatar_path, is_admin), likes(count), comments(count)")
+        .select("*, author:profiles!posts_user_id_fkey(id, username, name, avatar_path, is_admin), likes(count), comments(count)")
         .order("created_at", { ascending: false }).limit(40);
       if (!error && data) {
         const ids = data.map(p => p.id);
@@ -273,7 +273,7 @@ const Cloud = {
     this.people.set(user.id, user);
     return { id: "c-" + p.id, uuid: p.id, kind: "cloud", user, t: new Date(p.created_at).getTime(), video: p.media_type === "video",
       src: urls[p.media_path] || "", poster: p.media_type === "video" ? "" : urls[p.media_path] || "", desc: p.caption, title: p.caption || "Post",
-      hidden: p.hidden, path: p.media_path, botLikes: [], botComments: [], likeN: (p.likes[0] || {}).count || 0, cmtN: (p.comments[0] || {}).count || 0,
+      hidden: p.hidden, home: p.home, path: p.media_path, botLikes: [], botComments: [], likeN: (p.likes[0] || {}).count || 0, cmtN: (p.comments[0] || {}).count || 0,
       iLike: liked.has(p.id), comments: null, mine: this.user && p.user_id === this.user.id };
   },
   async like(p, on) {
@@ -301,16 +301,18 @@ const Cloud = {
   },
   async deleteComment(p, id) { await this.sb.from("comments").delete().eq("id", id); await this.loadComments(p); },
 
-  async createPost(file, caption) {
+  async createPost(file, caption, home = true) {
     if (this.me && this.me.banned) return toast("Your account can't post right now.");
     const ext = (file.name.split(".").pop() || (file.type.startsWith("video") ? "mp4" : "jpg")).toLowerCase().replace(/[^a-z0-9]/g, "");
     const path = `${this.user.id}/${Date.now().toString(36)}.${ext}`;
     toast("Uploading…");
     const up = await this.sb.storage.from("media").upload(path, file, { contentType: file.type, upsert: false });
     if (up.error) return toast(/size/i.test(up.error.message) ? "That file is too big (max 50 MB)." : "Upload failed: " + up.error.message);
-    const { error } = await this.sb.from("posts").insert({ media_path: path, media_type: file.type.startsWith("video") ? "video" : "image", caption });
+    const row = { media_path: path, media_type: file.type.startsWith("video") ? "video" : "image", caption, home };
+    let { error } = await this.sb.from("posts").insert(row);
+    if (error && /home/.test(error.message)) { delete row.home; ({ error } = await this.sb.from("posts").insert(row)); }   // before the 014 update
     if (error) { await this.sb.storage.from("media").remove([path]); return toast("Couldn't create the post."); }
-    toast("Shared with your followers 🎉"); if (typeof Missions !== "undefined") Missions.track("post");
+    toast(home ? "Posted to Home" : "Posted to your profile"); if (typeof Missions !== "undefined") Missions.track("post");
     await this.loadFeed(true); show("home"); $("#home").scrollTop = 0;
   },
   async deletePost(p) {

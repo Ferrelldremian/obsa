@@ -730,3 +730,9 @@ html.phone-gta5 #gate { background:linear-gradient(180deg, #1d4f86, #05070c); fo
 #phone .pill.red { background:#dc2626; color:#fff; }
 #phone .apitems { display:flex; flex-wrap:wrap; gap:6px; }
 #phone .apitems button { padding:6px 9px; border:0; border-radius:8px; background:rgba(255,255,255,.9); color:#1f2937; font:inherit; font-size:12px; }
+/* People app */
+#phone .scr.people { background:linear-gradient(170deg,#3b82f6,#1e3a8a); color:#fff; }
+#phone .scr.people .adm { flex:1; overflow:auto; padding:0 10px 10px; display:flex; flex-direction:column; gap:8px; }
+#phone .scr.people .note { color:#fff; }
+#phone .scr.people #ppVault { margin:8px auto 12px; background:rgba(0,0,0,.35); color:#fff; }
+#phone .scr.people .aus small { display:block; color:#4b5563; }

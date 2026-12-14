@@ -52,7 +52,7 @@
 
   <div class="row2">
     <div class="wx"><b>Cove City weather</b><div class="t" id="wxT"></div><div id="wxD"></div></div>
-    <a class="ad" href="fullsend.html" style="background:linear-gradient(135deg,#ef4444,#f97316)"><small>AD</small><b style="font-size:20px">FullSend Insurance</b><br>We cover everything*.<br><span style="font-size:11px;opacity:.85">*except what actually happened</span></a>
+    <a class="ad" href="plinko.html" style="background:linear-gradient(135deg,#7c3aed,#db2777)"><small>AD</small><b style="font-size:20px">Drop Zone Plinko</b><br>Up to 60× your bet.<br><span style="font-size:11px;opacity:.85">Pretend CC only. The house always wins in the end.</span></a>
   </div>
 
   <h2>Werewolf skin prices</h2>
@@ -65,14 +65,14 @@
 const SITES = [
   { f:"shop.html", n:"Cove Mart", d:"Gifts to send, gear for your phone", c:"#f97316", i:"🛍️", k:"shop store buy gift gifts wallpaper case cove mart" },
   { f:"howl-daily.html", n:"The Howl Daily", d:"News from Cove City", c:"#111827", i:"🐺", k:"news werewolf howl daily paper" },
-  { f:"gapfinder.html", n:"Gapfinder Motors", d:"Cars for clean gaps", c:"#dc2626", i:"🏎️", k:"cars dealer buy gapfinder motors" },
+  { f:"plinko.html", n:"Drop Zone", d:"Plinko", c:"#7c3aed", i:"🔻", k:"plinko casino gamble drop ball bet" },
   { f:"lucky-den.html", n:"Lucky Den", d:"Coin flip and crash", c:"#15803d", i:"🍀", k:"casino gamble coin flip crash bet lucky den" },
   { f:"pelt-market.html", n:"Pelt Market", d:"Buy and sell card skins", c:"#9a3412", i:"🐺", k:"market skins buy sell werewolf pelt" },
   { f:"forge.html", n:"The Forge", d:"Craft and upgrade skins", c:"#4338ca", i:"⚒️", k:"forge craft upgrade trade up traders skins signature" },
   { f:"trade-post.html", n:"Trade Post", d:"Swap skins with friends", c:"#0f766e", i:"🤝", k:"trade swap friends skins offer post" },
-  { f:"fullsend.html", n:"FullSend Insurance", d:"We cover everything*", c:"#ea580c", i:"🛡️", k:"insurance fullsend quote" },
+  { f:"blackjack.html", n:"Full Moon Blackjack", d:"Beat the dealer to 21", c:"#047857", i:"🂡", k:"blackjack cards casino 21 gamble" },
   { f:"phonk-fm.html", n:"Phonk FM", d:"Radio for the night drive", c:"#7c3aed", i:"📻", k:"radio music phonk fm" },
-  { f:"lane-ministry.html", n:"Ministry of Lane Discipline", d:"Fines, permits, shame", c:"#1d4ed8", i:"🏛️", k:"government fines ministry lane police" },
+  { f:"roulette.html", n:"Red Moon Roulette", d:"Spin the wheel", c:"#b91c1c", i:"🎡", k:"roulette wheel casino gamble red black" },
 ];
 document.getElementById("sites").innerHTML = SITES.map(s => `<a class="site" href="${s.f}"><span class="ic" style="background:${s.c}">${s.i}</span><b>${s.n}</b><span>${s.d}</span></a>`).join("");
 const NEWS = [
@@ -97,7 +97,7 @@ document.getElementById("sf").addEventListener("submit", e => {
   e.preventDefault(); const q = document.getElementById("sq").value.trim().toLowerCase();
   const hits = SITES.filter(s => (s.n + " " + s.d + " " + s.k).toLowerCase().includes(q));
   document.getElementById("res").innerHTML = q ? (hits.length ? hits.map(s => `<a href="${s.f}"><b>${s.n}</b><br><small>${s.f.replace(".html", "")}.drex</small><br>${s.d}</a>`).join("")
-    : `<a><b>No results for “${q.replace(/[<>&"]/g, "")}”</b><br>Try “cars”, “news” or “radio”.</a>`) : "";
+    : `<a><b>No results for “${q.replace(/[<>&"]/g, "")}”</b><br>Try “casino”, “news” or “radio”.</a>`) : "";
 });
 </script>
 </body>
