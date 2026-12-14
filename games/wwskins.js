@@ -1,7 +1,7 @@
 "use strict";
 // =====================================================================
-// Werewolf X skins. Every role card has 8 art skins to collect, plus 10
-// signature skins made by the characters. Skins live on your DREX account
+// Werewolf X skins. Every role card has 16 skins to collect (8 art skins and
+// 8 effect skins, 4 of them animated), plus 20 signature skins made by the characters. Skins live on your DREX account
 // (Supabase: ww_skins, ww_items, ww_loadout); cases, the market, the forge,
 // the casino and trades all run as server functions, so nothing here can
 // make money or skins by itself. Needs wallet.js (CC) loaded first.
@@ -28,11 +28,20 @@ const WW = (() => {
   const SKINS = {};
   for (const [r, rn] of ROLES) for (let a = 1; a <= 8; a++) SKINS[`${r}-${a}`] = { id: `${r}-${a}`, role: r, art: a, r: ART_RAR[a], n: `${STYLE[a]} ${rn}` };
   for (const [m, r, a] of SIG) SKINS["sig-" + m] = { id: "sig-" + m, role: r, art: a, r: "signature", maker: m, n: `${MAKERS[m]}'s ${roleName[r]}` };
+  // effect skins (art 9-16): a base picture with a look on top; the animated ones move
+  const FX = [[9, "Neon", 0, "rare", "neon"], [10, "Frost", 3, "rare", "frost"], [11, "Gold Leaf", 1, "epic", "gold"], [12, "Pixel", 0, "epic", "pixel"],
+    [13, "Glitch", 6, "legendary", "glitch", 1], [14, "Holo", 5, "legendary", "holo", 1], [15, "Inferno", 7, "mythic", "inferno", 1], [16, "Eclipse", 8, "mythic", "eclipse", 1]];
+  for (const [r, rn] of ROLES) for (const [a, nm, b, rar, fx, anim] of FX) SKINS[`${r}-${a}`] = { id: `${r}-${a}`, role: r, art: b, r: rar, fx, anim: !!anim, n: `${nm} ${rn}` };
+  // second signatures: animated versions each character makes from their first one
+  const SIG2 = { patrick: ["Lucky", "holo"], phonker: ["Bass Boosted", "glitch"], star: ["Starfall", "holo"], nova: ["Supernova", "inferno"], velvet: ["Velvet Night", "eclipse"],
+    ghost: ["Sleepwalker", "frostanim"], cipher: ["Encrypted", "glitch"], ember: ["Wildfire", "inferno"], sable: ["Shadow", "eclipse"], masterwerewolf: ["Blood Moon", "bloodmoon"] };
+  for (const [m, r, a] of SIG) SKINS["sig2-" + m] = { id: "sig2-" + m, role: r, art: a, r: "signature", maker: m, fx: SIG2[m][1], anim: true, v: 14000, n: `${MAKERS[m]}'s ${SIG2[m][0]} ${roleName[r]}` };
   const ALL = Object.values(SKINS);
   const CASES = [
     { id: "wolf", n: "Wolf Case", price: 300, col: "#64748b", e: "🐺", odds: { common: 72, rare: 20, epic: 6, legendary: 1.7, mythic: 0.3 } },
     { id: "moon", n: "Moon Case", price: 900, col: "#6366f1", e: "🌙", odds: { common: 35, rare: 40, epic: 18, legendary: 6, mythic: 1 } },
     { id: "alpha", n: "Alpha Case", price: 2500, col: "#f59e0b", e: "👑", odds: { rare: 40, epic: 38, legendary: 18, mythic: 4 } },
+    { id: "eclipse", n: "Eclipse Case", price: 1500, col: "#0ea5e9", e: "🌘", fx: true, note: "Only the new effect skins: Neon, Frost, Gold Leaf, Pixel and the animated Glitch, Holo, Inferno and Eclipse.", odds: { rare: 45, epic: 35, legendary: 16, mythic: 4 } },
   ];
   const RECIPES = [
     { maker: "patrick", need: [["common", 6]], cc: 200, line: "I-I made this myself… please be nice about it." },
@@ -46,21 +55,51 @@ const WW = (() => {
     { maker: "velvet", need: [["legendary", 2]], cc: 1000, line: "Darling, quality costs. Two legendaries, please." },
     { maker: "masterwerewolf", need: [["mythic", 1]], cc: 1500, line: "Bring me a Mythic, and you'll carry my mark." },
   ];
+  // second signatures: bring the character's first signature back with extra skins
+  const RECIPES2 = [
+    { maker: "patrick", need: [["rare", 3]], cc: 400, line: "You kept my card?! I made a better one, look!" },
+    { maker: "ghost", need: [["epic", 2]], cc: 600, line: "I dreamt of this one… zzz…" },
+    { maker: "nova", need: [["epic", 3]], cc: 900, line: "This one burns brighter. Patience paid off." },
+    { maker: "cipher", need: [["epic", 2], ["legendary", 1]], cc: 1000, line: "Version two. Encrypted. Don't ask how." },
+    { maker: "phonker", need: [["legendary", 1], ["epic", 1]], cc: 1200, line: "BASS BOOSTED EDITION. It literally moves, bro." },
+    { maker: "ember", need: [["legendary", 2]], cc: 1300, line: "Set the whole workshop on fire for this one." },
+    { maker: "star", need: [["legendary", 2], ["epic", 1]], cc: 1500, line: "The stars fell for you. Literally." },
+    { maker: "sable", need: [["mythic", 1]], cc: 1800, line: "Few people see this one. Fewer own it." },
+    { maker: "velvet", need: [["mythic", 1], ["legendary", 1]], cc: 2200, line: "My finest work, darling. Don't scratch it." },
+    { maker: "masterwerewolf", need: [["mythic", 2]], cc: 3000, line: "The Blood Moon rises. Only for the worthy." },
+  ];
+  const value = id => (SKINS[id] && (SKINS[id].v || RAR[SKINS[id].r].v)) || 0;
   const artURL = (role, art) => `${base}cards/${role}-${art}.${EXT[art]}`;
   const avatarURL = m => `${base}avatars/${m}.jpg`;
   // a card face with a skin; signature skins get the maker's badge
   function face(skinOrRole) {
     const s = SKINS[skinOrRole], role = s ? s.role : skinOrRole, art = s ? s.art : 0;
-    return `<div class="wwf ${s ? "r-" + s.r : ""}"><img src="${artURL(role, art)}" alt="${s ? s.n : roleName[role] || ""}" loading="lazy">${s && s.maker ? `<span class="sig"><img src="${avatarURL(s.maker)}" alt=""><i>${MAKERS[s.maker]}</i></span>` : ""}</div>`;
+    return `<div class="wwf ${s ? "r-" + s.r : ""} ${s && s.fx ? "fx-" + s.fx : ""}"><img src="${artURL(role, art)}" alt="${s ? s.n : roleName[role] || ""}" loading="lazy">${s && s.anim ? `<span class="anim">\u25B6 LIVE</span>` : ""}${s && s.maker ? `<span class="sig"><img src="${avatarURL(s.maker)}" alt=""><i>${MAKERS[s.maker]}</i></span>` : ""}</div>`;
   }
   const CSS = `.wwf{position:relative;width:100%;height:100%;border-radius:inherit;overflow:hidden;background:#000}
   .wwf>img{width:100%;height:100%;object-fit:cover;display:block}
   .wwf.r-legendary::after,.wwf.r-mythic::after,.wwf.r-signature::after{content:"";position:absolute;inset:-50%;background:linear-gradient(110deg,transparent 42%,#fff7 50%,transparent 58%);animation:wwshine 2.8s infinite;pointer-events:none}
   .wwf.r-mythic{animation:wwhue 4s linear infinite}
   @keyframes wwshine{from{transform:translateX(-60%)}to{transform:translateX(60%)}}@keyframes wwhue{to{filter:hue-rotate(360deg)}}
+  .wwf.fx-neon>img{filter:saturate(2.2) contrast(1.25) brightness(1.1) hue-rotate(-20deg)}.wwf.fx-neon{box-shadow:inset 0 0 0 3px #f0f,inset 0 0 18px #0ff}
+  .wwf.fx-frost>img{filter:saturate(.4) brightness(1.15) hue-rotate(170deg)}.wwf.fx-frost::before,.wwf.fx-frostanim::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 15% 10%,#fff9 0,transparent 30%),radial-gradient(circle at 90% 85%,#dbeafeaa 0,transparent 35%),linear-gradient(#bae6fd33,#e0f2fe55);box-shadow:inset 0 0 0 3px #e0f2fe}
+  .wwf.fx-gold>img{filter:sepia(1) saturate(2.4) brightness(1.05) contrast(1.15)}.wwf.fx-gold{box-shadow:inset 0 0 0 3px #facc15}
+  .wwf.fx-pixel>img{filter:url(#wwpx) saturate(1.5) contrast(1.1)}
+  .wwf.fx-glitch>img{animation:wwglitch 1.6s steps(1) infinite}@keyframes wwglitch{0%,100%{filter:none;transform:none}10%{filter:drop-shadow(3px 0 #f0f) drop-shadow(-3px 0 #0ff);transform:translateX(2px)}12%{transform:translate(-3px,1px)}14%{filter:none;transform:none}60%{filter:drop-shadow(-4px 0 #0f0) drop-shadow(4px 0 #f00) hue-rotate(90deg)}62%{filter:none}}
+  .wwf.fx-holo::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:color-dodge;opacity:.55;background:linear-gradient(125deg,#f0f,#0ff,#ff0,#0f0,#f0f);background-size:300% 300%;animation:wwholo 3s linear infinite}@keyframes wwholo{to{background-position:300% 0}}
+  .wwf.fx-inferno>img{animation:wwfire .9s ease-in-out infinite alternate}.wwf.fx-inferno::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(0deg,#f97316cc,#ef444466 30%,transparent 60%);mix-blend-mode:screen;animation:wwfire2 1.3s ease-in-out infinite alternate}
+  @keyframes wwfire{from{filter:saturate(1.6) hue-rotate(-15deg) brightness(1)}to{filter:saturate(2) hue-rotate(5deg) brightness(1.2)}}@keyframes wwfire2{from{opacity:.6;transform:translateY(4%)}to{opacity:1;transform:translateY(-2%)}}
+  .wwf.fx-eclipse>img{filter:brightness(.7) contrast(1.3) saturate(.8)}.wwf.fx-eclipse::before{content:"";position:absolute;left:50%;top:30%;width:70%;aspect-ratio:1;z-index:1;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 3px #fde68a,0 0 30px 8px #fbbf24,inset 0 0 20px #000;background:#0009;animation:wwecl 4s ease-in-out infinite}@keyframes wwecl{0%,100%{opacity:.35}50%{opacity:.9}}
+  .wwf.fx-frostanim>img{filter:saturate(.5) hue-rotate(170deg) brightness(1.1)}.wwf.fx-frostanim::before{animation:wwbreath 2.5s ease-in-out infinite}@keyframes wwbreath{50%{opacity:.4}}
+  .wwf.fx-bloodmoon>img{animation:wwblood 2.4s ease-in-out infinite}@keyframes wwblood{0%,100%{filter:sepia(.6) saturate(3) hue-rotate(-30deg) brightness(.8)}50%{filter:sepia(.8) saturate(4) hue-rotate(-40deg) brightness(1.05)}}
+  .wwf .anim{position:absolute;top:4px;right:4px;z-index:2;font:800 8px system-ui;color:#fff;background:#000a;padding:1px 4px;border-radius:4px}
   .wwf .sig{position:absolute;left:4px;right:4px;bottom:4px;display:flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:999px;background:#000b;border:1px solid #2dd4bf;z-index:1}
   .wwf .sig img{width:18%;max-width:22px;aspect-ratio:1;border-radius:50%;object-fit:cover}.wwf .sig i{font:italic 800 9px system-ui;color:#5eead4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
-  function injectCSS() { if (document.getElementById("wwfcss")) return; const st = document.createElement("style"); st.id = "wwfcss"; st.textContent = CSS; document.head.appendChild(st); }
+  function injectCSS() { if (document.getElementById("wwfcss")) return; const st = document.createElement("style"); st.id = "wwfcss"; st.textContent = CSS; document.head.appendChild(st);
+    // the Pixel skin: a filter that turns the picture into big square pixels
+    const d = document.createElement("div"); d.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+    d.innerHTML = `<svg width="0" height="0"><filter id="wwpx" x="0" y="0" width="1" height="1"><feFlood x="3" y="3" width="1" height="1"/><feComposite width="7" height="7"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="3"/></filter></svg>`;
+    (document.body || document.documentElement).appendChild(d); }
   // ---------- server calls ----------
   async function sb() { await CC.ready(); const c = CC.sb(), u = CC.user(); if (!c || !u) throw new Error("Log in to DREX first."); return { c, u }; }
   const clean = e => String((e && e.message) || e).replace(/^.*?: /, "");
@@ -76,5 +115,5 @@ const WW = (() => {
     if (it.error) throw new Error(off(it.error) ? "Skins aren't switched on yet (the database update hasn't been run)." : clean(it.error));
     return { items: it.data || [], loadout: Object.fromEntries((lo.data || []).map(r => [r.role, r.skin_id])), me: u };
   }
-  return { ROLES, roleName, RAR, SKINS, ALL, CASES, RECIPES, MAKERS, artURL, avatarURL, face, injectCSS, rpc, mine, sb, clean, base };
+  return { ROLES, roleName, RAR, SKINS, ALL, CASES, RECIPES, RECIPES2, MAKERS, value, artURL, avatarURL, face, injectCSS, rpc, mine, sb, clean, base };
 })();

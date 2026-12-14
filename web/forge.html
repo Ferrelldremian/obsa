@@ -36,20 +36,25 @@ async function draw(keep) {
     if (tab === "traders") traders(); else if (tab === "tradeup") tradeup(); else upgrade();
   } catch (e) { pane.innerHTML = `<div class="loginw"><h2>${wesc(e.message)}</h2></div>`; }
 }
+const ALLR = [...WW.RECIPES.map(x => ({ ...x, key: x.maker, out: "sig-" + x.maker })), ...WW.RECIPES2.map(x => ({ ...x, key: x.maker + "2", out: "sig2-" + x.maker, sig: "sig-" + x.maker }))];
+const skinOfItem = id => (items.find(i => i.id === id) || {}).skin_id;
+function trCard(x) { const s = WW.SKINS[x.out]; return `<div class="tr ${x.key === who ? "on" : ""}" data-w="${x.key}"><img class="av" src="${WW.avatarURL(x.maker)}" alt=""><div style="flex:1;min-width:0"><b>${WW.MAKERS[x.maker]}${x.sig ? " · part 2" : ""}</b><q>${wesc(x.line)}</q><small>${wesc(s.n)} · ${x.sig ? `their first signature + ` : ""}${x.need.map(([k, n]) => `${n} ${WW.RAR[k].n}`).join(" + ")} + ${x.cc} CC</small></div><div class="pv">${WW.face(s.id)}</div></div>`; }
 function traders() {
-  const r = WW.RECIPES.find(x => x.maker === who);
-  const have = {}; [...pick].forEach(id => { const k = rarOf(id); have[k] = (have[k] || 0) + 1; });
+  const r = ALLR.find(x => x.key === who);
+  const have = {}; let sigHave = 0; [...pick].forEach(id => { if (r && r.sig && skinOfItem(id) === r.sig) { sigHave++; return; } const k = rarOf(id); have[k] = (have[k] || 0) + 1; });
   pane.innerHTML = `<h2>Traders</h2><p class="muted">The Werewolf characters will make you their own signature skin if you bring them the right skins and a bit of CC.</p>
-    <div class="traders">${WW.RECIPES.map(x => { const s = WW.SKINS["sig-" + x.maker]; return `<div class="tr ${x.maker === who ? "on" : ""}" data-w="${x.maker}"><img class="av" src="${WW.avatarURL(x.maker)}" alt=""><div style="flex:1;min-width:0"><b>${WW.MAKERS[x.maker]}</b><q>${wesc(x.line)}</q><small>${wesc(s.n)} · ${x.need.map(([k, n]) => `${n} ${WW.RAR[k].n}`).join(" + ")} + ${x.cc} CC</small></div><div class="pv">${WW.face(s.id)}</div></div>`; }).join("")}</div>
-    ${r ? `<h2 style="margin-top:16px">Bring ${WW.MAKERS[r.maker]}…</h2><div class="need">${r.need.map(([k, n]) => `<span style="--rc:${WW.RAR[k].col}" class="${(have[k] || 0) === n ? "ok" : ""}">${have[k] || 0}/${n} ${WW.RAR[k].n}</span>`).join("")}<span style="--rc:#18181b">${r.cc} CC</span></div>
-      ${myGrid(i => r.need.some(([k]) => k === WW.SKINS[i.skin_id].r))}
-      <div class="rowb"><button class="go" id="craft" ${r.need.every(([k, n]) => (have[k] || 0) === n) ? "" : "disabled"}>Make the skin</button></div>` : ""}`;
-  pane.querySelectorAll("[data-w]").forEach(el => el.onclick = () => { who = el.dataset.w; pick.clear(); draw(true); });
+    <div class="traders">${ALLR.filter(x => !x.sig).map(trCard).join("")}</div>
+    <h2 style="margin-top:18px">Part 2: animated signatures</h2><p class="muted">Bring a character's first signature back and they'll make you an animated one.</p>
+    <div class="traders">${ALLR.filter(x => x.sig).map(trCard).join("")}</div>
+    ${r ? `<h2 style="margin-top:16px" id="bring">Bring ${WW.MAKERS[r.maker]}…</h2><div class="need">${r.sig ? `<span style="--rc:${WW.RAR.signature.col}" class="${sigHave === 1 ? "ok" : ""}">${sigHave}/1 ${wesc(WW.SKINS[r.sig].n)}</span>` : ""}${r.need.map(([k, n]) => `<span style="--rc:${WW.RAR[k].col}" class="${(have[k] || 0) === n ? "ok" : ""}">${have[k] || 0}/${n} ${WW.RAR[k].n}</span>`).join("")}<span style="--rc:#18181b">${r.cc} CC</span></div>
+      ${myGrid(i => (r.sig && i.skin_id === r.sig) || (WW.SKINS[i.skin_id].r !== "signature" && r.need.some(([k]) => k === WW.SKINS[i.skin_id].r)))}
+      <div class="rowb"><button class="go" id="craft" ${r.need.every(([k, n]) => (have[k] || 0) === n) && (!r.sig || sigHave === 1) ? "" : "disabled"}>Make the skin</button></div>` : ""}`;
+  pane.querySelectorAll("[data-w]").forEach(el => el.onclick = () => { who = el.dataset.w; pick.clear(); draw(true); const b = document.getElementById("bring"); if (b) b.scrollIntoView({ behavior: "smooth" }); });
   if (r) {
-    const total = r.need.reduce((a, [, n]) => a + n, 0);
+    const total = r.need.reduce((a, [, n]) => a + n, 0) + (r.sig ? 1 : 0);
     hookPick(total);
     document.getElementById("craft").onclick = async () => {
-      try { const res = await WW.rpc("ww_craft", { who, items: [...pick] }); pick.clear(); wtoast(`${WW.MAKERS[who]} made you ${WW.SKINS[res.skin].n}!`); draw(); } catch (e) { wwFail(e); }
+      try { const res = await WW.rpc("ww_craft", { who, items: [...pick] }); pick.clear(); wtoast(`${WW.MAKERS[r.maker]} made you ${WW.SKINS[res.skin].n}!`); draw(); } catch (e) { wwFail(e); }
     };
   }
 }
@@ -67,11 +72,11 @@ function tradeup() {
 }
 function upgrade() {
   const id = [...pick][0], mineS = id && WW.SKINS[items.find(i => i.id === id).skin_id];
-  const v1 = mineS ? WW.RAR[mineS.r].v : 0, t = target && WW.SKINS[target];
-  const chance = t ? Math.min(0.8, 0.92 * v1 / WW.RAR[t.r].v) : 0;
+  const v1 = mineS ? WW.value(mineS.id) : 0, t = target && WW.SKINS[target];
+  const chance = t ? Math.min(0.8, 0.92 * v1 / WW.value(t.id)) : 0;
   pane.innerHTML = `<h2>Upgrader</h2><p class="muted">Risk one skin for a chance at a better one. The bigger the jump, the lower the chance. If it fails, your skin is gone.</p>
     <h2 style="font-size:15px;margin-top:10px">1. Your skin</h2>${myGrid(() => true)}
-    ${mineS ? `<h2 style="font-size:15px;margin-top:14px">2. The skin you want</h2><div class="items">${WW.ALL.filter(s => WW.RAR[s.r].v > v1).map(s => itTile(s.id, { extra: `data-t="${s.id}"`, cls: s.id === target ? "sel" : "", tag: Math.round(Math.min(0.8, 0.92 * v1 / WW.RAR[s.r].v) * 100) + "%" })).join("") || `<div class="empty">That's already as good as it gets.</div>`}</div>` : ""}
+    ${mineS ? `<h2 style="font-size:15px;margin-top:14px">2. The skin you want</h2><div class="items">${WW.ALL.filter(s => WW.value(s.id) > v1).map(s => itTile(s.id, { extra: `data-t="${s.id}"`, cls: s.id === target ? "sel" : "", tag: Math.round(Math.min(0.8, 0.92 * v1 / WW.value(s.id)) * 100) + "%" })).join("") || `<div class="empty">That's already as good as it gets.</div>`}</div>` : ""}
     ${t ? `<div class="gauge"><i style="width:${chance * 100}%"></i></div><p class="muted">${(chance * 100).toFixed(1)}% chance to get ${wesc(t.n)}</p><div class="rowb"><button class="go warn" id="up">Upgrade</button></div>` : ""}`;
   hookPick(1, () => { target = null; draw(true); });
   pane.querySelectorAll("[data-i]").forEach(el => el.onclick = () => { const v = +el.dataset.i; pick.clear(); if (v !== id) pick.add(v); target = null; draw(true); });

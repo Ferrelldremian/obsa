@@ -39,8 +39,8 @@ async function draw() {
       const free = m.items.filter(i => !i.listed && WW.SKINS[i.skin_id] && (rar === "all" || WW.SKINS[i.skin_id].r === rar));
       const s = sel && WW.SKINS[(m.items.find(i => i.id === sel) || {}).skin_id];
       pane.innerHTML = `<h2>Sell a skin</h2><p class="muted">Pick one of your skins and set a price. The guide price is what the game says it's worth.</p>${filt()}
-        <div class="items">${free.map(i => itTile(i.skin_id, { extra: `data-i="${i.id}"`, cls: i.id === sel ? "sel" : "", price: WW.RAR[WW.SKINS[i.skin_id].r].v })).join("") || `<div class="empty">You have no skins to sell. Open cases in the Cases app.</div>`}</div>
-        ${s ? `<div class="rowb"><b>${wesc(s.n)}</b><input id="ask" type="number" inputmode="numeric" min="10" value="${WW.RAR[s.r].v}" aria-label="Price in CC"><button class="go" id="listGo">List it</button></div><p class="muted">You'd get <span id="net"></span> CC after the 5% fee.</p>` : ""}`;
+        <div class="items">${free.map(i => itTile(i.skin_id, { extra: `data-i="${i.id}"`, cls: i.id === sel ? "sel" : "", price: WW.value(i.skin_id) })).join("") || `<div class="empty">You have no skins to sell. Open cases in the Cases app.</div>`}</div>
+        ${s ? `<div class="rowb"><b>${wesc(s.n)}</b><input id="ask" type="number" inputmode="numeric" min="10" value="${WW.value(s.id)}" aria-label="Price in CC"><button class="go" id="listGo">List it</button></div><p class="muted">You'd get <span id="net"></span> CC after the 5% fee.</p>` : ""}`;
       hookFilt();
       pane.querySelectorAll("[data-i]").forEach(el => el.onclick = () => { sel = +el.dataset.i; draw(); });
       const ask = document.getElementById("ask");

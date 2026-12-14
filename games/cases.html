@@ -52,9 +52,9 @@ async function load() { try { INV = await WW.mine(); } catch (e) { INV = { error
 function draw() {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   if (tab === "cases") {
-    $("view").innerHTML = `<p class="note">Every role card has 8 skins to win, from Common to Mythic. The characters' Signature skins come from The Forge on DrexNet. Sell or trade spare skins on DrexNet too.</p>
+    $("view").innerHTML = `<p class="note">Every role card has 16 skins to win, from Common to Mythic. The characters' Signature skins come from The Forge on DrexNet. Sell or trade spare skins on DrexNet too.</p>
       <div class="cases">${WW.CASES.map(c => `<div class="case" style="--c:${c.col}"><div class="crate">${c.e}</div><h2>${c.n}</h2>
-        <div class="odds">${Object.entries(c.odds).map(([k, p]) => `<i style="--rc:${WW.RAR[k].col}">${WW.RAR[k].n} ${p}%</i>`).join("")}</div>
+        ${c.note ? `<p style="font-size:12px;opacity:.85;margin:-2px 0 2px">${c.note}</p>` : ""}<div class="odds">${Object.entries(c.odds).map(([k, p]) => `<i style="--rc:${WW.RAR[k].col}">${WW.RAR[k].n} ${p}%</i>`).join("")}</div>
         <button data-open="${c.id}">Open · ${c.price.toLocaleString()} CC</button></div>`).join("")}</div>`;
     document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openCase(b.dataset.open, b));
     return;
@@ -79,7 +79,7 @@ async function openCase(cid, btn) {
   btn.disabled = true; let res;
   try { res = await WW.rpc("ww_open_case", { case_id: cid }); } catch (e) { btn.textContent = e.message; setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2200); return; }
   btn.disabled = false;
-  const win = WW.SKINS[res.skin], pool = Object.keys(c.odds), filler = () => { const r = pool[Math.floor(Math.random() * pool.length)], p = WW.ALL.filter(s => s.r === r); return p[Math.floor(Math.random() * p.length)]; };
+  const win = WW.SKINS[res.skin], pool = Object.keys(c.odds), filler = () => { const r = pool[Math.floor(Math.random() * pool.length)], p = WW.ALL.filter(s => s.r === r && (!c.fx || (s.fx && !s.maker))); return p[Math.floor(Math.random() * p.length)]; };
   const items = Array.from({ length: 40 }, (_, i) => i === 33 ? win : filler());
   const o = $("open"); o.hidden = false;
   o.innerHTML = `<h2 class="lil" style="font-size:28px">${c.e} ${c.n}</h2><div class="reelwrap"><div class="reel" id="reel">${items.map(s => tile(s)).join("")}</div></div><p class="note">Opening…</p>`;
