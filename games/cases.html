@@ -135,7 +135,7 @@ async function openCase(cid, btn) {
   [523, 659, 784, big ? 1046 : 0, big ? 1318 : 0].forEach((f, i) => f && setTimeout(() => snd(f, .2, "triangle", .06), i * 110)); if (navigator.vibrate) navigator.vibrate(big ? [60, 40, 140] : 40);
   INV = null;
   o.innerHTML = `<div class="win" style="--rc:${RC(win.r)}"><div class="rays"></div><span class="rr">${WW.RAR[win.r].n.toUpperCase()} · ${esc(WW.roleName[win.role]).toUpperCase()}</span>
-    <div class="big">${WW.face(win.id)}</div><h2>${esc(win.n)}</h2><small style="color:#94a3b8">Worth about ${WW.value(win.id).toLocaleString()} CC</small>${res.wild ? `<b style="color:#f472b6">Bonus: a ${WW.RAR[res.wild.rarity].n} wild card${res.wild.role ? " for " + esc(WW.roleName[res.wild.role]) : ""}! Use it in Card Flip.</b>` : ""}
+    <div class="big">${WW.face(win.id)}</div><h2>${esc(win.n)}</h2><small style="color:#94a3b8">Worth about ${WW.value(win.id).toLocaleString()} CC</small>${res.wild ? `<b style="color:#f472b6">Bonus: a ${WW.RAR[res.wild.rarity].n} ${esc(WW.wildName(res.wild))}! Use it in Card Flip.</b>` : ""}
     <div class="btns"><button id="wEq">Use it</button><button class="alt" id="wAgain">Open another</button><button class="alt" id="wX">Done</button></div></div>`;
   $("wEq").onclick = async () => { try { await WW.rpc("ww_equip", { card: win.role, skin: win.id }); } catch (e) {} o.hidden = true; caseId = null; tab = "mine"; role = win.role; draw(); };
   $("wAgain").onclick = () => { o.hidden = true; openCase(cid, btn); };

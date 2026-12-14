@@ -27,7 +27,7 @@
   .sk.sel{outline:3px solid #22c55e}
   .wild{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;text-align:center;padding:8px;
     background:conic-gradient(from 0deg,#f43f5e,#f59e0b,#22c55e,#3b82f6,#a855f7,#f43f5e);animation:wspin 6s linear infinite}
-  .wild::before{content:"";position:absolute;inset:6px;border-radius:8px;background:#0d1017e6}
+  .wild.spec{background:conic-gradient(from 0deg,#fde047,#f472b6,#a78bfa,#22d3ee,#fde047);animation:wspin 2.5s linear infinite}.wild::before{content:"";position:absolute;inset:6px;border-radius:8px;background:#0d1017e6}
   .wild>*{position:relative}.wild .w{font:400 26px "Lilita One",system-ui;letter-spacing:.06em;background:linear-gradient(90deg,#fde047,#f472b6,#60a5fa);-webkit-background-clip:text;color:transparent}
   .wild .r{font-weight:900;font-size:11px;letter-spacing:.12em;color:var(--rc)}.wild .c{font-size:11px;color:#cbd5e1}
   @keyframes wspin{to{filter:hue-rotate(360deg)}}
@@ -44,17 +44,18 @@
 <script src="../wallet.js"></script><script src="wwskins.js"></script><script>
 WW.injectCSS();
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let tab = "flip", INV = null, WILDS = [], sel = null, busy = false, lastDrop = null;
+let tab = "flip", INV = null, WILDS = [], sel = null, busy = false, lastDrop = null, lastMove = null;
 let ac; function snd(f, d = .08, type = "triangle", v = .05) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
 const RC = r => WW.RAR[r].col;
-const wildFace = w => `<div class="wild" style="--rc:${RC(w.rarity)}"><span class="w">WILD</span><span class="r">${WW.RAR[w.rarity].n.toUpperCase()}</span><span class="c">${w.role ? "Any " + esc(WW.roleName[w.role]) + " skin" : "Any card"}</span></div>`;
+const KIND = { single: "WILD", trio: "WILD ×3", team: "TEAM WILD", any: "SUPER WILD" };
+const wildFace = w => { const r = WW.wildRoles(w); return `<div class="wild ${w.kind && w.kind !== "single" ? "spec" : ""}" style="--rc:${RC(w.rarity)}"><span class="w">${KIND[w.kind] || "WILD"}</span><span class="r">${WW.RAR[w.rarity].n.toUpperCase()}</span><span class="c">${w.kind === "team" ? esc(w.label || "Team") : !r ? "Any character" : r.map(x => esc(WW.roleName[x])).join("<br>")}</span></div>`; };
 function grouped(list, render) {
   const out = []; let last = null;
   list.forEach(x => { const s = WW.SKINS[x.skin_id || x.id]; if (s.r !== last) { if (last) out.push(`</div>`); out.push(`<div class="rh" style="--rc:${RC(s.r)}">${WW.RAR[s.r].n.toUpperCase()}</div><div class="grid">`); last = s.r; } out.push(render(x, s)); });
   if (last) out.push(`</div>`); return out.join("");
 }
 async function load() {
-  try { INV = await WW.mine(); const { c, u } = await WW.sb(); const r = await c.from("ww_wilds").select("id, rarity, role").eq("user_id", u.id).order("id", { ascending: false });
+  try { INV = await WW.mine(); const { c, u } = await WW.sb(); const r = await c.from("ww_wilds").select("*").eq("user_id", u.id).order("id", { ascending: false });
     WILDS = r.error ? [] : r.data || []; } catch (e) { INV = { error: e.message }; }
 }
 function draw() {
@@ -65,15 +66,15 @@ function draw() {
   if (tab === "flip") {
     const mine = INV.items.filter(i => !i.listed && WW.SKINS[i.skin_id] && !WW.SKINS[i.skin_id].maker);
     const s = sel && WW.SKINS[(mine.find(i => i.id === sel) || {}).skin_id];
-    $("view").innerHTML = `<p class="note">Pick a skin and flip it into a random skin of the same rarity. Every flip has a 1 in 8 chance of also dropping a wild card. Cases drop them too.</p>
-      ${lastDrop ? `<div class="drop">You found a wild card: ${WW.RAR[lastDrop.rarity].n}${lastDrop.role ? " · " + esc(WW.roleName[lastDrop.role]) : ""}</div>` : ""}
+    $("view").innerHTML = `<p class="note">Flip a skin into a random new one. It can go up a rarity (20%), stay the same (45%) or drop a rarity (35%). Every flip has a 1 in 8 chance of a wild card.</p>
+      ${lastMove ? `<div class="drop" style="border-color:${lastMove === "up" ? "#22c55e" : lastMove === "down" ? "#f43f5e" : "#94a3b8"};background:#ffffff0a">${lastMove === "up" ? "Upgraded a rarity!" : lastMove === "down" ? "Dropped a rarity" : "Same rarity"}</div>` : ""}${lastDrop ? `<div class="drop">You found a ${WW.RAR[lastDrop.rarity].n} ${esc(WW.wildName(lastDrop))}!</div>` : ""}
       <div class="stage"><div class="flipper" id="fl" style="--rc:${s ? RC(s.r) : "#334155"}"><div class="in"><div class="f">${s ? WW.face(s.id) : `<div class="empty">Pick a skin below</div>`}</div><div class="b"></div></div></div>
       ${s ? `<b>${esc(s.n)}</b><small style="--rc:${RC(s.r)}">${WW.RAR[s.r].n.toUpperCase()}</small>` : ""}<button class="go-btn" id="go" ${s ? "" : "disabled"}>Flip it</button></div>
       ${mine.length ? grouped(mine, (i, sk) => `<div class="sk ${i.id === sel ? "sel" : ""}" style="--rc:${RC(sk.r)}" data-i="${i.id}"><div class="pv">${WW.face(sk.id)}</div><b>${esc(sk.n)}</b></div>`) : `<p class="note">You don't have any skins to flip yet. Open a case first.</p>`}`;
-    document.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { sel = +b.dataset.i; lastDrop = null; snd(700, .04); draw(); scrollTo({ top: 0, behavior: "smooth" }); });
+    document.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { sel = +b.dataset.i; lastDrop = null; lastMove = null; snd(700, .04); draw(); scrollTo({ top: 0, behavior: "smooth" }); });
     if (s) $("go").onclick = () => flip(s);
   } else {
-    $("view").innerHTML = `<p class="note">A wild card turns into any skin of its rarity that you choose. Character wild cards only work for that one card.</p>
+    $("view").innerHTML = `<p class="note">Wild cards turn into a skin you choose, of their rarity. Plain ones work for 1 character; special ones work for 3 characters, a whole team, or anyone.</p>
       ${WILDS.length ? `<div class="grid">${WILDS.map(w => `<div class="sk" style="--rc:${RC(w.rarity)}" data-w="${w.id}"><div class="pv">${wildFace(w)}</div><b>Use it</b></div>`).join("")}</div>` : `<p class="note">No wild cards yet. Flip skins or open cases to find them.</p>`}`;
     document.querySelectorAll("[data-w]").forEach(b => b.onclick = () => choose(WILDS.find(w => w.id === +b.dataset.w)));
   }
@@ -85,10 +86,10 @@ async function flip(old) {
   fl.querySelector(".b").innerHTML = WW.face(nw.id); fl.style.setProperty("--rc", RC(nw.r));
   snd(300, .2, "sawtooth", .03); requestAnimationFrame(() => fl.classList.add("go"));
   setTimeout(() => { [523, 659, 784].forEach((f, i) => setTimeout(() => snd(f, .15), i * 90)); if (r.wild) { snd(1318, .4); if (navigator.vibrate) navigator.vibrate([50, 40, 120]); } }, 700);
-  setTimeout(async () => { lastDrop = r.wild || null; sel = r.item; busy = false; await load(); draw(); }, 1700);
+  setTimeout(async () => { lastDrop = r.wild || null; lastMove = r.to === r.from ? "same" : WW.RANK[r.to] > WW.RANK[r.from] ? "up" : "down"; sel = r.item; busy = false; await load(); draw(); }, 1700);
 }
 function choose(w) {
-  const opts = WW.ALL.filter(s => !s.maker && s.r === w.rarity && (!w.role || s.role === w.role)).sort((a, b) => a.n.localeCompare(b.n));
+  const rs = WW.wildRoles(w), opts = WW.ALL.filter(s => !s.maker && s.r === w.rarity && (!rs || rs.includes(s.role))).sort((a, b) => a.n.localeCompare(b.n));
   const sh = $("sheet"); sh.hidden = false;
   sh.innerHTML = `<div class="hd"><b>Pick your ${WW.RAR[w.rarity].n} skin</b><button id="shx">Close</button></div><div class="grid">${opts.map(s => `<div class="sk" style="--rc:${RC(s.r)}" data-s="${s.id}"><div class="pv">${WW.face(s.id)}</div><b>${esc(s.n)}</b></div>`).join("")}</div>`;
   $("shx").onclick = () => { sh.hidden = true; };

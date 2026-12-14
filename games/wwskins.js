@@ -49,10 +49,10 @@ const WW = (() => {
   const ALL = Object.values(SKINS);
   const WW_ALL = () => ALL;
   const CASES = [
-    { id: "wolf", n: "Wolf Case", price: 300, col: "#64748b", e: "🐺", odds: { common: 72, rare: 20, epic: 6, legendary: 1.7, mythic: 0.3 } },
-    { id: "moon", n: "Moon Case", price: 900, col: "#6366f1", e: "🌙", odds: { common: 35, rare: 40, epic: 18, legendary: 6, mythic: 1 } },
-    { id: "alpha", n: "Alpha Case", price: 2500, col: "#f59e0b", e: "👑", odds: { rare: 40, epic: 38, legendary: 18, mythic: 4 } },
-    { id: "eclipse", n: "Eclipse Case", price: 1500, col: "#0ea5e9", e: "🌘", fx: true, note: "Only effect skins and the animated Arcana and Sketchbook cards.", odds: { rare: 45, epic: 35, legendary: 16, mythic: 4 } },
+    { id: "wolf", n: "Wolf Case", price: 300, col: "#64748b", e: "🐺", odds: { common: 50, rare: 28, epic: 14, legendary: 6, mythic: 2 } },
+    { id: "moon", n: "Moon Case", price: 900, col: "#6366f1", e: "🌙", odds: { common: 25, rare: 30, epic: 25, legendary: 14, mythic: 6 } },
+    { id: "alpha", n: "Alpha Case", price: 2500, col: "#f59e0b", e: "👑", odds: { rare: 25, epic: 35, legendary: 28, mythic: 12 } },
+    { id: "eclipse", n: "Eclipse Case", price: 1500, col: "#0ea5e9", e: "🌘", fx: true, note: "Only effect skins and the animated Arcana and Sketchbook cards.", odds: { rare: 35, epic: 32, legendary: 23, mythic: 10 } },
   ];
   const RECIPES = [
     { maker: "patrick", need: [["common", 6]], cc: 200, line: "I-I made this myself… please be nice about it." },
@@ -90,6 +90,9 @@ const WW = (() => {
     rar = rar || Object.keys(c.odds)[0];
     const p = casePool(c).filter(s => s.r === rar); return p[Math.floor(Math.random() * p.length)];
   }
+  // wild cards: which characters one works for, and its name
+  const wildRoles = w => w.roles || (w.role ? [w.role] : null);
+  const wildName = w => { const r = wildRoles(w); return w.kind === "team" ? (w.label || "Team") + " wild card" : !r ? "Wild card" : r.length === 1 ? roleName[r[0]] + " wild card" : r.map(x => roleName[x]).join(", ") + " wild card"; };
   const value = id => (SKINS[id] && (SKINS[id].v || RAR[SKINS[id].r].v)) || 0;
   const artURL = (role, art) => `${base}cards/${role}-${art}.${EXT[art]}`;
   const avatarURL = m => `${base}avatars/${m}.jpg`;
@@ -146,5 +149,5 @@ const WW = (() => {
     const items = (it.data || []).sort((a, b) => (SKINS[a.skin_id] && SKINS[b.skin_id]) ? byRarity(SKINS[a.skin_id], SKINS[b.skin_id]) : 0);
     return { items, loadout: Object.fromEntries((lo.data || []).map(r => [r.role, r.skin_id])), me: u };
   }
-  return { RANK, byRarity, casePool, caseFiller, ROLES, roleName, RAR, SKINS, ALL, CASES, RECIPES, RECIPES2, MAKERS, value, artURL, avatarURL, face, injectCSS, rpc, mine, sb, clean, base };
+  return { wildRoles, wildName, RANK, byRarity, casePool, caseFiller, ROLES, roleName, RAR, SKINS, ALL, CASES, RECIPES, RECIPES2, MAKERS, value, artURL, avatarURL, face, injectCSS, rpc, mine, sb, clean, base };
 })();
