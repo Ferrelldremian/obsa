@@ -96,8 +96,8 @@ REELS.forEach(p => seedEngagement(p, LINES));
 YT.forEach(p => seedEngagement(p, YT_LINES));
 
 // ===== each bot's uploads: their own role card in every style from the game =====
-const SKINS = [["0.jpg","Original"],["1.png","Gold frame"],["2.png","Rainbow sparkle"],["3.png","Cool gradient"],
-  ["4.svg","Cinderwood Folio"],["5.svg","Moonveil Atlas"],["6.svg","Midnight Riot"],["7.svg","The Veiled Archive"],["8.jpg","Hand-lettered remix"]];
+const SKINS = [["0.webp","Original"],["1.webp","Gold frame"],["2.webp","Rainbow sparkle"],["3.webp","Cool gradient"],
+  ["4.webp","Cinderwood Folio"],["5.webp","Moonveil Atlas"],["6.webp","Midnight Riot"],["7.webp","The Veiled Archive"],["8.webp","Hand-lettered remix"]];
 const CARD_CAPS = ["new card just dropped 🃏", "the {s} edition hits different", "rate this {s} skin 1-10", "my card, my rules",
   "{s} version. thoughts?", "pulled this one tonight 👀", "who else got {s}?", "best skin in the deck", "framing this one"];
 const CARD_LINES = ["this skin is clean 🔥", "{r} on top", "trade you for mine", "the {s} one is the best", "I always get dealt this 😭",
@@ -206,7 +206,7 @@ const VERIFIED = '<svg class="vbadge" viewBox="0 0 24 24"><path d="M12 1l2.6 2.2
 const short = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".0", "") + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(".0", "") + "K" : String(n);
 const reelById = id => REELS.find(r => r.id === id);
 const postById = id => POSTS.get(id);
-const thumbOf = p => p.kind === "cloud" ? (p.poster || "icons/icon-192.png") : p.kind === "card" ? (p.slides ? p.slides[0] : p.img) : p.kind === "result" ? `cards/${p.cards[0]}-0.jpg` : p.poster;
+const thumbOf = p => p.kind === "cloud" ? (p.poster || "icons/icon-192.png") : p.kind === "card" ? (p.slides ? p.slides[0] : p.img) : p.kind === "result" ? `cards/${p.cards[0]}-0.webp` : p.poster;
 function ago(t) { const s = Math.max(0, Math.floor((Date.now() - t) / 1000));
   if (s < 60) return "now"; if (s < 3600) return Math.floor(s / 60) + "m"; if (s < 86400) return Math.floor(s / 3600) + "h";
   if (s < 604800) return Math.floor(s / 86400) + "d"; return Math.floor(s / 604800) + "w"; }
@@ -253,7 +253,7 @@ function mediaHTML(p) {
   switch (p.kind) {
     case "card": return `<div class="media card"><img src="${p.img}" alt="${esc(p.title)}" loading="lazy"><div class="burst">${I.heart}</div></div>`;
     case "result": return `<div class="media result ${p.win}"><span class="rk">Werewolf · round recap</span><span class="rt">${esc(p.t)}</span>
-        <span class="rd">${esc(p.d)}</span><span class="rcards">${p.cards.map(c => `<img src="cards/${c}-0.jpg" alt="">`).join("")}</span><div class="burst">${I.heart}</div></div>`;
+        <span class="rd">${esc(p.d)}</span><span class="rcards">${p.cards.map(c => `<img src="cards/${c}-0.webp" alt="">`).join("")}</span><div class="burst">${I.heart}</div></div>`;
     case "yt": return `<div class="media yt" data-yt="${p.yt}"><img src="${p.poster}" alt="${esc(p.title)}" loading="lazy">
         <span class="ytplay">${I.play}</span><div class="burst">${I.heart}</div></div>`;
     case "cloud":
@@ -341,24 +341,15 @@ function makeCloudPost(p) {
   if (p.video) feedIO.observe(nm);
   return el;
 }
-function feedOrder() {
-  // your own posts first, with one bot post mixed in after every 3 of yours
-  const mine = [...CLOUD.filter(x => !x.hidden || x.mine), ...UPLOADS, ...REELS, ...YT];
-  const botPosts = [];
-  if (IG_BOTS.length)
-  for (let i = 0; i < Math.max(CAROUSELS.length, RESULTS.length); i++) { if (CAROUSELS[i]) botPosts.push(CAROUSELS[i]); if (RESULTS[i]) botPosts.push(RESULTS[i]); }
-  const out = [];
-  let bi = 0;
-  mine.forEach((p, i) => { out.push(p); if ((i + 1) % 3 === 0 && bi < botPosts.length) out.push(botPosts[bi++]); });
-  return out;
-}
+// the home feed is only what real people post; the DREX videos live on the owner's profile
+const isOwnerMe = () => typeof Cloud !== "undefined" && Cloud.me && Cloud.me.is_admin;
+function feedOrder() { return CLOUD.filter(x => !x.hidden || x.mine); }
 function buildFeed() {
   const feed = $("#feed"); feed.innerHTML = "";
-  feedOrder().forEach((x, i) => {
-    feed.appendChild(makePost(x));
-    if (i === 2) feed.appendChild(suggestedBlock());
-    if (i === 8) feed.insertAdjacentHTML("beforeend", `<div class="caught"><div class="ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><b>You're all caught up</b><span>You've seen all new posts from the past 3 days.</span><div class="sugg-h">Suggested posts</div></div>`);
-  });
+  const list = feedOrder();
+  list.forEach(x => feed.appendChild(makePost(x)));
+  if (!list.length) feed.insertAdjacentHTML("beforeend", `<div class="caught"><b>${typeof Cloud !== "undefined" && Cloud.user ? "No posts yet" : "Log in to see posts"}</b><span>${typeof Cloud !== "undefined" && Cloud.user ? "When people on DREX post, it shows up here. Tap + to post something." : "Everyone on DREX can post here once they're logged in."}</span></div>`);
+  else feed.insertAdjacentHTML("beforeend", `<div class="caught"><div class="ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><b>You're all caught up</b></div>`);
   refreshPosts();
 }
 function suggestedBlock() {
@@ -866,7 +857,7 @@ function buildMosaic() {
 }
 // games and DrexNet, pinned at the top of Explore
 const GAMES = [
-  { t:"Pure Deception", s:"Werewolf · vs the characters", img:"cards/werewolf-6.svg", go:() => openWerewolf(), k:() => { const s = load("ww-stats", null); return s && s.played ? `${s.won}/${s.played} won` : "New"; } },
+  { t:"Pure Deception", s:"Werewolf · vs the characters", img:"cards/werewolf-6.webp", go:() => openWerewolf(), k:() => { const s = load("ww-stats", null); return s && s.played ? `${s.won}/${s.played} won` : "New"; } },
   { t:"Gap Runner", s:"Weave through traffic", img:"icons/gap.svg", go:() => openGame(), k:() => { const b = +(localStorage.getItem("gap-best") || 0); return b ? `Best ${short(b)}` : "Play"; } },
   { t:"DrexNet", s:"News and sites from Cove City", img:"icons/icon-192.png", go:() => location.href = "web/", k:() => "Browse" },
 ];
@@ -903,13 +894,16 @@ $("#q").addEventListener("input", e => { search(e.target.value); clearTimeout(se
 let tab = "all";
 function buildGrid() {
   const pins = [...REELS].sort((a, b) => likeCount(b.id) - likeCount(a.id) || a.ago - b.ago).slice(0, 3);
-  const list = tab === "all" ? [...pins, ...CLOUD.filter(x => x.mine), ...UPLOADS, ...REELS.filter(r => !pins.includes(r)), ...YT] : tab === "reels" ? REELS : [...POSTS.values()].filter(r => state.saved.has(r.id));
+  // the built-in DREX videos belong to the owner's profile; everyone else sees only their own posts here
+  const own = isOwnerMe() || typeof Cloud === "undefined" || !Cloud.user;
+  const list = tab === "all" ? (own ? [...pins, ...CLOUD.filter(x => x.mine), ...UPLOADS, ...REELS.filter(r => !pins.includes(r)), ...YT] : [...CLOUD.filter(x => x.mine), ...UPLOADS])
+    : tab === "reels" ? (own ? REELS : CLOUD.filter(x => x.mine && x.video)) : [...POSTS.values()].filter(r => state.saved.has(r.id));
   const g = $("#grid"); g.innerHTML = "";
   list.forEach(r => {
     const b = document.createElement("button"); b.className = "tile";
     const icon = r.kind === "reel" ? I.reel : r.slides ? CARO_ICON : "";
     const views = "";   // no made-up view counts
-    const pin = tab === "all" && pins.includes(r) ? `<span class="pin"><svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg></span>` : "";
+    const pin = own && tab === "all" && pins.includes(r) ? `<span class="pin"><svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg></span>` : "";
     b.innerHTML = `<img src="${thumbOf(r)}" alt="${esc(r.title || "")}" loading="lazy" ${r.kind === "card" ? 'style="object-fit:contain;background:#0b0b0f"' : ""}>${icon && tab !== "reels" && !pin ? `<span class="kind">${icon}</span>` : ""}${pin}${views}`;
     b.addEventListener("click", () => openPostAnywhere(r));
     g.appendChild(b);
@@ -1006,7 +1000,7 @@ function openBotProfile(h) {
   b.daily = { skin, file: `cards/${b.role}-${skin[0]}` };
   $("#bpBio").innerHTML = `<span class="cat">Fictional character</span><br>${esc(b.roleName)} 🃏 · DREX Werewolf commentator<br><span class="daily">Today: ${esc(mood)}</span><br>📌 Featured skin: ${esc(skin[1])}<br>Automated bot from the Werewolf game<br><a class="blink" href="web/${b.site}.html"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>${esc(SITE_NAMES[b.site])}</a>
     <div class="mutual"><span class="lav">${BOTS.filter(x => x !== b).slice(0, 2).map(x => `<span class="avatar pic" style="background-image:url(avatars/${x.h}.jpg)"></span>`).join("")}</span>Followed by <b>${esc(BOTS.find(x => x !== b).h)}</b> and <b>8 others</b></div>`;
-  const hls = [["Today", b.daily.file], ["Wins", `cards/${b.role}-1.png`], ["Skins", `cards/${b.role}-4.svg`], ["Night", `cards/${b.role}-6.svg`], ["Cove", `cards/${b.role}-8.jpg`]];
+  const hls = [["Today", b.daily.file], ["Wins", `cards/${b.role}-1.webp`], ["Skins", `cards/${b.role}-4.webp`], ["Night", `cards/${b.role}-6.webp`], ["Cove", `cards/${b.role}-8.webp`]];
   $("#bpHl").innerHTML = hls.map(([t, img]) => `<button class="hl"><span class="hlc"><span style="background-image:url(${img})"></span></span>${t}</button>`).join("");
   $$("#bpHl .hl").forEach(x => x.addEventListener("click", () => openStory(b.h)));
   const featured = b.posts.find(p => p.img === b.daily.file && !p.slides);

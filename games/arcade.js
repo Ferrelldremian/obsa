@@ -8,11 +8,11 @@ const Arcade = (opts) => {
   html,body{height:100%;background:${opts.bg || "#05060f"};color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
   canvas.game{display:block;width:100vw;height:100dvh}
   .atop{position:fixed;top:0;left:0;right:0;display:flex;justify-content:center;gap:22px;padding:calc(8px + env(safe-area-inset-top)) 12px 6px;pointer-events:none;z-index:5;text-shadow:0 2px 6px #000}
-  .atop div{text-align:center;line-height:1}.atop small{display:block;font-size:10px;letter-spacing:.1em;opacity:.75;font-weight:700}
+  .atop div{text-align:center;line-height:1;min-width:76px;padding:6px 12px 7px;border-radius:14px;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);border:1px solid #ffffff1a}.atop small{display:block;font-size:10px;letter-spacing:.1em;opacity:.75;font-weight:700}
   .atop b{font-size:26px;font-family:"Lilita One",system-ui;font-weight:400;font-variant-numeric:tabular-nums}
   .apanel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);z-index:10}
   .apanel[hidden]{display:none}
-  .acard{width:min(340px,100%);background:#111427;border:1px solid #2a2e55;border-radius:22px;padding:22px 18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .acard{width:min(340px,100%);background:linear-gradient(180deg,#1a1f3a,#0f1226);border:1px solid #ffffff1f;border-radius:24px;padding:26px 20px 20px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.65),inset 0 1px 0 #ffffff14;animation:ain .35s cubic-bezier(.2,1.3,.4,1)}@keyframes ain{from{transform:translateY(20px) scale(.94);opacity:0}}
   .acard h1{font-family:"Lilita One",system-ui;font-weight:400;font-size:40px;color:${opts.color || "#fde047"};letter-spacing:.02em}
   .acard p{color:#b9bce0;margin:8px 0 14px;line-height:1.45;font-size:15px}
   .acard .sc{display:flex;justify-content:center;gap:26px;margin:6px 0 12px}.acard .sc b{display:block;font-size:30px;font-family:"Lilita One",system-ui;font-weight:400}.acard .sc small{opacity:.7;font-size:11px;letter-spacing:.1em}

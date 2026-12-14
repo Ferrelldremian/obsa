@@ -14,7 +14,7 @@ const Phone = (() => {
     math: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3.5v6M4 6.5h6M14 6.5h6M4.5 15.5l5 5M9.5 15.5l-5 5M14 16h6M14 20h6"/>'),
     addmath: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M18 5H6l6.5 7L6 19h12"/>'),
     physics: svg('<circle cx="12" cy="12" r="2.1"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-60 12 12)"/>'),
-    vault: svg('<path d="M9.2 3h2.3l-1 5h4l1-5h2.3l-1 5H20v2.2h-3.6l-.8 3.6H19V16h-3.8l-1 5h-2.3l1-5h-4l-1 5H6.6l1-5H4v-2.2h4l.8-3.6H5V8h4.2zm1.2 7.2l-.8 3.6h4l.8-3.6z"/>'),
+    vault: svg('<circle cx="10" cy="7.5" r="4.2"/><path d="M1.5 21c0-5 3.8-8 8.5-8s8.5 3 8.5 8z"/><circle cx="19" cy="6" r="3.2"/><circle cx="19" cy="6" r="1.4" class="hole"/>'),
     goal: svg('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6" class="hole"/><circle cx="12" cy="12" r="2.6"/>'),
     mod: svg('<path d="M12 1.5l9 3.5v6.5c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V5z"/><path d="M12 6.5l4.2 1.7v3.2c0 2.7-1.8 4.8-4.2 5.6-2.4-.8-4.2-2.9-4.2-5.6V8.2z" class="hole"/>'),
     drex: `<span class="lg">DX</span>`,
@@ -40,13 +40,13 @@ const Phone = (() => {
     { id: "contacts", name: "Contacts", c: "#14f0b0", sc: ["#22b98a", "#0f6e50"], go: () => contacts() },
     { id: "msg", name: "Messages", c: "#b5ff3a", sc: ["#7cc242", "#2e7d1f"], go: () => messages() },
     { id: "cam", name: "Camera", c: "#f5ef4a", sc: ["#c9b72e", "#7a6c0e"], go: () => camera() },
-    { id: "goal", name: "Missions", c: "#ff8fb1", sc: ["#e0577f", "#8c1f42"], go: () => frame("Missions", "web/shop.html#missions") },
+    { id: "goal", name: "Missions", c: "#ff8fb1", sc: ["#e0577f", "#8c1f42"], go: () => frame("Missions", "games/missions.html") },
     { id: "mod", name: "Admin", c: "#9aa4b8", sc: ["#6b7280", "#374151"], go: () => admin() },
     { id: "arcade", name: "Games", c: "#ffd23f", sc: ["#f2b705", "#8a5a00"], go: () => arcade() },
     { id: "physics", name: "Physics", c: "#7c4dff", sc: ["#6a3df0", "#3a1d8c"], go: () => window.open("https://examforge.uk/join/7CC0AC8C", "_blank", "noopener") },
     { id: "math", name: "Math", c: "#2fb8ff", sc: ["#1f95d6", "#0e5a8a"], go: () => window.open("https://examforge.uk/join/21CC748D", "_blank", "noopener") },
     { id: "addmath", name: "Add Math", c: "#ff6b3d", sc: ["#e0502a", "#8a2a0e"], go: () => window.open("https://examforge.uk/join/D611821C", "_blank", "noopener") },
-    { id: "vault", name: "Hashtag", c: "#111111", sc: ["#2b2b2b", "#000000"], go: () => vault() },
+    { id: "vault", name: "People", c: "#111111", sc: ["#2b2b2b", "#000000"], go: () => people() },
     { id: "gear", name: "Settings", c: "#7ab8e0", sc: ["#5b8fc7", "#2f5f96"], go: () => settings() },
   ];
   const DOCK = ["drex", "msg", "contacts", "cam"];
@@ -167,6 +167,13 @@ const Phone = (() => {
     s.querySelector("#stAll").onclick = () => { setHome(APPS.map(a => a.id)); appStore(true); };
     s.querySelector("#stNone").onclick = () => { if (confirm("Take every app off your home screen?")) { setHome([]); appStore(true); } };
   }
+  // how many missions are ready to claim (checked every 2 minutes)
+  let qbAt = 0, qbN = 0;
+  function questBadge() {
+    el.querySelector("#phBd-goal").textContent = qbN ? qbN : "";
+    if (typeof Cloud === "undefined" || !Cloud.sb || !Cloud.user || Date.now() - qbAt < 120000) return; qbAt = Date.now();
+    Promise.all([Cloud.sb.rpc("quest_state"), Cloud.sb.rpc("ach_state")]).then(([q, a]) => { qbN = [...(q.data || []), ...(a.data || [])].filter(x => !x.claimed && +x.have >= +x.goal).length; }, () => {});
+  }
   function tick() {
     const d = new Date(), t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
     el.querySelector("#phClock").textContent = t; el.querySelector("#phTClock").textContent = t; el.querySelector("#phBig").textContent = t;
@@ -174,7 +181,7 @@ const Phone = (() => {
     const dm = (typeof Cloud !== "undefined" && Cloud.unread) || 0;
     el.querySelector("#phBd-msg").textContent = dm ? dm : "";
     const on = (typeof Live !== "undefined") ? Live.online.size : 0, cb = el.querySelector("#phBd-contacts"); cb.textContent = on ? on : ""; cb.classList.toggle("live", !!on);
-    const mr = typeof Missions !== "undefined" ? Missions.list().ready : 0; el.querySelector("#phBd-goal").textContent = mr ? mr : "";
+    questBadge();
     const isAdm = !!(Cloud.me && Cloud.me.is_admin); el.querySelectorAll(`.app[data-i="${APPS.findIndex(a => a.id === "mod")}"]`).forEach(b => b.classList.toggle("adm-off", !isAdm));
     streak();
   }
@@ -221,11 +228,16 @@ const Phone = (() => {
   function screen(name, html, cls = "", same, re) {
     leave();
     const s = el.querySelector("#phScr"); s.className = "scr " + cls; s.innerHTML = html; s.scrollTop = 0;
-    el.classList.add("inapp"); title(name);
+    el.classList.add("inapp"); title(name); status(name === "Werewolf X" ? "Playing Werewolf X" : cls.includes("frame") ? "In " + name : "Browsing " + name);
     if (!same) { depth++; history.pushState({ drexPhone: depth }, ""); stack.push(re || null); }
     return s;
   }
+  // tell the server what you're doing (the owner sees it in Admin)
+  let stNow = "", stAt = 0;
+  function status(t, force) { stNow = t || stNow; if (typeof Cloud === "undefined" || !Cloud.sb || !Cloud.user) return; if (!force && Date.now() - stAt < 4000) return; stAt = Date.now(); Cloud.sb.rpc("set_status", { s: stNow }).then(() => {}, () => {}); }
+  setInterval(() => status(document.hidden ? "Away" : stNow || "On the home screen", true), 60000);
   function home() {
+    status("On the home screen");
     leave(); stack.length = 0;
     const s = el.querySelector("#phScr"); s.innerHTML = ""; s.className = "scr";   // the last app's screen mustn't take up space on the home screen
     el.classList.remove("inapp"); highlight(-1); title("DREX");
@@ -802,11 +814,51 @@ const Phone = (() => {
     startCam();
   }
   // ---------- admin: reports, people and posts (admins only) ----------
-  const ADM_TABS = ["Reports", "People", "Posts"];
+  // ---------- Admin > Players (owner only): status, CC and skins for everyone ----------
+  async function adminPlayers(s, box, redraw) {
+    const sb = Cloud.sb, q = s.querySelector("#phAdQ"); q.value = admin.q || "";
+    const ago = t => { if (!t) return "never"; const m = (Date.now() - new Date(t)) / 6e4; return m < 1 ? "just now" : m < 60 ? Math.round(m) + "m ago" : m < 2880 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago"; };
+    const load = async () => {
+      const { data, error } = await sb.rpc("admin_players", { q: (admin.q || "").trim() });
+      if (!el.querySelector("#phAdm")) return;
+      if (error) { box.innerHTML = `<div class="note">${/owner only/.test(error.message) ? "Only the DREX owner can see players." : "Couldn't load players. Run the 013 database update first."}</div>`; return; }
+      box.innerHTML = `<div class="note">${data.length} players · tap one to manage</div>` + data.map(u => { const on = u.last_seen && Date.now() - new Date(u.last_seen) < 150000;
+        return `<div class="aus pl" data-id="${u.id}"><span class="dot ${on ? "on" : ""}"></span><div class="t"><b>@${esc(u.username)}</b>${u.banned ? ` <span class="tag">BANNED</span>` : ""}
+          <small>${on ? esc(u.status || "Online") : "Last seen " + ago(u.last_seen)}</small><small>${Number(u.cash).toLocaleString()} CC · ${u.skins} skins · ${u.plays} games · ${u.ww_wins} WX wins</small></div></div>`; }).join("");
+      box.querySelectorAll(".pl").forEach(r => r.onclick = () => player(data.find(x => x.id === r.dataset.id)));
+    };
+    async function player(u) {
+      const its = await sb.rpc("admin_items", { target: u.id }), items = its.data || [];
+      box.innerHTML = `<button class="pill" id="apBack">‹ ALL PLAYERS</button><div class="apcard"><b>@${esc(u.username)}</b><small>${esc(u.status || "")} · last seen ${ago(u.last_seen)}</small>
+        <div class="apcc">${Number(u.cash).toLocaleString()} CC</div>
+        <div class="aprow"><input id="apAmt" type="number" inputmode="numeric" placeholder="Amount"><button data-m="add">ADD</button><button data-m="take">TAKE</button><button data-m="set">SET</button></div>
+        <div class="aprow"><select id="apSkin">${WWX.map(x => `<option value="${x[0]}">${esc(x[1])}</option>`).join("")}</select><button id="apGive">GIVE SKIN</button></div>
+        <button class="pill ${u.banned ? "" : "red"}" id="apBan">${u.banned ? "UNBAN" : "BAN"}</button></div>
+        <div class="note">${items.length} skins · tap one to remove it</div><div class="apitems">${items.map(i => `<button data-i="${i.id}">${esc(skinName(i.skin))}${i.listed ? " (listed)" : ""}</button>`).join("") || ""}</div>`;
+      box.querySelector("#apBack").onclick = load;
+      box.querySelectorAll("[data-m]").forEach(b => b.onclick = async () => { const n = Math.abs(parseInt(box.querySelector("#apAmt").value, 10)); if (!n && b.dataset.m !== "set") return toast("Type an amount first.");
+        const m = b.dataset.m, { data, error } = await sb.rpc("admin_cash", { target: u.id, amount: m === "take" ? -n : (n || 0), mode: m === "set" ? "set" : "add" });
+        if (error) return toast("Couldn't change their CC."); u.cash = data; toast(`@${u.username} now has ${Number(data).toLocaleString()} CC`); player(u); });
+      box.querySelector("#apGive").onclick = async () => { const sk = box.querySelector("#apSkin").value, { error } = await sb.rpc("admin_give_skin", { target: u.id, skin: sk }); toast(error ? "Couldn't give the skin." : "Skin given: " + skinName(sk)); player(u); };
+      box.querySelector("#apBan").onclick = async () => { if (!u.banned && !confirm(`Ban @${u.username}? They won't be able to post, message or spend CC.`)) return;
+        const { error } = await sb.rpc("admin_ban", { target: u.id, ban: !u.banned }); if (error) return toast("Couldn't change the ban."); u.banned = !u.banned; toast(u.banned ? "Banned" : "Unbanned"); player(u); };
+      box.querySelectorAll("[data-i]").forEach(b => b.onclick = async () => { if (!confirm(`Remove ${b.textContent} from @${u.username}?`)) return; const { error } = await sb.rpc("admin_take_skin", { item: +b.dataset.i }); toast(error ? "Couldn't remove it." : "Removed"); player(u); });
+    }
+    let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => { admin.q = q.value; load(); }, 300); };
+    load();
+  }
+  // skin names for the Admin give-skin list (same names as the Cases app)
+  const WWX = (() => { const R = { werewolf: "Werewolf", "alpha-wolf": "Alpha Wolf", "dream-wolf": "Dream Wolf", minion: "Minion", seer: "Seer", "aura-seer": "Aura Seer", robber: "Robber", witch: "Witch", troublemaker: "Troublemaker", villager: "Villager", copycat: "Copycat", doppelganger: "Doppelgänger", "giant-wolf": "Giant Wolf", "mystic-wolf": "Mystic Wolf", "apprentice-tanner": "Apprentice Tanner", mason: "Mason", "apprentice-seer": "Apprentice Seer", "paranormal-investigator": "Paranormal Investigator", gremlin: "Gremlin", drunk: "Drunk", insomniac: "Insomniac", squire: "Squire", beholder: "Beholder", revealer: "Revealer", tanner: "Tanner", hunter: "Hunter", bodyguard: "Bodyguard", prince: "Prince", cursed: "Cursed" };
+    const ST = ["", "Gold Trim", "Rainbow Edge", "Blue Frame", "Fable", "Field Notes", "Wild Ink", "Arcana", "Sketchbook", "Neon", "Frost", "Gold Leaf", "Prism", "Glitch", "Holo", "Inferno", "Eclipse", "Sunset", "Mono", "Toxic", "Comic", "Chrome", "Shadow", "Aurora", "Galaxy"];
+    const out = []; for (const r in R) for (let a = 1; a <= 24; a++) out.push([`${r}-${a}`, `${ST[a]} ${R[r]}`]);
+    ["patrick", "phonker", "star", "nova", "velvet", "ghost", "cipher", "ember", "sable", "masterwerewolf"].forEach(m => { out.push(["sig-" + m, `Signature: ${m}`], ["sig2-" + m, `Signature 2: ${m}`]); });
+    return out; })();
+  const skinName = id => (WWX.find(x => x[0] === id) || [id, id])[1];
+  const ADM_TABS = ["Reports", "People", "Posts", "Players"];
   async function admin(same, tab) {
     if (!(Cloud.me && Cloud.me.is_admin)) return toast("Only DREX admins can open this.");
-    tab = tab ?? admin.tab ?? 0; admin.tab = tab;
-    const s = screen("Admin", `${tabsHTML(ADM_TABS[tab])}${tab === 1 ? `<label class="srch top"><input id="phAdQ" placeholder="SEARCH PEOPLE" autocomplete="off"></label>` : ""}<div class="adm" id="phAdm"><div class="note">Loading…</div></div>`, "admin tt", same, () => admin(true));
+    tab = tab ?? admin.tab ?? 3; admin.tab = tab;
+    const s = screen("Admin", `${tabsHTML(ADM_TABS[tab])}${tab === 1 || tab === 3 ? `<label class="srch top"><input id="phAdQ" placeholder="SEARCH PEOPLE" autocomplete="off"></label>` : ""}<div class="adm" id="phAdm"><div class="note">Loading…</div></div>`, "admin tt", same, () => admin(true));
     s.querySelectorAll(".tabs .arr").forEach(b => b.onclick = () => { beep(900, .03); admin(true, (tab + +b.dataset.d + ADM_TABS.length) % ADM_TABS.length); });
     const box = s.querySelector("#phAdm"), sb = Cloud.sb, ago = t => { const h = (Date.now() - new Date(t)) / 36e5; return h < 1 ? Math.max(1, Math.round(h * 60)) + "m" : h < 48 ? Math.round(h) + "h" : Math.round(h / 24) + "d"; };
     const thumb = (p, urls) => p && p.media_path ? (p.media_type === "video" ? `<video src="${urls[p.media_path] || ""}" muted playsinline preload="metadata"></video>` : `<img src="${urls[p.media_path] || ""}" alt="">`) : "";
@@ -815,6 +867,7 @@ const Phone = (() => {
     const hide = async (pid, on) => { const { error } = await sb.from("posts").update({ hidden: on }).eq("id", pid); toast(error ? "Couldn't change that post." : on ? "Post hidden." : "Post visible again."); return !error; };
     const del = async pid => { if (!confirm("Delete this post for good?")) return false; const { error } = await sb.from("posts").delete().eq("id", pid); toast(error ? "Couldn't delete it." : "Post deleted."); return !error; };
     const redraw = () => admin(true, tab);
+    if (tab === 3) return adminPlayers(s, box, redraw);
     if (tab === 0) {
       const { data, error } = await sb.from("reports").select("id, reason, created_at, post_id, user_id, post:posts(id, media_path, media_type, caption, hidden, user_id, author:profiles!posts_user_id_fkey(id, username, banned)), who:profiles!reports_user_id_fkey(id, username, banned), by:profiles!reports_reporter_fkey(username)").eq("resolved", false).order("created_at", { ascending: false }).limit(50);
       if (!el.querySelector("#phAdm")) return;
@@ -881,6 +934,27 @@ const Phone = (() => {
     const names = ["Mum", "Work group", "Gym", "Delivery", "Bank", "Carl", "Uni notes", "Landlord", "Mia", "Football", "Pharmacy", "Steam"];
     const cols = ["#5b8def", "#f2994a", "#27ae60", "#9b51e0", "#eb5757", "#2d9cdb", "#f2c94c", "#56ccf2", "#bb6bd9", "#6fcf97", "#e0577f", "#828282"];
     return `<div class="vfake" aria-hidden="true">${names.map((n, i) => `<div class="vf"><i style="background:${cols[i]}"></i><div><b>${n}</b><span style="width:${40 + (i * 37) % 50}%"></span></div><em>${(9 + i) % 12 + 1}:${String((i * 17) % 60).padStart(2, "0")}</em></div>`).join("")}</div>`;
+  }
+  // ---------- People (was Hashtag): everyone on DREX, what they're doing, and their profile ----------
+  async function people(same) {
+    const s = screen("People", `<label class="srch top"><input id="ppQ" placeholder="SEARCH PEOPLE" autocomplete="off"></label><div class="adm" id="ppL"><div class="note">Loading…</div></div><button class="pill" id="ppVault">PRIVATE VAULT</button>`, "admin tt people", same, () => people(true));
+    s.querySelector("#ppVault").onclick = () => vault();
+    const box = s.querySelector("#ppL"), q = s.querySelector("#ppQ");
+    if (!Cloud.sb || !Cloud.user) { box.innerHTML = `<div class="note big">Log in to see everyone on DREX.</div>`; return; }
+    const ago = t => { if (!t) return ""; const m = (Date.now() - new Date(t)) / 6e4; return m < 60 ? Math.max(1, Math.round(m)) + "m ago" : m < 2880 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago"; };
+    const load = async () => {
+      let r = Cloud.sb.from("profiles").select("id, username, name, avatar_path, status, last_seen").order("last_seen", { ascending: false, nullsFirst: false }).limit(80);
+      if (q.value.trim()) r = r.ilike("username", "%" + q.value.trim() + "%");
+      const { data, error } = await r; if (!box.isConnected) return;
+      if (error) { box.innerHTML = `<div class="note">Couldn't load people.</div>`; return; }
+      const urls = await Cloud.urlsFor(data.map(u => u.avatar_path));
+      const on = u => (typeof Live !== "undefined" && Live.isOnline(u.id)) || (u.last_seen && Date.now() - new Date(u.last_seen) < 150000);
+      const list = data.filter(u => u.id !== Cloud.user.id).sort((a, b) => on(b) - on(a));
+      box.innerHTML = list.map(u => `<div class="aus pl" data-id="${u.id}">${avTile({ username: u.username, pic: urls[u.avatar_path] || "" }, on(u) ? "on" : "")}<div class="t"><b>${esc(u.name || u.username)}</b><small>@${esc(u.username)}</small><small>${on(u) ? esc(u.status || "Online") : u.last_seen ? "Last seen " + ago(u.last_seen) : ""}</small></div></div>`).join("") || `<div class="note">No one found.</div>`;
+      box.querySelectorAll(".pl").forEach(r => r.onclick = () => { beep(820, .04); toDrex(null, () => Cloud.openProfile(r.dataset.id)); });
+    };
+    let t; q.oninput = () => { clearTimeout(t); t = setTimeout(load, 300); };
+    load();
   }
   function vault() {
     if (vstate.key) return vaultOpen();
@@ -951,46 +1025,61 @@ const Phone = (() => {
     body.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (confirm("Delete this note?")) { await vdel(b.dataset.del); vaultOpen("notes"); } });
   }
   // ---------- Games: a little arcade of quick games (each one lives in games/) ----------
+  // simple drawn icons for each game (no emoji)
+  const GI = {
+    flappy: '<path d="M4 13c0-4 3-7 7-7 3 0 5 1.6 6 4l3 1-3 1.5c-.6 3.4-3.4 5.5-6.5 5.5C6.6 18 4 16 4 13z"/><circle cx="14" cy="10" r="1.3" class="h"/><path d="M5 12l5 1-4 3z" class="h"/>',
+    blocks: '<path d="M3 13h6v6H3zM9 13h6v6H9zM9 7h6v6H9zM15 13h6v6h-6z"/>',
+    bricks: '<path d="M2 4h6v3H2zM9 4h6v3H9zM16 4h6v3h-6zM5 8h6v3H5zM12 8h6v3h-6z"/><circle cx="12" cy="16" r="2"/><path d="M7 20h10v2H7z"/>',
+    stack: '<path d="M6 18h12v3H6zM7 14h10v3H7zM8 10h8v3H8zM9 6h6v3H9z"/>',
+    runner: '<path d="M3 15l2-5h9l3 5h4v4H3z"/><circle cx="7" cy="19" r="2" class="h"/><circle cx="17" cy="19" r="2" class="h"/><path d="M19 6l2 6h-4z"/>',
+    mines: '<circle cx="12" cy="13" r="6"/><path d="M12 3v4M12 19v3M3 13h3M18 13h3M5.6 6.6l2 2M16.4 17.4l2 2M18.4 6.6l-2 2M5.6 19.4l2-2" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="11" r="1.5" class="h"/>',
+    gap: '<path d="M2 20L8 4h2L6 20zM22 20L16 4h-2l4 16z"/><path d="M11 6h2v3h-2zM11 11h2v3h-2zM11 16h2v4h-2z"/>',
+    pong: '<path d="M3 5h3v8H3zM18 11h3v8h-3z"/><circle cx="12" cy="10" r="2"/>',
+    connect4: '<rect x="3" y="4" width="18" height="16" rx="2"/><g class="h"><circle cx="8" cy="9" r="2"/><circle cx="16" cy="9" r="2"/><circle cx="8" cy="15" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="16" cy="15" r="2"/><circle cx="12" cy="9" r="2"/></g>',
+    clock: '<circle cx="12" cy="13" r="8"/><path d="M10 2h4v2h-4z"/><path d="M12 13V8.5M12 13l3 2" stroke="#000" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>',
+    checkers: '<circle cx="9" cy="10" r="5"/><circle cx="15" cy="15" r="5" class="h"/>',
+    dots: '<circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M6 4h12v2H6zM4 6h2v12H4zM6 18h12v2H6z"/>',
+    tug: '<path d="M2 11h20v2H2z"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="12" r="3"/><path d="M11 6h2v12h-2z" class="h"/>',
+    bikes: '<path d="M3 20V8h6v6h6V4h6" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>',
+    hangman: '<path d="M4 21h10v-2H4zM6 3h2v16H6zM6 3h10v2H6zM15 5h2v3h-2z"/><circle cx="16" cy="10.5" r="2.4"/>',
+    reversi: '<circle cx="8" cy="8" r="4.5"/><circle cx="16" cy="16" r="4.5"/><circle cx="16" cy="8" r="4.5" class="h"/><circle cx="8" cy="16" r="4.5" class="h"/>',
+    gomoku: '<path d="M3 3h18v18H3z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18" stroke="currentColor" stroke-width="1"/><circle cx="9" cy="9" r="2.4"/><circle cx="15" cy="15" r="2.4"/><circle cx="15" cy="9" r="2.4" class="h"/>',
+    reflex: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  };
+  const gIcon = id => `<svg viewBox="0 0 24 24">${GI[id] || ""}</svg>`;
   const GAMES = [
-    { id: "dragon", name: "Dragon Dash", c: "#f97316", e: "🐉", d: "Fly the D.R.E.X. dragon, burn the drones" },
-    { id: "flappy", name: "Flappy", c: "#4ec0ca", e: "🐤", d: "Tap to fly through the pipes" },
-    { id: "snake", name: "Snake", c: "#4ade80", e: "🐍", d: "Swipe to turn and eat apples" },
-    { id: "2048", name: "2048", c: "#edc22e", e: "🔢", d: "Swipe to join the numbers" },
-    { id: "blocks", name: "Blocks", c: "#22d3ee", e: "🧱", d: "Fill rows to clear them" },
-    { id: "bricks", name: "Bricks", c: "#f472b6", e: "🏓", d: "Bounce the ball, break the bricks" },
-    { id: "stack", name: "Stack", c: "#fb923c", e: "🏗️", d: "Tap to stack the blocks high" },
-    { id: "runner", name: "Runner", c: "#fb7185", e: "🚗", d: "Jump the cones, don't crash" },
-    { id: "blaster", name: "Blaster", c: "#60a5fa", e: "🚀", d: "Blast the rocks in space" },
-    { id: "whack", name: "Whack", c: "#a3e635", e: "🐹", d: "Tap the moles, not the bombs" },
-    { id: "memory", name: "Memory", c: "#c084fc", e: "🃏", d: "Find all the matching pairs" },
-    { id: "mines", name: "Mines", c: "#f59e0b", e: "💣", d: "Clear the board, avoid mines" },
+    { id: "flappy", name: "Flappy", c: "#4ec0ca", d: "Tap to fly through the pipes" },
+    { id: "blocks", name: "Blocks", c: "#22d3ee", d: "Fill rows to clear them" },
+    { id: "bricks", name: "Bricks", c: "#f472b6", d: "Bounce the ball, break the bricks" },
+    { id: "stack", name: "Stack", c: "#fb923c", d: "Tap to stack the blocks high" },
+    { id: "runner", name: "Runner", c: "#fb7185", d: "Jump the cones, don't crash" },
+    { id: "mines", name: "Mines", c: "#f59e0b", d: "Clear the board, avoid mines" },
   ];
   const DUOS = [
-    { id: "pong", name: "Pong", c: "#22d3ee", e: "🏓", d: "First to 7", tag: "ONLINE" },
-    { id: "connect4", name: "Connect 4", c: "#facc15", e: "🟡", d: "Four in a row wins", tag: "ONLINE" },
-    { id: "tictactoe", name: "Tic-Tac-Toe", c: "#38bdf8", e: "❌", d: "Three in a row", tag: "ONLINE" },
-    { id: "clock", name: "Stop the Clock", c: "#fde047", e: "⏱️", d: "Stop closest to the time", tag: "ONLINE" },
-    { id: "rps", name: "Rock Paper Scissors", c: "#c084fc", e: "✌️", d: "First to 3", tag: "ONLINE" },
-    { id: "checkers", name: "Checkers", c: "#f59e0b", e: "🔴", d: "Jump and crown your pieces", tag: "ONLINE" },
-    { id: "dots", name: "Dots & Boxes", c: "#5eead4", e: "⬛", d: "Close boxes to claim them", tag: "ONLINE" },
-    { id: "hockey", name: "Air Hockey", c: "#60a5fa", e: "🏒", d: "Smash the puck in the goal", tag: "1 PHONE" },
-    { id: "tug", name: "Tug of War", c: "#fde047", e: "🪢", d: "Tap fast to pull the rope", tag: "1 PHONE" },
-    { id: "battleship", name: "Battleships", c: "#38bdf8", e: "🚢", d: "Sink your friend's fleet", tag: "ONLINE" },
-    { id: "bikes", name: "Light Bikes", c: "#22d3ee", e: "🏍️", d: "Make them crash into your trail", tag: "ONLINE" },
-    { id: "hangman", name: "Hangman", c: "#fbbf24", e: "🔤", d: "Guess your friend's word", tag: "ONLINE" },
-    { id: "reversi", name: "Reversi", c: "#4ade80", e: "⚫", d: "Trap and flip their discs", tag: "ONLINE" },
-    { id: "gomoku", name: "Five in a Row", c: "#d9a75f", e: "⚪", d: "Get 5 stones in a line", tag: "ONLINE" },
-    { id: "mathduel", name: "Math Duel", c: "#0ea5e9", e: "➕", d: "Fastest right answer wins", tag: "1 PHONE" },
-    { id: "reflex", name: "Reflex Duel", c: "#4ade80", e: "⚡", d: "Tap first when it goes green", tag: "1 PHONE" },
+    { id: "pong", name: "Pong", c: "#22d3ee", d: "First to 7", tag: "ONLINE" },
+    { id: "connect4", name: "Connect 4", c: "#facc15", d: "Four in a row wins", tag: "ONLINE" },
+    { id: "clock", name: "Stop the Clock", c: "#fde047", d: "Stop closest to the time", tag: "ONLINE" },
+    { id: "checkers", name: "Checkers", c: "#f59e0b", d: "Jump and crown your pieces", tag: "ONLINE" },
+    { id: "dots", name: "Dots & Boxes", c: "#5eead4", d: "Close boxes to claim them", tag: "ONLINE" },
+    { id: "bikes", name: "Light Bikes", c: "#22d3ee", d: "Make them crash into your trail", tag: "ONLINE" },
+    { id: "hangman", name: "Hangman", c: "#fbbf24", d: "Guess your friend's word", tag: "ONLINE" },
+    { id: "reversi", name: "Reversi", c: "#4ade80", d: "Trap and flip their discs", tag: "ONLINE" },
+    { id: "gomoku", name: "Five in a Row", c: "#d9a75f", d: "Get 5 stones in a line", tag: "ONLINE" },
+    { id: "tug", name: "Tug of War", c: "#fde047", d: "Tap fast to pull the rope", tag: "1 PHONE" },
+    { id: "reflex", name: "Reflex Duel", c: "#4ade80", d: "Tap first when it goes green", tag: "1 PHONE" },
   ];
   function arcade(same) {
     const best = id => { try { return +(localStorage.getItem("drex-arcade-" + id) || 0); } catch (e) { return 0; } };
-    const s = screen("Games", `<div class="arcwrap"><button class="arclb" id="arcLb">🏆 Leaderboards</button><h3 class="arch">1 player</h3><div class="arcgrid">${GAMES.map(g => `<button class="arcg" data-id="${g.id}" style="--g:${g.c}"><span class="arce">${g.e}</span><b>${g.name}</b><small>${g.d}</small><i>${best(g.id) ? "BEST " + best(g.id) : "NEW"}</i></button>`).join("")}
-      <button class="arcg" data-go="race" style="--g:#ffa53a"><span class="arce">🏎️</span><b>Gap Runner</b><small>Weave through traffic</small><i>DREX</i></button></div>
-      <h3 class="arch">2 players</h3><div class="arcgrid">${DUOS.map(g => `<button class="arcg" data-duo="${g.id}" style="--g:${g.c}"><span class="arce">${g.e}</span><b>${g.name}</b><small>${g.d}</small><i>${g.tag}</i></button>`).join("")}</div></div>`, "arcade", same, () => arcade(true));
+    const card = (g, attr, tag) => `<button class="arcg" ${attr} style="--g:${g.c}"><span class="arce">${gIcon(g.id)}</span><b>${g.name}</b><small>${g.d}</small><i>${tag}</i></button>`;
+    const s = screen("Games", `<div class="arcwrap"><div class="arctop"><button class="arclb" id="arcLb">Leaderboards</button><button class="arclb" id="arcQ">Missions</button></div>
+      <h3 class="arch">Werewolf X</h3><div class="arcgrid one"><button class="arcg wide" data-go="wolfx" style="--g:#ef4444"><span class="arce">${ICONS.wolfx}</span><b>Werewolf X</b><small>Online card game with your skins. Wins pay CC.</small><i>ONLINE</i></button></div>
+      <h3 class="arch">Solo</h3><div class="arcgrid">${GAMES.map(g => card(g, `data-id="${g.id}"`, best(g.id) ? "BEST " + best(g.id) : "NEW")).join("")}${card({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic" }, `data-go="race"`, "DREX")}</div>
+      <h3 class="arch">2 players</h3><div class="arcgrid">${DUOS.map(g => card(g, `data-duo="${g.id}"`, g.tag)).join("")}</div></div>`, "arcade", same, () => arcade(true));
+    s.querySelector("#arcQ").onclick = () => { beep(820, .05); frame("Missions", "games/missions.html"); };
     s.querySelector("#arcLb").onclick = () => { beep(820, .05); leaderboard(GAMES[0].id); };
     s.querySelectorAll(".arcg").forEach(b => b.onclick = () => {
       beep(820, .05);
+      if (b.dataset.go === "wolfx") return frame("Werewolf X", "wolfx.html");
       if (b.dataset.go) return frame("Gap Runner", "game.html");
       if (b.dataset.duo) { const g = DUOS.find(x => x.id === b.dataset.duo); return frame(g.name, `games/${g.id}.html`); }
       const g = GAMES.find(x => x.id === b.dataset.id); frame(g.name, `games/${g.id}.html`);
@@ -999,7 +1088,7 @@ const Phone = (() => {
   // ---------- Leaderboards: everyone's best score in each 1-player game ----------
   async function leaderboard(game, same) {
     const g = GAMES.find(x => x.id === game) || GAMES[0];
-    const s = screen("Leaderboards", `<div class="lbchips">${GAMES.map(x => `<button data-id="${x.id}" class="${x.id === g.id ? "on" : ""}">${x.e} ${esc(x.name)}</button>`).join("")}</div><div class="lblist" id="lbL"><div class="note">Loading…</div></div>`, "arcade lb", same, () => leaderboard(g.id, true));
+    const s = screen("Leaderboards", `<div class="lbchips">${GAMES.map(x => `<button data-id="${x.id}" class="${x.id === g.id ? "on" : ""}">${esc(x.name)}</button>`).join("")}</div><div class="lblist" id="lbL"><div class="note">Loading…</div></div>`, "arcade lb", same, () => leaderboard(g.id, true));
     s.querySelectorAll(".lbchips button").forEach(b => b.onclick = () => { beep(700, .03); leaderboard(b.dataset.id, true); });
     const on = s.querySelector(".lbchips .on"); if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
     const box = s.querySelector("#lbL");
@@ -1010,7 +1099,7 @@ const Phone = (() => {
     data = Array.isArray(data) ? data : [];
     let mine = data.findIndex(r => r.user_id === Cloud.user.id), myRow = null;
     if (mine < 0) { const r = await Cloud.sb.from("arcade_scores").select("best").eq("game", g.id).eq("user_id", Cloud.user.id).maybeSingle(); if (r.data) { const c = await Cloud.sb.from("arcade_scores").select("user_id", { count: "exact", head: true }).eq("game", g.id).gt("best", r.data.best); myRow = { rank: (c.count || 0) + 1, best: r.data.best }; } }
-    const medal = i => ["🥇", "🥈", "🥉"][i] || `${i + 1}`;
+    const medal = i => `${i + 1}`;
     box.innerHTML = (data.length ? data.map((r, i) => `<div class="lbrow${r.user_id === Cloud.user.id ? " me" : ""}"><span class="lbr">${medal(i)}</span><span class="lbn"><b>${esc(r.profiles ? r.profiles.name || r.profiles.username : "Player")}</b><small>@${esc(r.profiles ? r.profiles.username : "")}</small></span><span class="lbs">${r.best.toLocaleString()}</span></div>`).join("")
       : `<div class="note big">No scores yet for ${esc(g.name)}. Play it and be first!</div>`)
       + (myRow ? `<div class="lbrow me"><span class="lbr">${myRow.rank}</span><span class="lbn"><b>You</b></span><span class="lbs">${myRow.best.toLocaleString()}</span></div>` : "")

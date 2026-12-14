@@ -147,6 +147,7 @@ document.getElementById("bonus").onclick = async () => { if (await CC.bonus()) {
 // ---------- daily missions ----------
 addEventListener("missions-change", () => tab === "missions" && render());
 async function missions() {
+  document.getElementById("grid").innerHTML = `<p class="mnote">Missions have their own app now and only count games. <a href="../games/missions.html">Open Missions</a></p>`; return;
   const g = document.getElementById("grid"), L = Missions.list(), sk = CC.local().streak || 0;
   const row = m => `<div class="ms ${m.claimed ? "got" : ""}"><span class="me">${m.e}</span><div class="mt"><b>${m.n}</b>${m.goal ? `<div class="bar"><i style="width:${Math.round(100 * m.have / m.goal)}%"></i></div><small>${m.goal > 100 ? m.have.toLocaleString() + " / " + m.goal.toLocaleString() : m.have + " / " + m.goal}</small>` : ""}</div>
     <button data-claim="${m.id}" ${m.done && !m.claimed ? "" : "disabled"}>${m.claimed ? "Claimed ✓" : m.done ? "Claim " + money(m.cc) : money(m.cc)}</button></div>`;

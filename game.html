@@ -316,6 +316,7 @@ function crash() {
   $("#fScore").textContent = score.toLocaleString(); $("#fDist").textContent = st.dist.toFixed(2);
   $("#fNear").textContent = st.near; $("#fTop").textContent = Math.round(st.top); $("#nb").hidden = !wasBest;
   setTimeout(() => { $("#over").hidden = false; }, 500);
+  try { const C = window.parent !== window && window.parent.Cloud; if (C && C.sb && C.user && score > 0) C.sb.rpc("submit_score", { g: "gap", s: Math.floor(score) }).then(() => {}, () => {}); } catch (e) {}
   const cc = earnCC(Math.min(20000, Math.floor(score / 20))); $("#cc").textContent = cc ? `+${cc.toLocaleString()} CC to spend at Cove Mart` : "";
   if (typeof Missions !== "undefined") { Missions.track("gap_run", score); Missions.track("gap_near", st.near); }
   saveScore(score).then(() => leaderboard("#lb2"));

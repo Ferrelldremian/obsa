@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Missions — DREX</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" media="print" onload="this.media='all'">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:linear-gradient(180deg,#2b0f1f,#120910 320px);color:#fde7ef;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh;padding-bottom:30px}
+  h1,h2,.lil{font-family:"Lilita One",system-ui;font-weight:400;letter-spacing:.02em}
+  .hd{padding:calc(16px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  .hd h1{font-size:34px;line-height:1;color:#fff}.hd small{display:block;color:#f9a8c9;font-size:13px;margin-top:4px}
+  .cc{background:#fbbf24;color:#3b2300;padding:6px 12px;border-radius:10px;font-weight:800;white-space:nowrap}
+  .tabs{display:flex;gap:6px;margin:6px 16px 12px;padding:4px;background:#ffffff10;border-radius:12px}
+  .tabs button{flex:1;padding:9px;border:0;border-radius:9px;background:none;color:#f9a8c9;font:inherit;font-weight:700}.tabs button.on{background:#ff8fb1;color:#3b0718}
+  .list{display:flex;flex-direction:column;gap:10px;padding:0 16px}
+  .q{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:12px;border-radius:14px;background:#ffffff0c;border:1px solid #ffffff14}
+  .q.done{background:#ff8fb11f;border-color:#ff8fb166}.q.got{opacity:.55}
+  .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#ff8fb126}.ic svg{width:24px;height:24px;fill:#ff8fb1}
+  .q b{display:block;color:#fff}.q .bar{height:6px;border-radius:3px;background:#ffffff14;margin-top:7px;overflow:hidden}.q .bar i{display:block;height:100%;background:#ff8fb1;border-radius:3px}
+  .q small{color:#f9a8c9;font-size:12px}
+  .q button{padding:9px 12px;border:0;border-radius:10px;background:#fbbf24;color:#3b2300;font:inherit;font-weight:800;min-width:78px}
+  .q button:disabled{background:#ffffff14;color:#f9a8c9}
+  .note{padding:8px 16px;color:#f9a8c9;font-size:13px}.err{padding:16px;color:#fecaca}
+  .streak{margin:0 16px 14px;padding:14px;border-radius:14px;background:#ffffff0c;border:1px solid #ffffff14;display:flex;align-items:center;gap:12px}
+  .days{display:flex;gap:5px;flex:1}.days i{flex:1;height:30px;border-radius:8px;background:#ffffff12;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:#f9a8c9}.days i.on{background:#ff8fb1;color:#3b0718}
+  .streak button{padding:9px 12px;border:0;border-radius:10px;background:#fbbf24;color:#3b2300;font:inherit;font-weight:800}.streak button:disabled{background:#ffffff14;color:#f9a8c9}
+  .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#3b0718;padding:10px 16px;border-radius:12px;font-weight:800;box-shadow:0 10px 30px #0008;z-index:9}
+</style></head>
+<body>
+<div class="hd"><div><h1>Missions</h1><small>Play games to earn CC. New daily missions every midnight.</small></div><span class="cc" data-wallet>… CC</span></div>
+<div class="tabs"><button data-t="daily" class="on">Daily</button><button data-t="ach">Achievements</button></div>
+<div id="view"><p class="note">Loading…</p></div>
+<script src="../wallet.js"></script><script>
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
+const ICON = {
+  wolf: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/>'),
+  trophy: svg('<path d="M6 3h12v3h3v3a5 5 0 0 1-5 5h-.4A5 5 0 0 1 13 16.6V19h3v2H8v-2h3v-2.4A5 5 0 0 1 8.4 14H8a5 5 0 0 1-5-5V6h3zm0 5H5v1a3 3 0 0 0 1 2.2zm12 0v3.2A3 3 0 0 0 19 9V8z"/>'),
+  pad: svg('<path d="M7.5 7h9a5 5 0 0 1 4.9 6l-.8 3.9a2.6 2.6 0 0 1-4.6 1L14.5 16h-5L8 17.9a2.6 2.6 0 0 1-4.6-1L2.6 13A5 5 0 0 1 7.5 7z"/>'),
+  duo: svg('<circle cx="8" cy="8" r="3.6"/><circle cx="17" cy="8" r="3"/><path d="M1.5 20c0-4.2 3-6.8 6.5-6.8s6.5 2.6 6.5 6.8zM15.5 13.6c3.6-.6 7 1.6 7 5.6h-6.4c0-2.4-.2-4-.6-5.6z"/>'),
+  grid: svg('<path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/>'),
+  up: svg('<path d="M12 3l8 9h-5v9H9v-9H4z"/>'),
+  car: svg('<path d="M3 15l2-5h14l2 5v4h-2v-2H5v2H3z"/>'),
+  card: svg('<path d="M6 2h12v20H6z"/>'),
+  star: svg('<path d="M12 2l3 7 7 .6-5.4 4.6 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.6 9 9z"/>'),
+  crown: svg('<path d="M3 7l5 4 4-7 4 7 5-4-2 12H5z"/>'),
+};
+const QI = { ww_play: "wolf", ww_win: "trophy", solo5: "pad", duo2: "duo", variety: "grid", pb: "up", gap: "car" };
+const AI = { ww_first_win: "trophy", ww_10: "wolf", ww_wins_10: "crown", beat_owner: "crown", pb_5: "up", solo_25: "pad", duo_wins_5: "duo", all_games: "grid", skins_25: "card", mythic: "star" };
+let tab = "daily";
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
+async function sb() { await CC.ready(); const c = CC.sb(), u = CC.user(); if (!c || !u) throw new Error("Log in to DREX to do missions."); return c; }
+const clean = e => /function|schema cache|does not exist/i.test(e.message || "") ? "Missions need the latest database update (013)." : String(e.message || e).replace(/^.*?: /, "");
+function row(x, icon, claimFn) {
+  const have = Math.min(+x.have, +x.goal), done = +x.have >= +x.goal, pct = Math.round(have / x.goal * 100);
+  return `<div class="q ${x.claimed ? "got" : done ? "done" : ""}"><span class="ic">${ICON[icon] || ICON.pad}</span>
+    <div><b>${esc(x.name)}</b>${x.desc ? `<small>${esc(x.desc)}</small>` : ""}<div class="bar"><i style="width:${pct}%"></i></div><small>${have.toLocaleString()} / ${(+x.goal).toLocaleString()}</small></div>
+    <button data-id="${x.id}" ${x.claimed || !done ? "disabled" : ""}>${x.claimed ? "Done" : `+${(+x.reward).toLocaleString()} CC`}</button></div>`;
+}
+async function draw() {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  const v = $("view");
+  try {
+    const c = await sb();
+    if (tab === "daily") {
+      const [q, w] = await Promise.all([c.rpc("quest_state"), c.rpc("wallet_me")]);
+      if (q.error) throw q.error;
+      const st = (w.data && w.data.streak) || 0, today = w.data && w.data.streak_day === new Date().toISOString().slice(0, 10);
+      v.innerHTML = `<div class="streak"><div class="days">${[1, 2, 3, 4, 5, 6, 7].map(i => `<i class="${i <= Math.min(st, 7) ? "on" : ""}">${i}</i>`).join("")}</div><button id="chk" ${today ? "disabled" : ""}>${today ? "Checked in" : "Check in"}</button></div>
+        <div class="list">${(q.data || []).map(x => row(x, QI[x.id])).join("")}</div><p class="note">Missions only count games you finish while logged in.</p>`;
+      $("chk").onclick = async () => { const r = await c.rpc("streak_checkin"); if (r.error) return toast(clean(r.error)); CC.reset(); toast("Checked in"); draw(); };
+      v.querySelectorAll("[data-id]").forEach(b => b.onclick = async () => { b.disabled = true; const r = await c.rpc("quest_claim", { qid: b.dataset.id }); if (r.error) { toast(clean(r.error)); b.disabled = false; return; } CC.reset(); toast(`+${r.data.reward} CC`); draw(); });
+    } else {
+      const a = await c.rpc("ach_state"); if (a.error) throw a.error;
+      const list = (a.data || []).sort((x, y) => (x.claimed - y.claimed) || ((+y.have >= +y.goal) - (+x.have >= +x.goal)));
+      v.innerHTML = `<p class="note">One-time rewards. "Beat Drex" means getting a higher best score than Drex in any game.</p><div class="list">${list.map(x => row(x, AI[x.id])).join("")}</div>`;
+      v.querySelectorAll("[data-id]").forEach(b => b.onclick = async () => { b.disabled = true; const r = await c.rpc("ach_claim", { aid: b.dataset.id }); if (r.error) { toast(clean(r.error)); b.disabled = false; return; } CC.reset(); toast(`+${r.data.reward} CC`); draw(); });
+    }
+  } catch (e) { v.innerHTML = `<p class="err">${esc(clean(e))}</p>`; }
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
+CC.ready().then(() => CC.store(CC.local()));
+draw();
+</script></body></html>

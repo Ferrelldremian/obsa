@@ -7,7 +7,7 @@ const Room = (() => {
   html,body{height:100%;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
   .rpanel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);z-index:20}
   .rpanel[hidden]{display:none}
-  .rcard{width:min(340px,100%);background:#111427;border:1px solid #2a2e55;border-radius:22px;padding:22px 18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .rcard{width:min(340px,100%);background:linear-gradient(180deg,#1a1f3a,#0f1226);border:1px solid #ffffff1f;border-radius:24px;padding:26px 20px 20px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.65),inset 0 1px 0 #ffffff14;animation:rin .35s cubic-bezier(.2,1.3,.4,1)}@keyframes rin{from{transform:translateY(20px) scale(.94);opacity:0}}
   .rcard h1{font-family:"Lilita One",system-ui;font-weight:400;font-size:38px;color:var(--rc)}
   .rcard p{color:#b9bce0;margin:6px 0 14px;line-height:1.45;font-size:14px}
   .rcard button{display:block;width:100%;padding:13px;margin-top:8px;border:0;border-radius:14px;background:var(--rc);color:#111;font:inherit;font-weight:800;font-size:17px;cursor:pointer;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2)}
@@ -17,7 +17,7 @@ const Room = (() => {
   .rcard .code{font-family:"Lilita One",system-ui;font-size:46px;letter-spacing:.12em;color:#fff;margin:4px 0}
   .rcard small{display:block;color:#8a8db5;margin-top:10px;font-size:12px}
   .rbar{position:fixed;top:0;left:0;right:0;display:flex;justify-content:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 10px 6px;z-index:5;font-weight:700;font-size:14px;pointer-events:none}
-  .rbar span{padding:6px 12px;border-radius:12px;background:rgba(0,0,0,.35)}`;
+  .rbar span{padding:7px 14px;border-radius:14px;background:rgba(0,0,0,.4);backdrop-filter:blur(6px);border:1px solid #ffffff1a}`;
   document.head.appendChild(css);
   const f = document.createElement("link"); f.rel = "stylesheet"; f.href = "https://fonts.googleapis.com/css2?family=Lilita+One&display=swap"; document.head.appendChild(f);
   const panel = document.createElement("div"); panel.className = "rpanel"; document.body.appendChild(panel);
@@ -87,6 +87,9 @@ const Room = (() => {
 
   // end-of-round card with a rematch button; in online games both players have to tap it
   function result(title, sub, again, room) {
+    // log the finished game for quests and achievements (the DREX page next door is signed in)
+    try { const C = window.parent !== window && window.parent.Cloud, g = location.pathname.split("/").pop().replace(".html", "");
+      if (C && C.sb && C.user) C.sb.rpc("log_play", { g, did_win: room ? /you win/i.test(title) : false }).then(() => {}, () => {}); } catch (e) {}
     const c = card(`<h1>${title}</h1><p>${sub || ""}</p><button id="rA">Play again</button><button class="sec" id="rM">Menu</button>`);
     c.querySelector("#rA").onclick = () => { if (room) { c.querySelector("#rA").textContent = "Waiting for your friend…"; again(true); } else { hide(); again(); } };
     c.querySelector("#rM").onclick = () => { if (room) room.leave(); try { history.replaceState(null, "", location.pathname); } catch (e) {} location.reload(); };

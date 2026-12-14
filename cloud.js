@@ -407,9 +407,12 @@ const Cloud = {
       const urls = await this.urlsFor([...posts.map(p => p.media_path), ...posts.map(p => p.author && p.author.avatar_path)]);
       const objs = posts.map(p => this.toPost(p, urls, new Set()));
       objs.forEach(o => { if (!POSTS.has(o.id)) POSTS.set(o.id, o); });
+      // the owner's profile also holds the DREX videos that used to be on the home feed
+      const extra = prof.is_admin ? [...REELS, ...YT] : [];
       $("#upGrid").innerHTML = objs.map(o => `<button class="tile" data-id="${o.id}">${o.video ? `<video src="${o.src}#t=0.5" muted preload="metadata"></video><span class="kind">${I.reel}</span>` : `<img src="${o.src}" alt="" loading="lazy">`}</button>`).join("")
+        + extra.map(r => `<button class="tile" data-id="${r.id}"><img src="${thumbOf(r)}" alt="" loading="lazy">${r.kind === "reel" ? `<span class="kind">${I.reel}</span>` : ""}</button>`).join("")
         || `<p class="none" style="grid-column:1/-1"><b>No posts yet</b></p>`;
-      $$("#upGrid .tile").forEach(t => t.onclick = () => this.openPostList(objs, t.dataset.id));
+      $$("#upGrid .tile").forEach(t => t.onclick = () => objs.some(o => o.id === t.dataset.id) ? this.openPostList(objs, t.dataset.id) : openPostAnywhere(POSTS.get(t.dataset.id)));
     }
     show("uprof");
   },
@@ -472,7 +475,7 @@ const Cloud = {
         const txt = g ? `sent you a ${GIFT[g] || "gift"} 🎁` : room ? `invited you to a Werewolf game 🐺`   : /^Reacted /.test(m.body) ? `reacted ${esc(m.body.split(" ")[1])} to your story` : `replied to your story: ${esc(m.body.replace(/^Replied to your story:\s*/, "").slice(0, 60))}`;
         return `<button class="arow" data-dm="${w.id}">${userAv({ pic: u2[w.avatar_path] || "", username: w.username, id: w.id })}<span class="txt"><b>${esc(w.username)}</b> ${txt}<span class="t"> ${ago(new Date(m.created_at).getTime())}</span></span>${room ? `<span class="fbk primary" data-room="${room}">Join</span>` : ""}</button>`; });
     } catch (e) {}
-    const mis = typeof Missions !== "undefined" ? Missions.list().ready : 0;
+    const mis = 0;   // missions have their own app now
     const top = (mis ? `<button class="arow mis" data-mis="1"><span class="avatar" style="background:#f97316;color:#fff">🎯</span><span class="txt"><b>${mis} mission${mis > 1 ? "s" : ""} ready to claim</b><br><span class="t">Tap to collect your CC</span></span></button>` : "")
       + (extra.length ? `<div class="agh">Gifts, invites and replies</div>` + extra.join("") : "");
     h = top + h;

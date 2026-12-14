@@ -6,7 +6,7 @@
   body { background:linear-gradient(180deg,#1e1b4b 0,#0c0a1f 300px,#f4f4f5 300px); }
   .traders { display:grid; gap:10px; } .tr { display:flex; gap:12px; align-items:center; padding:10px; border-radius:16px; background:#fafafa; border:2px solid #e4e4e7; cursor:pointer; }
   .tr.on { border-color:#14b8a6; background:#f0fdfa; } .tr img.av { width:52px; height:52px; border-radius:50%; object-fit:cover; flex:none; }
-  .tr .pv { width:46px; height:64px; flex:none; border-radius:6px; overflow:hidden; } .tr b { display:block; } .tr q { display:block; font-size:12px; color:#52525b; font-style:italic; } .tr small { font-size:12px; font-weight:700; color:#0f766e; }
+  .tr .pv { width:46px; aspect-ratio:112/182; flex:none; border-radius:6px; overflow:hidden; } .tr b { display:block; } .tr q { display:block; font-size:12px; color:#52525b; font-style:italic; } .tr small { font-size:12px; font-weight:700; color:#0f766e; }
   .need { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; } .need span { padding:4px 9px; border-radius:999px; font-size:12px; font-weight:800; color:#fff; background:var(--rc); } .need span.ok::after { content:" ✓"; }
   .gauge { height:18px; border-radius:9px; background:#e4e4e7; overflow:hidden; margin:10px 0 4px; } .gauge i { display:block; height:100%; background:linear-gradient(90deg,#22c55e,#eab308); }
 </style></head>
@@ -60,23 +60,23 @@ function traders() {
 }
 function tradeup() {
   const r = pick.size ? rarOf([...pick][0]) : null;
-  pane.innerHTML = `<h2>Trade-up</h2><p class="muted">Give 5 skins of the same rarity and get 1 random skin of the next rarity up. Commons become a rare, rares an epic, and so on up to mythic.</p>
-    <div class="need"><span style="--rc:${r ? WW.RAR[r].col : "#71717a"}">${pick.size}/5 ${r ? WW.RAR[r].n : "picked"}</span>${r ? `<span style="--rc:${WW.RAR[NEXT[r]].col}">→ 1 ${WW.RAR[NEXT[r]].n}</span>` : ""}</div>
+  pane.innerHTML = `<h2>Trade-up</h2><p class="muted">Give 4 skins of the same rarity and get 1 random skin of the next rarity up. Commons become a rare, rares an epic, and so on up to mythic.</p>
+    <div class="need"><span style="--rc:${r ? WW.RAR[r].col : "#71717a"}">${pick.size}/4 ${r ? WW.RAR[r].n : "picked"}</span>${r ? `<span style="--rc:${WW.RAR[NEXT[r]].col}">→ 1 ${WW.RAR[NEXT[r]].n}</span>` : ""}</div>
     ${myGrid(i => NEXT[WW.SKINS[i.skin_id].r] && (!r || WW.SKINS[i.skin_id].r === r))}
-    <div class="rowb"><button class="go" id="tu" ${pick.size === 5 ? "" : "disabled"}>Trade up</button></div>`;
-  hookPick(5);
+    <div class="rowb"><button class="go" id="tu" ${pick.size === 4 ? "" : "disabled"}>Trade up</button></div>`;
+  hookPick(4);
   document.getElementById("tu").onclick = async () => {
-    if (!confirm("These 5 skins will be gone for good. Trade them up?")) return;
+    if (!confirm("These 4 skins will be gone for good. Trade them up?")) return;
     try { const res = await WW.rpc("ww_tradeup", { items: [...pick] }); pick.clear(); wtoast(`You got ${WW.SKINS[res.skin].n}!`); draw(); } catch (e) { wwFail(e); }
   };
 }
 function upgrade() {
   const id = [...pick][0], mineS = id && WW.SKINS[items.find(i => i.id === id).skin_id];
   const v1 = mineS ? WW.value(mineS.id) : 0, t = target && WW.SKINS[target];
-  const chance = t ? Math.min(0.8, 0.92 * v1 / WW.value(t.id)) : 0;
+  const chance = t ? Math.min(0.9, 1.2 * v1 / WW.value(t.id)) : 0;
   pane.innerHTML = `<h2>Upgrader</h2><p class="muted">Risk one skin for a chance at a better one. The bigger the jump, the lower the chance. If it fails, your skin is gone.</p>
     <h2 style="font-size:15px;margin-top:10px">1. Your skin</h2>${myGrid(() => true)}
-    ${mineS ? `<h2 style="font-size:15px;margin-top:14px">2. The skin you want</h2><div class="items">${WW.ALL.filter(s => WW.value(s.id) > v1).map(s => itTile(s.id, { extra: `data-t="${s.id}"`, cls: s.id === target ? "sel" : "", tag: Math.round(Math.min(0.8, 0.92 * v1 / WW.value(s.id)) * 100) + "%" })).join("") || `<div class="empty">That's already as good as it gets.</div>`}</div>` : ""}
+    ${mineS ? `<h2 style="font-size:15px;margin-top:14px">2. The skin you want</h2><div class="items">${WW.ALL.filter(s => WW.value(s.id) > v1).sort(WW.byRarity).map(s => itTile(s.id, { extra: `data-t="${s.id}"`, cls: s.id === target ? "sel" : "", tag: Math.round(Math.min(0.9, 1.2 * v1 / WW.value(s.id)) * 100) + "%" })).join("") || `<div class="empty">That's already as good as it gets.</div>`}</div>` : ""}
     ${t ? `<div class="gauge"><i style="width:${chance * 100}%"></i></div><p class="muted">${(chance * 100).toFixed(1)}% chance to get ${wesc(t.n)}</p><div class="rowb"><button class="go warn" id="up">Upgrade</button></div>` : ""}`;
   hookPick(1, () => { target = null; draw(true); });
   pane.querySelectorAll("[data-i]").forEach(el => el.onclick = () => { const v = +el.dataset.i; pick.clear(); if (v !== id) pick.add(v); target = null; draw(true); });

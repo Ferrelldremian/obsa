@@ -56,7 +56,7 @@
   .card .f .wwf { border-radius:9px; }
   #stepper[hidden], .stepper[hidden], #start[hidden] { display:none !important; }
   .myskins { display:flex; gap:8px; overflow-x:auto; padding:4px 0 10px; scrollbar-width:none; }
-  .myskins .ms { flex:0 0 58px; text-align:center; font-size:10px; } .myskins .ms .c { width:58px; height:81px; border-radius:8px; overflow:hidden; margin-bottom:3px; box-shadow:0 4px 10px #0007; }
+  .myskins .ms { flex:0 0 58px; text-align:center; font-size:10px; } .myskins .ms .c { width:58px; aspect-ratio:112/182; border-radius:8px; overflow:hidden; margin-bottom:3px; box-shadow:0 4px 10px #0007; }
   .casebtn { display:inline-block; text-decoration:none; padding:10px 16px; font-size:16px; font-weight:800; color:#fff; background:linear-gradient(90deg,#a855f7,#ec4899); border-radius:14px; }
   .center .lab { text-align:center; font-size:10px; font-weight:800; color:#bbf7d0; opacity:.8; letter-spacing:.08em; margin-bottom:8px; }
   .seats { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px 8px; }
@@ -70,7 +70,7 @@
   .seat.out .card { filter:grayscale(.6) brightness(.7); }
   .seat.out::after { content:"✕"; position:absolute; top:16px; font-size:46px; color:#f43f5e; font-weight:900; text-shadow:0 2px 8px #000; pointer-events:none; }
   .seat .claim { font-size:10px; color:#d6ccff; background:rgba(0,0,0,.35); border-radius:8px; padding:1px 6px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .card { width:72px; aspect-ratio:5/7; border-radius:9px; position:relative; perspective:600px; transition:transform .15s; }
+  .card { width:76px; aspect-ratio:112/182; border-radius:9px; position:relative; perspective:600px; transition:transform .15s; }
   .card .in { position:absolute; inset:0; transition:transform .45s; transform-style:preserve-3d; }
   .card.up .in { transform:rotateY(180deg); }
   .card .f, .card .b { position:absolute; inset:0; border-radius:9px; backface-visibility:hidden; -webkit-backface-visibility:hidden; overflow:hidden; box-shadow:0 4px 10px rgba(0,0,0,.45); }
@@ -198,7 +198,7 @@
       <p>The online Werewolf. Make a room, invite your friends, and play with the card skins you've collected.<br>Win skins in the Cases app; sell, forge and trade them on DrexNet.</p>
       <div class="stats" id="stats"></div>
     </div>
-    <div class="panel skinsbar"><div class="lbl" style="margin-top:0">Your card skins</div><div class="myskins" id="mySkins"><p class="rules">Loading your skins…</p></div><a class="casebtn" href="games/cases.html">🎁 Open cases</a></div>
+    <div class="panel skinsbar"><div class="lbl" style="margin-top:0">Your card skins</div><div class="myskins" id="mySkins"><p class="rules">Loading your skins…</p></div><a class="casebtn" href="games/cases.html">Open cases</a></div>
     <div class="panel online">
       <div class="lbl" style="margin-top:0">🌐 Play online with friends</div>
       <p class="rules">Make a room and invite people from DREX, or join a friend's room with its code. Empty seats are filled with the Werewolf characters. Winning pays a little CC.</p>
@@ -325,7 +325,7 @@ const COPY_ROLES = ["Copycat", "Doppelgänger"];
 // a Copycat or Doppelgänger card counts as the role it copied
 const roleOf = r => COPY_ROLES.includes(r) && typeof G !== "undefined" && G && G.copied && G.copied[r] ? G.copied[r] : r;
 const actRole = p => p.as || p.orig;
-const SKINS = ["0.jpg","1.png","2.png","3.png","4.svg","5.svg","6.svg","7.svg","8.jpg"];
+const SKINS = ["0.webp","1.webp","2.webp","3.webp","4.webp","5.webp","6.webp","7.webp","8.webp"];
 const isWolf = r => WOLVES.includes(roleOf(r));
 const wolfTeam = r => isWolf(r) || ["Minion", "Squire"].includes(roleOf(r));
 const isTanner = r => ["Tanner", "Apprentice Tanner"].includes(roleOf(r));
@@ -429,7 +429,7 @@ loadSkins();
 const isBot = p => !p.you && !p.human;
 const avatar = p => p.human && !p.you ? (p.pic ? `<span class="av" style="background-image:url(${p.pic})"></span>` : `<span class="av" style="background:#0e7490">${esc(p.n.slice(0, 2).toUpperCase())}</span>`) : p.you ? (me.pic ? `<span class="av" style="background-image:url(${me.pic})"></span>` : `<span class="av" style="background:#7c3aed">${esc(myName.slice(0, 2).toUpperCase())}</span>`) : `<span class="av" style="background-image:url(avatars/${p.h}.jpg)"></span>`;
 function cardHTML(role, up, attrs = "") {
-  return `<div class="card ${up ? "up" : ""}" ${attrs}><div class="in"><div class="b">🐺</div><div class="f">${role ? `${faceHTML(role)}<span class="nm">${esc(role)}</span>` : ""}</div></div></div>`;
+  return `<div class="card ${up ? "up" : ""}" ${attrs}><div class="in"><div class="b">🐺</div><div class="f">${role ? `${faceHTML(role)}` : ""}</div></div></div>`;
 }
 let reveal = {};   // what's face up: "p3" / "c1" -> role shown
 function render() {
@@ -1247,7 +1247,7 @@ const Online = (() => {
 const remoteAct = (role, p) => Online.remoteAct(role, p);
 
 // ---------- leaderboard (on your DREX account) ----------
-async function recordResult(won, team, mode) { if (typeof Missions !== "undefined") { Missions.track("ww_play"); if (won) Missions.track("ww_win"); } const u = await getUser(); if (u) try { await sb.from("ww_results").insert({ won, team, mode }); } catch (e) {} }
+async function recordResult(won, team, mode) { if (typeof Missions !== "undefined") { Missions.track("ww_play"); if (won) Missions.track("ww_win"); } const u = await getUser(); if (u) { try { await sb.from("ww_results").insert({ won, team, mode }); } catch (e) {} try { await sb.rpc("log_play", { g: "wolfx", did_win: !!won }); } catch (e) {} } }
 async function loadBoard() {
   const box = $("#board"); if (!box) return;
   const u = await getUser(); if (!u) { box.innerHTML = `<p class="rules">Log in to DREX to get on the leaderboard.</p>`; return; }
