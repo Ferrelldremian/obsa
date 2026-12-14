@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DREX Studio — websites and web apps</title>
+<meta name="description" content="Fast, mobile-first websites for shops, clubs and small businesses in Malaysia. Built by DREX Studio.">
+<meta property="og:title" content="DREX Studio — websites and web apps"><meta property="og:description" content="Fast, mobile-first websites for shops, clubs and small businesses."><meta property="og:image" content="https://ferrelldremian.github.io/obsa/work/phone.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" media="print" onload="this.media='all'">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0b0d1a;--card:#141833;--line:#262b55;--txt:#eef0ff;--mut:#a9aed8;--acc:#ffd23f;--acc2:#4f7fb5}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--txt);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:inherit}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+  h1,h2,h3{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.1}
+  header{padding:18px 0;position:sticky;top:0;background:#0b0d1acc;backdrop-filter:blur(10px);z-index:5;border-bottom:1px solid #ffffff0d}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .logo{font-family:"Lilita One",system-ui;font-size:24px;text-decoration:none}.logo b{color:var(--acc);font-weight:400}
+  nav a{text-decoration:none;color:var(--mut);margin-left:18px;font-weight:600;font-size:15px}
+  nav a:hover{color:var(--txt)}
+  .btn{display:inline-block;padding:14px 22px;border-radius:16px;background:var(--acc);color:#3b2a00;font-weight:800;text-decoration:none;box-shadow:inset 0 -5px 0 #0002}
+  .btn.ghost{background:#ffffff12;color:var(--txt);box-shadow:none;border:1px solid #ffffff26}
+  .hero{padding:72px 0 40px;display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center}
+  .hero h1{font-size:clamp(40px,7vw,68px)}.hero h1 span{color:var(--acc)}
+  .hero p{color:var(--mut);font-size:18px;margin:18px 0 26px;max-width:520px}
+  .hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+  .shot{border-radius:28px;overflow:hidden;border:6px solid #1d2147;box-shadow:0 30px 60px #0009;background:#000}
+  .shot img{display:block;width:100%;height:auto}
+  .hero .shot{max-width:300px;justify-self:center;transform:rotate(3deg)}
+  section{padding:56px 0}
+  h2{font-size:clamp(30px,5vw,42px);margin-bottom:10px}
+  .lead{color:var(--mut);max-width:620px;margin-bottom:28px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
+  .card h3{font-size:24px;margin-bottom:6px}.card p{color:var(--mut);font-size:15px}
+  .ico{font-size:30px;margin-bottom:8px}
+  .work{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .work figure .shot{border-radius:22px;border-width:4px}
+  .work figcaption{margin-top:10px;font-weight:700}.work figcaption small{display:block;color:var(--mut);font-weight:400;font-size:14px}
+  .price{display:flex;flex-direction:column}
+  .price .amt{font-family:"Lilita One",system-ui;font-size:38px;color:var(--acc);margin:6px 0 2px}
+  .price ul{list-style:none;margin:12px 0 0;color:var(--mut);font-size:15px}.price li{padding:5px 0 5px 24px;position:relative}.price li::before{content:"✓";position:absolute;left:0;color:#4ade80;font-weight:900}
+  .price.pop{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+  .tag{align-self:flex-start;background:var(--acc);color:#3b2a00;font-weight:800;font-size:12px;padding:3px 9px;border-radius:8px;margin-bottom:8px}
+  .steps{counter-reset:s;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .steps .card{counter-increment:s}.steps .card::before{content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--acc2);font-family:"Lilita One",system-ui;font-size:22px;margin-bottom:10px}
+  .contact{text-align:center;background:linear-gradient(180deg,#4f7fb5,#2f5f96);border-radius:28px;padding:48px 22px;margin:20px 0 60px}
+  .contact p{color:#e3ecf7;max-width:520px;margin:10px auto 22px}
+  footer{color:var(--mut);font-size:14px;text-align:center;padding:0 0 40px}
+  @media (max-width:860px){.hero{grid-template-columns:1fr;padding-top:40px}.hero .shot{max-width:240px}.grid3,.steps{grid-template-columns:1fr}.work{grid-template-columns:1fr 1fr}nav{display:none}}
+</style></head>
+<body>
+<header><div class="wrap"><a class="logo" href="#">DREX <b>Studio</b></a><nav><a href="#work">Work</a><a href="#prices">Prices</a><a href="#how">How it works</a><a href="#contact">Contact</a></nav></div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Websites that feel like <span>apps</span>.</h1>
+      <p>I build fast, mobile-first websites for shops, clubs and small businesses. No monthly hosting fee, and you can update it from your phone.</p>
+      <div class="cta"><a class="btn" href="#contact">Get a quote</a><a class="btn ghost" href="https://ferrelldremian.github.io/obsa/">Try DREX live</a></div>
+    </div>
+    <div class="shot"><img src="phone.jpg" alt="The DREX web app home screen on a phone" width="600" height="1300"></div>
+  </div>
+
+  <section id="what">
+    <h2>What I make</h2>
+    <p class="lead">Simple pages up to full web apps. Everything works on phones first, because that's where your customers are.</p>
+    <div class="grid3">
+      <div class="card"><div class="ico">🏪</div><h3>Business sites</h3><p>Opening hours, menu or price list, photos, Google Maps and a WhatsApp button so customers can message you in one tap.</p></div>
+      <div class="card"><div class="ico">⚽</div><h3>Clubs and communities</h3><p>Fixtures, results, sign-up forms, member logins and a news page your committee can update.</p></div>
+      <div class="card"><div class="ico">🎮</div><h3>Web apps and games</h3><p>Accounts, live chat, online shops with points, leaderboards and multiplayer games, like everything inside DREX.</p></div>
+    </div>
+  </section>
+
+  <section id="work">
+    <h2>Recent work</h2>
+    <p class="lead">DREX: a web app that works like a phone, with sign-in, messaging, video calls, a points shop and 30 games. It's all built from scratch.</p>
+    <div class="work">
+      <figure><div class="shot"><img src="phone.jpg" alt="DREX phone home screen" loading="lazy" width="600" height="1300"></div><figcaption>DREX phone<small>App-style home screen, 3 themes</small></figcaption></figure>
+      <figure><div class="shot"><img src="games.jpg" alt="DREX games list" loading="lazy" width="600" height="1300"></div><figcaption>Games<small>30 games with leaderboards</small></figcaption></figure>
+      <figure><div class="shot"><img src="dragon.jpg" alt="Dragon Dash game" loading="lazy" width="600" height="1300"></div><figcaption>Dragon Dash<small>A custom game for the brand</small></figcaption></figure>
+      <figure><div class="shot"><img src="checkers.jpg" alt="Online checkers" loading="lazy" width="600" height="1300"></div><figcaption>Online checkers<small>Play friends live with a room code</small></figcaption></figure>
+    </div>
+  </section>
+
+  <section id="prices">
+    <h2>Prices</h2>
+    <p class="lead">One-off price. Hosting is free, so there's nothing to pay every month.</p>
+    <div class="grid3">
+      <div class="card price"><h3>Starter</h3><div class="amt">RM 300</div><p>A one-page site that gets you found.</p><ul><li>1 page, mobile-first</li><li>WhatsApp and Google Maps buttons</li><li>Your logo and colours</li><li>Ready in about 1 week</li></ul></div>
+      <div class="card price pop"><span class="tag">MOST PICKED</span><h3>Business</h3><div class="amt">RM 800</div><p>A full site for a shop or club.</p><ul><li>Up to 5 pages</li><li>Contact or booking form</li><li>Photo gallery</li><li>1 month of free changes</li></ul></div>
+      <div class="card price"><h3>Custom</h3><div class="amt">Ask me</div><p>Logins, shops, games or anything app-like.</p><ul><li>Member accounts</li><li>Online orders or points</li><li>Games and leaderboards</li><li>Priced by the job</li></ul></div>
+    </div>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="card"><h3>Message me</h3><p>Tell me about your business and what you need.</p></div>
+      <div class="card"><h3>See a draft</h3><p>You get a working draft to try on your phone in a few days.</p></div>
+      <div class="card"><h3>Tweak it</h3><p>We change anything you don't like until it's right.</p></div>
+      <div class="card"><h3>Go live</h3><p>Your site goes online, and I show you how to update it.</p></div>
+    </div>
+  </section>
+
+  <div class="contact" id="contact">
+    <h2>Want a website?</h2>
+    <p>Send me a message with your business name and what you need. I'll reply with a price, usually the same day.</p>
+    <a class="btn" href="https://ig.me/m/ferrelldremian">Message me on Instagram</a>
+  </div>
+</main>
+<footer>© DREX Studio · <a href="https://ferrelldremian.github.io/obsa/">DREX</a></footer>
+</body></html>
