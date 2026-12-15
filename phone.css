@@ -751,3 +751,4 @@ html.phone-gta5 #gate { background:linear-gradient(180deg, #1d4f86, #05070c); fo
 #phone .apres .sp { width:100%; aspect-ratio:1; display:block; } #phone .apres .sp svg { width:100%; height:100%; }
 #phone .adm .note.dark { color:#374151; padding:4px 0 0; text-align:left; font-weight:700; }
 #phone .apres button.done { background:#dcfce7; }
+#phone .apcard .note { color:#6b7280; padding:10px 4px; }

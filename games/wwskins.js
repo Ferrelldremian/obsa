@@ -5,7 +5,7 @@
 // the casino and trades all run as server functions, so nothing here can
 // make money or skins by itself. Needs wallet.js (CC) loaded first.
 // =====================================================================
-const WW = (() => {
+const WW = window.WW = (() => {
   const base = (document.currentScript && document.currentScript.src) ? new URL("../", document.currentScript.src).href : "../";
   const ROLES = [["werewolf", "Werewolf"], ["alpha-wolf", "Alpha Wolf"], ["dream-wolf", "Dream Wolf"], ["minion", "Minion"], ["seer", "Seer"],
     ["aura-seer", "Aura Seer"], ["robber", "Robber"], ["witch", "Witch"], ["troublemaker", "Troublemaker"], ["villager", "Villager"],
