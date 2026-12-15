@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Customize — Werewolf X skins</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" media="print" onload="this.media='all'">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+  body{background:#0d1017;color:#e8ecf3;font:15px/1.4 system-ui,sans-serif;min-height:100dvh;padding-bottom:30px}
+  h1,h2,.lil{font-family:"Lilita One",system-ui;font-weight:400}
+  .top{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#0d1017f0;border-bottom:1px solid #ffffff12}.top h1{font-size:24px}
+  .cc{background:#fbbf24;color:#3b2300;padding:6px 12px;border-radius:10px;font-weight:800}
+  .tabs{display:flex;gap:8px;padding:10px 14px}.tabs button{flex:1;padding:10px;border:0;border-radius:10px;background:#ffffff10;color:#cbd5e1;font:inherit;font-weight:700}.tabs button.on{background:#e8ecf3;color:#0d1017}
+  .note{padding:4px 14px 8px;color:#94a3b8;font-size:13px}.err{color:#fecaca;padding:14px}
+  .h3{padding:8px 14px 2px;font-size:12px;letter-spacing:.08em;color:#94a3b8;font-weight:800}
+  .strip{display:flex;gap:8px;overflow-x:auto;padding:6px 14px 10px}.strip>*{flex:0 0 80px}.strip>p{flex:1 1 auto}
+  .sk{border-radius:8px;padding:4px;background:#161b26;text-align:center;border-bottom:3px solid var(--rc);cursor:pointer}.sk.sel{outline:3px solid #22c55e}
+  .sk .pv{aspect-ratio:112/182;border-radius:5px;overflow:hidden}.sk b{display:block;font-size:10px;margin-top:3px;line-height:1.2}.sk small{font-size:10px;color:#fde047}
+  .bench{display:grid;grid-template-columns:136px minmax(0,1fr);gap:12px;padding:6px 14px;align-items:start}
+  .card{position:relative;aspect-ratio:112/182;border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px var(--rc),0 10px 30px #000a;touch-action:none}
+  .card.placing{outline:3px dashed #facc15;outline-offset:4px;cursor:crosshair}
+  .card .stk{pointer-events:auto!important;cursor:grab}.card .stk.on{outline:2px solid #fff;outline-offset:2px;border-radius:50%}
+  .val{background:#161b26;border-radius:12px;padding:10px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+  .val .l{display:flex;justify-content:space-between;gap:6px;min-width:0}.val .l b{white-space:nowrap}.val .l span{color:#94a3b8}.val .tot{border-top:1px solid #ffffff1a;padding-top:6px;font-weight:900;font-size:16px;color:#fde047}
+  .btn{padding:10px 12px;border:0;border-radius:10px;background:#e8ecf3;color:#0d1017;font:inherit;font-weight:800}.btn.alt{background:#ffffff14;color:#fff}.btn.red{background:#dc2626;color:#fff}.btn:disabled{opacity:.45}
+  .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .stkb{width:56px;height:56px;padding:4px;border-radius:10px;background:#161b26;border:0;color:#cbd5e1}.stkb svg{width:100%;height:100%}.stkb.sel{outline:3px solid #facc15}
+  .list{display:flex;gap:6px;align-items:center;margin-top:6px}.list input{flex:1;min-width:0;padding:9px;border-radius:10px;border:1px solid #ffffff24;background:#0f121b;color:#fff;font:inherit}
+  .deals{display:flex;flex-direction:column;gap:10px;padding:0 14px}
+  .deal{display:grid;grid-template-columns:90px 1fr;gap:10px;background:#161b26;border-radius:14px;padding:10px;border-left:4px solid var(--rc)}
+  .deal .pv{aspect-ratio:112/182;border-radius:8px;overflow:hidden}.deal .who{display:flex;align-items:center;gap:6px;font-size:12px;color:#94a3b8}.deal .who img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+  .deal b{display:block}.deal .p{color:#fde047;font-weight:900;margin:4px 0}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:#0d1017;padding:10px 16px;border-radius:12px;font-weight:800;z-index:9}
+</style></head>
+<body>
+<div class="top"><h1>Customize</h1><span class="cc" data-wallet>… CC</span></div>
+<div class="tabs"><button data-t="custom" class="on">My skins</button><button data-t="sellers">Sellers</button></div>
+<div id="view"><p class="note">Loading…</p></div>
+<script src="../wallet.js"></script><script src="wwskins.js"></script><script>
+WW.injectCSS();
+const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const RC = id => WW.RAR[(WW.SKINS[id] || { r: "common" }).r].col;
+const toast = t => { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2000); };
+const MAKER = { patrick: "Patrick", phonker: "Phonker", star: "Star", nova: "Nova", velvet: "Velvet", ghost: "Ghost", cipher: "Cipher", ember: "Ember", sable: "Sable" };
+let tab = "custom", INV = null, STK = [], sel = null, stkPick = null, onStk = -1, tradeFor = null;
+async function load() {
+  INV = await WW.mine();
+  try { const { c, u } = await WW.sb(); const r = await c.from("ww_sticker_items").select("id, sticker").eq("user_id", u.id).order("id", { ascending: false }); STK = r.error ? [] : r.data; } catch (e) { STK = []; }
+}
+const tile = (i, attr, cls = "") => `<div class="sk ${cls}" style="--rc:${RC(i.skin_id)}" ${attr}><div class="pv">${WW.itemFace(i)}</div><b>${esc(WW.SKINS[i.skin_id].n)}</b><small>${WW.itemValue(i).toLocaleString()} CC</small></div>`;
+async function draw() {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  try { if (!INV) await load(); } catch (e) { $("view").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  tab === "custom" ? custom() : sellers();
+}
+// ---------- My skins: move, add and peel off stickers (up to 5), see the full value, list it ----------
+function custom() {
+  const mine = INV.items.filter(i => WW.SKINS[i.skin_id]), it = mine.find(i => i.id === sel) || mine.find(i => !i.listed);
+  if (!it) { $("view").innerHTML = `<p class="note">You don't have any skins yet. Open a case first.</p>`; return; }
+  sel = it.id; const s = WW.SKINS[it.skin_id], sts = it.stickers || [], base = Math.round((s.v || WW.RAR[s.r].v) * WW.wearMult(it.wear)), c = WW.cond(it.wear);
+  $("view").innerHTML = `<div class="h3">PICK A SKIN</div><div class="strip">${mine.map(i => tile(i, `data-i="${i.id}"`, i.id === sel ? "sel" : "")).join("")}</div>
+    <div class="bench"><div><div class="card ${stkPick ? "placing" : ""}" id="card" style="--rc:${RC(it.skin_id)}">${WW.itemFace(it)}</div>
+      <p class="note" style="padding:6px 0 0">${it.listed ? "Listed on the market, so it can't be changed." : stkPick ? "Tap the card to stick it there." : sts.length ? "Drag a sticker to move it. Tap one to peel it off." : "Add a sticker below."}</p></div>
+    <div><b>${esc(s.n)}</b><div style="font-size:12px;color:${RC(it.skin_id)};font-weight:800">${WW.RAR[s.r].n}${c ? ` · <span style="color:${c[3]}">${c[1]}</span>` : ""}</div>
+      <div class="val" style="margin-top:8px"><div class="l"><span>Skin${c ? " (" + c[2] + ")" : ""}</span><b>${base.toLocaleString()}</b></div>
+        ${sts.map((x, i) => `<div class="l"><span>${esc(WW.STICKERS[x.s].n)}</span><b>+${WW.STICKERS[x.s].v.toLocaleString()}</b></div>`).join("")}
+        <div class="l tot"><span style="color:#fde047">Total</span><b>${WW.itemValue(it).toLocaleString()} CC</b></div><div class="l"><span>Stickers</span><b>${sts.length}/5</b></div></div>
+      ${onStk >= 0 ? `<div class="acts"><button class="btn red" id="peel">Peel off ${esc(WW.STICKERS[sts[onStk].s].n)}</button></div>` : ""}
+      ${it.listed ? "" : `<div class="list"><input id="ask" type="number" inputmode="numeric" value="${WW.itemValue(it)}" aria-label="Price"><button class="btn" id="sell">List</button></div>`}</div></div>
+    <div class="h3">YOUR STICKERS (${STK.length}) ${sts.length >= 5 ? "· this skin is full" : ""}</div>
+    <div class="strip">${STK.map(x => `<button class="stkb ${stkPick && stkPick.id === x.id ? "sel" : ""}" data-s="${x.id}" title="${esc(WW.STICKERS[x.sticker].n)}">${WW.stickerSVG(x.sticker)}</button>`).join("") || `<p class="note">No stickers. Get them from the Sticker Capsule or Mixed Case in Cases.</p>`}</div>`;
+  document.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { sel = +b.dataset.i; stkPick = null; onStk = -1; custom(); });
+  document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { if (it.listed || sts.length >= 5) return toast(it.listed ? "Unlist it first." : "Max 5 stickers per skin."); stkPick = STK.find(x => x.id === +b.dataset.s); onStk = -1; custom(); });
+  const card = $("card");
+  if (stkPick && !it.listed) card.onclick = async e => { const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    try { await WW.rpc("ww_apply_sticker", { item: it.id, sticker_item: stkPick.id, x, y }); it.stickers = [...sts, { s: stkPick.sticker, x, y }]; STK = STK.filter(z => z.id !== stkPick.id); stkPick = null; custom(); } catch (er) { toast(er.message); } };
+  // drag to move a sticker; a tap without moving selects it (to peel it off)
+  card.querySelectorAll(".stk").forEach((el, idx) => {
+    if (it.listed || stkPick) return;
+    el.onpointerdown = e => { e.preventDefault(); const r = card.getBoundingClientRect(); let moved = false; el.setPointerCapture(e.pointerId);
+      el.onpointermove = m => { moved = true; const x = Math.max(0, Math.min(1, (m.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (m.clientY - r.top) / r.height)); el.style.left = x * 100 + "%"; el.style.top = y * 100 + "%"; sts[idx].x = x; sts[idx].y = y; };
+      el.onpointerup = async () => { el.onpointermove = el.onpointerup = null;
+        if (!moved) { onStk = onStk === idx ? -1 : idx; return custom(); }
+        try { await WW.rpc("ww_sticker_move", { item: it.id, idx, x: sts[idx].x, y: sts[idx].y }); } catch (er) { toast(er.message); } }; };
+    if (idx === onStk) el.classList.add("on");
+  });
+  if ($("peel")) $("peel").onclick = async () => { try { await WW.rpc("ww_sticker_remove", { item: it.id, idx: onStk }); const gone = sts.splice(onStk, 1)[0]; it.stickers = sts; STK.unshift({ id: -Date.now(), sticker: gone.s }); onStk = -1; INV = null; STK = []; await load(); toast("Peeled off. It's back in your stickers."); custom(); } catch (er) { toast(er.message); } };
+  if ($("sell")) $("sell").onclick = async () => { const ask = +$("ask").value; try { await WW.rpc("ww_list", { item: it.id, ask }); it.listed = true; toast(`Listed on Pelt Market for ${ask.toLocaleString()} CC`); custom(); } catch (er) { toast(er.message); } };
+}
+// ---------- Sellers: characters selling or trading skins with stickers on them ----------
+async function sellers() {
+  let deals; try { deals = await WW.rpc("npc_list", {}); } catch (e) { $("view").innerHTML = `<p class="err">${/function|schema/i.test(e.message) ? "Sellers need the 018 database update." : esc(e.message)}</p>`; return; }
+  $("view").innerHTML = `<p class="note">Characters from the DREX world sell or trade skins they've stickered up. New deals every day.</p><div class="deals">${(deals || []).map(d => { const s = WW.SKINS[d.skin], it = { id: d.slot * 97, skin_id: d.skin, stickers: d.stickers };
+    return `<div class="deal" style="--rc:${RC(d.skin)}"><div class="pv">${WW.itemFace(it)}</div><div><div class="who"><img src="../avatars/${d.seller}.jpg" alt="">${MAKER[d.seller] || d.seller} ${d.kind === "sell" ? "is selling" : "wants to trade"}</div>
+      <b>${esc(s.n)}</b><small style="color:${RC(d.skin)};font-weight:800">${WW.RAR[s.r].n} · ${d.stickers.length} sticker${d.stickers.length === 1 ? "" : "s"} · worth ${WW.itemValue(it).toLocaleString()} CC</small>
+      ${d.kind === "sell" ? `<div class="p">${d.price.toLocaleString()} CC</div><button class="btn" data-b="${d.slot}" ${d.stock > 0 ? "" : "disabled"}>${d.stock > 0 ? "Buy" : "Sold out"}</button>`
+        : `<div class="p">For any ${WW.RAR[d.want].n} skin of yours${d.want_cc ? ` + ${d.want_cc.toLocaleString()} CC` : ""}</div>
+          ${d.stock > 0 ? (tradeFor === d.slot ? `<div class="strip" style="padding:4px 0">${INV.items.filter(i => !i.listed && WW.SKINS[i.skin_id] && !WW.SKINS[i.skin_id].maker && WW.SKINS[i.skin_id].r === d.want).map(i => tile(i, `data-g="${i.id}" data-for="${d.slot}"`)).join("") || `<p class="note" style="padding:0">You have no ${WW.RAR[d.want].n} skins to give.</p>`}</div>` : `<button class="btn" data-tr="${d.slot}">Choose a skin to trade</button>`) : `<button class="btn" disabled>Done</button>`}`}
+      </div></div>`; }).join("")}</div>`;
+  document.querySelectorAll("[data-b]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await WW.rpc("npc_buy", { s: +b.dataset.b }); CC.reset(); INV = null; toast("Bought " + WW.SKINS[r.skin].n); draw(); } catch (e) { toast(e.message); b.disabled = false; } });
+  document.querySelectorAll("[data-tr]").forEach(b => b.onclick = () => { tradeFor = +b.dataset.tr; sellers(); });
+  document.querySelectorAll("[data-g]").forEach(b => b.onclick = async () => { try { const r = await WW.rpc("npc_buy", { s: +b.dataset.for, give: +b.dataset.g }); CC.reset(); INV = null; tradeFor = null; toast("Traded for " + WW.SKINS[r.skin].n); draw(); } catch (e) { toast(e.message); } });
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
+CC.ready().then(() => CC.store(CC.local()));
+draw();
+</script></body></html>

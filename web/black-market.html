@@ -3,7 +3,8 @@
 <title>The Black Market</title>
 <link rel="stylesheet" href="web.css"><link rel="stylesheet" href="ww.css">
 <style>
-  .bm { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .bm { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; max-width:380px; margin:0 auto; }
+  .of .pv { width:72%; margin:0 auto 4px; } .of { padding:6px; } .of b { font-size:11px; line-height:1.2; } .of .pr { margin:3px 0; } .of button { padding:6px; font-size:12px; } .of .st { display:none; }
   body.wwsite { background:radial-gradient(circle at 50% 0,#4c1d95,#0a0c12 60%) fixed !important; }
   .flip { perspective:900px; } .flip .in { position:relative; transform-style:preserve-3d; transition:transform .8s cubic-bezier(.3,1.3,.5,1); }
   .flip.open .in { transform:rotateY(180deg); }

@@ -21,6 +21,7 @@ const Phone = (() => {
     wolf: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><circle cx="9" cy="13" r="1.4" class="hole"/><circle cx="15" cy="13" r="1.4" class="hole"/>'),
     wolfx: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><path class="hole" d="M8.2 10.6l1.6-1.6 2.2 2.2 2.2-2.2 1.6 1.6-2.2 2.2 2.2 2.2-1.6 1.6-2.2-2.2-2.2 2.2-1.6-1.6 2.2-2.2z"/>'),
     bmarket: svg('<path d="M3 4h18l-1.5 5H4.5z"/><path d="M5 10h14v10H5z"/><path class="hole" d="M10 13h4v7h-4z"/><path d="M8 2h8v2H8z"/>'),
+    custom: svg('<path d="M4 20l4-1 11-11-3-3L5 16z" fill="#fff"/><path d="M15 4l3-3 3 3-3 3z" fill="#fde047"/><circle cx="17" cy="17" r="4" fill="#fff"/><circle cx="17" cy="17" r="1.6"/>'),
     forge: svg('<path d="M3 10h14c0 2.8-2.2 4.6-5 4.6v2.4h3v3H6v-3h3v-2.6C5.6 14 3 12.6 3 10z" fill="#fff"/><path d="M13.5 2.5l3 3-6.5 6.5-3-3z" fill="#fff"/><path d="M15.5 1l5 5-2 2-5-5z" fill="#fde047"/>'),
     cases: svg('<path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path class="hole" d="M12 12L3.6 7.8M12 12l8.4-4.2M12 12v8.4" stroke-width="1.6" fill="none" stroke="#000" stroke-opacity=".35"/><path class="hole" d="M10.6 9.4h2.8v3.2h-2.8z"/>'),
     plus: svg('<path d="M10.2 3h3.6v7.2H21v3.6h-7.2V21h-3.6v-7.2H3v-3.6h7.2z"/>'),
@@ -38,6 +39,7 @@ const Phone = (() => {
     { id: "wolfx", name: "Werewolf X", c: "#ef4444", sc: ["#dc2626", "#7f1d1d"], go: () => frame("Werewolf X", "wolfx.html") },
     { id: "cases", name: "Cases", c: "#a855f7", sc: ["#9333ea", "#581c87"], go: () => frame("Cases", "games/cases.html") },
     { id: "bmarket", name: "Black Market", c: "#c026d3", sc: ["#7c3aed", "#2e1065"], go: () => frame("Black Market", "web/black-market.html") },
+    { id: "custom", name: "Customize", c: "#14b8a6", sc: ["#0d9488", "#134e4a"], go: () => frame("Customize", "games/custom.html") },
     { id: "forge", name: "Forge", c: "#ea580c", sc: ["#f97316", "#7c2d12"], go: () => frame("Forge", "web/forge.html") },
     { id: "wolfnet", name: "Wolf Online", c: "#b27cff", sc: ["#8a5ad6", "#4f2a91"], go: () => wolfOnline() },
     { id: "web", name: "DrexNet", c: "#4da3ff", sc: ["#3a86d6", "#1d4f8c"], go: () => frame("DrexNet", "web/") },
@@ -1096,6 +1098,7 @@ const Phone = (() => {
     const card = (g, attr, tag) => `<button class="arcg" ${attr} style="--g:${g.c}"><span class="arce">${gIcon(g.id)}</span><b>${g.name}</b><small>${g.d}</small><i>${tag}</i></button>`;
     const s = screen("Games", `<div class="arcwrap"><div class="arctop"><button class="arclb" id="arcLb">Leaderboards</button><button class="arclb" id="arcQ">Missions</button></div>
       <h3 class="arch">Werewolf X</h3><div class="arcgrid one"><button class="arcg wide" data-go="wolfx" style="--g:#ef4444"><span class="arce">${ICONS.wolfx}</span><b>Werewolf X</b><small>Online card game with your skins. Wins pay CC.</small><i>ONLINE</i></button>
+        <button class="arcg wide" data-go="duel" style="--g:#dc2626"><span class="arce">${ICONS.wolfx}</span><b>Skin Duel</b><small>1v1: put up a skin, best of 3, winner takes both.</small><i>1V1</i></button>
         <button class="arcg wide" data-go="flip" style="--g:#a855f7"><span class="arce">${ICONS.cases}</span><b>Card Flip</b><small>Flip skins into new ones and find wild cards.</small><i>SKINS</i></button></div>
       <h3 class="arch">Solo</h3><div class="arcgrid">${GAMES.map(g => card(g, `data-id="${g.id}"`, best(g.id) ? "BEST " + best(g.id) : "NEW")).join("")}${card({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic" }, `data-go="race"`, "DREX")}</div>
       <h3 class="arch">Casino · pretend CC</h3><div class="arcgrid">${CASINO.map(g => card(g, `data-cas="${g.id}"`, "CC")).join("")}</div>
@@ -1106,6 +1109,7 @@ const Phone = (() => {
       beep(820, .05);
       if (b.dataset.cas) { const g = CASINO.find(x => x.id === b.dataset.cas); return frame(g.name, g.f); }
       if (b.dataset.go === "wolfx") return frame("Werewolf X", "wolfx.html");
+      if (b.dataset.go === "duel") return frame("Skin Duel", "games/duel.html");
       if (b.dataset.go === "flip") return frame("Card Flip", "games/flip.html");
       if (b.dataset.go) return frame("Gap Runner", "game.html");
       if (b.dataset.duo) { const g = DUOS.find(x => x.id === b.dataset.duo); return frame(g.name, `games/${g.id}.html`); }

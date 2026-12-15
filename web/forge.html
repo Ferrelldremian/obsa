@@ -9,6 +9,10 @@
   .tr .pv { width:46px; aspect-ratio:112/182; flex:none; border-radius:6px; overflow:hidden; } .tr b { display:block; } .tr q { display:block; font-size:12px; color:#52525b; font-style:italic; } .tr small { font-size:12px; font-weight:700; color:#0f766e; }
   .need { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; } .need span { padding:4px 9px; border-radius:999px; font-size:12px; font-weight:800; color:#fff; background:var(--rc); } .need span.ok::after { content:" ✓"; }
   .gauge { height:18px; border-radius:9px; background:#e4e4e7; overflow:hidden; margin:10px 0 4px; } .gauge i { display:block; height:100%; background:linear-gradient(90deg,#22c55e,#eab308); }
+  .frow { display:grid; grid-template-columns:90px 1fr; gap:10px; align-items:center; margin-bottom:8px; }
+  .fneed { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; align-items:center; } .fneed small { grid-column:1/-1; text-align:center; color:#fde047; font-weight:800; }
+  .fslot { aspect-ratio:112/182; border-radius:8px; overflow:hidden; box-shadow:0 0 0 2px var(--rc); display:grid; place-items:center; background:#0f121b; }
+  .fslot span { font-size:10px; font-weight:800; color:var(--rc); } .fslot .wwf { width:100%; height:100%; }
   .ustage { position:sticky; top:0; z-index:5; background:#151925; border:1px solid #ffffff14; border-radius:16px; padding:10px; margin-bottom:10px; box-shadow:0 10px 20px #0008; }
   .urow { display:grid; grid-template-columns:1fr 104px 1fr; gap:8px; align-items:center; margin-bottom:8px; }
   .uslot { text-align:center; } .uslot .pv { width:78px; margin:0 auto 4px; aspect-ratio:112/182; border-radius:8px; overflow:hidden; box-shadow:0 0 0 2px var(--rc); }
@@ -78,12 +82,15 @@ function forgeTab() {
   const ok = i => !i.listed && WW.SKINS[i.skin_id] && !WW.SKINS[i.skin_id].maker && NEED.includes(WW.SKINS[i.skin_id].r);
   const count = {}; items.filter(ok).forEach(i => { const s = WW.SKINS[i.skin_id]; (count[s.role] = count[s.role] || new Set()).add(s.r); });
   const picked = [...pick].map(id => WW.SKINS[skinOfItem(id)].r);
-  pane.innerHTML = `<h2>The Forge</h2><p class="muted">Every character has a special animated Forged skin you can only get here. Bring 1 Rare, 1 Epic and 1 Legendary skin of the same character, plus 1,000 CC.</p>
-    <div class="items">${WW.ROLES.map(([r]) => { const n = count[r] ? count[r].size : 0; return itTile(r + "-25", { extra: `data-fr="${r}"`, cls: r === fRole ? "sel" : "", tag: n + "/3" }); }).join("")}</div>
-    ${fRole ? `<h2 style="margin-top:16px" id="bring">Forge ${wesc(WW.roleName[fRole])}</h2><div class="need">${NEED.map(k => `<span style="--rc:${WW.RAR[k].col}" class="${picked.includes(k) ? "ok" : ""}">${picked.filter(x => x === k).length}/1 ${WW.RAR[k].n}</span>`).join("")}<span style="--rc:#18181b">1,000 CC</span></div>
-      ${myGrid(i => ok(i) && WW.SKINS[i.skin_id].role === fRole)}
-      <div class="rowb"><button class="go" id="forge" ${NEED.every(k => picked.filter(x => x === k).length === 1) ? "" : "disabled"}>Forge it</button></div>` : ""}`;
-  pane.querySelectorAll("[data-fr]").forEach(el => el.onclick = () => { fRole = el.dataset.fr; pick.clear(); draw(true); const b = document.getElementById("bring"); if (b) b.scrollIntoView({ behavior: "smooth" }); });
+  const ready = NEED.every(k => picked.filter(x => x === k).length === 1);
+  pane.innerHTML = `<div class="ustage"><div class="frow">${fRole ? `<div class="uslot" style="--rc:#f97316"><div class="pv">${WW.face(fRole + "-25")}</div><b>Forged ${wesc(WW.roleName[fRole])}</b></div>` : `<div class="uslot"><div class="pv empty">Pick a character</div></div>`}
+      <div class="fneed">${NEED.map(k => { const id = [...pick].find(i => WW.SKINS[skinOfItem(i)].r === k); return `<div class="fslot ${id ? "ok" : ""}" style="--rc:${WW.RAR[k].col}">${id ? WW.face(skinOfItem(id)) : `<span>${WW.RAR[k].n}</span>`}</div>`; }).join("")}<small>+ 1,000 CC</small></div></div>
+      <button class="go" id="forge" ${ready ? "" : "disabled"}>${fRole ? (ready ? "Forge it" : "Add 1 Rare, 1 Epic and 1 Legendary") : "Pick a character below"}</button></div>
+    <h3 class="uh">Character (owned rarities out of 3)</h3><div class="ustrip">${WW.ROLES.map(([r]) => { const n = count[r] ? count[r].size : 0; return itTile(r + "-25", { extra: `data-fr="${r}"`, cls: r === fRole ? "sel" : "", tag: n + "/3" }); }).join("")}</div>
+    ${fRole ? `<h3 class="uh">Your ${wesc(WW.roleName[fRole])} skins</h3><div class="ustrip">${free().filter(i => ok(i) && WW.SKINS[i.skin_id].role === fRole).map(i => itTile(i.skin_id, { extra: `data-i="${i.id}"`, cls: pick.has(i.id) ? "sel" : "" })).join("") || `<div class="empty">No Rare, Epic or Legendary ${wesc(WW.roleName[fRole])} skins yet.</div>`}</div>` : ""}
+    <p class="muted">Every character has an animated Forged skin you can only get here: 1 Rare + 1 Epic + 1 Legendary of that character, plus 1,000 CC.</p>`;
+  pane.querySelectorAll(".ustrip .sel").forEach(x => x.scrollIntoView({ inline: "center", block: "nearest" }));
+  pane.querySelectorAll("[data-fr]").forEach(el => el.onclick = () => { fRole = el.dataset.fr; pick.clear(); draw(true); });
   if (fRole) { hookPick(3);
     document.getElementById("forge").onclick = async () => { try { const res = await WW.rpc("ww_forge_char", { items: [...pick] }); pick.clear(); wtoast(`You forged ${WW.SKINS[res.skin].n}!`); CC.reset(); draw(); } catch (e) { wwFail(e); } }; }
 }

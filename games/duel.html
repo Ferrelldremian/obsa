@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skin Duel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" media="print" onload="this.media='all'">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+  body{background:radial-gradient(circle at 50% 0,#7f1d1d,#0b0b10 65%) fixed;color:#f1f5f9;font:15px/1.4 system-ui,sans-serif;min-height:100dvh;padding-bottom:30px}
+  .lil,h1,h2{font-family:"Lilita One",system-ui;font-weight:400;letter-spacing:.02em}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:14px}.top h1{font-size:26px}
+  .cc{background:#fbbf24;color:#3b2300;padding:6px 12px;border-radius:10px;font-weight:800}
+  .note{padding:4px 14px 10px;color:#cbd5e1;font-size:13px}.err{color:#fecaca;padding:10px 14px}
+  .rules{display:flex;justify-content:center;gap:6px;padding:0 14px 10px;font-size:12px;color:#fca5a5;font-weight:700}
+  .btn{padding:12px 16px;border:0;border-radius:12px;background:#ef4444;color:#fff;font:inherit;font-weight:900}.btn.alt{background:#ffffff18}.btn:disabled{opacity:.45}
+  .list{display:flex;flex-direction:column;gap:8px;padding:0 14px}
+  .row{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;background:#ffffff0d;border:1px solid #ffffff14;border-radius:14px;padding:8px}
+  .row .pv{aspect-ratio:112/182;border-radius:6px;overflow:hidden}.row small{display:block;color:#94a3b8;font-size:12px}
+  .strip{display:flex;gap:8px;overflow-x:auto;padding:6px 14px 10px}.strip .sk{flex:0 0 84px;border-radius:8px;padding:4px;background:#161b26;text-align:center;border-bottom:3px solid var(--rc);cursor:pointer}
+  .strip .sk .pv{aspect-ratio:112/182;border-radius:5px;overflow:hidden}.strip .sk b{display:block;font-size:10px;margin-top:3px}.strip .sk.sel{outline:3px solid #22c55e}
+  .arena{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:6px 14px}
+  .side{text-align:center}.side .pv{width:100px;margin:0 auto 6px;aspect-ratio:112/182;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px var(--rc,#475569)}
+  .side b{display:block}.pips{display:flex;gap:5px;justify-content:center;margin-top:4px}.pips i{width:12px;height:12px;border-radius:50%;background:#ffffff22}.pips i.on{background:#22c55e}
+  .vs{font:400 28px "Lilita One";color:#fca5a5}
+  .moves{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 14px}
+  .mv{padding:12px 6px;border:0;border-radius:14px;background:#1f2937;color:#fff;font:inherit;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .mv svg{width:40px;height:40px;fill:#fca5a5}.mv small{font-size:10px;color:#94a3b8;font-weight:700}.mv:disabled{opacity:.4}
+  .status{text-align:center;font-weight:800;padding:8px 14px;min-height:40px}
+  .last{display:flex;justify-content:center;gap:16px;align-items:center;padding:4px}.last svg{width:44px;height:44px;fill:#fde047}
+  .big{text-align:center;padding:10px}.big h2{font-size:34px}
+</style></head>
+<body>
+<div class="top"><h1>Skin Duel</h1><span class="cc" data-wallet>… CC</span></div>
+<div class="rules">Claw beats Fang · Fang beats Moon · Moon beats Claw</div>
+<div id="view"><p class="note">Loading…</p></div>
+<script src="../wallet.js"></script><script src="wwskins.js"></script><script>
+WW.injectCSS();
+const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const MV = [["Claw", '<path d="M5 3c2 4 2 9 0 14l2 1c3-5 3-11 0-15zM10 2c2 5 2 11 0 17l2 1c3-6 3-13 0-18zM15 3c2 4 2 9 0 14l2 1c3-5 3-11 0-15z"/>'],
+  ["Fang", '<path d="M3 5h18l-3 4-2 11-3-8-1 0-3 8-2-11z"/>'], ["Moon", '<path d="M15 2a10 10 0 1 0 7 17A8 8 0 0 1 15 2z"/>']];
+const icon = m => `<svg viewBox="0 0 24 24">${MV[m][1]}</svg>`;
+let INV = null, pick = null, duel = null, timer = null, beepCtx;
+function snd(f, d = .1) { try { beepCtx = beepCtx || new AudioContext(); const o = beepCtx.createOscillator(), g = beepCtx.createGain(); o.frequency.value = f; o.type = "triangle"; g.gain.setValueAtTime(.06, beepCtx.currentTime); g.gain.exponentialRampToValueAtTime(.0001, beepCtx.currentTime + d); o.connect(g).connect(beepCtx.destination); o.start(); o.stop(beepCtx.currentTime + d); } catch (e) {} }
+const RC = id => WW.RAR[(WW.SKINS[id] || { r: "common" }).r].col;
+const strip = () => `<div class="strip">${INV.items.filter(i => !i.listed && WW.SKINS[i.skin_id]).map(i => `<div class="sk ${i.id === pick ? "sel" : ""}" style="--rc:${RC(i.skin_id)}" data-i="${i.id}"><div class="pv">${WW.itemFace(i)}</div><b>${esc(WW.SKINS[i.skin_id].n)}</b><small style="font-size:10px;color:#fde047">${WW.itemValue(i).toLocaleString()}</small></div>`).join("") || `<p class="note">No free skins. Open a case first.</p>`}</div>`;
+async function lobby() {
+  clearInterval(timer); duel = null;
+  try { INV = await WW.mine(); } catch (e) { $("view").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  let open = []; try { open = await WW.rpc("duel_open", {}); } catch (e) { $("view").innerHTML = `<p class="err">${/function|schema/i.test(e.message) ? "Skin Duels need the 018 database update." : esc(e.message)}</p>`; return; }
+  $("view").innerHTML = `<p class="note">Put a skin up and fight for it: best of 3. The winner takes both skins. You can only join with a skin worth between half and double theirs.</p>
+    <p class="note"><b>1. Pick your skin</b></p>${strip()}
+    <div style="padding:0 14px 12px"><button class="btn" id="mk" ${pick ? "" : "disabled"} style="width:100%">Start a duel with this skin</button></div>
+    <p class="note"><b>2. Or join a duel</b></p><div class="list">${open.map(d => `<div class="row"><div class="pv">${WW.face(d.skin)}</div><div><b>${esc(WW.SKINS[d.skin] ? WW.SKINS[d.skin].n : d.skin)}</b><small>@${esc(d.by)} · worth ${d.value.toLocaleString()} CC</small></div>
+      ${d.mine ? `<button class="btn alt" data-c="${d.id}">Cancel</button>` : `<button class="btn" data-j="${d.id}" ${pick ? "" : "disabled"}>Fight</button>`}</div>`).join("") || `<p class="note">No duels waiting. Start one!</p>`}</div>`;
+  document.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { pick = +b.dataset.i; lobby(); });
+  $("mk").onclick = async () => { try { duel = await WW.rpc("duel_create", { item: pick }); pick = null; play(); } catch (e) { alert(e.message); } };
+  document.querySelectorAll("[data-j]").forEach(b => b.onclick = async () => { try { duel = await WW.rpc("duel_join", { duel: +b.dataset.j, item: pick }); pick = null; play(); } catch (e) { alert(e.message); } });
+  document.querySelectorAll("[data-c]").forEach(b => b.onclick = async () => { try { await WW.rpc("duel_cancel", { duel: +b.dataset.c }); lobby(); } catch (e) { alert(e.message); } });
+  const mine = open.find(d => d.mine); if (mine) { duel = { id: mine.id }; timer = setInterval(poll, 2500); }
+}
+async function poll() { if (!duel) return; try { const d = await WW.rpc("duel_state", { duel: duel.id }); if (!duel.status || d.status !== duel.status || d.a_wins !== duel.a_wins || d.b_wins !== duel.b_wins || d.they_moved !== duel.they_moved || d.i_moved !== duel.i_moved) { duel = d; if (d.status !== "open") draw(); } } catch (e) {} }
+function play() { clearInterval(timer); draw(); timer = setInterval(poll, 2000); }
+function draw() {
+  const d = duel, me = d.me, them = me === "a" ? "b" : "a";
+  if (d.status === "open") { $("view").innerHTML = `<div class="big"><h2>Waiting for a challenger…</h2><div class="side" style="--rc:${RC(d.a_skin)}"><div class="pv">${WW.face(d.a_skin)}</div></div><p class="note">Leave this open. When someone joins, the fight starts.</p><button class="btn alt" id="cx">Cancel</button></div>`;
+    $("cx").onclick = async () => { try { await WW.rpc("duel_cancel", { duel: d.id }); } catch (e) {} lobby(); }; return; }
+  const pips = n => `<div class="pips">${[0, 1].map(i => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>`;
+  const side = w => `<div class="side" style="--rc:${RC(d[w + "_skin"])}"><div class="pv">${WW.face(d[w + "_skin"])}</div><b>${w === me ? "You" : "@" + esc(d[w])}</b>${pips(d[w + "_wins"])}</div>`;
+  const last = d.last ? `<div class="last">${icon(d.last[me])}<b>vs</b>${icon(d.last[them])}</div><div class="status">${d.last.won === "tie" ? "Tie! Go again." : d.last.won === me ? "You won that round" : "They won that round"}</div>` : "";
+  if (d.status === "done") { const won = d.winner && ((me === "a" && d.winner === d.a) || (me === "b" && d.winner === d.b));
+    $("view").innerHTML = `<div class="arena">${side(me)}<div class="vs">VS</div>${side(them)}</div>${last}<div class="big"><h2 style="color:${won ? "#22c55e" : "#ef4444"}">${won ? "You won both skins!" : "You lost your skin"}</h2><button class="btn" id="again">Back to duels</button></div>`;
+    snd(won ? 1046 : 160, .4); clearInterval(timer); $("again").onclick = lobby; return; }
+  $("view").innerHTML = `<div class="arena">${side(me)}<div class="vs">VS</div>${side(them)}</div>${last}
+    <div class="status">${d.i_moved ? (d.they_moved ? "…" : "Waiting for their move… (if they don't move in 45 seconds, you win)") : "Pick your move"}</div>
+    <div class="moves">${MV.map((m, i) => `<button class="mv" data-m="${i}" ${d.i_moved ? "disabled" : ""}>${icon(i)}${m[0]}<small>beats ${MV[(i + 1) % 3][0]}</small></button>`).join("")}</div>`;
+  document.querySelectorAll("[data-m]").forEach(b => b.onclick = async () => { document.querySelectorAll("[data-m]").forEach(x => x.disabled = true); snd(600, .06);
+    try { duel = await WW.rpc("duel_move", { duel: d.id, m: +b.dataset.m }); draw(); } catch (e) { alert(e.message); } });
+}
+CC.ready().then(() => CC.store(CC.local()));
+lobby();
+</script></body></html>

@@ -111,7 +111,7 @@ function draw() {
       <div class="cases">${WW.CASES.map(c => `<div class="case" style="--c:${c.col}" data-c="${c.id}">${fan(c)}<h2>${c.n}</h2><span class="pr">${c.price.toLocaleString()} CC</span></div>`).join("")}</div>
       <div class="rh" style="--rc:#f472b6">3-CARD PACKS</div><p class="note">Three skins at once, with the same odds as the matching case.</p>
       <div class="cases">${WW.PACKS.map(pk => { const c = WW.CASES.find(x => x.id === pk.id); return `<div class="case pack" style="--c:${pk.col}" data-p="${pk.id}">${fan(c)}<h2>${pk.n}</h2><span class="pr">${pk.price.toLocaleString()} CC</span></div>`; }).join("")}</div>
-      <div class="rh" style="--rc:#facc15">STICKERS</div><p class="note">Stick up to 3 on any skin you own (Inventory tab). Stickers add their value to the skin.</p>
+      <div class="rh" style="--rc:#facc15">STICKERS</div><p class="note">Stick up to 5 on any skin you own in the Customize app or the Inventory tab. Stickers add their value to the skin.</p>
       <div class="cases"><div class="case" style="--c:#db2777" data-sp="capsule"><div class="fan capfan">${["holowolf", "fire", "crown"].map(x => `<div class="cd stkb">${WW.stickerSVG(x)}</div>`).join("")}</div><h2>Sticker Capsule</h2><span class="pr">200 CC</span></div>
         <div class="case" style="--c:#0891b2" data-sp="mixed"><div class="fan capfan mix"><div class="cd">${WW.face("seer-23")}</div><div class="cd stkb">${WW.stickerSVG("prismwolf")}</div><div class="cd">${WW.face("witch-8")}</div></div><h2>Mixed Case</h2><span class="pr">600 CC</span></div></div>`;
     document.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { caseId = b.dataset.sp; scrollTo(0, 0); draw(); });
@@ -199,7 +199,7 @@ function itemSheet(it, placing) {
     <div class="big ${placing ? "placing" : ""}" id="bigc" style="animation:none">${WW.itemFace(it)}</div><h2>${esc(s.n)}</h2>${it.wear != null ? condLine(it.wear) : ""}
     <small style="color:#94a3b8">Worth ${WW.itemValue(it).toLocaleString()} CC${(it.stickers || []).length ? ` (stickers: ${(it.stickers || []).map(x => WW.STICKERS[x.s].n).join(", ")})` : ""}</small>
     ${placing ? `<b style="color:#facc15">Tap the card where the sticker should go</b>` : ""}
-    <div class="btns">${placing ? `<button class="alt" id="iCancel">Cancel</button>` : `<button id="iUse">Use it</button><button class="alt" id="iStk" ${(it.stickers || []).length >= 3 || it.listed ? "disabled" : ""}>Add sticker</button><button class="alt" id="iSell" ${it.listed ? "disabled" : ""}>Sell ${Math.max(10, Math.floor(WW.itemValue(it) * 0.3)).toLocaleString()} CC</button><button class="alt" id="iX">Close</button>`}</div></div>`;
+    <div class="btns">${placing ? `<button class="alt" id="iCancel">Cancel</button>` : `<button id="iUse">Use it</button><button class="alt" id="iStk" ${(it.stickers || []).length >= 5 || it.listed ? "disabled" : ""}>Add sticker</button><button class="alt" id="iSell" ${it.listed ? "disabled" : ""}>Sell ${Math.max(10, Math.floor(WW.itemValue(it) * 0.3)).toLocaleString()} CC</button><button class="alt" id="iX">Close</button>`}</div></div>`;
   if (placing) {
     $("iCancel").onclick = () => itemSheet(it);
     $("bigc").onclick = async e => { const r = $("bigc").getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
