@@ -834,7 +834,9 @@ const Phone = (() => {
       box.querySelectorAll(".pl").forEach(r => r.onclick = () => player(data.find(x => x.id === r.dataset.id)));
       box.querySelector("#apMe").onclick = () => player(data.find(x => x.id === Cloud.user.id) || { id: Cloud.user.id, username: Cloud.me.username, cash: 0, banned: false });
     };
+    const needWW = () => window.WW ? Promise.resolve() : new Promise(res => { const sc = document.createElement("script"); sc.src = "games/wwskins.js"; sc.onload = () => { WW.injectCSS(); res(); }; sc.onerror = res; document.head.appendChild(sc); });
     async function player(u) {
+      await needWW();
       const [its, ex] = await Promise.all([sb.rpc("admin_items", { target: u.id }), sb.rpc("admin_extras", { target: u.id })]), items = its.data || [], extra = ex.data || { stickers: [], wilds: [] };
       box.innerHTML = `<button class="pill" id="apBack">‹ ALL PLAYERS</button><div class="apcard"><b>@${esc(u.username)}</b><small>${esc(u.status || "")} · last seen ${ago(u.last_seen)}</small>
         <div class="apcc">${Number(u.cash).toLocaleString()} CC</div>
@@ -844,10 +846,10 @@ const Phone = (() => {
           <div class="aprar">${["all", "common", "rare", "epic", "legendary", "mythic", "signature", "field"].map(r => `<button data-rr="${r}" class="${r === "all" ? "on" : ""}" style="--rc:${RCOL[r] || "#1f2937"}">${r}</button>`).join("")}</div>
           <div class="apres" id="apSkR"></div></div>
         <div class="aprow"><select id="apRar">${["common", "rare", "epic", "legendary", "mythic"].map(r => `<option>${r}</option>`).join("")}</select><button id="apRand">5 RANDOM</button><button id="apWild">WILD CARD</button></div>
-        <div class="aprow"><select id="apSt">${Object.entries(STN).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("")}</select><button id="apGiveSt">GIVE STICKER</button></div>
+        <div class="note dark">Give a sticker (tap one)</div><div class="apres st" id="apStR"></div>
         <button class="pill ${u.banned ? "" : "red"}" id="apBan" ${u.id === Cloud.user.id ? "hidden" : ""}>${u.banned ? "UNBAN" : "BAN"}</button></div>
-        <div class="note">${items.length} skins · tap one to remove it</div><div class="apitems">${items.map(i => `<button data-i="${i.id}">${esc(skinName(i.skin))}${i.listed ? " (listed)" : ""}</button>`).join("") || ""}</div>
-        <div class="note">${extra.stickers.length} stickers · tap one to remove it${ex.error ? " (run update 019)" : ""}</div><div class="apitems">${extra.stickers.map(x => `<button data-st="${x.id}">${esc(STN[x.sticker] || x.sticker)}</button>`).join("")}</div>
+        <div class="note">${items.length} skins · tap one to remove it</div><div class="apres own">${items.map(i => `<button data-i="${i.id}" style="--rc:${RCOL[skinRar(i.skin)] || "#94a3b8"}"><span class="pv">${window.WW && WW.SKINS[i.skin] ? WW.face(i.skin) : ""}</span><b>${esc(skinName(i.skin))}${i.listed ? " (listed)" : ""}</b></button>`).join("")}</div>
+        <div class="note">${extra.stickers.length} stickers · tap one to remove it${ex.error ? " (run update 019)" : ""}</div><div class="apres st">${extra.stickers.map(x => `<button data-st="${x.id}"><span class="sp">${window.WW ? WW.stickerSVG(x.sticker) : ""}</span><b>${esc(STN[x.sticker] || x.sticker)}</b></button>`).join("")}</div>
         <div class="note">${extra.wilds.length} wild cards · tap one to remove it</div><div class="apitems">${extra.wilds.map(w => `<button data-wd="${w.id}">${esc(w.rarity)} ${esc(w.kind || "wild")}${w.roles ? " (" + w.roles.length + " cards)" : ""}</button>`).join("")}</div>`;
       box.querySelector("#apBack").onclick = load;
       box.querySelectorAll("[data-m]").forEach(b => b.onclick = async () => { const n = Math.abs(parseInt(box.querySelector("#apAmt").value, 10)); if (!n && b.dataset.m !== "set") return toast("Type an amount first.");
@@ -862,7 +864,7 @@ const Phone = (() => {
         box.querySelector("#apSkR").innerHTML = hits.map(x => `<button data-gv="${x[0]}" style="--rc:${RCOL[skinRar(x[0])]}"><span class="pv">${pic(x[0])}</span><b>${esc(window.WW && WW.SKINS[x[0]] ? WW.SKINS[x[0]].n : x[1])}</b><small>${skinRar(x[0])}</small></button>`).join("") || `<div class="note">No skins match.</div>`;
         box.querySelectorAll("[data-gv]").forEach(b => b.onclick = async () => { const sk = b.dataset.gv, { error } = await sb.rpc("admin_give_skin", { target: u.id, skin: sk }); toast(error ? "Couldn't give the skin." : "Gave " + skinName(sk)); if (!error) b.classList.add("done"); }); };
       box.querySelector("#apSkQ").oninput = showSk;
-      if (!window.WW) { const sc = document.createElement("script"); sc.src = "games/wwskins.js?v=" + Date.now().toString().slice(0, 6); sc.onload = () => { WW.injectCSS(); showSk(); }; document.head.appendChild(sc); }
+      showSt();
       box.querySelectorAll("[data-rr]").forEach(b => b.onclick = () => { rr = b.dataset.rr; box.querySelectorAll("[data-rr]").forEach(c => c.classList.toggle("on", c === b)); showSk(); });
       showSk();
       box.querySelectorAll("[data-q]").forEach(b => b.onclick = async () => { const { data, error } = await sb.rpc("admin_cash", { target: u.id, amount: +b.dataset.q, mode: "add" });
@@ -870,7 +872,11 @@ const Phone = (() => {
       box.querySelector("#apRand").onclick = async () => { const r = box.querySelector("#apRar").value, ST = { common: [1,3,9,10,17,18], rare: [2,4,11,12,19,20,21], epic: [5,6,7,13,14,15,16,22], legendary: [23,24], mythic: [8] }[r];
         const ids = Array.from({ length: 5 }, () => { const x = WWX[Math.floor(Math.random() * 29) * 24][0].replace(/-\d+$/, ""); return x + "-" + ST[Math.floor(Math.random() * ST.length)]; });
         for (const sk of ids) await sb.rpc("admin_give_skin", { target: u.id, skin: sk }); toast("Gave 5 " + r + " skins"); player(u); };
-      box.querySelector("#apGiveSt").onclick = async () => { const st = box.querySelector("#apSt").value, { error } = await sb.rpc("admin_give_sticker", { target: u.id, st }); toast(error ? "Couldn't give it (run update 019)." : "Gave " + STN[st]); player(u); };
+      // sticker picker: every sticker as a picture, sorted Common to Mythic
+      const SR = ["common", "rare", "epic", "legendary", "mythic"], stPic = id => window.WW ? WW.stickerSVG(id) : "";
+      const showSt = () => { const list = Object.keys(STN).sort((a, b) => window.WW ? SR.indexOf(WW.STICKERS[a].r) - SR.indexOf(WW.STICKERS[b].r) : 0);
+        box.querySelector("#apStR").innerHTML = list.map(k => { const r = window.WW ? WW.STICKERS[k].r : ""; return `<button data-gst="${k}" style="--rc:${RCOL[r] || "#94a3b8"}"><span class="sp">${stPic(k)}</span><b>${esc(STN[k].replace(/ \(Mythic\)/, ""))}</b><small>${r}</small></button>`; }).join("");
+        box.querySelectorAll("[data-gst]").forEach(b => b.onclick = async () => { const { error } = await sb.rpc("admin_give_sticker", { target: u.id, st: b.dataset.gst }); toast(error ? "Couldn't give it (run update 019)." : "Gave " + STN[b.dataset.gst]); if (!error) b.classList.add("done"); }); };
       box.querySelectorAll("[data-st]").forEach(b => b.onclick = async () => { const { error } = await sb.rpc("admin_take_sticker", { sid: +b.dataset.st }); toast(error ? "Couldn't remove it." : "Sticker removed"); player(u); });
       box.querySelectorAll("[data-wd]").forEach(b => b.onclick = async () => { const { error } = await sb.rpc("admin_take_wild", { wid: +b.dataset.wd }); toast(error ? "Couldn't remove it." : "Wild card removed"); player(u); });
       box.querySelector("#apWild").onclick = async () => { const { error } = await sb.rpc("admin_give_wild", { target: u.id, rar: box.querySelector("#apRar").value, card: "" }); toast(error ? "Couldn't give a wild card (run update 014)." : "Gave a Super Wild card"); };
