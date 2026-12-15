@@ -822,24 +822,33 @@ const Phone = (() => {
       const { data, error } = await sb.rpc("admin_players", { q: (admin.q || "").trim() });
       if (!el.querySelector("#phAdm")) return;
       if (error) { box.innerHTML = `<div class="note">${/owner only/.test(error.message) ? "Only the DREX owner can see players." : "Couldn't load players. Run the 013 database update first."}</div>`; return; }
-      box.innerHTML = `<div class="note">${data.length} players · tap one to manage</div>` + data.map(u => { const on = u.last_seen && Date.now() - new Date(u.last_seen) < 150000;
+      box.innerHTML = `<button class="pill" id="apMe">MY STASH: SPAWN CC AND CARDS</button><div class="note">${data.length} players · tap one to manage</div>` + data.map(u => { const on = u.last_seen && Date.now() - new Date(u.last_seen) < 150000;
         return `<div class="aus pl" data-id="${u.id}"><span class="dot ${on ? "on" : ""}"></span><div class="t"><b>@${esc(u.username)}</b>${u.banned ? ` <span class="tag">BANNED</span>` : ""}
           <small>${on ? esc(u.status || "Online") : "Last seen " + ago(u.last_seen)}</small><small>${Number(u.cash).toLocaleString()} CC · ${u.skins} skins · ${u.plays} games · ${u.ww_wins} WX wins</small></div></div>`; }).join("");
       box.querySelectorAll(".pl").forEach(r => r.onclick = () => player(data.find(x => x.id === r.dataset.id)));
+      box.querySelector("#apMe").onclick = () => player(data.find(x => x.id === Cloud.user.id) || { id: Cloud.user.id, username: Cloud.me.username, cash: 0, banned: false });
     };
     async function player(u) {
       const its = await sb.rpc("admin_items", { target: u.id }), items = its.data || [];
       box.innerHTML = `<button class="pill" id="apBack">‹ ALL PLAYERS</button><div class="apcard"><b>@${esc(u.username)}</b><small>${esc(u.status || "")} · last seen ${ago(u.last_seen)}</small>
         <div class="apcc">${Number(u.cash).toLocaleString()} CC</div>
         <div class="aprow"><input id="apAmt" type="number" inputmode="numeric" placeholder="Amount"><button data-m="add">ADD</button><button data-m="take">TAKE</button><button data-m="set">SET</button></div>
+        <div class="aprow"><button data-q="10000">+10K</button><button data-q="100000">+100K</button><button data-q="1000000">+1M</button></div>
         <div class="aprow"><select id="apSkin">${WWX.map(x => `<option value="${x[0]}">${esc(x[1])}</option>`).join("")}</select><button id="apGive">GIVE SKIN</button></div>
-        <button class="pill ${u.banned ? "" : "red"}" id="apBan">${u.banned ? "UNBAN" : "BAN"}</button></div>
+        <div class="aprow"><select id="apRar">${["common", "rare", "epic", "legendary", "mythic"].map(r => `<option>${r}</option>`).join("")}</select><button id="apRand">5 RANDOM</button><button id="apWild">WILD CARD</button></div>
+        <button class="pill ${u.banned ? "" : "red"}" id="apBan" ${u.id === Cloud.user.id ? "hidden" : ""}>${u.banned ? "UNBAN" : "BAN"}</button></div>
         <div class="note">${items.length} skins · tap one to remove it</div><div class="apitems">${items.map(i => `<button data-i="${i.id}">${esc(skinName(i.skin))}${i.listed ? " (listed)" : ""}</button>`).join("") || ""}</div>`;
       box.querySelector("#apBack").onclick = load;
       box.querySelectorAll("[data-m]").forEach(b => b.onclick = async () => { const n = Math.abs(parseInt(box.querySelector("#apAmt").value, 10)); if (!n && b.dataset.m !== "set") return toast("Type an amount first.");
         const m = b.dataset.m, { data, error } = await sb.rpc("admin_cash", { target: u.id, amount: m === "take" ? -n : (n || 0), mode: m === "set" ? "set" : "add" });
         if (error) return toast("Couldn't change their CC."); u.cash = data; toast(`@${u.username} now has ${Number(data).toLocaleString()} CC`); player(u); });
       box.querySelector("#apGive").onclick = async () => { const sk = box.querySelector("#apSkin").value, { error } = await sb.rpc("admin_give_skin", { target: u.id, skin: sk }); toast(error ? "Couldn't give the skin." : "Skin given: " + skinName(sk)); player(u); };
+      box.querySelectorAll("[data-q]").forEach(b => b.onclick = async () => { const { data, error } = await sb.rpc("admin_cash", { target: u.id, amount: +b.dataset.q, mode: "add" });
+        if (error) return toast("Couldn't add CC."); u.cash = data; toast(`+${(+b.dataset.q).toLocaleString()} CC`); player(u); });
+      box.querySelector("#apRand").onclick = async () => { const r = box.querySelector("#apRar").value, ST = { common: [1,3,9,10,17,18], rare: [2,4,11,12,19,20,21], epic: [5,6,13,14,22], legendary: [7,15,16,23,24], mythic: [8] }[r];
+        const ids = Array.from({ length: 5 }, () => { const x = WWX[Math.floor(Math.random() * 29) * 24][0].replace(/-\d+$/, ""); return x + "-" + ST[Math.floor(Math.random() * ST.length)]; });
+        for (const sk of ids) await sb.rpc("admin_give_skin", { target: u.id, skin: sk }); toast("Gave 5 " + r + " skins"); player(u); };
+      box.querySelector("#apWild").onclick = async () => { const { error } = await sb.rpc("admin_give_wild", { target: u.id, rar: box.querySelector("#apRar").value, card: "" }); toast(error ? "Couldn't give a wild card (run update 014)." : "Gave a Super Wild card"); };
       box.querySelector("#apBan").onclick = async () => { if (!u.banned && !confirm(`Ban @${u.username}? They won't be able to post, message or spend CC.`)) return;
         const { error } = await sb.rpc("admin_ban", { target: u.id, ban: !u.banned }); if (error) return toast("Couldn't change the ban."); u.banned = !u.banned; toast(u.banned ? "Banned" : "Unbanned"); player(u); };
       box.querySelectorAll("[data-i]").forEach(b => b.onclick = async () => { if (!confirm(`Remove ${b.textContent} from @${u.username}?`)) return; const { error } = await sb.rpc("admin_take_skin", { item: +b.dataset.i }); toast(error ? "Couldn't remove it." : "Removed"); player(u); });

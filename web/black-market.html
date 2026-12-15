@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Black Market</title>
+<link rel="stylesheet" href="web.css"><link rel="stylesheet" href="ww.css">
+<style>
+  .bm { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .of { position:relative; background:#11141d; border:1px solid #ffffff14; border-radius:14px; padding:8px; text-align:center; border-bottom:3px solid var(--rc); }
+  .of .pv { position:relative; aspect-ratio:112/182; border-radius:8px; overflow:hidden; margin-bottom:6px; }
+  .of .off { position:absolute; top:6px; left:6px; z-index:3; background:#dc2626; color:#fff; font-weight:900; font-size:13px; padding:3px 8px; border-radius:8px; transform:rotate(-6deg); box-shadow:0 4px 10px #0008; }
+  .of b { display:block; font-size:12px; } .of small { color:var(--rc); font-weight:800; font-size:11px; }
+  .of .pr { margin:6px 0; } .of .pr s { color:#64748b; font-size:12px; margin-right:6px; } .of .pr strong { color:#fde047; }
+  .of button { width:100%; padding:9px; border:0; border-radius:10px; background:#e6e9f2; color:#0a0c12; font-weight:800; }
+  .of button:disabled { background:#ffffff14; color:#94a3b8; }
+  .of .st { font-size:11px; color:#94a3b8; }
+  .timer { font:900 22px ui-monospace,Menlo,monospace; color:#fde047; }
+</style></head>
+<body data-url="blackmarket.drex" class="wwsite" style="--acc:#111827">
+<div class="wwhead"><div class="wrap"><div><h1>The Black Market</h1><p>Random skins, random discounts. New stock every 6 hours. No questions asked.</p></div><span class="wallet" data-wallet></span></div></div>
+<main class="wrap" id="main"><section class="boxw">
+  <p class="muted">Next drop in <span class="timer" id="tm">--:--:--</span></p>
+  <div class="bm" id="bm"><p class="muted">Loading…</p></div>
+  <p class="muted">Each deal has limited stock, and you can buy each one once. Mythics are 1 in stock.</p>
+</section></main>
+<script src="../wallet.js"></script><script src="web.js"></script><script src="../games/wwskins.js"></script><script src="wwweb.js"></script><script>
+WW.injectCSS();
+let ends = 0;
+async function load() {
+  let r; try { r = await WW.rpc("bm_list", {}); } catch (e) { document.getElementById("bm").innerHTML = `<p class="muted">${/function|schema/i.test(e.message) ? "The Black Market needs the 015 database update." : e.message}</p>`; return; }
+  ends = new Date(r.ends).getTime();
+  document.getElementById("bm").innerHTML = r.offers.map(o => { const s = WW.SKINS[o.skin], full = Math.round(o.price * 100 / (100 - o.pct));
+    return `<div class="of" style="--rc:${WW.RAR[s.r].col}"><div class="pv">${WW.face(s.id)}</div><span class="off">-${o.pct}%</span><b>${s.n}</b><small>${WW.RAR[s.r].n}</small>
+      <div class="pr"><s>${full.toLocaleString()}</s><strong>${o.price.toLocaleString()} CC</strong></div>
+      <button data-s="${o.slot}" ${o.bought || o.stock <= 0 ? "disabled" : ""}>${o.bought ? "Bought" : o.stock <= 0 ? "Sold out" : "Buy"}</button><div class="st">${o.stock} left</div></div>`; }).join("");
+  document.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => {
+    b.disabled = true; try { const x = await WW.rpc("bm_buy", { s: +b.dataset.s }); CC.reset(); wtoast("Got " + WW.SKINS[x.skin].n); } catch (e) { wwFail(e); } load(); });
+}
+setInterval(() => { if (!ends) return; let t = Math.max(0, ends - Date.now()) / 1000; if (!t) { ends = 0; load(); }
+  document.getElementById("tm").textContent = [t / 3600, t / 60 % 60, t % 60].map(v => String(Math.floor(v)).padStart(2, "0")).join(":"); }, 1000);
+wwNeedLogin(document.getElementById("main")).then(out => { if (!out) load(); });
+</script></body></html>
