@@ -56,11 +56,17 @@
   .pc.up .in{transform:rotateY(180deg)}.pc .bk,.pc .fr{position:absolute;inset:0;border-radius:10px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
   .pc .bk{background:repeating-linear-gradient(45deg,#312e81 0 8px,#4338ca 8px 16px);box-shadow:0 0 0 2px #a5b4fc}.pc .fr{transform:rotateY(180deg);box-shadow:0 0 0 3px var(--rc),0 0 30px var(--rc)}
   .pc b{display:block;font-size:11px;margin-top:8px;opacity:0;transition:opacity .3s .4s}.pc small{color:var(--rc);font-weight:800;font-size:11px;opacity:0;transition:opacity .3s .4s}.pc.up b,.pc.up small{opacity:1}
+  .cond{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;width:200px}.cond span{color:#94a3b8;font-size:12px}
+  .cbar{position:relative;width:100%;height:8px;border-radius:4px;background:linear-gradient(90deg,#22c55e 0 7%,#84cc16 7% 15%,#eab308 15% 38%,#f97316 38% 45%,#ef4444 45%)}.cbar i{position:absolute;top:-4px;width:3px;height:16px;margin-left:-1px;background:#fff;border-radius:2px;box-shadow:0 0 4px #000}
+  .stks{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px}.stkb{width:46px;height:46px;display:inline-block;background:none;border:0;padding:0;color:#cbd5e1;font:inherit}.stkb small{display:block;font-size:9px;text-align:center}
+  .stkpick{background:#161b26;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;max-width:340px}.stkpick .stks{padding:0;justify-content:center}.stkpick .stkb{height:auto}
+  .big.placing{cursor:crosshair;outline:3px dashed #facc15;outline-offset:4px}.big.stkbig{aspect-ratio:1;width:160px;box-shadow:none}
+  .fan.capfan .cd{aspect-ratio:1;width:64px;box-shadow:none;top:30px}
   .skip{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));background:#ffffff14;color:#cbd5e1;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:700}
 </style></head>
 <body>
 <div class="top"><h1 id="ttl">Cases</h1><span class="cc" data-wallet>… CC</span></div>
-<div class="tabs" id="tabs"><button data-t="cases" class="on">Cases</button><button data-t="mine">My skins</button><button data-t="flip">Card Flip</button></div>
+<div class="tabs" id="tabs"><button data-t="cases" class="on">Cases</button><button data-t="mine">My skins</button><button data-t="inv">Inventory</button><button data-t="flip">Flip</button></div>
 <div id="view"></div>
 <div id="open" hidden></div>
 <script src="../wallet.js"></script><script src="wwskins.js"></script><script>
@@ -98,13 +104,17 @@ function draw() {
     $("view").innerHTML = `<p class="note">Each card has 24 skins, from Common to Mythic. Tap a case to see what's inside.</p>
       <div class="cases">${WW.CASES.map(c => `<div class="case" style="--c:${c.col}" data-c="${c.id}">${fan(c)}<h2>${c.n}</h2><span class="pr">${c.price.toLocaleString()} CC</span></div>`).join("")}</div>
       <div class="rh" style="--rc:#f472b6">3-CARD PACKS</div><p class="note">Three skins at once, with the same odds as the matching case.</p>
-      <div class="cases">${WW.PACKS.map(pk => { const c = WW.CASES.find(x => x.id === pk.id); return `<div class="case pack" style="--c:${pk.col}" data-p="${pk.id}">${fan(c)}<h2>${pk.n}</h2><span class="pr">${pk.price.toLocaleString()} CC</span></div>`; }).join("")}</div>`;
+      <div class="cases">${WW.PACKS.map(pk => { const c = WW.CASES.find(x => x.id === pk.id); return `<div class="case pack" style="--c:${pk.col}" data-p="${pk.id}">${fan(c)}<h2>${pk.n}</h2><span class="pr">${pk.price.toLocaleString()} CC</span></div>`; }).join("")}</div>
+      <div class="rh" style="--rc:#facc15">STICKERS</div><p class="note">Stick up to 3 on any skin you own (Inventory tab). Stickers add their value to the skin.</p>
+      <div class="cases"><div class="case" style="--c:#db2777" id="cap"><div class="fan capfan">${["holowolf", "fire", "crown"].map(x => `<div class="cd stkb">${WW.stickerSVG(x)}</div>`).join("")}</div><h2>Sticker Capsule</h2><span class="pr">200 CC</span></div></div>`;
+    $("cap").onclick = openCapsule;
     document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { caseId = b.dataset.c; scrollTo(0, 0); draw(); });
     document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => openPack(b.dataset.p));
     return;
   }
   if (!INV) { $("view").innerHTML = `<p class="note">Loading…</p>`; load().then(draw); return; }
   if (INV.error) { $("view").innerHTML = `<p class="err">${esc(INV.error)}</p>`; return; }
+  if (tab === "inv") return inventory();
   const count = {}; INV.items.forEach(i => { if (!i.listed) count[i.skin_id] = (count[i.skin_id] || 0) + 1; });
   const using = INV.loadout[role] || null, have = WW.ALL.filter(s => count[s.id]).length;
   $("view").innerHTML = `<div class="roles">${WW.ROLES.map(([r, n]) => `<button data-r="${r}" class="${r === role ? "on" : ""}">${n}</button>`).join("")}</div>
@@ -121,7 +131,7 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { if (b
 async function openCase(cid, btn) {
   const c = WW.CASES.find(x => x.id === cid), label = btn.textContent;
   btn.disabled = true; let res;
-  try { res = await WW.rpc("ww_open_case", { case_id: cid }); } catch (e) { btn.textContent = e.message; setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2200); return; }
+  try { res = c.field ? await WW.rpc("ww_open_field", {}) : await WW.rpc("ww_open_case", { case_id: cid }); } catch (e) { btn.textContent = e.message; setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2200); return; }
   btn.disabled = false;
   // the reel is filled using the case's real odds, so it looks like what you can actually get
   const win = WW.SKINS[res.skin], N = 60, WI = 50, items = Array.from({ length: N }, (_, i) => i === WI ? win : WW.caseFiller(c));
@@ -143,7 +153,7 @@ async function openCase(cid, btn) {
   [523, 659, 784, big ? 1046 : 0, big ? 1318 : 0].forEach((f, i) => f && setTimeout(() => snd(f, .2, "triangle", .06), i * 110)); if (navigator.vibrate) navigator.vibrate(big ? [60, 40, 140] : 40);
   INV = null;
   o.innerHTML = `<div class="win" style="--rc:${RC(win.r)}"><div class="rays"></div><span class="rr">${WW.RAR[win.r].n.toUpperCase()} · ${esc(WW.roleName[win.role]).toUpperCase()}</span>
-    <div class="big">${WW.face(win.id)}</div><h2>${esc(win.n)}</h2><small style="color:#94a3b8">Worth about ${WW.value(win.id).toLocaleString()} CC</small>${res.wild ? `<b style="color:#f472b6">Bonus: a ${WW.RAR[res.wild.rarity].n} ${esc(WW.wildName(res.wild))}! Use it in Card Flip.</b>` : ""}
+    <div class="big">${res.wear != null ? WW.itemFace({ id: res.item, skin_id: res.skin, wear: res.wear, stickers: [] }) : WW.face(win.id)}</div><h2>${esc(win.n)}</h2>${res.wear != null ? condLine(res.wear) : ""}<small style="color:#94a3b8">Worth about ${(res.value || WW.value(win.id)).toLocaleString()} CC</small>${res.wild ? `<b style="color:#f472b6">Bonus: a ${WW.RAR[res.wild.rarity].n} ${esc(WW.wildName(res.wild))}! Use it in Card Flip.</b>` : ""}
     <div class="btns"><button id="wEq">Use it</button><button class="alt" id="wAgain">Open another</button><button class="alt" id="wX">Done</button></div></div>`;
   $("wEq").onclick = async () => { try { await WW.rpc("ww_equip", { card: win.role, skin: win.id }); } catch (e) {} o.hidden = true; caseId = null; tab = "mine"; role = win.role; draw(); };
   $("wAgain").onclick = () => { o.hidden = true; openCase(cid, btn); };
@@ -160,6 +170,53 @@ async function openPack(pid) {
   for (let i = 0; i < 3; i++) { await new Promise(r => setTimeout(r, i ? 700 : 400)); $("pc" + i).classList.add("up"); const big = ["legendary", "mythic"].includes(cards[i].r);
     snd(big ? 1046 : 523 + i * 130, big ? .35 : .15, "triangle", .06); if (big && navigator.vibrate) navigator.vibrate([60, 40, 120]); }
   $("pkAgain").onclick = () => { o.hidden = true; openPack(pid); }; $("pkX").onclick = () => { o.hidden = true; draw(); };
+}
+// condition: name, wear % and a bar from clean (green) to wrecked (red)
+const condLine = w => { const c = WW.cond(w); return `<div class="cond"><b style="color:${c[3]}">${c[1]}</b><span>${(w * 100).toFixed(3)}% wear</span><div class="cbar"><i style="left:${w * 100}%"></i></div></div>`; };
+let STK = null;
+async function loadStickers() { try { const { c, u } = await WW.sb(); const r = await c.from("ww_sticker_items").select("id, sticker").eq("user_id", u.id).order("id", { ascending: false }); STK = r.error ? [] : r.data; } catch (e) { STK = []; } }
+// Inventory: every skin you own one by one, with condition, stickers and what it's worth
+function inventory() {
+  if (!STK) { loadStickers().then(draw); return; }
+  const items = INV.items.filter(i => WW.SKINS[i.skin_id]), total = items.reduce((a, i) => a + WW.itemValue(i), 0);
+  $("view").innerHTML = `<p class="note">${items.length} skins worth about ${total.toLocaleString()} CC. Tap one to add stickers, check its condition, use it or sell it.</p>
+    ${STK.length ? `<div class="rh" style="--rc:#facc15">YOUR STICKERS (${STK.length})</div><div class="stks">${STK.map(x => `<span class="stkb" title="${esc(WW.STICKERS[x.sticker].n)}">${WW.stickerSVG(x.sticker)}</span>`).join("")}</div>` : ""}
+    ${grouped(items.map(i => ({ ...WW.SKINS[i.skin_id], _i: i })), s => `<div class="sk" style="--rc:${RC(s.r)}" data-it="${s._i.id}"><div class="pv">${WW.itemFace(s._i)}</div><b>${esc(s.n)}</b><small>${s._i.wear != null ? WW.cond(s._i.wear)[2] + " · " : ""}${WW.itemValue(s._i).toLocaleString()} CC</small></div>`)}`;
+  document.querySelectorAll("[data-it]").forEach(b => b.onclick = () => itemSheet(INV.items.find(i => i.id === +b.dataset.it)));
+}
+function itemSheet(it, placing) {
+  const s = WW.SKINS[it.skin_id], o = $("open"); o.hidden = false;
+  o.innerHTML = `<div class="win" style="--rc:${RC(s.r)}"><span class="rr">${WW.RAR[s.r].n.toUpperCase()} · ${esc(WW.roleName[s.role]).toUpperCase()}</span>
+    <div class="big ${placing ? "placing" : ""}" id="bigc" style="animation:none">${WW.itemFace(it)}</div><h2>${esc(s.n)}</h2>${it.wear != null ? condLine(it.wear) : ""}
+    <small style="color:#94a3b8">Worth ${WW.itemValue(it).toLocaleString()} CC${(it.stickers || []).length ? ` (stickers: ${(it.stickers || []).map(x => WW.STICKERS[x.s].n).join(", ")})` : ""}</small>
+    ${placing ? `<b style="color:#facc15">Tap the card where the sticker should go</b>` : ""}
+    <div class="btns">${placing ? `<button class="alt" id="iCancel">Cancel</button>` : `<button id="iUse">Use it</button><button class="alt" id="iStk" ${(it.stickers || []).length >= 3 || it.listed ? "disabled" : ""}>Add sticker</button><button class="alt" id="iSell" ${it.listed ? "disabled" : ""}>Sell ${Math.max(10, Math.floor(WW.itemValue(it) * 0.3)).toLocaleString()} CC</button><button class="alt" id="iX">Close</button>`}</div></div>`;
+  if (placing) {
+    $("iCancel").onclick = () => itemSheet(it);
+    $("bigc").onclick = async e => { const r = $("bigc").getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      try { await WW.rpc("ww_apply_sticker", { item: it.id, sticker_item: placing.id, x, y }); it.stickers = [...(it.stickers || []), { s: placing.sticker, x, y }]; STK = STK.filter(z => z.id !== placing.id); snd(880, .12, "triangle", .06); itemSheet(it); } catch (er) { alert(er.message); } };
+    return;
+  }
+  $("iX").onclick = () => { o.hidden = true; draw(); };
+  $("iUse").onclick = async () => { try { await WW.rpc("ww_equip", { card: s.role, skin: s.id }); INV.loadout[s.role] = s.id; snd(700, .06, "triangle"); } catch (e) { alert(e.message); } };
+  $("iSell").onclick = async () => { if (!confirm(`Sell ${s.n} to the shop for ${Math.max(10, Math.floor(WW.itemValue(it) * 0.3)).toLocaleString()} CC? It will be gone.`)) return;
+    try { const r = await WW.rpc("ww_sell", { item: it.id }); CC.reset(); INV = null; o.hidden = true; snd(1046, .2); alert(`Sold for ${r.paid.toLocaleString()} CC`); draw(); } catch (e) { alert(e.message); } };
+  $("iStk").onclick = () => {
+    if (!STK || !STK.length) return alert("You don't have any stickers. Open a Sticker Capsule on the Cases tab.");
+    const box = document.createElement("div"); box.className = "stkpick";
+    box.innerHTML = `<b>Pick a sticker</b><div class="stks">${STK.map(x => `<button class="stkb" data-sk="${x.id}">${WW.stickerSVG(x.sticker)}<small>${esc(WW.STICKERS[x.sticker].n)}</small></button>`).join("")}</div>`;
+    o.querySelector(".win").appendChild(box);
+    box.querySelectorAll("[data-sk]").forEach(b => b.onclick = () => itemSheet(it, STK.find(z => z.id === +b.dataset.sk)));
+  };
+}
+async function openCapsule() {
+  if (!confirm("Open a Sticker Capsule for 200 CC?")) return;
+  let r; try { r = await WW.rpc("ww_open_capsule", {}); } catch (e) { return alert(/function|schema/i.test(e.message) ? "Stickers need the 017 database update." : e.message); }
+  const st = WW.STICKERS[r.sticker], o = $("open"); o.hidden = false; STK = null; CC.reset();
+  o.innerHTML = `<div class="win" style="--rc:${RC(st.r)}"><div class="rays"></div><span class="rr">${WW.RAR[st.r].n.toUpperCase()} STICKER</span><div class="big stkbig">${WW.stickerSVG(st.id)}</div><h2>${esc(st.n)}</h2><small style="color:#94a3b8">Adds ${st.v.toLocaleString()} CC of value to a skin</small>
+    <div class="btns"><button id="cAgain" class="alt">Open another</button><button id="cX">Done</button></div></div>`;
+  [659, 880, st.r === "legendary" ? 1318 : 0].forEach((f, i) => f && setTimeout(() => snd(f, .18, "triangle", .06), i * 110));
+  $("cAgain").onclick = () => { o.hidden = true; openCapsule(); }; $("cX").onclick = () => { o.hidden = true; draw(); };
 }
 if (location.hash === "#mine") tab = "mine";
 CC.ready().then(() => CC.store(CC.local()));

@@ -76,16 +76,20 @@ const WW = (() => {
   // second signatures: animated versions each character makes from their first one
   const SIG2 = { patrick: ["Lucky", "holo"], phonker: ["Bass Boosted", "glitch"], star: ["Starfall", "holo"], nova: ["Supernova", "inferno"], velvet: ["Velvet Night", "eclipse"],
     ghost: ["Sleepwalker", "frostanim"], cipher: ["Encrypted", "glitch"], ember: ["Wildfire", "inferno"], sable: ["Shadow", "eclipse"], masterwerewolf: ["Blood Moon", "bloodmoon"] };
+  // Field Edition skins: only from the Field Case, and every one has a condition (wear)
+  [["robber", "common"], ["seer", "rare"], ["witch", "rare"], ["hunter", "epic"], ["werewolf", "epic"], ["tanner", "legendary"]].forEach(([r, rar]) =>
+    SKINS[`${r}-f1`] = { id: `${r}-f1`, role: r, art: 0, r: rar, maker: "field", fx: "field", n: `Field Issue ${roleName[r]}` });
   // Forged skins: one per character, only made at the Forge (1 Rare + 1 Epic + 1 Legendary of that character)
   for (const [r] of ROLES) SKINS[`${r}-25`] = { id: `${r}-25`, role: r, art: 0, r: "signature", maker: "forge", fx: "forged", anim: true, v: 12000, n: `Forged ${roleName[r]}` };
   for (const [m, r, a] of SIG) SKINS["sig2-" + m] = { id: "sig2-" + m, role: r, art: a, r: "signature", maker: m, fx: SIG2[m][1], anim: true, v: 14000, n: `${MAKERS[m]}'s ${SIG2[m][0]} ${roleName[r]}` };
   const ALL = Object.values(SKINS);
   const WW_ALL = () => ALL;
   const CASES = [
-    { id: "wolf", n: "Wolf Case", price: 300, col: "#64748b", e: "🐺", odds: { common: 52, rare: 30, epic: 14.5, legendary: 3, mythic: 0.5 } },
-    { id: "moon", n: "Moon Case", price: 900, col: "#6366f1", e: "🌙", odds: { common: 28, rare: 34, epic: 28, legendary: 8.5, mythic: 1.5 } },
-    { id: "alpha", n: "Alpha Case", price: 2500, col: "#f59e0b", e: "👑", odds: { rare: 32, epic: 45, legendary: 19, mythic: 4 } },
-    { id: "eclipse", n: "Eclipse Case", price: 1500, col: "#0ea5e9", e: "🌘", fx: true, note: "Only effect skins and the animated Arcana and Sketchbook cards.", odds: { rare: 40, epic: 42, legendary: 15, mythic: 3 } },
+    { id: "wolf", n: "Wolf Case", price: 300, col: "#64748b", odds: { common: 70, rare: 24, epic: 5.6, legendary: 0.35, mythic: 0.05 } },
+    { id: "moon", n: "Moon Case", price: 900, col: "#6366f1", odds: { common: 50, rare: 35, epic: 14.3, legendary: 0.6, mythic: 0.1 } },
+    { id: "alpha", n: "Alpha Case", price: 2500, col: "#f59e0b", odds: { rare: 60, epic: 38.8, legendary: 1, mythic: 0.2 } },
+    { id: "eclipse", n: "Eclipse Case", price: 1500, col: "#0ea5e9", fx: true, note: "Only animated and effect skins.", odds: { rare: 62, epic: 37.1, legendary: 0.75, mythic: 0.15 } },
+    { id: "field", n: "Field Case", price: 500, col: "#4d7c0f", field: true, note: "New: Field Edition skins have a condition, from Factory New to Battle-Scarred. Cleaner ones are worth more.", odds: { common: 40, rare: 40, epic: 18, legendary: 2 } },
   ];
   // 3-card packs: same odds as the matching case, three cards at once
   const PACKS = [
@@ -122,7 +126,7 @@ const WW = (() => {
   const RANK = { common: 0, rare: 1, epic: 2, legendary: 3, mythic: 4, signature: 5 };
   const byRarity = (a, b) => (RANK[a.r] - RANK[b.r]) || ((a.v || 0) - (b.v || 0)) || a.n.localeCompare(b.n);
   // what a case can drop, weighted by its odds (used for the spinning reel)
-  function casePool(c) { return WW_ALL().filter(s => !s.maker && c.odds[s.r] && (!c.fx || s.fx || s.u)); }
+  function casePool(c) { return WW_ALL().filter(s => c.field ? s.maker === "field" && c.odds[s.r] : !s.maker && c.odds[s.r] && (!c.fx || s.fx || s.u)); }
   function caseFiller(c) {
     let x = Math.random() * 100, rar = null;
     for (const [k, p] of Object.entries(c.odds)) { if ((x -= p) < 0) { rar = k; break; } }
@@ -132,6 +136,50 @@ const WW = (() => {
   // wild cards: which characters one works for, and its name
   const wildRoles = w => w.roles || (w.role ? [w.role] : null);
   const wildName = w => { const r = wildRoles(w); return w.kind === "team" ? (w.label || "Team") + " wild card" : !r ? "Wild card" : r.length === 1 ? roleName[r[0]] + " wild card" : r.map(x => roleName[x]).join(", ") + " wild card"; };
+  // ---- condition (wear) like CS skins: 0 = perfect, 1 = wrecked ----
+  const COND = [[0.07, "Factory New", "FN", "#22c55e"], [0.15, "Minimal Wear", "MW", "#84cc16"], [0.38, "Field-Tested", "FT", "#eab308"], [0.45, "Well-Worn", "WW", "#f97316"], [1.01, "Battle-Scarred", "BS", "#ef4444"]];
+  const cond = w => w == null ? null : COND.find(c => w < c[0]);
+  const wearMult = w => w == null ? 1 : w < 0.07 ? 1.6 + (0.07 - w) * 6 : w < 0.15 ? 1.25 : w < 0.38 ? 1 : w < 0.45 ? 0.8 : 0.6;
+  // ---- stickers ----
+  const ST = { howl: ["Howl", "common"], paw: ["Paw Print", "common"], moon: ["Crescent", "common"], gg: ["GG", "common"], fang: ["Fang", "rare"], crown: ["Crown", "rare"], eye: ["Seer Eye", "rare"],
+    drex: ["DREX", "rare"], fire: ["On Fire", "epic"], bloodmoon: ["Blood Moon", "epic"], holowolf: ["Holo Wolf", "legendary"], holodrex: ["Holo DREX", "legendary"] };
+  const STV = { common: 60, rare: 250, epic: 900, legendary: 3000 };
+  const STICKERS = Object.fromEntries(Object.entries(ST).map(([id, [n, r]]) => [id, { id, n, r, v: STV[r] }]));
+  const stTxt = (t, bg, fg, sz = 9) => `<rect x="1" y="7" width="30" height="18" rx="5" fill="${bg}" stroke="#fff" stroke-width="2"/><text x="16" y="${16 + sz / 3}" font-family="Arial Black,system-ui" font-weight="900" font-size="${sz}" text-anchor="middle" fill="${fg}">${t}</text>`;
+  const STSVG = {
+    howl: stTxt("HOWL", "#1e293b", "#e2e8f0", 8), gg: stTxt("GG", "#16a34a", "#fff", 12), drex: stTxt("DREX", "#db2777", "#fff", 8), holodrex: stTxt("DREX", "url(#sth)", "#fff", 8),
+    paw: '<circle cx="16" cy="16" r="14" fill="#f59e0b" stroke="#fff" stroke-width="2"/><g fill="#7c2d12"><ellipse cx="16" cy="20" rx="6" ry="5"/><circle cx="9" cy="13" r="2.4"/><circle cx="13.5" cy="9.5" r="2.4"/><circle cx="18.5" cy="9.5" r="2.4"/><circle cx="23" cy="13" r="2.4"/></g>',
+    moon: '<circle cx="16" cy="16" r="14" fill="#312e81" stroke="#fff" stroke-width="2"/><path d="M19 7a9 9 0 1 0 5 15 7 7 0 0 1-5-15z" fill="#fde047"/>',
+    fang: '<circle cx="16" cy="16" r="14" fill="#fff" stroke="#111" stroke-width="2"/><path d="M8 10h16l-4 4-2 10-2-6-2 6-2-10z" fill="#e11d48"/>',
+    crown: '<circle cx="16" cy="16" r="14" fill="#7c3aed" stroke="#fff" stroke-width="2"/><path d="M7 21l2-10 4 4 3-6 3 6 4-4 2 10z" fill="#fde047"/>',
+    eye: '<circle cx="16" cy="16" r="14" fill="#0f766e" stroke="#fff" stroke-width="2"/><path d="M5 16s5-7 11-7 11 7 11 7-5 7-11 7-11-7-11-7z" fill="#ccfbf1"/><circle cx="16" cy="16" r="4" fill="#0f172a"/>',
+    fire: '<circle cx="16" cy="16" r="14" fill="#111" stroke="#f97316" stroke-width="2"/><path d="M16 5c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3-1-6 2-9z" fill="#f97316"/><path d="M16 14c1 3 3 4 3 7a3 3 0 0 1-6 0c0-2 2-3 3-7z" fill="#fde047"/>',
+    bloodmoon: '<circle cx="16" cy="16" r="14" fill="#450a0a" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="8" fill="#dc2626"/><path d="M6 24l4-5 3 3 3-4 3 4 3-3 4 5z" fill="#111"/>',
+    holowolf: '<circle cx="16" cy="16" r="14" fill="url(#sth)" stroke="#fff" stroke-width="2"/><path d="M8 8l4 4h8l4-4v9l-3 5-5 3-5-3-3-5z" fill="#0f172a"/>',
+  };
+  const HOLO = '<defs><linearGradient id="sth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset=".33" stop-color="#facc15"/><stop offset=".66" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>';
+  const stickerSVG = id => `<svg viewBox="0 0 32 32" class="${STICKERS[id] && STICKERS[id].r === "legendary" ? "holo" : ""}">${HOLO}${STSVG[id] || ""}</svg>`;
+  // what one skin you own is worth: its skin x condition + its stickers
+  const itemValue = it => { const s = SKINS[it.skin_id]; if (!s) return 0; return Math.round((s.v || RAR[s.r].v) * wearMult(it.wear)) + (it.stickers || []).reduce((a, x) => a + ((STICKERS[x.s] || {}).v || 0), 0); };
+  // pixel damage drawn over a worn card: more wear = more scuffs, dents and scratches
+  function wearSVG(it) {
+    if (it.wear == null) return "";
+    let seed = (it.id * 2654435761) >>> 0; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const n = Math.floor(it.wear * it.wear * 900 + it.wear * 40), cols = ["#000", "#1f1f1f", "#4a3b2c", "#6b5b47", "#d6d3d1"]; let out = "";
+    for (let i = 0; i < n; i++) {
+      const edge = rnd() < 0.55, x = edge ? (rnd() < 0.5 ? rnd() * 6 : 50 + rnd() * 6) : rnd() * 56, y = edge && rnd() < 0.5 ? (rnd() < 0.5 ? rnd() * 6 : 85 + rnd() * 6) : rnd() * 91;
+      const w = 1 + Math.floor(rnd() * (it.wear > 0.4 ? 3 : 2)), h = 1 + Math.floor(rnd() * 2);
+      out += `<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${w}" height="${h}" fill="${cols[Math.floor(rnd() * cols.length)]}" opacity="${(0.35 + rnd() * 0.55).toFixed(2)}"/>`;
+    }
+    for (let i = 0; i < Math.floor(Math.max(0, it.wear - 0.3) * 14); i++) { // scratches on badly worn cards
+      const x = Math.floor(rnd() * 46), y = Math.floor(rnd() * 88), len = 4 + Math.floor(rnd() * 10);
+      out += `<rect x="${x}" y="${y}" width="${len}" height="1" fill="#e7e5e4" opacity=".55" transform="rotate(${(rnd() * 60 - 30).toFixed(0)} ${x} ${y})"/>`;
+    }
+    return `<svg class="wear" viewBox="0 0 56 91" preserveAspectRatio="none" shape-rendering="crispEdges">${out}</svg>`;
+  }
+  const stickersHTML = it => (it.stickers || []).map((x, i) => `<span class="stk" style="left:${(x.x * 100).toFixed(1)}%;top:${(x.y * 100).toFixed(1)}%;--r:${((it.id * 7 + i * 23) % 30) - 15}deg">${stickerSVG(x.s)}</span>`).join("");
+  // a skin you own, with its condition and stickers drawn on
+  const itemFace = it => face(it.skin_id).replace(/<\/div>$/, `${wearSVG(it)}${stickersHTML(it)}</div>`);
   const value = id => (SKINS[id] && (SKINS[id].v || RAR[SKINS[id].r].v)) || 0;
   const artURL = (role, art) => `${base}cards/${role}-${art}.${EXT[art]}`;
   const avatarURL = m => `${base}avatars/${m}.jpg`;
@@ -139,7 +187,7 @@ const WW = (() => {
   function face(skinOrRole) {
     const s = SKINS[skinOrRole], role = s ? s.role : skinOrRole, art = s ? s.art : 0;
     const u = s && s.u, us = u ? ` style="--c1:${u.c1};--c2:${u.c2};--p:${u.p.replace(/"/g, "'")}"` : "";
-    return `<div class="wwf ${s ? "r-" + s.r : ""} ${s && s.fx ? "fx-" + s.fx : ""} ${u ? "uq k-" + u.k + (u.my ? " my" : "") : ""}"${us}><img src="${artURL(role, art)}" alt="${s ? s.n : roleName[role] || ""}" loading="lazy">${u ? `<i class="u1"></i><i class="u2"></i>${u.my ? `<i class="u3"></i>` : ""}` : ""}${s && s.anim ? `<span class="anim">\u25B6 LIVE</span>` : ""}${s && s.maker && s.maker !== "forge" ? `<span class="sig"><img src="${avatarURL(s.maker)}" alt=""><i>${MAKERS[s.maker]}</i></span>` : ""}</div>`;
+    return `<div class="wwf ${s ? "r-" + s.r : ""} ${s && s.fx ? "fx-" + s.fx : ""} ${u ? "uq k-" + u.k + (u.my ? " my" : "") : ""}"${us}><img src="${artURL(role, art)}" alt="${s ? s.n : roleName[role] || ""}" loading="lazy">${u ? `<i class="u1"></i><i class="u2"></i>${u.my ? `<i class="u3"></i>` : ""}` : ""}${s && s.anim ? `<span class="anim">\u25B6 LIVE</span>` : ""}${s && s.maker && s.maker !== "forge" && s.maker !== "field" ? `<span class="sig"><img src="${avatarURL(s.maker)}" alt=""><i>${MAKERS[s.maker]}</i></span>` : ""}</div>`;
   }
   const CSS = `.wwf{position:relative;width:100%;height:100%;border-radius:inherit;overflow:hidden;background:#000}
   .wwf>img{width:100%;height:100%;object-fit:cover;display:block;image-rendering:auto}
@@ -188,6 +236,10 @@ const WW = (() => {
   .wwf.k-spin .u2{background:radial-gradient(circle,transparent 45%,color-mix(in srgb,var(--c2) 60%,transparent))}
   .wwf.uq.my .u3{padding:3px;background:conic-gradient(from var(--wwa,0deg),var(--c1),#fff,var(--c2),#fde047,var(--c1));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:wwspin 2s linear infinite;z-index:2}
   .wwf.uq.my>img{filter:saturate(1.3) contrast(1.1)}.wwf.uq.r-mythic{animation:none}
+  .wwf .wear{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;image-rendering:pixelated}
+  .wwf .stk{position:absolute;z-index:3;width:28%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(var(--r));filter:drop-shadow(0 2px 2px #0008);pointer-events:none}
+  .wwf .stk svg,.stkb svg{width:100%;height:100%;display:block}.stk svg.holo,.stkb svg.holo{animation:wwhue 3s linear infinite}
+  .wwf.fx-field>img{filter:sepia(.35) saturate(.85) contrast(1.05)}.wwf.fx-field::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 0 3px #65a30d;background:repeating-linear-gradient(-45deg,transparent 0 10px,#3f621208 10px 20px)}
   .wwf.fx-forged{box-shadow:inset 0 0 0 3px #f97316}.wwf.fx-forged>img{filter:sepia(.6) saturate(2.2) hue-rotate(-18deg) contrast(1.15);animation:wwforge 1.6s ease-in-out infinite alternate}
   .wwf.fx-forged::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 110%,#ff7a1acc,transparent 55%),radial-gradient(#ffd27a 1px,transparent 1.6px) 0 0/19px 23px;mix-blend-mode:screen;animation:wwember 2.4s linear infinite}
   .wwf.fx-forged::after{content:"FORGED";position:absolute;inset:auto auto 4% 50%;width:auto;height:auto;background-image:none;animation:none;opacity:1;transform:translateX(-50%);z-index:2;font:900 9px system-ui;letter-spacing:.2em;color:#fff;background:#ea580c;padding:2px 6px;border-radius:4px}
@@ -210,10 +262,10 @@ const WW = (() => {
   }
   async function mine() {
     const { c, u } = await sb();
-    const [it, lo] = await Promise.all([c.from("ww_items").select("id, skin_id, listed, created_at").eq("user_id", u.id).order("id", { ascending: false }), c.from("ww_loadout").select("role, skin_id").eq("user_id", u.id)]);
+    const [it, lo] = await Promise.all([c.from("ww_items").select("*").eq("user_id", u.id).order("id", { ascending: false }), c.from("ww_loadout").select("role, skin_id").eq("user_id", u.id)]);
     if (it.error) throw new Error(off(it.error) ? "Skins aren't switched on yet (the database update hasn't been run)." : clean(it.error));
     const items = (it.data || []).sort((a, b) => (SKINS[a.skin_id] && SKINS[b.skin_id]) ? byRarity(SKINS[a.skin_id], SKINS[b.skin_id]) : 0);
     return { items, loadout: Object.fromEntries((lo.data || []).map(r => [r.role, r.skin_id])), me: u };
   }
-  return { PACKS, wildRoles, wildName, RANK, byRarity, casePool, caseFiller, ROLES, roleName, RAR, SKINS, ALL, CASES, RECIPES, RECIPES2, MAKERS, value, artURL, avatarURL, face, injectCSS, rpc, mine, sb, clean, base };
+  return { COND, cond, wearMult, STICKERS, stickerSVG, itemValue, itemFace, wearSVG, PACKS, wildRoles, wildName, RANK, byRarity, casePool, caseFiller, ROLES, roleName, RAR, SKINS, ALL, CASES, RECIPES, RECIPES2, MAKERS, value, artURL, avatarURL, face, injectCSS, rpc, mine, sb, clean, base };
 })();
