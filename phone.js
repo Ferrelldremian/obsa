@@ -856,10 +856,13 @@ const Phone = (() => {
       // searchable skin picker: type to filter, tap a rarity, tap a skin to give it
       let rr = "all";
       const showSk = () => { const q = box.querySelector("#apSkQ").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-        const hits = WWX.filter(x => (rr === "all" || skinRar(x[0]) === rr) && q.every(w => (x[1] + " " + skinRar(x[0]) + " " + x[0]).toLowerCase().includes(w))).slice(0, 40);
-        box.querySelector("#apSkR").innerHTML = hits.map(x => `<button data-gv="${x[0]}" style="--rc:${RCOL[skinRar(x[0])]}"><i></i>${esc(x[1])}<small>${skinRar(x[0])}</small></button>`).join("") || `<div class="note">No skins match.</div>`;
+        const hits = WWX.filter(x => (rr === "all" || skinRar(x[0]) === rr) && q.every(w => (x[1] + " " + (window.WW && WW.SKINS[x[0]] ? WW.SKINS[x[0]].n : "") + " " + skinRar(x[0]) + " " + x[0]).toLowerCase().includes(w))).slice(0, 40);
+        // card pictures come from the same skin code the Cases app uses (loaded once)
+        const pic = id => window.WW && WW.SKINS[id] ? WW.face(id) : "";
+        box.querySelector("#apSkR").innerHTML = hits.map(x => `<button data-gv="${x[0]}" style="--rc:${RCOL[skinRar(x[0])]}"><span class="pv">${pic(x[0])}</span><b>${esc(window.WW && WW.SKINS[x[0]] ? WW.SKINS[x[0]].n : x[1])}</b><small>${skinRar(x[0])}</small></button>`).join("") || `<div class="note">No skins match.</div>`;
         box.querySelectorAll("[data-gv]").forEach(b => b.onclick = async () => { const sk = b.dataset.gv, { error } = await sb.rpc("admin_give_skin", { target: u.id, skin: sk }); toast(error ? "Couldn't give the skin." : "Gave " + skinName(sk)); if (!error) b.classList.add("done"); }); };
       box.querySelector("#apSkQ").oninput = showSk;
+      if (!window.WW) { const sc = document.createElement("script"); sc.src = "games/wwskins.js?v=" + Date.now().toString().slice(0, 6); sc.onload = () => { WW.injectCSS(); showSk(); }; document.head.appendChild(sc); }
       box.querySelectorAll("[data-rr]").forEach(b => b.onclick = () => { rr = b.dataset.rr; box.querySelectorAll("[data-rr]").forEach(c => c.classList.toggle("on", c === b)); showSk(); });
       showSk();
       box.querySelectorAll("[data-q]").forEach(b => b.onclick = async () => { const { data, error } = await sb.rpc("admin_cash", { target: u.id, amount: +b.dataset.q, mode: "add" });
@@ -893,7 +896,7 @@ const Phone = (() => {
   const RCOL = { common: "#94a3b8", rare: "#3b82f6", epic: "#a855f7", legendary: "#f59e0b", mythic: "#f43f5e", signature: "#14b8a6", field: "#65a30d" };
   const skinRar = id => { if (/^sig/.test(id) || /-25$/.test(id)) return "signature"; if (/-f1$/.test(id)) return "field"; const n = +id.split("-").pop();
     return [1, 3, 9, 10, 17, 18].includes(n) ? "common" : [2, 4, 11, 12, 19, 20, 21].includes(n) ? "rare" : [23, 24].includes(n) ? "legendary" : n === 8 ? "mythic" : "epic"; };
-  const skinName = id => (WWX.find(x => x[0] === id) || [id, id])[1];
+  const skinName = id => window.WW && WW.SKINS[id] ? WW.SKINS[id].n : (WWX.find(x => x[0] === id) || [id, id])[1];
   const ADM_TABS = ["Reports", "People", "Posts", "Players"];
   async function admin(same, tab) {
     if (!(Cloud.me && Cloud.me.is_admin)) return toast("Only DREX admins can open this.");
@@ -1248,7 +1251,12 @@ const Phone = (() => {
 const Notify = (() => {
   const KEY = "BBCBMiuL2MDAM1YoCfS-3wR6-XInkLZ50OmmA0FGZ2SfiE4P2Op_nG-HgGR6fLjf6hm1XQm7cCga9KD2DZ5b-5M";
   const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) {
+    // when a new version of the site is installed, reload once so it shows straight away
+    const had = !!navigator.serviceWorker.controller; let done = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !done) { done = true; location.reload(); } });
+    navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {});
+  }
   const b64 = s => { const p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
   const on = () => ok && Notification.permission === "granted" && localStorage.getItem("drex-push") === "1";
   async function save(sub) {
