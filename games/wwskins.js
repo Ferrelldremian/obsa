@@ -142,8 +142,13 @@ const WW = (() => {
   const wearMult = w => w == null ? 1 : w < 0.07 ? 1.6 + (0.07 - w) * 6 : w < 0.15 ? 1.25 : w < 0.38 ? 1 : w < 0.45 ? 0.8 : 0.6;
   // ---- stickers ----
   const ST = { howl: ["Howl", "common"], paw: ["Paw Print", "common"], moon: ["Crescent", "common"], gg: ["GG", "common"], fang: ["Fang", "rare"], crown: ["Crown", "rare"], eye: ["Seer Eye", "rare"],
-    drex: ["DREX", "rare"], fire: ["On Fire", "epic"], bloodmoon: ["Blood Moon", "epic"], holowolf: ["Holo Wolf", "legendary"], holodrex: ["Holo DREX", "legendary"] };
-  const STV = { common: 60, rare: 250, epic: 900, legendary: 3000 };
+    drex: ["DREX", "rare"], fire: ["On Fire", "epic"], bloodmoon: ["Blood Moon", "epic"], holowolf: ["Holo Wolf", "legendary"], holodrex: ["Holo DREX", "legendary"],
+    zzz: ["Sleepy", "common"], coin: ["Lucky Coin", "common"], heart: ["Wolf Love", "common"], nice: ["Nice", "common"],
+    bolt: ["Thunder", "rare"], star: ["Gold Star", "rare"], rose: ["Night Rose", "rare"], dice: ["High Roller", "rare"],
+    dagger: ["Backstab", "epic"], rocket: ["To the Moon", "epic"], ghost: ["Boo", "epic"],
+    goldpaw: ["Golden Paw", "legendary"], holomoon: ["Holo Moon", "legendary"], holocrown: ["Holo Crown", "legendary"],
+    prismwolf: ["Prismatic Wolf", "mythic"], cosmic: ["Cosmic DREX", "mythic"], phoenix: ["Phoenix", "mythic"] };
+  const STV = { common: 60, rare: 250, epic: 900, legendary: 3000, mythic: 12000 };
   const STICKERS = Object.fromEntries(Object.entries(ST).map(([id, [n, r]]) => [id, { id, n, r, v: STV[r] }]));
   const stTxt = (t, bg, fg, sz = 9) => `<rect x="1" y="7" width="30" height="18" rx="5" fill="${bg}" stroke="#fff" stroke-width="2"/><text x="16" y="${16 + sz / 3}" font-family="Arial Black,system-ui" font-weight="900" font-size="${sz}" text-anchor="middle" fill="${fg}">${t}</text>`;
   const STSVG = {
@@ -156,9 +161,27 @@ const WW = (() => {
     fire: '<circle cx="16" cy="16" r="14" fill="#111" stroke="#f97316" stroke-width="2"/><path d="M16 5c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3-1-6 2-9z" fill="#f97316"/><path d="M16 14c1 3 3 4 3 7a3 3 0 0 1-6 0c0-2 2-3 3-7z" fill="#fde047"/>',
     bloodmoon: '<circle cx="16" cy="16" r="14" fill="#450a0a" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="8" fill="#dc2626"/><path d="M6 24l4-5 3 3 3-4 3 4 3-3 4 5z" fill="#111"/>',
     holowolf: '<circle cx="16" cy="16" r="14" fill="url(#sth)" stroke="#fff" stroke-width="2"/><path d="M8 8l4 4h8l4-4v9l-3 5-5 3-5-3-3-5z" fill="#0f172a"/>',
+    zzz: '<circle cx="16" cy="16" r="14" fill="#1e3a8a" stroke="#fff" stroke-width="2"/><text x="16" y="21" font-family="Arial Black" font-size="11" text-anchor="middle" fill="#bfdbfe">Zz</text>',
+    coin: '<circle cx="16" cy="16" r="14" fill="#ca8a04" stroke="#fde047" stroke-width="2"/><circle cx="16" cy="16" r="9" fill="none" stroke="#fde047" stroke-width="1.5"/><text x="16" y="20.5" font-family="Arial Black" font-size="11" text-anchor="middle" fill="#fef9c3">CC</text>',
+    heart: '<circle cx="16" cy="16" r="14" fill="#fff" stroke="#e11d48" stroke-width="2"/><path d="M16 24s-8-5-8-10a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 5-8 10-8 10z" fill="#e11d48"/>',
+    nice: stTxt("NICE", "#0ea5e9", "#fff", 8),
+    bolt: '<circle cx="16" cy="16" r="14" fill="#111827" stroke="#facc15" stroke-width="2"/><path d="M18 4l-9 14h6l-2 10 9-14h-6z" fill="#facc15"/>',
+    star: '<circle cx="16" cy="16" r="14" fill="#1e1b4b" stroke="#fff" stroke-width="2"/><path d="M16 5l3 7 7 .6-5.4 4.6 1.7 7.3L16 20.8 9.7 24.5l1.7-7.3L6 12.6l7-.6z" fill="#fbbf24"/>',
+    rose: '<circle cx="16" cy="16" r="14" fill="#14532d" stroke="#fff" stroke-width="2"/><circle cx="16" cy="12" r="6" fill="#be123c"/><path d="M13 11a3 3 0 0 1 6 0" stroke="#fda4af" fill="none"/><path d="M16 18v9M16 22l-4-2" stroke="#4ade80" stroke-width="2"/>',
+    dice: '<rect x="4" y="4" width="24" height="24" rx="6" fill="#fff" stroke="#111" stroke-width="2"/><g fill="#dc2626"><circle cx="10" cy="10" r="2.2"/><circle cx="16" cy="16" r="2.2"/><circle cx="22" cy="22" r="2.2"/><circle cx="22" cy="10" r="2.2"/><circle cx="10" cy="22" r="2.2"/></g>',
+    dagger: '<circle cx="16" cy="16" r="14" fill="#450a0a" stroke="#fff" stroke-width="2"/><path d="M22 6l-9 13-2-2z" fill="#e5e7eb"/><path d="M9 17l6 6-2 1-5-5z" fill="#a16207"/><path d="M8 22l2 2-3 2z" fill="#a16207"/>',
+    rocket: '<circle cx="16" cy="16" r="14" fill="#0f172a" stroke="#fff" stroke-width="2"/><path d="M22 6c-6 1-10 6-11 11l4 4c5-1 10-5 11-11z" fill="#e5e7eb"/><circle cx="19" cy="13" r="2" fill="#38bdf8"/><path d="M11 17l-4 1 2 2zM15 21l-1 4-2-2z" fill="#f97316"/>',
+    ghost: '<circle cx="16" cy="16" r="14" fill="#4c1d95" stroke="#fff" stroke-width="2"/><path d="M9 26V14a7 7 0 0 1 14 0v12l-2.5-2-2.5 2-2-2-2 2-2.5-2z" fill="#f5f3ff"/><circle cx="13.5" cy="14" r="1.6"/><circle cx="18.5" cy="14" r="1.6"/>',
+    goldpaw: '<circle cx="16" cy="16" r="14" fill="url(#stg)" stroke="#fff" stroke-width="2"/><g fill="#78350f"><ellipse cx="16" cy="20" rx="6" ry="5"/><circle cx="9" cy="13" r="2.4"/><circle cx="13.5" cy="9.5" r="2.4"/><circle cx="18.5" cy="9.5" r="2.4"/><circle cx="23" cy="13" r="2.4"/></g>',
+    holomoon: '<circle cx="16" cy="16" r="14" fill="url(#sth)" stroke="#fff" stroke-width="2"/><path d="M19 7a9 9 0 1 0 5 15 7 7 0 0 1-5-15z" fill="#0f172a"/>',
+    holocrown: '<circle cx="16" cy="16" r="14" fill="url(#sth)" stroke="#fff" stroke-width="2"/><path d="M7 21l2-10 4 4 3-6 3 6 4-4 2 10z" fill="#0f172a"/>',
+    prismwolf: '<path d="M16 1l13 8v14l-13 8-13-8V9z" fill="url(#stm)" stroke="#fff" stroke-width="2"/><path d="M9 9l4 4h6l4-4v9l-3 5-4 2-4-2-3-5z" fill="#fff"/><circle cx="13.5" cy="16" r="1.3" fill="#7c3aed"/><circle cx="18.5" cy="16" r="1.3" fill="#7c3aed"/>',
+    cosmic: '<circle cx="16" cy="16" r="15" fill="#020617" stroke="url(#stm)" stroke-width="2.5"/><g fill="#fff"><circle cx="8" cy="9" r=".9"/><circle cx="24" cy="8" r=".7"/><circle cx="25" cy="22" r=".9"/><circle cx="7" cy="23" r=".7"/></g><text x="16" y="19.5" font-family="Arial Black" font-weight="900" font-size="8" text-anchor="middle" fill="url(#stm)">DREX</text>',
+    phoenix: '<circle cx="16" cy="16" r="15" fill="#1c0701" stroke="url(#stm)" stroke-width="2.5"/><path d="M16 26c-3-3-9-5-11-13 4 3 7 3 8 1-2-3-1-7 3-9 4 2 5 6 3 9 1 2 4 2 8-1-2 8-8 10-11 13z" fill="url(#stf)"/>',
   };
-  const HOLO = '<defs><linearGradient id="sth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset=".33" stop-color="#facc15"/><stop offset=".66" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>';
-  const stickerSVG = id => `<svg viewBox="0 0 32 32" class="${STICKERS[id] && STICKERS[id].r === "legendary" ? "holo" : ""}">${HOLO}${STSVG[id] || ""}</svg>`;
+  const HOLO = '<defs><linearGradient id="sth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset=".33" stop-color="#facc15"/><stop offset=".66" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fef08a"/><stop offset=".5" stop-color="#eab308"/><stop offset="1" stop-color="#a16207"/></linearGradient><linearGradient id="stm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".25" stop-color="#a855f7"/><stop offset=".5" stop-color="#f43f5e"/><stop offset=".75" stop-color="#facc15"/><stop offset="1" stop-color="#22d3ee"/></linearGradient><linearGradient id="stf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#dc2626"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#fde047"/></linearGradient></defs>';
+  // Legendary stickers glow and shimmer; Mythic ones pulse, sparkle and shift colour
+  const stickerSVG = id => { const r = STICKERS[id] && STICKERS[id].r; return `<svg viewBox="0 0 32 32" class="st-${r}">${HOLO}${STSVG[id] || ""}${r === "mythic" ? '<g class="spk" fill="#fff"><path d="M27 3l.8 2.2L30 6l-2.2.8L27 9l-.8-2.2L24 6l2.2-.8z"/><path d="M5 24l.6 1.6L7 26l-1.4.6L5 28l-.6-1.4L3 26l1.4-.4z"/></g>' : ""}</svg>`; };
   // what one skin you own is worth: its skin x condition + its stickers
   const itemValue = it => { const s = SKINS[it.skin_id]; if (!s) return 0; return Math.round((s.v || RAR[s.r].v) * wearMult(it.wear)) + (it.stickers || []).reduce((a, x) => a + ((STICKERS[x.s] || {}).v || 0), 0); };
   // pixel damage drawn over a worn card: more wear = more scuffs, dents and scratches
@@ -238,7 +261,9 @@ const WW = (() => {
   .wwf.uq.my>img{filter:saturate(1.3) contrast(1.1)}.wwf.uq.r-mythic{animation:none}
   .wwf .wear{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;image-rendering:pixelated}
   .wwf .stk{position:absolute;z-index:3;width:28%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(var(--r));filter:drop-shadow(0 2px 2px #0008);pointer-events:none}
-  .wwf .stk svg,.stkb svg{width:100%;height:100%;display:block}.stk svg.holo,.stkb svg.holo{animation:wwhue 3s linear infinite}
+  .wwf .stk svg,.stkb svg{width:100%;height:100%;display:block}.st-legendary{animation:stglow 1.8s ease-in-out infinite;overflow:visible}@keyframes stglow{0%,100%{filter:drop-shadow(0 0 2px #fde047)}50%{filter:drop-shadow(0 0 7px #fde047) brightness(1.15)}}
+  .st-mythic{animation:stmyth 2.4s ease-in-out infinite;overflow:visible}@keyframes stmyth{0%{filter:drop-shadow(0 0 4px #a855f7) hue-rotate(0)}50%{filter:drop-shadow(0 0 10px #22d3ee) hue-rotate(180deg);transform:scale(1.08)}100%{filter:drop-shadow(0 0 4px #a855f7) hue-rotate(360deg)}}
+  .st-mythic .spk{animation:stspk 1.2s ease-in-out infinite;transform-origin:center}@keyframes stspk{0%,100%{opacity:0}50%{opacity:1}}
   .wwf.fx-field>img{filter:sepia(.35) saturate(.85) contrast(1.05)}.wwf.fx-field::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 0 3px #65a30d;background:repeating-linear-gradient(-45deg,transparent 0 10px,#3f621208 10px 20px)}
   .wwf.fx-forged{box-shadow:inset 0 0 0 3px #f97316}.wwf.fx-forged>img{filter:sepia(.6) saturate(2.2) hue-rotate(-18deg) contrast(1.15);animation:wwforge 1.6s ease-in-out infinite alternate}
   .wwf.fx-forged::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 110%,#ff7a1acc,transparent 55%),radial-gradient(#ffd27a 1px,transparent 1.6px) 0 0/19px 23px;mix-blend-mode:screen;animation:wwember 2.4s linear infinite}

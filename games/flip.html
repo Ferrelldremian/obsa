@@ -97,8 +97,7 @@ function choose(w) {
   sh.innerHTML = `<div class="hd"><b>Pick your ${WW.RAR[w.rarity].n} skin</b><button id="shx">Close</button></div><div class="grid">${opts.map(s => `<div class="sk" style="--rc:${RC(s.r)}" data-s="${s.id}"><div class="pv">${WW.face(s.id)}</div><b>${esc(s.n)}</b></div>`).join("")}</div>`;
   $("shx").onclick = () => { sh.hidden = true; };
   sh.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => {
-    if (!confirm(`Use your wild card on ${WW.SKINS[b.dataset.s].n}?`)) return;
-    try { await WW.rpc("ww_use_wild", { wild: w.id, skin: b.dataset.s }); sh.hidden = true; snd(1046, .3); await load(); sel = null; tab = "flip"; draw(); alert(`You got ${WW.SKINS[b.dataset.s].n}!`); } catch (e) { alert(e.message); }
+    try { await WW.rpc("ww_use_wild", { wild: w.id, skin: b.dataset.s }); sh.hidden = true; snd(1046, .3); await load(); sel = null; tab = "flip"; draw();  } catch (e) { alert(e.message); }
   });
 }
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });

@@ -40,7 +40,12 @@ insert into public.ww_sticker_kinds values
   ('howl','Howl','common',60), ('paw','Paw Print','common',60), ('moon','Crescent','common',60), ('gg','GG','common',60),
   ('fang','Fang','rare',250), ('crown','Crown','rare',250), ('eye','Seer Eye','rare',250), ('drex','DREX','rare',250),
   ('fire','On Fire','epic',900), ('bloodmoon','Blood Moon','epic',900),
-  ('holowolf','Holo Wolf','legendary',3000), ('holodrex','Holo DREX','legendary',3000)
+  ('holowolf','Holo Wolf','legendary',3000), ('holodrex','Holo DREX','legendary',3000),
+  ('zzz','Sleepy','common',60), ('coin','Lucky Coin','common',60), ('heart','Wolf Love','common',60), ('nice','Nice','common',60),
+  ('bolt','Thunder','rare',250), ('star','Gold Star','rare',250), ('rose','Night Rose','rare',250), ('dice','High Roller','rare',250),
+  ('dagger','Backstab','epic',900), ('rocket','To the Moon','epic',900), ('ghost','Boo','epic',900),
+  ('goldpaw','Golden Paw','legendary',3000), ('holomoon','Holo Moon','legendary',3000), ('holocrown','Holo Crown','legendary',3000),
+  ('prismwolf','Prismatic Wolf','mythic',12000), ('cosmic','Cosmic DREX','mythic',12000), ('phoenix','Phoenix','mythic',12000)
 on conflict (id) do update set name = excluded.name, rarity = excluded.rarity, value = excluded.value;
 alter table public.ww_sticker_kinds enable row level security;
 drop policy if exists "sticker kinds read" on public.ww_sticker_kinds;
@@ -87,7 +92,7 @@ language plpgsql security definer set search_path = public as $$
 declare w public.wallets; r double precision := random() * 100; rar text; st text; sid bigint;
 begin
   w := public.ww_take_cash(200);
-  rar := case when r < 70 then 'common' when r < 94 then 'rare' when r < 99.5 then 'epic' else 'legendary' end;
+  rar := case when r < 68 then 'common' when r < 92 then 'rare' when r < 99 then 'epic' when r < 99.9 then 'legendary' else 'mythic' end;
   select id into st from public.ww_sticker_kinds where rarity = rar order by random() limit 1;
   insert into public.ww_sticker_items (user_id, sticker) values (auth.uid(), st) returning id into sid;
   return jsonb_build_object('id', sid, 'sticker', st, 'cash', w.cash);

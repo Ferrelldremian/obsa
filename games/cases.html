@@ -162,7 +162,6 @@ async function openCase(cid, btn) {
 // a 3-card pack: the cards come out face down and flip one at a time
 async function openPack(pid) {
   const pk = WW.PACKS.find(x => x.id === pid);
-  if (!confirm(`Open a ${pk.n} for ${pk.price.toLocaleString()} CC?`)) return;
   let res; try { res = await WW.rpc("ww_open_pack", { pack_id: pid }); } catch (e) { alert(e.message); return; }
   INV = null; const cards = res.cards.map(c => WW.SKINS[c.skin]), o = $("open"); o.hidden = false;
   o.innerHTML = `<h2 class="lil" style="font-size:26px">${pk.n}</h2><div class="pk">${cards.map((s, i) => `<div class="pc" id="pc${i}" style="--rc:${RC(s.r)}"><div class="in"><div class="bk"></div><div class="fr">${WW.face(s.id)}</div></div><b>${esc(s.n)}</b><small>${WW.RAR[s.r].n}</small></div>`).join("")}</div>
@@ -199,8 +198,8 @@ function itemSheet(it, placing) {
   }
   $("iX").onclick = () => { o.hidden = true; draw(); };
   $("iUse").onclick = async () => { try { await WW.rpc("ww_equip", { card: s.role, skin: s.id }); INV.loadout[s.role] = s.id; snd(700, .06, "triangle"); } catch (e) { alert(e.message); } };
-  $("iSell").onclick = async () => { if (!confirm(`Sell ${s.n} to the shop for ${Math.max(10, Math.floor(WW.itemValue(it) * 0.3)).toLocaleString()} CC? It will be gone.`)) return;
-    try { const r = await WW.rpc("ww_sell", { item: it.id }); CC.reset(); INV = null; o.hidden = true; snd(1046, .2); alert(`Sold for ${r.paid.toLocaleString()} CC`); draw(); } catch (e) { alert(e.message); } };
+  $("iSell").onclick = async () => { const b = $("iSell"); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to sell"; b.style.background = "#dc2626"; return; }
+    try { const r = await WW.rpc("ww_sell", { item: it.id }); CC.reset(); INV = null; o.hidden = true; snd(1046, .2); draw(); } catch (e) { alert(e.message); } };
   $("iStk").onclick = () => {
     if (!STK || !STK.length) return alert("You don't have any stickers. Open a Sticker Capsule on the Cases tab.");
     const box = document.createElement("div"); box.className = "stkpick";
@@ -210,7 +209,6 @@ function itemSheet(it, placing) {
   };
 }
 async function openCapsule() {
-  if (!confirm("Open a Sticker Capsule for 200 CC?")) return;
   let r; try { r = await WW.rpc("ww_open_capsule", {}); } catch (e) { return alert(/function|schema/i.test(e.message) ? "Stickers need the 017 database update." : e.message); }
   const st = WW.STICKERS[r.sticker], o = $("open"); o.hidden = false; STK = null; CC.reset();
   o.innerHTML = `<div class="win" style="--rc:${RC(st.r)}"><div class="rays"></div><span class="rr">${WW.RAR[st.r].n.toUpperCase()} STICKER</span><div class="big stkbig">${WW.stickerSVG(st.id)}</div><h2>${esc(st.n)}</h2><small style="color:#94a3b8">Adds ${st.v.toLocaleString()} CC of value to a skin</small>
