@@ -62,6 +62,8 @@
   .stkpick{background:#161b26;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;max-width:340px}.stkpick .stks{padding:0;justify-content:center}.stkpick .stkb{height:auto}
   .big.placing{cursor:crosshair;outline:3px dashed #facc15;outline-offset:4px}.big.stkbig{aspect-ratio:1;width:160px;box-shadow:none}
   .fan.capfan .cd{aspect-ratio:1;width:64px;box-shadow:none;top:30px}
+  .pv.stp{display:grid;place-items:center;background:radial-gradient(circle,#ffffff14,#0d1017 70%)}.pv.stp svg{width:70%;height:auto}
+  .fan.capfan.mix .cd:not(.stkb){aspect-ratio:112/182;width:56px;top:14px}
   .skip{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));background:#ffffff14;color:#cbd5e1;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:700}
 </style></head>
 <body>
@@ -91,6 +93,7 @@ function draw() {
   $("tabs").hidden = !!caseId; $("ttl").innerHTML = caseId ? `<button class="back" id="bk">‹ Cases</button>` : "Cases";
   if (caseId) $("bk").onclick = () => { caseId = null; draw(); };
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  if (caseId === "capsule" || caseId === "mixed") return special(caseId);
   if (caseId) {
     const c = WW.CASES.find(x => x.id === caseId);
     $("view").innerHTML = `<div class="hero">${fan(c)}<h2 class="lil" style="font-size:30px">${c.n}</h2>${c.note ? `<p class="note" style="text-align:center">${esc(c.note)}</p>` : ""}
@@ -106,8 +109,9 @@ function draw() {
       <div class="rh" style="--rc:#f472b6">3-CARD PACKS</div><p class="note">Three skins at once, with the same odds as the matching case.</p>
       <div class="cases">${WW.PACKS.map(pk => { const c = WW.CASES.find(x => x.id === pk.id); return `<div class="case pack" style="--c:${pk.col}" data-p="${pk.id}">${fan(c)}<h2>${pk.n}</h2><span class="pr">${pk.price.toLocaleString()} CC</span></div>`; }).join("")}</div>
       <div class="rh" style="--rc:#facc15">STICKERS</div><p class="note">Stick up to 3 on any skin you own (Inventory tab). Stickers add their value to the skin.</p>
-      <div class="cases"><div class="case" style="--c:#db2777" id="cap"><div class="fan capfan">${["holowolf", "fire", "crown"].map(x => `<div class="cd stkb">${WW.stickerSVG(x)}</div>`).join("")}</div><h2>Sticker Capsule</h2><span class="pr">200 CC</span></div></div>`;
-    $("cap").onclick = openCapsule;
+      <div class="cases"><div class="case" style="--c:#db2777" data-sp="capsule"><div class="fan capfan">${["holowolf", "fire", "crown"].map(x => `<div class="cd stkb">${WW.stickerSVG(x)}</div>`).join("")}</div><h2>Sticker Capsule</h2><span class="pr">200 CC</span></div>
+        <div class="case" style="--c:#0891b2" data-sp="mixed"><div class="fan capfan mix"><div class="cd">${WW.face("seer-23")}</div><div class="cd stkb">${WW.stickerSVG("prismwolf")}</div><div class="cd">${WW.face("witch-8")}</div></div><h2>Mixed Case</h2><span class="pr">600 CC</span></div></div>`;
+    document.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { caseId = b.dataset.sp; scrollTo(0, 0); draw(); });
     document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { caseId = b.dataset.c; scrollTo(0, 0); draw(); });
     document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => openPack(b.dataset.p));
     return;
@@ -207,6 +211,46 @@ function itemSheet(it, placing) {
     o.querySelector(".win").appendChild(box);
     box.querySelectorAll("[data-sk]").forEach(b => b.onclick = () => itemSheet(it, STK.find(z => z.id === +b.dataset.sk)));
   };
+}
+// ---- Sticker Capsule and Mixed Case: see what's inside, then open with a spinning reel ----
+const ST_ODDS = { common: 68, rare: 24, epic: 7, legendary: 0.9, mythic: 0.1 }, MIX_SKIN = { common: 60, rare: 30, epic: 9.4, legendary: 0.5, mythic: 0.1 };
+const SPEC = { capsule: { n: "Sticker Capsule", price: 200, rpc: "ww_open_capsule" }, mixed: { n: "Mixed Case", price: 600, rpc: "ww_open_mixed" } };
+const stTile = st => `<div class="sk" style="--rc:${RC(st.r)}"><div class="pv stp">${WW.stickerSVG(st.id)}</div><b>${esc(st.n)}</b><small>${WW.RAR[st.r].n} · +${st.v.toLocaleString()} CC</small></div>`;
+const odds = o => `<div class="odds">${Object.entries(o).map(([k, p]) => `<i style="--rc:${RC(k)}">${WW.RAR[k].n} ${p}%</i>`).join("")}</div>`;
+function special(id) {
+  const c = SPEC[id], stl = Object.values(WW.STICKERS);
+  $("view").innerHTML = `<div class="hero"><h2 class="lil" style="font-size:30px">${c.n}</h2>
+    ${id === "mixed" ? `<p class="note" style="text-align:center">65% chance of a card skin, 35% chance of a sticker.</p><b>Card skins</b>${odds(MIX_SKIN)}<b>Stickers</b>${odds(ST_ODDS)}` : `<p class="note" style="text-align:center">One sticker. Stick it on any skin you own to add its value.</p>${odds(ST_ODDS)}`}
+    <button class="open" id="go">Open for ${c.price.toLocaleString()} CC</button></div>
+    ${id === "mixed" ? `<p class="note">Card skins</p>${grouped(WW.ALL.filter(s => !s.maker), s => tile(s))}<p class="note" style="margin-top:14px">Stickers</p>` : `<p class="note">What's inside</p>`}
+    ${grouped(stl, st => stTile(st))}`;
+  $("go").onclick = () => openSpecial(id, $("go"));
+}
+const pickW = o => { let x = Math.random() * 100; for (const [k, p] of Object.entries(o)) if ((x -= p) < 0) return k; return Object.keys(o)[0]; };
+function fillerSpecial(id) {
+  const stk = () => { const r = pickW(ST_ODDS), l = Object.values(WW.STICKERS).filter(s => s.r === r); return { st: l[Math.floor(Math.random() * l.length)] }; };
+  if (id === "capsule" || Math.random() < 0.35) return stk();
+  const r = pickW(MIX_SKIN), l = WW.ALL.filter(s => !s.maker && s.r === r); return { sk: l[Math.floor(Math.random() * l.length)] };
+}
+async function openSpecial(id, btn) {
+  const c = SPEC[id], label = btn.textContent; btn.disabled = true; let res;
+  try { res = await WW.rpc(c.rpc, {}); } catch (e) { btn.textContent = /function|schema/i.test(e.message) ? "Needs the 017 update" : e.message; setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2200); return; }
+  btn.disabled = false; CC.reset(); STK = null; INV = null;
+  const win = res.sticker ? { st: WW.STICKERS[res.sticker] } : { sk: WW.SKINS[res.skin] }, N = 60, WI = 50, items = Array.from({ length: N }, (_, i) => i === WI ? win : fillerSpecial(id));
+  const rar = x => (x.st || x.sk).r, o = $("open"); o.hidden = false;
+  o.innerHTML = `<h2 class="lil" style="font-size:26px">${c.n}</h2><div class="reelwrap"><div class="line"></div><div class="reel" id="reel">${items.map(x => `<div class="it" style="--rc:${RC(rar(x))}"><div class="pv ${x.st ? "stp" : ""}">${x.st ? WW.stickerSVG(x.st.id) : WW.face(x.sk.id)}</div><b>${esc((x.st || x.sk).n)}</b></div>`).join("")}</div></div><button class="skip" id="skip">Skip</button>`;
+  const reel = $("reel"), w = 126, view = o.querySelector(".reelwrap").clientWidth / 2, target = WI * w + w / 2 + (Math.random() - .5) * (w - 24) - view, t0 = performance.now(), D = 6000; let skip = false, lastI = -1;
+  $("skip").onclick = () => { skip = true; };
+  await new Promise(done => { (function f(now) { const p = skip ? 1 : Math.min(1, (now - t0) / D), x = target * (1 - Math.pow(1 - p, 5));
+    reel.style.transform = `translateX(${-x}px)`; const i = Math.floor((x + view) / w); if (i !== lastI) { lastI = i; snd(1100 - p * 600, .02, "square", .025); }
+    if (p < 1) requestAnimationFrame(f); else done(); })(t0); });
+  await new Promise(r => setTimeout(r, skip ? 100 : 600));
+  const r = rar(win), big = ["legendary", "mythic"].includes(r); [523, 659, 784, big ? 1046 : 0, big ? 1318 : 0].forEach((f, i) => f && setTimeout(() => snd(f, .2, "triangle", .06), i * 110));
+  o.innerHTML = `<div class="win" style="--rc:${RC(r)}"><div class="rays"></div><span class="rr">${WW.RAR[r].n.toUpperCase()} ${win.st ? "STICKER" : "· " + esc(WW.roleName[win.sk.role]).toUpperCase()}</span>
+    <div class="big ${win.st ? "stkbig" : ""}">${win.st ? WW.stickerSVG(win.st.id) : WW.face(win.sk.id)}</div><h2>${esc((win.st || win.sk).n)}</h2>
+    <small style="color:#94a3b8">${win.st ? `Adds ${win.st.v.toLocaleString()} CC of value to a skin` : `Worth about ${WW.value(win.sk.id).toLocaleString()} CC`}</small>
+    <div class="btns"><button class="alt" id="sAgain">Open another</button><button id="sX">Done</button></div></div>`;
+  $("sAgain").onclick = () => { o.hidden = true; openSpecial(id, btn); }; $("sX").onclick = () => { o.hidden = true; draw(); };
 }
 async function openCapsule() {
   let r; try { r = await WW.rpc("ww_open_capsule", {}); } catch (e) { return alert(/function|schema/i.test(e.message) ? "Stickers need the 017 database update." : e.message); }

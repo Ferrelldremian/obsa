@@ -98,6 +98,25 @@ begin
   return jsonb_build_object('id', sid, 'sticker', st, 'cash', w.cash);
 end $$;
 
+-- the Mixed Case: 65% a card skin, 35% a sticker
+create or replace function public.ww_open_mixed() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare w public.wallets; r double precision := random() * 100; rar text; sk text; st text; item bigint;
+begin
+  w := public.ww_take_cash(600);
+  if random() < 0.65 then
+    rar := case when r < 60 then 'common' when r < 90 then 'rare' when r < 99.4 then 'epic' when r < 99.9 then 'legendary' else 'mythic' end;
+    select id into sk from public.ww_skins where rarity = rar and maker is null order by random() limit 1;
+    insert into public.ww_items (user_id, skin_id) values (auth.uid(), sk) returning id into item;
+    return jsonb_build_object('type', 'skin', 'item', item, 'skin', sk, 'cash', w.cash);
+  end if;
+  rar := case when r < 68 then 'common' when r < 92 then 'rare' when r < 99 then 'epic' when r < 99.9 then 'legendary' else 'mythic' end;
+  select id into st from public.ww_sticker_kinds where rarity = rar order by random() limit 1;
+  insert into public.ww_sticker_items (user_id, sticker) values (auth.uid(), st) returning id into item;
+  return jsonb_build_object('type', 'sticker', 'id', item, 'sticker', st, 'cash', w.cash);
+end $$;
+grant execute on function public.ww_open_mixed() to authenticated;
+
 -- ---------- 5. stick a sticker on a skin (up to 3; x and y are 0-1 across the card) ----------
 create or replace function public.ww_apply_sticker(item bigint, sticker_item bigint, x real, y real) returns jsonb
 language plpgsql security definer set search_path = public as $$
