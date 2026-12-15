@@ -144,7 +144,8 @@ async function openCase(cid, btn) {
   const win = WW.SKINS[res.skin], N = 60, WI = 50, items = Array.from({ length: N }, (_, i) => i === WI ? win : WW.caseFiller(c));
   const o = $("open"); o.hidden = false;
   o.innerHTML = `<h2 class="lil" style="font-size:26px">${c.n}</h2><div class="reelwrap"><div class="line"></div><div class="reel" id="reel">${items.map(s => `<div class="it" style="--rc:${RC(s.r)}"><div class="pv">${WW.face(s.id)}</div><b>${esc(s.n)}</b></div>`).join("")}</div></div><button class="skip" id="skip">Skip</button>`;
-  const reel = $("reel"), w = 120 + 6, land = WI * w + w / 2 + (Math.random() - .5) * (w - 24), view = o.querySelector(".reelwrap").clientWidth / 2;
+  // measure where the winning card really is, so the line always stops on it (a little off-centre, never on the edge)
+  const reel = $("reel"), wc = reel.children[WI], w = reel.children[1].offsetLeft - reel.children[0].offsetLeft, land = wc.offsetLeft + wc.offsetWidth / 2 + (Math.random() - .5) * wc.offsetWidth * 0.6, view = o.querySelector(".reelwrap").clientWidth / 2;
   const target = land - view, t0 = performance.now(), D = 7000; let lastI = -1, skip = false;
   $("skip").onclick = () => { skip = true; };
   await new Promise(done => { (function f(now) {
@@ -245,7 +246,8 @@ async function openSpecial(id, btn) {
   const win = res.sticker ? { st: WW.STICKERS[res.sticker] } : { sk: WW.SKINS[res.skin] }, N = 60, WI = 50, items = Array.from({ length: N }, (_, i) => i === WI ? win : fillerSpecial(id));
   const rar = x => (x.st || x.sk).r, o = $("open"); o.hidden = false;
   o.innerHTML = `<h2 class="lil" style="font-size:26px">${c.n}</h2><div class="reelwrap"><div class="line"></div><div class="reel" id="reel">${items.map(x => `<div class="it" style="--rc:${RC(rar(x))}"><div class="pv ${x.st ? "stp" : ""}">${x.st ? WW.stickerSVG(x.st.id) : WW.face(x.sk.id)}</div><b>${esc((x.st || x.sk).n)}</b></div>`).join("")}</div></div><button class="skip" id="skip">Skip</button>`;
-  const reel = $("reel"), w = 126, view = o.querySelector(".reelwrap").clientWidth / 2, target = WI * w + w / 2 + (Math.random() - .5) * (w - 24) - view, t0 = performance.now(), D = 6000; let skip = false, lastI = -1;
+  const reel = $("reel"), wc = reel.children[WI], w = reel.children[1].offsetLeft - reel.children[0].offsetLeft, view = o.querySelector(".reelwrap").clientWidth / 2,
+    target = wc.offsetLeft + wc.offsetWidth / 2 + (Math.random() - .5) * wc.offsetWidth * 0.6 - view, t0 = performance.now(), D = 6000; let skip = false, lastI = -1;
   $("skip").onclick = () => { skip = true; };
   await new Promise(done => { (function f(now) { const p = skip ? 1 : Math.min(1, (now - t0) / D), x = target * (1 - Math.pow(1 - p, 5));
     reel.style.transform = `translateX(${-x}px)`; const i = Math.floor((x + view) / w); if (i !== lastI) { lastI = i; snd(1100 - p * 600, .02, "square", .025); }
