@@ -849,7 +849,7 @@ const Phone = (() => {
       box.querySelector("#apGive").onclick = async () => { const sk = box.querySelector("#apSkin").value, { error } = await sb.rpc("admin_give_skin", { target: u.id, skin: sk }); toast(error ? "Couldn't give the skin." : "Skin given: " + skinName(sk)); player(u); };
       box.querySelectorAll("[data-q]").forEach(b => b.onclick = async () => { const { data, error } = await sb.rpc("admin_cash", { target: u.id, amount: +b.dataset.q, mode: "add" });
         if (error) return toast("Couldn't add CC."); u.cash = data; toast(`+${(+b.dataset.q).toLocaleString()} CC`); player(u); });
-      box.querySelector("#apRand").onclick = async () => { const r = box.querySelector("#apRar").value, ST = { common: [1,3,9,10,17,18], rare: [2,4,11,12,19,20,21], epic: [5,6,13,14,22], legendary: [7,15,16,23,24], mythic: [8] }[r];
+      box.querySelector("#apRand").onclick = async () => { const r = box.querySelector("#apRar").value, ST = { common: [1,3,9,10,17,18], rare: [2,4,11,12,19,20,21], epic: [5,6,7,13,14,15,16,22], legendary: [23,24], mythic: [8] }[r];
         const ids = Array.from({ length: 5 }, () => { const x = WWX[Math.floor(Math.random() * 29) * 24][0].replace(/-\d+$/, ""); return x + "-" + ST[Math.floor(Math.random() * ST.length)]; });
         for (const sk of ids) await sb.rpc("admin_give_skin", { target: u.id, skin: sk }); toast("Gave 5 " + r + " skins"); player(u); };
       box.querySelector("#apWild").onclick = async () => { const { error } = await sb.rpc("admin_give_wild", { target: u.id, rar: box.querySelector("#apRar").value, card: "" }); toast(error ? "Couldn't give a wild card (run update 014)." : "Gave a Super Wild card"); };
@@ -862,7 +862,7 @@ const Phone = (() => {
   }
   // skin names for the Admin give-skin list (same names as the Cases app)
   const WWX = (() => { const R = { werewolf: "Werewolf", "alpha-wolf": "Alpha Wolf", "dream-wolf": "Dream Wolf", minion: "Minion", seer: "Seer", "aura-seer": "Aura Seer", robber: "Robber", witch: "Witch", troublemaker: "Troublemaker", villager: "Villager", copycat: "Copycat", doppelganger: "Doppelgänger", "giant-wolf": "Giant Wolf", "mystic-wolf": "Mystic Wolf", "apprentice-tanner": "Apprentice Tanner", mason: "Mason", "apprentice-seer": "Apprentice Seer", "paranormal-investigator": "Paranormal Investigator", gremlin: "Gremlin", drunk: "Drunk", insomniac: "Insomniac", squire: "Squire", beholder: "Beholder", revealer: "Revealer", tanner: "Tanner", hunter: "Hunter", bodyguard: "Bodyguard", prince: "Prince", cursed: "Cursed" };
-    const ST = ["", "Gold Trim", "Rainbow Edge", "Blue Frame", "Fable", "Field Notes", "Wild Ink", "Arcana", "Sketchbook", "Neon", "Frost", "Gold Leaf", "Prism", "Glitch", "Holo", "Inferno", "Eclipse", "Sunset", "Mono", "Toxic", "Comic", "Chrome", "Shadow", "Aurora", "Galaxy"];
+    const ST = ["", "Gold Trim", "Rainbow Edge", "Blue Frame", "Fable", "Field Notes", "Wild Ink", "Arcana", "Mythic", "Neon", "Frost", "Gold Leaf", "Prism", "Glitch", "Holo", "Inferno", "Eclipse", "Sunset", "Mono", "Toxic", "Comic", "Chrome", "Shadow", "Legendary I", "Legendary II"];
     const out = []; for (const r in R) for (let a = 1; a <= 24; a++) out.push([`${r}-${a}`, `${ST[a]} ${R[r]}`]);
     ["patrick", "phonker", "star", "nova", "velvet", "ghost", "cipher", "ember", "sable", "masterwerewolf"].forEach(m => { out.push(["sig-" + m, `Signature: ${m}`], ["sig2-" + m, `Signature 2: ${m}`]); });
     return out; })();
