@@ -28,7 +28,7 @@ const WW = (() => {
   const ART_RAR = [null, "common", "rare", "common", "rare", "epic", "epic", "legendary", "mythic"];
   // one Mythic per card; most effect skins are Common, Rare or Epic
   const NUM_RAR = { 9: "common", 10: "common", 11: "rare", 12: "rare", 13: "epic", 14: "epic", 15: "legendary", 16: "legendary", 17: "common", 18: "common", 19: "rare", 20: "rare", 21: "rare", 22: "epic", 23: "legendary", 24: "legendary" };
-  const MAKERS = { patrick: "Patrick", phonker: "Phonker", star: "Star", nova: "Nova", velvet: "Velvet", ghost: "Ghost", cipher: "Cipher", ember: "Ember", sable: "Sable", masterwerewolf: "Master Werewolf" };
+  const MAKERS = { patrick: "Patrick", phonker: "Phonker", star: "Star", nova: "Nova", velvet: "Velvet", ghost: "Ghost", cipher: "Cipher", ember: "Ember", sable: "Sable", masterwerewolf: "Master Werewolf", forge: "The Forge" };
   const SIG = [["patrick", "villager", 3], ["phonker", "troublemaker", 5], ["star", "seer", 7], ["nova", "aura-seer", 6], ["velvet", "witch", 8],
     ["ghost", "dream-wolf", 4], ["cipher", "robber", 2], ["ember", "minion", 6], ["sable", "alpha-wolf", 7], ["masterwerewolf", "werewolf", 8]];
   const SKINS = {};
@@ -45,6 +45,8 @@ const WW = (() => {
   // second signatures: animated versions each character makes from their first one
   const SIG2 = { patrick: ["Lucky", "holo"], phonker: ["Bass Boosted", "glitch"], star: ["Starfall", "holo"], nova: ["Supernova", "inferno"], velvet: ["Velvet Night", "eclipse"],
     ghost: ["Sleepwalker", "frostanim"], cipher: ["Encrypted", "glitch"], ember: ["Wildfire", "inferno"], sable: ["Shadow", "eclipse"], masterwerewolf: ["Blood Moon", "bloodmoon"] };
+  // Forged skins: one per character, only made at the Forge (1 Rare + 1 Epic + 1 Legendary of that character)
+  for (const [r] of ROLES) SKINS[`${r}-25`] = { id: `${r}-25`, role: r, art: 0, r: "signature", maker: "forge", fx: "forged", anim: true, v: 12000, n: `Forged ${roleName[r]}` };
   for (const [m, r, a] of SIG) SKINS["sig2-" + m] = { id: "sig2-" + m, role: r, art: a, r: "signature", maker: m, fx: SIG2[m][1], anim: true, v: 14000, n: `${MAKERS[m]}'s ${SIG2[m][0]} ${roleName[r]}` };
   const ALL = Object.values(SKINS);
   const WW_ALL = () => ALL;
@@ -105,7 +107,7 @@ const WW = (() => {
   // a card face with a skin; signature skins get the maker's badge
   function face(skinOrRole) {
     const s = SKINS[skinOrRole], role = s ? s.role : skinOrRole, art = s ? s.art : 0;
-    return `<div class="wwf ${s ? "r-" + s.r : ""} ${s && s.fx ? "fx-" + s.fx : ""}"><img src="${artURL(role, art)}" alt="${s ? s.n : roleName[role] || ""}" loading="lazy">${s && s.anim ? `<span class="anim">\u25B6 LIVE</span>` : ""}${s && s.maker ? `<span class="sig"><img src="${avatarURL(s.maker)}" alt=""><i>${MAKERS[s.maker]}</i></span>` : ""}</div>`;
+    return `<div class="wwf ${s ? "r-" + s.r : ""} ${s && s.fx ? "fx-" + s.fx : ""}"><img src="${artURL(role, art)}" alt="${s ? s.n : roleName[role] || ""}" loading="lazy">${s && s.anim ? `<span class="anim">\u25B6 LIVE</span>` : ""}${s && s.maker && s.maker !== "forge" ? `<span class="sig"><img src="${avatarURL(s.maker)}" alt=""><i>${MAKERS[s.maker]}</i></span>` : ""}</div>`;
   }
   const CSS = `.wwf{position:relative;width:100%;height:100%;border-radius:inherit;overflow:hidden;background:#000}
   .wwf>img{width:100%;height:100%;object-fit:cover;display:block;image-rendering:auto}
@@ -133,6 +135,11 @@ const WW = (() => {
   .wwf.fx-chrome>img{filter:grayscale(1) contrast(1.3) brightness(1.15)}.wwf.fx-chrome::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(135deg,#fff6,transparent 40%,#fff3 60%,transparent);box-shadow:inset 0 0 0 3px #e5e7eb}
   .wwf.fx-shadow>img{filter:brightness(.7) saturate(1.3) hue-rotate(20deg)}.wwf.fx-shadow::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(transparent 40%,#1e0638cc)}
   .wwf.fx-aurora::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(170deg,transparent 10%,#22d3ee66 25%,#a3e63566 40%,#c084fc66 55%,transparent 70%);background-size:100% 250%;animation:wwaur 4s ease-in-out infinite alternate}@keyframes wwaur{from{background-position:0 0}to{background-position:0 100%}}
+  .wwf.fx-forged{box-shadow:inset 0 0 0 3px #f97316}.wwf.fx-forged>img{filter:sepia(.6) saturate(2.2) hue-rotate(-18deg) contrast(1.15);animation:wwforge 1.6s ease-in-out infinite alternate}
+  .wwf.fx-forged::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 110%,#ff7a1acc,transparent 55%),radial-gradient(#ffd27a 1px,transparent 1.6px) 0 0/19px 23px;mix-blend-mode:screen;animation:wwember 2.4s linear infinite}
+  .wwf.fx-forged::after{content:"FORGED";position:absolute;inset:auto auto 4% 50%;width:auto;height:auto;background-image:none;animation:none;opacity:1;transform:translateX(-50%);z-index:2;font:900 9px system-ui;letter-spacing:.2em;color:#fff;background:#ea580c;padding:2px 6px;border-radius:4px}
+  @keyframes wwforge{from{filter:sepia(.6) saturate(2.2) hue-rotate(-18deg) contrast(1.15) brightness(.9)}to{filter:sepia(.6) saturate(2.6) hue-rotate(-8deg) contrast(1.2) brightness(1.15)}}
+  @keyframes wwember{from{background-position:0 0,0 0}to{background-position:0 0,0 -46px}}
   .wwf.fx-galaxy>img{filter:saturate(1.4) brightness(.85);animation:wwhue 8s linear infinite}.wwf.fx-galaxy::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(#fff 1px,transparent 1.5px) 0 0/23px 29px,radial-gradient(#fff 1px,transparent 1.5px) 11px 13px/31px 37px,radial-gradient(circle at 70% 20%,#7c3aed66,transparent 50%);animation:wwtwinkle 1.8s ease-in-out infinite alternate}@keyframes wwtwinkle{from{opacity:.5}to{opacity:1}}
   .wwf .anim{position:absolute;top:4px;right:4px;z-index:2;font:800 8px system-ui;color:#fff;background:#000a;padding:1px 4px;border-radius:4px}
   .wwf .sig{position:absolute;left:4px;right:4px;bottom:4px;display:flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:999px;background:#000b;border:1px solid #2dd4bf;z-index:1}

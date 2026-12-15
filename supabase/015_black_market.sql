@@ -1,5 +1,5 @@
 -- =====================================================================
--- DREX update 015: the Black Market.
+-- DREX update 015: the Black Market and the Forge's Forged skins.
 -- Every 6 hours, 6 random skins go on sale at a random 10-70% off.
 -- Each offer has limited stock, and each player can buy each offer once.
 -- Paste into Supabase > SQL Editor and press Run. Safe to run again. Run 013 and 014 first.
@@ -69,4 +69,30 @@ begin
 end $$;
 
 grant execute on function public.bm_list(), public.bm_buy(int), public.admin_give_wild(uuid, text, text) to authenticated;
-select 'black market ready' as ok;
+-- ---------- The Forge: a special Forged skin for every character ----------
+-- Give 1 Rare + 1 Epic + 1 Legendary skin of the SAME character and 1,000 CC to get "Forged <character>".
+insert into public.ww_skins (id, role, art, rarity, maker, value)
+select r || '-25', r, 0, 'signature', 'forge', 12000 from (select distinct role r from public.ww_skins where maker is null) q
+on conflict (id) do update set rarity = 'signature', maker = 'forge', value = 12000;
+
+create or replace function public.ww_forge_char(items bigint[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare roles text[]; rars text[]; n int; sk text; item bigint; w public.wallets;
+begin
+  if array_length(items, 1) <> 3 then raise exception 'pick 3 skins: one Rare, one Epic and one Legendary'; end if;
+  select count(*), array_agg(distinct s.role), array_agg(s.rarity order by s.rarity) into n, roles, rars
+    from public.ww_items i join public.ww_skins s on s.id = i.skin_id
+   where i.id = any(items) and i.user_id = auth.uid() and not i.listed and s.maker is null;
+  if n <> 3 then raise exception 'those skins aren''t all yours'; end if;
+  if array_length(roles, 1) <> 1 then raise exception 'all 3 skins must be for the same character'; end if;
+  if rars <> array['epic','legendary','rare'] then raise exception 'you need one Rare, one Epic and one Legendary'; end if;
+  w := public.ww_take_cash(1000);
+  perform public.ww_burn(items);
+  sk := roles[1] || '-25';
+  insert into public.ww_items (user_id, skin_id) values (auth.uid(), sk) returning id into item;
+  perform public.ww_fix_loadout(auth.uid());
+  return jsonb_build_object('item', item, 'skin', sk, 'cash', w.cash);
+end $$;
+grant execute on function public.ww_forge_char(bigint[]) to authenticated;
+
+select 'black market and forge ready' as ok;

@@ -13,13 +13,13 @@
 <body data-url="theforge.drex" class="wwsite" style="--acc:#4f46e5">
 <div class="wwhead"><div class="wrap"><div><h1>⚒️ The Forge</h1><p>Turn skins you don't want into better ones. Traders make their own signature skins.</p></div><span class="wallet" data-wallet></span></div></div>
 <main class="wrap" id="main">
-  <div class="tabsw"><button data-t="traders" class="on">Traders</button><button data-t="tradeup">Trade-up</button><button data-t="upgrade">Upgrader</button></div>
+  <div class="tabsw"><button data-t="forge" class="on">Forge</button><button data-t="traders">Traders</button><button data-t="tradeup">Trade-up</button><button data-t="upgrade">Upgrader</button></div>
   <section class="boxw" id="pane"></section>
 </main>
 <script src="../wallet.js"></script><script src="web.js"></script><script src="../games/wwskins.js"></script><script src="wwweb.js"></script>
 <script>
 const pane = document.getElementById("pane"), NEXT = { common: "rare", rare: "epic", epic: "legendary", legendary: "mythic" };
-let tab = "traders", pick = new Set(), who = null, target = null, items = [];
+let tab = "forge", pick = new Set(), who = null, target = null, items = [];
 document.querySelectorAll(".tabsw button").forEach(b => b.onclick = () => { tab = b.dataset.t; pick.clear(); target = null; document.querySelectorAll(".tabsw button").forEach(x => x.classList.toggle("on", x === b)); draw(); });
 const free = () => items.filter(i => !i.listed && WW.SKINS[i.skin_id]);
 const rarOf = id => WW.SKINS[(items.find(i => i.id === id) || {}).skin_id].r;
@@ -33,7 +33,7 @@ async function draw(keep) {
   if (!keep) pane.innerHTML = `<p class="muted">Loading…</p>`;
   try {
     if (!keep) items = (await WW.mine()).items;
-    if (tab === "traders") traders(); else if (tab === "tradeup") tradeup(); else upgrade();
+    if (tab === "forge") forgeTab(); else if (tab === "traders") traders(); else if (tab === "tradeup") tradeup(); else upgrade();
   } catch (e) { pane.innerHTML = `<div class="loginw"><h2>${wesc(e.message)}</h2></div>`; }
 }
 const ALLR = [...WW.RECIPES.map(x => ({ ...x, key: x.maker, out: "sig-" + x.maker })), ...WW.RECIPES2.map(x => ({ ...x, key: x.maker + "2", out: "sig2-" + x.maker, sig: "sig-" + x.maker }))];
@@ -57,6 +57,22 @@ function traders() {
       try { const res = await WW.rpc("ww_craft", { who, items: [...pick] }); pick.clear(); wtoast(`${WW.MAKERS[r.maker]} made you ${WW.SKINS[res.skin].n}!`); draw(); } catch (e) { wwFail(e); }
     };
   }
+}
+// the Forge: 1 Rare + 1 Epic + 1 Legendary of one character + 1,000 CC = a Forged skin for that character
+let fRole = null;
+function forgeTab() {
+  const NEED = ["rare", "epic", "legendary"];
+  const ok = i => !i.listed && WW.SKINS[i.skin_id] && !WW.SKINS[i.skin_id].maker && NEED.includes(WW.SKINS[i.skin_id].r);
+  const count = {}; items.filter(ok).forEach(i => { const s = WW.SKINS[i.skin_id]; (count[s.role] = count[s.role] || new Set()).add(s.r); });
+  const picked = [...pick].map(id => WW.SKINS[skinOfItem(id)].r);
+  pane.innerHTML = `<h2>The Forge</h2><p class="muted">Every character has a special animated Forged skin you can only get here. Bring 1 Rare, 1 Epic and 1 Legendary skin of the same character, plus 1,000 CC.</p>
+    <div class="items">${WW.ROLES.map(([r]) => { const n = count[r] ? count[r].size : 0; return itTile(r + "-25", { extra: `data-fr="${r}"`, cls: r === fRole ? "sel" : "", tag: n + "/3" }); }).join("")}</div>
+    ${fRole ? `<h2 style="margin-top:16px" id="bring">Forge ${wesc(WW.roleName[fRole])}</h2><div class="need">${NEED.map(k => `<span style="--rc:${WW.RAR[k].col}" class="${picked.includes(k) ? "ok" : ""}">${picked.filter(x => x === k).length}/1 ${WW.RAR[k].n}</span>`).join("")}<span style="--rc:#18181b">1,000 CC</span></div>
+      ${myGrid(i => ok(i) && WW.SKINS[i.skin_id].role === fRole)}
+      <div class="rowb"><button class="go" id="forge" ${NEED.every(k => picked.filter(x => x === k).length === 1) ? "" : "disabled"}>Forge it</button></div>` : ""}`;
+  pane.querySelectorAll("[data-fr]").forEach(el => el.onclick = () => { fRole = el.dataset.fr; pick.clear(); draw(true); const b = document.getElementById("bring"); if (b) b.scrollIntoView({ behavior: "smooth" }); });
+  if (fRole) { hookPick(3);
+    document.getElementById("forge").onclick = async () => { try { const res = await WW.rpc("ww_forge_char", { items: [...pick] }); pick.clear(); wtoast(`You forged ${WW.SKINS[res.skin].n}!`); CC.reset(); draw(); } catch (e) { wwFail(e); } }; }
 }
 function tradeup() {
   const r = pick.size ? rarOf([...pick][0]) : null;
