@@ -3,12 +3,23 @@
 <title>The Black Market</title>
 <link rel="stylesheet" href="web.css"><link rel="stylesheet" href="ww.css">
 <style>
-  .bm { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .bm { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  body.wwsite { background:radial-gradient(circle at 50% 0,#4c1d95,#0a0c12 60%) fixed !important; }
+  .flip { perspective:900px; } .flip .in { position:relative; transform-style:preserve-3d; transition:transform .8s cubic-bezier(.3,1.3,.5,1); }
+  .flip.open .in { transform:rotateY(180deg); }
+  .flip .back, .flip .of { backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+  .flip .back { position:absolute; inset:0; border-radius:14px; display:grid; place-items:center; cursor:pointer;
+    background:linear-gradient(160deg,#7c3aed,#db2777); box-shadow:inset 0 0 0 2px #f0abfc, 0 8px 20px #0008; }
+  .flip .back b { font:900 40px system-ui; color:#fff; text-shadow:0 0 18px #f0abfc; } .flip .back small { position:absolute; bottom:10px; font-size:10px; letter-spacing:.2em; color:#fce7f3; }
+  .flip .back::after { content:""; position:absolute; inset:0; border-radius:14px; background:linear-gradient(115deg,transparent 30%,#ffffff55 50%,transparent 70%) -150% 0/250% 100% no-repeat; animation:bmsh 2.4s ease-in-out infinite; }
+  @keyframes bmsh { to { background-position:150% 0; } }
+  .flip .of { transform:rotateY(180deg); } .flip.open .of { box-shadow:0 0 0 1px var(--rc), 0 0 24px color-mix(in srgb,var(--rc) 50%,transparent); }
+  .revall { width:100%; margin:4px 0 10px; padding:11px; border:0; border-radius:12px; background:linear-gradient(90deg,#7c3aed,#db2777); color:#fff; font-weight:900; letter-spacing:.06em; }
   .of { position:relative; background:#11141d; border:1px solid #ffffff14; border-radius:14px; padding:8px; text-align:center; border-bottom:3px solid var(--rc); }
   .of .pv { position:relative; aspect-ratio:112/182; border-radius:8px; overflow:hidden; margin-bottom:6px; }
   .of .off { position:absolute; top:6px; left:6px; z-index:3; background:#dc2626; color:#fff; font-weight:900; font-size:13px; padding:3px 8px; border-radius:8px; transform:rotate(-6deg); box-shadow:0 4px 10px #0008; }
   .of b { display:block; font-size:12px; } .of small { color:var(--rc); font-weight:800; font-size:11px; }
-  .of .pr { margin:6px 0; } .of .pr s { color:#64748b; font-size:12px; margin-right:6px; } .of .pr strong { color:#fde047; }
+  .of .pr { margin:6px 0; } .of .pr s { color:#64748b; font-size:10px; display:block; } .of .pr strong { color:#fde047; }
   .of button { width:100%; padding:9px; border:0; border-radius:10px; background:#e6e9f2; color:#0a0c12; font-weight:800; }
   .of button:disabled { background:#ffffff14; color:#94a3b8; }
   .of .st { font-size:11px; color:#94a3b8; }
@@ -17,7 +28,7 @@
 <body data-url="blackmarket.drex" class="wwsite" style="--acc:#111827">
 <div class="wwhead"><div class="wrap"><div><h1>The Black Market</h1><p>Random skins, random discounts. New stock every 6 hours. No questions asked.</p></div><span class="wallet" data-wallet></span></div></div>
 <main class="wrap" id="main"><section class="boxw">
-  <p class="muted">Next drop in <span class="timer" id="tm">--:--:--</span></p>
+  <p class="muted">Next drop in <span class="timer" id="tm">--:--:--</span></p><button class="revall" id="ra" hidden>REVEAL ALL</button>
   <div class="bm" id="bm"><p class="muted">Loading…</p></div>
   <p class="muted">Each deal has limited stock, and you can buy each one once. Mythics are 1 in stock.</p>
 </section></main>
@@ -27,10 +38,17 @@ let ends = 0;
 async function load() {
   let r; try { r = await WW.rpc("bm_list", {}); } catch (e) { document.getElementById("bm").innerHTML = `<p class="muted">${/function|schema/i.test(e.message) ? "The Black Market needs the 015 database update." : e.message}</p>`; return; }
   ends = new Date(r.ends).getTime();
+  // Night Market style: each deal starts face down; tap to flip it. Flipped ones stay flipped for this drop.
+  const key = "drex-bm-" + r.ends; let seen; try { seen = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) { seen = []; }
+  const keep = () => { try { localStorage.setItem(key, JSON.stringify(seen)); } catch (e) {} };
   document.getElementById("bm").innerHTML = r.offers.map(o => { const s = WW.SKINS[o.skin], full = Math.round(o.price * 100 / (100 - o.pct));
-    return `<div class="of" style="--rc:${WW.RAR[s.r].col}"><div class="pv">${WW.face(s.id)}</div><span class="off">-${o.pct}%</span><b>${s.n}</b><small>${WW.RAR[s.r].n}</small>
+    return `<div class="flip ${seen.includes(o.slot) ? "open" : ""}" data-f="${o.slot}"><div class="in"><div class="back"><b>?</b><small>TAP</small></div><div class="of" style="--rc:${WW.RAR[s.r].col}"><div class="pv">${WW.face(s.id)}</div><span class="off">-${o.pct}%</span><b>${s.n}</b><small>${WW.RAR[s.r].n}</small>
       <div class="pr"><s>${full.toLocaleString()}</s><strong>${o.price.toLocaleString()} CC</strong></div>
-      <button data-s="${o.slot}" ${o.bought || o.stock <= 0 ? "disabled" : ""}>${o.bought ? "Bought" : o.stock <= 0 ? "Sold out" : "Buy"}</button><div class="st">${o.stock} left</div></div>`; }).join("");
+      <button data-s="${o.slot}" ${o.bought || o.stock <= 0 ? "disabled" : ""}>${o.bought ? "Bought" : o.stock <= 0 ? "Sold out" : "Buy"}</button><div class="st">${o.stock} left</div></div></div></div>`; }).join("");
+  const flip = (el, i) => setTimeout(() => { el.classList.add("open"); const sl = +el.dataset.f; if (!seen.includes(sl)) { seen.push(sl); keep(); } }, i * 220);
+  document.querySelectorAll(".flip .back").forEach(b => b.onclick = () => flip(b.closest(".flip"), 0));
+  const ra = document.getElementById("ra"); ra.hidden = seen.length >= r.offers.length;
+  ra.onclick = () => { [...document.querySelectorAll(".flip:not(.open)")].forEach(flip); ra.hidden = true; };
   document.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => {
     b.disabled = true; try { const x = await WW.rpc("bm_buy", { s: +b.dataset.s }); CC.reset(); wtoast("Got " + WW.SKINS[x.skin].n); } catch (e) { wwFail(e); } load(); });
 }

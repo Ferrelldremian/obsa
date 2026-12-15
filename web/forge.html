@@ -9,6 +9,19 @@
   .tr .pv { width:46px; aspect-ratio:112/182; flex:none; border-radius:6px; overflow:hidden; } .tr b { display:block; } .tr q { display:block; font-size:12px; color:#52525b; font-style:italic; } .tr small { font-size:12px; font-weight:700; color:#0f766e; }
   .need { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; } .need span { padding:4px 9px; border-radius:999px; font-size:12px; font-weight:800; color:#fff; background:var(--rc); } .need span.ok::after { content:" ✓"; }
   .gauge { height:18px; border-radius:9px; background:#e4e4e7; overflow:hidden; margin:10px 0 4px; } .gauge i { display:block; height:100%; background:linear-gradient(90deg,#22c55e,#eab308); }
+  .ustage { position:sticky; top:0; z-index:5; background:#151925; border:1px solid #ffffff14; border-radius:16px; padding:10px; margin-bottom:10px; box-shadow:0 10px 20px #0008; }
+  .urow { display:grid; grid-template-columns:1fr 104px 1fr; gap:8px; align-items:center; margin-bottom:8px; }
+  .uslot { text-align:center; } .uslot .pv { width:78px; margin:0 auto 4px; aspect-ratio:112/182; border-radius:8px; overflow:hidden; box-shadow:0 0 0 2px var(--rc); }
+  .uslot .pv.empty { display:grid; place-items:center; font-size:11px; color:#94a3b8; background:#0f121b; box-shadow:0 0 0 2px #334155 inset; }
+  .uslot b { display:block; font-size:11px; line-height:1.2; } .uslot small { color:#fde047; font-size:11px; font-weight:800; }
+  .udial { position:relative; width:104px; height:104px; border-radius:50%; background:conic-gradient(#22c55e 0 var(--p), #3f1d24 var(--p) 360deg); display:grid; place-items:center; }
+  .udial::before { content:""; position:absolute; inset:12px; border-radius:50%; background:#151925; }
+  .udial span { position:relative; font-weight:900; font-size:18px; color:#fff; }
+  .uneedle { position:absolute; left:50%; top:2px; width:4px; height:50px; margin-left:-2px; background:#fde047; border-radius:2px; transform-origin:50% 50px; z-index:2; box-shadow:0 0 6px #fde047; }
+  .ustage .go { width:100%; }
+  .uh { font-size:13px; letter-spacing:.06em; color:#94a3b8; margin:12px 0 6px; }
+  .ustrip { display:flex; gap:8px; overflow-x:auto; padding:6px 2px 10px; scroll-snap-type:x proximity; }
+  .ustrip > * { flex:0 0 96px; scroll-snap-align:start; }
 </style></head>
 <body data-url="theforge.drex" class="wwsite" style="--acc:#4f46e5">
 <div class="wwhead"><div class="wrap"><div><h1>⚒️ The Forge</h1><p>Turn skins you don't want into better ones. Traders make their own signature skins.</p></div><span class="wallet" data-wallet></span></div></div>
@@ -86,22 +99,31 @@ function tradeup() {
     try { const res = await WW.rpc("ww_tradeup", { items: [...pick] }); pick.clear(); wtoast(`You got ${WW.SKINS[res.skin].n}!`); draw(); } catch (e) { wwFail(e); }
   };
 }
+// Upgrader: the stage (your skin, the odds, the target) stays at the top; both pickers scroll sideways
 function upgrade() {
-  const id = [...pick][0], mineS = id && WW.SKINS[items.find(i => i.id === id).skin_id];
+  const id = [...pick][0], it = id && items.find(i => i.id === id), mineS = it && WW.SKINS[it.skin_id];
   const v1 = mineS ? WW.value(mineS.id) : 0, t = target && WW.SKINS[target];
   const chance = t ? Math.min(0.9, 1.2 * v1 / WW.value(t.id)) : 0;
-  pane.innerHTML = `<h2>Upgrader</h2><p class="muted">Risk one skin for a chance at a better one. The bigger the jump, the lower the chance. If it fails, your skin is gone.</p>
-    <h2 style="font-size:15px;margin-top:10px">1. Your skin</h2>${myGrid(() => true)}
-    ${mineS ? `<h2 style="font-size:15px;margin-top:14px">2. The skin you want</h2><div class="items">${WW.ALL.filter(s => WW.value(s.id) > v1).sort(WW.byRarity).map(s => itTile(s.id, { extra: `data-t="${s.id}"`, cls: s.id === target ? "sel" : "", tag: Math.round(Math.min(0.9, 1.2 * v1 / WW.value(s.id)) * 100) + "%" })).join("") || `<div class="empty">That's already as good as it gets.</div>`}</div>` : ""}
-    ${t ? `<div class="gauge"><i style="width:${chance * 100}%"></i></div><p class="muted">${(chance * 100).toFixed(1)}% chance to get ${wesc(t.n)}</p><div class="rowb"><button class="go warn" id="up">Upgrade</button></div>` : ""}`;
-  hookPick(1, () => { target = null; draw(true); });
+  const slot = (s, label) => `<div class="uslot" style="--rc:${s ? WW.RAR[s.r].col : "#334155"}">${s ? `<div class="pv">${WW.face(s.id)}</div><b>${wesc(s.n)}</b><small>${WW.value(s.id).toLocaleString()} CC</small>` : `<div class="pv empty">${label}</div>`}</div>`;
+  const targets = mineS ? WW.ALL.filter(s => WW.value(s.id) > v1).sort((a, b) => WW.value(a.id) - WW.value(b.id) || a.n.localeCompare(b.n)).slice(0, 80) : [];
+  pane.innerHTML = `<div class="ustage"><div class="urow">${slot(mineS, "Pick your skin")}
+      <div class="udial" style="--p:${chance * 360}deg"><div class="uneedle" id="needle"></div><span>${t ? (chance * 100).toFixed(1) + "%" : "–"}</span></div>
+      ${slot(t, "Pick a target")}</div>
+      <button class="go warn" id="up" ${t ? "" : "disabled"}>${t ? `Upgrade (${(chance * 100).toFixed(1)}%)` : "Pick both skins"}</button></div>
+    <h3 class="uh">Your skins</h3><div class="ustrip">${free().map(i => itTile(i.skin_id, { extra: `data-i="${i.id}"`, cls: i.id === id ? "sel" : "" })).join("") || `<div class="empty">No skins yet.</div>`}</div>
+    ${mineS ? `<h3 class="uh">Target (cheapest first)</h3><div class="ustrip">${targets.map(s => itTile(s.id, { extra: `data-t="${s.id}"`, cls: s.id === target ? "sel" : "", tag: Math.round(Math.min(0.9, 1.2 * v1 / WW.value(s.id)) * 100) + "%" })).join("") || `<div class="empty">That's already as good as it gets.</div>`}</div>` : ""}
+    <p class="muted">The bigger the jump, the lower the chance (up to 90%). If it fails, your skin is gone.</p>`;
   pane.querySelectorAll("[data-i]").forEach(el => el.onclick = () => { const v = +el.dataset.i; pick.clear(); if (v !== id) pick.add(v); target = null; draw(true); });
   pane.querySelectorAll("[data-t]").forEach(el => el.onclick = () => { target = el.dataset.t; draw(true); });
+  const sel = pane.querySelectorAll(".ustrip .sel"); sel.forEach(x => x.scrollIntoView({ inline: "center", block: "nearest" }));
   const up = document.getElementById("up");
-  if (up) up.onclick = async () => {
-    if (!confirm(`${(chance * 100).toFixed(1)}% chance. If it fails you lose ${mineS.n}. Go?`)) return;
-    up.disabled = true;
-    try { const res = await WW.rpc("ww_upgrade", { item: id, target }); pick.clear(); target = null; wtoast(res.won ? `It worked! You got ${t.n}.` : `It didn't work. ${mineS.n} is gone.`); draw(); } catch (e) { wwFail(e); up.disabled = false; }
+  if (t) up.onclick = async () => {
+    up.disabled = true; let res;
+    try { res = await WW.rpc("ww_upgrade", { item: id, target }); } catch (e) { wwFail(e); up.disabled = false; return; }
+    // spin the needle: it stops inside the green part if it worked
+    const land = res.won ? Math.random() * chance * 360 : chance * 360 + Math.random() * (360 - chance * 360);
+    const n = document.getElementById("needle"); n.style.transition = "transform 3s cubic-bezier(.15,.8,.2,1)"; n.style.transform = `rotate(${1440 + land}deg)`;
+    setTimeout(() => { pick.clear(); target = null; wtoast(res.won ? `It worked! You got ${t.n}.` : `It didn't work. ${mineS.n} is gone.`); draw(); }, 3300);
   };
 }
 draw();
