@@ -94,7 +94,7 @@ function grouped(list, render) {
 }
 function draw() {
   $("tabs").hidden = !!caseId; $("ttl").innerHTML = caseId ? `<button class="back" id="bk">‹ Cases</button>` : "Cases";
-  if (caseId) $("bk").onclick = () => { caseId = null; draw(); };
+  if (caseId) $("bk").onclick = () => history.back();
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   if (caseId === "capsule" || caseId === "mixed") return special(caseId);
   if (caseId) {
@@ -114,8 +114,8 @@ function draw() {
       <div class="rh" style="--rc:#facc15">STICKERS</div><p class="note">Stick up to 5 on any skin you own in the Customize app or the Inventory tab. Stickers add their value to the skin.</p>
       <div class="cases"><div class="case" style="--c:#db2777" data-sp="capsule"><div class="fan capfan">${["holowolf", "fire", "crown"].map(x => `<div class="cd stkb">${WW.stickerSVG(x)}</div>`).join("")}</div><h2>Sticker Capsule</h2><span class="pr">200 CC</span></div>
         <div class="case" style="--c:#0891b2" data-sp="mixed"><div class="fan capfan mix"><div class="cd">${WW.face("seer-23")}</div><div class="cd stkb">${WW.stickerSVG("prismwolf")}</div><div class="cd">${WW.face("witch-8")}</div></div><h2>Mixed Case</h2><span class="pr">600 CC</span></div></div>`;
-    document.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { caseId = b.dataset.sp; scrollTo(0, 0); draw(); });
-    document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { caseId = b.dataset.c; scrollTo(0, 0); draw(); });
+    document.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => openPage(b.dataset.sp));
+    document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => openPage(b.dataset.c));
     document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => openPack(b.dataset.p));
     return;
   }
@@ -266,6 +266,9 @@ async function openCapsule() {
   [659, 880, st.r === "legendary" ? 1318 : 0].forEach((f, i) => f && setTimeout(() => snd(f, .18, "triangle", .06), i * 110));
   $("cAgain").onclick = () => { o.hidden = true; openCapsule(); }; $("cX").onclick = () => { o.hidden = true; draw(); };
 }
+// the phone's Back button goes back through these steps (case page -> case list) before leaving the app
+function openPage(id) { caseId = id; history.pushState({ c: id }, ""); scrollTo(0, 0); draw(); }
+addEventListener("popstate", e => { $("open").hidden = true; caseId = e.state && e.state.c || null; draw(); });
 if (location.hash === "#mine") tab = "mine";
 CC.ready().then(() => CC.store(CC.local()));
 draw();

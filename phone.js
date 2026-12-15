@@ -835,15 +835,18 @@ const Phone = (() => {
       box.querySelector("#apMe").onclick = () => player(data.find(x => x.id === Cloud.user.id) || { id: Cloud.user.id, username: Cloud.me.username, cash: 0, banned: false });
     };
     async function player(u) {
-      const its = await sb.rpc("admin_items", { target: u.id }), items = its.data || [];
+      const [its, ex] = await Promise.all([sb.rpc("admin_items", { target: u.id }), sb.rpc("admin_extras", { target: u.id })]), items = its.data || [], extra = ex.data || { stickers: [], wilds: [] };
       box.innerHTML = `<button class="pill" id="apBack">‹ ALL PLAYERS</button><div class="apcard"><b>@${esc(u.username)}</b><small>${esc(u.status || "")} · last seen ${ago(u.last_seen)}</small>
         <div class="apcc">${Number(u.cash).toLocaleString()} CC</div>
         <div class="aprow"><input id="apAmt" type="number" inputmode="numeric" placeholder="Amount"><button data-m="add">ADD</button><button data-m="take">TAKE</button><button data-m="set">SET</button></div>
         <div class="aprow"><button data-q="10000">+10K</button><button data-q="100000">+100K</button><button data-q="1000000">+1M</button></div>
         <div class="aprow"><select id="apSkin">${WWX.map(x => `<option value="${x[0]}">${esc(x[1])}</option>`).join("")}</select><button id="apGive">GIVE SKIN</button></div>
         <div class="aprow"><select id="apRar">${["common", "rare", "epic", "legendary", "mythic"].map(r => `<option>${r}</option>`).join("")}</select><button id="apRand">5 RANDOM</button><button id="apWild">WILD CARD</button></div>
+        <div class="aprow"><select id="apSt">${Object.entries(STN).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("")}</select><button id="apGiveSt">GIVE STICKER</button></div>
         <button class="pill ${u.banned ? "" : "red"}" id="apBan" ${u.id === Cloud.user.id ? "hidden" : ""}>${u.banned ? "UNBAN" : "BAN"}</button></div>
-        <div class="note">${items.length} skins · tap one to remove it</div><div class="apitems">${items.map(i => `<button data-i="${i.id}">${esc(skinName(i.skin))}${i.listed ? " (listed)" : ""}</button>`).join("") || ""}</div>`;
+        <div class="note">${items.length} skins · tap one to remove it</div><div class="apitems">${items.map(i => `<button data-i="${i.id}">${esc(skinName(i.skin))}${i.listed ? " (listed)" : ""}</button>`).join("") || ""}</div>
+        <div class="note">${extra.stickers.length} stickers · tap one to remove it${ex.error ? " (run update 019)" : ""}</div><div class="apitems">${extra.stickers.map(x => `<button data-st="${x.id}">${esc(STN[x.sticker] || x.sticker)}</button>`).join("")}</div>
+        <div class="note">${extra.wilds.length} wild cards · tap one to remove it</div><div class="apitems">${extra.wilds.map(w => `<button data-wd="${w.id}">${esc(w.rarity)} ${esc(w.kind || "wild")}${w.roles ? " (" + w.roles.length + " cards)" : ""}</button>`).join("")}</div>`;
       box.querySelector("#apBack").onclick = load;
       box.querySelectorAll("[data-m]").forEach(b => b.onclick = async () => { const n = Math.abs(parseInt(box.querySelector("#apAmt").value, 10)); if (!n && b.dataset.m !== "set") return toast("Type an amount first.");
         const m = b.dataset.m, { data, error } = await sb.rpc("admin_cash", { target: u.id, amount: m === "take" ? -n : (n || 0), mode: m === "set" ? "set" : "add" });
@@ -854,10 +857,13 @@ const Phone = (() => {
       box.querySelector("#apRand").onclick = async () => { const r = box.querySelector("#apRar").value, ST = { common: [1,3,9,10,17,18], rare: [2,4,11,12,19,20,21], epic: [5,6,7,13,14,15,16,22], legendary: [23,24], mythic: [8] }[r];
         const ids = Array.from({ length: 5 }, () => { const x = WWX[Math.floor(Math.random() * 29) * 24][0].replace(/-\d+$/, ""); return x + "-" + ST[Math.floor(Math.random() * ST.length)]; });
         for (const sk of ids) await sb.rpc("admin_give_skin", { target: u.id, skin: sk }); toast("Gave 5 " + r + " skins"); player(u); };
+      box.querySelector("#apGiveSt").onclick = async () => { const st = box.querySelector("#apSt").value, { error } = await sb.rpc("admin_give_sticker", { target: u.id, st }); toast(error ? "Couldn't give it (run update 019)." : "Gave " + STN[st]); player(u); };
+      box.querySelectorAll("[data-st]").forEach(b => b.onclick = async () => { const { error } = await sb.rpc("admin_take_sticker", { sid: +b.dataset.st }); toast(error ? "Couldn't remove it." : "Sticker removed"); player(u); });
+      box.querySelectorAll("[data-wd]").forEach(b => b.onclick = async () => { const { error } = await sb.rpc("admin_take_wild", { wid: +b.dataset.wd }); toast(error ? "Couldn't remove it." : "Wild card removed"); player(u); });
       box.querySelector("#apWild").onclick = async () => { const { error } = await sb.rpc("admin_give_wild", { target: u.id, rar: box.querySelector("#apRar").value, card: "" }); toast(error ? "Couldn't give a wild card (run update 014)." : "Gave a Super Wild card"); };
       box.querySelector("#apBan").onclick = async () => { if (!u.banned && !confirm(`Ban @${u.username}? They won't be able to post, message or spend CC.`)) return;
         const { error } = await sb.rpc("admin_ban", { target: u.id, ban: !u.banned }); if (error) return toast("Couldn't change the ban."); u.banned = !u.banned; toast(u.banned ? "Banned" : "Unbanned"); player(u); };
-      box.querySelectorAll("[data-i]").forEach(b => b.onclick = async () => { if (!confirm(`Remove ${b.textContent} from @${u.username}?`)) return; const { error } = await sb.rpc("admin_take_skin", { item: +b.dataset.i }); toast(error ? "Couldn't remove it." : "Removed"); player(u); });
+      box.querySelectorAll("[data-i]").forEach(b => b.onclick = async () => { const { error } = await sb.rpc("admin_take_skin", { item: +b.dataset.i }); toast(error ? "Couldn't remove it." : "Removed"); player(u); });
     }
     let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => { admin.q = q.value; load(); }, 300); };
     load();
@@ -868,6 +874,9 @@ const Phone = (() => {
     const out = []; for (const r in R) for (let a = 1; a <= 24; a++) out.push([`${r}-${a}`, `${ST[a]} ${R[r]}`]);
     ["patrick", "phonker", "star", "nova", "velvet", "ghost", "cipher", "ember", "sable", "masterwerewolf"].forEach(m => { out.push(["sig-" + m, `Signature: ${m}`], ["sig2-" + m, `Signature 2: ${m}`]); });
     return out; })();
+  const STN = { howl: "Howl", paw: "Paw Print", moon: "Crescent", gg: "GG", zzz: "Sleepy", coin: "Lucky Coin", heart: "Wolf Love", nice: "Nice", fang: "Fang", crown: "Crown", eye: "Seer Eye", drex: "DREX",
+    bolt: "Thunder", star: "Gold Star", rose: "Night Rose", dice: "High Roller", fire: "On Fire", bloodmoon: "Blood Moon", dagger: "Backstab", rocket: "To the Moon", ghost: "Boo",
+    holowolf: "Holo Wolf", holodrex: "Holo DREX", goldpaw: "Golden Paw", holomoon: "Holo Moon", holocrown: "Holo Crown", prismwolf: "Prismatic Wolf (Mythic)", cosmic: "Cosmic DREX (Mythic)", phoenix: "Phoenix (Mythic)" };
   const skinName = id => (WWX.find(x => x[0] === id) || [id, id])[1];
   const ADM_TABS = ["Reports", "People", "Posts", "Players"];
   async function admin(same, tab) {
