@@ -1,0 +1,5 @@
+<!doctype html><title>send</title><pre id=o>sending…</pre><script>
+(async()=>{const f=new URLSearchParams(location.search).get('f').split(',');
+for(const n of f){const b=await (await fetch(n)).blob(); opener.postMessage({name:n,blob:b},'*'); o.textContent+='\n'+n+' '+b.size;}
+o.textContent+='\ndone';})();
+</script>
