@@ -4224,7 +4224,7 @@ function Mobs.buildBody(def, name, pos)
 	local hum = Instance.new("Humanoid")
 	hum.MaxHealth = def.hp
 	hum.Health = def.hp
-	hum.WalkSpeed = def.sp
+	hum.WalkSpeed = def.sp * 0.85 -- a little slower so fights feel fair
 	hum.RigType = Enum.HumanoidRigType.R15
 	hum.RequiresNeck = false
 	hum.HipHeight = hip
@@ -5988,6 +5988,59 @@ setArea(nil)
 ---------------------------------------------------------------- first-person weapon
 local vm, vmKind, vmColor
 local swing = 0
+local swingStart, swingDur, slashDir = -10, 0.35, 1
+
+-- first-person weapon animations: real slashes, stabs, bow draws, casts and recoil
+local P2 = math.pi / 2
+local function ease(t)
+	t = math.clamp(t, 0, 1)
+	return t < 0.5 and 2 * t * t or 1 - (-2 * t + 2) ^ 2 / 2
+end
+local function blend(a, b, t)
+	return a:Lerp(b, ease(t))
+end
+local REST = CFrame.new(0.9, -0.8, -1.7) * CFrame.Angles(0, -0.3, 0) * CFrame.Angles(-P2 + 0.7, 0, 0.15)
+local function slashPose(p, dir)
+	-- wind up on one side, sweep the blade across in front of you, then recover
+	local wind = CFrame.new(1.3 * dir, -0.45, -1.4) * CFrame.Angles(0, -1.3 * dir, 0) * CFrame.Angles(0, 0, -0.6 * dir) * CFrame.Angles(-P2 + 0.25, 0, 0)
+	local finish = CFrame.new(-0.8 * dir, -0.8, -1.5) * CFrame.Angles(0, 1.15 * dir, 0) * CFrame.Angles(0, 0, 0.6 * dir) * CFrame.Angles(-P2 + 0.05, 0, 0)
+	if p < 0.22 then
+		return blend(REST, wind, p / 0.22)
+	elseif p < 0.55 then
+		return blend(wind, finish, (p - 0.22) / 0.33)
+	end
+	return blend(finish, REST, (p - 0.55) / 0.45)
+end
+local function thrustPose(p)
+	local back = CFrame.new(0.7, -0.75, -1.2) * CFrame.Angles(-P2 + 0.1, 0, 0)
+	local out = CFrame.new(0.25, -0.5, -2.8) * CFrame.Angles(-P2, 0, 0)
+	if p < 0.25 then
+		return blend(REST, back, p / 0.25)
+	elseif p < 0.5 then
+		return blend(back, out, (p - 0.25) / 0.25)
+	end
+	return blend(out, REST, (p - 0.5) / 0.5)
+end
+local function weaponPose(kind, p, dir, bob)
+	local cf
+	if kind == "bow" or kind == "crossbow" then
+		local rest = CFrame.new(-0.55, -0.55, -1.9) * CFrame.Angles(-P2, 0, math.rad(8))
+		local drawn = CFrame.new(-0.45, -0.5, -1.6) * CFrame.Angles(-P2 + 0.12, 0, math.rad(4))
+		cf = p < 0.2 and blend(rest, drawn, p / 0.2) or blend(drawn, rest, (p - 0.2) / 0.8)
+	elseif kind == "gun" then
+		local rest = CFrame.new(0.7, -0.65, -1.8) * CFrame.Angles(-P2 + 0.05, 0, 0)
+		local kick = CFrame.new(0.7, -0.5, -1.5) * CFrame.Angles(-P2 + 0.6, 0, 0.1)
+		cf = p < 0.12 and blend(rest, kick, p / 0.12) or blend(kick, rest, (p - 0.12) / 0.88)
+	elseif kind == "staff" or kind == "wand" or kind == "book" then
+		local push = CFrame.new(0.5, -0.45, -2.4) * CFrame.Angles(0, -0.1, 0) * CFrame.Angles(-P2 + 1.1, 0, 0)
+		cf = p < 0.3 and blend(REST, push, p / 0.3) or blend(push, REST, (p - 0.3) / 0.7)
+	elseif kind == "rapier" or (kind == "dagger" and dir < 0) then
+		cf = thrustPose(p)
+	else
+		cf = slashPose(p, dir)
+	end
+	return CFrame.new(0, bob, 0) * cf
+end
 local function updateViewmodel()
 	local w = findItem(state.eq.w)
 	local kind = state.wtModel or Visuals.ClassWeapon[state.cls]
@@ -6353,6 +6406,9 @@ local function tryAttack()
 	end
 	lastSwing = os.clock()
 	swing = 1
+	slashDir = -slashDir
+	swingStart = os.clock()
+	swingDur = math.clamp((state.cd or 0.6) * 0.85, 0.22, 0.6)
 	if Items.Classes[state.cls].melee then
 		sSwing:Play()
 		playAttackAnim("slash")
@@ -6397,6 +6453,9 @@ for i = 1, 3 do
 			if id and id ~= "" and (state.hunter or state.level >= Items.SLOT_LEVELS[i]) then
 				AbilityEvent:FireServer(i, workspace.CurrentCamera.CFrame.LookVector)
 				swing = 1
+				slashDir = -slashDir
+				swingStart = os.clock()
+				swingDur = 0.4
 				playAttackAnim("slash")
 			end
 		end
@@ -6565,18 +6624,12 @@ RunService.RenderStepped:Connect(function(dt)
 		local alive = hum and hum.Health > 0
 		local firstPerson = (cam.CFrame.Position - cam.Focus.Position).Magnitude < 2
 		swing = math.max(0, swing - dt * 4)
-		local s = math.sin(swing * math.pi)
 		local bob = 0
 		if hum and hum.MoveDirection.Magnitude > 0.1 then
 			bob = math.sin(os.clock() * 9) * 0.04
 		end
-		local cf
-		if vmKind == "bow" or vmKind == "crossbow" then
-			cf = cam.CFrame * CFrame.new(-0.55, -0.55 + bob, -1.9 + s * 0.25) * CFrame.Angles(-math.pi / 2, 0, math.rad(8))
-		else
-			cf = cam.CFrame * CFrame.new(0.85, -0.85 + bob, -1.6) * CFrame.Angles(-math.pi / 2 + 0.55 - s * 1.4, math.rad(-12) - s * 0.5, 0)
-		end
-		vm:PivotTo(cf)
+		local p = math.clamp((os.clock() - swingStart) / swingDur, 0, 1)
+		vm:PivotTo(cam.CFrame * weaponPose(vmKind, p, slashDir, bob))
 		local visible = alive and firstPerson and not overlay.Visible
 		for _, part in ipairs(vm:GetDescendants()) do
 			if part:IsA("BasePart") then

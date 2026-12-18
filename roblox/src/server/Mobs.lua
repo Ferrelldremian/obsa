@@ -192,7 +192,7 @@ function Mobs.buildBody(def, name, pos)
 	local hum = Instance.new("Humanoid")
 	hum.MaxHealth = def.hp
 	hum.Health = def.hp
-	hum.WalkSpeed = def.sp
+	hum.WalkSpeed = def.sp * 0.85 -- a little slower so fights feel fair
 	hum.RigType = Enum.HumanoidRigType.R15
 	hum.RequiresNeck = false
 	hum.HipHeight = hip
