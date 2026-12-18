@@ -70,18 +70,54 @@ function World.buildLobby(Items)
 	local f = Instance.new("Folder")
 	f.Name = "Lobby"
 	f.Parent = workspace
-	local stone = Color3.fromRGB(58, 52, 66)
-	part({ Name = "Floor", Size = Vector3.new(140, 2, 140), Position = Vector3.new(0, -1, 0), Color = Color3.fromRGB(44, 40, 48), Material = Enum.Material.Slate, Parent = f })
-	part({ Name = "Carpet", Size = Vector3.new(14, 0.2, 100), Position = Vector3.new(0, 0.1, -10), Color = Color3.fromRGB(110, 24, 30), Material = Enum.Material.Fabric, Parent = f })
+	-- a timber-framed wooden hall on a solid stone foundation, clean colour blocks only
+	local SP, WOOD, PLANK = Enum.Material.SmoothPlastic, Enum.Material.Wood, Enum.Material.WoodPlanks
+	local stoneC = Color3.fromRGB(112, 108, 104)
+	local stoneDark = Color3.fromRGB(78, 74, 72)
+	local plankC = Color3.fromRGB(150, 104, 62)
+	local wallC = Color3.fromRGB(128, 86, 50)
+	local beamC = Color3.fromRGB(66, 42, 26)
+	-- foundation and floor
+	part({ Name = "Foundation", Size = Vector3.new(150, 6, 150), Position = Vector3.new(0, -3.5, 0), Color = stoneC, Material = SP, Parent = f })
+	part({ Name = "Floor", Size = Vector3.new(140, 1, 140), Position = Vector3.new(0, -0.5, 0), Color = plankC, Material = PLANK, Parent = f })
+	part({ Name = "Carpet", Size = Vector3.new(14, 0.2, 110), Position = Vector3.new(0, 0.1, -10), Color = Color3.fromRGB(128, 28, 36), Material = SP, Parent = f })
+	part({ Size = Vector3.new(15, 0.15, 111), Position = Vector3.new(0, 0.05, -10), Color = Color3.fromRGB(217, 164, 65), Material = SP, Parent = f })
+	-- walls: a stone base course, plank walls above, dark beams framing them
 	for _, w in ipairs({ { 0, 70, 140, 2 }, { 0, -70, 140, 2 }, { 70, 0, 2, 140 }, { -70, 0, 2, 140 } }) do
-		part({ Size = Vector3.new(w[3], 40, w[4]), Position = Vector3.new(w[1], 20, w[2]), Color = stone, Material = Enum.Material.Cobblestone, Parent = f })
+		local x, z, sx, sz = w[1], w[2], w[3], w[4]
+		part({ Size = Vector3.new(sx + 1, 7, sz + 1), Position = Vector3.new(x, 3.5, z), Color = stoneDark, Material = SP, Parent = f })
+		part({ Size = Vector3.new(sx, 30, sz), Position = Vector3.new(x, 22, z), Color = wallC, Material = PLANK, Parent = f })
+		for _, y in ipairs({ 7.5, 21, 36.5 }) do
+			part({ Size = Vector3.new(sx + (sx > sz and 0 or 1.2), 1.4, sz + (sz > sx and 0 or 1.2)), Position = Vector3.new(x, y, z), Color = beamC, Material = WOOD, Parent = f })
+		end
+		for k = -60, 60, 20 do
+			local px, pz = (sx > sz) and k or x, (sz > sx) and k or z
+			part({ Size = Vector3.new(sx > sz and 2 or 3, 30, sz > sx and 2 or 3), Position = Vector3.new(px, 22, pz), Color = beamC, Material = WOOD, Parent = f })
+		end
 	end
-	part({ Name = "Roof", Size = Vector3.new(140, 2, 140), Position = Vector3.new(0, 41, 0), Color = Color3.fromRGB(24, 20, 26), Material = Enum.Material.Wood, Parent = f })
-	-- pillars with braziers
+	-- tall moonlit windows on the side walls
+	for _, x in ipairs({ -69.2, 69.2 }) do
+		for z = -50, 50, 20 do
+			if z ~= 0 then
+				part({ Size = Vector3.new(0.6, 10, 5), Position = Vector3.new(x, 18, z + 10), Color = Color3.fromRGB(150, 180, 230), Material = Enum.Material.Neon, Transparency = 0.35, CanCollide = false, Parent = f })
+				part({ Size = Vector3.new(0.8, 0.8, 6), Position = Vector3.new(x, 23.4, z + 10), Color = beamC, Material = WOOD, Parent = f })
+				part({ Size = Vector3.new(0.8, 0.8, 6), Position = Vector3.new(x, 12.6, z + 10), Color = beamC, Material = WOOD, Parent = f })
+			end
+		end
+	end
+	-- roof with exposed rafters
+	part({ Name = "Roof", Size = Vector3.new(142, 2, 142), Position = Vector3.new(0, 38.5, 0), Color = Color3.fromRGB(70, 46, 30), Material = PLANK, Parent = f })
+	for z = -60, 60, 20 do
+		part({ Size = Vector3.new(140, 2, 2), Position = Vector3.new(0, 36.5, z), Color = beamC, Material = WOOD, Parent = f })
+	end
+	-- wooden pillars on stone bases, with braziers
 	for _, x in ipairs({ -22, 22 }) do
 		for z = -50, 40, 30 do
-			part({ Size = Vector3.new(4, 40, 4), Position = Vector3.new(x, 20, z), Color = stone, Material = Enum.Material.Marble, Parent = f })
-			local fire = part({ Size = Vector3.new(1.6, 1.6, 1.6), Position = Vector3.new(x + (x < 0 and 3 or -3), 9, z), Color = Color3.fromRGB(255, 150, 60), Material = Enum.Material.Neon, CanCollide = false, Parent = f })
+			part({ Size = Vector3.new(6, 2, 6), Position = Vector3.new(x, 1, z), Color = stoneC, Material = SP, Parent = f })
+			part({ Size = Vector3.new(3.5, 34, 3.5), Position = Vector3.new(x, 19, z), Color = beamC, Material = WOOD, Parent = f })
+			part({ Size = Vector3.new(5, 1.5, 5), Position = Vector3.new(x, 35, z), Color = beamC, Material = WOOD, Parent = f })
+			local bowl = part({ Size = Vector3.new(2.4, 1, 2.4), Position = Vector3.new(x + (x < 0 and 3 or -3), 8.5, z), Color = Color3.fromRGB(50, 46, 44), Material = Enum.Material.Metal, Parent = f })
+			local fire = part({ Size = Vector3.new(1.4, 1.2, 1.4), Position = bowl.Position + Vector3.new(0, 1, 0), Color = Color3.fromRGB(255, 150, 60), Material = Enum.Material.Neon, CanCollide = false, Parent = f })
 			light(fire, Color3.fromRGB(255, 170, 90), 34, 2)
 			local fl = Instance.new("Fire")
 			fl.Size = 3
@@ -89,11 +125,22 @@ function World.buildLobby(Items)
 			fl.Parent = fire
 		end
 	end
+	-- hanging chandeliers
+	for _, xz in ipairs({ { -35, -30 }, { 35, -30 }, { -35, 30 }, { 35, 30 }, { 0, 0 } }) do
+		local cx, cz = xz[1], xz[2]
+		part({ Size = Vector3.new(0.3, 12, 0.3), Position = Vector3.new(cx, 31, cz), Color = Color3.fromRGB(40, 38, 36), Material = Enum.Material.Metal, CanCollide = false, Parent = f })
+		local ringPart = part({ Size = Vector3.new(0.8, 8, 8), Position = Vector3.new(cx, 25, cz), Color = beamC, Material = WOOD, Shape = Enum.PartType.Cylinder, Orientation = Vector3.new(0, 0, 90), CanCollide = false, Parent = f })
+		for i = 0, 5 do
+			local a = math.rad(i * 60)
+			part({ Size = Vector3.new(0.4, 1, 0.4), Position = Vector3.new(cx + math.cos(a) * 3.4, 26, cz + math.sin(a) * 3.4), Color = Color3.fromRGB(255, 220, 160), Material = Enum.Material.Neon, CanCollide = false, Parent = f })
+		end
+		light(ringPart, Color3.fromRGB(255, 200, 140), 40, 1.6)
+	end
 	-- banners
 	for _, x in ipairs({ -69, 69 }) do
 		for z = -40, 40, 40 do
-			part({ Size = Vector3.new(0.3, 16, 7), Position = Vector3.new(x + (x < 0 and 0.9 or -0.9), 22, z), Color = Color3.fromRGB(120, 20, 28), Material = Enum.Material.Fabric, CanCollide = false, Parent = f })
-			part({ Size = Vector3.new(0.35, 3, 3), Position = Vector3.new(x + (x < 0 and 1 or -1), 24, z), Color = Color3.fromRGB(217, 164, 65), Material = Enum.Material.Metal, CanCollide = false, Parent = f })
+			part({ Size = Vector3.new(0.3, 14, 7), Position = Vector3.new(x + (x < 0 and 1.2 or -1.2), 26, z), Color = Color3.fromRGB(128, 28, 36), Material = SP, CanCollide = false, Parent = f })
+			part({ Size = Vector3.new(0.35, 3, 3), Position = Vector3.new(x + (x < 0 and 1.4 or -1.4), 28, z), Color = Color3.fromRGB(217, 164, 65), Material = Enum.Material.Metal, CanCollide = false, Parent = f })
 		end
 	end
 
@@ -103,13 +150,19 @@ function World.buildLobby(Items)
 	local merchant = part({ Name = "Merchant", Size = Vector3.new(3, 6, 2), Position = Vector3.new(-48, 3, 0), Color = Color3.fromRGB(120, 70, 150), Parent = f })
 	part({ Size = Vector3.new(2.2, 2.2, 2.2), Position = Vector3.new(-48, 7.2, 0), Color = Color3.fromRGB(230, 190, 150), Parent = f })
 	part({ Size = Vector3.new(3, 1.6, 3), Position = Vector3.new(-48, 8.8, 0), Color = Color3.fromRGB(70, 30, 90), Parent = f })
-	World.sign(merchant, "Merchant", Color3.fromRGB(255, 210, 120), 5)
+	for i = 0, 5 do
+		part({ Size = Vector3.new(2, 0.4, 6), Position = Vector3.new(-50 + i * 2, 10.5, 0), Color = i % 2 == 0 and Color3.fromRGB(170, 40, 45) or Color3.fromRGB(235, 220, 190), Material = Enum.Material.SmoothPlastic, Parent = f })
+	end
+	for _, z in ipairs({ -2.6, 2.6 }) do
+		part({ Size = Vector3.new(0.5, 10.5, 0.5), Position = Vector3.new(-39.5, 5.25, z), Color = Color3.fromRGB(66, 42, 26), Material = Enum.Material.Wood, Parent = f })
+	end
+	World.sign(merchant, "Merchant", Color3.fromRGB(255, 210, 120), 7)
 	World.prompt(counter, "Merchant", "Trade", "Merchant", 0, 12)
 	light(merchant, Color3.fromRGB(255, 200, 140), 20, 1)
 	-- blacksmith and anvil
 	local anvil = part({ Name = "Anvil", Size = Vector3.new(4, 2.5, 2), Position = Vector3.new(-45, 1.25, -26), Color = Color3.fromRGB(50, 50, 58), Material = Enum.Material.Metal, Parent = f })
 	part({ Size = Vector3.new(5, 0.8, 2.4), Position = Vector3.new(-45, 2.9, -26), Color = Color3.fromRGB(70, 70, 80), Material = Enum.Material.Metal, Parent = f })
-	local forge = part({ Size = Vector3.new(6, 5, 5), Position = Vector3.new(-56, 2.5, -26), Color = Color3.fromRGB(60, 40, 36), Material = Enum.Material.Brick, Parent = f })
+	local forge = part({ Size = Vector3.new(6, 5, 5), Position = Vector3.new(-56, 2.5, -26), Color = Color3.fromRGB(96, 92, 90), Material = Enum.Material.SmoothPlastic, Parent = f })
 	local coals = part({ Size = Vector3.new(4, 0.6, 3), Position = Vector3.new(-56, 5.2, -26), Color = Color3.fromRGB(255, 110, 30), Material = Enum.Material.Neon, CanCollide = false, Parent = f })
 	local ff = Instance.new("Fire")
 	ff.Size = 4
@@ -127,9 +180,9 @@ function World.buildLobby(Items)
 	World.sign(stash, "Stash & Gear")
 	World.prompt(stash, "Stash", "Open", "Stash", 0, 12)
 	-- training dummy
-	local dummy = part({ Name = "Dummy", Size = Vector3.new(2.5, 6, 2.5), Position = Vector3.new(45, 3, 20), Color = Color3.fromRGB(180, 150, 100), Material = Enum.Material.Fabric, Parent = f })
+	local dummy = part({ Name = "Dummy", Size = Vector3.new(2.5, 6, 2.5), Position = Vector3.new(45, 3, 20), Color = Color3.fromRGB(180, 150, 100), Material = Enum.Material.SmoothPlastic, Parent = f })
 	part({ Size = Vector3.new(6, 0.8, 0.8), Position = Vector3.new(45, 4.6, 20), Color = Color3.fromRGB(150, 120, 80), Material = Enum.Material.Wood, Parent = f })
-	part({ Size = Vector3.new(2, 2, 2), Position = Vector3.new(45, 7, 20), Color = Color3.fromRGB(200, 170, 120), Material = Enum.Material.Fabric, Shape = Enum.PartType.Ball, Parent = f })
+	part({ Size = Vector3.new(2, 2, 2), Position = Vector3.new(45, 7, 20), Color = Color3.fromRGB(200, 170, 120), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball, Parent = f })
 	World.sign(dummy, "Training Dummy", Color3.fromRGB(230, 230, 230), 5)
 	out.dummy = dummy
 	-- leaderboard
@@ -155,7 +208,9 @@ function World.buildLobby(Items)
 	-- dungeon gates along the back wall
 	for i, d in ipairs(Items.Dungeons) do
 		local x = (i - 2) * 30
-		local frame = part({ Size = Vector3.new(16, 22, 3), Position = Vector3.new(x, 11, -66), Color = Color3.fromRGB(40, 36, 44), Material = Enum.Material.Slate, Parent = f })
+		local frame = part({ Size = Vector3.new(16, 22, 3), Position = Vector3.new(x, 11, -66), Color = Color3.fromRGB(96, 92, 90), Material = Enum.Material.SmoothPlastic, Parent = f })
+		part({ Size = Vector3.new(17, 1, 3.4), Position = Vector3.new(x, 22.3, -66), Color = Color3.fromRGB(217, 164, 65), Material = Enum.Material.Metal, Parent = f })
+		part({ Size = Vector3.new(17, 1.2, 3.4), Position = Vector3.new(x, 0.6, -66), Color = Color3.fromRGB(70, 66, 64), Material = Enum.Material.SmoothPlastic, Parent = f })
 		local gate = part({ Name = "Gate_" .. d.id, Size = Vector3.new(11, 16, 1), Position = Vector3.new(x, 8.5, -64.2), Color = d.portal, Material = Enum.Material.Neon, Transparency = 0.25, CanCollide = false, Parent = f })
 		local tl2 = World.sign(gate, d.name .. (d.fee > 0 and ("  (" .. d.fee .. "g)") or ""), d.portal, 9)
 		tl2.TextStrokeTransparency = 0
@@ -266,8 +321,14 @@ function World.buildDungeon(def, seed, opts)
 	-- walls: merge horizontal runs; single tiles merge vertically
 	local used = {}
 	local wallMat = Enum.Material[def.wallMat]
+	local baseC = def.wall:Lerp(Color3.new(0, 0, 0), 0.35)
+	local capC = def.wall:Lerp(Color3.new(1, 1, 1), 0.12)
 	local function wall(x0, y0, w, h)
-		part({ Size = Vector3.new(w * T, WALL_H, h * T), Position = tileToWorld(x0 + w / 2, y0 + h / 2, WALL_H / 2), Color = def.wall, Material = wallMat, Parent = folder })
+		local pos = tileToWorld(x0 + w / 2, y0 + h / 2, WALL_H / 2)
+		part({ Size = Vector3.new(w * T, WALL_H, h * T), Position = pos, Color = def.wall, Material = wallMat, Parent = folder })
+		-- darker foundation course and a lighter cap so walls read as solid blocks
+		part({ Size = Vector3.new(w * T + 0.3, 2.2, h * T + 0.3), Position = Vector3.new(pos.X, O.Y + 1.1, pos.Z), Color = baseC, Material = wallMat, CanQuery = true, Parent = folder })
+		part({ Size = Vector3.new(w * T + 0.3, 0.8, h * T + 0.3), Position = Vector3.new(pos.X, O.Y + WALL_H - 0.4, pos.Z), Color = capC, Material = wallMat, Parent = folder })
 	end
 	for y = 0, MW - 1 do
 		for x = 0, MW - 1 do
@@ -293,6 +354,12 @@ function World.buildDungeon(def, seed, opts)
 		end
 	end
 	part({ Name = "Floor", Size = Vector3.new(MW * T, 2, MW * T), Position = tileToWorld(MW / 2, MW / 2, -1), Color = def.floor, Material = Enum.Material[def.floorMat], Parent = folder })
+	-- each room gets a slightly lighter floor panel with a border
+	for gy = 0, GN - 1 do
+		for gx = 0, GN - 1 do
+			part({ Size = Vector3.new((TS - 1) * T - 4, 0.12, (TS - 1) * T - 4), Position = D.roomCenter(gx, gy) + Vector3.new(0, 0.06, 0), Color = def.floor:Lerp(Color3.new(1, 1, 1), 0.07), Material = Enum.Material[def.floorMat], CanQuery = false, Parent = folder })
+		end
+	end
 	part({ Name = "Ceiling", Size = Vector3.new(MW * T, 2, MW * T), Position = tileToWorld(MW / 2, MW / 2, WALL_H + 1), Color = Color3.new(0.05, 0.05, 0.06), Material = wallMat, Parent = folder })
 
 	-- room lights and decorations
@@ -305,12 +372,12 @@ function World.buildDungeon(def, seed, opts)
 				local pos = tileToWorld(gx * TS + 1.3 + R:NextNumber() * 4.4, gy * TS + 1.3 + R:NextNumber() * 4.4, 0)
 				if (pos - c).Magnitude > 9 then
 					if (def.theme or def.id) == "crypt" then
-						part({ Size = Vector3.new(3, 2, 6), Position = pos + Vector3.new(0, 1, 0), Color = Color3.fromRGB(50, 46, 54), Material = Enum.Material.Slate, Orientation = Vector3.new(0, R:NextInteger(0, 3) * 90, 0), Parent = folder })
+						part({ Size = Vector3.new(3, 2, 6), Position = pos + Vector3.new(0, 1, 0), Color = Color3.fromRGB(62, 46, 34), Material = Enum.Material.Wood, Orientation = Vector3.new(0, R:NextInteger(0, 3) * 90, 0), Parent = folder })
 						local candle = part({ Size = Vector3.new(0.3, 0.8, 0.3), Position = pos + Vector3.new(0, 2.4, 0), Color = Color3.fromRGB(255, 220, 150), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, Parent = folder })
 						light(candle, Color3.fromRGB(255, 190, 120), 10, 0.7)
 					elseif (def.theme or def.id) == "caves" then
 						local h = R:NextInteger(5, 12)
-						part({ Size = Vector3.new(3, h, 3), Position = pos + Vector3.new(0, h / 2, 0), Color = def.wall, Material = Enum.Material.Rock, Orientation = Vector3.new(0, R:NextInteger(0, 90), 0), Parent = folder })
+						part({ Size = Vector3.new(3, h, 3), Position = pos + Vector3.new(0, h / 2, 0), Color = def.wall, Material = Enum.Material.SmoothPlastic, Orientation = Vector3.new(0, R:NextInteger(0, 90), 0), Parent = folder })
 						local shroom = part({ Size = Vector3.new(0.6, 1.6, 1.6), Position = pos + Vector3.new(2.5, 0.8, 0), Color = Color3.fromRGB(110, 255, 160), Material = Enum.Material.Neon, Shape = Enum.PartType.Cylinder, Orientation = Vector3.new(0, 0, 90), CanCollide = false, CanQuery = false, Parent = folder })
 						light(shroom, Color3.fromRGB(110, 255, 160), 10, 0.6)
 					else
@@ -413,10 +480,11 @@ function World.buildSanctuary(def, origin)
 	D.tileToWorld = function(tx, ty, y)
 		return origin + Vector3.new(tx * T, y or 0, ty * T)
 	end
-	part({ Size = Vector3.new(size, 2, size), Position = c + Vector3.new(0, -1, 0), Color = Color3.fromRGB(60, 54, 48), Material = Enum.Material.Cobblestone, Parent = folder })
+	part({ Size = Vector3.new(size, 2, size), Position = c + Vector3.new(0, -1, 0), Color = Color3.fromRGB(150, 104, 62), Material = Enum.Material.WoodPlanks, Parent = folder })
 	part({ Size = Vector3.new(size, 2, size), Position = c + Vector3.new(0, 24, 0), Color = Color3.fromRGB(20, 18, 22), Material = Enum.Material.Wood, Parent = folder })
 	for _, w in ipairs({ { 0, size / 2, size, 2 }, { 0, -size / 2, size, 2 }, { size / 2, 0, 2, size }, { -size / 2, 0, 2, size } }) do
-		part({ Size = Vector3.new(w[3], 26, w[4]), Position = c + Vector3.new(w[1], 12, w[2]), Color = Color3.fromRGB(80, 70, 64), Material = Enum.Material.Brick, Parent = folder })
+		part({ Size = Vector3.new(w[3], 26, w[4]), Position = c + Vector3.new(w[1], 12, w[2]), Color = Color3.fromRGB(128, 86, 50), Material = Enum.Material.WoodPlanks, Parent = folder })
+		part({ Size = Vector3.new(w[3] + 1, 4, w[4] + 1), Position = c + Vector3.new(w[1], 2, w[2]), Color = Color3.fromRGB(96, 92, 90), Material = Enum.Material.SmoothPlastic, Parent = folder })
 	end
 	-- campfire
 	local logs = part({ Size = Vector3.new(4, 1, 4), Position = c + Vector3.new(0, 0.5, 0), Color = Color3.fromRGB(80, 50, 30), Material = Enum.Material.Wood, Parent = folder })
