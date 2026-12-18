@@ -213,7 +213,7 @@ task.delay(20, close) -- never trap anyone on the title screen
 ]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000A"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000009"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v9.9"
+Items.VERSION = "v10.0"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -4827,9 +4827,12 @@ local function features(model, name, def, root, head, s, tr, mat)
 	local dark = def.color:Lerp(Color3.new(0, 0, 0), 0.55)
 	local hs = head.Size.Y / s
 	if name == "Skeleton" or name == "Skeleton Archer" then
-		for i = 0, 2 do
-			add(root, "Rib", Vector3.new(1.6, 0.16, 0.12), CFrame.new(0, (0.55 - i * 0.45) * s, -0.52 * s), dark)
+		root.Color = Color3.fromRGB(26, 22, 22)
+		for i = 0, 3 do
+			add(root, "Rib", Vector3.new(2.08 - i * 0.12, 0.2, 1.08), CFrame.new(0, (0.75 - i * 0.42) * s, 0), def.color)
 		end
+		add(root, "Sternum", Vector3.new(0.3, 1.5, 1.12), CFrame.new(0, 0.15 * s, 0), def.color:Lerp(Color3.new(0, 0, 0), 0.1))
+		add(root, "Pelvis", Vector3.new(1.7, 0.45, 0.95), CFrame.new(0, -0.85 * s, 0), def.color:Lerp(Color3.new(0, 0, 0), 0.2))
 		add(head, "Jaw", Vector3.new(1.0, 0.35, 1.0), CFrame.new(0, -0.6 * s, -0.08 * s), def.color:Lerp(Color3.new(0, 0, 0), 0.15))
 		for _, x in ipairs({ -0.3, 0.3 }) do
 			add(head, "Socket", Vector3.new(0.38, 0.38, 0.05), CFrame.new(x * s, 0.12 * s, -(hs / 2 + 0.01) * s), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic)
@@ -4874,6 +4877,150 @@ local function features(model, name, def, root, head, s, tr, mat)
 	end
 	if name == "Ash Lord" then
 		add(root, "Cape", Vector3.new(2.4, 3.6, 0.15), CFrame.new(0, -0.6 * s, 0.6 * s), Color3.fromRGB(120, 30, 10), Enum.Material.Fabric)
+	end
+
+	-- detail pass: armour, cloth, bone and glow so each monster reads as a real creature, not a stack of boxes
+	local METAL, CLOTH, LEATHER, NEON = Enum.Material.Metal, Enum.Material.Fabric, Enum.Material.Leather, Enum.Material.Neon
+	local BALL = Enum.PartType.Ball
+	local la, ra = model:FindFirstChild("LeftArm"), model:FindFirstChild("RightArm")
+	local ll, rl = model:FindFirstChild("LeftLeg"), model:FindFirstChild("RightLeg")
+	local bone = Color3.fromRGB(226, 220, 200)
+	local rust = Color3.fromRGB(104, 78, 62)
+	local iron = Color3.fromRGB(58, 58, 66)
+	-- limb-local helpers (a limb is 2 tall, centred on its own middle)
+	local function onLimb(l, partName, wMul, h, y, color, m, shape)
+		if not l then
+			return
+		end
+		local w = l.Size.X / s * wMul
+		return add(l, partName, Vector3.new(w, h, w), CFrame.new(0, y * s, 0), color, m, shape)
+	end
+	local function each(list, fn)
+		for i, l in ipairs(list) do
+			if l then
+				fn(l, i)
+			end
+		end
+	end
+	if name == "Skeleton" or name == "Skeleton Archer" or name == "Lich King" then
+		each({ la, ra, ll, rl }, function(l)
+			onLimb(l, "Joint", 1.35, l.Size.X / s * 1.35, 0, bone:Lerp(Color3.new(0, 0, 0), 0.15), nil, BALL)
+		end)
+	end
+	if name == "Skeleton" then
+		add(head, "Helm", Vector3.new(1.46, 0.62, 1.46), CFrame.new(0, 0.42 * s, 0), rust, METAL)
+		add(head, "NoseGuard", Vector3.new(0.2, 0.7, 0.12), CFrame.new(0, 0.05 * s, -0.7 * s), rust, METAL)
+		onLimb(la, "Pauldron", 2.2, 0.5, 0.8, rust, METAL)
+		add(root, "Rag", Vector3.new(2.14, 0.9, 1.14), CFrame.new(0, -1.05 * s, 0), Color3.fromRGB(84, 30, 30), CLOTH)
+		onLimb(ra, "Bracer", 1.35, 0.6, -0.45, rust, METAL)
+	elseif name == "Skeleton Archer" then
+		add(root, "Quiver", Vector3.new(0.5, 1.6, 0.5), CFrame.new(0.5 * s, 0.3 * s, 0.7 * s) * CFrame.Angles(0, 0, math.rad(-20)), Color3.fromRGB(80, 54, 34), LEATHER)
+		add(root, "Strap", Vector3.new(0.22, 2.5, 1.14), CFrame.new(0, 0, 0) * CFrame.Angles(0, 0, math.rad(38)), Color3.fromRGB(80, 54, 34), LEATHER)
+		add(root, "Rag", Vector3.new(2.14, 0.8, 1.14), CFrame.new(0, -1.05 * s, 0), Color3.fromRGB(45, 40, 36), CLOTH)
+	elseif name == "Zombie" then
+		add(root, "Wound", Vector3.new(0.9, 0.7, 0.1), CFrame.new(-0.35 * s, 0.1 * s, -0.55 * s), Color3.fromRGB(96, 18, 18))
+		for i = 0, 1 do
+			add(root, "RibShow", Vector3.new(0.8, 0.1, 0.06), CFrame.new(-0.35 * s, (0.25 - i * 0.28) * s, -0.6 * s), bone)
+		end
+		add(head, "Jaw", Vector3.new(1.05, 0.4, 1.0), CFrame.new(0.06 * s, -0.68 * s, -0.12 * s) * CFrame.Angles(0, 0, math.rad(6)), def.color:Lerp(Color3.new(0, 0, 0), 0.3))
+		add(root, "Belt", Vector3.new(2.1, 0.3, 1.1), CFrame.new(0, -0.9 * s, 0), Color3.fromRGB(40, 30, 22), LEATHER)
+		each({ ll, rl }, function(l)
+			l.Color = Color3.fromRGB(58, 52, 60)
+			l.Material = CLOTH
+		end)
+		onLimb(ra, "BareBone", 0.5, 0.9, -0.62, bone)
+		onLimb(la, "Sleeve", 1.12, 0.9, 0.5, Color3.fromRGB(80, 62, 50), CLOTH)
+	elseif name == "Goblin" or name == "Goblin Archer" then
+		add(root, "Vest", Vector3.new(2.1, 1.25, 1.1), CFrame.new(0, 0.35 * s, 0), Color3.fromRGB(96, 66, 40), LEATHER)
+		add(root, "Belt", Vector3.new(2.12, 0.28, 1.12), CFrame.new(0, -0.42 * s, 0), Color3.fromRGB(46, 32, 22), LEATHER)
+		add(root, "Buckle", Vector3.new(0.4, 0.36, 0.1), CFrame.new(0, -0.42 * s, -0.58 * s), Color3.fromRGB(200, 170, 80), METAL)
+		for _, x in ipairs({ -0.22, 0.22 }) do
+			add(head, "Tooth", Vector3.new(0.14, 0.24, 0.1), CFrame.new(x * s, -0.5 * s, -0.66 * s), bone)
+		end
+		each({ la, ra }, function(l)
+			onLimb(l, "Bracer", 1.2, 0.55, -0.5, Color3.fromRGB(70, 48, 30), LEATHER)
+		end)
+		if name == "Goblin" then
+			onLimb(ra, "Spike", 0.5, 0.7, 1.1, iron, METAL)
+			onLimb(ra, "Pad", 1.6, 0.4, 0.8, iron, METAL)
+		end
+	elseif name == "Imp" or name == "Demon" or name == "Ash Lord" then
+		local glow = Color3.fromRGB(255, 130, 30)
+		for i, a in ipairs({ { -0.4, 0.5, 30 }, { 0.3, 0.15, -25 }, { -0.1, -0.35, 50 } }) do
+			add(root, "Crack" .. i, Vector3.new(0.12, 0.9, 0.08), CFrame.new(a[1] * s, a[2] * s, -0.52 * s) * CFrame.Angles(0, 0, math.rad(a[3])), glow, NEON)
+		end
+		for _, x in ipairs({ -1, 1 }) do
+			add(head, "HornTip", Vector3.new(0.18, 0.7, 0.18), CFrame.new(x * 0.85 * s, 1.45 * s, -0.1 * s) * CFrame.Angles(math.rad(-20), 0, math.rad(-55 * x)), bone)
+		end
+		each({ ll, rl }, function(l)
+			onLimb(l, "Hoof", 1.25, 0.5, -0.78, Color3.fromRGB(22, 18, 16))
+		end)
+		if name ~= "Imp" then
+			each({ la, ra }, function(l)
+				onLimb(l, "Pauldron", 1.7, 0.55, 0.8, iron, METAL)
+				onLimb(l, "Spike", 0.4, 0.8, 1.3, bone)
+				onLimb(l, "Bracer", 1.25, 0.6, -0.5, iron, METAL)
+			end)
+			add(root, "Chain", Vector3.new(2.12, 0.18, 1.12), CFrame.new(0, -0.1 * s, 0) * CFrame.Angles(0, 0, math.rad(24)), iron, METAL)
+			add(root, "Belt", Vector3.new(2.12, 0.35, 1.12), CFrame.new(0, -0.85 * s, 0), Color3.fromRGB(30, 22, 20), LEATHER)
+			add(root, "Skull", Vector3.new(0.5, 0.5, 0.3), CFrame.new(0, -0.85 * s, -0.62 * s), bone)
+		end
+	elseif name == "Wraith" then
+		add(root, "Core", Vector3.new(0.8, 0.8, 0.8), CFrame.new(0, 0.3 * s, -0.2 * s), Color3.fromRGB(140, 220, 255), NEON, BALL)
+		for i = -1, 1 do
+			local strip = add(root, "Tatter", Vector3.new(0.6, 1.6, 0.1), CFrame.new(i * 0.8 * s, -3.6 * s, 0.1 * s) * CFrame.Angles(0, 0, math.rad(i * 8)), Color3.fromRGB(24, 28, 40), CLOTH)
+			strip.Transparency = 0.45
+		end
+		each({ la, ra }, function(l)
+			onLimb(l, "Shackle", 1.3, 0.3, -0.7, iron, METAL)
+			onLimb(l, "ChainLink", 0.35, 1.1, -1.4, iron, METAL)
+		end)
+	elseif name == "Cave Troll" then
+		for i = 0, 2 do
+			add(root, "BackSpike", Vector3.new(0.3, 0.8, 0.3), CFrame.new(0, (0.7 - i * 0.6) * s, 0.7 * s) * CFrame.Angles(math.rad(50), 0, 0), bone)
+		end
+		for i = -2, 2 do
+			add(root, "NeckBone", Vector3.new(0.14, 0.42, 0.12), CFrame.new(i * 0.3 * s, (0.72 - math.abs(i) * 0.06) * s, -0.56 * s) * CFrame.Angles(0, 0, math.rad(i * 12)), bone)
+		end
+		add(head, "Jaw", Vector3.new(1.45, 0.5, 1.25), CFrame.new(0, -0.6 * s, -0.12 * s), def.color:Lerp(Color3.new(0, 0, 0), 0.2))
+		add(head, "Brow", Vector3.new(1.4, 0.28, 0.3), CFrame.new(0, 0.38 * s, -0.62 * s), def.color:Lerp(Color3.new(0, 0, 0), 0.3))
+		each({ la, ra }, function(l)
+			onLimb(l, "Wrap", 1.12, 0.7, -0.4, Color3.fromRGB(120, 104, 80), CLOTH)
+			onLimb(l, "Fist", 1.35, 0.6, -0.85, def.color:Lerp(Color3.new(0, 0, 0), 0.15))
+		end)
+	elseif name == "Lich King" then
+		add(root, "Gem", Vector3.new(0.6, 0.6, 0.3), CFrame.new(0, 0.5 * s, -0.56 * s), Color3.fromRGB(255, 70, 255), NEON, BALL)
+		add(root, "Collar", Vector3.new(2.5, 0.7, 1.5), CFrame.new(0, 1.0 * s, 0.1 * s), Color3.fromRGB(40, 12, 62), CLOTH)
+		each({ la, ra }, function(l)
+			onLimb(l, "Pauldron", 2.4, 0.5, 0.85, Color3.fromRGB(70, 60, 84), METAL)
+			onLimb(l, "Spike", 0.6, 0.8, 1.35, Color3.fromRGB(255, 200, 60), METAL)
+		end)
+		for i = 0, 3 do
+			local a = math.rad(i * 90 + 45)
+			add(head, "CrownSpike", Vector3.new(0.16, 0.6, 0.16), CFrame.new(math.cos(a) * 0.6 * s, 1.3 * s, math.sin(a) * 0.6 * s), Color3.fromRGB(255, 220, 90), NEON)
+		end
+		add(root, "Trim", Vector3.new(2.64, 0.2, 1.54), CFrame.new(0, -2.9 * s, 0), Color3.fromRGB(255, 200, 60), METAL)
+	elseif name == "Spider" then
+		for _, x in ipairs({ -0.3, 0.3 }) do
+			add(head, "Fang", Vector3.new(0.14, 0.5, 0.14), CFrame.new(x * s, -0.6 * s, -0.5 * s) * CFrame.Angles(math.rad(-15), 0, 0), bone)
+		end
+		for _, e in ipairs({ { -0.6, 0.3 }, { 0.6, 0.3 }, { -0.15, 0.42 }, { 0.15, 0.42 } }) do
+			add(head, "Eye2", Vector3.new(0.14, 0.14, 0.08), CFrame.new(e[1] * s, e[2] * s, -0.61 * s), def.eye, NEON)
+		end
+		for i = 0, 1 do
+			add(root, "Stripe", Vector3.new(2.66, 0.3, 0.5), CFrame.new(0, 0.9 * s, (2.0 + i * 1.1) * s), Color3.fromRGB(120, 20, 20))
+		end
+	end
+	if name == "Ash Lord" then
+		add(head, "Ember", Vector3.new(1.1, 0.35, 1.1), CFrame.new(0, 1.2 * s, 0), Color3.fromRGB(255, 140, 30), NEON)
+	end
+	if def.boss then
+		local l = Instance.new("PointLight")
+		l.Color = def.eye
+		l.Range = 16
+		l.Brightness = 1.6
+		l.Shadows = false
+		l.Parent = head
 	end
 end
 
@@ -8286,7 +8433,7 @@ RunService:BindToRenderStep("VB_Feel", Enum.RenderPriority.Camera.Value + 1, fun
 	end
 	local sk = (t - swingKick) / 0.3
 	if sk >= 0 and sk < 1 and cam.CameraType == Enum.CameraType.Custom then
-		cam.CFrame *= CFrame.Angles(math.sin(sk * math.pi) * -0.018, 0, math.sin(sk * math.pi * 2) * 0.008)
+		cam.CFrame *= CFrame.Angles(0, 0, math.sin(sk * math.pi * 2) * 0.007) -- a slight roll only: never pushes your aim down
 	end
 	if t < shakeUntil and cam.CameraType == Enum.CameraType.Custom then
 		local k = shakePower * (shakeUntil - t) / 0.25 * 0.02

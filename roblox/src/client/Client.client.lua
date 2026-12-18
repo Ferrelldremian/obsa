@@ -2292,7 +2292,7 @@ RunService:BindToRenderStep("VB_Feel", Enum.RenderPriority.Camera.Value + 1, fun
 	end
 	local sk = (t - swingKick) / 0.3
 	if sk >= 0 and sk < 1 and cam.CameraType == Enum.CameraType.Custom then
-		cam.CFrame *= CFrame.Angles(math.sin(sk * math.pi) * -0.018, 0, math.sin(sk * math.pi * 2) * 0.008)
+		cam.CFrame *= CFrame.Angles(0, 0, math.sin(sk * math.pi * 2) * 0.007) -- a slight roll only: never pushes your aim down
 	end
 	if t < shakeUntil and cam.CameraType == Enum.CameraType.Custom then
 		local k = shakePower * (shakeUntil - t) / 0.25 * 0.02
