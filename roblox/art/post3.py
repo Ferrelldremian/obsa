@@ -22,12 +22,21 @@ def gunslinger(x, y, s):
     g.append(f'<rect x="{x+S(56)}" y="{y+S(212)}" width="{S(22)}" height="{S(20)}" fill="#c9a24a" stroke="#120c10" stroke-width="3"/>')
     # left arm hanging, right arm raised forward holding the revolver
     g.append(cube(x+S(138), y+S(122), S(50), S(125), S(34), coatD))
-    g.append(f'<g transform="rotate(-78 {x-S(26)} {y+S(132)})">{cube(x-S(52), y+S(122), S(50), S(125), S(34), coatD)}</g>')
-    gx, gy = x - S(160), y + S(150)
-    g.append(f'<rect x="{gx+S(52)}" y="{gy-S(6)}" width="{S(26)}" height="{S(44)}" rx="{S(4)}" fill="#5c3d22" stroke="#120c10" stroke-width="4" transform="rotate(14 {gx+S(64)} {gy+S(16)})"/>')
-    g.append(f'<rect x="{gx-S(30)}" y="{gy-S(20)}" width="{S(110)}" height="{S(20)}" fill="#8a8f9a" stroke="#120c10" stroke-width="4"/>')
-    g.append(f'<circle cx="{gx+S(52)}" cy="{gy-S(10)}" r="{S(16)}" fill="#6a6f7a" stroke="#120c10" stroke-width="4"/>')
-    g.append(f'<rect x="{gx-S(34)}" y="{gy-S(26)}" width="{S(8)}" height="{S(10)}" fill="#ff3b2f"/>')
+    # right arm stretched out toward the knight, hand gripping the revolver
+    px, py = x - S(26), y + S(132)                     # shoulder
+    hx, hy = px - S(118), py                           # hand
+    aim = 6                                            # tilt down a little, at the knight's head
+    arm = cube(x - S(52), y + S(122), S(50), S(125), S(34), coatD)
+    gun = (
+        f'<rect x="{hx-S(110)}" y="{hy-S(16)}" width="{S(110)}" height="{S(20)}" fill="#8a8f9a" stroke="#120c10" stroke-width="4"/>'      # barrel
+        f'<rect x="{hx-S(110)}" y="{hy-S(24)}" width="{S(8)}" height="{S(10)}" fill="#c8ccd4" stroke="#120c10" stroke-width="2"/>'       # front sight
+        f'<circle cx="{hx-S(22)}" cy="{hy-S(4)}" r="{S(19)}" fill="#6a6f7a" stroke="#120c10" stroke-width="4"/>'                          # cylinder
+        f'<rect x="{hx-S(8)}" y="{hy-S(14)}" width="{S(26)}" height="{S(52)}" rx="{S(5)}" fill="#5c3d22" stroke="#120c10" stroke-width="4" transform="rotate(-18 {hx} {hy})"/>'  # grip in the hand
+        f'<path d="M{hx-S(14)} {hy+S(6)} q{S(-6)} {S(18)} {S(8)} {S(20)}" fill="none" stroke="#120c10" stroke-width="{S(4)}"/>'            # trigger guard
+        f'<rect x="{hx-S(14)}" y="{hy-S(18)}" width="{S(30)}" height="{S(34)}" fill="{skin}" stroke="#120c10" stroke-width="4"/>'         # fist
+        f'<rect x="{hx-S(36)}" y="{hy-S(32)}" width="{S(10)}" height="{S(12)}" fill="#4a4f5a" stroke="#120c10" stroke-width="2"/>'        # cocked hammer
+    )
+    g.append(f'<g transform="rotate({aim} {px} {py})"><g transform="rotate(90 {px} {py})">{arm}</g>{gun}</g>')
     # head: pale face, dark bandana, glowing eyes, wide hat
     g.append(cube(x+S(22), y+S(22), S(92), S(96), S(40), skin))
     g.append(f'<polygon points="{x+S(22)},{y+S(80)} {x+S(114)},{y+S(80)} {x+S(114)},{y+S(118)} {x+S(68)},{y+S(126)} {x+S(22)},{y+S(118)}" fill="#6a1418" stroke="#120c10" stroke-width="4"/>')
@@ -55,7 +64,7 @@ scene = (frame(
     + portal(330, 470, 210)                       # escape portal far behind the knight
     + torch(80, 470)
     + '<ellipse cx="300" cy="1010" rx="300" ry="60" fill="#5fd3ff" opacity="0.10"/>'
-    + hero(190, 600, 0.95)                        # the knight, unaware
+    + hero(130, 600, 0.95)                        # the knight, unaware
     + scatter()
     + '<circle cx="820" cy="640" r="420" fill="url(#red)"/>'
     + '<rect y="1000" width="1080" height="350" fill="#000" opacity="0.25"/>'
