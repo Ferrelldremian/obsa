@@ -49,7 +49,7 @@ end)
 local Profiles, Session, Dirty = {}, {}, {}
 
 local function newProfile()
-	return { gold = 0, stash = {}, eq = { w = 0, h = 0, a = 0, b = 0, t = 0 }, cls = "Fighter", pot = 2, nid = 1, raid = 0, kills = 0, extracts = 0, deaths = 0, xp = 0, level = 1, storyFloor = 1, lastDaily = "", mats = {}, load = {} }
+	return { gold = 0, stash = {}, eq = { w = 0, h = 0, a = 0, b = 0, t = 0 }, cls = "Fighter", pot = 2, nid = 1, raid = 0, kills = 0, extracts = 0, deaths = 0, xp = 0, level = 1, storyFloor = 1, lastDaily = "", mats = {}, load = {}, skins = { owned = {}, weapon = "default", outfit = "default" }, bossKills = 0, huntKills = 0 }
 end
 
 local function loadProfile(plr)
@@ -76,6 +76,9 @@ local function loadProfile(plr)
 	end
 	p.xp, p.level, p.storyFloor, p.lastDaily = p.xp or 0, p.level or 1, p.storyFloor or 1, p.lastDaily or ""
 	p.mats, p.load = p.mats or {}, p.load or {}
+	p.skins = p.skins or { owned = {}, weapon = "default", outfit = "default" }
+	p.skins.owned = p.skins.owned or {}
+	p.bossKills, p.huntKills = p.bossKills or 0, p.huntKills or 0
 	for _, it in ipairs(p.stash) do
 		if it.k == "w" and not it.wt then
 			it.wt = Items.WeaponName[it.c]
@@ -404,6 +407,7 @@ local sendState -- forward
 local die -- forward
 local safeSpawn -- forward
 local openRed -- forward
+local skinUnlocked, wearOutfit -- forward
 
 local function samePartyOrSelf(a, b)
 	if a == b then
@@ -584,6 +588,9 @@ function Ctx.onMobDied(m, src, pos)
 		if math.random() < rareChance(D) * 0.25 then
 			addMats(src.plr, { essence = 1 })
 		end
+	end
+	if m.boss and src and src.kind == "player" and Profiles[src.plr] then
+		Profiles[src.plr].bossKills = (Profiles[src.plr].bossKills or 0) + 1
 	end
 	if m.boss then
 		-- every adventurer in the dungeon gets boss materials
@@ -786,6 +793,7 @@ function sendState(plr, msg)
 		crit = st.crit, cdr = st.cdr, ls = math.floor(st.ls * 100 + 0.5), mats = p.mats, runMats = s.mats or {},
 		loadout = (s.hunter and s.inRaid) and Items.Hunters[s.hunter].abilities or loadoutOf(p), bracket = Items.bracketFor(p.level),
 		hunter = s.inRaid and s.hunter or nil, huntQueue = s.huntQueue, allowHunters = p.allowHunters ~= false,
+		skins = p.skins, bossKills = p.bossKills or 0, huntKills = p.huntKills or 0,
 		runShop = s.shopOpen and D and D.sanctuary or nil,
 		gold = p.gold, pot = p.pot, cls = p.cls, eq = p.eq, stash = p.stash, bag = s.bag,
 		inRaid = s.inRaid, dungeon = s.dungeon, loot = loot,
@@ -839,7 +847,8 @@ local function weaponOn(plr, st)
 		old:Destroy()
 	end
 	local att = hand:FindFirstChild("RightGripAttachment")
-	Visuals.attach(Visuals.weapon(st.wt.model, st.weapon and Items.RarityColor[st.weapon.r] or nil, st.wt.scale or 1), hand, att and att.CFrame or CFrame.new(0, -1, 0))
+	local skin = Profiles[plr] and Items.WeaponSkinById[Profiles[plr].skins.weapon]
+	Visuals.attach(Visuals.weapon(st.wt.model, st.weapon and Items.RarityColor[st.weapon.r] or nil, st.wt.scale or 1, skin), hand, att and att.CFrame or CFrame.new(0, -1, 0))
 	-- helmet
 	local oldHelm = ch:FindFirstChild("VB_Helmet")
 	if oldHelm then
@@ -1218,7 +1227,7 @@ local function disguise(plr, dur)
 	for _, part in ipairs(ch:GetDescendants()) do
 		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
 			d.parts[part] = { part.Color, part.Transparency }
-			if part.Parent:IsA("Accessory") or part.Parent.Name == "Weapon" then
+			if part.Parent:IsA("Accessory") or part.Parent.Name == "Weapon" or part:FindFirstAncestor("VB_Outfit") then
 				part.Transparency = 1
 			else
 				part.Color = bone
@@ -1476,6 +1485,7 @@ function die(plr, why)
 			local gold = 80 + 15 * (D.floor or 1)
 			Profiles[s.lastSrc.plr].gold += gold
 			ks.huntKills = (ks.huntKills or 0) + 1
+			Profiles[s.lastSrc.plr].huntKills = (Profiles[s.lastSrc.plr].huntKills or 0) + 1
 			addMats(s.lastSrc.plr, { essence = 1, crystal = math.random() < 0.3 and 1 or 0 })
 			say(s.lastSrc.plr, "You hunted down " .. plr.Name .. "! +" .. gold .. " gold")
 		elseif s.hunter and Profiles[s.lastSrc.plr] then
@@ -1994,6 +2004,30 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 				msg = "Not enough gold or materials."
 			end
 		end
+	elseif (action == "buyskin" or action == "equipskin") and type(arg) == "table" then
+		local list = arg.t == "w" and Items.WeaponSkinById or Items.OutfitById
+		local skin = list[arg.id or ""]
+		if skin then
+			if action == "buyskin" and skin.gold and not p.skins.owned[skin.id] then
+				if p.gold >= skin.gold then
+					p.gold -= skin.gold
+					p.skins.owned[skin.id] = true
+					msg = "Unlocked " .. skin.name .. "!"
+				else
+					msg = "Not enough gold."
+				end
+			elseif action == "equipskin" and skinUnlocked(p, skin) then
+				if arg.t == "w" then
+					p.skins.weapon = skin.id
+					if s.inRaid then
+						weaponOn(plr, stats(plr))
+					end
+				else
+					p.skins.outfit = skin.id
+					wearOutfit(plr)
+				end
+			end
+		end
 	elseif action == "hunt" and type(arg) == "string" and Items.Hunters[arg] and not s.inRaid then
 		if s.party then
 			msg = "Leave your party to go hunting."
@@ -2175,7 +2209,31 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 end)
 
 ---------------------------------------------------------------- players
+function skinUnlocked(p, skin)
+	if not skin then
+		return false
+	end
+	if skin.id == "default" or p.skins.owned[skin.id] then
+		return true
+	end
+	return skin.req ~= nil and (p[skin.req[1]] or 0) >= skin.req[2]
+end
+
+function wearOutfit(plr)
+	local p, ch = Profiles[plr], plr.Character
+	if p and ch and ch:FindFirstChild("Head") and (ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso")) then
+		Visuals.outfit(ch, p.skins.outfit)
+	end
+end
+
 local function onCharacter(plr, ch)
+	task.spawn(function()
+		ch:WaitForChild("Head", 10)
+		task.wait(0.5)
+		if plr.Character == ch then
+			wearOutfit(plr)
+		end
+	end)
 	local hum = ch:WaitForChild("Humanoid")
 	local s = Session[plr]
 	if s then

@@ -1,7 +1,7 @@
 -- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v5.1"
+Items.VERSION = "v6.0"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -481,6 +481,42 @@ function Items.gearScore(i)
 		return 0
 	end
 	return math.floor(i.r * 10 + Items.power(i) + #(i.fx or {}) * 5 + (i.up or 0) * 3)
+end
+
+-- cosmetics: weapon skins and character outfits. Bought with gold or earned through achievements.
+-- req = { stat, amount }: stats are level, kills, extracts, storyFloor, bossKills, huntKills
+Items.ReqName = {
+	level = "Reach level", kills = "Kill monsters/players", extracts = "Extract", storyFloor = "Reach campaign floor",
+	bossKills = "Slay bosses", huntKills = "Kill players as a hunter",
+}
+Items.WeaponSkins = {
+	{ id = "default", name = "Standard", info = "The look your weapon came with." },
+	{ id = "obsidian", name = "Obsidian", gold = 1500, blade = Color3.fromRGB(22, 20, 28), bladeMat = "Glass", accent = Color3.fromRGB(170, 80, 255), info = "Black volcanic glass with violet edges." },
+	{ id = "gilded", name = "Gilded", gold = 4000, blade = Color3.fromRGB(255, 196, 70), bladeMat = "Metal", accent = Color3.fromRGB(255, 255, 235), handle = Color3.fromRGB(120, 20, 30), info = "Pure gold. Very shiny." },
+	{ id = "verdant", name = "Verdant", req = { "level", 15 }, blade = Color3.fromRGB(40, 140, 80), bladeMat = "Glass", accent = Color3.fromRGB(120, 255, 150), info = "Living emerald." },
+	{ id = "frostbite", name = "Frostbite", req = { "storyFloor", 6 }, blade = Color3.fromRGB(170, 225, 255), bladeMat = "Ice", accent = Color3.fromRGB(110, 240, 255), fx = "frost", info = "Cold enough to burn." },
+	{ id = "inferno", name = "Inferno", req = { "kills", 300 }, blade = Color3.fromRGB(90, 20, 14), bladeMat = "Basalt", accent = Color3.fromRGB(255, 120, 30), fx = "fire", info = "Forged in the Ash Lord's flames." },
+	{ id = "bloodmoon", name = "Blood Moon", req = { "huntKills", 5 }, blade = Color3.fromRGB(110, 10, 20), bladeMat = "Metal", accent = Color3.fromRGB(255, 30, 50), fx = "smoke", info = "Only true hunters carry this." },
+	{ id = "void", name = "Void", req = { "bossKills", 20 }, blade = Color3.fromRGB(70, 20, 110), bladeMat = "ForceField", accent = Color3.fromRGB(255, 80, 255), fx = "sparkle", info = "A tear in reality." },
+	{ id = "celestial", name = "Celestial", req = { "level", 40 }, blade = Color3.fromRGB(245, 245, 255), bladeMat = "Marble", accent = Color3.fromRGB(255, 215, 90), fx = "light", info = "Blessed by the stars." },
+}
+Items.Outfits = {
+	{ id = "default", name = "Adventurer", info = "Just you." },
+	{ id = "knight", name = "Knight", gold = 2000, info = "Steel pauldrons, chest plate and a blue cape." },
+	{ id = "shadow", name = "Shadowcloak", gold = 2500, info = "A black hood and long cloak." },
+	{ id = "gunslinger", name = "Drifter", req = { "huntKills", 3 }, info = "Long coat and a wide-brimmed hat." },
+	{ id = "bone", name = "Bone King", req = { "bossKills", 10 }, info = "Bone armor and a skull crown." },
+	{ id = "frost", name = "Frost Warden", req = { "storyFloor", 9 }, info = "Ice armor and a white mantle." },
+	{ id = "ember", name = "Ember Lord", req = { "kills", 500 }, info = "Burning shoulders and a dark cape." },
+	{ id = "royal", name = "Royal", gold = 8000, info = "A purple cape with gold trim and a crown." },
+	{ id = "mythic", name = "Mythic Aura", req = { "level", 50 }, info = "A golden aura and cape. Max level only." },
+}
+Items.WeaponSkinById, Items.OutfitById = {}, {}
+for _, x in ipairs(Items.WeaponSkins) do
+	Items.WeaponSkinById[x.id] = x
+end
+for _, x in ipairs(Items.Outfits) do
+	Items.OutfitById[x.id] = x
 end
 
 -- names for NPC adventurers

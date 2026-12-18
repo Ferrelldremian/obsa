@@ -95,6 +95,13 @@ local function btn(parent, label, style, cb, enabled)
 		b.AutoButtonColor = false
 	elseif cb then
 		b.Activated:Connect(cb)
+		local base = b.BackgroundColor3
+		b.MouseEnter:Connect(function()
+			TweenService:Create(b, TweenInfo.new(0.12), { BackgroundColor3 = base:Lerp(Color3.new(1, 1, 1), 0.18) }):Play()
+		end)
+		b.MouseLeave:Connect(function()
+			TweenService:Create(b, TweenInfo.new(0.12), { BackgroundColor3 = base }):Play()
+		end)
 	end
 	return b
 end
@@ -135,6 +142,7 @@ new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.n
 local hpBox = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -18), Size = UDim2.fromOffset(280, 64), BackgroundTransparency = 1 }, hud)
 local hpBack = corner(new("Frame", { Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(45, 10, 12), BorderSizePixel = 0 }, hpBox), 5)
 stroke(hpBack, Color3.fromRGB(90, 30, 30))
+local hpGhost = corner(new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 230, 200), BackgroundTransparency = 0.2, BorderSizePixel = 0 }, hpBack), 5)
 local hpBar = corner(new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(200, 45, 45), BorderSizePixel = 0 }, hpBack), 5)
 new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(240, 90, 80), Color3.fromRGB(160, 20, 30)), Rotation = 90 }, hpBar)
 local hpText = text(hpBack, "", 14, C.text, BOLD, { TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None, TextStrokeTransparency = 0.5, ZIndex = 2 })
@@ -149,11 +157,12 @@ local lvlChip, potChip, bagChip = chip(54), chip(56), chip(70)
 local KEYS = { "F", "G", "V" }
 local abilityBar = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -50), Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, hud)
 new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }, abilityBar)
-local abChips = {}
+local abChips, abFill, abTotal = {}, {}, { 1, 1, 1 }
 for i = 1, 3 do
-	local c = corner(new("TextLabel", { Size = UDim2.fromOffset(150, 34), BackgroundColor3 = C.panel, BackgroundTransparency = 0.15, TextColor3 = C.gold, Font = BOLD, TextSize = 13, Text = "", LayoutOrder = i }, abilityBar), 7)
+	local c = corner(new("TextLabel", { Size = UDim2.fromOffset(150, 34), BackgroundColor3 = C.panel, BackgroundTransparency = 0.15, TextColor3 = C.gold, Font = BOLD, TextSize = 13, Text = "", LayoutOrder = i, ClipsDescendants = true }, abilityBar), 7)
 	stroke(c, C.line)
 	abChips[i] = c
+	abFill[i] = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, BorderSizePixel = 0 }, c)
 end
 local abilityReady = { 0, 0, 0 }
 hpBox.Size = UDim2.fromOffset(330, 74)
@@ -174,6 +183,21 @@ local partyRows = {}
 
 local protectUntil = 0
 
+local compass = text(hud, "", 14, C.muted, BOLD, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 56), Size = UDim2.fromOffset(260, 18), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.5 })
+local banner = text(hud, "", 46, C.gold, TITLE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.33), Size = UDim2.new(0.9, 0, 0, 60), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2, TextTransparency = 1 })
+local function showBanner(str, color)
+	banner.Text = str
+	banner.TextColor3 = color or C.gold
+	banner.TextTransparency = 0
+	banner.TextStrokeTransparency = 0.2
+	banner.Size = UDim2.new(0.9, 0, 0, 30)
+	TweenService:Create(banner, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.new(0.9, 0, 0, 60) }):Play()
+	task.delay(2.4, function()
+		if banner.Text == str then
+			TweenService:Create(banner, TweenInfo.new(0.6), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+	end)
+end
 local topBox = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(420, 46), BackgroundTransparency = 1 }, hud)
 local dName = text(topBox, "", 20, C.gold, TITLE, { TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4 })
 local dTimer = text(topBox, "", 14, C.text, BOLD, { Position = UDim2.fromOffset(0, 24), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4 })
@@ -213,6 +237,10 @@ end
 local overlay = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bg, BackgroundTransparency = 0.12, BorderSizePixel = 0, Visible = false, ZIndex = 10 }, gui)
 local backdrop = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 10 }, overlay)
 local win = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 26), Size = UDim2.new(1, -24, 1, -84), BackgroundColor3 = C.panel, ZIndex = 11 }, overlay), 14)
+local winScale = new("UIScale", { Scale = 1 }, win)
+-- gold ornament along the top of the window
+local ornament = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -3), Size = UDim2.new(0.6, 0, 0, 6), BackgroundColor3 = C.gold, BorderSizePixel = 0, ZIndex = 13 }, win), 3)
+new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, ornament)
 win.Active = true -- clicks inside the window don't fall through to the backdrop
 new("UISizeConstraint", { MaxSize = Vector2.new(860, 700) }, win)
 stroke(win, Color3.fromRGB(90, 70, 50), 2)
@@ -220,7 +248,9 @@ new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Col
 pad(win, 14)
 local header = new("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, ZIndex = 12 }, win)
 local titleL = text(header, "", 30, C.gold, TITLE, { Size = UDim2.new(0.5, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextScaled = false, ZIndex = 12 })
-local statsL = text(header, "", 13, C.text, BOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -112, 0, 0), Size = UDim2.new(0.5, -112, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
+local statsL = text(header, "", 13, C.text, BOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -112, 0, 0), Size = UDim2.new(0.5, -112, 1, -8), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
+local hdrXpBack = corner(new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -112, 1, 2), Size = UDim2.new(0.3, 0, 0, 5), BackgroundColor3 = Color3.fromRGB(40, 34, 22), BorderSizePixel = 0, ZIndex = 12 }, header), 3)
+local hdrXp = corner(new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0, ZIndex = 13 }, hdrXpBack), 3)
 local closeBtn = corner(new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(104, 40), BackgroundColor3 = C.red, TextColor3 = Color3.new(1, 1, 1), Font = BOLD, TextSize = 16, Text = "CLOSE  X", ZIndex = 13 }, header), 8)
 local nav = new("ScrollingFrame", { Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(), ZIndex = 12 }, win)
 new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), Wraps = false }, nav)
@@ -280,10 +310,22 @@ local function card(parent, accent)
 	return f, inner
 end
 
+local shimmer = {} -- strokes of Masterwork/Mythic tiles that pulse
 local function itemTile(parent, it, buttons, note)
 	local color = Items.RarityColor[it.r] or C.text
 	local f = corner(new("Frame", { BackgroundColor3 = C.card }, parent), 9)
-	stroke(f, color:Lerp(C.card, 0.45), 1.5)
+	local st = new("UIStroke", { Color = color:Lerp(C.card, 0.45), Thickness = it.r >= 4 and 2 or 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+	if it.r >= 4 then
+		table.insert(shimmer, { stroke = st, color = color })
+	end
+	f.MouseEnter:Connect(function()
+		st.Color = color
+		st.Thickness = 2.5
+	end)
+	f.MouseLeave:Connect(function()
+		st.Color = color:Lerp(C.card, 0.45)
+		st.Thickness = it.r >= 4 and 2 or 1.5
+	end)
 	new("UIGradient", { Color = ColorSequence.new(color:Lerp(C.card, 0.82), C.card), Rotation = 0 }, f)
 	local inner = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, f)
 	pad(inner, 8)
@@ -727,6 +769,115 @@ local function renderRunShop()
 	end
 end
 
+-- 3D previews that slowly spin inside the Wardrobe
+local previews = {}
+local function preview(parent, model, dist, height)
+	local vp = new("ViewportFrame", { Size = UDim2.new(1, 0, 0, 130), BackgroundColor3 = Color3.fromRGB(14, 12, 18), Ambient = Color3.fromRGB(150, 140, 160), LightColor = Color3.fromRGB(255, 240, 220), LightDirection = Vector3.new(-1, -1, -1) }, parent)
+	corner(vp, 8)
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 40
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+		elseif d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Sound") then
+			d:Destroy()
+		end
+	end
+	local cf, size = model:GetBoundingBox()
+	local base = CFrame.new(cf.Position):Inverse() * model:GetPivot()
+	model:PivotTo(base)
+	model.Parent = vp
+	cam.CFrame = CFrame.lookAt(Vector3.new(0, height or 0, dist or size.Magnitude * 1.3), Vector3.new(0, 0, 0))
+	table.insert(previews, { vp = vp, model = model, base = base, angle = math.random() * 6 })
+	return vp
+end
+
+local function skinUnlocked(skin)
+	if skin.id == "default" then
+		return true
+	end
+	if state.skins and state.skins.owned and state.skins.owned[skin.id] then
+		return true
+	end
+	return skin.req ~= nil and (state[skin.req[1]] or 0) >= skin.req[2]
+end
+
+local function skinStatus(skin, kind)
+	local equipped = state.skins and state.skins[kind == "w" and "weapon" or "outfit"] == skin.id
+	if equipped then
+		return "Equipped", nil, false
+	end
+	if skinUnlocked(skin) then
+		return "Unlocked", { "Equip", function() send("equipskin", { t = kind, id = skin.id }) end, "primary", true }, true
+	end
+	if skin.gold then
+		return skin.gold .. " gold", { "Buy " .. skin.gold .. "g", function() send("buyskin", { t = kind, id = skin.id }) end, "primary", state.gold >= skin.gold }, false
+	end
+	local have = state[skin.req[1]] or 0
+	return Items.ReqName[skin.req[1]] .. " " .. skin.req[2] .. "  (" .. math.min(have, skin.req[2]) .. "/" .. skin.req[2] .. ")", nil, false
+end
+
+local function skinCard(g, i, skin, kind, model, dist, height)
+	local f = corner(new("Frame", { BackgroundColor3 = C.card, LayoutOrder = i }, g), 10)
+	local equipped = state.skins and state.skins[kind == "w" and "weapon" or "outfit"] == skin.id
+	stroke(f, equipped and C.gold or C.line, equipped and 2 or 1)
+	pad(f, 8)
+	new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, f)
+	if model then
+		preview(f, model, dist, height)
+	end
+	local status, action = skinStatus(skin, kind)
+	text(f, skin.name, 18, equipped and C.gold or C.text, TITLE, { LayoutOrder = 2 })
+	text(f, skin.info, 11, C.muted, BODY, { LayoutOrder = 3 })
+	text(f, status, 12, (status == "Equipped" or status == "Unlocked") and C.green or C.text, BOLD, { LayoutOrder = 4 })
+	if action then
+		local b = btn(f, action[1], action[3], action[2], action[4])
+		b.LayoutOrder = 5
+	end
+end
+
+local function renderWardrobe()
+	section("Weapon skins")
+	text(body, "Skins change how your weapon looks for every class. Buy them with gold or earn them: bosses slain " .. (state.bossKills or 0) .. ", kills " .. state.kills .. ", hunter kills " .. (state.huntKills or 0) .. ", campaign checkpoint floor " .. state.storyFloor .. ".", 12, C.muted, BODY, { LayoutOrder = o() })
+	local g = grid(268, 190)
+	local kind = state.wtModel or Visuals.ClassWeapon[state.cls]
+	for i, skin in ipairs(Items.WeaponSkins) do
+		local m = Visuals.weapon(kind, Color3.fromRGB(200, 200, 210), 1, skin)
+		skinCard(g, i, skin, "w", m, 6, 0)
+	end
+	section("Outfits")
+	text(body, "Outfits are worn in the lobby and in every dungeon, so everyone sees them.", 12, C.muted, BODY, { LayoutOrder = o() })
+	local g2 = grid(268, 190)
+	local char = player.Character
+	for i, skin in ipairs(Items.Outfits) do
+		local clone
+		if char then
+			local ok = pcall(function()
+				char.Archivable = true
+				clone = char:Clone()
+			end)
+			if ok and clone then
+				for _, n in ipairs({ "VB_Outfit", "Weapon", "VB_Helmet" }) do
+					local x = clone:FindFirstChild(n)
+					if x then
+						x:Destroy()
+					end
+				end
+				local hum = clone:FindFirstChildOfClass("Humanoid")
+				if hum then
+					hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+				end
+				pcall(Visuals.outfit, clone, skin.id)
+			else
+				clone = nil
+			end
+		end
+		skinCard(g2, i, skin, "o", clone, 9, 0.5)
+	end
+end
+
 local function closeOverlay()
 	if state.loot then
 		send("closeloot")
@@ -742,6 +893,8 @@ end
 
 function render()
 	clearBody()
+	table.clear(shimmer)
+	table.clear(previews)
 	order = 0
 	local show = false
 	if state.runShop and not state.loot then
@@ -762,7 +915,7 @@ function render()
 	elseif view == "menu" and not state.inRaid then
 		show = true
 		titleL.Text = 'VAULTBREAKERS <font size="14" color="' .. hex(C.muted) .. '">' .. Items.VERSION .. "</font>"
-		setNav({ { "play", "Play" }, { "gear", "Inventory" }, { "forge", "Blacksmith" }, { "shop", "Merchant" }, { "cls", "Class & Abilities" }, { "party", "Party" } }, tab, function(t)
+		setNav({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" } }, tab, function(t)
 			tab = t
 			render()
 		end)
@@ -774,6 +927,8 @@ function render()
 			renderShop()
 		elseif tab == "cls" then
 			renderClass()
+		elseif tab == "ward" then
+			renderWardrobe()
 		elseif tab == "forge" then
 			renderForge()
 		else
@@ -781,6 +936,11 @@ function render()
 		end
 	end
 	statsL.Text = '<font color="' .. hex(C.gold) .. '">' .. state.gold .. " gold</font>   Lv " .. state.level .. "   🧪 " .. state.pot .. "\nKills " .. state.kills .. "  ·  Extracts " .. state.extracts .. "  ·  Deaths " .. state.deaths
+	if show and not overlay.Visible then
+		winScale.Scale = 0.94
+		TweenService:Create(winScale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
+	hdrXp.Size = UDim2.fromScale(math.clamp((state.xp or 0) / math.max(1, state.xpNext or 100), 0, 1), 1)
 	overlay.Visible = show
 	menuBtn.Text = state.inRaid and "INVENTORY [I]" or "MENU [Tab]"
 end
@@ -872,13 +1032,15 @@ local function updateViewmodel()
 	local w = findItem(state.eq.w)
 	local kind = state.wtModel or Visuals.ClassWeapon[state.cls]
 	local color = w and Items.RarityColor[w.r] or nil
-	if vm and vmKind == kind and vmColor == color and vm:GetAttribute("Scale") == (state.wtScale or 1) then
+	if vm and vmKind == kind and vmColor == color and vm:GetAttribute("Scale") == (state.wtScale or 1) and vm:GetAttribute("Skin") == (state.skins and state.skins.weapon or "default") then
 		return
 	end
 	if vm then
 		vm:Destroy()
 	end
-	vm = Visuals.weapon(kind, color, 0.55 * (state.wtScale or 1))
+	local skinId = state.skins and state.skins.weapon or "default"
+	vm = Visuals.weapon(kind, color, 0.55 * (state.wtScale or 1), Items.WeaponSkinById[skinId])
+	vm:SetAttribute("Skin", skinId)
 	vmKind, vmColor = kind, color
 	vm:SetAttribute("Scale", state.wtScale or 1)
 	for _, part in ipairs(vm:GetDescendants()) do
@@ -1026,8 +1188,22 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 
 ---------------------------------------------------------------- server events
+local firstState = true
 Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 	local wasRaid = state.inRaid
+	local oldLevel = state.level
+	local oldBag = {}
+	for _, it in ipairs(state.bag or {}) do
+		oldBag[it.id] = true
+	end
+	if s.level and oldLevel and s.level > oldLevel and not firstState then
+		task.defer(showBanner, "LEVEL " .. s.level .. "!", C.gold)
+	end
+	for _, it in ipairs(s.bag or {}) do
+		if not oldBag[it.id] and it.r and it.r >= 4 and wasRaid then
+			task.defer(showBanner, (it.r == 5 and "MYTHIC FIND: " or "MASTERWORK: ") .. it.n, Items.RarityColor[it.r])
+		end
+	end
 	local oldTheme = state.area and state.area.theme
 	state = s
 	state.others = state.others or {}
@@ -1045,6 +1221,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 	end
 	updateCarry()
 	updateParty()
+	firstState = false
 	if s.msg then
 		msgLabel.Text = s.msg
 		task.delay(4, function()
@@ -1125,6 +1302,7 @@ end)
 AbilityEvent.OnClientEvent:Connect(function(slot, cd)
 	if type(slot) == "number" and abilityReady[slot] then
 		abilityReady[slot] = os.clock() + cd
+		abTotal[slot] = math.max(0.1, cd)
 	end
 end)
 
@@ -1319,6 +1497,14 @@ RunService.RenderStepped:Connect(function(dt)
 	if hum then
 		local h, m = math.max(0, hum.Health), math.max(1, hum.MaxHealth)
 		hpBar.Size = UDim2.fromScale(h / m, 1)
+		-- the pale "ghost" bar drains slowly behind the real one so you can see how hard you were hit
+		local g = hpGhost.Size.X.Scale
+		hpGhost.Size = UDim2.fromScale(g > h / m and math.max(h / m, g - dt * 0.35) or h / m, 1)
+		for _, sh in ipairs(shimmer) do
+			if sh.stroke.Parent then
+				sh.stroke.Transparency = 0.25 + 0.25 * math.sin(os.clock() * 4)
+			end
+		end
 		hpText.Text = math.floor(h) .. " / " .. math.floor(m)
 		if lastHealth and h < lastHealth - 0.5 then
 			vignette.BackgroundTransparency = 0.2
@@ -1357,6 +1543,7 @@ RunService.RenderStepped:Connect(function(dt)
 			local left = abilityReady[i] - os.clock()
 			c.Text = left > 0 and (ab.name .. "  " .. math.ceil(left) .. "s") or ("[" .. KEYS[i] .. "] " .. ab.name)
 			c.TextColor3 = left > 0 and C.muted or C.gold
+			abFill[i].Size = UDim2.fromScale(math.clamp(left / abTotal[i], 0, 1), 1)
 		end
 	end
 	bagChip.Visible = state.inRaid
@@ -1390,6 +1577,22 @@ RunService.RenderStepped:Connect(function(dt)
 		label.Text = (remain < 90 and "Collapsing, wait for the next one" or ("Collapses in " .. fmtTime(remain))) .. "   ·   Players inside: " .. count
 	end
 
+	-- compass
+	if state.inRaid then
+		local look = workspace.CurrentCamera.CFrame.LookVector
+		local heading = math.deg(math.atan2(look.X, -look.Z)) % 360
+		local dirs = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
+		local i = math.floor(heading / 45 + 0.5) % 8
+		compass.Text = dirs[(i - 1) % 8 + 1] .. "     <font color=\"#d9a441\">" .. dirs[i + 1] .. "</font>     " .. dirs[(i + 1) % 8 + 1]
+	else
+		compass.Text = ""
+	end
+	for _, pv in ipairs(previews) do
+		if pv.vp.Parent then
+			pv.angle += dt * 0.7
+			pv.model:PivotTo(CFrame.Angles(0, pv.angle, 0) * pv.base)
+		end
+	end
 	local cHit = os.clock() < hitUntil and Color3.fromRGB(255, 80, 80) or Color3.new(1, 1, 1)
 	for _, f in ipairs(crossParts) do
 		f.BackgroundColor3 = cHit

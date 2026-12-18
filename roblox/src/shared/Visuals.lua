@@ -26,7 +26,7 @@ local STEEL = Color3.fromRGB(200, 204, 212)
 local DARK = Color3.fromRGB(45, 40, 40)
 
 -- kind: sword | dagger | bow | staff | axe | club. accent: rarity colour (or nil)
-function Visuals.weapon(kind, accent, scale)
+function Visuals.weapon(kind, accent, scale, skin)
 	scale = scale or 1
 	accent = accent or STEEL
 	local m = Instance.new("Model")
@@ -116,6 +116,7 @@ function Visuals.weapon(kind, accent, scale)
 		p(m, "Head", Vector3.new(1.1, 1.8, 1.1) * s, CFrame.new(0, 2.5 * s, 0), WOOD, Enum.Material.Wood)
 	end
 	m.PrimaryPart = handle
+	Visuals.applySkin(m, skin)
 	for _, part in ipairs(m:GetChildren()) do
 		if part:IsA("BasePart") and part ~= handle then
 			local w = Instance.new("WeldConstraint")
@@ -125,6 +126,195 @@ function Visuals.weapon(kind, accent, scale)
 		end
 	end
 	return m
+end
+
+local BLADE = { Blade = true, Head = true, Barrel = true, Cylinder = true, Limbs = true, Cover = true, Upper = true, Lower = true }
+local ACCENT = { Edge = true, Gem = true, Orb = true, Rune = true, Sight = true, Spike = true, Bolt = true, String = true }
+local HANDLE = { Handle = true, Stock = true, Guard = true, Claw = true, Frame = true }
+
+-- recolour a weapon model with a skin from Items.WeaponSkins
+function Visuals.applySkin(model, skin)
+	if not skin or skin.id == "default" then
+		return model
+	end
+	for _, part in ipairs(model:GetDescendants()) do
+		if part:IsA("BasePart") then
+			if BLADE[part.Name] and skin.blade then
+				part.Color = skin.blade
+				part.Material = Enum.Material[skin.bladeMat or "Metal"]
+			elseif ACCENT[part.Name] and skin.accent then
+				part.Color = skin.accent
+				part.Material = Enum.Material.Neon
+				if skin.fx == "fire" then
+					local f = Instance.new("Fire")
+					f.Size = 1.5
+					f.Heat = 2
+					f.Color = skin.accent
+					f.Parent = part
+				elseif skin.fx == "sparkle" or skin.fx == "frost" then
+					local pe = Instance.new("ParticleEmitter")
+					pe.Color = ColorSequence.new(skin.accent)
+					pe.LightEmission = 1
+					pe.Size = NumberSequence.new(0.15, 0)
+					pe.Rate = 10
+					pe.Lifetime = NumberRange.new(0.4, 0.8)
+					pe.Speed = NumberRange.new(0.5, 1.5)
+					pe.Parent = part
+				elseif skin.fx == "smoke" then
+					local pe = Instance.new("ParticleEmitter")
+					pe.Color = ColorSequence.new(skin.accent)
+					pe.Transparency = NumberSequence.new(0.5, 1)
+					pe.Size = NumberSequence.new(0.3, 0.8)
+					pe.Rate = 6
+					pe.Lifetime = NumberRange.new(0.5, 1)
+					pe.Speed = NumberRange.new(0.2, 0.6)
+					pe.Parent = part
+				elseif skin.fx == "light" then
+					local l = Instance.new("PointLight")
+					l.Color = skin.accent
+					l.Range = 8
+					l.Brightness = 1.5
+					l.Parent = part
+				end
+			elseif HANDLE[part.Name] and skin.handle then
+				part.Color = skin.handle
+			end
+		end
+	end
+	return model
+end
+
+-- character outfits: extra armor pieces, capes, hats and auras welded to a character.
+-- Works on R15 and R6 bodies and on clones inside a ViewportFrame (everything is placed by CFrame).
+local function piece(folder, base, name, size, offset, color, mat, shape)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = base.CFrame * offset
+	p.Color = color
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.CastShadow = false
+	if shape then
+		p.Shape = shape
+	end
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = base
+	w.Part1 = p
+	w.Parent = p
+	p.Parent = folder
+	return p
+end
+
+function Visuals.outfit(char, id)
+	local old = char:FindFirstChild("VB_Outfit")
+	if old then
+		old:Destroy()
+	end
+	for _, d in ipairs(char:GetDescendants()) do
+		if d.Name == "VB_Aura" or d.Name == "VB_Fire" then
+			d:Destroy()
+		end
+	end
+	if not id or id == "default" then
+		return
+	end
+	local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+	local head = char:FindFirstChild("Head")
+	local la = char:FindFirstChild("LeftUpperArm") or char:FindFirstChild("Left Arm")
+	local ra = char:FindFirstChild("RightUpperArm") or char:FindFirstChild("Right Arm")
+	if not (torso and head) then
+		return
+	end
+	local f = Instance.new("Model")
+	f.Name = "VB_Outfit"
+	local tz = torso.Size.Z / 2
+	local M = Enum.Material
+	local function cape(color, length, mat)
+		local c = piece(f, torso, "Cape", Vector3.new(torso.Size.X * 1.05, length, 0.12), CFrame.new(0, torso.Size.Y / 2 - length / 2, tz + 0.1) * CFrame.Angles(math.rad(6), 0, 0), color, mat or M.Fabric)
+		return c
+	end
+	local function pauldrons(color, mat, size)
+		for _, arm in ipairs({ la, ra }) do
+			if arm then
+				piece(f, arm, "Pauldron", size or Vector3.new(arm.Size.X * 1.5, 0.5, arm.Size.Z * 1.5), CFrame.new(0, arm.Size.Y / 2 - 0.15, 0), color, mat or M.Metal)
+			end
+		end
+	end
+	local function chest(color, mat)
+		piece(f, torso, "Chest", Vector3.new(torso.Size.X * 1.04, torso.Size.Y * 0.8, 0.18), CFrame.new(0, 0.05, -tz - 0.06), color, mat or M.Metal)
+	end
+	local function crown(color, glow)
+		local hs = head.Size
+		for i = 0, 5 do
+			local a = math.rad(i * 60)
+			piece(f, head, "Crown", Vector3.new(0.22, 0.42, 0.22), CFrame.new(math.cos(a) * hs.X * 0.42, hs.Y * 0.62, math.sin(a) * hs.Z * 0.42), color, glow and M.Neon or M.Metal)
+		end
+		piece(f, head, "CrownBand", Vector3.new(hs.X * 0.95, 0.16, hs.Z * 0.95), CFrame.new(0, hs.Y * 0.45, 0), color, M.Metal)
+	end
+	local function aura(color)
+		local pe = Instance.new("ParticleEmitter")
+		pe.Color = ColorSequence.new(color)
+		pe.LightEmission = 0.8
+		pe.Transparency = NumberSequence.new(0.3, 1)
+		pe.Size = NumberSequence.new(0.6, 0)
+		pe.Rate = 18
+		pe.Lifetime = NumberRange.new(0.8, 1.4)
+		pe.Speed = NumberRange.new(1, 2)
+		pe.SpreadAngle = Vector2.new(180, 180)
+		pe.Parent = torso
+		pe.Name = "VB_Aura"
+		return pe
+	end
+	if id == "knight" then
+		pauldrons(Color3.fromRGB(170, 175, 190))
+		chest(Color3.fromRGB(150, 155, 170))
+		cape(Color3.fromRGB(40, 70, 160), 3.2)
+	elseif id == "shadow" then
+		piece(f, head, "Hood", head.Size * Vector3.new(1.25, 1.2, 1.25), CFrame.new(0, 0.1, 0.12), Color3.fromRGB(22, 20, 26), M.Fabric)
+		cape(Color3.fromRGB(20, 18, 24), 4.2)
+	elseif id == "gunslinger" then
+		piece(f, head, "Brim", Vector3.new(0.12, head.Size.X * 2.1, head.Size.Z * 2.1), CFrame.new(0, head.Size.Y * 0.42, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(80, 55, 35), M.Fabric, Enum.PartType.Cylinder)
+		piece(f, head, "Crown", Vector3.new(head.Size.X * 0.9, 0.6, head.Size.Z * 0.9), CFrame.new(0, head.Size.Y * 0.7, 0), Color3.fromRGB(80, 55, 35), M.Fabric)
+		cape(Color3.fromRGB(95, 70, 45), 4, M.Leather)
+	elseif id == "bone" then
+		pauldrons(Color3.fromRGB(225, 218, 195), M.SmoothPlastic)
+		for i = 0, 2 do
+			piece(f, torso, "Rib", Vector3.new(torso.Size.X * 0.9, 0.14, 0.12), CFrame.new(0, 0.45 - i * 0.35, -tz - 0.06), Color3.fromRGB(225, 218, 195))
+		end
+		crown(Color3.fromRGB(225, 218, 195))
+		cape(Color3.fromRGB(90, 90, 95), 3.4)
+	elseif id == "frost" then
+		pauldrons(Color3.fromRGB(170, 225, 255), M.Ice)
+		chest(Color3.fromRGB(190, 230, 255), M.Ice)
+		cape(Color3.fromRGB(235, 245, 255), 3.6)
+		aura(Color3.fromRGB(150, 230, 255)).Rate = 6
+	elseif id == "ember" then
+		pauldrons(Color3.fromRGB(120, 25, 15), M.Basalt)
+		for _, arm in ipairs({ la, ra }) do
+			if arm then
+				local fire = Instance.new("Fire")
+				fire.Size = 2
+				fire.Heat = 3
+				fire.Parent = arm
+				fire.Name = "VB_Fire"
+			end
+		end
+		cape(Color3.fromRGB(40, 15, 12), 3.6)
+	elseif id == "royal" then
+		cape(Color3.fromRGB(90, 30, 140), 3.8, M.Fabric)
+		piece(f, torso, "Trim", Vector3.new(torso.Size.X * 1.08, 0.2, 0.16), CFrame.new(0, torso.Size.Y / 2 - 0.05, tz + 0.12), Color3.fromRGB(255, 200, 70), M.Metal)
+		crown(Color3.fromRGB(255, 200, 70))
+	elseif id == "mythic" then
+		cape(Color3.fromRGB(255, 200, 70), 3.8, M.Metal)
+		pauldrons(Color3.fromRGB(255, 215, 110))
+		aura(Color3.fromRGB(255, 210, 90))
+		crown(Color3.fromRGB(255, 230, 140), true)
+	end
+	f.Parent = char
 end
 
 Visuals.ClassWeapon = { Fighter = "sword", Rogue = "dagger", Ranger = "bow", Wizard = "staff", Cleric = "mace", Barbarian = "axe", Warlock = "staff" }

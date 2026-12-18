@@ -113,7 +113,11 @@ local function makeAvatar(name, cls, rarity)
 	local hand = model:FindFirstChild("RightHand") or model:FindFirstChild("RightArm")
 	if hand then
 		local att = hand:FindFirstChild("RightGripAttachment")
-		Visuals.attach(Visuals.weapon(Visuals.ClassWeapon[cls], tint, 1), hand, att and att.CFrame or CFrame.new(0, -0.6, 0))
+		local skin = math.random() < 0.3 and Items.WeaponSkins[math.random(2, #Items.WeaponSkins)] or nil
+		Visuals.attach(Visuals.weapon(Visuals.ClassWeapon[cls], tint, 1, skin), hand, att and att.CFrame or CFrame.new(0, -0.6, 0))
+	end
+	if math.random() < 0.35 then
+		pcall(Visuals.outfit, model, Items.Outfits[math.random(2, #Items.Outfits)].id)
 	end
 	if not hum:FindFirstChildOfClass("Animator") then
 		Instance.new("Animator").Parent = hum
