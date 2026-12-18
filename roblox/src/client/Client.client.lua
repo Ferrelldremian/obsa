@@ -1007,12 +1007,12 @@ local function renderGuide()
 	entry(Color3.fromRGB(140, 200, 255), "Controls", {
 		"<b>Move</b> WASD  ·  <b>Camera</b> right-click and drag, scroll to zoom  ·  <b>T</b> first/third person in the lobby (dungeons are first person, Hunters third person)",
 		"<b>Attack</b> left-click (aims at your cursor)  ·  <b>Abilities</b> F, G, V  ·  <b>Potion</b> Q",
-		"<b>Block</b> hold Shift  ·  <b>Dodge roll</b> C  ·  <b>Interact</b> E  ·  <b>Take all loot</b> R  ·  <b>Menu</b> Tab",
+		"<b>Parry</b> tap Shift  ·  <b>Dodge roll</b> C  ·  <b>Interact</b> E  ·  <b>Take all loot</b> R  ·  <b>Menu</b> Tab",
 	})
 	entry(Color3.fromRGB(255, 120, 90), "Fighting with skill", {
 		"<b>Red !</b> over a monster means it's about to hit you. Back off, roll, or block.",
-		"<b>Block</b> (hold Shift) cuts damage from the front by 65%, but you can't attack while blocking.",
-		"<b>PARRY</b>: press Shift right as the hit lands. You take no damage, the attacker is stunned, and your next hit deals double damage.",
+		"There is no holding block. Your guard only lasts half a second after you tap Shift, then needs about a second before the next try.",
+		"<b>PARRY</b>: tap Shift just before the hit lands. You take no damage, the attacker is stunned, and your next hit deals double damage.",
 		"<b>Dodge roll</b> (C): a quick dash. You can't be hit during the roll. 1 second cooldown.",
 	})
 	entry(Color3.fromRGB(190, 110, 255), "Game modes", {
@@ -1945,10 +1945,24 @@ ContextActionService:SetTitle("VB_Potion", "Potion")
 ContextActionService:SetPosition("VB_Potion", UDim2.new(1, -230, 1, -60))
 
 -- block / parry: hold Shift. Blocking from the front takes 65% less damage; starting the block right as a hit lands is a PARRY
-local blockIcon = corner(new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromOffset(150, 30), BackgroundColor3 = Color3.fromRGB(30, 50, 90), BackgroundTransparency = 0.2, TextColor3 = Color3.fromRGB(190, 220, 255), Font = BOLD, TextSize = 15, Text = "🛡 BLOCKING", Visible = false }, hud), 8)
+local blockIcon = corner(new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromOffset(150, 30), BackgroundColor3 = Color3.fromRGB(30, 50, 90), BackgroundTransparency = 0.2, TextColor3 = Color3.fromRGB(190, 220, 255), Font = BOLD, TextSize = 15, Text = "🛡 PARRY", Visible = false }, hud), 8)
+local lastParry = 0
 local function setBlock(on)
 	if blocking == on then
 		return
+	end
+	if on then
+		-- a parry is a quick guard, not a held block: it lasts half a second and needs a moment before the next try
+		if os.clock() - lastParry < 1.2 then
+			return
+		end
+		lastParry = os.clock()
+		local stamp = lastParry
+		task.delay(0.5, function()
+			if blocking and lastParry == stamp and setBlockRef then
+				setBlockRef(false)
+			end
+		end)
 	end
 	blocking = on
 	blockIcon.Visible = on
@@ -1956,15 +1970,15 @@ local function setBlock(on)
 	if hum then
 		hum.AutoRotate = not on -- keep facing your aim while blocking, even when backing away
 	end
-	send("block", on)
+	if on then
+		send("block", true)
+	end
 end
 ContextActionService:BindActionAtPriority("VB_Block", function(_, st)
 	if st == Enum.UserInputState.Begin then
 		if state.inRaid and not overlay.Visible then
 			setBlock(true)
 		end
-	elseif st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel then
-		setBlock(false)
 	end
 	return Enum.ContextActionResult.Sink
 end, true, Enum.ContextActionPriority.High.Value, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL2)
@@ -1973,7 +1987,7 @@ player.CharacterAdded:Connect(function()
 	setBlock(false)
 end)
 setBlockRef = setBlock
-ContextActionService:SetTitle("VB_Block", "Block")
+ContextActionService:SetTitle("VB_Block", "Parry")
 ContextActionService:SetPosition("VB_Block", UDim2.new(1, -150, 1, -230))
 
 -- dodge roll: a quick dash with a moment of invulnerability
@@ -2072,7 +2086,7 @@ local TUT = {
 	{ "Dodge roll", "Press C to roll. You can't be hit while rolling." },
 	{ "Start your first run", "Menu → Play → CONTINUE CAMPAIGN (Floor 1)." },
 	{ "Slay a monster", "Click to attack. Abilities: F, G and V." },
-	{ "Block or parry", "Hold Shift to block. Press it right as a monster flashes a red ! to PARRY." },
+	{ "Parry an attack", "When a monster flashes a red !, tap Shift just before the hit lands. Too early or too late and you take the hit." },
 	{ "Grab some loot", "Open a chest or body with E. Press R to take everything." },
 	{ "Escape alive", "Find a BLUE portal (Sanctuaries on every 3rd floor have one) and step in to extract." },
 }
@@ -2432,7 +2446,7 @@ end)
 
 ---------------------------------------------------------------- settings + tips
 local TIPS = {
-	"Tip: a red ! over a monster means it's about to hit. Press Shift right then to PARRY.",
+	"Tip: you can't hold block. Tap Shift just before a hit lands to PARRY it.",
 	"Tip: dodge roll with C. You can't be hit while rolling.",
 	"Tip: BLUE portals get you out with your loot. RED portals take you deeper.",
 	"Tip: Sanctuaries on every 3rd campaign floor have a shop and a way out.",

@@ -50,7 +50,7 @@ tg.Rotation = 90
 tg.Parent = title
 label("LOOT  ·  SURVIVE  ·  EXTRACT", 20, Color3.fromRGB(230, 225, 215), Enum.Font.GothamBold, 0.47)
 local TIPS = {
-	"A red ! means a hit is coming. Block right then to PARRY.",
+	"You cannot hold block. Tap Shift just before a hit lands to PARRY it.",
 	"BLUE portals get you out alive. RED portals take you deeper.",
 	"Press C to dodge roll through attacks.",
 	"New here? Follow the guide on the left of your screen.",

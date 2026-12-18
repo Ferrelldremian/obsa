@@ -132,7 +132,7 @@ tg.Rotation = 90
 tg.Parent = title
 label("LOOT  ·  SURVIVE  ·  EXTRACT", 20, Color3.fromRGB(230, 225, 215), Enum.Font.GothamBold, 0.47)
 local TIPS = {
-	"A red ! means a hit is coming. Block right then to PARRY.",
+	"You cannot hold block. Tap Shift just before a hit lands to PARRY it.",
 	"BLUE portals get you out alive. RED portals take you deeper.",
 	"Press C to dodge roll through attacks.",
 	"New here? Follow the guide on the left of your screen.",
@@ -213,7 +213,7 @@ task.delay(20, close) -- never trap anyone on the title screen
 ]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000A"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000009"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v9.8"
+Items.VERSION = "v9.9"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -2403,14 +2403,12 @@ local function damage(target, amount, src, crit)
 			quest(target.plr, "dodge")
 			return 0
 		end
-		if s.blockSince and src and src.root and src.root.Parent then
+		-- parry only: the guard is up for half a second after you press it. Holding it does nothing.
+		if s.blockSince and now - s.blockSince < 0.5 and src and src.root and src.root.Parent then
 			local to = src.root.Position - target.root.Position
 			to = Vector3.new(to.X, 0, to.Z)
 			if to.Magnitude < 0.5 or target.root.CFrame.LookVector:Dot(to.Unit) > 0.2 then
-				-- parry: the block started after the attacker's wind-up began (the red !), or within 0.3s of the hit
-				local atk = src.model and src.model:GetAttribute("Atk")
-				local early = atk and (now - atk) < 0.9 and s.blockSince >= atk - 0.05
-				if early or now - s.blockSince < 0.3 then
+				do
 					s.riposteUntil = now + 2.5
 					if src.kind ~= "player" then
 						src.stunUntil = now + 1.4
@@ -2423,8 +2421,6 @@ local function damage(target, amount, src, crit)
 					quest(target.plr, "parry")
 					return 0
 				end
-				amount *= 0.35
-				CombatEvent:FireClient(target.plr, "block")
 			end
 		end
 		local tst = stats(target.plr)
@@ -3815,7 +3811,7 @@ AttackEvent.OnServerEvent:Connect(function(plr, dir)
 	if lastAttack[plr] and t - lastAttack[plr] < stats(plr).cd * 0.95 then
 		return
 	end
-	if s.blockSince then
+	if s.blockSince and t - s.blockSince < 0.5 then
 		return
 	end
 	lastAttack[plr] = t
@@ -4348,7 +4344,10 @@ function onAct(plr, action, arg)
 		end
 		return
 	elseif action == "block" then
-		s.blockSince = (arg == true) and os.clock() or nil
+		-- a parry attempt: 0.5s guard, then 1.2s before you can try again (so it can't be spammed or held)
+		if arg == true and os.clock() - (s.blockSince or 0) >= 1.15 then
+			s.blockSince = os.clock()
+		end
 		return
 	elseif action == "tut" and type(arg) == "number" then
 		local cur = p.tut or 0
@@ -7002,12 +7001,12 @@ local function renderGuide()
 	entry(Color3.fromRGB(140, 200, 255), "Controls", {
 		"<b>Move</b> WASD  ·  <b>Camera</b> right-click and drag, scroll to zoom  ·  <b>T</b> first/third person in the lobby (dungeons are first person, Hunters third person)",
 		"<b>Attack</b> left-click (aims at your cursor)  ·  <b>Abilities</b> F, G, V  ·  <b>Potion</b> Q",
-		"<b>Block</b> hold Shift  ·  <b>Dodge roll</b> C  ·  <b>Interact</b> E  ·  <b>Take all loot</b> R  ·  <b>Menu</b> Tab",
+		"<b>Parry</b> tap Shift  ·  <b>Dodge roll</b> C  ·  <b>Interact</b> E  ·  <b>Take all loot</b> R  ·  <b>Menu</b> Tab",
 	})
 	entry(Color3.fromRGB(255, 120, 90), "Fighting with skill", {
 		"<b>Red !</b> over a monster means it's about to hit you. Back off, roll, or block.",
-		"<b>Block</b> (hold Shift) cuts damage from the front by 65%, but you can't attack while blocking.",
-		"<b>PARRY</b>: press Shift right as the hit lands. You take no damage, the attacker is stunned, and your next hit deals double damage.",
+		"There is no holding block. Your guard only lasts half a second after you tap Shift, then needs about a second before the next try.",
+		"<b>PARRY</b>: tap Shift just before the hit lands. You take no damage, the attacker is stunned, and your next hit deals double damage.",
 		"<b>Dodge roll</b> (C): a quick dash. You can't be hit during the roll. 1 second cooldown.",
 	})
 	entry(Color3.fromRGB(190, 110, 255), "Game modes", {
@@ -7940,10 +7939,24 @@ ContextActionService:SetTitle("VB_Potion", "Potion")
 ContextActionService:SetPosition("VB_Potion", UDim2.new(1, -230, 1, -60))
 
 -- block / parry: hold Shift. Blocking from the front takes 65% less damage; starting the block right as a hit lands is a PARRY
-local blockIcon = corner(new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromOffset(150, 30), BackgroundColor3 = Color3.fromRGB(30, 50, 90), BackgroundTransparency = 0.2, TextColor3 = Color3.fromRGB(190, 220, 255), Font = BOLD, TextSize = 15, Text = "🛡 BLOCKING", Visible = false }, hud), 8)
+local blockIcon = corner(new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromOffset(150, 30), BackgroundColor3 = Color3.fromRGB(30, 50, 90), BackgroundTransparency = 0.2, TextColor3 = Color3.fromRGB(190, 220, 255), Font = BOLD, TextSize = 15, Text = "🛡 PARRY", Visible = false }, hud), 8)
+local lastParry = 0
 local function setBlock(on)
 	if blocking == on then
 		return
+	end
+	if on then
+		-- a parry is a quick guard, not a held block: it lasts half a second and needs a moment before the next try
+		if os.clock() - lastParry < 1.2 then
+			return
+		end
+		lastParry = os.clock()
+		local stamp = lastParry
+		task.delay(0.5, function()
+			if blocking and lastParry == stamp and setBlockRef then
+				setBlockRef(false)
+			end
+		end)
 	end
 	blocking = on
 	blockIcon.Visible = on
@@ -7951,15 +7964,15 @@ local function setBlock(on)
 	if hum then
 		hum.AutoRotate = not on -- keep facing your aim while blocking, even when backing away
 	end
-	send("block", on)
+	if on then
+		send("block", true)
+	end
 end
 ContextActionService:BindActionAtPriority("VB_Block", function(_, st)
 	if st == Enum.UserInputState.Begin then
 		if state.inRaid and not overlay.Visible then
 			setBlock(true)
 		end
-	elseif st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel then
-		setBlock(false)
 	end
 	return Enum.ContextActionResult.Sink
 end, true, Enum.ContextActionPriority.High.Value, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL2)
@@ -7968,7 +7981,7 @@ player.CharacterAdded:Connect(function()
 	setBlock(false)
 end)
 setBlockRef = setBlock
-ContextActionService:SetTitle("VB_Block", "Block")
+ContextActionService:SetTitle("VB_Block", "Parry")
 ContextActionService:SetPosition("VB_Block", UDim2.new(1, -150, 1, -230))
 
 -- dodge roll: a quick dash with a moment of invulnerability
@@ -8067,7 +8080,7 @@ local TUT = {
 	{ "Dodge roll", "Press C to roll. You can't be hit while rolling." },
 	{ "Start your first run", "Menu → Play → CONTINUE CAMPAIGN (Floor 1)." },
 	{ "Slay a monster", "Click to attack. Abilities: F, G and V." },
-	{ "Block or parry", "Hold Shift to block. Press it right as a monster flashes a red ! to PARRY." },
+	{ "Parry an attack", "When a monster flashes a red !, tap Shift just before the hit lands. Too early or too late and you take the hit." },
 	{ "Grab some loot", "Open a chest or body with E. Press R to take everything." },
 	{ "Escape alive", "Find a BLUE portal (Sanctuaries on every 3rd floor have one) and step in to extract." },
 }
@@ -8427,7 +8440,7 @@ end)
 
 ---------------------------------------------------------------- settings + tips
 local TIPS = {
-	"Tip: a red ! over a monster means it's about to hit. Press Shift right then to PARRY.",
+	"Tip: you can't hold block. Tap Shift just before a hit lands to PARRY it.",
 	"Tip: dodge roll with C. You can't be hit while rolling.",
 	"Tip: BLUE portals get you out with your loot. RED portals take you deeper.",
 	"Tip: Sanctuaries on every 3rd campaign floor have a shop and a way out.",

@@ -515,14 +515,12 @@ local function damage(target, amount, src, crit)
 			quest(target.plr, "dodge")
 			return 0
 		end
-		if s.blockSince and src and src.root and src.root.Parent then
+		-- parry only: the guard is up for half a second after you press it. Holding it does nothing.
+		if s.blockSince and now - s.blockSince < 0.5 and src and src.root and src.root.Parent then
 			local to = src.root.Position - target.root.Position
 			to = Vector3.new(to.X, 0, to.Z)
 			if to.Magnitude < 0.5 or target.root.CFrame.LookVector:Dot(to.Unit) > 0.2 then
-				-- parry: the block started after the attacker's wind-up began (the red !), or within 0.3s of the hit
-				local atk = src.model and src.model:GetAttribute("Atk")
-				local early = atk and (now - atk) < 0.9 and s.blockSince >= atk - 0.05
-				if early or now - s.blockSince < 0.3 then
+				do
 					s.riposteUntil = now + 2.5
 					if src.kind ~= "player" then
 						src.stunUntil = now + 1.4
@@ -535,8 +533,6 @@ local function damage(target, amount, src, crit)
 					quest(target.plr, "parry")
 					return 0
 				end
-				amount *= 0.35
-				CombatEvent:FireClient(target.plr, "block")
 			end
 		end
 		local tst = stats(target.plr)
@@ -1927,7 +1923,7 @@ AttackEvent.OnServerEvent:Connect(function(plr, dir)
 	if lastAttack[plr] and t - lastAttack[plr] < stats(plr).cd * 0.95 then
 		return
 	end
-	if s.blockSince then
+	if s.blockSince and t - s.blockSince < 0.5 then
 		return
 	end
 	lastAttack[plr] = t
@@ -2460,7 +2456,10 @@ function onAct(plr, action, arg)
 		end
 		return
 	elseif action == "block" then
-		s.blockSince = (arg == true) and os.clock() or nil
+		-- a parry attempt: 0.5s guard, then 1.2s before you can try again (so it can't be spammed or held)
+		if arg == true and os.clock() - (s.blockSince or 0) >= 1.15 then
+			s.blockSince = os.clock()
+		end
 		return
 	elseif action == "tut" and type(arg) == "number" then
 		local cur = p.tut or 0
