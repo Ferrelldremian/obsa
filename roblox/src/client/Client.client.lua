@@ -360,8 +360,31 @@ local function renderPlay()
 		local r = row(inner, 6)
 		local can = not state.party or state.party.isLeader
 		btn(r, "NEW RUN  (Floor 1)", "primary", function() send("story", 1) end, can)
+		btn(r, state.allowHunters and "Hunters can invade: ON" or "Hunters can invade: OFF", nil, function() send("allowhunters") end)
 		if state.storyFloor > 1 then
 			btn(r, "FROM CHECKPOINT  (Floor " .. state.storyFloor .. ")", "primary", function() send("story", state.storyFloor) end, can)
+		end
+	end
+	section("Hunt: invade someone's campaign")
+	do
+		local f, inner = card(body, Color3.fromRGB(255, 60, 60))
+		f.LayoutOrder = o()
+		text(inner, "Become a Hunter", 20, Color3.fromRGB(255, 110, 100), TITLE)
+		text(inner, "Break into another player's campaign run and hunt them down. Monsters ignore you, but the players can fight back and kill you. You only get in when a floor is mostly cleared, and never more hunters than players. Rewards: gold, XP and materials for each kill.", 13, C.muted)
+		if state.huntQueue then
+			text(inner, "Searching for a run to invade as a " .. state.huntQueue .. "...", 14, C.gold, BOLD)
+			btn(row(inner, 6), "Cancel search", "danger", function() send("cancelhunt") end)
+		else
+			for _, hname in ipairs(Items.HunterOrder) do
+				local hd = Items.Hunters[hname]
+				local names = {}
+				for _, id in ipairs(hd.abilities) do
+					table.insert(names, Items.Abilities[id].name)
+				end
+				local r = row(inner, 8)
+				btn(r, "HUNT as " .. hname, "primary", function() send("hunt", hname) end, not state.party)
+				text(r, hd.info .. "  Abilities: " .. table.concat(names, ", "), 12, C.text, BODY, { Size = UDim2.new(1, -200, 0, 0) })
+			end
 		end
 	end
 	section("Raids: loot and extract")
@@ -1075,6 +1098,30 @@ Remotes:WaitForChild("Hit").OnClientEvent:Connect(function(pos, amount, crit)
 	end)
 end)
 
+Remotes:WaitForChild("Xray").OnClientEvent:Connect(function(dur)
+	for _, pl in ipairs(Players:GetPlayers()) do
+		local ch = pl.Character
+		if pl ~= player and ch then
+			local h = Instance.new("Highlight")
+			h.Name = "VB_Xray"
+			h.FillColor = Color3.fromRGB(255, 40, 40)
+			h.FillTransparency = 0.4
+			h.OutlineColor = Color3.fromRGB(255, 200, 200)
+			h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			h.Parent = ch
+			task.delay(dur, function()
+				h:Destroy()
+			end)
+		end
+	end
+	msgLabel.Text = "X-RAY: you can see every player through walls"
+	task.delay(3, function()
+		if msgLabel.Text:sub(1, 5) == "X-RAY" then
+			msgLabel.Text = ""
+		end
+	end)
+end)
+
 AbilityEvent.OnClientEvent:Connect(function(slot, cd)
 	if type(slot) == "number" and abilityReady[slot] then
 		abilityReady[slot] = os.clock() + cd
@@ -1209,7 +1256,7 @@ for i = 1, 3 do
 	ContextActionService:BindAction("VB_Ability" .. i, function(_, st)
 		if st == Enum.UserInputState.Begin and state.inRaid and not overlay.Visible and os.clock() >= abilityReady[i] then
 			local id = (state.loadout or {})[i]
-			if id and id ~= "" and state.level >= Items.SLOT_LEVELS[i] then
+			if id and id ~= "" and (state.hunter or state.level >= Items.SLOT_LEVELS[i]) then
 				AbilityEvent:FireServer(i, workspace.CurrentCamera.CFrame.LookVector)
 				swing = 1
 				playAttackAnim("slash")
@@ -1300,7 +1347,7 @@ RunService.RenderStepped:Connect(function(dt)
 	for i = 1, 3 do
 		local ab = Items.Abilities[(state.loadout or {})[i] or ""]
 		local c = abChips[i]
-		if state.level < Items.SLOT_LEVELS[i] then
+		if not state.hunter and state.level < Items.SLOT_LEVELS[i] then
 			c.Text = "[" .. KEYS[i] .. "] Lv " .. Items.SLOT_LEVELS[i]
 			c.TextColor3 = C.muted
 		elseif not ab then
@@ -1317,7 +1364,11 @@ RunService.RenderStepped:Connect(function(dt)
 	local t = workspace:GetServerTimeNow()
 	if state.inRaid and state.area then
 		dName.Text = state.area.name
-		if state.area.sanctuary then
+		if state.hunter then
+			dName.Text = "HUNTING · " .. state.area.name
+			dTimer.Text = "You are a " .. state.hunter .. ". Monsters ignore you. Find and kill the players!"
+			dTimer.TextColor3 = Color3.fromRGB(255, 110, 100)
+		elseif state.area.sanctuary then
 			dTimer.Text = "Safe. Shop, then BLUE portal to extract or RED to go deeper"
 			dTimer.TextColor3 = C.green
 		elseif state.area.story then

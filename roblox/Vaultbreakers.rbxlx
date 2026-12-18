@@ -1,7 +1,7 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000002"><Properties><string name="Name">Workspace</string></Properties><Item class="SpawnLocation" referent="RBX00000001"><Properties><string name="Name">Spawn</string><bool name="Anchored">true</bool><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="Lighting" referent="RBX00000003"><Properties><string name="Name">Lighting</string><float name="ClockTime">0</float><float name="Brightness">1</float><float name="FogEnd">260</float><Color3 name="Ambient"><R>0.27</R><G>0.24</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.2</R><G>0.17</G><B>0.18</B></Color3><Color3 name="FogColor"><R>0.05</R><G>0.04</G><B>0.04</B></Color3></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000007"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000006"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000004"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v5.0"
+Items.VERSION = "v5.1"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -162,6 +162,33 @@ Items.Abilities = {
 	dark_pact = { cls = "Warlock", lvl = 15, name = "Dark Pact", cd = 25, kind = "buff", dmg = 0.6, dur = 8, cost = 0.15, info = "Lose 15% health, deal 60% more damage for 8s." },
 	doom = { cls = "Warlock", lvl = 22, name = "Doom", cd = 28, kind = "aoe_aim", radius = 14, mult = 3, delay = 1.5, info = "A dark blast falls after a moment for massive damage." },
 }
+-- Hunters: players who invade someone else's campaign run to hunt them down.
+-- Monsters ignore them; the players they hunt can fight back and kill them.
+Items.Hunters = {
+	Gunslinger = { hp = 150, dm = 22, rg = 110, cd = 0.6, sp = 18, melee = false, model = "gun",
+		info = "Deadly revolver from range. Sees through walls.", abilities = { "fan_hammer", "deadeye", "smoke_bomb" } },
+	Doppelganger = { hp = 170, dm = 20, rg = 10, cd = 0.5, sp = 18, melee = true, model = "dagger",
+		info = "Disguises as a normal monster, then strikes.", abilities = { "disguise", "mimic_strike", "doppel_dash" } },
+	Reaper = { hp = 195, dm = 24, rg = 12, cd = 0.8, sp = 17, melee = true, model = "scythe",
+		info = "Tanky stalker. Sees souls through walls and reaps groups.", abilities = { "soul_sight", "phase", "reap" } },
+}
+Items.HunterOrder = { "Gunslinger", "Doppelganger", "Reaper" }
+for id, a in pairs({
+	fan_hammer = { cls = "Gunslinger", name = "Fan the Hammer", cd = 12, kind = "multishot", n = 6, spread = 3, mult = 0.6, info = "Empty the revolver in a quick spread." },
+	deadeye = { cls = "Gunslinger", name = "X-Ray Eye", cd = 22, kind = "xray", dur = 8, info = "See every player through walls for 8s." },
+	smoke_bomb = { cls = "Gunslinger", name = "Smoke Bomb", cd = 20, kind = "invis", dur = 5, sp = 6, info = "Vanish and run for 5s." },
+	disguise = { cls = "Doppelganger", name = "Disguise", cd = 25, kind = "disguise", dur = 30, info = "Look like a normal monster until you attack (30s)." },
+	mimic_strike = { cls = "Doppelganger", name = "Mimic Strike", cd = 10, kind = "nexthit", mult = 3, info = "Your next hit deals 3x damage." },
+	doppel_dash = { cls = "Doppelganger", name = "Shadow Dash", cd = 9, kind = "dash", dist = 24, info = "Dash forward." },
+	soul_sight = { cls = "Reaper", name = "Soul Sight", cd = 20, kind = "xray", dur = 6, info = "See every player through walls for 6s." },
+	phase = { cls = "Reaper", name = "Phase", cd = 18, kind = "invis", dur = 4, sp = 8, info = "Fade out and move fast for 4s." },
+	reap = { cls = "Reaper", name = "Reap", cd = 12, kind = "aoe_self", radius = 12, mult = 1.7, slow = 0.4, info = "Sweep the scythe around you and slow." },
+}) do
+	a.hunter = true
+	a.lvl = 1
+	Items.Abilities[id] = a
+end
+
 Items.ClassAbilities = {}
 for id, a in pairs(Items.Abilities) do
 	a.id = id
@@ -563,6 +590,19 @@ function Visuals.weapon(kind, accent, scale)
 		light.Color = accent
 		light.Range = 6
 		light.Parent = m.Rune
+	elseif kind == "gun" then
+		handle.Size = Vector3.new(0.3, 0.9, 0.35) * s
+		handle.Color = Color3.fromRGB(70, 45, 30)
+		p(m, "Frame", Vector3.new(0.35, 0.5, 0.5) * s, CFrame.new(0, 0.6 * s, -0.05 * s), DARK, Enum.Material.Metal)
+		p(m, "Cylinder", Vector3.new(0.45, 0.45, 0.45) * s, CFrame.new(0, 0.85 * s, 0), STEEL, Enum.Material.Metal, Enum.PartType.Ball)
+		p(m, "Barrel", Vector3.new(0.18, 1.5, 0.18) * s, CFrame.new(0, 1.6 * s, 0), STEEL, Enum.Material.Metal)
+		p(m, "Sight", Vector3.new(0.08, 0.12, 0.08) * s, CFrame.new(0, 2.3 * s, -0.12 * s), accent, Enum.Material.Neon)
+	elseif kind == "scythe" then
+		handle.Size = Vector3.new(0.25, 5, 0.25) * s
+		handle.CFrame = CFrame.new(0, 1.2 * s, 0)
+		handle.Color = Color3.fromRGB(40, 30, 30)
+		p(m, "Blade", Vector3.new(2.8, 0.5, 0.12) * s, CFrame.new(-1.2 * s, 3.6 * s, 0) * CFrame.Angles(0, 0, math.rad(-12)), STEEL, Enum.Material.Metal)
+		p(m, "Edge", Vector3.new(2.6, 0.12, 0.15) * s, CFrame.new(-1.2 * s, 3.35 * s, 0) * CFrame.Angles(0, 0, math.rad(-12)), accent, Enum.Material.Neon).Transparency = 0.25
 	elseif kind == "club" then
 		handle.Size = Vector3.new(0.35, 2.4, 0.35) * s
 		handle.CFrame = CFrame.new(0, 0.7 * s, 0)
@@ -739,7 +779,7 @@ function Abilities.use(plr, ab, dir)
 	end
 	local st = A.stats(plr)
 	local kind = ab.kind
-	local cls = A.Items.Classes[A.Profiles[plr].cls]
+	local cls = s.hunter and A.Items.Hunters[s.hunter] or A.Items.Classes[A.Profiles[plr].cls]
 	local range = cls.melee and 45 or math.min(cls.rg, 90)
 
 	if kind == "heal_self" then
@@ -786,6 +826,11 @@ function Abilities.use(plr, ab, dir)
 				end
 			end
 		end)
+	elseif kind == "xray" then
+		A.xray(plr, ab.dur)
+		sparkle(hrp, Color3.fromRGB(255, 60, 60), 1)
+	elseif kind == "disguise" then
+		A.disguise(plr, ab.dur)
 	elseif kind == "nexthit" then
 		s.nextHit = ab.mult
 		sparkle(hrp, Color3.fromRGB(255, 60, 60), 2)
@@ -1321,6 +1366,7 @@ local StateEvent = remote("State") -- S->C full menu state
 local ActEvent = remote("Act") -- C->S menu actions
 local AttackEvent = remote("Attack") -- C->S attack (look direction)
 local AbilityEvent = remote("Ability") -- C->S use ability; S->C cooldown seconds
+local XrayEvent = remote("Xray") -- S->C hunter sees players through walls (seconds)
 local HitEvent = remote("Hit") -- S->C damage number (position, amount, crit)
 local MsgEvent = remote("Msg") -- S->C centre message
 local FeedEvent = remote("Feed") -- S->C kill feed line
@@ -1418,8 +1464,40 @@ local function isEquipped(p, id)
 	return false
 end
 
+local function hunterStats(plr, s)
+	local hd = Items.Hunters[s.hunter]
+	local sc = s.hunterScale or { hp = 1, dm = 1 }
+	local st = { hp = math.floor(hd.hp * sc.hp), dm = hd.dm * sc.dm, def = 10, sp = hd.sp, crit = 12, cdr = 0, ls = 0, dmgp = 0 }
+	local t = os.clock()
+	local dmgB, drB, asB, lsB, spB = 0, 0, 0, 0, 0
+	for i = #(s.buffs or {}), 1, -1 do
+		local b = s.buffs[i]
+		if b.untilT < t then
+			table.remove(s.buffs, i)
+		else
+			dmgB += b.dmg or 0
+			drB = math.max(drB, b.def or 0)
+			asB += b.as or 0
+			lsB += b.ls or 0
+			spB += b.sp or 0
+		end
+	end
+	st.dm = math.floor(st.dm * (1 + dmgB) + 0.5)
+	st.cd = hd.cd / (1 + asB)
+	st.rg = hd.rg
+	st.sp = math.max(8, st.sp + spB)
+	st.ls = lsB
+	st.dr = math.min(0.8, drB)
+	st.gs = 0
+	st.wt = { model = hd.model, scale = 1, dm = 1, cd = 1, rg = 1 }
+	return st
+end
+
 local function stats(plr)
 	local p, s = Profiles[plr], Session[plr]
+	if s and s.hunter and s.inRaid then
+		return hunterStats(plr, s)
+	end
 	local c = Classes[p.cls]
 	local lb = Items.levelBonus(p.level)
 	local gs, e = 0, {}
@@ -1589,11 +1667,11 @@ local function makeContainer(D, kind, pos, items, rich)
 	return p
 end
 
-local function adventurers(D)
+local function adventurers(D, includeHunters)
 	local list = {}
 	local t = os.clock()
 	for plr, s in pairs(Session) do
-		if s.inRaid and s.dungeon == D.def.id then
+		if s.inRaid and s.dungeon == D.def.id and (includeHunters or not s.hunter) then
 			local hrp, hum = root(plr)
 			if hrp and hum and hum.Health > 0 then
 				table.insert(list, { kind = "player", plr = plr, root = hrp, hum = hum, model = plr.Character, name = plr.Name, hidden = (s.hiddenUntil or 0) > t or (s.protectUntil or 0) > t, party = s.party })
@@ -1608,14 +1686,18 @@ local function adventurers(D)
 	return list
 end
 
-local function realCount(D)
+local function realCount(D, withHunters)
 	local n = 0
 	for _, s in pairs(Session) do
-		if s.inRaid and s.dungeon == D.def.id then
+		if s.inRaid and s.dungeon == D.def.id and (withHunters or not s.hunter) then
 			n += 1
 		end
 	end
 	return n
+end
+
+local function hunterCount(D)
+	return realCount(D, true) - realCount(D)
 end
 
 local rayParams = RaycastParams.new()
@@ -2037,7 +2119,8 @@ function sendState(plr, msg)
 		level = p.level, xp = p.xp, xpNext = Items.xpFor(p.level), storyFloor = p.storyFloor or 1,
 		cd = st.cd, rg = st.rg, sp = st.sp, wtModel = st.wt.model, wtScale = st.wt.scale or 1, area = area, openParties = open,
 		crit = st.crit, cdr = st.cdr, ls = math.floor(st.ls * 100 + 0.5), mats = p.mats, runMats = s.mats or {},
-		loadout = loadoutOf(p), bracket = Items.bracketFor(p.level),
+		loadout = (s.hunter and s.inRaid) and Items.Hunters[s.hunter].abilities or loadoutOf(p), bracket = Items.bracketFor(p.level),
+		hunter = s.inRaid and s.hunter or nil, huntQueue = s.huntQueue, allowHunters = p.allowHunters ~= false,
 		runShop = s.shopOpen and D and D.sanctuary or nil,
 		gold = p.gold, pot = p.pot, cls = p.cls, eq = p.eq, stash = p.stash, bag = s.bag,
 		inRaid = s.inRaid, dungeon = s.dungeon, loot = loot,
@@ -2144,6 +2227,7 @@ local function enterOne(plr, D, spawnPos)
 	weaponOn(plr, st)
 	s.inRaid, s.dungeon, s.loot, s.lastSrc, s.enteredAt, s.raidKills = true, D.def.id, nil, nil, os.clock(), p.kills or 0
 	s.extracting = false
+	s.huntQueue = nil
 	s.mats, s.buffs, s.shield, s.nextHit, s.cds = {}, {}, 0, nil, {}
 	s.protectUntil = os.clock() + 8
 	local ff = Instance.new("ForceField")
@@ -2260,7 +2344,7 @@ local function isSanctuary(floor)
 	return floor % 3 == 0
 end
 
-local function buildStory(floor, runId, bracket)
+local function buildStory(floor, runId, bracket, allowHunters)
 	local slot = 1
 	while storySlots[slot] do
 		slot += 1
@@ -2285,6 +2369,7 @@ local function buildStory(floor, runId, bracket)
 	end
 	D.mobs, D.bots, D.raidEnd, D.botSpawns, D.slot, D.floor, D.runId = {}, {}, math.huge, 0, slot, floor, runId
 	D.bracket = bracket or 1
+	D.allowHunters = allowHunters ~= false
 	local B = Items.Brackets[D.bracket]
 	Dungeons[def.id] = D
 	if not D.sanctuary then
@@ -2297,6 +2382,8 @@ local function buildStory(floor, runId, bracket)
 		end
 		Mobs.spawn(D, base.boss, D.bossSpot, { hp = (0.3 + 0.07 * floor) * B.hp, dm = (0.7 + 0.06 * floor) * B.dm })
 	end
+	D.initialMobs = #D.mobs
+	D.builtAt = os.clock()
 	return D
 end
 
@@ -2351,7 +2438,7 @@ local function startStory(plr, floor)
 	end
 	nextRun += 1
 	local group = s.party and s.party.members or { plr }
-	local D = buildStory(floor, nextRun, Items.bracketFor(p.level))
+	local D = buildStory(floor, nextRun, Items.bracketFor(p.level), p.allowHunters ~= false)
 	local any = false
 	for _, m in ipairs(group) do
 		local ms = Session[m]
@@ -2373,10 +2460,14 @@ local function descend(D)
 	local members = {}
 	for plr, s in pairs(Session) do
 		if s.inRaid and s.dungeon == D.def.id then
-			table.insert(members, plr)
+			if s.hunter then
+				Ctx.endHunt(plr, "Your prey escaped deeper. The hunt is over.")
+			else
+				table.insert(members, plr)
+			end
 		end
 	end
-	local nextD = buildStory(D.floor + 1, D.runId, D.bracket)
+	local nextD = buildStory(D.floor + 1, D.runId, D.bracket, D.allowHunters)
 	local spawnPos = storySpawn(nextD)
 	for _, plr in ipairs(members) do
 		local s, p = Session[plr], Profiles[plr]
@@ -2424,6 +2515,191 @@ local function toLobby(plr)
 			plr:LoadCharacter()
 		end
 	end)
+end
+
+---------------------------------------------------------------- hunters: invade campaign runs
+-- Doppelganger disguise: look like a skeleton until you attack
+function Ctx.undisguise(plr)
+	local s = Session[plr]
+	if not (s and s.disguised) then
+		return
+	end
+	local d = s.disguised
+	s.disguised = nil
+	for part, props in pairs(d.parts) do
+		if part.Parent then
+			part.Color, part.Transparency = props[1], props[2]
+		end
+	end
+	for _, x in ipairs(d.extra) do
+		x:Destroy()
+	end
+	local _, hum = root(plr)
+	if hum then
+		hum.DisplayName = plr.DisplayName
+		hum.NameDisplayDistance = 100
+	end
+end
+
+local function disguise(plr, dur)
+	local s = Session[plr]
+	local ch = plr.Character
+	local _, hum = root(plr)
+	if not (s and ch and hum) or s.disguised then
+		return
+	end
+	local d = { parts = {}, extra = {} }
+	local bone = Items.Enemies["Skeleton"].color
+	for _, part in ipairs(ch:GetDescendants()) do
+		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+			d.parts[part] = { part.Color, part.Transparency }
+			if part.Parent:IsA("Accessory") or part.Parent.Name == "Weapon" then
+				part.Transparency = 1
+			else
+				part.Color = bone
+			end
+		end
+	end
+	local head = ch:FindFirstChild("Head")
+	if head then
+		for _, x in ipairs({ -0.25, 0.25 }) do
+			local eye = Instance.new("Part")
+			eye.Size = Vector3.new(0.22, 0.22, 0.05)
+			eye.Color = Color3.fromRGB(255, 60, 40)
+			eye.Material = Enum.Material.Neon
+			eye.CanCollide = false
+			eye.CanQuery = false
+			eye.Massless = true
+			eye.CFrame = head.CFrame * CFrame.new(x, 0.1, -head.Size.Z / 2 - 0.03)
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = head
+			w.Part1 = eye
+			w.Parent = eye
+			eye.Parent = ch
+			table.insert(d.extra, eye)
+		end
+	end
+	hum.DisplayName = "Skeleton"
+	hum.NameDisplayDistance = 35
+	s.disguised = d
+	task.delay(dur, function()
+		if Session[plr] and Session[plr].disguised == d then
+			Ctx.undisguise(plr)
+		end
+	end)
+end
+
+function Ctx.endHunt(plr, why, died)
+	local s, p = Session[plr], Profiles[plr]
+	if not (s and s.hunter) then
+		return
+	end
+	Ctx.undisguise(plr)
+	local kills = s.huntKills or 0
+	-- hunters keep the materials they earned (unless they died)
+	if not died then
+		for k, n in pairs(s.mats or {}) do
+			p.mats[k] = (p.mats[k] or 0) + n
+		end
+	end
+	s.hunter, s.huntKills, s.hunterScale = nil, 0, nil
+	s.inRaid, s.dungeon, s.loot, s.bag, s.mats, s.buffs = false, nil, nil, {}, {}, {}
+	s.skipDeath = true
+	if kills > 0 then
+		addXP(plr, 80 * kills)
+	end
+	Dirty[plr] = true
+	if not died then
+		toLobby(plr)
+	end
+	ResultEvent:FireClient(plr, { good = kills > 0, title = "HUNT OVER", lines = { why, "Players hunted: " .. kills } })
+	sendState(plr)
+end
+
+local function spawnHunter(plr, D, pos)
+	local s = Session[plr]
+	local hrp, hum = root(plr)
+	if not (hrp and hum and hum.Health > 0) then
+		return false
+	end
+	local B = Items.Brackets[D.bracket or 1]
+	local f = D.floor or 1
+	s.hunter = s.huntQueue
+	s.huntQueue = nil
+	s.hunterScale = { hp = B.hp * (1 + 0.12 * (f - 1)), dm = B.dm * (1 + 0.06 * (f - 1)) }
+	s.inRaid, s.dungeon, s.loot, s.bag, s.mats, s.buffs, s.shield, s.cds, s.huntKills = true, D.def.id, nil, {}, {}, {}, 0, {}, 0
+	s.extracting = false
+	s.protectUntil = os.clock() + 4
+	local st = stats(plr)
+	hum.MaxHealth = st.hp
+	hum.Health = st.hp
+	hum.WalkSpeed = st.sp
+	hrp.CFrame = CFrame.new(pos + Vector3.new(0, 4, 0))
+	weaponOn(plr, st)
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(255, 60, 60)
+	glow.Range = 14
+	glow.Brightness = 1.5
+	glow.Parent = hrp
+	sendState(plr)
+	ResultEvent:FireClient(plr, { good = true, title = "THE HUNT BEGINS", lines = {
+		"You invaded " .. D.def.name .. " as a " .. s.hunter .. ".",
+		"Monsters ignore you. Hunt down the players, but they can fight back and kill you.",
+		"The hunt ends if you die or your prey goes deeper.",
+	} })
+	feed(D, "⚠ A " .. s.hunter .. " hunter has invaded your run!")
+	for other, os2 in pairs(Session) do
+		if os2.inRaid and os2.dungeon == D.def.id and not os2.hunter then
+			ResultEvent:FireClient(other, { good = false, title = "INVADED!", lines = { "A " .. s.hunter .. " hunter has broken into your run.", "Stay together. Kill it for a gold reward." } })
+		end
+	end
+	return true
+end
+
+-- find a campaign run with few monsters left near a quiet room, and fewer hunters than players
+local function tryMatchHunters()
+	for plr, s in pairs(Session) do
+		local _, hum = root(plr)
+		if s.huntQueue and not s.inRaid and not s.party and hum and hum.Health > 0 then
+			local best, bestPos
+			for _, D in pairs(Dungeons) do
+				if D.story and not D.sanctuary and D.allowHunters and D.initialMobs and not D.descending then
+					local players = realCount(D)
+					local fewMobs = #D.mobs <= math.ceil(D.initialMobs * 0.65)
+					local settled = os.clock() - (D.builtAt or 0) > 25
+					if players > 0 and hunterCount(D) < players and fewMobs and settled then
+						-- the quietest room: no monsters nearby, far from the players
+						local adv = adventurers(D)
+						local pickPos, pickScore
+						for gx = 0, D.GN - 1 do
+							for gy = 0, D.GN - 1 do
+								local c = D.roomCenter(gx, gy)
+								local mobsNear, nearest = 0, math.huge
+								for _, m in ipairs(D.mobs) do
+									if (m.root.Position - c).Magnitude < 35 then
+										mobsNear += 1
+									end
+								end
+								for _, a in ipairs(adv) do
+									nearest = math.min(nearest, (a.root.Position - c).Magnitude)
+								end
+								if mobsNear == 0 and nearest > 45 and (not pickScore or nearest > pickScore) then
+									pickPos, pickScore = c, nearest
+								end
+							end
+						end
+						if pickPos then
+							best, bestPos = D, pickPos
+							break
+						end
+					end
+				end
+			end
+			if best then
+				spawnHunter(plr, best, bestPos)
+			end
+		end
+	end
 end
 
 local function extract(plr)
@@ -2530,13 +2806,29 @@ function die(plr, why)
 	local D = Dungeons[s.dungeon]
 	if s.lastSrc and s.lastSrc.kind == "player" and s.lastSrc.plr ~= plr then
 		credit(s.lastSrc, 50)
+		local ks = Session[s.lastSrc.plr]
+		if ks and ks.hunter and Profiles[s.lastSrc.plr] and D then
+			local gold = 80 + 15 * (D.floor or 1)
+			Profiles[s.lastSrc.plr].gold += gold
+			ks.huntKills = (ks.huntKills or 0) + 1
+			addMats(s.lastSrc.plr, { essence = 1, crystal = math.random() < 0.3 and 1 or 0 })
+			say(s.lastSrc.plr, "You hunted down " .. plr.Name .. "! +" .. gold .. " gold")
+		elseif s.hunter and Profiles[s.lastSrc.plr] then
+			Profiles[s.lastSrc.plr].gold += 100
+			say(s.lastSrc.plr, "You killed the hunter " .. plr.Name .. "! +100 gold")
+		end
+	end
+	if s.hunter then
+		feed(D or { def = { id = "" } }, "The hunter " .. plr.Name .. " has been slain!")
+		Ctx.endHunt(plr, "You were slain while hunting.", true)
+		return
 	end
 	if D and D.story then
 		-- campaign is relaxed: keep equipped gear, only the backpack is lost
 		local n = #s.bag
 		local teamAlive = false
 		for other, os2 in pairs(Session) do
-			if other ~= plr and os2.inRaid and os2.dungeon == D.def.id then
+			if other ~= plr and os2.inRaid and os2.dungeon == D.def.id and not os2.hunter then
 				teamAlive = true
 			end
 		end
@@ -2590,12 +2882,15 @@ local lastAttack = {}
 
 local function targetsFor(plr, D)
 	local list = {}
-	for _, m in ipairs(D.mobs) do
-		if not m.dead then
-			table.insert(list, m)
+	local isHunter = Session[plr] and Session[plr].hunter
+	if not isHunter then
+		for _, m in ipairs(D.mobs) do
+			if not m.dead then
+				table.insert(list, m)
+			end
 		end
 	end
-	for _, a in ipairs(adventurers(D)) do
+	for _, a in ipairs(adventurers(D, true)) do
 		if a.kind == "bot" or (a.kind == "player" and not samePartyOrSelf(plr, a.plr)) then
 			table.insert(list, a)
 		end
@@ -2626,7 +2921,10 @@ end
 -- one shot or swing. mult = damage multiplier, spreadDir = override direction
 local function strike(plr, dir, mult)
 	local p, s = Profiles[plr], Session[plr]
-	local c = Classes[p.cls]
+	local c = (s.hunter and s.inRaid) and Items.Hunters[s.hunter] or Classes[p.cls]
+	if s.disguised and Ctx.undisguise then
+		Ctx.undisguise(plr)
+	end
 	local ch = plr.Character
 	local head = ch and ch:FindFirstChild("Head")
 	if not head then
@@ -2734,6 +3032,10 @@ end
 AbilitiesMod.init({
 	Items = Items, Session = Session, Profiles = Profiles, Dungeons = Dungeons, stats = stats, root = root,
 	targetsFor = targetsFor, damage = damage, rollDamage = rollDamage, strike = strike, allies = allies,
+	xray = function(plr, dur)
+		XrayEvent:FireClient(plr, dur)
+	end,
+	disguise = disguise,
 })
 
 AbilityEvent.OnServerEvent:Connect(function(plr, slot, dir)
@@ -2742,11 +3044,22 @@ AbilityEvent.OnServerEvent:Connect(function(plr, slot, dir)
 		return
 	end
 	slot = math.floor(slot)
-	if slot < 1 or slot > 3 or p.level < Items.SLOT_LEVELS[slot] then
-		return
+	local ab
+	if s.hunter then
+		if slot < 1 or slot > 3 then
+			return
+		end
+		ab = Items.Abilities[Items.Hunters[s.hunter].abilities[slot]]
+	else
+		if slot < 1 or slot > 3 or p.level < Items.SLOT_LEVELS[slot] then
+			return
+		end
+		ab = Items.Abilities[loadoutOf(p)[slot] or ""]
+		if not ab or ab.cls ~= p.cls or p.level < ab.lvl or s.extracting then
+			return
+		end
 	end
-	local ab = Items.Abilities[loadoutOf(p)[slot] or ""]
-	if not ab or ab.cls ~= p.cls or p.level < ab.lvl or s.extracting then
+	if not ab then
 		return
 	end
 	local t = os.clock()
@@ -2779,6 +3092,9 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(pp, p
 		return
 	end
 	local obj = pp.Parent
+	if s.hunter and s.inRaid then
+		return
+	end
 	if pp.Name == "Gate" then
 		enterDungeon(plr, pp:GetAttribute("Dungeon"))
 	elseif pp.Name == "Extract" and s.inRaid and near(plr, obj, 14) then
@@ -3013,6 +3329,17 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 				msg = "Not enough gold or materials."
 			end
 		end
+	elseif action == "hunt" and type(arg) == "string" and Items.Hunters[arg] and not s.inRaid then
+		if s.party then
+			msg = "Leave your party to go hunting."
+		else
+			s.huntQueue = arg
+			msg = "Searching for a run to invade as a " .. arg .. "..."
+		end
+	elseif action == "cancelhunt" then
+		s.huntQueue = nil
+	elseif action == "allowhunters" then
+		p.allowHunters = p.allowHunters == false
 	elseif action == "story" and type(arg) == "number" then
 		startStory(plr, arg)
 		return
@@ -3264,6 +3591,9 @@ Players.PlayerRemoving:Connect(function(plr)
 	end
 	if s then
 		leaveParty(plr)
+		if s.hunter then
+			Ctx.undisguise(plr)
+		end
 	end
 	Invites[plr] = nil
 	saveProfile(plr)
@@ -3355,11 +3685,17 @@ RunService.Heartbeat:Connect(function(dt)
 	if slowT >= 4 then
 		slowT = 0
 		updateEnds()
+		tryMatchHunters()
 		-- NPC adventurers fill quiet dungeons
 		for id, D in pairs(Dungeons) do
 			local n = realCount(D)
 			if D.story then
 				if n == 0 and not D.descending then
+					for plr, ps in pairs(Session) do
+						if ps.hunter and ps.inRaid and ps.dungeon == id then
+							Ctx.endHunt(plr, "Your prey left the dungeon.")
+						end
+					end
 					destroyStory(D)
 				end
 				continue
@@ -4628,8 +4964,31 @@ local function renderPlay()
 		local r = row(inner, 6)
 		local can = not state.party or state.party.isLeader
 		btn(r, "NEW RUN  (Floor 1)", "primary", function() send("story", 1) end, can)
+		btn(r, state.allowHunters and "Hunters can invade: ON" or "Hunters can invade: OFF", nil, function() send("allowhunters") end)
 		if state.storyFloor > 1 then
 			btn(r, "FROM CHECKPOINT  (Floor " .. state.storyFloor .. ")", "primary", function() send("story", state.storyFloor) end, can)
+		end
+	end
+	section("Hunt: invade someone's campaign")
+	do
+		local f, inner = card(body, Color3.fromRGB(255, 60, 60))
+		f.LayoutOrder = o()
+		text(inner, "Become a Hunter", 20, Color3.fromRGB(255, 110, 100), TITLE)
+		text(inner, "Break into another player's campaign run and hunt them down. Monsters ignore you, but the players can fight back and kill you. You only get in when a floor is mostly cleared, and never more hunters than players. Rewards: gold, XP and materials for each kill.", 13, C.muted)
+		if state.huntQueue then
+			text(inner, "Searching for a run to invade as a " .. state.huntQueue .. "...", 14, C.gold, BOLD)
+			btn(row(inner, 6), "Cancel search", "danger", function() send("cancelhunt") end)
+		else
+			for _, hname in ipairs(Items.HunterOrder) do
+				local hd = Items.Hunters[hname]
+				local names = {}
+				for _, id in ipairs(hd.abilities) do
+					table.insert(names, Items.Abilities[id].name)
+				end
+				local r = row(inner, 8)
+				btn(r, "HUNT as " .. hname, "primary", function() send("hunt", hname) end, not state.party)
+				text(r, hd.info .. "  Abilities: " .. table.concat(names, ", "), 12, C.text, BODY, { Size = UDim2.new(1, -200, 0, 0) })
+			end
 		end
 	end
 	section("Raids: loot and extract")
@@ -5343,6 +5702,30 @@ Remotes:WaitForChild("Hit").OnClientEvent:Connect(function(pos, amount, crit)
 	end)
 end)
 
+Remotes:WaitForChild("Xray").OnClientEvent:Connect(function(dur)
+	for _, pl in ipairs(Players:GetPlayers()) do
+		local ch = pl.Character
+		if pl ~= player and ch then
+			local h = Instance.new("Highlight")
+			h.Name = "VB_Xray"
+			h.FillColor = Color3.fromRGB(255, 40, 40)
+			h.FillTransparency = 0.4
+			h.OutlineColor = Color3.fromRGB(255, 200, 200)
+			h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			h.Parent = ch
+			task.delay(dur, function()
+				h:Destroy()
+			end)
+		end
+	end
+	msgLabel.Text = "X-RAY: you can see every player through walls"
+	task.delay(3, function()
+		if msgLabel.Text:sub(1, 5) == "X-RAY" then
+			msgLabel.Text = ""
+		end
+	end)
+end)
+
 AbilityEvent.OnClientEvent:Connect(function(slot, cd)
 	if type(slot) == "number" and abilityReady[slot] then
 		abilityReady[slot] = os.clock() + cd
@@ -5477,7 +5860,7 @@ for i = 1, 3 do
 	ContextActionService:BindAction("VB_Ability" .. i, function(_, st)
 		if st == Enum.UserInputState.Begin and state.inRaid and not overlay.Visible and os.clock() >= abilityReady[i] then
 			local id = (state.loadout or {})[i]
-			if id and id ~= "" and state.level >= Items.SLOT_LEVELS[i] then
+			if id and id ~= "" and (state.hunter or state.level >= Items.SLOT_LEVELS[i]) then
 				AbilityEvent:FireServer(i, workspace.CurrentCamera.CFrame.LookVector)
 				swing = 1
 				playAttackAnim("slash")
@@ -5568,7 +5951,7 @@ RunService.RenderStepped:Connect(function(dt)
 	for i = 1, 3 do
 		local ab = Items.Abilities[(state.loadout or {})[i] or ""]
 		local c = abChips[i]
-		if state.level < Items.SLOT_LEVELS[i] then
+		if not state.hunter and state.level < Items.SLOT_LEVELS[i] then
 			c.Text = "[" .. KEYS[i] .. "] Lv " .. Items.SLOT_LEVELS[i]
 			c.TextColor3 = C.muted
 		elseif not ab then
@@ -5585,7 +5968,11 @@ RunService.RenderStepped:Connect(function(dt)
 	local t = workspace:GetServerTimeNow()
 	if state.inRaid and state.area then
 		dName.Text = state.area.name
-		if state.area.sanctuary then
+		if state.hunter then
+			dName.Text = "HUNTING · " .. state.area.name
+			dTimer.Text = "You are a " .. state.hunter .. ". Monsters ignore you. Find and kill the players!"
+			dTimer.TextColor3 = Color3.fromRGB(255, 110, 100)
+		elseif state.area.sanctuary then
 			dTimer.Text = "Safe. Shop, then BLUE portal to extract or RED to go deeper"
 			dTimer.TextColor3 = C.green
 		elseif state.area.story then

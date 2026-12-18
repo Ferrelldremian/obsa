@@ -97,6 +97,19 @@ function Visuals.weapon(kind, accent, scale)
 		light.Color = accent
 		light.Range = 6
 		light.Parent = m.Rune
+	elseif kind == "gun" then
+		handle.Size = Vector3.new(0.3, 0.9, 0.35) * s
+		handle.Color = Color3.fromRGB(70, 45, 30)
+		p(m, "Frame", Vector3.new(0.35, 0.5, 0.5) * s, CFrame.new(0, 0.6 * s, -0.05 * s), DARK, Enum.Material.Metal)
+		p(m, "Cylinder", Vector3.new(0.45, 0.45, 0.45) * s, CFrame.new(0, 0.85 * s, 0), STEEL, Enum.Material.Metal, Enum.PartType.Ball)
+		p(m, "Barrel", Vector3.new(0.18, 1.5, 0.18) * s, CFrame.new(0, 1.6 * s, 0), STEEL, Enum.Material.Metal)
+		p(m, "Sight", Vector3.new(0.08, 0.12, 0.08) * s, CFrame.new(0, 2.3 * s, -0.12 * s), accent, Enum.Material.Neon)
+	elseif kind == "scythe" then
+		handle.Size = Vector3.new(0.25, 5, 0.25) * s
+		handle.CFrame = CFrame.new(0, 1.2 * s, 0)
+		handle.Color = Color3.fromRGB(40, 30, 30)
+		p(m, "Blade", Vector3.new(2.8, 0.5, 0.12) * s, CFrame.new(-1.2 * s, 3.6 * s, 0) * CFrame.Angles(0, 0, math.rad(-12)), STEEL, Enum.Material.Metal)
+		p(m, "Edge", Vector3.new(2.6, 0.12, 0.15) * s, CFrame.new(-1.2 * s, 3.35 * s, 0) * CFrame.Angles(0, 0, math.rad(-12)), accent, Enum.Material.Neon).Transparency = 0.25
 	elseif kind == "club" then
 		handle.Size = Vector3.new(0.35, 2.4, 0.35) * s
 		handle.CFrame = CFrame.new(0, 0.7 * s, 0)

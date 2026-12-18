@@ -1,7 +1,7 @@
 -- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v5.0"
+Items.VERSION = "v5.1"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -162,6 +162,33 @@ Items.Abilities = {
 	dark_pact = { cls = "Warlock", lvl = 15, name = "Dark Pact", cd = 25, kind = "buff", dmg = 0.6, dur = 8, cost = 0.15, info = "Lose 15% health, deal 60% more damage for 8s." },
 	doom = { cls = "Warlock", lvl = 22, name = "Doom", cd = 28, kind = "aoe_aim", radius = 14, mult = 3, delay = 1.5, info = "A dark blast falls after a moment for massive damage." },
 }
+-- Hunters: players who invade someone else's campaign run to hunt them down.
+-- Monsters ignore them; the players they hunt can fight back and kill them.
+Items.Hunters = {
+	Gunslinger = { hp = 150, dm = 22, rg = 110, cd = 0.6, sp = 18, melee = false, model = "gun",
+		info = "Deadly revolver from range. Sees through walls.", abilities = { "fan_hammer", "deadeye", "smoke_bomb" } },
+	Doppelganger = { hp = 170, dm = 20, rg = 10, cd = 0.5, sp = 18, melee = true, model = "dagger",
+		info = "Disguises as a normal monster, then strikes.", abilities = { "disguise", "mimic_strike", "doppel_dash" } },
+	Reaper = { hp = 195, dm = 24, rg = 12, cd = 0.8, sp = 17, melee = true, model = "scythe",
+		info = "Tanky stalker. Sees souls through walls and reaps groups.", abilities = { "soul_sight", "phase", "reap" } },
+}
+Items.HunterOrder = { "Gunslinger", "Doppelganger", "Reaper" }
+for id, a in pairs({
+	fan_hammer = { cls = "Gunslinger", name = "Fan the Hammer", cd = 12, kind = "multishot", n = 6, spread = 3, mult = 0.6, info = "Empty the revolver in a quick spread." },
+	deadeye = { cls = "Gunslinger", name = "X-Ray Eye", cd = 22, kind = "xray", dur = 8, info = "See every player through walls for 8s." },
+	smoke_bomb = { cls = "Gunslinger", name = "Smoke Bomb", cd = 20, kind = "invis", dur = 5, sp = 6, info = "Vanish and run for 5s." },
+	disguise = { cls = "Doppelganger", name = "Disguise", cd = 25, kind = "disguise", dur = 30, info = "Look like a normal monster until you attack (30s)." },
+	mimic_strike = { cls = "Doppelganger", name = "Mimic Strike", cd = 10, kind = "nexthit", mult = 3, info = "Your next hit deals 3x damage." },
+	doppel_dash = { cls = "Doppelganger", name = "Shadow Dash", cd = 9, kind = "dash", dist = 24, info = "Dash forward." },
+	soul_sight = { cls = "Reaper", name = "Soul Sight", cd = 20, kind = "xray", dur = 6, info = "See every player through walls for 6s." },
+	phase = { cls = "Reaper", name = "Phase", cd = 18, kind = "invis", dur = 4, sp = 8, info = "Fade out and move fast for 4s." },
+	reap = { cls = "Reaper", name = "Reap", cd = 12, kind = "aoe_self", radius = 12, mult = 1.7, slow = 0.4, info = "Sweep the scythe around you and slow." },
+}) do
+	a.hunter = true
+	a.lvl = 1
+	Items.Abilities[id] = a
+end
+
 Items.ClassAbilities = {}
 for id, a in pairs(Items.Abilities) do
 	a.id = id

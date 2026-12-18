@@ -141,7 +141,7 @@ function Abilities.use(plr, ab, dir)
 	end
 	local st = A.stats(plr)
 	local kind = ab.kind
-	local cls = A.Items.Classes[A.Profiles[plr].cls]
+	local cls = s.hunter and A.Items.Hunters[s.hunter] or A.Items.Classes[A.Profiles[plr].cls]
 	local range = cls.melee and 45 or math.min(cls.rg, 90)
 
 	if kind == "heal_self" then
@@ -188,6 +188,11 @@ function Abilities.use(plr, ab, dir)
 				end
 			end
 		end)
+	elseif kind == "xray" then
+		A.xray(plr, ab.dur)
+		sparkle(hrp, Color3.fromRGB(255, 60, 60), 1)
+	elseif kind == "disguise" then
+		A.disguise(plr, ab.dur)
 	elseif kind == "nexthit" then
 		s.nextHit = ab.mult
 		sparkle(hrp, Color3.fromRGB(255, 60, 60), 2)
