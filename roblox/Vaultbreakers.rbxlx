@@ -1,4 +1,86 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000002"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties><Item class="SpawnLocation" referent="RBX00000001"><Properties><string name="Name">Spawn</string><bool name="Anchored">true</bool><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="Lighting" referent="RBX00000003"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><float name="EnvironmentDiffuseScale">0.6</float><float name="EnvironmentSpecularScale">1</float><float name="ShadowSoftness">0.25</float><float name="ClockTime">0</float><float name="Brightness">1</float><float name="FogEnd">260</float><Color3 name="Ambient"><R>0.27</R><G>0.24</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.2</R><G>0.17</G><B>0.18</B></Color3><Color3 name="FogColor"><R>0.05</R><G>0.04</G><B>0.04</B></Color3></Properties></Item><Item class="ReplicatedFirst" referent="RBX00000005"><Properties><string name="Name">ReplicatedFirst</string></Properties><Item class="LocalScript" referent="RBX00000004"><Properties><string name="Name">Loading</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: title / loading screen shown while the game loads
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000002"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties><Item class="SpawnLocation" referent="RBX00000001"><Properties><string name="Name">Spawn</string><bool name="Anchored">true</bool><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="Lighting" referent="RBX00000003"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><float name="EnvironmentDiffuseScale">0.6</float><float name="EnvironmentSpecularScale">1</float><float name="ShadowSoftness">0.25</float><float name="ClockTime">0</float><float name="Brightness">1</float><float name="FogEnd">260</float><Color3 name="Ambient"><R>0.27</R><G>0.24</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.2</R><G>0.17</G><B>0.18</B></Color3><Color3 name="FogColor"><R>0.05</R><G>0.04</G><B>0.04</B></Color3></Properties></Item><Item class="ReplicatedFirst" referent="RBX00000006"><Properties><string name="Name">ReplicatedFirst</string></Properties><Item class="LocalScript" referent="RBX00000004"><Properties><string name="Name">Errors</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shows script errors in a small box so they can be screenshotted and reported.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ScriptContext = game:GetService("ScriptContext")
+
+local player = Players.LocalPlayer
+local gui = Instance.new("ScreenGui")
+gui.Name = "VB_Errors"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 200
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local box = Instance.new("Frame")
+box.Position = UDim2.new(0, 8, 0, 60)
+box.Size = UDim2.new(0, 520, 0, 0)
+box.AutomaticSize = Enum.AutomaticSize.Y
+box.BackgroundColor3 = Color3.fromRGB(40, 8, 8)
+box.BackgroundTransparency = 0.1
+box.Visible = false
+box.Parent = gui
+Instance.new("UICorner", box).CornerRadius = UDim.new(0, 8)
+local padding = Instance.new("UIPadding")
+padding.PaddingTop, padding.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
+padding.PaddingLeft, padding.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+padding.Parent = box
+local list = Instance.new("UIListLayout")
+list.Padding = UDim.new(0, 4)
+list.SortOrder = Enum.SortOrder.LayoutOrder
+list.Parent = box
+
+local function label(text, color, size)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.new(1, 0, 0, 0)
+	l.AutomaticSize = Enum.AutomaticSize.Y
+	l.TextWrapped = true
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.Font = Enum.Font.Code
+	l.TextSize = size or 12
+	l.TextColor3 = color
+	l.Text = text
+	l.Parent = box
+	return l
+end
+local head = label("BUG FOUND: screenshot this box and send it to the developer", Color3.fromRGB(255, 200, 120), 13)
+head.LayoutOrder = 0
+head.Font = Enum.Font.GothamBold
+local hide = Instance.new("TextButton")
+hide.Size = UDim2.new(0, 70, 0, 22)
+hide.BackgroundColor3 = Color3.fromRGB(90, 30, 30)
+hide.TextColor3 = Color3.new(1, 1, 1)
+hide.Font = Enum.Font.GothamBold
+hide.TextSize = 12
+hide.Text = "Hide"
+hide.LayoutOrder = 999
+hide.Parent = box
+Instance.new("UICorner", hide).CornerRadius = UDim.new(0, 6)
+hide.Activated:Connect(function()
+	box.Visible = false
+end)
+
+local count, seen = 0, {}
+local function add(line)
+	if seen[line] or count >= 8 then
+		return
+	end
+	seen[line] = true
+	count += 1
+	label(line, Color3.fromRGB(255, 225, 225)).LayoutOrder = count
+	box.Visible = true
+end
+
+ScriptContext.Error:Connect(function(message, trace)
+	local where = tostring(trace):match("[^\n]+") or ""
+	add("[client] " .. tostring(message):sub(1, 200) .. "  @ " .. where:sub(1, 120))
+end)
+task.spawn(function()
+	local ev = ReplicatedStorage:WaitForChild("VB_Errors", 30)
+	if ev then
+		ev.OnClientEvent:Connect(add)
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000005"><Properties><string name="Name">Loading</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: title / loading screen shown while the game loads
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -128,10 +210,10 @@ local function close()
 end
 play.Activated:Connect(close)
 task.delay(20, close) -- never trap anyone on the title screen
-]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000009"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000008"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000006"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
+]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000A"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000009"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v9.4"
+Items.VERSION = "v9.5"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -738,7 +820,7 @@ Items.Achievements = {
 }
 
 return Items
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Visuals</string><ProtectedString name="Source"><![CDATA[-- Builds simple weapon models out of parts. The model's PrimaryPart ("Handle") is the grip;
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">Visuals</string><ProtectedString name="Source"><![CDATA[-- Builds simple weapon models out of parts. The model's PrimaryPart ("Handle") is the grip;
 -- the weapon points along the Handle's +Y axis (a bow's limbs run along Z).
 local Visuals = {}
 
@@ -1073,7 +1155,7 @@ function Visuals.attach(weaponModel, part, gripOffset)
 end
 
 return Visuals
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000010"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000000F"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">Abilities</string><ProtectedString name="Source"><![CDATA[-- Runs the 35 class abilities. Each ability in Items.Abilities has a "kind"; this module
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000012"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000011"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">Abilities</string><ProtectedString name="Source"><![CDATA[-- Runs the 35 class abilities. Each ability in Items.Abilities has a "kind"; this module
 -- knows how to do each kind (heal, buff, dash, area blast, shield...).
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
@@ -1337,7 +1419,7 @@ function Abilities.use(plr, ab, dir)
 end
 
 return Abilities
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">Bots</string><ProtectedString name="Source"><![CDATA[-- NPC adventurers. In dungeons they explore, loot chests, fight monsters, sometimes fight
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">Bots</string><ProtectedString name="Source"><![CDATA[-- NPC adventurers. In dungeons they explore, loot chests, fight monsters, sometimes fight
 -- players, and leave through portals. In the lobby they just wander around.
 local Players = game:GetService("Players")
 
@@ -1774,7 +1856,37 @@ function Bots.stepLobby(points, dt)
 end
 
 return Bots
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0000000C"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - main server script
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0000000D"><Properties><string name="Name">ErrorReport</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: collects script errors on the server and shows them to players, so bugs can be reported with a screenshot.
+-- Kept in its own script so it still works if the main game script fails.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ScriptContext = game:GetService("ScriptContext")
+local Players = game:GetService("Players")
+
+local ev = Instance.new("RemoteEvent")
+ev.Name = "VB_Errors"
+ev.Parent = ReplicatedStorage
+
+local recent, seen = {}, {}
+ScriptContext.Error:Connect(function(message, trace, scr)
+	local where = tostring(trace):match("[^\n]+") or ""
+	local line = "[server] " .. tostring(message):sub(1, 200) .. "  @ " .. where:sub(1, 120)
+	if seen[line] then
+		return
+	end
+	seen[line] = true
+	table.insert(recent, line)
+	if #recent > 12 then
+		table.remove(recent, 1)
+	end
+	ev:FireAllClients(line)
+end)
+Players.PlayerAdded:Connect(function(plr)
+	task.wait(5)
+	for _, line in ipairs(recent) do
+		ev:FireClient(plr, line)
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0000000E"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - main server script
 -- Lobby (merchant, stash, training dummy, leaderboard, parties), three dungeons on their own
 -- 13-minute cycles, monsters and bosses, NPC adventurers, PvP, loot and extraction.
 
@@ -4667,7 +4779,7 @@ RunService.Heartbeat:Connect(function(dt)
 		Lobby.boardLabel.Text = text
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">Mobs</string><ProtectedString name="Source"><![CDATA[-- Monsters: building their bodies and running their AI.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">Mobs</string><ProtectedString name="Source"><![CDATA[-- Monsters: building their bodies and running their AI.
 local Mobs = {}
 local Ctx, Items, Visuals
 
@@ -5048,7 +5160,7 @@ function Mobs.step(D, dt)
 end
 
 return Mobs
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[-- Builds the lobby and the dungeon mazes.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000010"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[-- Builds the lobby and the dungeon mazes.
 local World = {}
 
 local GN, TS, T = 6, 6, 8 -- rooms per side, tiles per room, studs per tile
@@ -5876,7 +5988,7 @@ function World.path(D, fromPos, toPos)
 end
 
 return World
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000016"><Properties><string name="Name">StarterPlayer</string><token name="CameraMode">0</token><bool name="EnableMouseLockOption">false</bool></Properties><Item class="StarterPlayerScripts" referent="RBX00000013"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000012"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000011"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - client: menus, HUD, third-person camera, weapon, controls
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000018"><Properties><string name="Name">StarterPlayer</string><token name="CameraMode">0</token><bool name="EnableMouseLockOption">false</bool></Properties><Item class="StarterPlayerScripts" referent="RBX00000015"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000014"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000013"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - client: menus, HUD, third-person camera, weapon, controls
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -8272,6 +8384,6 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 end)
 render()
 send("sync")
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX00000015"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX00000014"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Empty on purpose: replaces Roblox's default "Health" script so players don't regenerate.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX00000017"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX00000016"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Empty on purpose: replaces Roblox's default "Health" script so players don't regenerate.
 -- Use potions to heal.
 ]]></ProtectedString></Properties></Item></Item></Item></roblox>
