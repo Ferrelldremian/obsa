@@ -372,7 +372,7 @@ function Bots.step(D, dt)
 					end
 				else
 					if #b.path == 0 then
-						local gx, gy = math.random(0, World.GN - 1), math.random(0, World.GN - 1)
+						local gx, gy = math.random(0, b.D.GN - 1), math.random(0, b.D.GN - 1)
 						b.pathGoal = nil
 						walkPath(b, D.roomCenter(gx, gy) + Vector3.new(0, 3, 0))
 					else

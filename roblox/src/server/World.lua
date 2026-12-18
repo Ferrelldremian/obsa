@@ -159,13 +159,16 @@ end
 
 ---------------------------------------------------------------- dungeon
 -- returns D = { def, folder, map, origin, graph, edgeRooms, portals, chestSpots, mobSpots, bossSpot, lava }
-function World.buildDungeon(def, seed)
+function World.buildDungeon(def, seed, opts)
+	opts = opts or {}
+	local GN = opts.gn or World.GN
+	local MW = GN * TS + 1
 	local folder = Instance.new("Folder")
 	folder.Name = "Dungeon_" .. def.id
 	folder.Parent = workspace
 	local R = Random.new(seed + def.index * 7919)
 	local O = def.origin
-	local D = { def = def, folder = folder, origin = O, graph = {}, portals = {}, chestSpots = {}, mobSpots = {}, lava = {}, seed = seed }
+	local D = { def = def, folder = folder, origin = O, graph = {}, portals = {}, chestSpots = {}, mobSpots = {}, lava = {}, seed = seed, GN = GN, story = opts.story }
 
 	local function tileToWorld(tx, ty, y)
 		return O + Vector3.new(tx * T, y or 0, ty * T)
@@ -314,25 +317,36 @@ function World.buildDungeon(def, seed)
 		table.insert(D.edgeRooms, { 0, i })
 		table.insert(D.edgeRooms, { GN - 1, i })
 	end
-	local usedRooms = {}
-	while #D.portals < 3 do
-		local e = D.edgeRooms[R:NextInteger(1, #D.edgeRooms)]
-		local k = key(e[1], e[2])
-		if not usedRooms[k] then
-			usedRooms[k] = true
-			local p = part({ Name = "Portal", Size = Vector3.new(5, 10, 1), Position = D.roomCenter(e[1], e[2]) + Vector3.new(0, 5, 0), Color = def.portal, Material = Enum.Material.Neon, Transparency = 0.2, CanCollide = false, CanQuery = false, Parent = folder })
-			part({ Size = Vector3.new(0.4, 7, 7), Position = D.roomCenter(e[1], e[2]) + Vector3.new(0, 0.2, 0), Color = def.portal, Material = Enum.Material.Neon, Transparency = 0.5, CanCollide = false, CanQuery = false, Shape = Enum.PartType.Cylinder, Orientation = Vector3.new(0, 0, 90), Parent = folder })
-			light(p, def.portal, 28, 1.5)
-			local sp = Instance.new("ParticleEmitter")
-			sp.Color = ColorSequence.new(def.portal)
-			sp.LightEmission = 1
-			sp.Size = NumberSequence.new(0.4, 0)
-			sp.Speed = NumberRange.new(1, 3)
-			sp.Rate = 20
-			sp.Lifetime = NumberRange.new(1, 2)
-			sp.Parent = p
-			World.prompt(p, "Extract", "Extract", "Portal", 4, 10)
-			table.insert(D.portals, p)
+	local function portal(gx, gy, name, action, color)
+		local p = part({ Name = "Portal", Size = Vector3.new(5, 10, 1), Position = D.roomCenter(gx, gy) + Vector3.new(0, 5, 0), Color = color, Material = Enum.Material.Neon, Transparency = 0.2, CanCollide = false, CanQuery = false, Parent = folder })
+		part({ Size = Vector3.new(0.4, 7, 7), Position = D.roomCenter(gx, gy) + Vector3.new(0, 0.2, 0), Color = color, Material = Enum.Material.Neon, Transparency = 0.5, CanCollide = false, CanQuery = false, Shape = Enum.PartType.Cylinder, Orientation = Vector3.new(0, 0, 90), Parent = folder })
+		light(p, color, 28, 1.5)
+		local sp = Instance.new("ParticleEmitter")
+		sp.Color = ColorSequence.new(color)
+		sp.LightEmission = 1
+		sp.Size = NumberSequence.new(0.4, 0)
+		sp.Speed = NumberRange.new(1, 3)
+		sp.Rate = 20
+		sp.Lifetime = NumberRange.new(1, 2)
+		sp.Parent = p
+		World.prompt(p, name, action, "Portal", name == "Extract" and 4 or 1, 10)
+		table.insert(D.portals, p)
+		return p
+	end
+	D.makePortal = portal
+	if opts.story then
+		-- story floors: start in a corner with a way home; the boss sits in the far corner
+		D.startRoom = { 0, 0 }
+		portal(0, 0, "Extract", "Return to lobby", Color3.fromRGB(95, 211, 255))
+	else
+		local usedRooms = {}
+		while #D.portals < 3 do
+			local e = D.edgeRooms[R:NextInteger(1, #D.edgeRooms)]
+			local k = key(e[1], e[2])
+			if not usedRooms[k] then
+				usedRooms[k] = true
+				portal(e[1], e[2], "Extract", "Extract", def.portal)
+			end
 		end
 	end
 
@@ -342,10 +356,13 @@ function World.buildDungeon(def, seed)
 			local function randIn()
 				return tileToWorld(gx * TS + 1.5 + R:NextNumber() * 4, gy * TS + 1.5 + R:NextNumber() * 4, 0)
 			end
-			if gx == 3 and gy == 3 then
+			local bossRoom = opts.story and (gx == GN - 1 and gy == GN - 1) or (not opts.story and gx == 3 and gy == 3)
+			if bossRoom then
 				D.bossSpot = D.roomCenter(gx, gy)
+			elseif opts.story and gx == 0 and gy == 0 then
+				-- safe start room
 			else
-				local near = math.abs(gx - 3) + math.abs(gy - 3)
+				local near = opts.story and 3 or (math.abs(gx - 3) + math.abs(gy - 3))
 				for _ = 1, R:NextInteger(0, 2) do
 					table.insert(D.chestSpots, { pos = randIn(), rich = math.max(0, 8 - near * 2) + def.lootBonus })
 				end

@@ -28,7 +28,7 @@ local TITLE = Enum.Font.Garamond
 local BODY = Enum.Font.GothamMedium
 local BOLD = Enum.Font.GothamBold
 
-local state = { gold = 0, pot = 0, cls = "Fighter", eq = { w = 0, a = 0, t = 0 }, stash = {}, bag = {}, inRaid = false, hp = 100, dm = 0, def = 0, gs = 0, kills = 0, extracts = 0, deaths = 0, others = {} }
+local state = { gold = 0, pot = 0, cls = "Fighter", eq = { w = 0, h = 0, a = 0, b = 0, t = 0 }, stash = {}, bag = {}, inRaid = false, hp = 100, dm = 0, def = 0, gs = 0, kills = 0, extracts = 0, deaths = 0, others = {}, openParties = {}, level = 1, xp = 0, xpNext = 100, storyFloor = 1 }
 local view = "menu" -- menu | bag | none
 local tab = "play"
 
@@ -107,7 +107,15 @@ local function send(a, b)
 	Act:FireServer(a, b)
 end
 local function isEq(id)
-	return id ~= 0 and (state.eq.w == id or state.eq.a == id or state.eq.t == id)
+	if not id or id == 0 then
+		return false
+	end
+	for _, sl in ipairs(Items.Slots) do
+		if state.eq[sl] == id then
+			return true
+		end
+	end
+	return false
 end
 local function findItem(id)
 	for _, list in ipairs({ state.stash, state.bag }) do
@@ -137,7 +145,24 @@ local function chip(w)
 	stroke(f, C.line)
 	return f
 end
-local potChip, bagChip, abilityChip = chip(62), chip(70), chip(136)
+local lvlChip, potChip, bagChip, abilityChip = chip(54), chip(56), chip(70), chip(136)
+hpBox.Size = UDim2.fromOffset(330, 74)
+local xpBack = corner(new("Frame", { Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 7), BackgroundColor3 = Color3.fromRGB(30, 26, 16), BorderSizePixel = 0 }, hpBox), 3)
+local xpBar = corner(new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0 }, xpBack), 3)
+
+-- what you're carrying, always visible in a dungeon
+local carry = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panel, BackgroundTransparency = 0.25 }, hud)
+corner(carry, 8)
+stroke(carry, C.line)
+new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, carry)
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), VerticalAlignment = Enum.VerticalAlignment.Center }, carry)
+
+-- party members' health
+local partyBox = new("Frame", { Position = UDim2.fromOffset(14, 64), Size = UDim2.fromOffset(200, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, hud)
+new("UIListLayout", { Padding = UDim.new(0, 4) }, partyBox)
+local partyRows = {}
+
+local protectUntil = 0
 
 local topBox = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(420, 46), BackgroundTransparency = 1 }, hud)
 local dName = text(topBox, "", 20, C.gold, TITLE, { TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4 })
@@ -152,7 +177,7 @@ local crossParts = {}
 for _, sz in ipairs({ { 2, 7, 0, -6 }, { 2, 7, 0, 6 }, { 7, 2, -6, 0 }, { 7, 2, 6, 0 } }) do
 	table.insert(crossParts, new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, sz[3], 0.5, sz[4]), Size = UDim2.fromOffset(sz[1], sz[2]), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, cross))
 end
-local menuBtn = corner(new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 50), Size = UDim2.fromOffset(96, 38), BackgroundColor3 = C.panel, TextColor3 = C.gold, Font = BOLD, TextSize = 15, Text = "MENU" }, hud), 8)
+local menuBtn = corner(new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 50), Size = UDim2.fromOffset(150, 38), BackgroundColor3 = C.panel, TextColor3 = C.gold, Font = BOLD, TextSize = 15, Text = "MENU" }, hud), 8)
 stroke(menuBtn, C.gold)
 
 local function feedLine(str)
@@ -176,16 +201,18 @@ end
 
 ---------------------------------------------------------------- menu overlay
 local overlay = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bg, BackgroundTransparency = 0.12, BorderSizePixel = 0, Visible = false, ZIndex = 10 }, gui)
-new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 10 }, overlay)
-local win = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -24, 1, -24), BackgroundColor3 = C.panel, ZIndex = 11 }, overlay), 14)
+local backdrop = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 10 }, overlay)
+local win = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 26), Size = UDim2.new(1, -24, 1, -84), BackgroundColor3 = C.panel, ZIndex = 11 }, overlay), 14)
+win.Active = true -- clicks inside the window don't fall through to the backdrop
 new("UISizeConstraint", { MaxSize = Vector2.new(860, 700) }, win)
 stroke(win, Color3.fromRGB(90, 70, 50), 2)
 new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 195, 210)), Rotation = 90 }, win)
 pad(win, 14)
 local header = new("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, ZIndex = 12 }, win)
-local titleL = text(header, "", 30, C.gold, TITLE, { Size = UDim2.new(0.55, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextScaled = false, ZIndex = 12 })
-local statsL = text(header, "", 13, C.text, BOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.45, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
-local nav = new("Frame", { Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, ZIndex = 12 }, win)
+local titleL = text(header, "", 30, C.gold, TITLE, { Size = UDim2.new(0.5, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextScaled = false, ZIndex = 12 })
+local statsL = text(header, "", 13, C.text, BOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -112, 0, 0), Size = UDim2.new(0.5, -112, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
+local closeBtn = corner(new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(104, 40), BackgroundColor3 = C.red, TextColor3 = Color3.new(1, 1, 1), Font = BOLD, TextSize = 16, Text = "CLOSE  X", ZIndex = 13 }, header), 8)
+local nav = new("ScrollingFrame", { Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(), ZIndex = 12 }, win)
 new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), Wraps = false }, nav)
 new("Frame", { Position = UDim2.fromOffset(0, 88), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.line, BorderSizePixel = 0, ZIndex = 12 }, win)
 local body = new("ScrollingFrame", { Position = UDim2.fromOffset(0, 96), Size = UDim2.new(1, 0, 1, -96), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, ScrollBarImageColor3 = C.gold, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 12 }, win)
@@ -273,47 +300,82 @@ local function setNav(tabs, current, onPick)
 end
 
 local render
+local updateCarry, updateParty
 
 local function fmtTime(sec)
 	sec = math.max(0, math.floor(sec))
 	return string.format("%d:%02d", sec // 60, sec % 60)
 end
 
+local function equipButtons(it, inBag)
+	local b = {}
+	if it.k ~= "l" and not isEq(it.id) then
+		table.insert(b, { "Equip", function() send("equip", it.id) end, "primary", not (it.k == "w" and it.c ~= state.cls) })
+	end
+	if inBag then
+		if not isEq(it.id) then
+			table.insert(b, { "Drop", function() send("drop", it.id) end })
+		end
+	elseif not isEq(it.id) then
+		table.insert(b, { "Sell " .. it.v .. "g", function() send("sell", it.id) end })
+	end
+	return b
+end
+
+local function renderEquipment(canUnequip)
+	section(state.cls .. "  ·  Level " .. state.level .. "  ·  Health " .. state.hp .. "  ·  Damage " .. state.dm .. "  ·  Defense " .. state.def .. "  ·  Speed " .. (state.sp or 16) .. "  ·  GS " .. state.gs)
+	local g = grid(92, 230)
+	for i, sl in ipairs(Items.Slots) do
+		local it = findItem(state.eq[sl] or 0)
+		local name = Items.SlotName[sl]
+		if it then
+			itemTile(g, it, canUnequip and { { "Unequip", function() send("unequip", sl) end } } or {}, name).LayoutOrder = i
+		else
+			local f = corner(new("Frame", { BackgroundColor3 = C.card, LayoutOrder = i }, g), 9)
+			stroke(f, C.line)
+			text(f, name .. "\n<font color=\"" .. hex(C.muted) .. "\">empty</font>", 14, C.muted, BODY, { Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center })
+		end
+	end
+end
+
 local function renderPlay()
-	section("Choose a dungeon")
+	-- story mode
+	section("Story: The Descent")
+	do
+		local f, inner = card(body, Color3.fromRGB(190, 110, 255))
+		f.LayoutOrder = o()
+		text(inner, "Endless floors for relaxed play", 20, Color3.fromRGB(210, 160, 255), TITLE)
+		text(inner, "No PvP and no timer. Beat each floor's boss to go deeper. If you fall, you keep your equipped gear. Your best floor: " .. state.storyFloor, 13, C.muted)
+		local r = row(inner, 6)
+		local can = not state.party or state.party.isLeader
+		btn(r, "CONTINUE  (Floor " .. state.storyFloor .. ")", "primary", function() send("story", state.storyFloor) end, can)
+		if state.storyFloor > 1 then
+			btn(r, "Floor 1", nil, function() send("story", 1) end, can)
+		end
+	end
+	section("Raids: loot and extract")
 	if state.party then
 		text(body, state.party.isLeader and "You lead a party of " .. #state.party.members .. ". Everyone enters together." or ("In " .. state.party.leader .. "'s party. Your leader picks the dungeon."), 13, C.muted, BODY, { LayoutOrder = o() })
 	end
 	for _, d in ipairs(Items.Dungeons) do
 		local f, inner = card(body, d.portal)
 		f.LayoutOrder = o()
-		text(inner, d.name, 22, d.portal, TITLE)
+		local locked = state.level < (d.minLevel or 1)
+		text(inner, d.name .. (locked and ('  <font size="14" color="' .. hex(C.red) .. '">🔒 Level ' .. d.minLevel .. "</font>") or ""), 22, d.portal, TITLE)
 		text(inner, d.info, 13, C.muted)
 		local tl = text(inner, "", 13, C.text, BOLD)
 		dungeonTimers[d.id] = tl
 		local r = row(inner, 6)
-		local canPay = state.gold >= d.fee
-		local canGo = (not state.party or state.party.isLeader) and canPay
+		local canGo = (not state.party or state.party.isLeader) and state.gold >= d.fee and not locked
 		btn(r, d.fee > 0 and ("ENTER  (" .. d.fee .. "g)") or "ENTER", "primary", function()
 			send("enter", d.id)
 		end, canGo)
 	end
-	text(body, "Your gold and stash are always safe. Gear you take in is lost if you die. Hold E at a portal to extract.", 12, C.muted, BODY, { LayoutOrder = o() })
+	text(body, "Raids: your gold and stash are safe, but gear you bring is lost if you die. Hold E at a portal to extract.", 12, C.muted, BODY, { LayoutOrder = o() })
 end
 
 local function renderGear()
-	section(state.cls .. "  ·  Health " .. state.hp .. "  ·  Damage " .. state.dm .. "  ·  Defense " .. state.def .. "  ·  Gear score " .. state.gs)
-	local g = grid(92, 240)
-	for i, sl in ipairs({ { "w", "Weapon" }, { "a", "Armor" }, { "t", "Amulet" } }) do
-		local it = findItem(state.eq[sl[1]])
-		if it then
-			itemTile(g, it, { { "Unequip", function() send("unequip", sl[1]) end } }, sl[2]).LayoutOrder = i
-		else
-			local f = corner(new("Frame", { BackgroundColor3 = C.card, LayoutOrder = i }, g), 9)
-			stroke(f, C.line)
-			text(f, sl[2] .. ": empty", 14, C.muted, BODY, { Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center })
-		end
-	end
+	renderEquipment(true)
 	section("Stash  " .. #state.stash .. "/" .. Items.STASH_MAX)
 	local list = {}
 	for _, it in ipairs(state.stash) do
@@ -330,14 +392,9 @@ local function renderGear()
 	if #list == 0 then
 		text(body, "Your stash is empty. Extract with loot to fill it.", 13, C.muted, BODY, { LayoutOrder = o() })
 	end
-	local g2 = grid(92, 240)
+	local g2 = grid(92, 230)
 	for i, it in ipairs(list) do
-		local b = {}
-		if it.k ~= "l" then
-			table.insert(b, { "Equip", function() send("equip", it.id) end, "primary", not (it.k == "w" and it.c ~= state.cls) })
-		end
-		table.insert(b, { "Sell " .. it.v .. "g", function() send("sell", it.id) end })
-		itemTile(g2, it, b).LayoutOrder = i
+		itemTile(g2, it, equipButtons(it, false)).LayoutOrder = i
 	end
 end
 
@@ -349,11 +406,11 @@ local function renderShop()
 			total += it.v
 		end
 	end
-	local g = grid(104, 240)
+	local g = grid(104, 230)
 	local offers = {
 		{ "Sell all treasures", "Turn every treasure in your stash into gold.", total .. "g", "Sell all", function() send("sellall") end, total > 0 },
-		{ "Health potion", "Heals 50%. Press Q in the dungeon. Max 9. You have " .. state.pot .. ".", Items.POTION_PRICE .. "g", "Buy", function() send("buypot") end, state.gold >= Items.POTION_PRICE and state.pot < 9 },
-		{ "Mystery gear crate", "A random weapon, armor or amulet (up to Fine).", Items.CRATE_PRICE .. "g", "Buy", function() send("crate") end, state.gold >= Items.CRATE_PRICE },
+		{ "Health potion", "Heals 50%. Press Q in a dungeon. Max 9. You have " .. state.pot .. ".", Items.POTION_PRICE .. "g", "Buy", function() send("buypot") end, state.gold >= Items.POTION_PRICE and state.pot < 9 },
+		{ "Mystery gear crate", "A random weapon, helmet, armor, boots or amulet.", Items.CRATE_PRICE .. "g", "Buy", function() send("crate") end, state.gold >= Items.CRATE_PRICE },
 	}
 	for i, of in ipairs(offers) do
 		local f = corner(new("Frame", { BackgroundColor3 = C.card, LayoutOrder = i }, g), 9)
@@ -366,7 +423,7 @@ local function renderShop()
 		b.Position = UDim2.fromScale(0, 1)
 	end
 	section("Sell items")
-	local g2 = grid(92, 240)
+	local g2 = grid(92, 230)
 	local n = 0
 	for _, it in ipairs(state.stash) do
 		if not isEq(it.id) then
@@ -378,7 +435,7 @@ end
 
 local function renderClass()
 	section("Choose your class")
-	local g = grid(150, 250)
+	local g = grid(168, 240)
 	for i, name in ipairs(Items.ClassOrder) do
 		local c = Items.Classes[name]
 		local on = state.cls == name
@@ -387,8 +444,9 @@ local function renderClass()
 		pad(f, 10)
 		text(f, name, 22, on and C.gold or C.text, TITLE)
 		text(f, c.info, 12, C.muted, BODY, { Position = UDim2.fromOffset(0, 26) })
-		text(f, "Health " .. c.hp .. "  ·  Damage " .. c.dm .. "  ·  Speed " .. c.sp, 12, C.text, BODY, { Position = UDim2.fromOffset(0, 58) })
-		text(f, '<font color="' .. hex(C.gold) .. '">[F] ' .. c.ability.name .. ":</font> " .. c.ability.info, 12, C.text, BODY, { Position = UDim2.fromOffset(0, 76) })
+		text(f, "Health " .. c.hp .. "  ·  Damage " .. c.dm .. "  ·  Speed " .. c.sp, 12, C.text, BODY, { Position = UDim2.fromOffset(0, 56) })
+		text(f, "Weapons: " .. table.concat(Items.ClassWeapons[name], ", "), 12, C.text, BODY, { Position = UDim2.fromOffset(0, 73) })
+		text(f, '<font color="' .. hex(C.gold) .. '">[F] ' .. c.ability.name .. ":</font> " .. c.ability.info, 12, C.text, BODY, { Position = UDim2.fromOffset(0, 90) })
 		local b = btn(f, on and "Selected" or "Choose", on and nil or "primary", function() send("class", name) end, not on)
 		b.AnchorPoint = Vector2.new(0, 1)
 		b.Position = UDim2.fromScale(0, 1)
@@ -402,9 +460,24 @@ local function renderParty()
 		for _, m in ipairs(state.party.members) do
 			text(body, (m == state.party.leader and "👑 " or "• ") .. m, 15, C.text, BODY, { LayoutOrder = o() })
 		end
-		btn(row(body, 6, o()), "Leave party", "danger", function() send("leaveparty") end)
+		local r = row(body, 6, o())
+		btn(r, "Leave party", "danger", function() send("leaveparty") end)
+		if state.party.isLeader then
+			btn(r, state.party.open and "Open to anyone: ON" or "Open to anyone: OFF", nil, function() send("partyopen") end)
+		end
+		text(body, "Party members enter story floors and raids together and can't hurt each other. Up to " .. Items.PARTY_MAX .. " players.", 12, C.muted, BODY, { LayoutOrder = o() })
 	else
-		text(body, "You're solo. Invite up to " .. (Items.PARTY_MAX - 1) .. " players below. Party members can't hurt each other and enter together.", 13, C.muted, BODY, { LayoutOrder = o() })
+		text(body, "You're solo. Make a party others can join, join an open party, or invite someone.", 13, C.muted, BODY, { LayoutOrder = o() })
+		btn(row(body, 6, o()), "Create party", "primary", function() send("createparty") end)
+	end
+	section("Open parties")
+	if #state.openParties == 0 then
+		text(body, "No open parties right now.", 13, C.muted, BODY, { LayoutOrder = o() })
+	end
+	for _, op in ipairs(state.openParties) do
+		local r = row(body, 8, o())
+		text(r, op.leader .. "'s party  (" .. op.size .. "/" .. Items.PARTY_MAX .. ")", 15, C.text, BODY, { Size = UDim2.fromOffset(230, 0) })
+		btn(r, "Join", "primary", function() send("joinparty", op.id) end, not state.party)
 	end
 	section("Players in this server")
 	if #state.others == 0 then
@@ -417,35 +490,46 @@ local function renderParty()
 	end
 end
 
+local function bagValue()
+	local v = 0
+	for _, it in ipairs(state.bag) do
+		v += it.v
+	end
+	return v
+end
+
 local function renderBag()
-	section("Backpack  " .. #state.bag .. "/" .. Items.BAG_MAX)
-	text(body, "Equipped items are lost if you die. Find a portal and hold E to keep your loot.", 12, C.muted, BODY, { LayoutOrder = o() })
-	local g = grid(92, 240)
+	section("Backpack  " .. #state.bag .. "/" .. Items.BAG_MAX .. "   ·   worth " .. bagValue() .. " gold")
+	text(body, "Find a portal and hold E to keep this loot. Equip upgrades right here.", 12, C.muted, BODY, { LayoutOrder = o() })
+	local g = grid(92, 230)
 	for i, it in ipairs(state.bag) do
-		local b = {}
-		if it.k ~= "l" and not isEq(it.id) then
-			table.insert(b, { "Equip", function() send("equip", it.id) end, "primary", not (it.k == "w" and it.c ~= state.cls) })
-		end
-		if not isEq(it.id) then
-			table.insert(b, { "Drop", function() send("drop", it.id) end })
-		end
-		itemTile(g, it, b, isEq(it.id) and "equipped" or nil).LayoutOrder = i
+		itemTile(g, it, equipButtons(it, true), isEq(it.id) and "equipped" or nil).LayoutOrder = i
 	end
 	if #state.bag == 0 then
 		text(body, "Empty. Search chests and remains!", 13, C.muted, BODY, { LayoutOrder = o() })
 	end
+	renderEquipment(false)
 end
 
 local function renderLoot()
 	section(state.loot.title)
-	text(body, "Backpack " .. #state.bag .. "/" .. Items.BAG_MAX, 13, C.muted, BODY, { LayoutOrder = o() })
+	text(body, "Backpack " .. #state.bag .. "/" .. Items.BAG_MAX .. "  ·  press R to take everything", 13, C.muted, BODY, { LayoutOrder = o() })
 	local r = row(body, 6, o())
-	btn(r, "Take all", "primary", function() send("takeall") end)
+	btn(r, "TAKE ALL  [R]", "primary", function() send("takeall") end)
 	btn(r, "Close", nil, function() send("closeloot") end)
-	local g = grid(92, 240)
+	local g = grid(92, 230)
 	for i, it in ipairs(state.loot.items) do
 		itemTile(g, it, { { "Take", function() send("take", i) end, "primary" } }).LayoutOrder = i
 	end
+end
+
+local function closeOverlay()
+	if state.loot then
+		send("closeloot")
+		state.loot = nil
+	end
+	view = "none"
+	render()
 end
 
 function render()
@@ -459,18 +543,16 @@ function render()
 		renderLoot()
 	elseif view == "bag" and state.inRaid then
 		show = true
-		titleL.Text = "BACKPACK"
-		setNav({ { "bag", "Backpack" } }, "bag", function() end)
-		btn(nav, "Close  ✕", nil, function() view = "none"; render() end)
+		titleL.Text = "INVENTORY"
+		setNav({ { "bag", "Backpack & gear" } }, "bag", function() end)
 		renderBag()
 	elseif view == "menu" and not state.inRaid then
 		show = true
 		titleL.Text = 'VAULTBREAKERS <font size="14" color="' .. hex(C.muted) .. '">' .. Items.VERSION .. "</font>"
-		setNav({ { "play", "Play" }, { "gear", "Gear" }, { "shop", "Merchant" }, { "cls", "Class" }, { "party", "Party" } }, tab, function(t)
+		setNav({ { "play", "Play" }, { "gear", "Inventory" }, { "shop", "Merchant" }, { "cls", "Class" }, { "party", "Party" } }, tab, function(t)
 			tab = t
 			render()
 		end)
-		btn(nav, "✕", nil, function() view = "none"; render() end)
 		if tab == "play" then
 			renderPlay()
 		elseif tab == "gear" then
@@ -483,10 +565,12 @@ function render()
 			renderParty()
 		end
 	end
-	statsL.Text = '<font color="' .. hex(C.gold) .. '">' .. state.gold .. " gold</font>   🧪 " .. state.pot .. "   GS " .. state.gs .. "\nKills " .. state.kills .. "  ·  Extracts " .. state.extracts .. "  ·  Deaths " .. state.deaths
+	statsL.Text = '<font color="' .. hex(C.gold) .. '">' .. state.gold .. " gold</font>   Lv " .. state.level .. "   🧪 " .. state.pot .. "\nKills " .. state.kills .. "  ·  Extracts " .. state.extracts .. "  ·  Deaths " .. state.deaths
 	overlay.Visible = show
-	menuBtn.Text = state.inRaid and "BAG" or "MENU"
+	menuBtn.Text = state.inRaid and "INVENTORY [I]" or "MENU [Tab]"
 end
+closeBtn.Activated:Connect(closeOverlay)
+backdrop.Activated:Connect(closeOverlay)
 
 ---------------------------------------------------------------- result card + invite
 local resultCard = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(0.9, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, Visible = false, ZIndex = 30 }, gui), 14)
@@ -514,7 +598,19 @@ local function showResult(r)
 	b.ZIndex = 31
 	resultCard.Visible = true
 	resultModal.Visible = true
+	local token = {}
+	resultCard:SetAttribute("Token", tostring(token))
+	task.delay(12, function()
+		if resultCard:GetAttribute("Token") == tostring(token) then
+			resultCard.Visible = false
+			resultModal.Visible = false
+		end
+	end)
 end
+resultModal.Activated:Connect(function()
+	resultCard.Visible = false
+	resultModal.Visible = false
+end)
 
 local inviteBox = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.fromOffset(330, 92), BackgroundColor3 = C.panel, Visible = false, ZIndex = 40 }, gui), 10)
 stroke(inviteBox, C.gold, 2)
@@ -559,7 +655,7 @@ local vm, vmKind, vmColor
 local swing = 0
 local function updateViewmodel()
 	local w = findItem(state.eq.w)
-	local kind = Visuals.ClassWeapon[state.cls]
+	local kind = state.wtModel or Visuals.ClassWeapon[state.cls]
 	local color = w and Items.RarityColor[w.r] or nil
 	if vm and vmKind == kind and vmColor == color then
 		return
@@ -590,21 +686,127 @@ local sSwing = sound("rbxasset://sounds/swordslash.wav", 0.4)
 local sShoot = sound("rbxasset://sounds/swordlunge.wav", 0.35)
 local sHit = sound("rbxasset://sounds/electronicpingshort.wav", 0.25)
 
+---------------------------------------------------------------- carried loot strip + party HUD
+function updateCarry()
+	for _, c in ipairs(carry:GetChildren()) do
+		if c:IsA("GuiObject") then
+			c:Destroy()
+		end
+	end
+	local v = 0
+	for _, it in ipairs(state.bag) do
+		v += it.v
+	end
+	new("TextLabel", { Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, TextColor3 = C.text, Font = BOLD, TextSize = 13,
+		Text = "🎒 " .. #state.bag .. "/" .. Items.BAG_MAX .. "  ·  " .. v .. "g  ", LayoutOrder = 0 }, carry)
+	for i, it in ipairs(state.bag) do
+		local sq = corner(new("Frame", { Size = UDim2.fromOffset(18, 18), BackgroundColor3 = Items.RarityColor[it.r] or C.text, LayoutOrder = i }, carry), 4)
+		if isEq(it.id) then
+			stroke(sq, Color3.new(1, 1, 1), 2)
+		end
+	end
+	new("TextLabel", { Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, TextColor3 = C.muted, Font = BODY, TextSize = 12,
+		Text = "   [I] inventory", LayoutOrder = 99 }, carry)
+end
+
+function updateParty()
+	for _, r in pairs(partyRows) do
+		r.frame:Destroy()
+	end
+	partyRows = {}
+	for _, pl in ipairs(Players:GetPlayers()) do
+		local ch = pl.Character
+		local hl = ch and ch:FindFirstChild("VB_Team")
+		local mate = state.party and pl ~= player and table.find(state.party.members, pl.Name) ~= nil
+		if mate and ch and not hl then
+			new("Highlight", { Name = "VB_Team", FillTransparency = 1, OutlineColor = C.green, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop }, ch)
+		elseif not mate and hl then
+			hl:Destroy()
+		end
+	end
+	if not state.party then
+		return
+	end
+	for _, name in ipairs(state.party.members) do
+		if name ~= player.Name then
+			local f = corner(new("Frame", { Size = UDim2.fromOffset(200, 34), BackgroundColor3 = C.panel, BackgroundTransparency = 0.25 }, partyBox), 6)
+			pad(f, 4)
+			text(f, name, 12, C.green, BOLD, { Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.None })
+			local back = corner(new("Frame", { Position = UDim2.fromOffset(0, 17), Size = UDim2.new(1, 0, 0, 8), BackgroundColor3 = Color3.fromRGB(45, 10, 12), BorderSizePixel = 0 }, f), 3)
+			local fill = corner(new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.green, BorderSizePixel = 0 }, back), 3)
+			partyRows[name] = { frame = f, fill = fill }
+		end
+	end
+end
+
+---------------------------------------------------------------- monster limb animation (client-side, smooth and free for the server)
+local CollectionService = game:GetService("CollectionService")
+local animated = {}
+local function track(model)
+	local joints = {}
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("Weld") and d.Name:sub(1, 2) == "J_" then
+			joints[d.Name] = { weld = d, base = d.C0 }
+		end
+	end
+	local entry = { model = model, joints = joints, root = model:FindFirstChild("HumanoidRootPart"), phase = math.random() * 6, atk = 0, lastAtk = model:GetAttribute("Atk") }
+	animated[model] = entry
+	model:GetAttributeChangedSignal("Atk"):Connect(function()
+		entry.atk = 1
+	end)
+end
+CollectionService:GetInstanceAddedSignal("VBMob"):Connect(function(m)
+	task.wait(0.1)
+	track(m)
+end)
+CollectionService:GetInstanceRemovedSignal("VBMob"):Connect(function(m)
+	animated[m] = nil
+end)
+for _, m in ipairs(CollectionService:GetTagged("VBMob")) do
+	track(m)
+end
+RunService.Heartbeat:Connect(function(dt)
+	local camPos = workspace.CurrentCamera.CFrame.Position
+	for model, e in pairs(animated) do
+		if not model.Parent or not e.root then
+			animated[model] = nil
+		elseif (e.root.Position - camPos).Magnitude < 120 then
+			local v = e.root.AssemblyLinearVelocity
+			local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+			local moving = math.clamp(speed / 8, 0, 1)
+			e.phase += dt * (4 + speed * 0.5)
+			local sw = math.sin(e.phase) * 0.7 * moving
+			e.atk = math.max(0, e.atk - dt * 3.5)
+			local a = math.sin(e.atk * math.pi) * 1.8
+			local j = e.joints
+			if j.J_LeftLeg then j.J_LeftLeg.weld.C0 = j.J_LeftLeg.base * CFrame.Angles(sw, 0, 0) end
+			if j.J_RightLeg then j.J_RightLeg.weld.C0 = j.J_RightLeg.base * CFrame.Angles(-sw, 0, 0) end
+			if j.J_LeftArm then j.J_LeftArm.weld.C0 = j.J_LeftArm.base * CFrame.Angles(-sw * 0.6, 0, 0) end
+			if j.J_RightArm then j.J_RightArm.weld.C0 = j.J_RightArm.base * CFrame.Angles(sw * 0.6 + a, 0, 0) end
+		end
+	end
+end)
+
 ---------------------------------------------------------------- server events
 Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 	local wasRaid = state.inRaid
-	local oldDungeon = state.dungeon
+	local oldTheme = state.area and state.area.theme
 	state = s
 	state.others = state.others or {}
+	state.openParties = state.openParties or {}
 	if s.inRaid and not wasRaid then
 		view = "none"
+		protectUntil = os.clock() + 8
 	elseif wasRaid and not s.inRaid then
 		view = "menu"
 		tab = "play"
 	end
-	if s.dungeon ~= oldDungeon then
-		setArea(s.dungeon)
+	local theme = s.area and s.area.theme
+	if theme ~= oldTheme then
+		setArea(theme)
 	end
+	updateCarry()
+	updateParty()
 	if s.msg then
 		msgLabel.Text = s.msg
 		task.delay(4, function()
@@ -670,7 +872,7 @@ local function tryAttack()
 	if overlay.Visible or resultCard.Visible then
 		return
 	end
-	local cd = Items.Classes[state.cls].cd
+	local cd = state.cd or Items.Classes[state.cls].cd
 	if os.clock() - lastSwing < cd then
 		return
 	end
@@ -730,7 +932,15 @@ ContextActionService:BindAction("VB_Menu", function(_, st)
 		toggleMenu()
 	end
 	return Enum.ContextActionResult.Sink
-end, false, Enum.KeyCode.Tab, Enum.KeyCode.M, Enum.KeyCode.ButtonSelect)
+end, false, Enum.KeyCode.Tab, Enum.KeyCode.M, Enum.KeyCode.I, Enum.KeyCode.ButtonSelect)
+
+ContextActionService:BindAction("VB_TakeAll", function(_, st)
+	if st == Enum.UserInputState.Begin and state.loot then
+		send("takeall")
+		return Enum.ContextActionResult.Sink
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.R, Enum.KeyCode.ButtonA)
 
 ProximityPromptService.PromptTriggered:Connect(function(pp)
 	if pp.Name == "Merchant" then
@@ -765,6 +975,19 @@ RunService.RenderStepped:Connect(function(dt)
 		vignette.BackgroundTransparency = math.min(target, vignette.BackgroundTransparency + dt * 1.5)
 	end
 	potChip.Text = "🧪 " .. state.pot
+	lvlChip.Text = "Lv " .. (state.level or 1)
+	xpBar.Size = UDim2.fromScale(math.clamp((state.xp or 0) / math.max(1, state.xpNext or 100), 0, 1), 1)
+	carry.Visible = state.inRaid
+	if state.inRaid and os.clock() < protectUntil then
+		msgLabel.Text = "Spawn protection: " .. math.ceil(protectUntil - os.clock()) .. "s"
+	elseif msgLabel.Text:sub(1, 16) == "Spawn protection" then
+		msgLabel.Text = ""
+	end
+	for name, r in pairs(partyRows) do
+		local pl = Players:FindFirstChild(name)
+		local h = pl and pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
+		r.fill.Size = UDim2.fromScale(h and math.clamp(h.Health / math.max(1, h.MaxHealth), 0, 1) or 0, 1)
+	end
 	bagChip.Text = "🎒 " .. #state.bag .. "/" .. Items.BAG_MAX
 	local ab = Items.Classes[state.cls].ability
 	local left = abilityReadyAt - os.clock()
@@ -774,12 +997,16 @@ RunService.RenderStepped:Connect(function(dt)
 	bagChip.Visible = state.inRaid
 
 	local t = workspace:GetServerTimeNow()
-	if state.inRaid and state.dungeon then
-		local d = Items.DungeonById[state.dungeon]
-		local remain = (workspace:GetAttribute("End_" .. state.dungeon) or t) - t
-		dName.Text = d.name
-		dTimer.Text = "Collapses in " .. fmtTime(remain)
-		dTimer.TextColor3 = remain < 120 and Color3.fromRGB(255, 110, 90) or C.text
+	if state.inRaid and state.area then
+		dName.Text = state.area.name
+		if state.area.story then
+			dTimer.Text = "Defeat the boss in the far corner to go deeper"
+			dTimer.TextColor3 = C.text
+		else
+			local remain = (workspace:GetAttribute(state.area.endKey or "") or t) - t
+			dTimer.Text = "Collapses in " .. fmtTime(remain)
+			dTimer.TextColor3 = remain < 120 and Color3.fromRGB(255, 110, 90) or C.text
+		end
 	else
 		dName.Text = "The Lobby"
 		dTimer.Text = "Open the menu to pick a dungeon"
@@ -809,7 +1036,7 @@ RunService.RenderStepped:Connect(function(dt)
 			bob = math.sin(os.clock() * 9) * 0.04
 		end
 		local cf
-		if vmKind == "bow" then
+		if vmKind == "bow" or vmKind == "crossbow" then
 			cf = cam.CFrame * CFrame.new(-0.55, -0.55 + bob, -1.9 + s * 0.25) * CFrame.Angles(-math.pi / 2, 0, math.rad(8))
 		else
 			cf = cam.CFrame * CFrame.new(0.85, -0.85 + bob, -1.6) * CFrame.Angles(-math.pi / 2 + 0.55 - s * 1.4, math.rad(-12) - s * 0.5, 0)

@@ -1,7 +1,7 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000002"><Properties><string name="Name">Workspace</string></Properties><Item class="SpawnLocation" referent="RBX00000001"><Properties><string name="Name">Spawn</string><bool name="Anchored">true</bool><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="Lighting" referent="RBX00000003"><Properties><string name="Name">Lighting</string><float name="ClockTime">0</float><float name="Brightness">1</float><float name="FogEnd">260</float><Color3 name="Ambient"><R>0.27</R><G>0.24</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.2</R><G>0.17</G><B>0.18</B></Color3><Color3 name="FogColor"><R>0.05</R><G>0.04</G><B>0.04</B></Color3></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000007"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000006"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000004"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v2.0"
+Items.VERSION = "v3.0"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, weapon = "Sword",
@@ -19,6 +19,57 @@ Items.Classes = {
 }
 Items.ClassOrder = { "Fighter", "Rogue", "Ranger", "Wizard" }
 Items.WeaponName = { Fighter = "Sword", Rogue = "Dagger", Ranger = "Bow", Wizard = "Staff" }
+
+-- weapon types: dm = damage multiplier, cd = attack delay multiplier, rg = range multiplier
+Items.WeaponTypes = {
+	Sword = { cls = "Fighter", dm = 1, cd = 1, rg = 1, model = "sword", info = "balanced" },
+	Axe = { cls = "Fighter", dm = 1.35, cd = 1.35, rg = 1, model = "axe", info = "slow, heavy hits" },
+	Mace = { cls = "Fighter", dm = 1.15, cd = 1.12, rg = 0.9, model = "mace", info = "crushing" },
+	Dagger = { cls = "Rogue", dm = 1, cd = 1, rg = 1, model = "dagger", info = "quick" },
+	Rapier = { cls = "Rogue", dm = 0.9, cd = 0.85, rg = 1.45, model = "rapier", info = "long reach, very fast" },
+	Bow = { cls = "Ranger", dm = 1, cd = 1, rg = 1, model = "bow", info = "balanced" },
+	Crossbow = { cls = "Ranger", dm = 1.65, cd = 1.7, rg = 1.1, model = "crossbow", info = "slow, huge damage" },
+	Staff = { cls = "Wizard", dm = 1, cd = 1, rg = 1, model = "staff", info = "balanced" },
+	Wand = { cls = "Wizard", dm = 0.62, cd = 0.5, rg = 0.85, model = "wand", info = "rapid fire" },
+}
+Items.ClassWeapons = {
+	Fighter = { "Sword", "Axe", "Mace" }, Rogue = { "Dagger", "Rapier" },
+	Ranger = { "Bow", "Crossbow" }, Wizard = { "Staff", "Wand" },
+}
+function Items.weaponType(item, cls)
+	local wt = item and item.wt and Items.WeaponTypes[item.wt]
+	return wt or Items.WeaponTypes[Items.WeaponName[(item and item.c ~= "" and item.c) or cls or "Fighter"]]
+end
+
+Items.Slots = { "w", "h", "a", "b", "t" }
+Items.SlotName = { w = "Weapon", h = "Helmet", a = "Armor", b = "Boots", t = "Amulet" }
+
+-- player levels
+Items.MAX_LEVEL = 50
+function Items.xpFor(level)
+	return 100 + (level - 1) * 60
+end
+function Items.levelBonus(level)
+	level = level or 1
+	return { hp = (level - 1) * 3, dm = math.floor((level - 1) / 2) }
+end
+
+-- Story mode: "The Descent", endless floors that get harder. No PvP, no timer.
+Items.Story = {
+	themes = { "crypt", "crypt", "crypt", "caves", "caves", "caves", "inferno", "inferno", "inferno" },
+	lore = {
+		"Floor 1. The old kings sealed their vault beneath the city. Tonight, the seal is broken.",
+		"Floor 2. Bones stir in the dark. Something below is calling them.",
+		"Floor 3. A crowned shadow waits ahead. The Lich King guards the stairs.",
+		"Floor 4. The crypt gives way to raw stone. Goblins have dug their way in.",
+		"Floor 5. Webs thicker than rope. Keep your torch close.",
+		"Floor 6. The Cave Troll smells you. The way down is behind it.",
+		"Floor 7. Heat rises from below. The walls are glowing red.",
+		"Floor 8. Demons patrol the halls of the Ash Lord. Don't touch the lava.",
+		"Floor 9. The Ash Lord's throne. Beyond it, the true vault...",
+		"Deeper still. Every floor is harder, and every floor pays more. How far can you go?",
+	},
+}
 Items.RarityName = { "Worn", "Sturdy", "Fine", "Masterwork", "Mythic" }
 Items.RarityColor = {
 	Color3.fromRGB(187, 187, 187),
@@ -36,12 +87,12 @@ Items.STASH_MAX = 80
 Items.RAID_SECONDS = 780 -- 13 minutes per vault
 Items.POTION_PRICE = 40
 Items.CRATE_PRICE = 200
-Items.PARTY_MAX = 3
+Items.PARTY_MAX = 4
 
 -- Three dungeons. Each runs its own 13-minute cycle, offset so one is always fresh.
 Items.Dungeons = {
 	{
-		id = "crypt", name = "Forgotten Crypt", fee = 0, lootBonus = 0, offset = 0,
+		id = "crypt", name = "Forgotten Crypt", fee = 0, lootBonus = 0, offset = 0, minLevel = 1,
 		info = "Skeletons and zombies. Boss: the Lich King. Free entry.",
 		origin = Vector3.new(700, 0, -700),
 		wall = Color3.fromRGB(70, 62, 84), wallMat = "Cobblestone",
@@ -52,7 +103,7 @@ Items.Dungeons = {
 		boss = "Lich King", portal = Color3.fromRGB(95, 211, 255),
 	},
 	{
-		id = "caves", name = "Goblin Caves", fee = 0, lootBonus = 8, offset = 260,
+		id = "caves", name = "Goblin Caves", fee = 0, lootBonus = 8, offset = 260, minLevel = 4,
 		info = "Goblins, archers and giant spiders. Boss: the Cave Troll. Better loot.",
 		origin = Vector3.new(700, 0, -300),
 		wall = Color3.fromRGB(78, 64, 50), wallMat = "Rock",
@@ -63,7 +114,7 @@ Items.Dungeons = {
 		boss = "Cave Troll", portal = Color3.fromRGB(95, 255, 170),
 	},
 	{
-		id = "inferno", name = "Inferno (High Roller)", fee = 150, lootBonus = 18, offset = 520,
+		id = "inferno", name = "Inferno (High Roller)", fee = 150, lootBonus = 18, offset = 520, minLevel = 8,
 		info = "Demons, imps and wraiths. Lava burns. Boss: the Ash Lord. 150 gold entry, best loot.",
 		origin = Vector3.new(700, 0, 100),
 		wall = Color3.fromRGB(56, 30, 30), wallMat = "Basalt",
@@ -106,13 +157,23 @@ function Items.rollRarity(bonus)
 	return 1
 end
 
-function Items.make(kind, r, cls)
+function Items.make(kind, r, cls, wt)
 	local i = { k = kind, r = r, p = 0, c = "" }
 	if kind == "w" then
 		i.c = cls or Items.ClassOrder[rng:NextInteger(1, 4)]
+		local list = Items.ClassWeapons[i.c]
+		i.wt = wt or list[rng:NextInteger(1, #list)]
 		i.p = math.floor((4 + r * 6) * (0.9 + rng:NextNumber() * 0.3))
-		i.n = Items.RarityName[r] .. " " .. Items.WeaponName[i.c]
+		i.n = Items.RarityName[r] .. " " .. i.wt
 		i.v = math.floor(i.p * 5 * (1 + 0.3 * r))
+	elseif kind == "h" then
+		i.p = 2 + r * 3 + rng:NextInteger(0, 2)
+		i.n = Items.RarityName[r] .. " " .. ({ "Hood", "Cap", "Helm", "Great Helm", "Crown" })[r]
+		i.v = math.floor(i.p * 7 * (1 + 0.3 * r))
+	elseif kind == "b" then
+		i.p = r
+		i.n = Items.RarityName[r] .. " Boots"
+		i.v = math.floor(25 * r * (1 + 0.3 * r))
 	elseif kind == "a" then
 		i.p = 3 + r * 5 + rng:NextInteger(0, 3)
 		i.n = Items.RarityName[r] .. " Armor"
@@ -134,15 +195,20 @@ end
 function Items.roll(bonus, gearChance)
 	local r = Items.rollRarity(bonus)
 	if rng:NextNumber() < gearChance then
-		local kinds = { "w", "a", "t" }
-		return Items.make(kinds[rng:NextInteger(1, 3)], r)
+		local kinds = { "w", "w", "h", "a", "b", "t" }
+		return Items.make(kinds[rng:NextInteger(1, #kinds)], r)
 	end
 	return Items.make("l", r)
 end
 
 function Items.describe(i)
-	if i.k == "w" then return i.c .. " weapon, damage +" .. i.p end
-	if i.k == "a" then return "defense +" .. i.p end
+	if i.k == "w" then
+		local wt = Items.weaponType(i)
+		return i.c .. " · damage +" .. i.p .. " · " .. wt.info
+	end
+	if i.k == "h" then return "defense +" .. i.p .. ", health +" .. i.p * 2 end
+	if i.k == "b" then return "speed +" .. i.p end
+	if i.k == "a" then return "defense +" .. i.p .. ", health +" .. i.p * 3 end
 	if i.k == "t" then return "health +" .. i.p end
 	return "treasure"
 end
@@ -227,6 +293,31 @@ function Visuals.weapon(kind, accent, scale)
 		handle.CFrame = CFrame.new(0, 1, 0) * CFrame.new(0, 0 * s, 0)
 		p(m, "Head", Vector3.new(1.4, 1, 0.18) * s, CFrame.new(0.55 * s, 2.3 * s, 0), STEEL, Enum.Material.Metal)
 		p(m, "Edge", Vector3.new(0.12, 1.1, 0.2) * s, CFrame.new(1.25 * s, 2.3 * s, 0), accent, Enum.Material.Neon).Transparency = 0.3
+	elseif kind == "mace" then
+		handle.Size = Vector3.new(0.28, 2.4, 0.28) * s
+		handle.CFrame = CFrame.new(0, 0.7 * s, 0)
+		p(m, "Head", Vector3.new(0.9, 0.9, 0.9) * s, CFrame.new(0, 2.2 * s, 0), STEEL, Enum.Material.Metal, Enum.PartType.Ball)
+		for _, a in ipairs({ 0, 90 }) do
+			p(m, "Spike", Vector3.new(1.4, 0.2, 0.2) * s, CFrame.new(0, 2.2 * s, 0) * CFrame.Angles(0, math.rad(a), 0), accent, Enum.Material.Neon)
+		end
+	elseif kind == "rapier" then
+		handle.Size = Vector3.new(0.2, 0.8, 0.2) * s
+		p(m, "Guard", Vector3.new(0.7, 0.7, 0.12) * s, CFrame.new(0, 0.45 * s, 0), Color3.fromRGB(217, 164, 65), Enum.Material.Metal, Enum.PartType.Ball)
+		p(m, "Blade", Vector3.new(0.1, 3.6, 0.1) * s, CFrame.new(0, 2.3 * s, 0), STEEL, Enum.Material.Metal)
+		p(m, "Edge", Vector3.new(0.05, 3.4, 0.12) * s, CFrame.new(0, 2.25 * s, 0), accent, Enum.Material.Neon).Transparency = 0.3
+	elseif kind == "crossbow" then
+		handle.Size = Vector3.new(0.35, 0.35, 0.8) * s
+		p(m, "Stock", Vector3.new(0.3, 2.4, 0.3) * s, CFrame.new(0, 1, 0) * CFrame.new(0, 0.2 * s, 0), WOOD)
+		p(m, "Limbs", Vector3.new(2.6, 0.18, 0.18) * s, CFrame.new(0, 2.1 * s, 0), DARK, Enum.Material.Metal)
+		p(m, "Bolt", Vector3.new(0.08, 1.6, 0.08) * s, CFrame.new(0, 1.7 * s, 0.2 * s), accent, Enum.Material.Neon)
+	elseif kind == "wand" then
+		handle.Size = Vector3.new(0.16, 1.8, 0.16) * s
+		handle.CFrame = CFrame.new(0, 0.4 * s, 0)
+		p(m, "Gem", Vector3.new(0.45, 0.45, 0.45) * s, CFrame.new(0, 1.45 * s, 0), accent, Enum.Material.Neon, Enum.PartType.Ball)
+		local light = Instance.new("PointLight")
+		light.Color = accent
+		light.Range = 6
+		light.Parent = m.Gem
 	elseif kind == "club" then
 		handle.Size = Vector3.new(0.35, 2.4, 0.35) * s
 		handle.CFrame = CFrame.new(0, 0.7 * s, 0)
@@ -634,7 +725,7 @@ function Bots.step(D, dt)
 					end
 				else
 					if #b.path == 0 then
-						local gx, gy = math.random(0, World.GN - 1), math.random(0, World.GN - 1)
+						local gx, gy = math.random(0, b.D.GN - 1), math.random(0, b.D.GN - 1)
 						b.pathGoal = nil
 						walkPath(b, D.roomCenter(gx, gy) + Vector3.new(0, 3, 0))
 					else
@@ -740,7 +831,7 @@ end)
 local Profiles, Session, Dirty = {}, {}, {}
 
 local function newProfile()
-	return { gold = 0, stash = {}, eq = { w = 0, a = 0, t = 0 }, cls = "Fighter", pot = 2, nid = 1, raid = 0, kills = 0, extracts = 0, deaths = 0 }
+	return { gold = 0, stash = {}, eq = { w = 0, h = 0, a = 0, b = 0, t = 0 }, cls = "Fighter", pot = 2, nid = 1, raid = 0, kills = 0, extracts = 0, deaths = 0, xp = 0, level = 1, storyFloor = 1, lastDaily = "" }
 end
 
 local function loadProfile(plr)
@@ -762,6 +853,10 @@ local function loadProfile(plr)
 	if not Classes[p.cls] then
 		p.cls = "Fighter"
 	end
+	for _, slot in ipairs(Items.Slots) do
+		p.eq[slot] = p.eq[slot] or 0
+	end
+	p.xp, p.level, p.storyFloor, p.lastDaily = p.xp or 0, p.level or 1, p.storyFloor or 1, p.lastDaily or ""
 	return p
 end
 
@@ -799,22 +894,41 @@ local function find(plr, id)
 end
 
 local function isEquipped(p, id)
-	return id ~= 0 and (p.eq.w == id or p.eq.a == id or p.eq.t == id)
+	if not id or id == 0 then
+		return false
+	end
+	for _, sl in ipairs(Items.Slots) do
+		if p.eq[sl] == id then
+			return true
+		end
+	end
+	return false
 end
 
 local function stats(plr)
 	local p = Profiles[plr]
 	local c = Classes[p.cls]
-	local gs = 0
-	local function item(id)
-		local _, _, it = find(plr, id)
+	local lb = Items.levelBonus(p.level)
+	local gs, e = 0, {}
+	for _, slot in ipairs(Items.Slots) do
+		local _, _, it = find(plr, p.eq[slot])
 		if it then
 			gs += Items.gearScore(it)
+			e[slot] = it
 		end
-		return it
 	end
-	local w, a, t = item(p.eq.w), item(p.eq.a), item(p.eq.t)
-	return { hp = c.hp + (a and a.p * 3 or 0) + (t and t.p or 0), dm = c.dm + (w and w.p or 0), def = a and a.p or 0, gs = gs, weapon = w }
+	local w, h, a, b, t = e.w, e.h, e.a, e.b, e.t
+	local wt = Items.weaponType(w, p.cls)
+	if w and w.c ~= p.cls then
+		wt = Items.WeaponTypes[Items.WeaponName[p.cls]]
+	end
+	return {
+		hp = c.hp + lb.hp + (a and a.p * 3 or 0) + (h and h.p * 2 or 0) + (t and t.p or 0),
+		dm = math.floor((c.dm + lb.dm + (w and w.p or 0)) * wt.dm + 0.5),
+		def = (a and a.p or 0) + (h and h.p or 0),
+		sp = c.sp + (b and b.p or 0),
+		cd = c.cd * wt.cd, rg = c.rg * wt.rg, gs = gs, weapon = w, helmet = h, wt = wt,
+	}
 end
 
 local function cleanItem(i)
@@ -834,10 +948,38 @@ local function updateLeaderstats(plr)
 	local p = Profiles[plr]
 	local ls = plr:FindFirstChild("leaderstats")
 	if p and ls then
+		ls.Level.Value = p.level or 1
 		ls.Gold.Value = p.gold
 		ls.Kills.Value = p.kills or 0
 		ls.Extracts.Value = p.extracts or 0
 	end
+end
+
+local MsgEventRef = MsgEvent
+local function addXP(plr, amount)
+	local p = Profiles[plr]
+	if not p or amount <= 0 then
+		return
+	end
+	p.xp += math.floor(amount)
+	local leveled = false
+	while p.level < Items.MAX_LEVEL and p.xp >= Items.xpFor(p.level) do
+		p.xp -= Items.xpFor(p.level)
+		p.level += 1
+		leveled = true
+	end
+	if leveled then
+		MsgEventRef:FireClient(plr, "LEVEL UP! You are now level " .. p.level .. ". More health and damage.")
+		local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			local sp = Instance.new("Sparkles")
+			sp.SparkleColor = Color3.fromRGB(255, 210, 90)
+			sp.Parent = hrp
+			Debris:AddItem(sp, 2)
+		end
+	end
+	Dirty[plr] = true
+	updateLeaderstats(plr)
 end
 
 ---------------------------------------------------------------- lobby
@@ -890,7 +1032,7 @@ local function adventurers(D)
 		if s.inRaid and s.dungeon == D.def.id then
 			local hrp, hum = root(plr)
 			if hrp and hum and hum.Health > 0 then
-				table.insert(list, { kind = "player", plr = plr, root = hrp, hum = hum, model = plr.Character, name = plr.Name, hidden = (s.hiddenUntil or 0) > t, party = s.party })
+				table.insert(list, { kind = "player", plr = plr, root = hrp, hum = hum, model = plr.Character, name = plr.Name, hidden = (s.hiddenUntil or 0) > t or (s.protectUntil or 0) > t, party = s.party })
 			end
 		end
 	end
@@ -949,6 +1091,7 @@ end
 ---------------------------------------------------------------- damage
 local sendState -- forward
 local die -- forward
+local safeSpawn -- forward
 
 local function samePartyOrSelf(a, b)
 	if a == b then
@@ -985,7 +1128,7 @@ local function damage(target, amount, src, crit)
 			return 0
 		end
 		local s = Session[target.plr]
-		if not (s and s.inRaid) then
+		if not (s and s.inRaid) or (s.protectUntil or 0) > os.clock() then
 			return 0
 		end
 		applied = reduce(amount, stats(target.plr).def)
@@ -998,11 +1141,12 @@ local function damage(target, amount, src, crit)
 	return applied
 end
 
-local function credit(src)
+local function credit(src, xp)
 	if src and src.kind == "player" and Profiles[src.plr] then
 		local p = Profiles[src.plr]
 		p.kills = (p.kills or 0) + 1
 		Dirty[src.plr] = true
+		addXP(src.plr, xp or 5)
 		updateLeaderstats(src.plr)
 	end
 end
@@ -1077,7 +1221,10 @@ function Ctx.botLoot(b, part)
 end
 function Ctx.onMobDied(m, src, pos)
 	local D = m.D
-	credit(src)
+	credit(src, m.boss and 120 or 6)
+	if m.boss and D.story then
+		Ctx.storyBossDown(D, pos)
+	end
 	if m.boss then
 		local hoard = {}
 		for i = 1, 6 do
@@ -1090,7 +1237,7 @@ function Ctx.onMobDied(m, src, pos)
 	end
 end
 function Ctx.onBotDied(b, src, items, pos)
-	credit(src)
+	credit(src, 35)
 	feed(b.D, (src and src.name or "The dungeon") .. " killed " .. b.name)
 	local drop = {}
 	for i = 1, math.min(12, #items) do
@@ -1164,8 +1311,24 @@ function sendState(plr, msg)
 			table.insert(others, { name = o.Name, id = o.UserId, busy = Session[o].party ~= nil or Session[o].inRaid })
 		end
 	end
+	local open = {}
+	for _, party in ipairs(Parties) do
+		if party ~= s.party and party.open and #party.members < Items.PARTY_MAX then
+			table.insert(open, { leader = party.leader.Name, id = party.leader.UserId, size = #party.members })
+		end
+	end
+	if party then
+		party.open = s.party.open
+	end
+	local area
+	local D = s.inRaid and s.dungeon and Dungeons[s.dungeon]
+	if D then
+		area = { name = D.def.name, theme = D.def.theme or D.def.id, story = D.story == true, floor = D.floor, endKey = (not D.story) and ("End_" .. D.def.id) or nil }
+	end
 	local st = stats(plr)
 	StateEvent:FireClient(plr, {
+		level = p.level, xp = p.xp, xpNext = Items.xpFor(p.level), storyFloor = p.storyFloor or 1,
+		cd = st.cd, rg = st.rg, sp = st.sp, wtModel = st.wt.model, area = area, openParties = open,
 		gold = p.gold, pot = p.pot, cls = p.cls, eq = p.eq, stash = p.stash, bag = s.bag,
 		inRaid = s.inRaid, dungeon = s.dungeon, loot = loot,
 		hp = st.hp, dm = st.dm, def = st.def, gs = st.gs,
@@ -1194,12 +1357,7 @@ local function leaveParty(plr)
 			break
 		end
 	end
-	if #party.members <= 1 then
-		for _, m in ipairs(party.members) do
-			if Session[m] then
-				Session[m].party = nil
-			end
-		end
+	if #party.members == 0 then
 		for i, x in ipairs(Parties) do
 			if x == party then
 				table.remove(Parties, i)
@@ -1212,7 +1370,7 @@ local function leaveParty(plr)
 end
 
 ---------------------------------------------------------------- raid flow
-local function weaponOn(plr, cls, weapon)
+local function weaponOn(plr, st)
 	local ch = plr.Character
 	local hand = ch and (ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm"))
 	if not hand then
@@ -1223,7 +1381,29 @@ local function weaponOn(plr, cls, weapon)
 		old:Destroy()
 	end
 	local att = hand:FindFirstChild("RightGripAttachment")
-	Visuals.attach(Visuals.weapon(Visuals.ClassWeapon[cls], weapon and Items.RarityColor[weapon.r] or nil, 1), hand, att and att.CFrame or CFrame.new(0, -1, 0))
+	Visuals.attach(Visuals.weapon(st.wt.model, st.weapon and Items.RarityColor[st.weapon.r] or nil, 1), hand, att and att.CFrame or CFrame.new(0, -1, 0))
+	-- helmet
+	local oldHelm = ch:FindFirstChild("VB_Helmet")
+	if oldHelm then
+		oldHelm:Destroy()
+	end
+	local head = ch:FindFirstChild("Head")
+	if st.helmet and head then
+		local helm = Instance.new("Part")
+		helm.Name = "VB_Helmet"
+		helm.Size = head.Size * Vector3.new(1.15, 0.8, 1.15)
+		helm.Color = Color3.fromRGB(140, 140, 150):Lerp(Items.RarityColor[st.helmet.r], 0.45)
+		helm.Material = Enum.Material.Metal
+		helm.CanCollide = false
+		helm.CanQuery = false
+		helm.Massless = true
+		helm.CFrame = head.CFrame * CFrame.new(0, head.Size.Y * 0.25, 0)
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = head
+		w.Part1 = helm
+		w.Parent = helm
+		helm.Parent = ch
+	end
 end
 
 local function enterOne(plr, D, spawnPos)
@@ -1235,7 +1415,7 @@ local function enterOne(plr, D, spawnPos)
 	s.bag = {}
 	local _, _, weapon = find(plr, p.eq.w)
 	if not weapon then
-		local w = give(p, Items.make("w", 1, p.cls))
+		local w = give(p, Items.make("w", 1, p.cls, Items.WeaponName[p.cls]))
 		w.p, w.v, w.n = 4, 1, "Rusty " .. Items.WeaponName[p.cls]
 		table.insert(s.bag, w)
 		p.eq.w = w.id
@@ -1243,7 +1423,7 @@ local function enterOne(plr, D, spawnPos)
 	local st = stats(plr)
 	hum.MaxHealth = st.hp
 	hum.Health = st.hp
-	hum.WalkSpeed = Classes[p.cls].sp
+	hum.WalkSpeed = st.sp
 	hrp.CFrame = CFrame.new(spawnPos + Vector3.new(math.random(-3, 3), 4, math.random(-3, 3)))
 	local torch = Instance.new("PointLight")
 	torch.Name = "Torch"
@@ -1251,13 +1431,51 @@ local function enterOne(plr, D, spawnPos)
 	torch.Brightness = 1.2
 	torch.Color = Color3.fromRGB(255, 200, 140)
 	torch.Parent = hrp
-	weaponOn(plr, p.cls, st.weapon)
+	weaponOn(plr, st)
 	s.inRaid, s.dungeon, s.loot, s.lastSrc, s.enteredAt, s.raidKills = true, D.def.id, nil, nil, os.clock(), p.kills or 0
-	p.raid = 1
+	s.protectUntil = os.clock() + 8
+	local ff = Instance.new("ForceField")
+	ff.Visible = true
+	ff.Parent = plr.Character
+	Debris:AddItem(ff, 8)
+	p.raid = D.story and 0 or 1
 	Dirty[plr] = true
 	sendState(plr)
-	say(plr, D.def.name .. ": loot, survive, and find a portal to extract. Other adventurers may attack you!")
+	say(plr, D.story and (D.def.name .. ": beat the boss in the far corner to go deeper.") or (D.def.name .. ": loot, survive, and find a portal to extract. Other adventurers may attack you!"))
 	return true
+end
+
+-- pick the edge room with the fewest monsters nearby, then clear anything right at the spawn
+function safeSpawn(D)
+	local best, bestScore
+	for _, e in ipairs(D.edgeRooms) do
+		local c = D.roomCenter(e[1], e[2])
+		local score = 0
+		for _, m in ipairs(D.mobs) do
+			local d = (m.root.Position - c).Magnitude
+			if d < 40 then
+				score += m.boss and 100 or (40 - d)
+			end
+		end
+		for _, a in ipairs(adventurers(D)) do
+			if (a.root.Position - c).Magnitude < 40 then
+				score += 30
+			end
+		end
+		score += math.random() * 5
+		if not bestScore or score < bestScore then
+			best, bestScore = c, score
+		end
+	end
+	for i = #D.mobs, 1, -1 do
+		local m = D.mobs[i]
+		if not m.boss and (m.root.Position - best).Magnitude < 28 then
+			m.dead = true
+			table.remove(D.mobs, i)
+			m.model:Destroy()
+		end
+	end
+	return best
 end
 
 local function enterDungeon(plr, id)
@@ -1280,6 +1498,10 @@ local function enterDungeon(plr, id)
 		local ms = Session[m]
 		local _, hum = root(m)
 		if ms and not ms.inRaid and hum and hum.Health > 0 then
+			if (Profiles[m].level or 1) < (D.def.minLevel or 1) then
+				say(plr, D.def.name .. " needs level " .. D.def.minLevel .. ". " .. (m == plr and "You are" or (m.Name .. " is")) .. " level " .. Profiles[m].level .. ".")
+				return
+			end
 			if Profiles[m].gold < D.def.fee then
 				say(plr, m.Name .. " needs " .. D.def.fee .. " gold for this dungeon.")
 				if m ~= plr then
@@ -1290,13 +1512,127 @@ local function enterDungeon(plr, id)
 			table.insert(going, m)
 		end
 	end
-	local e = D.edgeRooms[math.random(1, #D.edgeRooms)]
-	local spawnPos = D.roomCenter(e[1], e[2])
+	local spawnPos = safeSpawn(D)
 	for _, m in ipairs(going) do
 		Profiles[m].gold -= D.def.fee
 		enterOne(m, D, spawnPos)
 		updateLeaderstats(m)
 	end
+end
+
+
+---------------------------------------------------------------- story mode: The Descent
+local storySlots = {}
+
+local function buildStory(floor)
+	local slot = 1
+	while storySlots[slot] do
+		slot += 1
+	end
+	storySlots[slot] = true
+	local theme = Items.Story.themes[((floor - 1) % #Items.Story.themes) + 1]
+	local base = Items.DungeonById[theme]
+	local def = table.clone(base)
+	def.id = "story_" .. slot
+	def.name = "The Descent · Floor " .. floor
+	def.theme = theme
+	def.origin = Vector3.new(-1400, 0, -1600 + slot * 260)
+	def.lootBonus = math.min(32, math.floor(base.lootBonus / 2) + floor * 2)
+	def.index = 10 + slot
+	def.floor = floor
+	local D = World.buildDungeon(def, (os.time() % 100000) + floor, { gn = 4, story = true })
+	D.mobs, D.bots, D.raidEnd, D.botSpawns, D.slot, D.floor = {}, {}, math.huge, 0, slot, floor
+	Dungeons[def.id] = D
+	local mult = { hp = 1 + 0.18 * (floor - 1), dm = 1 + 0.1 * (floor - 1) }
+	for _, c in ipairs(D.chestSpots) do
+		makeContainer(D, "chest", c.pos, nil, c.rich)
+	end
+	for _, sp in ipairs(D.mobSpots) do
+		Mobs.spawn(D, sp.type, sp.pos, mult)
+	end
+	Mobs.spawn(D, base.boss, D.bossSpot, { hp = 0.3 + 0.07 * floor, dm = 0.7 + 0.06 * floor })
+	return D
+end
+
+local function destroyStory(D)
+	for part, c in pairs(Containers) do
+		if c.D == D then
+			Containers[part] = nil
+		end
+	end
+	for _, m in ipairs(D.mobs) do
+		m.dead = true
+	end
+	D.folder:Destroy()
+	Dungeons[D.def.id] = nil
+	storySlots[D.slot] = nil
+end
+
+local function storyIntro(plr, D)
+	local lore = Items.Story.lore[math.min(D.floor, #Items.Story.lore)]
+	ResultEvent:FireClient(plr, { good = true, title = "FLOOR " .. D.floor, lines = { lore, "Defeat the boss in the far corner to open the way down.", "The blue portal by the entrance takes you home with your loot. No PvP, no timer." } })
+end
+
+local function startStory(plr, floor)
+	local s, p = Session[plr], Profiles[plr]
+	if s.inRaid then
+		return
+	end
+	if s.party and s.party.leader ~= plr then
+		say(plr, "Only your party leader can start the story.")
+		return
+	end
+	floor = math.clamp(math.floor(tonumber(floor) or 1), 1, p.storyFloor or 1)
+	local group = s.party and s.party.members or { plr }
+	local D = buildStory(floor)
+	local spawnPos = D.roomCenter(0, 0)
+	local any = false
+	for _, m in ipairs(group) do
+		local ms = Session[m]
+		local _, hum = root(m)
+		if ms and not ms.inRaid and hum and hum.Health > 0 then
+			if enterOne(m, D, spawnPos) then
+				any = true
+				storyIntro(m, D)
+			end
+		end
+	end
+	if not any then
+		destroyStory(D)
+	end
+end
+
+local function descend(D)
+	local members = {}
+	for plr, s in pairs(Session) do
+		if s.inRaid and s.dungeon == D.def.id then
+			table.insert(members, plr)
+		end
+	end
+	local nextD = buildStory(D.floor + 1)
+	local spawnPos = nextD.roomCenter(0, 0)
+	for _, plr in ipairs(members) do
+		local s, p = Session[plr], Profiles[plr]
+		local hrp = root(plr)
+		s.dungeon = nextD.def.id
+		s.loot = nil
+		s.protectUntil = os.clock() + 5
+		if hrp then
+			hrp.CFrame = CFrame.new(spawnPos + Vector3.new(math.random(-3, 3), 4, math.random(-3, 3)))
+		end
+		p.storyFloor = math.max(p.storyFloor or 1, nextD.floor)
+		addXP(plr, 60 + 20 * D.floor)
+		Dirty[plr] = true
+		sendState(plr)
+		storyIntro(plr, nextD)
+	end
+	destroyStory(D)
+end
+
+function Ctx.storyBossDown(D, pos)
+	local stairs = D.makePortal(D.GN - 1, D.GN - 1, "Descend", "Go deeper", Color3.fromRGB(190, 110, 255))
+	stairs.Position = Vector3.new(pos.X + 6, stairs.Position.Y, pos.Z)
+	feed(D, "The way down is open! Use the purple portal to reach floor " .. (D.floor + 1))
 end
 
 local function toLobby(plr)
@@ -1326,6 +1662,7 @@ local function extract(plr)
 		end
 	end
 	local kills = (p.kills or 0) - (s.raidKills or 0)
+	addXP(plr, 40 + value / 10)
 	s.bag, s.inRaid, s.loot, s.dungeon = {}, false, nil, nil
 	p.raid = 0
 	p.extracts = (p.extracts or 0) + 1
@@ -1347,11 +1684,26 @@ function die(plr, why)
 		return
 	end
 	local D = Dungeons[s.dungeon]
+	if s.lastSrc and s.lastSrc.kind == "player" and s.lastSrc.plr ~= plr then
+		credit(s.lastSrc, 50)
+	end
+	if D and D.story then
+		-- story mode is relaxed: keep equipped gear, only the backpack is lost
+		local n = #s.bag
+		s.bag, s.inRaid, s.loot, s.dungeon = {}, false, nil, nil
+		p.raid = 0
+		p.deaths = (p.deaths or 0) + 1
+		Dirty[plr] = true
+		feed(D, why)
+		ResultEvent:FireClient(plr, { good = false, title = "YOU FELL", lines = { "Floor " .. D.floor .. " of The Descent.", "Your equipped gear is safe. Your backpack (" .. n .. " items) was lost.", "Continue from floor " .. p.storyFloor .. " in the Play menu." } })
+		sendState(plr)
+		return
+	end
 	local lost = {}
 	for _, it in ipairs(s.bag) do
 		table.insert(lost, it)
 	end
-	for _, slot in ipairs({ "w", "a", "t" }) do
+	for _, slot in ipairs(Items.Slots) do
 		local list, i, it = find(plr, p.eq[slot])
 		if list == p.stash then
 			table.remove(p.stash, i)
@@ -1435,12 +1787,12 @@ local function strike(plr, dir, mult)
 		local off = dummy.Position - origin
 		local ok
 		if c.melee then
-			ok = off.Magnitude < c.rg + 3 and off.Unit:Dot(dir) > 0.5
+			ok = off.Magnitude < st.rg + 3 and off.Unit:Dot(dir) > 0.5
 		else
 			rayParams.FilterDescendantsInstances = { ch }
-			local res = workspace:Raycast(origin, dir * c.rg, rayParams)
+			local res = workspace:Raycast(origin, dir * st.rg, rayParams)
 			ok = res and res.Instance:IsDescendantOf(LOBBY_FOLDER) and (res.Position - dummy.Position).Magnitude < 5
-			bolt(origin + Vector3.new(0, -0.6, 0), res and res.Position or origin + dir * c.rg, Color3.fromRGB(230, 220, 180), 0.15)
+			bolt(origin + Vector3.new(0, -0.6, 0), res and res.Position or origin + dir * st.rg, Color3.fromRGB(230, 220, 180), 0.15)
 		end
 		if ok then
 			local dmg, crit = rollDamage(st.dm * mult)
@@ -1462,7 +1814,7 @@ local function strike(plr, dir, mult)
 		for _, t in ipairs(list) do
 			local off = t.root.Position - origin
 			local flat = Vector3.new(off.X, 0, off.Z)
-			local reach = c.rg + (t.boss and 4 or 1.5)
+			local reach = st.rg + (t.boss and 4 or 1.5)
 			if off.Magnitude <= reach and (flat.Magnitude < 3 or flat.Unit:Dot(flatDir) > cosCone) and lineClear(origin, t.root.Position, { ch, t.model }) then
 				local dmg, crit = rollDamage(st.dm * mult)
 				damage(t, dmg, srcInfo, crit)
@@ -1470,8 +1822,8 @@ local function strike(plr, dir, mult)
 		end
 	else
 		rayParams.FilterDescendantsInstances = { ch }
-		local res = workspace:Raycast(origin, dir * c.rg, rayParams)
-		local hitPos = res and res.Position or (origin + dir * c.rg)
+		local res = workspace:Raycast(origin, dir * st.rg, rayParams)
+		local hitPos = res and res.Position or (origin + dir * st.rg)
 		bolt(origin + Vector3.new(0, -0.6, 0), hitPos, p.cls == "Wizard" and Color3.fromRGB(150, 110, 255) or Color3.fromRGB(230, 220, 180), p.cls == "Wizard" and 0.5 or 0.15)
 		if res then
 			local model = res.Instance:FindFirstAncestorOfClass("Model")
@@ -1492,9 +1844,8 @@ AttackEvent.OnServerEvent:Connect(function(plr, dir)
 	if not (p and s) or typeof(dir) ~= "Vector3" or dir.Magnitude < 0.5 then
 		return
 	end
-	local c = Classes[p.cls]
 	local t = os.clock()
-	if lastAttack[plr] and t - lastAttack[plr] < c.cd * 0.95 then
+	if lastAttack[plr] and t - lastAttack[plr] < stats(plr).cd * 0.95 then
 		return
 	end
 	lastAttack[plr] = t
@@ -1550,8 +1901,8 @@ AbilityEvent.OnServerEvent:Connect(function(plr, dir)
 					part.Transparency = tr
 				end
 			end
-			if hum.Parent and Session[plr] and Session[plr].inRaid then
-				hum.WalkSpeed = c.sp
+			if hum.Parent and Session[plr] and Session[plr].inRaid and Profiles[plr] then
+				hum.WalkSpeed = stats(plr).sp
 			end
 		end)
 	elseif p.cls == "Ranger" then
@@ -1601,6 +1952,12 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(pp, p
 		enterDungeon(plr, pp:GetAttribute("Dungeon"))
 	elseif pp.Name == "Extract" and s.inRaid and near(plr, obj, 14) then
 		extract(plr)
+	elseif pp.Name == "Descend" and s.inRaid and near(plr, obj, 14) then
+		local D = Dungeons[s.dungeon]
+		if D and D.story and not D.descending then
+			D.descending = true
+			descend(D)
+		end
 	elseif pp.Name == "Search" and s.inRaid and Containers[obj] and near(plr, obj, 14) then
 		local c = Containers[obj]
 		if not c.items then
@@ -1636,6 +1993,32 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 	elseif action == "enter" and type(arg) == "string" then
 		enterDungeon(plr, arg)
 		return
+	elseif action == "story" and type(arg) == "number" then
+		startStory(plr, arg)
+		return
+	elseif action == "createparty" and not s.party and not s.inRaid then
+		local party = { leader = plr, members = { plr }, open = true }
+		table.insert(Parties, party)
+		s.party = party
+		sendAll()
+		return
+	elseif action == "joinparty" and type(arg) == "number" and not s.party and not s.inRaid then
+		for _, party in ipairs(Parties) do
+			if party.leader.UserId == arg and party.open and #party.members < Items.PARTY_MAX then
+				table.insert(party.members, plr)
+				s.party = party
+				for _, m in ipairs(party.members) do
+					say(m, plr.Name .. " joined the party")
+				end
+				break
+			end
+		end
+		sendAll()
+		return
+	elseif action == "partyopen" and s.party and s.party.leader == plr then
+		s.party.open = not s.party.open
+		sendAll()
+		return
 	elseif action == "class" and Classes[arg] and not s.inRaid then
 		p.cls = arg
 		local _, _, w = find(plr, p.eq.w)
@@ -1653,12 +2036,15 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 					hum.MaxHealth = st.hp
 					hum.Health = math.min(hum.Health, hum.MaxHealth)
 				end
-				if it.k == "w" then
-					weaponOn(plr, p.cls, st.weapon)
+				if it.k == "w" or it.k == "h" then
+					weaponOn(plr, st)
+				end
+				if hum then
+					hum.WalkSpeed = st.sp
 				end
 			end
 		end
-	elseif action == "unequip" and (arg == "w" or arg == "a" or arg == "t") and not s.inRaid then
+	elseif action == "unequip" and type(arg) == "string" and Items.SlotName[arg] and not s.inRaid then
 		p.eq[arg] = 0
 	elseif action == "sell" and type(arg) == "number" and not s.inRaid and not isEquipped(p, arg) then
 		local it = removeFromStash(p, arg)
@@ -1686,8 +2072,8 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 		p.pot += 1
 	elseif action == "crate" and p.gold >= Items.CRATE_PRICE and #p.stash < Items.STASH_MAX and not s.inRaid then
 		p.gold -= Items.CRATE_PRICE
-		local kinds = { "w", "a", "t" }
-		local it = give(p, Items.make(kinds[math.random(1, 3)], math.min(3, Items.rollRarity(0)), math.random() < 0.6 and p.cls or nil))
+		local kinds = { "w", "h", "a", "b", "t" }
+		local it = give(p, Items.make(kinds[math.random(1, #kinds)], math.min(3, Items.rollRarity(0)), math.random() < 0.6 and p.cls or nil))
 		table.insert(p.stash, it)
 		msg = "Crate: " .. it.n
 	elseif action == "drop" and type(arg) == "number" and s.inRaid and not isEquipped(p, arg) then
@@ -1746,7 +2132,7 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 			Invites[plr] = nil
 			local party = fs.party
 			if not party then
-				party = { leader = from, members = { from } }
+				party = { leader = from, members = { from }, open = true }
 				table.insert(Parties, party)
 				fs.party = party
 			end
@@ -1796,7 +2182,7 @@ end
 local function onPlayerAdded(plr)
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
-	for _, n in ipairs({ "Gold", "Kills", "Extracts" }) do
+	for _, n in ipairs({ "Level", "Gold", "Kills", "Extracts" }) do
 		local v = Instance.new("IntValue")
 		v.Name = n
 		v.Parent = ls
@@ -1809,7 +2195,7 @@ local function onPlayerAdded(plr)
 	Profiles[plr] = p
 	Session[plr] = { bag = {}, inRaid = false }
 	if p.raid == 1 then
-		for _, slot in ipairs({ "w", "a", "t" }) do
+		for _, slot in ipairs(Items.Slots) do
 			removeFromStash(p, p.eq[slot])
 			p.eq[slot] = 0
 		end
@@ -1818,6 +2204,17 @@ local function onPlayerAdded(plr)
 		task.delay(4, function()
 			if plr.Parent then
 				say(plr, "You left a raid unfinished and lost your equipped gear.")
+			end
+		end)
+	end
+	local today = os.date("!%Y-%m-%d")
+	if p.lastDaily ~= today then
+		p.lastDaily = today
+		p.gold += 75
+		Dirty[plr] = true
+		task.delay(6, function()
+			if plr.Parent then
+				say(plr, "Daily reward: +75 gold. Come back tomorrow for more!")
 			end
 		end)
 	end
@@ -1837,8 +2234,9 @@ end
 
 Players.PlayerRemoving:Connect(function(plr)
 	local p, s = Profiles[plr], Session[plr]
-	if p and s and s.inRaid then
-		for _, slot in ipairs({ "w", "a", "t" }) do
+	local inStory = s and s.dungeon and Dungeons[s.dungeon] and Dungeons[s.dungeon].story
+	if p and s and s.inRaid and not inStory then
+		for _, slot in ipairs(Items.Slots) do
 			removeFromStash(p, p.eq[slot])
 			p.eq[slot] = 0
 		end
@@ -1932,6 +2330,12 @@ RunService.Heartbeat:Connect(function(dt)
 		-- NPC adventurers fill quiet dungeons
 		for id, D in pairs(Dungeons) do
 			local n = realCount(D)
+			if D.story then
+				if n == 0 and not D.descending then
+					destroyStory(D)
+				end
+				continue
+			end
 			workspace:SetAttribute("Count_" .. id, n)
 			local want = n > 0 and math.clamp(4 - n, 0, 3) or 0
 			if #D.bots < want and D.botSpawns < 8 and D.raidEnd - t > 200 then
@@ -1993,12 +2397,88 @@ local function weld(a, b)
 	w.Parent = b
 end
 
+-- extra details per enemy type, built on top of the basic body
+local function features(model, name, def, root, head, s, tr, mat)
+	local function add(base, partName, size, offset, color, m, shape)
+		local p = bodyPart(model, partName, size * s, base.CFrame * offset, color, m or mat, tr)
+		if shape then
+			p.Shape = shape
+		end
+		weld(base, p)
+		return p
+	end
+	local dark = def.color:Lerp(Color3.new(0, 0, 0), 0.55)
+	local hs = head.Size.Y / s
+	if name == "Skeleton" or name == "Skeleton Archer" then
+		for i = 0, 2 do
+			add(root, "Rib", Vector3.new(1.6, 0.16, 0.12), CFrame.new(0, (0.55 - i * 0.45) * s, -0.52 * s), dark)
+		end
+		add(head, "Jaw", Vector3.new(1.0, 0.35, 1.0), CFrame.new(0, -0.6 * s, -0.08 * s), def.color:Lerp(Color3.new(0, 0, 0), 0.15))
+		for _, x in ipairs({ -0.3, 0.3 }) do
+			add(head, "Socket", Vector3.new(0.38, 0.38, 0.05), CFrame.new(x * s, 0.12 * s, -(hs / 2 + 0.01) * s), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic)
+		end
+		if name == "Skeleton Archer" then
+			add(head, "Hood", Vector3.new(1.55, 1.2, 1.5), CFrame.new(0, 0.25 * s, 0.12 * s), Color3.fromRGB(45, 40, 36), Enum.Material.Fabric)
+		end
+	elseif name == "Zombie" then
+		add(root, "Shirt", Vector3.new(2.08, 1.6, 1.08), CFrame.new(0, 0.2 * s, 0), Color3.fromRGB(80, 62, 50), Enum.Material.Fabric)
+		add(head, "Hair", Vector3.new(1.35, 0.35, 1.35), CFrame.new(0, 0.6 * s, 0), Color3.fromRGB(40, 36, 30))
+	elseif name == "Goblin" or name == "Goblin Archer" then
+		for _, x in ipairs({ -1, 1 }) do
+			add(head, "Ear", Vector3.new(1.1, 0.35, 0.18), CFrame.new(x * 0.95 * s, 0.25 * s, 0) * CFrame.Angles(0, 0, math.rad(-20 * x)), def.color)
+		end
+		add(head, "Nose", Vector3.new(0.3, 0.3, 0.6), CFrame.new(0, -0.05 * s, -0.85 * s), def.color:Lerp(Color3.new(0.3, 0.1, 0), 0.3))
+		add(root, "Loincloth", Vector3.new(2.05, 0.7, 1.05), CFrame.new(0, -0.75 * s, 0), Color3.fromRGB(110, 80, 50), Enum.Material.Fabric)
+		if name == "Goblin Archer" then
+			add(head, "Cap", Vector3.new(1.4, 0.5, 1.4), CFrame.new(0, 0.7 * s, 0), Color3.fromRGB(50, 80, 40), Enum.Material.Fabric)
+		end
+	elseif name == "Imp" or name == "Demon" or name == "Ash Lord" then
+		for _, x in ipairs({ -1, 1 }) do
+			add(head, "Horn", Vector3.new(0.25, 0.9, 0.25), CFrame.new(x * 0.45 * s, 0.85 * s, 0) * CFrame.Angles(0, 0, math.rad(-25 * x)), Color3.fromRGB(30, 24, 20), Enum.Material.SmoothPlastic)
+			local wing = add(root, "Wing", Vector3.new(2.6, 2.2, 0.12), CFrame.new(x * 1.6 * s, 0.6 * s, 0.75 * s) * CFrame.Angles(0, math.rad(35 * x), math.rad(-15 * x)), dark, Enum.Material.SmoothPlastic)
+			wing.Transparency = 0.15
+		end
+		add(root, "Tail", Vector3.new(0.25, 0.25, 2.2), CFrame.new(0, -0.8 * s, 1.4 * s) * CFrame.Angles(math.rad(25), 0, 0), dark)
+	elseif name == "Wraith" then
+		add(head, "Hood", Vector3.new(1.6, 1.6, 1.6), CFrame.new(0, 0.15 * s, 0.15 * s), Color3.fromRGB(30, 34, 48), Enum.Material.Fabric)
+		add(root, "Cloak", Vector3.new(2.4, 3.6, 1.4), CFrame.new(0, -1.5 * s, 0.1 * s), Color3.fromRGB(30, 34, 48), Enum.Material.Fabric).Transparency = 0.35
+	elseif name == "Lich King" then
+		add(root, "Robe", Vector3.new(2.6, 3.2, 1.5), CFrame.new(0, -1.4 * s, 0), Color3.fromRGB(60, 20, 90), Enum.Material.Fabric)
+		add(root, "Cape", Vector3.new(2.4, 3.6, 0.15), CFrame.new(0, -0.6 * s, 0.6 * s), Color3.fromRGB(30, 10, 50), Enum.Material.Fabric)
+		add(head, "Jaw", Vector3.new(1.0, 0.35, 1.0), CFrame.new(0, -0.6 * s, -0.08 * s), def.color)
+	elseif name == "Cave Troll" then
+		add(root, "Belly", Vector3.new(2.3, 1.8, 1.5), CFrame.new(0, -0.2 * s, -0.25 * s), def.color:Lerp(Color3.fromRGB(150, 140, 110), 0.3))
+		for _, x in ipairs({ -1, 1 }) do
+			add(head, "Tusk", Vector3.new(0.18, 0.5, 0.18), CFrame.new(x * 0.35 * s, -0.55 * s, -0.7 * s), Color3.fromRGB(240, 230, 200))
+		end
+		add(root, "Loincloth", Vector3.new(2.1, 0.8, 1.1), CFrame.new(0, -0.85 * s, 0), Color3.fromRGB(90, 60, 40), Enum.Material.Fabric)
+	elseif name == "Spider" then
+		add(root, "Mark", Vector3.new(0.7, 0.1, 0.9), CFrame.new(0, 1.45 * s, 2.6 * s), Color3.fromRGB(200, 20, 20), Enum.Material.Neon)
+	end
+	if name == "Ash Lord" then
+		add(root, "Cape", Vector3.new(2.4, 3.6, 0.15), CFrame.new(0, -0.6 * s, 0.6 * s), Color3.fromRGB(120, 30, 10), Enum.Material.Fabric)
+	end
+end
+
+-- limbs hang from Weld joints (J_*) so the client can swing them as they walk
+local function limb(model, root, name, size, jointPos, color, mat, tr, armsUp)
+	local p = bodyPart(model, name, size, root.CFrame, color, mat, tr)
+	local j = Instance.new("Weld")
+	j.Name = "J_" .. name
+	j.Part0 = root
+	j.Part1 = p
+	j.C0 = CFrame.new(jointPos) * (armsUp and CFrame.Angles(math.rad(80), 0, 0) or CFrame.new())
+	j.C1 = CFrame.new(0, size.Y / 2 - math.min(size.X, size.Z) / 2, 0)
+	j.Parent = p
+	return p
+end
+
 -- def: an Items.Enemies entry (or a custom table with the same fields)
 function Mobs.buildBody(def, name, pos)
 	local s = def.scale or 1
 	local model = Instance.new("Model")
 	model.Name = name
-	local tr = def.ghost and 0.45 or 0
+	local tr = def.ghost and 0.35 or 0
 	local mat = def.ghost and Enum.Material.Glass or Enum.Material.SmoothPlastic
 	local root = Instance.new("Part")
 	root.Name = "HumanoidRootPart"
@@ -2012,45 +2492,67 @@ function Mobs.buildBody(def, name, pos)
 		root.CFrame = CFrame.new(pos + Vector3.new(0, hip + root.Size.Y / 2, 0))
 		root.Parent = model
 		head = bodyPart(model, "Head", Vector3.new(1.6, 1.1, 1.2) * s, root.CFrame * CFrame.new(0, 0, -2.2 * s), def.color, mat, tr)
-		bodyPart(model, "Abdomen", Vector3.new(2.6, 2, 2.8) * s, root.CFrame * CFrame.new(0, 0.4 * s, 2.6 * s), def.color:Lerp(Color3.new(0.4, 0, 0), 0.3), mat, tr)
+		weld(root, head)
+		local abd = bodyPart(model, "Abdomen", Vector3.new(2.6, 2, 2.8) * s, root.CFrame * CFrame.new(0, 0.4 * s, 2.6 * s), def.color:Lerp(Color3.new(0.4, 0, 0), 0.3), mat, tr)
+		weld(root, abd)
 		for i = 0, 3 do
 			for _, side in ipairs({ -1, 1 }) do
 				local z = (-1.2 + i * 0.8) * s
-				bodyPart(model, "Leg", Vector3.new(0.25, 0.25, 3) * s,
+				local leg = bodyPart(model, "Leg", Vector3.new(0.25, 0.25, 3) * s,
 					root.CFrame * CFrame.new(side * 1.9 * s, -0.4 * s, z) * CFrame.Angles(0, math.rad(90 * side), math.rad(35 * side)),
 					def.color, mat, tr)
+				weld(root, leg)
 			end
 		end
 	else
-		root.Size = Vector3.new(2, 2, 1) * s
+		local thin = (name == "Skeleton" or name == "Skeleton Archer" or name == "Lich King") and 0.55 or 0.85
+		local torso = Vector3.new(2, 2, 1) * s
+		root.Size = torso
 		hip = 2 * s
-		root.CFrame = CFrame.new(pos + Vector3.new(0, hip + root.Size.Y / 2, 0))
+		if def.ghost then
+			hip = 3 * s -- wraiths float
+		end
+		root.CFrame = CFrame.new(pos + Vector3.new(0, hip + torso.Y / 2, 0))
 		root.Parent = model
 		head = bodyPart(model, "Head", Vector3.new(1.3, 1.3, 1.3) * s, root.CFrame * CFrame.new(0, 1.65 * s, 0), def.color, mat, tr)
-		bodyPart(model, "LeftArm", Vector3.new(0.8, 2, 0.8) * s, root.CFrame * CFrame.new(-1.4 * s, 0, 0), def.color, mat, tr)
-		rightArm = bodyPart(model, "RightArm", Vector3.new(0.8, 2, 0.8) * s, root.CFrame * CFrame.new(1.4 * s, 0, 0), def.color, mat, tr)
-		bodyPart(model, "LeftLeg", Vector3.new(0.9, 2, 0.9) * s, root.CFrame * CFrame.new(-0.5 * s, -2 * s, 0), def.color:Lerp(Color3.new(0, 0, 0), 0.25), mat, tr)
-		bodyPart(model, "RightLeg", Vector3.new(0.9, 2, 0.9) * s, root.CFrame * CFrame.new(0.5 * s, -2 * s, 0), def.color:Lerp(Color3.new(0, 0, 0), 0.25), mat, tr)
+		weld(root, head)
+		local armsUp = name == "Zombie"
+		local armSize = Vector3.new(0.8 * thin, 2, 0.8 * thin) * s
+		limb(model, root, "LeftArm", armSize, Vector3.new(-(1 + 0.4 * thin) * s, 0.85 * s, 0), def.color, mat, tr, armsUp)
+		rightArm = limb(model, root, "RightArm", armSize, Vector3.new((1 + 0.4 * thin) * s, 0.85 * s, 0), def.color, mat, tr, armsUp)
+		if not def.ghost then
+			local legColor = def.color:Lerp(Color3.new(0, 0, 0), 0.25)
+			local legSize = Vector3.new(0.9 * thin, 2, 0.9 * thin) * s
+			limb(model, root, "LeftLeg", legSize, Vector3.new(-0.5 * s, -1 * s, 0), legColor, mat, tr)
+			limb(model, root, "RightLeg", legSize, Vector3.new(0.5 * s, -1 * s, 0), legColor, mat, tr)
+		end
 		if def.boss then
-			-- crown / horns
-			bodyPart(model, "Crown", Vector3.new(1.5, 0.5, 1.5) * s, head.CFrame * CFrame.new(0, 0.85 * s, 0), Color3.fromRGB(255, 200, 60), Enum.Material.Neon)
+			local crown = bodyPart(model, "Crown", Vector3.new(1.5, 0.5, 1.5) * s, head.CFrame * CFrame.new(0, 0.85 * s, 0), Color3.fromRGB(255, 200, 60), Enum.Material.Neon)
+			weld(head, crown)
 		end
 	end
 	for _, side in ipairs({ -0.3, 0.3 }) do
-		local eye = bodyPart(model, "Eye", Vector3.new(0.25, 0.25, 0.1) * s, head.CFrame * CFrame.new(side * s, 0.15 * s, -head.Size.Z / 2 - 0.02), def.eye, Enum.Material.Neon)
+		local eye = bodyPart(model, "Eye", Vector3.new(0.25, 0.25, 0.1) * s, head.CFrame * CFrame.new(side * s, 0.12 * s, -head.Size.Z / 2 - 0.03), def.eye, Enum.Material.Neon)
 		weld(head, eye)
 	end
-	for _, p in ipairs(model:GetChildren()) do
-		if p:IsA("BasePart") and p ~= root and p.Name ~= "Eye" then
-			weld(root, p)
-		end
-	end
+	features(model, name, def, root, head, s, tr, mat)
 	if def.fire then
 		local f = Instance.new("Fire")
 		f.Size = 2 * s
 		f.Heat = 3
 		f.Color = Color3.fromRGB(255, 120, 40)
 		f.Parent = root
+	end
+	if def.ghost then
+		local pe = Instance.new("ParticleEmitter")
+		pe.Color = ColorSequence.new(Color3.fromRGB(150, 200, 255))
+		pe.LightEmission = 0.6
+		pe.Transparency = NumberSequence.new(0.5, 1)
+		pe.Size = NumberSequence.new(1.2, 0)
+		pe.Rate = 12
+		pe.Lifetime = NumberRange.new(0.8, 1.4)
+		pe.Speed = NumberRange.new(0.5, 1)
+		pe.Parent = root
 	end
 	if def.weapon and rightArm then
 		Visuals.attach(Visuals.weapon(def.weapon, def.eye, s), rightArm, CFrame.new(0, -1 * s, 0))
@@ -2069,11 +2571,18 @@ function Mobs.buildBody(def, name, pos)
 	hum.BreakJointsOnDeath = false
 	hum.Parent = model
 	model.PrimaryPart = root
+	game:GetService("CollectionService"):AddTag(model, "VBMob")
 	return model, hum, root
 end
 
-function Mobs.spawn(D, typeName, pos)
+-- mult (optional) = { hp = x, dm = y } makes deeper story floors tougher
+function Mobs.spawn(D, typeName, pos, mult)
 	local def = Items.Enemies[typeName]
+	if mult then
+		def = table.clone(def)
+		def.hp = math.floor(def.hp * mult.hp)
+		def.dm = def.dm * mult.dm
+	end
 	local model, hum, root = Mobs.buildBody(def, typeName, pos)
 	model.Parent = D.folder
 	pcall(function()
@@ -2170,6 +2679,7 @@ function Mobs.step(D, dt)
 					end
 					if m.cd <= 0 and bestD <= def.ranged then
 						m.cd = def.boss and 1.8 or 2.1
+						m.model:SetAttribute("Atk", os.clock())
 						Ctx.projectile(D, mpos + Vector3.new(0, 1.5 * (def.scale or 1), 0), best, {
 							damage = def.dm, src = m, speed = def.fire and 55 or 75,
 							color = def.fire and Color3.fromRGB(255, 120, 30) or (def.boss and Color3.fromRGB(200, 90, 255) or Color3.fromRGB(230, 220, 190)),
@@ -2180,6 +2690,7 @@ function Mobs.step(D, dt)
 					m.hum:MoveTo(tpos)
 					if bestD <= reach and m.cd <= 0 then
 						m.cd = def.boss and 1.6 or 1.15
+						m.model:SetAttribute("Atk", os.clock())
 						Ctx.damage(best, def.dm, m)
 					end
 				end
@@ -2371,13 +2882,16 @@ end
 
 ---------------------------------------------------------------- dungeon
 -- returns D = { def, folder, map, origin, graph, edgeRooms, portals, chestSpots, mobSpots, bossSpot, lava }
-function World.buildDungeon(def, seed)
+function World.buildDungeon(def, seed, opts)
+	opts = opts or {}
+	local GN = opts.gn or World.GN
+	local MW = GN * TS + 1
 	local folder = Instance.new("Folder")
 	folder.Name = "Dungeon_" .. def.id
 	folder.Parent = workspace
 	local R = Random.new(seed + def.index * 7919)
 	local O = def.origin
-	local D = { def = def, folder = folder, origin = O, graph = {}, portals = {}, chestSpots = {}, mobSpots = {}, lava = {}, seed = seed }
+	local D = { def = def, folder = folder, origin = O, graph = {}, portals = {}, chestSpots = {}, mobSpots = {}, lava = {}, seed = seed, GN = GN, story = opts.story }
 
 	local function tileToWorld(tx, ty, y)
 		return O + Vector3.new(tx * T, y or 0, ty * T)
@@ -2526,25 +3040,36 @@ function World.buildDungeon(def, seed)
 		table.insert(D.edgeRooms, { 0, i })
 		table.insert(D.edgeRooms, { GN - 1, i })
 	end
-	local usedRooms = {}
-	while #D.portals < 3 do
-		local e = D.edgeRooms[R:NextInteger(1, #D.edgeRooms)]
-		local k = key(e[1], e[2])
-		if not usedRooms[k] then
-			usedRooms[k] = true
-			local p = part({ Name = "Portal", Size = Vector3.new(5, 10, 1), Position = D.roomCenter(e[1], e[2]) + Vector3.new(0, 5, 0), Color = def.portal, Material = Enum.Material.Neon, Transparency = 0.2, CanCollide = false, CanQuery = false, Parent = folder })
-			part({ Size = Vector3.new(0.4, 7, 7), Position = D.roomCenter(e[1], e[2]) + Vector3.new(0, 0.2, 0), Color = def.portal, Material = Enum.Material.Neon, Transparency = 0.5, CanCollide = false, CanQuery = false, Shape = Enum.PartType.Cylinder, Orientation = Vector3.new(0, 0, 90), Parent = folder })
-			light(p, def.portal, 28, 1.5)
-			local sp = Instance.new("ParticleEmitter")
-			sp.Color = ColorSequence.new(def.portal)
-			sp.LightEmission = 1
-			sp.Size = NumberSequence.new(0.4, 0)
-			sp.Speed = NumberRange.new(1, 3)
-			sp.Rate = 20
-			sp.Lifetime = NumberRange.new(1, 2)
-			sp.Parent = p
-			World.prompt(p, "Extract", "Extract", "Portal", 4, 10)
-			table.insert(D.portals, p)
+	local function portal(gx, gy, name, action, color)
+		local p = part({ Name = "Portal", Size = Vector3.new(5, 10, 1), Position = D.roomCenter(gx, gy) + Vector3.new(0, 5, 0), Color = color, Material = Enum.Material.Neon, Transparency = 0.2, CanCollide = false, CanQuery = false, Parent = folder })
+		part({ Size = Vector3.new(0.4, 7, 7), Position = D.roomCenter(gx, gy) + Vector3.new(0, 0.2, 0), Color = color, Material = Enum.Material.Neon, Transparency = 0.5, CanCollide = false, CanQuery = false, Shape = Enum.PartType.Cylinder, Orientation = Vector3.new(0, 0, 90), Parent = folder })
+		light(p, color, 28, 1.5)
+		local sp = Instance.new("ParticleEmitter")
+		sp.Color = ColorSequence.new(color)
+		sp.LightEmission = 1
+		sp.Size = NumberSequence.new(0.4, 0)
+		sp.Speed = NumberRange.new(1, 3)
+		sp.Rate = 20
+		sp.Lifetime = NumberRange.new(1, 2)
+		sp.Parent = p
+		World.prompt(p, name, action, "Portal", name == "Extract" and 4 or 1, 10)
+		table.insert(D.portals, p)
+		return p
+	end
+	D.makePortal = portal
+	if opts.story then
+		-- story floors: start in a corner with a way home; the boss sits in the far corner
+		D.startRoom = { 0, 0 }
+		portal(0, 0, "Extract", "Return to lobby", Color3.fromRGB(95, 211, 255))
+	else
+		local usedRooms = {}
+		while #D.portals < 3 do
+			local e = D.edgeRooms[R:NextInteger(1, #D.edgeRooms)]
+			local k = key(e[1], e[2])
+			if not usedRooms[k] then
+				usedRooms[k] = true
+				portal(e[1], e[2], "Extract", "Extract", def.portal)
+			end
 		end
 	end
 
@@ -2554,10 +3079,13 @@ function World.buildDungeon(def, seed)
 			local function randIn()
 				return tileToWorld(gx * TS + 1.5 + R:NextNumber() * 4, gy * TS + 1.5 + R:NextNumber() * 4, 0)
 			end
-			if gx == 3 and gy == 3 then
+			local bossRoom = opts.story and (gx == GN - 1 and gy == GN - 1) or (not opts.story and gx == 3 and gy == 3)
+			if bossRoom then
 				D.bossSpot = D.roomCenter(gx, gy)
+			elseif opts.story and gx == 0 and gy == 0 then
+				-- safe start room
 			else
-				local near = math.abs(gx - 3) + math.abs(gy - 3)
+				local near = opts.story and 3 or (math.abs(gx - 3) + math.abs(gy - 3))
 				for _ = 1, R:NextInteger(0, 2) do
 					table.insert(D.chestSpots, { pos = randIn(), rich = math.max(0, 8 - near * 2) + def.lootBonus })
 				end
@@ -2643,7 +3171,7 @@ local TITLE = Enum.Font.Garamond
 local BODY = Enum.Font.GothamMedium
 local BOLD = Enum.Font.GothamBold
 
-local state = { gold = 0, pot = 0, cls = "Fighter", eq = { w = 0, a = 0, t = 0 }, stash = {}, bag = {}, inRaid = false, hp = 100, dm = 0, def = 0, gs = 0, kills = 0, extracts = 0, deaths = 0, others = {} }
+local state = { gold = 0, pot = 0, cls = "Fighter", eq = { w = 0, h = 0, a = 0, b = 0, t = 0 }, stash = {}, bag = {}, inRaid = false, hp = 100, dm = 0, def = 0, gs = 0, kills = 0, extracts = 0, deaths = 0, others = {}, openParties = {}, level = 1, xp = 0, xpNext = 100, storyFloor = 1 }
 local view = "menu" -- menu | bag | none
 local tab = "play"
 
@@ -2722,7 +3250,15 @@ local function send(a, b)
 	Act:FireServer(a, b)
 end
 local function isEq(id)
-	return id ~= 0 and (state.eq.w == id or state.eq.a == id or state.eq.t == id)
+	if not id or id == 0 then
+		return false
+	end
+	for _, sl in ipairs(Items.Slots) do
+		if state.eq[sl] == id then
+			return true
+		end
+	end
+	return false
 end
 local function findItem(id)
 	for _, list in ipairs({ state.stash, state.bag }) do
@@ -2752,7 +3288,24 @@ local function chip(w)
 	stroke(f, C.line)
 	return f
 end
-local potChip, bagChip, abilityChip = chip(62), chip(70), chip(136)
+local lvlChip, potChip, bagChip, abilityChip = chip(54), chip(56), chip(70), chip(136)
+hpBox.Size = UDim2.fromOffset(330, 74)
+local xpBack = corner(new("Frame", { Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 7), BackgroundColor3 = Color3.fromRGB(30, 26, 16), BorderSizePixel = 0 }, hpBox), 3)
+local xpBar = corner(new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0 }, xpBack), 3)
+
+-- what you're carrying, always visible in a dungeon
+local carry = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panel, BackgroundTransparency = 0.25 }, hud)
+corner(carry, 8)
+stroke(carry, C.line)
+new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, carry)
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), VerticalAlignment = Enum.VerticalAlignment.Center }, carry)
+
+-- party members' health
+local partyBox = new("Frame", { Position = UDim2.fromOffset(14, 64), Size = UDim2.fromOffset(200, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, hud)
+new("UIListLayout", { Padding = UDim.new(0, 4) }, partyBox)
+local partyRows = {}
+
+local protectUntil = 0
 
 local topBox = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(420, 46), BackgroundTransparency = 1 }, hud)
 local dName = text(topBox, "", 20, C.gold, TITLE, { TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4 })
@@ -2767,7 +3320,7 @@ local crossParts = {}
 for _, sz in ipairs({ { 2, 7, 0, -6 }, { 2, 7, 0, 6 }, { 7, 2, -6, 0 }, { 7, 2, 6, 0 } }) do
 	table.insert(crossParts, new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, sz[3], 0.5, sz[4]), Size = UDim2.fromOffset(sz[1], sz[2]), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, cross))
 end
-local menuBtn = corner(new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 50), Size = UDim2.fromOffset(96, 38), BackgroundColor3 = C.panel, TextColor3 = C.gold, Font = BOLD, TextSize = 15, Text = "MENU" }, hud), 8)
+local menuBtn = corner(new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 50), Size = UDim2.fromOffset(150, 38), BackgroundColor3 = C.panel, TextColor3 = C.gold, Font = BOLD, TextSize = 15, Text = "MENU" }, hud), 8)
 stroke(menuBtn, C.gold)
 
 local function feedLine(str)
@@ -2791,16 +3344,18 @@ end
 
 ---------------------------------------------------------------- menu overlay
 local overlay = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bg, BackgroundTransparency = 0.12, BorderSizePixel = 0, Visible = false, ZIndex = 10 }, gui)
-new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 10 }, overlay)
-local win = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -24, 1, -24), BackgroundColor3 = C.panel, ZIndex = 11 }, overlay), 14)
+local backdrop = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 10 }, overlay)
+local win = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 26), Size = UDim2.new(1, -24, 1, -84), BackgroundColor3 = C.panel, ZIndex = 11 }, overlay), 14)
+win.Active = true -- clicks inside the window don't fall through to the backdrop
 new("UISizeConstraint", { MaxSize = Vector2.new(860, 700) }, win)
 stroke(win, Color3.fromRGB(90, 70, 50), 2)
 new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 195, 210)), Rotation = 90 }, win)
 pad(win, 14)
 local header = new("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, ZIndex = 12 }, win)
-local titleL = text(header, "", 30, C.gold, TITLE, { Size = UDim2.new(0.55, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextScaled = false, ZIndex = 12 })
-local statsL = text(header, "", 13, C.text, BOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.45, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
-local nav = new("Frame", { Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, ZIndex = 12 }, win)
+local titleL = text(header, "", 30, C.gold, TITLE, { Size = UDim2.new(0.5, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextScaled = false, ZIndex = 12 })
+local statsL = text(header, "", 13, C.text, BOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -112, 0, 0), Size = UDim2.new(0.5, -112, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
+local closeBtn = corner(new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(104, 40), BackgroundColor3 = C.red, TextColor3 = Color3.new(1, 1, 1), Font = BOLD, TextSize = 16, Text = "CLOSE  X", ZIndex = 13 }, header), 8)
+local nav = new("ScrollingFrame", { Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(), ZIndex = 12 }, win)
 new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), Wraps = false }, nav)
 new("Frame", { Position = UDim2.fromOffset(0, 88), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.line, BorderSizePixel = 0, ZIndex = 12 }, win)
 local body = new("ScrollingFrame", { Position = UDim2.fromOffset(0, 96), Size = UDim2.new(1, 0, 1, -96), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, ScrollBarImageColor3 = C.gold, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 12 }, win)
@@ -2888,47 +3443,82 @@ local function setNav(tabs, current, onPick)
 end
 
 local render
+local updateCarry, updateParty
 
 local function fmtTime(sec)
 	sec = math.max(0, math.floor(sec))
 	return string.format("%d:%02d", sec // 60, sec % 60)
 end
 
+local function equipButtons(it, inBag)
+	local b = {}
+	if it.k ~= "l" and not isEq(it.id) then
+		table.insert(b, { "Equip", function() send("equip", it.id) end, "primary", not (it.k == "w" and it.c ~= state.cls) })
+	end
+	if inBag then
+		if not isEq(it.id) then
+			table.insert(b, { "Drop", function() send("drop", it.id) end })
+		end
+	elseif not isEq(it.id) then
+		table.insert(b, { "Sell " .. it.v .. "g", function() send("sell", it.id) end })
+	end
+	return b
+end
+
+local function renderEquipment(canUnequip)
+	section(state.cls .. "  ·  Level " .. state.level .. "  ·  Health " .. state.hp .. "  ·  Damage " .. state.dm .. "  ·  Defense " .. state.def .. "  ·  Speed " .. (state.sp or 16) .. "  ·  GS " .. state.gs)
+	local g = grid(92, 230)
+	for i, sl in ipairs(Items.Slots) do
+		local it = findItem(state.eq[sl] or 0)
+		local name = Items.SlotName[sl]
+		if it then
+			itemTile(g, it, canUnequip and { { "Unequip", function() send("unequip", sl) end } } or {}, name).LayoutOrder = i
+		else
+			local f = corner(new("Frame", { BackgroundColor3 = C.card, LayoutOrder = i }, g), 9)
+			stroke(f, C.line)
+			text(f, name .. "\n<font color=\"" .. hex(C.muted) .. "\">empty</font>", 14, C.muted, BODY, { Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center })
+		end
+	end
+end
+
 local function renderPlay()
-	section("Choose a dungeon")
+	-- story mode
+	section("Story: The Descent")
+	do
+		local f, inner = card(body, Color3.fromRGB(190, 110, 255))
+		f.LayoutOrder = o()
+		text(inner, "Endless floors for relaxed play", 20, Color3.fromRGB(210, 160, 255), TITLE)
+		text(inner, "No PvP and no timer. Beat each floor's boss to go deeper. If you fall, you keep your equipped gear. Your best floor: " .. state.storyFloor, 13, C.muted)
+		local r = row(inner, 6)
+		local can = not state.party or state.party.isLeader
+		btn(r, "CONTINUE  (Floor " .. state.storyFloor .. ")", "primary", function() send("story", state.storyFloor) end, can)
+		if state.storyFloor > 1 then
+			btn(r, "Floor 1", nil, function() send("story", 1) end, can)
+		end
+	end
+	section("Raids: loot and extract")
 	if state.party then
 		text(body, state.party.isLeader and "You lead a party of " .. #state.party.members .. ". Everyone enters together." or ("In " .. state.party.leader .. "'s party. Your leader picks the dungeon."), 13, C.muted, BODY, { LayoutOrder = o() })
 	end
 	for _, d in ipairs(Items.Dungeons) do
 		local f, inner = card(body, d.portal)
 		f.LayoutOrder = o()
-		text(inner, d.name, 22, d.portal, TITLE)
+		local locked = state.level < (d.minLevel or 1)
+		text(inner, d.name .. (locked and ('  <font size="14" color="' .. hex(C.red) .. '">🔒 Level ' .. d.minLevel .. "</font>") or ""), 22, d.portal, TITLE)
 		text(inner, d.info, 13, C.muted)
 		local tl = text(inner, "", 13, C.text, BOLD)
 		dungeonTimers[d.id] = tl
 		local r = row(inner, 6)
-		local canPay = state.gold >= d.fee
-		local canGo = (not state.party or state.party.isLeader) and canPay
+		local canGo = (not state.party or state.party.isLeader) and state.gold >= d.fee and not locked
 		btn(r, d.fee > 0 and ("ENTER  (" .. d.fee .. "g)") or "ENTER", "primary", function()
 			send("enter", d.id)
 		end, canGo)
 	end
-	text(body, "Your gold and stash are always safe. Gear you take in is lost if you die. Hold E at a portal to extract.", 12, C.muted, BODY, { LayoutOrder = o() })
+	text(body, "Raids: your gold and stash are safe, but gear you bring is lost if you die. Hold E at a portal to extract.", 12, C.muted, BODY, { LayoutOrder = o() })
 end
 
 local function renderGear()
-	section(state.cls .. "  ·  Health " .. state.hp .. "  ·  Damage " .. state.dm .. "  ·  Defense " .. state.def .. "  ·  Gear score " .. state.gs)
-	local g = grid(92, 240)
-	for i, sl in ipairs({ { "w", "Weapon" }, { "a", "Armor" }, { "t", "Amulet" } }) do
-		local it = findItem(state.eq[sl[1]])
-		if it then
-			itemTile(g, it, { { "Unequip", function() send("unequip", sl[1]) end } }, sl[2]).LayoutOrder = i
-		else
-			local f = corner(new("Frame", { BackgroundColor3 = C.card, LayoutOrder = i }, g), 9)
-			stroke(f, C.line)
-			text(f, sl[2] .. ": empty", 14, C.muted, BODY, { Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center })
-		end
-	end
+	renderEquipment(true)
 	section("Stash  " .. #state.stash .. "/" .. Items.STASH_MAX)
 	local list = {}
 	for _, it in ipairs(state.stash) do
@@ -2945,14 +3535,9 @@ local function renderGear()
 	if #list == 0 then
 		text(body, "Your stash is empty. Extract with loot to fill it.", 13, C.muted, BODY, { LayoutOrder = o() })
 	end
-	local g2 = grid(92, 240)
+	local g2 = grid(92, 230)
 	for i, it in ipairs(list) do
-		local b = {}
-		if it.k ~= "l" then
-			table.insert(b, { "Equip", function() send("equip", it.id) end, "primary", not (it.k == "w" and it.c ~= state.cls) })
-		end
-		table.insert(b, { "Sell " .. it.v .. "g", function() send("sell", it.id) end })
-		itemTile(g2, it, b).LayoutOrder = i
+		itemTile(g2, it, equipButtons(it, false)).LayoutOrder = i
 	end
 end
 
@@ -2964,11 +3549,11 @@ local function renderShop()
 			total += it.v
 		end
 	end
-	local g = grid(104, 240)
+	local g = grid(104, 230)
 	local offers = {
 		{ "Sell all treasures", "Turn every treasure in your stash into gold.", total .. "g", "Sell all", function() send("sellall") end, total > 0 },
-		{ "Health potion", "Heals 50%. Press Q in the dungeon. Max 9. You have " .. state.pot .. ".", Items.POTION_PRICE .. "g", "Buy", function() send("buypot") end, state.gold >= Items.POTION_PRICE and state.pot < 9 },
-		{ "Mystery gear crate", "A random weapon, armor or amulet (up to Fine).", Items.CRATE_PRICE .. "g", "Buy", function() send("crate") end, state.gold >= Items.CRATE_PRICE },
+		{ "Health potion", "Heals 50%. Press Q in a dungeon. Max 9. You have " .. state.pot .. ".", Items.POTION_PRICE .. "g", "Buy", function() send("buypot") end, state.gold >= Items.POTION_PRICE and state.pot < 9 },
+		{ "Mystery gear crate", "A random weapon, helmet, armor, boots or amulet.", Items.CRATE_PRICE .. "g", "Buy", function() send("crate") end, state.gold >= Items.CRATE_PRICE },
 	}
 	for i, of in ipairs(offers) do
 		local f = corner(new("Frame", { BackgroundColor3 = C.card, LayoutOrder = i }, g), 9)
@@ -2981,7 +3566,7 @@ local function renderShop()
 		b.Position = UDim2.fromScale(0, 1)
 	end
 	section("Sell items")
-	local g2 = grid(92, 240)
+	local g2 = grid(92, 230)
 	local n = 0
 	for _, it in ipairs(state.stash) do
 		if not isEq(it.id) then
@@ -2993,7 +3578,7 @@ end
 
 local function renderClass()
 	section("Choose your class")
-	local g = grid(150, 250)
+	local g = grid(168, 240)
 	for i, name in ipairs(Items.ClassOrder) do
 		local c = Items.Classes[name]
 		local on = state.cls == name
@@ -3002,8 +3587,9 @@ local function renderClass()
 		pad(f, 10)
 		text(f, name, 22, on and C.gold or C.text, TITLE)
 		text(f, c.info, 12, C.muted, BODY, { Position = UDim2.fromOffset(0, 26) })
-		text(f, "Health " .. c.hp .. "  ·  Damage " .. c.dm .. "  ·  Speed " .. c.sp, 12, C.text, BODY, { Position = UDim2.fromOffset(0, 58) })
-		text(f, '<font color="' .. hex(C.gold) .. '">[F] ' .. c.ability.name .. ":</font> " .. c.ability.info, 12, C.text, BODY, { Position = UDim2.fromOffset(0, 76) })
+		text(f, "Health " .. c.hp .. "  ·  Damage " .. c.dm .. "  ·  Speed " .. c.sp, 12, C.text, BODY, { Position = UDim2.fromOffset(0, 56) })
+		text(f, "Weapons: " .. table.concat(Items.ClassWeapons[name], ", "), 12, C.text, BODY, { Position = UDim2.fromOffset(0, 73) })
+		text(f, '<font color="' .. hex(C.gold) .. '">[F] ' .. c.ability.name .. ":</font> " .. c.ability.info, 12, C.text, BODY, { Position = UDim2.fromOffset(0, 90) })
 		local b = btn(f, on and "Selected" or "Choose", on and nil or "primary", function() send("class", name) end, not on)
 		b.AnchorPoint = Vector2.new(0, 1)
 		b.Position = UDim2.fromScale(0, 1)
@@ -3017,9 +3603,24 @@ local function renderParty()
 		for _, m in ipairs(state.party.members) do
 			text(body, (m == state.party.leader and "👑 " or "• ") .. m, 15, C.text, BODY, { LayoutOrder = o() })
 		end
-		btn(row(body, 6, o()), "Leave party", "danger", function() send("leaveparty") end)
+		local r = row(body, 6, o())
+		btn(r, "Leave party", "danger", function() send("leaveparty") end)
+		if state.party.isLeader then
+			btn(r, state.party.open and "Open to anyone: ON" or "Open to anyone: OFF", nil, function() send("partyopen") end)
+		end
+		text(body, "Party members enter story floors and raids together and can't hurt each other. Up to " .. Items.PARTY_MAX .. " players.", 12, C.muted, BODY, { LayoutOrder = o() })
 	else
-		text(body, "You're solo. Invite up to " .. (Items.PARTY_MAX - 1) .. " players below. Party members can't hurt each other and enter together.", 13, C.muted, BODY, { LayoutOrder = o() })
+		text(body, "You're solo. Make a party others can join, join an open party, or invite someone.", 13, C.muted, BODY, { LayoutOrder = o() })
+		btn(row(body, 6, o()), "Create party", "primary", function() send("createparty") end)
+	end
+	section("Open parties")
+	if #state.openParties == 0 then
+		text(body, "No open parties right now.", 13, C.muted, BODY, { LayoutOrder = o() })
+	end
+	for _, op in ipairs(state.openParties) do
+		local r = row(body, 8, o())
+		text(r, op.leader .. "'s party  (" .. op.size .. "/" .. Items.PARTY_MAX .. ")", 15, C.text, BODY, { Size = UDim2.fromOffset(230, 0) })
+		btn(r, "Join", "primary", function() send("joinparty", op.id) end, not state.party)
 	end
 	section("Players in this server")
 	if #state.others == 0 then
@@ -3032,35 +3633,46 @@ local function renderParty()
 	end
 end
 
+local function bagValue()
+	local v = 0
+	for _, it in ipairs(state.bag) do
+		v += it.v
+	end
+	return v
+end
+
 local function renderBag()
-	section("Backpack  " .. #state.bag .. "/" .. Items.BAG_MAX)
-	text(body, "Equipped items are lost if you die. Find a portal and hold E to keep your loot.", 12, C.muted, BODY, { LayoutOrder = o() })
-	local g = grid(92, 240)
+	section("Backpack  " .. #state.bag .. "/" .. Items.BAG_MAX .. "   ·   worth " .. bagValue() .. " gold")
+	text(body, "Find a portal and hold E to keep this loot. Equip upgrades right here.", 12, C.muted, BODY, { LayoutOrder = o() })
+	local g = grid(92, 230)
 	for i, it in ipairs(state.bag) do
-		local b = {}
-		if it.k ~= "l" and not isEq(it.id) then
-			table.insert(b, { "Equip", function() send("equip", it.id) end, "primary", not (it.k == "w" and it.c ~= state.cls) })
-		end
-		if not isEq(it.id) then
-			table.insert(b, { "Drop", function() send("drop", it.id) end })
-		end
-		itemTile(g, it, b, isEq(it.id) and "equipped" or nil).LayoutOrder = i
+		itemTile(g, it, equipButtons(it, true), isEq(it.id) and "equipped" or nil).LayoutOrder = i
 	end
 	if #state.bag == 0 then
 		text(body, "Empty. Search chests and remains!", 13, C.muted, BODY, { LayoutOrder = o() })
 	end
+	renderEquipment(false)
 end
 
 local function renderLoot()
 	section(state.loot.title)
-	text(body, "Backpack " .. #state.bag .. "/" .. Items.BAG_MAX, 13, C.muted, BODY, { LayoutOrder = o() })
+	text(body, "Backpack " .. #state.bag .. "/" .. Items.BAG_MAX .. "  ·  press R to take everything", 13, C.muted, BODY, { LayoutOrder = o() })
 	local r = row(body, 6, o())
-	btn(r, "Take all", "primary", function() send("takeall") end)
+	btn(r, "TAKE ALL  [R]", "primary", function() send("takeall") end)
 	btn(r, "Close", nil, function() send("closeloot") end)
-	local g = grid(92, 240)
+	local g = grid(92, 230)
 	for i, it in ipairs(state.loot.items) do
 		itemTile(g, it, { { "Take", function() send("take", i) end, "primary" } }).LayoutOrder = i
 	end
+end
+
+local function closeOverlay()
+	if state.loot then
+		send("closeloot")
+		state.loot = nil
+	end
+	view = "none"
+	render()
 end
 
 function render()
@@ -3074,18 +3686,16 @@ function render()
 		renderLoot()
 	elseif view == "bag" and state.inRaid then
 		show = true
-		titleL.Text = "BACKPACK"
-		setNav({ { "bag", "Backpack" } }, "bag", function() end)
-		btn(nav, "Close  ✕", nil, function() view = "none"; render() end)
+		titleL.Text = "INVENTORY"
+		setNav({ { "bag", "Backpack & gear" } }, "bag", function() end)
 		renderBag()
 	elseif view == "menu" and not state.inRaid then
 		show = true
 		titleL.Text = 'VAULTBREAKERS <font size="14" color="' .. hex(C.muted) .. '">' .. Items.VERSION .. "</font>"
-		setNav({ { "play", "Play" }, { "gear", "Gear" }, { "shop", "Merchant" }, { "cls", "Class" }, { "party", "Party" } }, tab, function(t)
+		setNav({ { "play", "Play" }, { "gear", "Inventory" }, { "shop", "Merchant" }, { "cls", "Class" }, { "party", "Party" } }, tab, function(t)
 			tab = t
 			render()
 		end)
-		btn(nav, "✕", nil, function() view = "none"; render() end)
 		if tab == "play" then
 			renderPlay()
 		elseif tab == "gear" then
@@ -3098,10 +3708,12 @@ function render()
 			renderParty()
 		end
 	end
-	statsL.Text = '<font color="' .. hex(C.gold) .. '">' .. state.gold .. " gold</font>   🧪 " .. state.pot .. "   GS " .. state.gs .. "\nKills " .. state.kills .. "  ·  Extracts " .. state.extracts .. "  ·  Deaths " .. state.deaths
+	statsL.Text = '<font color="' .. hex(C.gold) .. '">' .. state.gold .. " gold</font>   Lv " .. state.level .. "   🧪 " .. state.pot .. "\nKills " .. state.kills .. "  ·  Extracts " .. state.extracts .. "  ·  Deaths " .. state.deaths
 	overlay.Visible = show
-	menuBtn.Text = state.inRaid and "BAG" or "MENU"
+	menuBtn.Text = state.inRaid and "INVENTORY [I]" or "MENU [Tab]"
 end
+closeBtn.Activated:Connect(closeOverlay)
+backdrop.Activated:Connect(closeOverlay)
 
 ---------------------------------------------------------------- result card + invite
 local resultCard = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(0.9, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, Visible = false, ZIndex = 30 }, gui), 14)
@@ -3129,7 +3741,19 @@ local function showResult(r)
 	b.ZIndex = 31
 	resultCard.Visible = true
 	resultModal.Visible = true
+	local token = {}
+	resultCard:SetAttribute("Token", tostring(token))
+	task.delay(12, function()
+		if resultCard:GetAttribute("Token") == tostring(token) then
+			resultCard.Visible = false
+			resultModal.Visible = false
+		end
+	end)
 end
+resultModal.Activated:Connect(function()
+	resultCard.Visible = false
+	resultModal.Visible = false
+end)
 
 local inviteBox = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.fromOffset(330, 92), BackgroundColor3 = C.panel, Visible = false, ZIndex = 40 }, gui), 10)
 stroke(inviteBox, C.gold, 2)
@@ -3174,7 +3798,7 @@ local vm, vmKind, vmColor
 local swing = 0
 local function updateViewmodel()
 	local w = findItem(state.eq.w)
-	local kind = Visuals.ClassWeapon[state.cls]
+	local kind = state.wtModel or Visuals.ClassWeapon[state.cls]
 	local color = w and Items.RarityColor[w.r] or nil
 	if vm and vmKind == kind and vmColor == color then
 		return
@@ -3205,21 +3829,127 @@ local sSwing = sound("rbxasset://sounds/swordslash.wav", 0.4)
 local sShoot = sound("rbxasset://sounds/swordlunge.wav", 0.35)
 local sHit = sound("rbxasset://sounds/electronicpingshort.wav", 0.25)
 
+---------------------------------------------------------------- carried loot strip + party HUD
+function updateCarry()
+	for _, c in ipairs(carry:GetChildren()) do
+		if c:IsA("GuiObject") then
+			c:Destroy()
+		end
+	end
+	local v = 0
+	for _, it in ipairs(state.bag) do
+		v += it.v
+	end
+	new("TextLabel", { Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, TextColor3 = C.text, Font = BOLD, TextSize = 13,
+		Text = "🎒 " .. #state.bag .. "/" .. Items.BAG_MAX .. "  ·  " .. v .. "g  ", LayoutOrder = 0 }, carry)
+	for i, it in ipairs(state.bag) do
+		local sq = corner(new("Frame", { Size = UDim2.fromOffset(18, 18), BackgroundColor3 = Items.RarityColor[it.r] or C.text, LayoutOrder = i }, carry), 4)
+		if isEq(it.id) then
+			stroke(sq, Color3.new(1, 1, 1), 2)
+		end
+	end
+	new("TextLabel", { Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, TextColor3 = C.muted, Font = BODY, TextSize = 12,
+		Text = "   [I] inventory", LayoutOrder = 99 }, carry)
+end
+
+function updateParty()
+	for _, r in pairs(partyRows) do
+		r.frame:Destroy()
+	end
+	partyRows = {}
+	for _, pl in ipairs(Players:GetPlayers()) do
+		local ch = pl.Character
+		local hl = ch and ch:FindFirstChild("VB_Team")
+		local mate = state.party and pl ~= player and table.find(state.party.members, pl.Name) ~= nil
+		if mate and ch and not hl then
+			new("Highlight", { Name = "VB_Team", FillTransparency = 1, OutlineColor = C.green, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop }, ch)
+		elseif not mate and hl then
+			hl:Destroy()
+		end
+	end
+	if not state.party then
+		return
+	end
+	for _, name in ipairs(state.party.members) do
+		if name ~= player.Name then
+			local f = corner(new("Frame", { Size = UDim2.fromOffset(200, 34), BackgroundColor3 = C.panel, BackgroundTransparency = 0.25 }, partyBox), 6)
+			pad(f, 4)
+			text(f, name, 12, C.green, BOLD, { Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.None })
+			local back = corner(new("Frame", { Position = UDim2.fromOffset(0, 17), Size = UDim2.new(1, 0, 0, 8), BackgroundColor3 = Color3.fromRGB(45, 10, 12), BorderSizePixel = 0 }, f), 3)
+			local fill = corner(new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.green, BorderSizePixel = 0 }, back), 3)
+			partyRows[name] = { frame = f, fill = fill }
+		end
+	end
+end
+
+---------------------------------------------------------------- monster limb animation (client-side, smooth and free for the server)
+local CollectionService = game:GetService("CollectionService")
+local animated = {}
+local function track(model)
+	local joints = {}
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("Weld") and d.Name:sub(1, 2) == "J_" then
+			joints[d.Name] = { weld = d, base = d.C0 }
+		end
+	end
+	local entry = { model = model, joints = joints, root = model:FindFirstChild("HumanoidRootPart"), phase = math.random() * 6, atk = 0, lastAtk = model:GetAttribute("Atk") }
+	animated[model] = entry
+	model:GetAttributeChangedSignal("Atk"):Connect(function()
+		entry.atk = 1
+	end)
+end
+CollectionService:GetInstanceAddedSignal("VBMob"):Connect(function(m)
+	task.wait(0.1)
+	track(m)
+end)
+CollectionService:GetInstanceRemovedSignal("VBMob"):Connect(function(m)
+	animated[m] = nil
+end)
+for _, m in ipairs(CollectionService:GetTagged("VBMob")) do
+	track(m)
+end
+RunService.Heartbeat:Connect(function(dt)
+	local camPos = workspace.CurrentCamera.CFrame.Position
+	for model, e in pairs(animated) do
+		if not model.Parent or not e.root then
+			animated[model] = nil
+		elseif (e.root.Position - camPos).Magnitude < 120 then
+			local v = e.root.AssemblyLinearVelocity
+			local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+			local moving = math.clamp(speed / 8, 0, 1)
+			e.phase += dt * (4 + speed * 0.5)
+			local sw = math.sin(e.phase) * 0.7 * moving
+			e.atk = math.max(0, e.atk - dt * 3.5)
+			local a = math.sin(e.atk * math.pi) * 1.8
+			local j = e.joints
+			if j.J_LeftLeg then j.J_LeftLeg.weld.C0 = j.J_LeftLeg.base * CFrame.Angles(sw, 0, 0) end
+			if j.J_RightLeg then j.J_RightLeg.weld.C0 = j.J_RightLeg.base * CFrame.Angles(-sw, 0, 0) end
+			if j.J_LeftArm then j.J_LeftArm.weld.C0 = j.J_LeftArm.base * CFrame.Angles(-sw * 0.6, 0, 0) end
+			if j.J_RightArm then j.J_RightArm.weld.C0 = j.J_RightArm.base * CFrame.Angles(sw * 0.6 + a, 0, 0) end
+		end
+	end
+end)
+
 ---------------------------------------------------------------- server events
 Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 	local wasRaid = state.inRaid
-	local oldDungeon = state.dungeon
+	local oldTheme = state.area and state.area.theme
 	state = s
 	state.others = state.others or {}
+	state.openParties = state.openParties or {}
 	if s.inRaid and not wasRaid then
 		view = "none"
+		protectUntil = os.clock() + 8
 	elseif wasRaid and not s.inRaid then
 		view = "menu"
 		tab = "play"
 	end
-	if s.dungeon ~= oldDungeon then
-		setArea(s.dungeon)
+	local theme = s.area and s.area.theme
+	if theme ~= oldTheme then
+		setArea(theme)
 	end
+	updateCarry()
+	updateParty()
 	if s.msg then
 		msgLabel.Text = s.msg
 		task.delay(4, function()
@@ -3285,7 +4015,7 @@ local function tryAttack()
 	if overlay.Visible or resultCard.Visible then
 		return
 	end
-	local cd = Items.Classes[state.cls].cd
+	local cd = state.cd or Items.Classes[state.cls].cd
 	if os.clock() - lastSwing < cd then
 		return
 	end
@@ -3345,7 +4075,15 @@ ContextActionService:BindAction("VB_Menu", function(_, st)
 		toggleMenu()
 	end
 	return Enum.ContextActionResult.Sink
-end, false, Enum.KeyCode.Tab, Enum.KeyCode.M, Enum.KeyCode.ButtonSelect)
+end, false, Enum.KeyCode.Tab, Enum.KeyCode.M, Enum.KeyCode.I, Enum.KeyCode.ButtonSelect)
+
+ContextActionService:BindAction("VB_TakeAll", function(_, st)
+	if st == Enum.UserInputState.Begin and state.loot then
+		send("takeall")
+		return Enum.ContextActionResult.Sink
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.R, Enum.KeyCode.ButtonA)
 
 ProximityPromptService.PromptTriggered:Connect(function(pp)
 	if pp.Name == "Merchant" then
@@ -3380,6 +4118,19 @@ RunService.RenderStepped:Connect(function(dt)
 		vignette.BackgroundTransparency = math.min(target, vignette.BackgroundTransparency + dt * 1.5)
 	end
 	potChip.Text = "🧪 " .. state.pot
+	lvlChip.Text = "Lv " .. (state.level or 1)
+	xpBar.Size = UDim2.fromScale(math.clamp((state.xp or 0) / math.max(1, state.xpNext or 100), 0, 1), 1)
+	carry.Visible = state.inRaid
+	if state.inRaid and os.clock() < protectUntil then
+		msgLabel.Text = "Spawn protection: " .. math.ceil(protectUntil - os.clock()) .. "s"
+	elseif msgLabel.Text:sub(1, 16) == "Spawn protection" then
+		msgLabel.Text = ""
+	end
+	for name, r in pairs(partyRows) do
+		local pl = Players:FindFirstChild(name)
+		local h = pl and pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
+		r.fill.Size = UDim2.fromScale(h and math.clamp(h.Health / math.max(1, h.MaxHealth), 0, 1) or 0, 1)
+	end
 	bagChip.Text = "🎒 " .. #state.bag .. "/" .. Items.BAG_MAX
 	local ab = Items.Classes[state.cls].ability
 	local left = abilityReadyAt - os.clock()
@@ -3389,12 +4140,16 @@ RunService.RenderStepped:Connect(function(dt)
 	bagChip.Visible = state.inRaid
 
 	local t = workspace:GetServerTimeNow()
-	if state.inRaid and state.dungeon then
-		local d = Items.DungeonById[state.dungeon]
-		local remain = (workspace:GetAttribute("End_" .. state.dungeon) or t) - t
-		dName.Text = d.name
-		dTimer.Text = "Collapses in " .. fmtTime(remain)
-		dTimer.TextColor3 = remain < 120 and Color3.fromRGB(255, 110, 90) or C.text
+	if state.inRaid and state.area then
+		dName.Text = state.area.name
+		if state.area.story then
+			dTimer.Text = "Defeat the boss in the far corner to go deeper"
+			dTimer.TextColor3 = C.text
+		else
+			local remain = (workspace:GetAttribute(state.area.endKey or "") or t) - t
+			dTimer.Text = "Collapses in " .. fmtTime(remain)
+			dTimer.TextColor3 = remain < 120 and Color3.fromRGB(255, 110, 90) or C.text
+		end
 	else
 		dName.Text = "The Lobby"
 		dTimer.Text = "Open the menu to pick a dungeon"
@@ -3424,7 +4179,7 @@ RunService.RenderStepped:Connect(function(dt)
 			bob = math.sin(os.clock() * 9) * 0.04
 		end
 		local cf
-		if vmKind == "bow" then
+		if vmKind == "bow" or vmKind == "crossbow" then
 			cf = cam.CFrame * CFrame.new(-0.55, -0.55 + bob, -1.9 + s * 0.25) * CFrame.Angles(-math.pi / 2, 0, math.rad(8))
 		else
 			cf = cam.CFrame * CFrame.new(0.85, -0.85 + bob, -1.6) * CFrame.Angles(-math.pi / 2 + 0.55 - s * 1.4, math.rad(-12) - s * 0.5, 0)

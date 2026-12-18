@@ -29,12 +29,88 @@ local function weld(a, b)
 	w.Parent = b
 end
 
+-- extra details per enemy type, built on top of the basic body
+local function features(model, name, def, root, head, s, tr, mat)
+	local function add(base, partName, size, offset, color, m, shape)
+		local p = bodyPart(model, partName, size * s, base.CFrame * offset, color, m or mat, tr)
+		if shape then
+			p.Shape = shape
+		end
+		weld(base, p)
+		return p
+	end
+	local dark = def.color:Lerp(Color3.new(0, 0, 0), 0.55)
+	local hs = head.Size.Y / s
+	if name == "Skeleton" or name == "Skeleton Archer" then
+		for i = 0, 2 do
+			add(root, "Rib", Vector3.new(1.6, 0.16, 0.12), CFrame.new(0, (0.55 - i * 0.45) * s, -0.52 * s), dark)
+		end
+		add(head, "Jaw", Vector3.new(1.0, 0.35, 1.0), CFrame.new(0, -0.6 * s, -0.08 * s), def.color:Lerp(Color3.new(0, 0, 0), 0.15))
+		for _, x in ipairs({ -0.3, 0.3 }) do
+			add(head, "Socket", Vector3.new(0.38, 0.38, 0.05), CFrame.new(x * s, 0.12 * s, -(hs / 2 + 0.01) * s), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic)
+		end
+		if name == "Skeleton Archer" then
+			add(head, "Hood", Vector3.new(1.55, 1.2, 1.5), CFrame.new(0, 0.25 * s, 0.12 * s), Color3.fromRGB(45, 40, 36), Enum.Material.Fabric)
+		end
+	elseif name == "Zombie" then
+		add(root, "Shirt", Vector3.new(2.08, 1.6, 1.08), CFrame.new(0, 0.2 * s, 0), Color3.fromRGB(80, 62, 50), Enum.Material.Fabric)
+		add(head, "Hair", Vector3.new(1.35, 0.35, 1.35), CFrame.new(0, 0.6 * s, 0), Color3.fromRGB(40, 36, 30))
+	elseif name == "Goblin" or name == "Goblin Archer" then
+		for _, x in ipairs({ -1, 1 }) do
+			add(head, "Ear", Vector3.new(1.1, 0.35, 0.18), CFrame.new(x * 0.95 * s, 0.25 * s, 0) * CFrame.Angles(0, 0, math.rad(-20 * x)), def.color)
+		end
+		add(head, "Nose", Vector3.new(0.3, 0.3, 0.6), CFrame.new(0, -0.05 * s, -0.85 * s), def.color:Lerp(Color3.new(0.3, 0.1, 0), 0.3))
+		add(root, "Loincloth", Vector3.new(2.05, 0.7, 1.05), CFrame.new(0, -0.75 * s, 0), Color3.fromRGB(110, 80, 50), Enum.Material.Fabric)
+		if name == "Goblin Archer" then
+			add(head, "Cap", Vector3.new(1.4, 0.5, 1.4), CFrame.new(0, 0.7 * s, 0), Color3.fromRGB(50, 80, 40), Enum.Material.Fabric)
+		end
+	elseif name == "Imp" or name == "Demon" or name == "Ash Lord" then
+		for _, x in ipairs({ -1, 1 }) do
+			add(head, "Horn", Vector3.new(0.25, 0.9, 0.25), CFrame.new(x * 0.45 * s, 0.85 * s, 0) * CFrame.Angles(0, 0, math.rad(-25 * x)), Color3.fromRGB(30, 24, 20), Enum.Material.SmoothPlastic)
+			local wing = add(root, "Wing", Vector3.new(2.6, 2.2, 0.12), CFrame.new(x * 1.6 * s, 0.6 * s, 0.75 * s) * CFrame.Angles(0, math.rad(35 * x), math.rad(-15 * x)), dark, Enum.Material.SmoothPlastic)
+			wing.Transparency = 0.15
+		end
+		add(root, "Tail", Vector3.new(0.25, 0.25, 2.2), CFrame.new(0, -0.8 * s, 1.4 * s) * CFrame.Angles(math.rad(25), 0, 0), dark)
+	elseif name == "Wraith" then
+		add(head, "Hood", Vector3.new(1.6, 1.6, 1.6), CFrame.new(0, 0.15 * s, 0.15 * s), Color3.fromRGB(30, 34, 48), Enum.Material.Fabric)
+		add(root, "Cloak", Vector3.new(2.4, 3.6, 1.4), CFrame.new(0, -1.5 * s, 0.1 * s), Color3.fromRGB(30, 34, 48), Enum.Material.Fabric).Transparency = 0.35
+	elseif name == "Lich King" then
+		add(root, "Robe", Vector3.new(2.6, 3.2, 1.5), CFrame.new(0, -1.4 * s, 0), Color3.fromRGB(60, 20, 90), Enum.Material.Fabric)
+		add(root, "Cape", Vector3.new(2.4, 3.6, 0.15), CFrame.new(0, -0.6 * s, 0.6 * s), Color3.fromRGB(30, 10, 50), Enum.Material.Fabric)
+		add(head, "Jaw", Vector3.new(1.0, 0.35, 1.0), CFrame.new(0, -0.6 * s, -0.08 * s), def.color)
+	elseif name == "Cave Troll" then
+		add(root, "Belly", Vector3.new(2.3, 1.8, 1.5), CFrame.new(0, -0.2 * s, -0.25 * s), def.color:Lerp(Color3.fromRGB(150, 140, 110), 0.3))
+		for _, x in ipairs({ -1, 1 }) do
+			add(head, "Tusk", Vector3.new(0.18, 0.5, 0.18), CFrame.new(x * 0.35 * s, -0.55 * s, -0.7 * s), Color3.fromRGB(240, 230, 200))
+		end
+		add(root, "Loincloth", Vector3.new(2.1, 0.8, 1.1), CFrame.new(0, -0.85 * s, 0), Color3.fromRGB(90, 60, 40), Enum.Material.Fabric)
+	elseif name == "Spider" then
+		add(root, "Mark", Vector3.new(0.7, 0.1, 0.9), CFrame.new(0, 1.45 * s, 2.6 * s), Color3.fromRGB(200, 20, 20), Enum.Material.Neon)
+	end
+	if name == "Ash Lord" then
+		add(root, "Cape", Vector3.new(2.4, 3.6, 0.15), CFrame.new(0, -0.6 * s, 0.6 * s), Color3.fromRGB(120, 30, 10), Enum.Material.Fabric)
+	end
+end
+
+-- limbs hang from Weld joints (J_*) so the client can swing them as they walk
+local function limb(model, root, name, size, jointPos, color, mat, tr, armsUp)
+	local p = bodyPart(model, name, size, root.CFrame, color, mat, tr)
+	local j = Instance.new("Weld")
+	j.Name = "J_" .. name
+	j.Part0 = root
+	j.Part1 = p
+	j.C0 = CFrame.new(jointPos) * (armsUp and CFrame.Angles(math.rad(80), 0, 0) or CFrame.new())
+	j.C1 = CFrame.new(0, size.Y / 2 - math.min(size.X, size.Z) / 2, 0)
+	j.Parent = p
+	return p
+end
+
 -- def: an Items.Enemies entry (or a custom table with the same fields)
 function Mobs.buildBody(def, name, pos)
 	local s = def.scale or 1
 	local model = Instance.new("Model")
 	model.Name = name
-	local tr = def.ghost and 0.45 or 0
+	local tr = def.ghost and 0.35 or 0
 	local mat = def.ghost and Enum.Material.Glass or Enum.Material.SmoothPlastic
 	local root = Instance.new("Part")
 	root.Name = "HumanoidRootPart"
@@ -48,45 +124,67 @@ function Mobs.buildBody(def, name, pos)
 		root.CFrame = CFrame.new(pos + Vector3.new(0, hip + root.Size.Y / 2, 0))
 		root.Parent = model
 		head = bodyPart(model, "Head", Vector3.new(1.6, 1.1, 1.2) * s, root.CFrame * CFrame.new(0, 0, -2.2 * s), def.color, mat, tr)
-		bodyPart(model, "Abdomen", Vector3.new(2.6, 2, 2.8) * s, root.CFrame * CFrame.new(0, 0.4 * s, 2.6 * s), def.color:Lerp(Color3.new(0.4, 0, 0), 0.3), mat, tr)
+		weld(root, head)
+		local abd = bodyPart(model, "Abdomen", Vector3.new(2.6, 2, 2.8) * s, root.CFrame * CFrame.new(0, 0.4 * s, 2.6 * s), def.color:Lerp(Color3.new(0.4, 0, 0), 0.3), mat, tr)
+		weld(root, abd)
 		for i = 0, 3 do
 			for _, side in ipairs({ -1, 1 }) do
 				local z = (-1.2 + i * 0.8) * s
-				bodyPart(model, "Leg", Vector3.new(0.25, 0.25, 3) * s,
+				local leg = bodyPart(model, "Leg", Vector3.new(0.25, 0.25, 3) * s,
 					root.CFrame * CFrame.new(side * 1.9 * s, -0.4 * s, z) * CFrame.Angles(0, math.rad(90 * side), math.rad(35 * side)),
 					def.color, mat, tr)
+				weld(root, leg)
 			end
 		end
 	else
-		root.Size = Vector3.new(2, 2, 1) * s
+		local thin = (name == "Skeleton" or name == "Skeleton Archer" or name == "Lich King") and 0.55 or 0.85
+		local torso = Vector3.new(2, 2, 1) * s
+		root.Size = torso
 		hip = 2 * s
-		root.CFrame = CFrame.new(pos + Vector3.new(0, hip + root.Size.Y / 2, 0))
+		if def.ghost then
+			hip = 3 * s -- wraiths float
+		end
+		root.CFrame = CFrame.new(pos + Vector3.new(0, hip + torso.Y / 2, 0))
 		root.Parent = model
 		head = bodyPart(model, "Head", Vector3.new(1.3, 1.3, 1.3) * s, root.CFrame * CFrame.new(0, 1.65 * s, 0), def.color, mat, tr)
-		bodyPart(model, "LeftArm", Vector3.new(0.8, 2, 0.8) * s, root.CFrame * CFrame.new(-1.4 * s, 0, 0), def.color, mat, tr)
-		rightArm = bodyPart(model, "RightArm", Vector3.new(0.8, 2, 0.8) * s, root.CFrame * CFrame.new(1.4 * s, 0, 0), def.color, mat, tr)
-		bodyPart(model, "LeftLeg", Vector3.new(0.9, 2, 0.9) * s, root.CFrame * CFrame.new(-0.5 * s, -2 * s, 0), def.color:Lerp(Color3.new(0, 0, 0), 0.25), mat, tr)
-		bodyPart(model, "RightLeg", Vector3.new(0.9, 2, 0.9) * s, root.CFrame * CFrame.new(0.5 * s, -2 * s, 0), def.color:Lerp(Color3.new(0, 0, 0), 0.25), mat, tr)
+		weld(root, head)
+		local armsUp = name == "Zombie"
+		local armSize = Vector3.new(0.8 * thin, 2, 0.8 * thin) * s
+		limb(model, root, "LeftArm", armSize, Vector3.new(-(1 + 0.4 * thin) * s, 0.85 * s, 0), def.color, mat, tr, armsUp)
+		rightArm = limb(model, root, "RightArm", armSize, Vector3.new((1 + 0.4 * thin) * s, 0.85 * s, 0), def.color, mat, tr, armsUp)
+		if not def.ghost then
+			local legColor = def.color:Lerp(Color3.new(0, 0, 0), 0.25)
+			local legSize = Vector3.new(0.9 * thin, 2, 0.9 * thin) * s
+			limb(model, root, "LeftLeg", legSize, Vector3.new(-0.5 * s, -1 * s, 0), legColor, mat, tr)
+			limb(model, root, "RightLeg", legSize, Vector3.new(0.5 * s, -1 * s, 0), legColor, mat, tr)
+		end
 		if def.boss then
-			-- crown / horns
-			bodyPart(model, "Crown", Vector3.new(1.5, 0.5, 1.5) * s, head.CFrame * CFrame.new(0, 0.85 * s, 0), Color3.fromRGB(255, 200, 60), Enum.Material.Neon)
+			local crown = bodyPart(model, "Crown", Vector3.new(1.5, 0.5, 1.5) * s, head.CFrame * CFrame.new(0, 0.85 * s, 0), Color3.fromRGB(255, 200, 60), Enum.Material.Neon)
+			weld(head, crown)
 		end
 	end
 	for _, side in ipairs({ -0.3, 0.3 }) do
-		local eye = bodyPart(model, "Eye", Vector3.new(0.25, 0.25, 0.1) * s, head.CFrame * CFrame.new(side * s, 0.15 * s, -head.Size.Z / 2 - 0.02), def.eye, Enum.Material.Neon)
+		local eye = bodyPart(model, "Eye", Vector3.new(0.25, 0.25, 0.1) * s, head.CFrame * CFrame.new(side * s, 0.12 * s, -head.Size.Z / 2 - 0.03), def.eye, Enum.Material.Neon)
 		weld(head, eye)
 	end
-	for _, p in ipairs(model:GetChildren()) do
-		if p:IsA("BasePart") and p ~= root and p.Name ~= "Eye" then
-			weld(root, p)
-		end
-	end
+	features(model, name, def, root, head, s, tr, mat)
 	if def.fire then
 		local f = Instance.new("Fire")
 		f.Size = 2 * s
 		f.Heat = 3
 		f.Color = Color3.fromRGB(255, 120, 40)
 		f.Parent = root
+	end
+	if def.ghost then
+		local pe = Instance.new("ParticleEmitter")
+		pe.Color = ColorSequence.new(Color3.fromRGB(150, 200, 255))
+		pe.LightEmission = 0.6
+		pe.Transparency = NumberSequence.new(0.5, 1)
+		pe.Size = NumberSequence.new(1.2, 0)
+		pe.Rate = 12
+		pe.Lifetime = NumberRange.new(0.8, 1.4)
+		pe.Speed = NumberRange.new(0.5, 1)
+		pe.Parent = root
 	end
 	if def.weapon and rightArm then
 		Visuals.attach(Visuals.weapon(def.weapon, def.eye, s), rightArm, CFrame.new(0, -1 * s, 0))
@@ -105,11 +203,18 @@ function Mobs.buildBody(def, name, pos)
 	hum.BreakJointsOnDeath = false
 	hum.Parent = model
 	model.PrimaryPart = root
+	game:GetService("CollectionService"):AddTag(model, "VBMob")
 	return model, hum, root
 end
 
-function Mobs.spawn(D, typeName, pos)
+-- mult (optional) = { hp = x, dm = y } makes deeper story floors tougher
+function Mobs.spawn(D, typeName, pos, mult)
 	local def = Items.Enemies[typeName]
+	if mult then
+		def = table.clone(def)
+		def.hp = math.floor(def.hp * mult.hp)
+		def.dm = def.dm * mult.dm
+	end
 	local model, hum, root = Mobs.buildBody(def, typeName, pos)
 	model.Parent = D.folder
 	pcall(function()
@@ -206,6 +311,7 @@ function Mobs.step(D, dt)
 					end
 					if m.cd <= 0 and bestD <= def.ranged then
 						m.cd = def.boss and 1.8 or 2.1
+						m.model:SetAttribute("Atk", os.clock())
 						Ctx.projectile(D, mpos + Vector3.new(0, 1.5 * (def.scale or 1), 0), best, {
 							damage = def.dm, src = m, speed = def.fire and 55 or 75,
 							color = def.fire and Color3.fromRGB(255, 120, 30) or (def.boss and Color3.fromRGB(200, 90, 255) or Color3.fromRGB(230, 220, 190)),
@@ -216,6 +322,7 @@ function Mobs.step(D, dt)
 					m.hum:MoveTo(tpos)
 					if bestD <= reach and m.cd <= 0 then
 						m.cd = def.boss and 1.6 or 1.15
+						m.model:SetAttribute("Atk", os.clock())
 						Ctx.damage(best, def.dm, m)
 					end
 				end

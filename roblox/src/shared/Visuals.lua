@@ -63,6 +63,31 @@ function Visuals.weapon(kind, accent, scale)
 		handle.CFrame = CFrame.new(0, 1, 0) * CFrame.new(0, 0 * s, 0)
 		p(m, "Head", Vector3.new(1.4, 1, 0.18) * s, CFrame.new(0.55 * s, 2.3 * s, 0), STEEL, Enum.Material.Metal)
 		p(m, "Edge", Vector3.new(0.12, 1.1, 0.2) * s, CFrame.new(1.25 * s, 2.3 * s, 0), accent, Enum.Material.Neon).Transparency = 0.3
+	elseif kind == "mace" then
+		handle.Size = Vector3.new(0.28, 2.4, 0.28) * s
+		handle.CFrame = CFrame.new(0, 0.7 * s, 0)
+		p(m, "Head", Vector3.new(0.9, 0.9, 0.9) * s, CFrame.new(0, 2.2 * s, 0), STEEL, Enum.Material.Metal, Enum.PartType.Ball)
+		for _, a in ipairs({ 0, 90 }) do
+			p(m, "Spike", Vector3.new(1.4, 0.2, 0.2) * s, CFrame.new(0, 2.2 * s, 0) * CFrame.Angles(0, math.rad(a), 0), accent, Enum.Material.Neon)
+		end
+	elseif kind == "rapier" then
+		handle.Size = Vector3.new(0.2, 0.8, 0.2) * s
+		p(m, "Guard", Vector3.new(0.7, 0.7, 0.12) * s, CFrame.new(0, 0.45 * s, 0), Color3.fromRGB(217, 164, 65), Enum.Material.Metal, Enum.PartType.Ball)
+		p(m, "Blade", Vector3.new(0.1, 3.6, 0.1) * s, CFrame.new(0, 2.3 * s, 0), STEEL, Enum.Material.Metal)
+		p(m, "Edge", Vector3.new(0.05, 3.4, 0.12) * s, CFrame.new(0, 2.25 * s, 0), accent, Enum.Material.Neon).Transparency = 0.3
+	elseif kind == "crossbow" then
+		handle.Size = Vector3.new(0.35, 0.35, 0.8) * s
+		p(m, "Stock", Vector3.new(0.3, 2.4, 0.3) * s, CFrame.new(0, 1, 0) * CFrame.new(0, 0.2 * s, 0), WOOD)
+		p(m, "Limbs", Vector3.new(2.6, 0.18, 0.18) * s, CFrame.new(0, 2.1 * s, 0), DARK, Enum.Material.Metal)
+		p(m, "Bolt", Vector3.new(0.08, 1.6, 0.08) * s, CFrame.new(0, 1.7 * s, 0.2 * s), accent, Enum.Material.Neon)
+	elseif kind == "wand" then
+		handle.Size = Vector3.new(0.16, 1.8, 0.16) * s
+		handle.CFrame = CFrame.new(0, 0.4 * s, 0)
+		p(m, "Gem", Vector3.new(0.45, 0.45, 0.45) * s, CFrame.new(0, 1.45 * s, 0), accent, Enum.Material.Neon, Enum.PartType.Ball)
+		local light = Instance.new("PointLight")
+		light.Color = accent
+		light.Range = 6
+		light.Parent = m.Gem
 	elseif kind == "club" then
 		handle.Size = Vector3.new(0.35, 2.4, 0.35) * s
 		handle.CFrame = CFrame.new(0, 0.7 * s, 0)
