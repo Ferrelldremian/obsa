@@ -1,7 +1,7 @@
 -- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v9.5"
+Items.VERSION = "v9.6"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -304,7 +304,7 @@ Items.Dungeons = {
 		wall = Color3.fromRGB(92, 86, 108), wallMat = "SmoothPlastic",
 		floor = Color3.fromRGB(34, 31, 40), floorMat = "SmoothPlastic",
 		light = Color3.fromRGB(255, 160, 90),
-		ambient = Color3.fromRGB(40, 36, 52), fog = Color3.fromRGB(6, 5, 10), fogEnd = 120,
+		ambient = Color3.fromRGB(104, 98, 128), fog = Color3.fromRGB(16, 14, 24), fogEnd = 190,
 		enemies = { "Skeleton", "Skeleton", "Skeleton Archer", "Zombie" },
 		boss = "Lich King", portal = Color3.fromRGB(95, 211, 255),
 	},
@@ -315,7 +315,7 @@ Items.Dungeons = {
 		wall = Color3.fromRGB(122, 98, 72), wallMat = "SmoothPlastic",
 		floor = Color3.fromRGB(52, 42, 32), floorMat = "SmoothPlastic",
 		light = Color3.fromRGB(140, 255, 160),
-		ambient = Color3.fromRGB(34, 44, 34), fog = Color3.fromRGB(5, 9, 6), fogEnd = 110,
+		ambient = Color3.fromRGB(92, 116, 94), fog = Color3.fromRGB(12, 20, 14), fogEnd = 180,
 		enemies = { "Goblin", "Goblin", "Goblin Archer", "Spider" },
 		boss = "Cave Troll", portal = Color3.fromRGB(95, 255, 170),
 	},
@@ -326,7 +326,7 @@ Items.Dungeons = {
 		wall = Color3.fromRGB(96, 44, 38), wallMat = "SmoothPlastic",
 		floor = Color3.fromRGB(40, 22, 20), floorMat = "SmoothPlastic",
 		light = Color3.fromRGB(255, 90, 50),
-		ambient = Color3.fromRGB(60, 28, 24), fog = Color3.fromRGB(18, 4, 2), fogEnd = 120,
+		ambient = Color3.fromRGB(134, 84, 72), fog = Color3.fromRGB(34, 10, 6), fogEnd = 190,
 		enemies = { "Imp", "Demon", "Wraith", "Demon" },
 		boss = "Ash Lord", portal = Color3.fromRGB(255, 120, 255),
 	},

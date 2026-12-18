@@ -34,7 +34,7 @@ local tab = "play"
 local blocking = false -- holding block (Shift)
 local setBlockRef -- lets the menu drop your block when it opens
 -- player settings (saved on the server): sfx volume, cinematic effects, damage numbers, camera, tips
-local settings = { sfx = 0.8, fx = true, dmg = true, cam = true, tips = true }
+local settings = { sfx = 0.8, fx = true, dmg = true, cam = true, tips = true, bright = 0.6 }
 local applySettings -- set further down, once the effects and sounds exist
 
 ---------------------------------------------------------------- helpers
@@ -145,7 +145,7 @@ local hud = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency 
 local cine = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, hud)
 for _, rot in ipairs({ 0, 90 }) do
 	local v = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, cine)
-	new("UIGradient", { Rotation = rot, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(0.16, 1), NumberSequenceKeypoint.new(0.84, 1), NumberSequenceKeypoint.new(1, 0.45) }) }, v)
+	new("UIGradient", { Rotation = rot, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.14, 1), NumberSequenceKeypoint.new(0.86, 1), NumberSequenceKeypoint.new(1, 0.72) }) }, v)
 end
 local vignette = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(150, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0 }, hud)
 new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.25, 0.9), NumberSequenceKeypoint.new(0.75, 0.9), NumberSequenceKeypoint.new(1, 0) }) }, vignette)
@@ -1089,6 +1089,12 @@ local function renderSettings()
 		btn(r, settings.sfx > 0 and "Mute" or "Unmute", nil, function() settings.sfx = settings.sfx > 0 and 0 or 0.8 saveSettings() end)
 	end
 	section("Display")
+	do
+		local r = row(body, 8, o())
+		text(r, "Brightness: " .. math.floor((settings.bright or 0.6) * 100 + 0.5) .. "%", 15, C.text, BODY, { Size = UDim2.fromOffset(220, 0) })
+		btn(r, "–  Darker", nil, function() settings.bright = math.max(0, (settings.bright or 0.6) - 0.1) saveSettings() end)
+		btn(r, "+  Brighter", "primary", function() settings.bright = math.min(1, (settings.bright or 0.6) + 0.1) saveSettings() end)
+	end
 	local function toggle(key, label, info)
 		local r = row(body, 8, o())
 		btn(r, (settings[key] and "ON " or "OFF") .. "   " .. label, settings[key] and "primary" or nil, function()
@@ -1275,7 +1281,8 @@ end
 local cc = Instance.new("ColorCorrectionEffect")
 cc.Contrast = 0.16
 cc.Saturation = 0.04
-cc.Brightness = 0.02
+cc.Brightness = 0.05
+Lighting.ExposureCompensation = 0.66
 cc.Parent = Lighting
 local TINT = { crypt = Color3.fromRGB(225, 232, 255), caves = Color3.fromRGB(220, 255, 235), inferno = Color3.fromRGB(255, 226, 205) }
 -- fog you can feel: big soft wisps drifting around you, lit by nearby torches, plus dust in the air
@@ -1315,7 +1322,7 @@ local function setArea(id)
 	fogEm.Rate = id and 7 or 3
 	local d = id and Items.DungeonById[id]
 	local goal = d and { FogEnd = d.fogEnd, FogColor = d.fog, Ambient = d.ambient, OutdoorAmbient = d.ambient }
-		or { FogEnd = 320, FogColor = Color3.fromRGB(46, 32, 24), Ambient = Color3.fromRGB(112, 92, 74), OutdoorAmbient = Color3.fromRGB(92, 76, 62) }
+		or { FogEnd = 320, FogColor = Color3.fromRGB(46, 32, 24), Ambient = Color3.fromRGB(168, 146, 124), OutdoorAmbient = Color3.fromRGB(150, 130, 112) }
 	TweenService:Create(Lighting, TweenInfo.new(1.5), goal):Play()
 	TweenService:Create(cc, TweenInfo.new(1.5), { TintColor = (id and TINT[id]) or (id and Color3.fromRGB(235, 235, 245)) or Color3.fromRGB(255, 240, 222) }):Play()
 end
@@ -1937,6 +1944,24 @@ ContextActionService:SetTitle("VB_Block", "Block")
 ContextActionService:SetPosition("VB_Block", UDim2.new(1, -150, 1, -230))
 
 -- dodge roll: a quick dash with a moment of invulnerability
+-- roll animation: the body tucks down and flips once. Played for you at once, and for other players when the server says so.
+local function rollAnim(char, sign)
+	local lower = char and char:FindFirstChild("LowerTorso")
+	local joint = lower and lower:FindFirstChild("Root")
+	if not (joint and joint:IsA("Motor6D")) then
+		return
+	end
+	local t0 = os.clock()
+	local conn
+	conn = RunService.Stepped:Connect(function()
+		local a = (os.clock() - t0) / 0.42
+		if a >= 1 or not joint.Parent then
+			conn:Disconnect()
+			return
+		end
+		joint.Transform = CFrame.new(0, -1.2 * math.sin(a * math.pi), 0) * CFrame.Angles(-sign * a * 2 * math.pi, 0, 0)
+	end)
+end
 ContextActionService:BindAction("VB_Dodge", function(_, st)
 	if st ~= Enum.UserInputState.Begin or overlay.Visible or extracting then
 		return Enum.ContextActionResult.Pass
@@ -1960,10 +1985,11 @@ ContextActionService:BindAction("VB_Dodge", function(_, st)
 	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
 	lv.PrimaryTangentAxis = Vector3.xAxis
 	lv.SecondaryTangentAxis = Vector3.zAxis
-	lv.PlaneVelocity = Vector2.new(dir.X, dir.Z) * 58
+	lv.PlaneVelocity = Vector2.new(dir.X, dir.Z) * 42
+	rollAnim(char, dir:Dot(hrp.CFrame.LookVector) < -0.2 and -1 or 1)
 	lv.MaxForce = 1e6
 	lv.Parent = hrp
-	task.delay(0.24, function()
+	task.delay(0.22, function()
 		lv:Destroy()
 		att:Destroy()
 	end)
@@ -1982,7 +2008,13 @@ ContextActionService:SetPosition("VB_Dodge", UDim2.new(1, -230, 1, -230))
 -- "DODGED!" / "PARRY!" / "BLOCKED" pop-ups
 local combatLbl = text(hud, "", 34, C.gold, TITLE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(400, 44), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2, TextTransparency = 1 })
 local flash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 220, 120), BackgroundTransparency = 1, BorderSizePixel = 0 }, hud)
-Remotes:WaitForChild("Combat").OnClientEvent:Connect(function(kind)
+Remotes:WaitForChild("Combat").OnClientEvent:Connect(function(kind, who)
+	if kind == "roll" then
+		if typeof(who) == "Instance" and who:IsA("Player") and who ~= player then
+			rollAnim(who.Character, 1)
+		end
+		return
+	end
 	local info = ({ parry = { "PARRY!  ·  next hit deals double damage", Color3.fromRGB(255, 215, 90) }, dodge = { "DODGED!", Color3.fromRGB(140, 220, 255) }, block = { "BLOCKED", Color3.fromRGB(180, 200, 230) } })[kind]
 	if not info then
 		return
@@ -2365,6 +2397,7 @@ task.spawn(function()
 end)
 function applySettings()
 	sfxGroup.Volume = settings.sfx
+	Lighting.ExposureCompensation = -0.3 + (settings.bright or 0.6) * 1.6
 	bloom.Enabled, dof.Enabled, cc.Enabled = settings.fx, settings.fx, settings.fx
 	fogEm.Enabled, dustEm.Enabled, cine.Visible = settings.fx, settings.fx, settings.fx
 	for _, e in ipairs(CollectionService:GetTagged("VBMist")) do

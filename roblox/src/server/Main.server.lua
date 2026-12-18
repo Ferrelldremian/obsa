@@ -1006,8 +1006,8 @@ local function enterOne(plr, D, spawnPos)
 	hrp.CFrame = CFrame.new(spawnPos + Vector3.new(math.random(-3, 3), 4, math.random(-3, 3)))
 	local torch = Instance.new("PointLight")
 	torch.Name = "Torch"
-	torch.Range = 20
-	torch.Brightness = 1.2
+	torch.Range = 36
+	torch.Brightness = 2
 	torch.Color = Color3.fromRGB(255, 200, 140)
 	torch.Parent = hrp
 	weaponOn(plr, st)
@@ -2436,7 +2436,7 @@ function onAct(plr, action, arg)
 		end
 	elseif action == "settings" and type(arg) == "table" then
 		local st = {}
-		for _, k in ipairs({ "sfx", "fx", "dmg", "cam", "tips" }) do
+		for _, k in ipairs({ "sfx", "fx", "dmg", "cam", "tips", "bright" }) do
 			local v = arg[k]
 			if type(v) == "number" then
 				st[k] = math.clamp(v, 0, 1)
@@ -2450,8 +2450,13 @@ function onAct(plr, action, arg)
 	elseif action == "dodge" then
 		if os.clock() - (s.lastDodge or 0) >= 1.0 then
 			s.lastDodge = os.clock()
-			s.dodgeUntil = os.clock() + 0.4
+			s.dodgeUntil = os.clock() + 0.45 -- nothing can hurt you for the whole roll
 			s.blockSince = nil
+			for _, other in ipairs(Players:GetPlayers()) do
+				if other ~= plr then
+					CombatEvent:FireClient(other, "roll", plr)
+				end
+			end
 		end
 		return
 	elseif action == "block" then

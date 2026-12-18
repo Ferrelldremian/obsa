@@ -213,7 +213,7 @@ task.delay(20, close) -- never trap anyone on the title screen
 ]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000A"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000009"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v9.5"
+Items.VERSION = "v9.6"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -516,7 +516,7 @@ Items.Dungeons = {
 		wall = Color3.fromRGB(92, 86, 108), wallMat = "SmoothPlastic",
 		floor = Color3.fromRGB(34, 31, 40), floorMat = "SmoothPlastic",
 		light = Color3.fromRGB(255, 160, 90),
-		ambient = Color3.fromRGB(40, 36, 52), fog = Color3.fromRGB(6, 5, 10), fogEnd = 120,
+		ambient = Color3.fromRGB(104, 98, 128), fog = Color3.fromRGB(16, 14, 24), fogEnd = 190,
 		enemies = { "Skeleton", "Skeleton", "Skeleton Archer", "Zombie" },
 		boss = "Lich King", portal = Color3.fromRGB(95, 211, 255),
 	},
@@ -527,7 +527,7 @@ Items.Dungeons = {
 		wall = Color3.fromRGB(122, 98, 72), wallMat = "SmoothPlastic",
 		floor = Color3.fromRGB(52, 42, 32), floorMat = "SmoothPlastic",
 		light = Color3.fromRGB(140, 255, 160),
-		ambient = Color3.fromRGB(34, 44, 34), fog = Color3.fromRGB(5, 9, 6), fogEnd = 110,
+		ambient = Color3.fromRGB(92, 116, 94), fog = Color3.fromRGB(12, 20, 14), fogEnd = 180,
 		enemies = { "Goblin", "Goblin", "Goblin Archer", "Spider" },
 		boss = "Cave Troll", portal = Color3.fromRGB(95, 255, 170),
 	},
@@ -538,7 +538,7 @@ Items.Dungeons = {
 		wall = Color3.fromRGB(96, 44, 38), wallMat = "SmoothPlastic",
 		floor = Color3.fromRGB(40, 22, 20), floorMat = "SmoothPlastic",
 		light = Color3.fromRGB(255, 90, 50),
-		ambient = Color3.fromRGB(60, 28, 24), fog = Color3.fromRGB(18, 4, 2), fogEnd = 120,
+		ambient = Color3.fromRGB(134, 84, 72), fog = Color3.fromRGB(34, 10, 6), fogEnd = 190,
 		enemies = { "Imp", "Demon", "Wraith", "Demon" },
 		boss = "Ash Lord", portal = Color3.fromRGB(255, 120, 255),
 	},
@@ -2894,8 +2894,8 @@ local function enterOne(plr, D, spawnPos)
 	hrp.CFrame = CFrame.new(spawnPos + Vector3.new(math.random(-3, 3), 4, math.random(-3, 3)))
 	local torch = Instance.new("PointLight")
 	torch.Name = "Torch"
-	torch.Range = 20
-	torch.Brightness = 1.2
+	torch.Range = 36
+	torch.Brightness = 2
 	torch.Color = Color3.fromRGB(255, 200, 140)
 	torch.Parent = hrp
 	weaponOn(plr, st)
@@ -4324,7 +4324,7 @@ function onAct(plr, action, arg)
 		end
 	elseif action == "settings" and type(arg) == "table" then
 		local st = {}
-		for _, k in ipairs({ "sfx", "fx", "dmg", "cam", "tips" }) do
+		for _, k in ipairs({ "sfx", "fx", "dmg", "cam", "tips", "bright" }) do
 			local v = arg[k]
 			if type(v) == "number" then
 				st[k] = math.clamp(v, 0, 1)
@@ -4338,8 +4338,13 @@ function onAct(plr, action, arg)
 	elseif action == "dodge" then
 		if os.clock() - (s.lastDodge or 0) >= 1.0 then
 			s.lastDodge = os.clock()
-			s.dodgeUntil = os.clock() + 0.4
+			s.dodgeUntil = os.clock() + 0.45 -- nothing can hurt you for the whole roll
 			s.blockSince = nil
+			for _, other in ipairs(Players:GetPlayers()) do
+				if other ~= plr then
+					CombatEvent:FireClient(other, "roll", plr)
+				end
+			end
 		end
 		return
 	elseif action == "block" then
@@ -5597,7 +5602,7 @@ function World.buildDungeon(def, seed, opts)
 			local c = D.roomCenter(gx, gy)
 			-- a lantern hanging on a chain
 			local lamp = part({ Size = Vector3.new(0.7, 0.7, 0.7), Shape = Enum.PartType.Ball, Position = c + Vector3.new(0, WALL_H - 3.5, 0), Color = def.light:Lerp(Color3.new(0, 0, 0), 0.25), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
-			light(lamp, def.light, 26, 1)
+			light(lamp, def.light:Lerp(Color3.new(1, 1, 1), 0.25), 44, 2.2)
 			part({ Size = Vector3.new(0.18, 2.6, 0.18), Position = c + Vector3.new(0, WALL_H - 1.3, 0), Color = Color3.fromRGB(30, 28, 28), Material = Enum.Material.Metal, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
 			part({ Size = Vector3.new(1.4, 0.25, 1.4), Position = c + Vector3.new(0, WALL_H - 2.95, 0), Color = Color3.fromRGB(30, 28, 28), Material = Enum.Material.Metal, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
 			-- stone pillars in the corners and a heavy beam overhead give the room depth
@@ -6024,7 +6029,7 @@ local tab = "play"
 local blocking = false -- holding block (Shift)
 local setBlockRef -- lets the menu drop your block when it opens
 -- player settings (saved on the server): sfx volume, cinematic effects, damage numbers, camera, tips
-local settings = { sfx = 0.8, fx = true, dmg = true, cam = true, tips = true }
+local settings = { sfx = 0.8, fx = true, dmg = true, cam = true, tips = true, bright = 0.6 }
 local applySettings -- set further down, once the effects and sounds exist
 
 ---------------------------------------------------------------- helpers
@@ -6135,7 +6140,7 @@ local hud = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency 
 local cine = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, hud)
 for _, rot in ipairs({ 0, 90 }) do
 	local v = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, cine)
-	new("UIGradient", { Rotation = rot, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(0.16, 1), NumberSequenceKeypoint.new(0.84, 1), NumberSequenceKeypoint.new(1, 0.45) }) }, v)
+	new("UIGradient", { Rotation = rot, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.14, 1), NumberSequenceKeypoint.new(0.86, 1), NumberSequenceKeypoint.new(1, 0.72) }) }, v)
 end
 local vignette = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(150, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0 }, hud)
 new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.25, 0.9), NumberSequenceKeypoint.new(0.75, 0.9), NumberSequenceKeypoint.new(1, 0) }) }, vignette)
@@ -7079,6 +7084,12 @@ local function renderSettings()
 		btn(r, settings.sfx > 0 and "Mute" or "Unmute", nil, function() settings.sfx = settings.sfx > 0 and 0 or 0.8 saveSettings() end)
 	end
 	section("Display")
+	do
+		local r = row(body, 8, o())
+		text(r, "Brightness: " .. math.floor((settings.bright or 0.6) * 100 + 0.5) .. "%", 15, C.text, BODY, { Size = UDim2.fromOffset(220, 0) })
+		btn(r, "–  Darker", nil, function() settings.bright = math.max(0, (settings.bright or 0.6) - 0.1) saveSettings() end)
+		btn(r, "+  Brighter", "primary", function() settings.bright = math.min(1, (settings.bright or 0.6) + 0.1) saveSettings() end)
+	end
 	local function toggle(key, label, info)
 		local r = row(body, 8, o())
 		btn(r, (settings[key] and "ON " or "OFF") .. "   " .. label, settings[key] and "primary" or nil, function()
@@ -7265,7 +7276,8 @@ end
 local cc = Instance.new("ColorCorrectionEffect")
 cc.Contrast = 0.16
 cc.Saturation = 0.04
-cc.Brightness = 0.02
+cc.Brightness = 0.05
+Lighting.ExposureCompensation = 0.66
 cc.Parent = Lighting
 local TINT = { crypt = Color3.fromRGB(225, 232, 255), caves = Color3.fromRGB(220, 255, 235), inferno = Color3.fromRGB(255, 226, 205) }
 -- fog you can feel: big soft wisps drifting around you, lit by nearby torches, plus dust in the air
@@ -7305,7 +7317,7 @@ local function setArea(id)
 	fogEm.Rate = id and 7 or 3
 	local d = id and Items.DungeonById[id]
 	local goal = d and { FogEnd = d.fogEnd, FogColor = d.fog, Ambient = d.ambient, OutdoorAmbient = d.ambient }
-		or { FogEnd = 320, FogColor = Color3.fromRGB(46, 32, 24), Ambient = Color3.fromRGB(112, 92, 74), OutdoorAmbient = Color3.fromRGB(92, 76, 62) }
+		or { FogEnd = 320, FogColor = Color3.fromRGB(46, 32, 24), Ambient = Color3.fromRGB(168, 146, 124), OutdoorAmbient = Color3.fromRGB(150, 130, 112) }
 	TweenService:Create(Lighting, TweenInfo.new(1.5), goal):Play()
 	TweenService:Create(cc, TweenInfo.new(1.5), { TintColor = (id and TINT[id]) or (id and Color3.fromRGB(235, 235, 245)) or Color3.fromRGB(255, 240, 222) }):Play()
 end
@@ -7927,6 +7939,24 @@ ContextActionService:SetTitle("VB_Block", "Block")
 ContextActionService:SetPosition("VB_Block", UDim2.new(1, -150, 1, -230))
 
 -- dodge roll: a quick dash with a moment of invulnerability
+-- roll animation: the body tucks down and flips once. Played for you at once, and for other players when the server says so.
+local function rollAnim(char, sign)
+	local lower = char and char:FindFirstChild("LowerTorso")
+	local joint = lower and lower:FindFirstChild("Root")
+	if not (joint and joint:IsA("Motor6D")) then
+		return
+	end
+	local t0 = os.clock()
+	local conn
+	conn = RunService.Stepped:Connect(function()
+		local a = (os.clock() - t0) / 0.42
+		if a >= 1 or not joint.Parent then
+			conn:Disconnect()
+			return
+		end
+		joint.Transform = CFrame.new(0, -1.2 * math.sin(a * math.pi), 0) * CFrame.Angles(-sign * a * 2 * math.pi, 0, 0)
+	end)
+end
 ContextActionService:BindAction("VB_Dodge", function(_, st)
 	if st ~= Enum.UserInputState.Begin or overlay.Visible or extracting then
 		return Enum.ContextActionResult.Pass
@@ -7950,10 +7980,11 @@ ContextActionService:BindAction("VB_Dodge", function(_, st)
 	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
 	lv.PrimaryTangentAxis = Vector3.xAxis
 	lv.SecondaryTangentAxis = Vector3.zAxis
-	lv.PlaneVelocity = Vector2.new(dir.X, dir.Z) * 58
+	lv.PlaneVelocity = Vector2.new(dir.X, dir.Z) * 42
+	rollAnim(char, dir:Dot(hrp.CFrame.LookVector) < -0.2 and -1 or 1)
 	lv.MaxForce = 1e6
 	lv.Parent = hrp
-	task.delay(0.24, function()
+	task.delay(0.22, function()
 		lv:Destroy()
 		att:Destroy()
 	end)
@@ -7972,7 +8003,13 @@ ContextActionService:SetPosition("VB_Dodge", UDim2.new(1, -230, 1, -230))
 -- "DODGED!" / "PARRY!" / "BLOCKED" pop-ups
 local combatLbl = text(hud, "", 34, C.gold, TITLE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(400, 44), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2, TextTransparency = 1 })
 local flash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 220, 120), BackgroundTransparency = 1, BorderSizePixel = 0 }, hud)
-Remotes:WaitForChild("Combat").OnClientEvent:Connect(function(kind)
+Remotes:WaitForChild("Combat").OnClientEvent:Connect(function(kind, who)
+	if kind == "roll" then
+		if typeof(who) == "Instance" and who:IsA("Player") and who ~= player then
+			rollAnim(who.Character, 1)
+		end
+		return
+	end
 	local info = ({ parry = { "PARRY!  ·  next hit deals double damage", Color3.fromRGB(255, 215, 90) }, dodge = { "DODGED!", Color3.fromRGB(140, 220, 255) }, block = { "BLOCKED", Color3.fromRGB(180, 200, 230) } })[kind]
 	if not info then
 		return
@@ -8355,6 +8392,7 @@ task.spawn(function()
 end)
 function applySettings()
 	sfxGroup.Volume = settings.sfx
+	Lighting.ExposureCompensation = -0.3 + (settings.bright or 0.6) * 1.6
 	bloom.Enabled, dof.Enabled, cc.Enabled = settings.fx, settings.fx, settings.fx
 	fogEm.Enabled, dustEm.Enabled, cine.Visible = settings.fx, settings.fx, settings.fx
 	for _, e in ipairs(CollectionService:GetTagged("VBMist")) do
