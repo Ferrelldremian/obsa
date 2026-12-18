@@ -33,6 +33,9 @@ local view = "menu" -- menu | bag | none
 local tab = "play"
 local blocking = false -- holding block (Shift)
 local setBlockRef -- lets the menu drop your block when it opens
+-- player settings (saved on the server): sfx volume, cinematic effects, damage numbers, camera, tips
+local settings = { sfx = 0.8, fx = true, dmg = true, cam = true, tips = true }
+local applySettings -- set further down, once the effects and sounds exist
 
 ---------------------------------------------------------------- helpers
 local gui = Instance.new("ScreenGui")
@@ -1003,6 +1006,99 @@ local function renderGuide()
 	})
 end
 
+local function renderQuests()
+	section("Daily quests")
+	text(body, "Three new quests every day (they reset at midnight UTC). Finish them for gold and XP.", 14, C.muted, BODY, { LayoutOrder = o() })
+	for i, q in ipairs(state.quests and state.quests.list or {}) do
+		local def = Items.Quests[q.id]
+		local done = q.have >= q.need
+		local f, inner = card(body, q.claimed and C.muted or (done and C.green or C.gold))
+		f.LayoutOrder = o()
+		text(inner, string.format(def.text, q.need), 20, q.claimed and C.muted or C.text, TITLE)
+		local back = corner(new("Frame", { Size = UDim2.new(1, -10, 0, 10), BackgroundColor3 = Color3.fromRGB(40, 34, 22), BorderSizePixel = 0 }, inner), 4)
+		corner(new("Frame", { Size = UDim2.fromScale(math.clamp(q.have / q.need, 0, 1), 1), BackgroundColor3 = done and C.green or C.gold, BorderSizePixel = 0 }, back), 4)
+		local r = row(inner, 8)
+		text(r, q.have .. " / " .. q.need .. "   ·   Reward: " .. q.gold .. " gold + 60 XP", 14, C.muted, BODY, { Size = UDim2.fromOffset(330, 0) })
+		if q.claimed then
+			text(r, "✔ Claimed", 14, C.green, BOLD, { Size = UDim2.fromOffset(120, 0) })
+		else
+			btn(r, "CLAIM", "primary", function() send("claimquest", i) end, done)
+		end
+	end
+	section("Achievements")
+	local n, total = 0, #Items.Achievements
+	for _, a in ipairs(Items.Achievements) do
+		if state.ach and state.ach[a.id] then
+			n += 1
+		end
+	end
+	text(body, n .. " / " .. total .. " unlocked", 14, C.muted, BODY, { LayoutOrder = o() })
+	local g = grid(104, 300)
+	for i, a in ipairs(Items.Achievements) do
+		local have = math.min(a.goal, state[a.stat] or 0)
+		local got = state.ach and state.ach[a.id]
+		local ready = not got and have >= a.goal
+		local f = corner(new("Frame", { BackgroundColor3 = got and Color3.fromRGB(40, 52, 36) or C.card, LayoutOrder = ready and i - 100 or i }, g), 9)
+		stroke(f, ready and C.gold or (got and C.green or C.line), ready and 2 or 1)
+		local inner = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, f)
+		pad(inner, 10)
+		text(inner, (got and "🏆 " or "") .. a.name, 16, got and C.green or C.text, BOLD, { Size = UDim2.new(1, 0, 0, 20), AutomaticSize = Enum.AutomaticSize.None })
+		text(inner, a.desc .. "  ·  " .. have .. "/" .. a.goal .. "  ·  " .. a.gold .. " gold", 12, C.muted, BODY, { Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 30), AutomaticSize = Enum.AutomaticSize.None })
+		if ready then
+			local b = btn(inner, "CLAIM " .. a.gold .. "g", "primary", function() send("claimach", a.id) end)
+			b.AnchorPoint = Vector2.new(0, 1)
+			b.Position = UDim2.fromScale(0, 1)
+			b.Size = UDim2.fromOffset(0, 28)
+		end
+	end
+end
+
+local function renderSettings()
+	local function saveSettings()
+		send("settings", settings)
+		if applySettings then
+			applySettings()
+		end
+		render()
+	end
+	section("Sound")
+	do
+		local r = row(body, 8, o())
+		text(r, "Sound effects: " .. math.floor(settings.sfx * 100 + 0.5) .. "%", 15, C.text, BODY, { Size = UDim2.fromOffset(220, 0) })
+		btn(r, "–", nil, function() settings.sfx = math.max(0, settings.sfx - 0.1) saveSettings() end)
+		btn(r, "+", nil, function() settings.sfx = math.min(1, settings.sfx + 0.1) saveSettings() end)
+		btn(r, settings.sfx > 0 and "Mute" or "Unmute", nil, function() settings.sfx = settings.sfx > 0 and 0 or 0.8 saveSettings() end)
+	end
+	section("Display")
+	local function toggle(key, label, info)
+		local r = row(body, 8, o())
+		btn(r, (settings[key] and "ON " or "OFF") .. "   " .. label, settings[key] and "primary" or nil, function()
+			settings[key] = not settings[key]
+			saveSettings()
+		end)
+		text(r, info, 13, C.muted, BODY, { Size = UDim2.new(1, -330, 0, 0) })
+	end
+	toggle("fx", "Cinematic effects", "Glow, depth of field and colour grading. Turn off if the game runs slowly.")
+	toggle("dmg", "Damage numbers", "Show how much damage each hit does.")
+	toggle("cam", "Third-person camera", "Off = first person. You can also press T at any time.")
+	toggle("tips", "Gameplay tips", "Show a helpful tip at the bottom of the screen now and then.")
+	section("Codes")
+	do
+		local r = row(body, 8, o())
+		local box = corner(new("TextBox", { Size = UDim2.fromOffset(260, 36), BackgroundColor3 = C.card2, TextColor3 = C.text, PlaceholderText = "Enter a code…", PlaceholderColor3 = C.muted, Font = BOLD, TextSize = 15, Text = "", ClearTextOnFocus = false }, r), 7)
+		stroke(box, C.line)
+		btn(r, "REDEEM", "primary", function()
+			if box.Text ~= "" then
+				send("code", box.Text)
+				box.Text = ""
+			end
+		end)
+		text(body, "Follow @vaultbreakersroblox on Instagram for new codes.", 13, C.muted, BODY, { LayoutOrder = o() })
+	end
+	section("Your stats")
+	text(body, "Kills " .. state.kills .. "  ·  Escapes " .. state.extracts .. "  ·  Deaths " .. state.deaths .. "  ·  Bosses " .. (state.bossKills or 0) .. "  ·  Parries " .. (state.parries or 0) .. "  ·  Uniques found " .. (state.uniques or 0) .. "  ·  Quests done " .. (state.questsDone or 0), 14, C.text, BODY, { LayoutOrder = o() })
+end
+
 local function closeOverlay()
 	if state.loot then
 		send("closeloot")
@@ -1039,8 +1135,8 @@ function render()
 		renderBag()
 	elseif view == "menu" and not state.inRaid then
 		show = true
-		titleL.Text = ({ play = "Play", gear = "Inventory", forge = "Blacksmith", ward = "Wardrobe", shop = "Merchant", cls = "Class & Abilities", party = "Party", guide = "How to Play" })[tab] or "Menu"
-		setNav({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" }, { "guide", "📖 How to Play" } }, tab, function(t)
+		titleL.Text = ({ play = "Play", gear = "Inventory", forge = "Blacksmith", ward = "Wardrobe", shop = "Merchant", cls = "Class & Abilities", party = "Party", guide = "How to Play", quests = "Quests & Achievements", settings = "Settings" })[tab] or "Menu"
+		setNav({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" }, { "quests", "📜 Quests" }, { "guide", "📖 How to Play" }, { "settings", "⚙ Settings" } }, tab, function(t)
 			tab = t
 			render()
 		end)
@@ -1058,6 +1154,10 @@ function render()
 			renderForge()
 		elseif tab == "guide" then
 			renderGuide()
+		elseif tab == "quests" then
+			renderQuests()
+		elseif tab == "settings" then
+			renderSettings()
 		else
 			renderParty()
 		end
@@ -1249,10 +1349,14 @@ local function updateViewmodel()
 end
 
 ---------------------------------------------------------------- sounds
+local sfxGroup = Instance.new("SoundGroup")
+sfxGroup.Name = "VB_SFX"
+sfxGroup.Parent = game:GetService("SoundService")
 local function sound(id, vol)
 	local s = Instance.new("Sound")
 	s.SoundId = id
 	s.Volume = vol or 0.5
+	s.SoundGroup = sfxGroup
 	s.Parent = gui
 	return s
 end
@@ -1500,6 +1604,9 @@ local hitUntil = 0
 Remotes:WaitForChild("Hit").OnClientEvent:Connect(function(pos, amount, crit)
 	hitUntil = os.clock() + 0.15
 	sHit:Play()
+	if not settings.dmg then
+		return
+	end
 	local att = Instance.new("Attachment")
 	att.WorldPosition = pos + Vector3.new(math.random() - 0.5, 0, math.random() - 0.5)
 	att.Parent = workspace.Terrain
@@ -1973,7 +2080,9 @@ applyCameraMode()
 ContextActionService:BindAction("VB_Camera", function(_, st)
 	if st == Enum.UserInputState.Begin then
 		thirdPerson = not thirdPerson
+		settings.cam = thirdPerson
 		applyCameraMode()
+		send("settings", settings)
 	end
 	return Enum.ContextActionResult.Sink
 end, false, Enum.KeyCode.T)
@@ -2117,6 +2226,52 @@ RunService.RenderStepped:Connect(function(dt)
 				part.LocalTransparencyModifier = visible and 0 or 1
 			end
 		end
+	end
+end)
+
+---------------------------------------------------------------- settings + tips
+local TIPS = {
+	"Tip: a red ! over a monster means it's about to hit. Press Shift right then to PARRY.",
+	"Tip: dodge roll with C. You can't be hit while rolling.",
+	"Tip: BLUE portals get you out with your loot. RED portals take you deeper.",
+	"Tip: Sanctuaries on every 3rd campaign floor have a shop and a way out.",
+	"Tip: press R in a loot window to take everything.",
+	"Tip: daily quests reset every day. Check the Quests tab for free gold.",
+	"Tip: the Blacksmith turns materials into upgrades. Don't sell your Iron Ore!",
+	"Tip: higher item level = stronger gear. Go deeper for better loot.",
+	"Tip: abilities unlock at levels 1, 5 and 15. Swap them in Class & Abilities.",
+	"Tip: in raids, gear you bring is lost if you die. Campaign deaths keep your equipped gear.",
+}
+local tipLabel = text(hud, "", 14, Color3.fromRGB(220, 210, 190), BODY, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -96), Size = UDim2.fromOffset(640, 20), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, TextTransparency = 1 })
+task.spawn(function()
+	local i = math.random(1, #TIPS)
+	while true do
+		task.wait(50)
+		if settings.tips and not overlay.Visible then
+			i = i % #TIPS + 1
+			tipLabel.Text = TIPS[i]
+			TweenService:Create(tipLabel, TweenInfo.new(0.6), { TextTransparency = 0 }):Play()
+			task.wait(9)
+			TweenService:Create(tipLabel, TweenInfo.new(0.8), { TextTransparency = 1 }):Play()
+		end
+	end
+end)
+function applySettings()
+	sfxGroup.Volume = settings.sfx
+	bloom.Enabled, dof.Enabled, cc.Enabled = settings.fx, settings.fx, settings.fx
+	if thirdPerson ~= (settings.cam ~= false) then
+		thirdPerson = settings.cam ~= false
+		applyCameraMode()
+	end
+end
+local settingsLoaded = false
+Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
+	if s.settings and not settingsLoaded then
+		settingsLoaded = true
+		for k, v in pairs(s.settings) do
+			settings[k] = v
+		end
+		applySettings()
 	end
 end)
 

@@ -1,7 +1,137 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000002"><Properties><string name="Name">Workspace</string></Properties><Item class="SpawnLocation" referent="RBX00000001"><Properties><string name="Name">Spawn</string><bool name="Anchored">true</bool><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="Lighting" referent="RBX00000003"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><float name="EnvironmentDiffuseScale">0.6</float><float name="EnvironmentSpecularScale">1</float><float name="ShadowSoftness">0.25</float><float name="ClockTime">0</float><float name="Brightness">1</float><float name="FogEnd">260</float><Color3 name="Ambient"><R>0.27</R><G>0.24</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.2</R><G>0.17</G><B>0.18</B></Color3><Color3 name="FogColor"><R>0.05</R><G>0.04</G><B>0.04</B></Color3></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000007"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000006"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000004"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000002"><Properties><string name="Name">Workspace</string></Properties><Item class="SpawnLocation" referent="RBX00000001"><Properties><string name="Name">Spawn</string><bool name="Anchored">true</bool><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="Lighting" referent="RBX00000003"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><float name="EnvironmentDiffuseScale">0.6</float><float name="EnvironmentSpecularScale">1</float><float name="ShadowSoftness">0.25</float><float name="ClockTime">0</float><float name="Brightness">1</float><float name="FogEnd">260</float><Color3 name="Ambient"><R>0.27</R><G>0.24</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.2</R><G>0.17</G><B>0.18</B></Color3><Color3 name="FogColor"><R>0.05</R><G>0.04</G><B>0.04</B></Color3></Properties></Item><Item class="ReplicatedFirst" referent="RBX00000005"><Properties><string name="Name">ReplicatedFirst</string></Properties><Item class="LocalScript" referent="RBX00000004"><Properties><string name="Name">Loading</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: title / loading screen shown while the game loads
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+ReplicatedFirst:RemoveDefaultLoadingScreen()
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "VB_Loading"
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 100
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local bg = Instance.new("Frame")
+bg.Size = UDim2.fromScale(1, 1)
+bg.BackgroundColor3 = Color3.fromRGB(8, 7, 11)
+bg.BorderSizePixel = 0
+bg.Parent = gui
+local grad = Instance.new("UIGradient")
+grad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 36, 16)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(14, 11, 18)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 22, 44)),
+})
+grad.Rotation = 90
+grad.Parent = bg
+
+local function label(text, size, color, font, y)
+	local l = Instance.new("TextLabel")
+	l.AnchorPoint = Vector2.new(0.5, 0.5)
+	l.Position = UDim2.fromScale(0.5, y)
+	l.Size = UDim2.new(0.9, 0, 0, size + 8)
+	l.BackgroundTransparency = 1
+	l.Text = text
+	l.TextSize = size
+	l.TextColor3 = color
+	l.Font = font
+	l.TextStrokeTransparency = 0.5
+	l.TextWrapped = true
+	l.Parent = bg
+	return l
+end
+local title = label("VAULTBREAKERS", 84, Color3.fromRGB(236, 182, 70), Enum.Font.Garamond, 0.36)
+local tg = Instance.new("UIGradient")
+tg.Color = ColorSequence.new(Color3.fromRGB(255, 240, 180), Color3.fromRGB(200, 120, 30))
+tg.Rotation = 90
+tg.Parent = title
+label("LOOT  ·  SURVIVE  ·  EXTRACT", 20, Color3.fromRGB(230, 225, 215), Enum.Font.GothamBold, 0.47)
+local TIPS = {
+	"A red ! means a hit is coming. Block right then to PARRY.",
+	"BLUE portals get you out alive. RED portals take you deeper.",
+	"Press C to dodge roll through attacks.",
+	"New here? Follow the guide on the left of your screen.",
+}
+local tip = label(TIPS[math.random(1, #TIPS)], 16, Color3.fromRGB(170, 160, 185), Enum.Font.GothamMedium, 0.82)
+local status = label("Loading the dungeon…", 15, Color3.fromRGB(150, 144, 160), Enum.Font.GothamMedium, 0.62)
+
+-- progress bar
+local barBack = Instance.new("Frame")
+barBack.AnchorPoint = Vector2.new(0.5, 0.5)
+barBack.Position = UDim2.fromScale(0.5, 0.57)
+barBack.Size = UDim2.fromOffset(360, 6)
+barBack.BackgroundColor3 = Color3.fromRGB(40, 34, 22)
+barBack.BorderSizePixel = 0
+barBack.Parent = bg
+Instance.new("UICorner", barBack).CornerRadius = UDim.new(0, 3)
+local bar = Instance.new("Frame")
+bar.Size = UDim2.fromScale(0, 1)
+bar.BackgroundColor3 = Color3.fromRGB(236, 182, 70)
+bar.BorderSizePixel = 0
+bar.Parent = barBack
+Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 3)
+
+local start = os.clock()
+local conn = RunService.RenderStepped:Connect(function()
+	local loaded = game:IsLoaded() and player.PlayerGui:FindFirstChild("Vaultbreakers")
+	local target = loaded and 1 or math.min(0.9, (os.clock() - start) / 6)
+	bar.Size = UDim2.fromScale(bar.Size.X.Scale + (target - bar.Size.X.Scale) * 0.08, 1)
+end)
+
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+player.PlayerGui:WaitForChild("Vaultbreakers", 20)
+task.wait(math.max(0, 2.2 - (os.clock() - start)))
+
+-- a PLAY button once everything is ready
+status.Text = ""
+local play = Instance.new("TextButton")
+play.AnchorPoint = Vector2.new(0.5, 0.5)
+play.Position = UDim2.fromScale(0.5, 0.66)
+play.Size = UDim2.fromOffset(240, 56)
+play.BackgroundColor3 = Color3.fromRGB(236, 182, 70)
+play.TextColor3 = Color3.fromRGB(24, 16, 8)
+play.Font = Enum.Font.GothamBlack
+play.TextSize = 24
+play.Text = "PLAY"
+play.Modal = true
+play.Parent = bg
+Instance.new("UICorner", play).CornerRadius = UDim.new(0, 10)
+local st = Instance.new("UIStroke")
+st.Color = Color3.fromRGB(255, 230, 160)
+st.Thickness = 2
+st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+st.Parent = play
+
+local function close()
+	if not gui.Parent then
+		return
+	end
+	conn:Disconnect()
+	for _, d in ipairs(gui:GetDescendants()) do
+		if d:IsA("TextLabel") or d:IsA("TextButton") then
+			TweenService:Create(d, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+		if d:IsA("GuiObject") then
+			TweenService:Create(d, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+		end
+		if d:IsA("UIStroke") then
+			TweenService:Create(d, TweenInfo.new(0.5), { Transparency = 1 }):Play()
+		end
+	end
+	task.wait(0.55)
+	gui:Destroy()
+end
+play.Activated:Connect(close)
+task.delay(20, close) -- never trap anyone on the title screen
+]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000009"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000008"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000006"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v8.0"
+Items.VERSION = "v9.0"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -573,8 +703,42 @@ Items.BotNames = {
 	"Bramble", "Rook", "Seraphine", "Torvald", "Quill", "Ashgrave", "Morrigan", "Fenwick",
 }
 
+-- daily quests: three a day, picked at random. n = goal by difficulty, g = gold reward
+Items.Quests = {
+	kill = { text = "Slay %d monsters", n = { 15, 25, 40 }, g = 120 },
+	extract = { text = "Escape with loot %d times", n = { 1, 2, 3 }, g = 200 },
+	chest = { text = "Search %d chests", n = { 4, 8, 12 }, g = 100 },
+	parry = { text = "Parry %d attacks", n = { 2, 4, 8 }, g = 150 },
+	boss = { text = "Defeat %d bosses", n = { 1, 2, 3 }, g = 250 },
+	floor = { text = "Clear %d campaign floors", n = { 2, 3, 5 }, g = 180 },
+	dodge = { text = "Dodge %d attacks with a roll", n = { 2, 4, 6 }, g = 120 },
+}
+Items.QuestOrder = { "kill", "extract", "chest", "parry", "boss", "floor", "dodge" }
+
+-- achievements: lifetime goals, each pays out once
+Items.Achievements = {
+	{ id = "k1", name = "First Blood", desc = "Slay 10 monsters", stat = "kills", goal = 10, gold = 100 },
+	{ id = "k2", name = "Monster Hunter", desc = "Slay 250 monsters", stat = "kills", goal = 250, gold = 500 },
+	{ id = "k3", name = "Legend of the Deep", desc = "Slay 2000 monsters", stat = "kills", goal = 2000, gold = 2500 },
+	{ id = "e1", name = "Made It Out", desc = "Escape with loot once", stat = "extracts", goal = 1, gold = 150 },
+	{ id = "e2", name = "Vault Runner", desc = "Escape 25 times", stat = "extracts", goal = 25, gold = 800 },
+	{ id = "e3", name = "Master Thief", desc = "Escape 100 times", stat = "extracts", goal = 100, gold = 3000 },
+	{ id = "b1", name = "Boss Slayer", desc = "Defeat a boss", stat = "bossKills", goal = 1, gold = 250 },
+	{ id = "b2", name = "Kingsbane", desc = "Defeat 25 bosses", stat = "bossKills", goal = 25, gold = 1500 },
+	{ id = "l1", name = "Seasoned", desc = "Reach level 10", stat = "level", goal = 10, gold = 400 },
+	{ id = "l2", name = "Champion", desc = "Reach level 25", stat = "level", goal = 25, gold = 1500 },
+	{ id = "l3", name = "Max Level", desc = "Reach level 50", stat = "level", goal = 50, gold = 5000 },
+	{ id = "f1", name = "Into the Dark", desc = "Reach campaign floor 5", stat = "storyFloor", goal = 5, gold = 300 },
+	{ id = "f2", name = "The Descent", desc = "Reach campaign floor 15", stat = "storyFloor", goal = 15, gold = 1200 },
+	{ id = "p1", name = "Perfect Timing", desc = "Parry 25 attacks", stat = "parries", goal = 25, gold = 400 },
+	{ id = "p2", name = "Untouchable", desc = "Parry 250 attacks", stat = "parries", goal = 250, gold = 2000 },
+	{ id = "h1", name = "The Hunter", desc = "Kill 5 players as a Hunter", stat = "huntKills", goal = 5, gold = 600 },
+	{ id = "u1", name = "One of a Kind", desc = "Find a UNIQUE item", stat = "uniques", goal = 1, gold = 500 },
+	{ id = "q1", name = "Dutiful", desc = "Finish 20 daily quests", stat = "questsDone", goal = 20, gold = 800 },
+}
+
 return Items
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000005"><Properties><string name="Name">Visuals</string><ProtectedString name="Source"><![CDATA[-- Builds simple weapon models out of parts. The model's PrimaryPart ("Handle") is the grip;
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Visuals</string><ProtectedString name="Source"><![CDATA[-- Builds simple weapon models out of parts. The model's PrimaryPart ("Handle") is the grip;
 -- the weapon points along the Handle's +Y axis (a bow's limbs run along Z).
 local Visuals = {}
 
@@ -909,7 +1073,7 @@ function Visuals.attach(weaponModel, part, gripOffset)
 end
 
 return Visuals
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000000E"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000000D"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">Abilities</string><ProtectedString name="Source"><![CDATA[-- Runs the 35 class abilities. Each ability in Items.Abilities has a "kind"; this module
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000010"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000000F"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">Abilities</string><ProtectedString name="Source"><![CDATA[-- Runs the 35 class abilities. Each ability in Items.Abilities has a "kind"; this module
 -- knows how to do each kind (heal, buff, dash, area blast, shield...).
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
@@ -1173,7 +1337,7 @@ function Abilities.use(plr, ab, dir)
 end
 
 return Abilities
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">Bots</string><ProtectedString name="Source"><![CDATA[-- NPC adventurers. In dungeons they explore, loot chests, fight monsters, sometimes fight
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">Bots</string><ProtectedString name="Source"><![CDATA[-- NPC adventurers. In dungeons they explore, loot chests, fight monsters, sometimes fight
 -- players, and leave through portals. In the lobby they just wander around.
 local Players = game:GetService("Players")
 
@@ -1610,7 +1774,7 @@ function Bots.stepLobby(points, dt)
 end
 
 return Bots
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0000000A"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - main server script
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0000000C"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - main server script
 -- Lobby (merchant, stash, training dummy, leaderboard, parties), three dungeons on their own
 -- 13-minute cycles, monsters and bosses, NPC adventurers, PvP, loot and extraction.
 
@@ -1692,6 +1856,9 @@ local function loadProfile(plr)
 	p.skins = p.skins or { owned = {}, weapon = "default", outfit = "default" }
 	p.skins.owned = p.skins.owned or {}
 	p.bossKills, p.huntKills = p.bossKills or 0, p.huntKills or 0
+	p.parries, p.uniques, p.questsDone = p.parries or 0, p.uniques or 0, p.questsDone or 0
+	p.ach, p.codes, p.settings = p.ach or {}, p.codes or {}, p.settings or {}
+	p.quests = p.quests or { day = "", list = {} }
 	for _, it in ipairs(p.stash) do
 		if it.k == "w" and not it.wt then
 			it.wt = Items.WeaponName[it.c]
@@ -2035,6 +2202,47 @@ local function reduce(amount, def)
 end
 
 -- target: a mob, a bot, or a player entry; src: { kind, plr?, name } or a mob/bot
+---------------------------------------------------------------- daily quests
+local function rollQuests(p)
+	local today = os.date("!%Y-%m-%d")
+	if p.quests.day == today then
+		return
+	end
+	-- pay out anything finished yesterday but not claimed, so nothing is lost at midnight
+	for _, q in ipairs(p.quests.list or {}) do
+		if q.have >= q.need and not q.claimed then
+			p.gold += q.gold
+			p.questsDone = (p.questsDone or 0) + 1
+		end
+	end
+	local pool = table.clone(Items.QuestOrder)
+	local list = {}
+	for i = 1, 3 do
+		local id = table.remove(pool, math.random(1, #pool))
+		local q = Items.Quests[id]
+		local tier = math.clamp(i, 1, 3)
+		table.insert(list, { id = id, need = q.n[tier], have = 0, gold = math.floor(q.g * (0.8 + 0.3 * tier)), claimed = false })
+	end
+	p.quests = { day = today, list = list }
+end
+-- count progress toward today's quests (and lifetime stats used by achievements)
+local function quest(plr, id, amt)
+	local p = Profiles[plr]
+	if not p then
+		return
+	end
+	rollQuests(p)
+	for _, q in ipairs(p.quests.list) do
+		if q.id == id and q.have < q.need then
+			q.have = math.min(q.need, q.have + (amt or 1))
+			if q.have >= q.need then
+				FeedEvent:FireClient(plr, "Quest complete: " .. string.format(Items.Quests[id].text, q.need) .. "  (claim it in the menu)")
+			end
+		end
+	end
+	Dirty[plr] = true
+end
+
 local function damage(target, amount, src, crit)
 	if not target or not target.hum or target.hum.Health <= 0 then
 		return 0
@@ -2080,6 +2288,7 @@ local function damage(target, amount, src, crit)
 		-- skill: dodge rolls avoid everything, blocks from the front cut damage, a well-timed block is a parry
 		if (s.dodgeUntil or 0) > now then
 			CombatEvent:FireClient(target.plr, "dodge")
+			quest(target.plr, "dodge")
 			return 0
 		end
 		if s.blockSince and src and src.root and src.root.Parent then
@@ -2098,6 +2307,8 @@ local function damage(target, amount, src, crit)
 						end
 					end
 					CombatEvent:FireClient(target.plr, "parry")
+					Profiles[target.plr].parries = (Profiles[target.plr].parries or 0) + 1
+					quest(target.plr, "parry")
 					return 0
 				end
 				amount *= 0.35
@@ -2131,6 +2342,7 @@ local function credit(src, xp)
 	if src and src.kind == "player" and Profiles[src.plr] then
 		local p = Profiles[src.plr]
 		p.kills = (p.kills or 0) + 1
+		quest(src.plr, "kill")
 		Dirty[src.plr] = true
 		addXP(src.plr, xp or 5)
 		updateLeaderstats(src.plr)
@@ -2253,6 +2465,7 @@ function Ctx.onMobDied(m, src, pos)
 	end
 	if m.boss and src and src.kind == "player" and Profiles[src.plr] then
 		Profiles[src.plr].bossKills = (Profiles[src.plr].bossKills or 0) + 1
+		quest(src.plr, "boss")
 	end
 	if m.boss then
 		-- every adventurer in the dungeon gets boss materials
@@ -2468,7 +2681,7 @@ function sendState(plr, msg)
 		crit = st.crit, cdr = st.cdr, ls = math.floor(st.ls * 100 + 0.5), mats = p.mats, runMats = s.mats or {},
 		loadout = (s.hunter and s.inRaid) and Items.Hunters[s.hunter].abilities or loadoutOf(p), bracket = Items.bracketFor(p.level),
 		hunter = s.inRaid and s.hunter or nil, huntQueue = s.huntQueue, allowHunters = p.allowHunters ~= false,
-		skins = p.skins, bossKills = p.bossKills or 0, huntKills = p.huntKills or 0, tut = p.tut or 0,
+		skins = p.skins, bossKills = p.bossKills or 0, huntKills = p.huntKills or 0, tut = p.tut or 0, quests = p.quests, ach = p.ach, parries = p.parries or 0, uniques = p.uniques or 0, questsDone = p.questsDone or 0, settings = p.settings,
 		runShop = s.shopOpen and D and D.sanctuary or nil,
 		gold = p.gold, pot = p.pot, cls = p.cls, eq = p.eq, stash = p.stash, bag = s.bag,
 		inRaid = s.inRaid, dungeon = s.dungeon, loot = loot,
@@ -2816,6 +3029,9 @@ local function descend(D)
 				table.insert(members, plr)
 			end
 		end
+	end
+	for _, plr in ipairs(members) do
+		quest(plr, "floor")
 	end
 	local nextD = buildStory(D.floor + 1, D.runId, D.bracket, D.allowHunters)
 	local spawnPos = storySpawn(nextD)
@@ -3186,6 +3402,7 @@ local function extract(plr)
 		return
 	end
 	s.extracting, s.shopOpen, s.runWait = false, false, nil
+	quest(plr, "extract")
 	local value, sold, lines = 0, 0, {}
 	for _, it in ipairs(s.bag) do
 		value += it.v
@@ -3627,6 +3844,7 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(pp, p
 	elseif pp.Name == "Search" and s.inRaid and Containers[obj] and near(plr, obj, 14) then
 		local c = Containers[obj]
 		if not c.items and c.title == "Chest" then
+			quest(plr, "chest")
 			local D = c.D
 			local drop = {}
 			if math.random() < 0.6 then drop.iron = math.random(1, 2) end
@@ -3920,6 +4138,54 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 			end
 		end
 		p.stash = keep
+	elseif action == "claimquest" and type(arg) == "number" then
+		rollQuests(p)
+		local q = p.quests.list[arg]
+		if q and q.have >= q.need and not q.claimed then
+			q.claimed = true
+			p.gold += q.gold
+			p.questsDone = (p.questsDone or 0) + 1
+			addXP(plr, 60)
+			msg = "Quest reward: +" .. q.gold .. " gold, +60 XP"
+		end
+	elseif action == "claimach" and type(arg) == "string" then
+		for _, a in ipairs(Items.Achievements) do
+			if a.id == arg and not p.ach[a.id] and (p[a.stat] or 0) >= a.goal then
+				p.ach[a.id] = true
+				p.gold += a.gold
+				msg = "Achievement unlocked: " .. a.name .. "  (+" .. a.gold .. " gold)"
+			end
+		end
+	elseif action == "code" and type(arg) == "string" then
+		local CODES = { VAULTBREAKERS = { gold = 500 }, PARRY = { pot = 3 }, UPDATE8 = { gold = 300, pot = 1 }, DEPTHS = { gold = 250, xp = 150 } }
+		local code = string.upper((arg:gsub("%s", "")))
+		local c = CODES[code]
+		if not c then
+			msg = "That code doesn't exist."
+		elseif p.codes[code] then
+			msg = "You already used that code."
+		else
+			p.codes[code] = true
+			p.gold += c.gold or 0
+			p.pot = math.min(9, p.pot + (c.pot or 0))
+			if c.xp then
+				addXP(plr, c.xp)
+			end
+			msg = "Code redeemed! " .. ((c.gold and ("+" .. c.gold .. " gold ")) or "") .. ((c.pot and ("+" .. c.pot .. " potions ")) or "") .. ((c.xp and ("+" .. c.xp .. " XP")) or "")
+		end
+	elseif action == "settings" and type(arg) == "table" then
+		local st = {}
+		for _, k in ipairs({ "sfx", "fx", "dmg", "cam", "tips" }) do
+			local v = arg[k]
+			if type(v) == "number" then
+				st[k] = math.clamp(v, 0, 1)
+			elseif type(v) == "boolean" then
+				st[k] = v
+			end
+		end
+		p.settings = st
+		Dirty[plr] = true
+		return
 	elseif action == "dodge" then
 		if os.clock() - (s.lastDodge or 0) >= 1.0 then
 			s.lastDodge = os.clock()
@@ -3977,6 +4243,10 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 			local it = table.remove(c.items, i)
 			if not it then
 				return false
+			end
+			if it.u and not it.counted then
+				it.counted = true
+				p.uniques = (p.uniques or 0) + 1
 			end
 			table.insert(s.bag, give(p, it))
 			return true
@@ -4112,6 +4382,7 @@ local function onPlayerAdded(plr)
 			end
 		end)
 	end
+	rollQuests(p)
 	local today = os.date("!%Y-%m-%d")
 	if p.lastDaily ~= today then
 		p.lastDaily = today
@@ -4350,7 +4621,7 @@ RunService.Heartbeat:Connect(function(dt)
 		Lobby.boardLabel.Text = text
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">Mobs</string><ProtectedString name="Source"><![CDATA[-- Monsters: building their bodies and running their AI.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">Mobs</string><ProtectedString name="Source"><![CDATA[-- Monsters: building their bodies and running their AI.
 local Mobs = {}
 local Ctx, Items, Visuals
 
@@ -4731,7 +5002,7 @@ function Mobs.step(D, dt)
 end
 
 return Mobs
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[-- Builds the lobby and the dungeon mazes.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[-- Builds the lobby and the dungeon mazes.
 local World = {}
 
 local GN, TS, T = 6, 6, 8 -- rooms per side, tiles per room, studs per tile
@@ -5477,7 +5748,7 @@ function World.path(D, fromPos, toPos)
 end
 
 return World
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000014"><Properties><string name="Name">StarterPlayer</string><token name="CameraMode">0</token><bool name="EnableMouseLockOption">false</bool></Properties><Item class="StarterPlayerScripts" referent="RBX00000011"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000010"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX0000000F"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - client: menus, HUD, third-person camera, weapon, controls
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000016"><Properties><string name="Name">StarterPlayer</string><token name="CameraMode">0</token><bool name="EnableMouseLockOption">false</bool></Properties><Item class="StarterPlayerScripts" referent="RBX00000013"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000012"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000011"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - client: menus, HUD, third-person camera, weapon, controls
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -5512,6 +5783,9 @@ local view = "menu" -- menu | bag | none
 local tab = "play"
 local blocking = false -- holding block (Shift)
 local setBlockRef -- lets the menu drop your block when it opens
+-- player settings (saved on the server): sfx volume, cinematic effects, damage numbers, camera, tips
+local settings = { sfx = 0.8, fx = true, dmg = true, cam = true, tips = true }
+local applySettings -- set further down, once the effects and sounds exist
 
 ---------------------------------------------------------------- helpers
 local gui = Instance.new("ScreenGui")
@@ -6482,6 +6756,99 @@ local function renderGuide()
 	})
 end
 
+local function renderQuests()
+	section("Daily quests")
+	text(body, "Three new quests every day (they reset at midnight UTC). Finish them for gold and XP.", 14, C.muted, BODY, { LayoutOrder = o() })
+	for i, q in ipairs(state.quests and state.quests.list or {}) do
+		local def = Items.Quests[q.id]
+		local done = q.have >= q.need
+		local f, inner = card(body, q.claimed and C.muted or (done and C.green or C.gold))
+		f.LayoutOrder = o()
+		text(inner, string.format(def.text, q.need), 20, q.claimed and C.muted or C.text, TITLE)
+		local back = corner(new("Frame", { Size = UDim2.new(1, -10, 0, 10), BackgroundColor3 = Color3.fromRGB(40, 34, 22), BorderSizePixel = 0 }, inner), 4)
+		corner(new("Frame", { Size = UDim2.fromScale(math.clamp(q.have / q.need, 0, 1), 1), BackgroundColor3 = done and C.green or C.gold, BorderSizePixel = 0 }, back), 4)
+		local r = row(inner, 8)
+		text(r, q.have .. " / " .. q.need .. "   ·   Reward: " .. q.gold .. " gold + 60 XP", 14, C.muted, BODY, { Size = UDim2.fromOffset(330, 0) })
+		if q.claimed then
+			text(r, "✔ Claimed", 14, C.green, BOLD, { Size = UDim2.fromOffset(120, 0) })
+		else
+			btn(r, "CLAIM", "primary", function() send("claimquest", i) end, done)
+		end
+	end
+	section("Achievements")
+	local n, total = 0, #Items.Achievements
+	for _, a in ipairs(Items.Achievements) do
+		if state.ach and state.ach[a.id] then
+			n += 1
+		end
+	end
+	text(body, n .. " / " .. total .. " unlocked", 14, C.muted, BODY, { LayoutOrder = o() })
+	local g = grid(104, 300)
+	for i, a in ipairs(Items.Achievements) do
+		local have = math.min(a.goal, state[a.stat] or 0)
+		local got = state.ach and state.ach[a.id]
+		local ready = not got and have >= a.goal
+		local f = corner(new("Frame", { BackgroundColor3 = got and Color3.fromRGB(40, 52, 36) or C.card, LayoutOrder = ready and i - 100 or i }, g), 9)
+		stroke(f, ready and C.gold or (got and C.green or C.line), ready and 2 or 1)
+		local inner = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, f)
+		pad(inner, 10)
+		text(inner, (got and "🏆 " or "") .. a.name, 16, got and C.green or C.text, BOLD, { Size = UDim2.new(1, 0, 0, 20), AutomaticSize = Enum.AutomaticSize.None })
+		text(inner, a.desc .. "  ·  " .. have .. "/" .. a.goal .. "  ·  " .. a.gold .. " gold", 12, C.muted, BODY, { Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 30), AutomaticSize = Enum.AutomaticSize.None })
+		if ready then
+			local b = btn(inner, "CLAIM " .. a.gold .. "g", "primary", function() send("claimach", a.id) end)
+			b.AnchorPoint = Vector2.new(0, 1)
+			b.Position = UDim2.fromScale(0, 1)
+			b.Size = UDim2.fromOffset(0, 28)
+		end
+	end
+end
+
+local function renderSettings()
+	local function saveSettings()
+		send("settings", settings)
+		if applySettings then
+			applySettings()
+		end
+		render()
+	end
+	section("Sound")
+	do
+		local r = row(body, 8, o())
+		text(r, "Sound effects: " .. math.floor(settings.sfx * 100 + 0.5) .. "%", 15, C.text, BODY, { Size = UDim2.fromOffset(220, 0) })
+		btn(r, "–", nil, function() settings.sfx = math.max(0, settings.sfx - 0.1) saveSettings() end)
+		btn(r, "+", nil, function() settings.sfx = math.min(1, settings.sfx + 0.1) saveSettings() end)
+		btn(r, settings.sfx > 0 and "Mute" or "Unmute", nil, function() settings.sfx = settings.sfx > 0 and 0 or 0.8 saveSettings() end)
+	end
+	section("Display")
+	local function toggle(key, label, info)
+		local r = row(body, 8, o())
+		btn(r, (settings[key] and "ON " or "OFF") .. "   " .. label, settings[key] and "primary" or nil, function()
+			settings[key] = not settings[key]
+			saveSettings()
+		end)
+		text(r, info, 13, C.muted, BODY, { Size = UDim2.new(1, -330, 0, 0) })
+	end
+	toggle("fx", "Cinematic effects", "Glow, depth of field and colour grading. Turn off if the game runs slowly.")
+	toggle("dmg", "Damage numbers", "Show how much damage each hit does.")
+	toggle("cam", "Third-person camera", "Off = first person. You can also press T at any time.")
+	toggle("tips", "Gameplay tips", "Show a helpful tip at the bottom of the screen now and then.")
+	section("Codes")
+	do
+		local r = row(body, 8, o())
+		local box = corner(new("TextBox", { Size = UDim2.fromOffset(260, 36), BackgroundColor3 = C.card2, TextColor3 = C.text, PlaceholderText = "Enter a code…", PlaceholderColor3 = C.muted, Font = BOLD, TextSize = 15, Text = "", ClearTextOnFocus = false }, r), 7)
+		stroke(box, C.line)
+		btn(r, "REDEEM", "primary", function()
+			if box.Text ~= "" then
+				send("code", box.Text)
+				box.Text = ""
+			end
+		end)
+		text(body, "Follow @vaultbreakersroblox on Instagram for new codes.", 13, C.muted, BODY, { LayoutOrder = o() })
+	end
+	section("Your stats")
+	text(body, "Kills " .. state.kills .. "  ·  Escapes " .. state.extracts .. "  ·  Deaths " .. state.deaths .. "  ·  Bosses " .. (state.bossKills or 0) .. "  ·  Parries " .. (state.parries or 0) .. "  ·  Uniques found " .. (state.uniques or 0) .. "  ·  Quests done " .. (state.questsDone or 0), 14, C.text, BODY, { LayoutOrder = o() })
+end
+
 local function closeOverlay()
 	if state.loot then
 		send("closeloot")
@@ -6518,8 +6885,8 @@ function render()
 		renderBag()
 	elseif view == "menu" and not state.inRaid then
 		show = true
-		titleL.Text = ({ play = "Play", gear = "Inventory", forge = "Blacksmith", ward = "Wardrobe", shop = "Merchant", cls = "Class & Abilities", party = "Party", guide = "How to Play" })[tab] or "Menu"
-		setNav({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" }, { "guide", "📖 How to Play" } }, tab, function(t)
+		titleL.Text = ({ play = "Play", gear = "Inventory", forge = "Blacksmith", ward = "Wardrobe", shop = "Merchant", cls = "Class & Abilities", party = "Party", guide = "How to Play", quests = "Quests & Achievements", settings = "Settings" })[tab] or "Menu"
+		setNav({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" }, { "quests", "📜 Quests" }, { "guide", "📖 How to Play" }, { "settings", "⚙ Settings" } }, tab, function(t)
 			tab = t
 			render()
 		end)
@@ -6537,6 +6904,10 @@ function render()
 			renderForge()
 		elseif tab == "guide" then
 			renderGuide()
+		elseif tab == "quests" then
+			renderQuests()
+		elseif tab == "settings" then
+			renderSettings()
 		else
 			renderParty()
 		end
@@ -6728,10 +7099,14 @@ local function updateViewmodel()
 end
 
 ---------------------------------------------------------------- sounds
+local sfxGroup = Instance.new("SoundGroup")
+sfxGroup.Name = "VB_SFX"
+sfxGroup.Parent = game:GetService("SoundService")
 local function sound(id, vol)
 	local s = Instance.new("Sound")
 	s.SoundId = id
 	s.Volume = vol or 0.5
+	s.SoundGroup = sfxGroup
 	s.Parent = gui
 	return s
 end
@@ -6979,6 +7354,9 @@ local hitUntil = 0
 Remotes:WaitForChild("Hit").OnClientEvent:Connect(function(pos, amount, crit)
 	hitUntil = os.clock() + 0.15
 	sHit:Play()
+	if not settings.dmg then
+		return
+	end
 	local att = Instance.new("Attachment")
 	att.WorldPosition = pos + Vector3.new(math.random() - 0.5, 0, math.random() - 0.5)
 	att.Parent = workspace.Terrain
@@ -7452,7 +7830,9 @@ applyCameraMode()
 ContextActionService:BindAction("VB_Camera", function(_, st)
 	if st == Enum.UserInputState.Begin then
 		thirdPerson = not thirdPerson
+		settings.cam = thirdPerson
 		applyCameraMode()
+		send("settings", settings)
 	end
 	return Enum.ContextActionResult.Sink
 end, false, Enum.KeyCode.T)
@@ -7599,6 +7979,52 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
+---------------------------------------------------------------- settings + tips
+local TIPS = {
+	"Tip: a red ! over a monster means it's about to hit. Press Shift right then to PARRY.",
+	"Tip: dodge roll with C. You can't be hit while rolling.",
+	"Tip: BLUE portals get you out with your loot. RED portals take you deeper.",
+	"Tip: Sanctuaries on every 3rd campaign floor have a shop and a way out.",
+	"Tip: press R in a loot window to take everything.",
+	"Tip: daily quests reset every day. Check the Quests tab for free gold.",
+	"Tip: the Blacksmith turns materials into upgrades. Don't sell your Iron Ore!",
+	"Tip: higher item level = stronger gear. Go deeper for better loot.",
+	"Tip: abilities unlock at levels 1, 5 and 15. Swap them in Class & Abilities.",
+	"Tip: in raids, gear you bring is lost if you die. Campaign deaths keep your equipped gear.",
+}
+local tipLabel = text(hud, "", 14, Color3.fromRGB(220, 210, 190), BODY, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -96), Size = UDim2.fromOffset(640, 20), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, TextTransparency = 1 })
+task.spawn(function()
+	local i = math.random(1, #TIPS)
+	while true do
+		task.wait(50)
+		if settings.tips and not overlay.Visible then
+			i = i % #TIPS + 1
+			tipLabel.Text = TIPS[i]
+			TweenService:Create(tipLabel, TweenInfo.new(0.6), { TextTransparency = 0 }):Play()
+			task.wait(9)
+			TweenService:Create(tipLabel, TweenInfo.new(0.8), { TextTransparency = 1 }):Play()
+		end
+	end
+end)
+function applySettings()
+	sfxGroup.Volume = settings.sfx
+	bloom.Enabled, dof.Enabled, cc.Enabled = settings.fx, settings.fx, settings.fx
+	if thirdPerson ~= (settings.cam ~= false) then
+		thirdPerson = settings.cam ~= false
+		applyCameraMode()
+	end
+end
+local settingsLoaded = false
+Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
+	if s.settings and not settingsLoaded then
+		settingsLoaded = true
+		for k, v in pairs(s.settings) do
+			settings[k] = v
+		end
+		applySettings()
+	end
+end)
+
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 	fitWindow()
 	if overlay.Visible then
@@ -7607,6 +8033,6 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 end)
 render()
 send("sync")
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX00000013"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX00000012"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Empty on purpose: replaces Roblox's default "Health" script so players don't regenerate.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX00000015"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX00000014"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Empty on purpose: replaces Roblox's default "Health" script so players don't regenerate.
 -- Use potions to heal.
 ]]></ProtectedString></Properties></Item></Item></Item></roblox>

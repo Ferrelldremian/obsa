@@ -80,6 +80,9 @@ local function loadProfile(plr)
 	p.skins = p.skins or { owned = {}, weapon = "default", outfit = "default" }
 	p.skins.owned = p.skins.owned or {}
 	p.bossKills, p.huntKills = p.bossKills or 0, p.huntKills or 0
+	p.parries, p.uniques, p.questsDone = p.parries or 0, p.uniques or 0, p.questsDone or 0
+	p.ach, p.codes, p.settings = p.ach or {}, p.codes or {}, p.settings or {}
+	p.quests = p.quests or { day = "", list = {} }
 	for _, it in ipairs(p.stash) do
 		if it.k == "w" and not it.wt then
 			it.wt = Items.WeaponName[it.c]
@@ -423,6 +426,47 @@ local function reduce(amount, def)
 end
 
 -- target: a mob, a bot, or a player entry; src: { kind, plr?, name } or a mob/bot
+---------------------------------------------------------------- daily quests
+local function rollQuests(p)
+	local today = os.date("!%Y-%m-%d")
+	if p.quests.day == today then
+		return
+	end
+	-- pay out anything finished yesterday but not claimed, so nothing is lost at midnight
+	for _, q in ipairs(p.quests.list or {}) do
+		if q.have >= q.need and not q.claimed then
+			p.gold += q.gold
+			p.questsDone = (p.questsDone or 0) + 1
+		end
+	end
+	local pool = table.clone(Items.QuestOrder)
+	local list = {}
+	for i = 1, 3 do
+		local id = table.remove(pool, math.random(1, #pool))
+		local q = Items.Quests[id]
+		local tier = math.clamp(i, 1, 3)
+		table.insert(list, { id = id, need = q.n[tier], have = 0, gold = math.floor(q.g * (0.8 + 0.3 * tier)), claimed = false })
+	end
+	p.quests = { day = today, list = list }
+end
+-- count progress toward today's quests (and lifetime stats used by achievements)
+local function quest(plr, id, amt)
+	local p = Profiles[plr]
+	if not p then
+		return
+	end
+	rollQuests(p)
+	for _, q in ipairs(p.quests.list) do
+		if q.id == id and q.have < q.need then
+			q.have = math.min(q.need, q.have + (amt or 1))
+			if q.have >= q.need then
+				FeedEvent:FireClient(plr, "Quest complete: " .. string.format(Items.Quests[id].text, q.need) .. "  (claim it in the menu)")
+			end
+		end
+	end
+	Dirty[plr] = true
+end
+
 local function damage(target, amount, src, crit)
 	if not target or not target.hum or target.hum.Health <= 0 then
 		return 0
@@ -468,6 +512,7 @@ local function damage(target, amount, src, crit)
 		-- skill: dodge rolls avoid everything, blocks from the front cut damage, a well-timed block is a parry
 		if (s.dodgeUntil or 0) > now then
 			CombatEvent:FireClient(target.plr, "dodge")
+			quest(target.plr, "dodge")
 			return 0
 		end
 		if s.blockSince and src and src.root and src.root.Parent then
@@ -486,6 +531,8 @@ local function damage(target, amount, src, crit)
 						end
 					end
 					CombatEvent:FireClient(target.plr, "parry")
+					Profiles[target.plr].parries = (Profiles[target.plr].parries or 0) + 1
+					quest(target.plr, "parry")
 					return 0
 				end
 				amount *= 0.35
@@ -519,6 +566,7 @@ local function credit(src, xp)
 	if src and src.kind == "player" and Profiles[src.plr] then
 		local p = Profiles[src.plr]
 		p.kills = (p.kills or 0) + 1
+		quest(src.plr, "kill")
 		Dirty[src.plr] = true
 		addXP(src.plr, xp or 5)
 		updateLeaderstats(src.plr)
@@ -641,6 +689,7 @@ function Ctx.onMobDied(m, src, pos)
 	end
 	if m.boss and src and src.kind == "player" and Profiles[src.plr] then
 		Profiles[src.plr].bossKills = (Profiles[src.plr].bossKills or 0) + 1
+		quest(src.plr, "boss")
 	end
 	if m.boss then
 		-- every adventurer in the dungeon gets boss materials
@@ -856,7 +905,7 @@ function sendState(plr, msg)
 		crit = st.crit, cdr = st.cdr, ls = math.floor(st.ls * 100 + 0.5), mats = p.mats, runMats = s.mats or {},
 		loadout = (s.hunter and s.inRaid) and Items.Hunters[s.hunter].abilities or loadoutOf(p), bracket = Items.bracketFor(p.level),
 		hunter = s.inRaid and s.hunter or nil, huntQueue = s.huntQueue, allowHunters = p.allowHunters ~= false,
-		skins = p.skins, bossKills = p.bossKills or 0, huntKills = p.huntKills or 0, tut = p.tut or 0,
+		skins = p.skins, bossKills = p.bossKills or 0, huntKills = p.huntKills or 0, tut = p.tut or 0, quests = p.quests, ach = p.ach, parries = p.parries or 0, uniques = p.uniques or 0, questsDone = p.questsDone or 0, settings = p.settings,
 		runShop = s.shopOpen and D and D.sanctuary or nil,
 		gold = p.gold, pot = p.pot, cls = p.cls, eq = p.eq, stash = p.stash, bag = s.bag,
 		inRaid = s.inRaid, dungeon = s.dungeon, loot = loot,
@@ -1204,6 +1253,9 @@ local function descend(D)
 				table.insert(members, plr)
 			end
 		end
+	end
+	for _, plr in ipairs(members) do
+		quest(plr, "floor")
 	end
 	local nextD = buildStory(D.floor + 1, D.runId, D.bracket, D.allowHunters)
 	local spawnPos = storySpawn(nextD)
@@ -1574,6 +1626,7 @@ local function extract(plr)
 		return
 	end
 	s.extracting, s.shopOpen, s.runWait = false, false, nil
+	quest(plr, "extract")
 	local value, sold, lines = 0, 0, {}
 	for _, it in ipairs(s.bag) do
 		value += it.v
@@ -2015,6 +2068,7 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(pp, p
 	elseif pp.Name == "Search" and s.inRaid and Containers[obj] and near(plr, obj, 14) then
 		local c = Containers[obj]
 		if not c.items and c.title == "Chest" then
+			quest(plr, "chest")
 			local D = c.D
 			local drop = {}
 			if math.random() < 0.6 then drop.iron = math.random(1, 2) end
@@ -2308,6 +2362,54 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 			end
 		end
 		p.stash = keep
+	elseif action == "claimquest" and type(arg) == "number" then
+		rollQuests(p)
+		local q = p.quests.list[arg]
+		if q and q.have >= q.need and not q.claimed then
+			q.claimed = true
+			p.gold += q.gold
+			p.questsDone = (p.questsDone or 0) + 1
+			addXP(plr, 60)
+			msg = "Quest reward: +" .. q.gold .. " gold, +60 XP"
+		end
+	elseif action == "claimach" and type(arg) == "string" then
+		for _, a in ipairs(Items.Achievements) do
+			if a.id == arg and not p.ach[a.id] and (p[a.stat] or 0) >= a.goal then
+				p.ach[a.id] = true
+				p.gold += a.gold
+				msg = "Achievement unlocked: " .. a.name .. "  (+" .. a.gold .. " gold)"
+			end
+		end
+	elseif action == "code" and type(arg) == "string" then
+		local CODES = { VAULTBREAKERS = { gold = 500 }, PARRY = { pot = 3 }, UPDATE8 = { gold = 300, pot = 1 }, DEPTHS = { gold = 250, xp = 150 } }
+		local code = string.upper((arg:gsub("%s", "")))
+		local c = CODES[code]
+		if not c then
+			msg = "That code doesn't exist."
+		elseif p.codes[code] then
+			msg = "You already used that code."
+		else
+			p.codes[code] = true
+			p.gold += c.gold or 0
+			p.pot = math.min(9, p.pot + (c.pot or 0))
+			if c.xp then
+				addXP(plr, c.xp)
+			end
+			msg = "Code redeemed! " .. ((c.gold and ("+" .. c.gold .. " gold ")) or "") .. ((c.pot and ("+" .. c.pot .. " potions ")) or "") .. ((c.xp and ("+" .. c.xp .. " XP")) or "")
+		end
+	elseif action == "settings" and type(arg) == "table" then
+		local st = {}
+		for _, k in ipairs({ "sfx", "fx", "dmg", "cam", "tips" }) do
+			local v = arg[k]
+			if type(v) == "number" then
+				st[k] = math.clamp(v, 0, 1)
+			elseif type(v) == "boolean" then
+				st[k] = v
+			end
+		end
+		p.settings = st
+		Dirty[plr] = true
+		return
 	elseif action == "dodge" then
 		if os.clock() - (s.lastDodge or 0) >= 1.0 then
 			s.lastDodge = os.clock()
@@ -2365,6 +2467,10 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 			local it = table.remove(c.items, i)
 			if not it then
 				return false
+			end
+			if it.u and not it.counted then
+				it.counted = true
+				p.uniques = (p.uniques or 0) + 1
 			end
 			table.insert(s.bag, give(p, it))
 			return true
@@ -2500,6 +2606,7 @@ local function onPlayerAdded(plr)
 			end
 		end)
 	end
+	rollQuests(p)
 	local today = os.date("!%Y-%m-%d")
 	if p.lastDaily ~= today then
 		p.lastDaily = today

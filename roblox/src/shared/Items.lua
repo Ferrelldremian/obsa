@@ -1,7 +1,7 @@
 -- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v8.0"
+Items.VERSION = "v9.0"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -571,6 +571,40 @@ Items.BotNames = {
 	"Grimwald", "Sable_Fox", "IronMara", "Kestrel99", "DuskRunner", "Brannock", "VexTheBold", "Mossbeard",
 	"Lyra_Ash", "Thornic", "Corvin", "EmberLynx", "Odrik", "Skarn", "Wren_Blade", "Halvard", "NightOwl_7",
 	"Bramble", "Rook", "Seraphine", "Torvald", "Quill", "Ashgrave", "Morrigan", "Fenwick",
+}
+
+-- daily quests: three a day, picked at random. n = goal by difficulty, g = gold reward
+Items.Quests = {
+	kill = { text = "Slay %d monsters", n = { 15, 25, 40 }, g = 120 },
+	extract = { text = "Escape with loot %d times", n = { 1, 2, 3 }, g = 200 },
+	chest = { text = "Search %d chests", n = { 4, 8, 12 }, g = 100 },
+	parry = { text = "Parry %d attacks", n = { 2, 4, 8 }, g = 150 },
+	boss = { text = "Defeat %d bosses", n = { 1, 2, 3 }, g = 250 },
+	floor = { text = "Clear %d campaign floors", n = { 2, 3, 5 }, g = 180 },
+	dodge = { text = "Dodge %d attacks with a roll", n = { 2, 4, 6 }, g = 120 },
+}
+Items.QuestOrder = { "kill", "extract", "chest", "parry", "boss", "floor", "dodge" }
+
+-- achievements: lifetime goals, each pays out once
+Items.Achievements = {
+	{ id = "k1", name = "First Blood", desc = "Slay 10 monsters", stat = "kills", goal = 10, gold = 100 },
+	{ id = "k2", name = "Monster Hunter", desc = "Slay 250 monsters", stat = "kills", goal = 250, gold = 500 },
+	{ id = "k3", name = "Legend of the Deep", desc = "Slay 2000 monsters", stat = "kills", goal = 2000, gold = 2500 },
+	{ id = "e1", name = "Made It Out", desc = "Escape with loot once", stat = "extracts", goal = 1, gold = 150 },
+	{ id = "e2", name = "Vault Runner", desc = "Escape 25 times", stat = "extracts", goal = 25, gold = 800 },
+	{ id = "e3", name = "Master Thief", desc = "Escape 100 times", stat = "extracts", goal = 100, gold = 3000 },
+	{ id = "b1", name = "Boss Slayer", desc = "Defeat a boss", stat = "bossKills", goal = 1, gold = 250 },
+	{ id = "b2", name = "Kingsbane", desc = "Defeat 25 bosses", stat = "bossKills", goal = 25, gold = 1500 },
+	{ id = "l1", name = "Seasoned", desc = "Reach level 10", stat = "level", goal = 10, gold = 400 },
+	{ id = "l2", name = "Champion", desc = "Reach level 25", stat = "level", goal = 25, gold = 1500 },
+	{ id = "l3", name = "Max Level", desc = "Reach level 50", stat = "level", goal = 50, gold = 5000 },
+	{ id = "f1", name = "Into the Dark", desc = "Reach campaign floor 5", stat = "storyFloor", goal = 5, gold = 300 },
+	{ id = "f2", name = "The Descent", desc = "Reach campaign floor 15", stat = "storyFloor", goal = 15, gold = 1200 },
+	{ id = "p1", name = "Perfect Timing", desc = "Parry 25 attacks", stat = "parries", goal = 25, gold = 400 },
+	{ id = "p2", name = "Untouchable", desc = "Parry 250 attacks", stat = "parries", goal = 250, gold = 2000 },
+	{ id = "h1", name = "The Hunter", desc = "Kill 5 players as a Hunter", stat = "huntKills", goal = 5, gold = 600 },
+	{ id = "u1", name = "One of a Kind", desc = "Find a UNIQUE item", stat = "uniques", goal = 1, gold = 500 },
+	{ id = "q1", name = "Dutiful", desc = "Finish 20 daily quests", stat = "questsDone", goal = 20, gold = 800 },
 }
 
 return Items
