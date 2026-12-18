@@ -45,7 +45,7 @@ def scripts(folder):
     return "".join(parts)
 
 doc = ''.join([
-    item("Workspace", "Workspace", "", spawn),
+    item("Workspace", "Workspace", '<bool name="StreamingEnabled">false</bool>', spawn),
     item("Lighting", "Lighting", '<token name="Technology">4</token><bool name="GlobalShadows">true</bool>' + num("EnvironmentDiffuseScale", 0.6) + num("EnvironmentSpecularScale", 1) + num("ShadowSoftness", 0.25) + num("ClockTime", 0) + num("Brightness", 1) + num("FogEnd", 260)
          + color("Ambient", 0.27, 0.24, 0.24) + color("OutdoorAmbient", 0.2, 0.17, 0.18) + color("FogColor", 0.05, 0.04, 0.04)),
     item("ReplicatedFirst", "ReplicatedFirst", "", scripts("src/first")),

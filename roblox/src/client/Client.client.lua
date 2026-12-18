@@ -1239,7 +1239,7 @@ resultModal.Activated:Connect(function()
 end)
 
 local inviteBox = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.fromOffset(330, 92), BackgroundColor3 = C.panel, Visible = false, ZIndex = 40 }, gui), 10)
-new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 40 }, inviteBox)
+new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 0 }, inviteBox)
 stroke(inviteBox, C.gold, 2)
 pad(inviteBox, 10)
 local inviteText = text(inviteBox, "", 15, C.text, BOLD, { ZIndex = 41 })
@@ -2013,7 +2013,6 @@ local TUT = {
 }
 local tutBox = corner(new("Frame", { Position = UDim2.new(0, 14, 0.3, 0), Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, Visible = false }, hud), 10)
 stroke(tutBox, C.gold, 1.5)
-new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 0 }, tutBox)
 pad(tutBox, 10)
 new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tutBox)
 local tutHead = text(tutBox, "", 13, C.gold, BOLD, { LayoutOrder = 1 })

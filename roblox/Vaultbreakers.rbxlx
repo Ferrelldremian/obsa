@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000002"><Properties><string name="Name">Workspace</string></Properties><Item class="SpawnLocation" referent="RBX00000001"><Properties><string name="Name">Spawn</string><bool name="Anchored">true</bool><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="Lighting" referent="RBX00000003"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><float name="EnvironmentDiffuseScale">0.6</float><float name="EnvironmentSpecularScale">1</float><float name="ShadowSoftness">0.25</float><float name="ClockTime">0</float><float name="Brightness">1</float><float name="FogEnd">260</float><Color3 name="Ambient"><R>0.27</R><G>0.24</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.2</R><G>0.17</G><B>0.18</B></Color3><Color3 name="FogColor"><R>0.05</R><G>0.04</G><B>0.04</B></Color3></Properties></Item><Item class="ReplicatedFirst" referent="RBX00000005"><Properties><string name="Name">ReplicatedFirst</string></Properties><Item class="LocalScript" referent="RBX00000004"><Properties><string name="Name">Loading</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: title / loading screen shown while the game loads
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000002"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties><Item class="SpawnLocation" referent="RBX00000001"><Properties><string name="Name">Spawn</string><bool name="Anchored">true</bool><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="Lighting" referent="RBX00000003"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><float name="EnvironmentDiffuseScale">0.6</float><float name="EnvironmentSpecularScale">1</float><float name="ShadowSoftness">0.25</float><float name="ClockTime">0</float><float name="Brightness">1</float><float name="FogEnd">260</float><Color3 name="Ambient"><R>0.27</R><G>0.24</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.2</R><G>0.17</G><B>0.18</B></Color3><Color3 name="FogColor"><R>0.05</R><G>0.04</G><B>0.04</B></Color3></Properties></Item><Item class="ReplicatedFirst" referent="RBX00000005"><Properties><string name="Name">ReplicatedFirst</string></Properties><Item class="LocalScript" referent="RBX00000004"><Properties><string name="Name">Loading</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: title / loading screen shown while the game loads
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -131,7 +131,7 @@ task.delay(20, close) -- never trap anyone on the title screen
 ]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000009"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000008"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000006"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v9.3"
+Items.VERSION = "v9.4"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -2381,7 +2381,6 @@ local function ilvlOf(D)
 	local il = base + (D and D.depths and 6 or 0) + ((D and D.floor and not D.trial) and D.floor * 1.5 or 0) + (D and D.wave or 0) + math.random(-2, 2)
 	return math.clamp(math.floor(il), 1, 50)
 end
-Ctx.ilvlOf = ilvlOf
 
 local function projectile(D, from, target, opts)
 	local aim = target.root.Position
@@ -2415,7 +2414,7 @@ end
 local Ctx = {
 	Items = Items, Visuals = Visuals, World = World, Mobs = Mobs,
 	adventurers = adventurers, damage = damage, lineClear = lineClear, projectile = projectile,
-	bolt = bolt, feed = feed, containerOf = containerOf,
+	bolt = bolt, feed = feed, containerOf = containerOf, ilvlOf = ilvlOf,
 }
 function Ctx.timeLeft(D)
 	return D.raidEnd - now()
@@ -4348,6 +4347,9 @@ function onAct(plr, action, arg)
 	end
 	Dirty[plr] = true
 	updateLeaderstats(plr)
+	if not s.inRaid then
+		pcall(weaponOn, plr, stats(plr)) -- lobby: show gear, class and skin changes straight away
+	end
 	sendState(plr, msg)
 end
 ActEvent.OnServerEvent:Connect(onAct)
@@ -4376,6 +4378,10 @@ local function onCharacter(plr, ch)
 		task.wait(0.5)
 		if plr.Character == ch then
 			wearOutfit(plr)
+			-- carry your weapon in the lobby too, so swings always show a weapon
+			if Profiles[plr] then
+				pcall(weaponOn, plr, stats(plr))
+			end
 		end
 	end)
 	local hum = ch:WaitForChild("Humanoid")
@@ -5308,8 +5314,17 @@ function World.buildLobby(Items)
 		for z = -50, 50, 20 do
 			if z ~= 0 then
 				local dir = x < 0 and 1 or -1
-				local shaft = part({ Size = Vector3.new(26, 9, 4.6), Position = Vector3.new(x + dir * 10.5, 10.5, z + 10), Color = Color3.fromRGB(170, 200, 255), Material = Enum.Material.Neon, Transparency = 0.93, CanCollide = false, CanQuery = false, CastShadow = false, Parent = f })
-				shaft.Orientation = Vector3.new(0, 0, -dir * 36)
+				-- an invisible lamp just inside the window throws moonlight across the floor
+				local glow = part({ Size = Vector3.new(1, 1, 1), Position = Vector3.new(x + dir * 2, 18, z + 10), Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false, Parent = f })
+				local sl = Instance.new("SpotLight")
+				sl.Face = dir > 0 and Enum.NormalId.Right or Enum.NormalId.Left
+				sl.Angle = 70
+				sl.Range = 40
+				sl.Brightness = 1.6
+				sl.Color = Color3.fromRGB(170, 200, 255)
+				sl.Shadows = false
+				sl.Parent = glow
+				glow.Orientation = Vector3.new(0, 0, -dir * 30)
 			end
 		end
 	end
@@ -5469,7 +5484,7 @@ function World.buildDungeon(def, seed, opts)
 		for gx = 0, GN - 1 do
 			local c = D.roomCenter(gx, gy)
 			-- a lantern hanging on a chain
-			local lamp = part({ Size = Vector3.new(0.9, 1.1, 0.9), Position = c + Vector3.new(0, WALL_H - 3.6, 0), Color = def.light, Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
+			local lamp = part({ Size = Vector3.new(0.7, 0.7, 0.7), Shape = Enum.PartType.Ball, Position = c + Vector3.new(0, WALL_H - 3.5, 0), Color = def.light:Lerp(Color3.new(0, 0, 0), 0.25), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
 			light(lamp, def.light, 26, 1)
 			part({ Size = Vector3.new(0.18, 2.6, 0.18), Position = c + Vector3.new(0, WALL_H - 1.3, 0), Color = Color3.fromRGB(30, 28, 28), Material = Enum.Material.Metal, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
 			part({ Size = Vector3.new(1.4, 0.25, 1.4), Position = c + Vector3.new(0, WALL_H - 2.95, 0), Color = Color3.fromRGB(30, 28, 28), Material = Enum.Material.Metal, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
@@ -5493,7 +5508,6 @@ function World.buildDungeon(def, seed, opts)
 				local sp = c + Vector3.new(9, 0, -9)
 				local grate = part({ Size = Vector3.new(5, 0.3, 5), Position = sp + Vector3.new(0, WALL_H - 0.15, 0), Color = Color3.fromRGB(26, 26, 30), Material = Enum.Material.DiamondPlate, CanCollide = false, CanQuery = false, Parent = folder })
 				local shaftC = def.light:Lerp(Color3.fromRGB(200, 215, 255), 0.7)
-				part({ Size = Vector3.new(4.4, WALL_H - 0.4, 4.4), Position = sp + Vector3.new(0, WALL_H / 2, 0), Color = shaftC, Material = Enum.Material.Neon, Transparency = 0.94, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
 				local sl = Instance.new("SpotLight")
 				sl.Face = Enum.NormalId.Bottom
 				sl.Angle = 55
@@ -7103,7 +7117,7 @@ resultModal.Activated:Connect(function()
 end)
 
 local inviteBox = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.fromOffset(330, 92), BackgroundColor3 = C.panel, Visible = false, ZIndex = 40 }, gui), 10)
-new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 40 }, inviteBox)
+new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 0 }, inviteBox)
 stroke(inviteBox, C.gold, 2)
 pad(inviteBox, 10)
 local inviteText = text(inviteBox, "", 15, C.text, BOLD, { ZIndex = 41 })
@@ -7877,7 +7891,6 @@ local TUT = {
 }
 local tutBox = corner(new("Frame", { Position = UDim2.new(0, 14, 0.3, 0), Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, Visible = false }, hud), 10)
 stroke(tutBox, C.gold, 1.5)
-new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 0 }, tutBox)
 pad(tutBox, 10)
 new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tutBox)
 local tutHead = text(tutBox, "", 13, C.gold, BOLD, { LayoutOrder = 1 })

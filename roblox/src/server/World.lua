@@ -264,8 +264,17 @@ function World.buildLobby(Items)
 		for z = -50, 50, 20 do
 			if z ~= 0 then
 				local dir = x < 0 and 1 or -1
-				local shaft = part({ Size = Vector3.new(26, 9, 4.6), Position = Vector3.new(x + dir * 10.5, 10.5, z + 10), Color = Color3.fromRGB(170, 200, 255), Material = Enum.Material.Neon, Transparency = 0.93, CanCollide = false, CanQuery = false, CastShadow = false, Parent = f })
-				shaft.Orientation = Vector3.new(0, 0, -dir * 36)
+				-- an invisible lamp just inside the window throws moonlight across the floor
+				local glow = part({ Size = Vector3.new(1, 1, 1), Position = Vector3.new(x + dir * 2, 18, z + 10), Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false, Parent = f })
+				local sl = Instance.new("SpotLight")
+				sl.Face = dir > 0 and Enum.NormalId.Right or Enum.NormalId.Left
+				sl.Angle = 70
+				sl.Range = 40
+				sl.Brightness = 1.6
+				sl.Color = Color3.fromRGB(170, 200, 255)
+				sl.Shadows = false
+				sl.Parent = glow
+				glow.Orientation = Vector3.new(0, 0, -dir * 30)
 			end
 		end
 	end
@@ -425,7 +434,7 @@ function World.buildDungeon(def, seed, opts)
 		for gx = 0, GN - 1 do
 			local c = D.roomCenter(gx, gy)
 			-- a lantern hanging on a chain
-			local lamp = part({ Size = Vector3.new(0.9, 1.1, 0.9), Position = c + Vector3.new(0, WALL_H - 3.6, 0), Color = def.light, Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
+			local lamp = part({ Size = Vector3.new(0.7, 0.7, 0.7), Shape = Enum.PartType.Ball, Position = c + Vector3.new(0, WALL_H - 3.5, 0), Color = def.light:Lerp(Color3.new(0, 0, 0), 0.25), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
 			light(lamp, def.light, 26, 1)
 			part({ Size = Vector3.new(0.18, 2.6, 0.18), Position = c + Vector3.new(0, WALL_H - 1.3, 0), Color = Color3.fromRGB(30, 28, 28), Material = Enum.Material.Metal, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
 			part({ Size = Vector3.new(1.4, 0.25, 1.4), Position = c + Vector3.new(0, WALL_H - 2.95, 0), Color = Color3.fromRGB(30, 28, 28), Material = Enum.Material.Metal, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
@@ -449,7 +458,6 @@ function World.buildDungeon(def, seed, opts)
 				local sp = c + Vector3.new(9, 0, -9)
 				local grate = part({ Size = Vector3.new(5, 0.3, 5), Position = sp + Vector3.new(0, WALL_H - 0.15, 0), Color = Color3.fromRGB(26, 26, 30), Material = Enum.Material.DiamondPlate, CanCollide = false, CanQuery = false, Parent = folder })
 				local shaftC = def.light:Lerp(Color3.fromRGB(200, 215, 255), 0.7)
-				part({ Size = Vector3.new(4.4, WALL_H - 0.4, 4.4), Position = sp + Vector3.new(0, WALL_H / 2, 0), Color = shaftC, Material = Enum.Material.Neon, Transparency = 0.94, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
 				local sl = Instance.new("SpotLight")
 				sl.Face = Enum.NormalId.Bottom
 				sl.Angle = 55

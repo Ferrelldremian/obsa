@@ -605,7 +605,6 @@ local function ilvlOf(D)
 	local il = base + (D and D.depths and 6 or 0) + ((D and D.floor and not D.trial) and D.floor * 1.5 or 0) + (D and D.wave or 0) + math.random(-2, 2)
 	return math.clamp(math.floor(il), 1, 50)
 end
-Ctx.ilvlOf = ilvlOf
 
 local function projectile(D, from, target, opts)
 	local aim = target.root.Position
@@ -639,7 +638,7 @@ end
 local Ctx = {
 	Items = Items, Visuals = Visuals, World = World, Mobs = Mobs,
 	adventurers = adventurers, damage = damage, lineClear = lineClear, projectile = projectile,
-	bolt = bolt, feed = feed, containerOf = containerOf,
+	bolt = bolt, feed = feed, containerOf = containerOf, ilvlOf = ilvlOf,
 }
 function Ctx.timeLeft(D)
 	return D.raidEnd - now()
@@ -2572,6 +2571,9 @@ function onAct(plr, action, arg)
 	end
 	Dirty[plr] = true
 	updateLeaderstats(plr)
+	if not s.inRaid then
+		pcall(weaponOn, plr, stats(plr)) -- lobby: show gear, class and skin changes straight away
+	end
 	sendState(plr, msg)
 end
 ActEvent.OnServerEvent:Connect(onAct)
@@ -2600,6 +2602,10 @@ local function onCharacter(plr, ch)
 		task.wait(0.5)
 		if plr.Character == ch then
 			wearOutfit(plr)
+			-- carry your weapon in the lobby too, so swings always show a weapon
+			if Profiles[plr] then
+				pcall(weaponOn, plr, stats(plr))
+			end
 		end
 	end)
 	local hum = ch:WaitForChild("Humanoid")
