@@ -141,6 +141,12 @@ end
 
 ---------------------------------------------------------------- HUD
 local hud = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
+-- cinematic dark edges
+local cine = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, hud)
+for _, rot in ipairs({ 0, 90 }) do
+	local v = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, cine)
+	new("UIGradient", { Rotation = rot, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(0.16, 1), NumberSequenceKeypoint.new(0.84, 1), NumberSequenceKeypoint.new(1, 0.45) }) }, v)
+end
 local vignette = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(150, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0 }, hud)
 new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.25, 0.9), NumberSequenceKeypoint.new(0.75, 0.9), NumberSequenceKeypoint.new(1, 0) }) }, vignette)
 
@@ -1259,10 +1265,44 @@ cc.Saturation = 0.04
 cc.Brightness = 0.02
 cc.Parent = Lighting
 local TINT = { crypt = Color3.fromRGB(225, 232, 255), caves = Color3.fromRGB(220, 255, 235), inferno = Color3.fromRGB(255, 226, 205) }
+-- fog you can feel: big soft wisps drifting around you, lit by nearby torches, plus dust in the air
+local fogPart = Instance.new("Part")
+fogPart.Anchored, fogPart.CanCollide, fogPart.CanQuery, fogPart.CanTouch, fogPart.Transparency = true, false, false, false, 1
+fogPart.Size = Vector3.new(70, 7, 70)
+fogPart.Parent = workspace.CurrentCamera
+local fogEm = Instance.new("ParticleEmitter")
+fogEm.Texture = "rbxasset://textures/particles/smoke_main.dds"
+fogEm.Rate = 7
+fogEm.Lifetime = NumberRange.new(6, 9)
+fogEm.Speed = NumberRange.new(0.4, 1.2)
+fogEm.SpreadAngle = Vector2.new(180, 180)
+fogEm.Rotation = NumberRange.new(0, 360)
+fogEm.RotSpeed = NumberRange.new(-10, 10)
+fogEm.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 10), NumberSequenceKeypoint.new(1, 20) })
+fogEm.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.35, 0.9), NumberSequenceKeypoint.new(0.7, 0.92), NumberSequenceKeypoint.new(1, 1) })
+fogEm.LightInfluence = 1
+fogEm.LightEmission = 0.06
+fogEm.Parent = fogPart
+local dustEm = Instance.new("ParticleEmitter")
+dustEm.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+dustEm.Rate = 14
+dustEm.Lifetime = NumberRange.new(4, 7)
+dustEm.Speed = NumberRange.new(0.2, 0.7)
+dustEm.SpreadAngle = Vector2.new(180, 180)
+dustEm.Size = NumberSequence.new(0.09)
+dustEm.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.45), NumberSequenceKeypoint.new(1, 1) })
+dustEm.LightInfluence = 0.6
+dustEm.LightEmission = 0.5
+dustEm.Parent = fogPart
+local FOGC = { crypt = Color3.fromRGB(150, 150, 185), caves = Color3.fromRGB(130, 175, 140), inferno = Color3.fromRGB(200, 120, 95) }
 local function setArea(id)
+	local fc = (id and FOGC[id]) or (id and Color3.fromRGB(160, 160, 175)) or Color3.fromRGB(205, 175, 145)
+	fogEm.Color = ColorSequence.new(fc)
+	dustEm.Color = ColorSequence.new(fc:Lerp(Color3.new(1, 1, 1), 0.5))
+	fogEm.Rate = id and 7 or 3
 	local d = id and Items.DungeonById[id]
 	local goal = d and { FogEnd = d.fogEnd, FogColor = d.fog, Ambient = d.ambient, OutdoorAmbient = d.ambient }
-		or { FogEnd = 420, FogColor = Color3.fromRGB(40, 28, 20), Ambient = Color3.fromRGB(112, 92, 74), OutdoorAmbient = Color3.fromRGB(92, 76, 62) }
+		or { FogEnd = 320, FogColor = Color3.fromRGB(46, 32, 24), Ambient = Color3.fromRGB(112, 92, 74), OutdoorAmbient = Color3.fromRGB(92, 76, 62) }
 	TweenService:Create(Lighting, TweenInfo.new(1.5), goal):Play()
 	TweenService:Create(cc, TweenInfo.new(1.5), { TintColor = (id and TINT[id]) or (id and Color3.fromRGB(235, 235, 245)) or Color3.fromRGB(255, 240, 222) }):Play()
 end
@@ -1915,6 +1955,9 @@ ContextActionService:BindAction("VB_Dodge", function(_, st)
 		att:Destroy()
 	end)
 	sSwing:Play()
+	local cam = workspace.CurrentCamera
+	cam.FieldOfView = 78
+	TweenService:Create(cam, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = 70 }):Play()
 	if tutEvent then
 		tutEvent("dodge")
 	end
@@ -2087,6 +2130,57 @@ ContextActionService:BindAction("VB_Camera", function(_, st)
 	return Enum.ContextActionResult.Sink
 end, false, Enum.KeyCode.T)
 
+---------------------------------------------------------------- atmosphere: living light, real shadows near you, camera feel
+local shakeUntil, shakePower = 0, 0
+local nearLights = {}
+task.spawn(function()
+	while true do
+		task.wait(0.4)
+		local cam = workspace.CurrentCamera
+		local cp = cam.CFrame.Position
+		local list = {}
+		for _, l in ipairs(CollectionService:GetTagged("VBLight")) do
+			local pr = l.Parent
+			if pr and pr:IsA("BasePart") then
+				local d = (pr.Position - cp).Magnitude
+				if d < 70 then
+					table.insert(list, { l = l, d = d, base = l:GetAttribute("Base") or 1, seed = pr.Position.X * 0.37 + pr.Position.Z * 0.11 })
+				elseif l.Shadows then
+					l.Shadows = false
+				end
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.d < b.d
+		end)
+		for i, e in ipairs(list) do
+			local want = settings.fx and i <= 4
+			if e.l.Shadows ~= want then
+				e.l.Shadows = want
+			end
+		end
+		nearLights = list
+	end
+end)
+CollectionService:GetInstanceAddedSignal("VBMist"):Connect(function(e)
+	e.Enabled = settings.fx
+end)
+RunService:BindToRenderStep("VB_Feel", Enum.RenderPriority.Camera.Value + 1, function()
+	local cam = workspace.CurrentCamera
+	local t = os.clock()
+	-- torches and lanterns flicker
+	for _, e in ipairs(nearLights) do
+		if e.l.Parent then
+			e.l.Brightness = e.base * (0.86 + 0.2 * math.noise(t * 3.2, e.seed))
+		end
+	end
+	fogPart.CFrame = CFrame.new(cam.Focus.Position + Vector3.new(0, 2.5, 0))
+	if t < shakeUntil and cam.CameraType == Enum.CameraType.Custom then
+		local k = shakePower * (shakeUntil - t) / 0.25 * 0.02
+		cam.CFrame *= CFrame.Angles(math.noise(t * 40, 1) * k, math.noise(t * 40, 2) * k, math.noise(t * 40, 3) * k)
+	end
+end)
+
 ---------------------------------------------------------------- per frame
 local lastHealth
 RunService.RenderStepped:Connect(function(dt)
@@ -2113,6 +2207,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		hpText.Text = math.floor(h) .. " / " .. math.floor(m)
 		if lastHealth and h < lastHealth - 0.5 then
+			shakeUntil, shakePower = os.clock() + 0.25, math.clamp((lastHealth - h) / m * 4, 0.15, 1)
 			vignette.BackgroundTransparency = 0.2
 		end
 		lastHealth = h
@@ -2259,6 +2354,10 @@ end)
 function applySettings()
 	sfxGroup.Volume = settings.sfx
 	bloom.Enabled, dof.Enabled, cc.Enabled = settings.fx, settings.fx, settings.fx
+	fogEm.Enabled, dustEm.Enabled, cine.Visible = settings.fx, settings.fx, settings.fx
+	for _, e in ipairs(CollectionService:GetTagged("VBMist")) do
+		e.Enabled = settings.fx
+	end
 	if thirdPerson ~= (settings.cam ~= false) then
 		thirdPerson = settings.cam ~= false
 		applyCameraMode()

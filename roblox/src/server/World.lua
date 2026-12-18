@@ -24,15 +24,41 @@ local function part(props)
 end
 World.part = part
 
+local CollectionService = game:GetService("CollectionService")
+-- lights are tagged so each player's client can flicker them and give the nearest ones real shadows
 local function light(parentPart, color, range, brightness)
 	local l = Instance.new("PointLight")
 	l.Color = color
 	l.Range = range or 20
 	l.Brightness = brightness or 1
 	l.Shadows = false
+	l:SetAttribute("Base", l.Brightness)
 	l.Parent = parentPart
+	CollectionService:AddTag(l, "VBLight")
 	return l
 end
+
+-- slow, low ground mist that catches the light of nearby torches
+local function mist(parent, pos, size, color)
+	local p = part({ Size = size, Position = pos, Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = parent })
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Rate = 1.3
+	e.Lifetime = NumberRange.new(7, 10)
+	e.Speed = NumberRange.new(0.3, 0.9)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-8, 8)
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 9), NumberSequenceKeypoint.new(1, 16) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.88), NumberSequenceKeypoint.new(0.7, 0.9), NumberSequenceKeypoint.new(1, 1) })
+	e.Color = ColorSequence.new(color)
+	e.LightInfluence = 1
+	e.LightEmission = 0.08
+	e.Parent = p
+	CollectionService:AddTag(e, "VBMist")
+	return p
+end
+World.mist = mist
 
 function World.sign(parentPart, text, color, height)
 	local bb = Instance.new("BillboardGui")
@@ -233,6 +259,19 @@ function World.buildLobby(Items)
 		tl3.TextStrokeTransparency = 0
 		World.prompt(base, "Play", "Choose a mode", "Adventure Table", 0, 14)
 	end
+	-- moonlight shafts slanting in through the windows, and a thin haze over the floor
+	for _, x in ipairs({ -69.2, 69.2 }) do
+		for z = -50, 50, 20 do
+			if z ~= 0 then
+				local dir = x < 0 and 1 or -1
+				local shaft = part({ Size = Vector3.new(26, 9, 4.6), Position = Vector3.new(x + dir * 10.5, 10.5, z + 10), Color = Color3.fromRGB(170, 200, 255), Material = Enum.Material.Neon, Transparency = 0.93, CanCollide = false, CanQuery = false, CastShadow = false, Parent = f })
+				shaft.Orientation = Vector3.new(0, 0, -dir * 36)
+			end
+		end
+	end
+	for _, xz in ipairs({ { -35, -35 }, { 35, -35 }, { -35, 35 }, { 35, 35 }, { 0, 0 } }) do
+		mist(f, Vector3.new(xz[1], 1.5, xz[2]), Vector3.new(50, 1, 50), Color3.fromRGB(200, 170, 140))
+	end
 	-- the lobby is small enough to afford real shadows from its fires and chandeliers
 	for _, d in ipairs(f:GetDescendants()) do
 		if d:IsA("PointLight") then
@@ -385,8 +424,43 @@ function World.buildDungeon(def, seed, opts)
 	for gy = 0, GN - 1 do
 		for gx = 0, GN - 1 do
 			local c = D.roomCenter(gx, gy)
-			local lamp = part({ Size = Vector3.new(0.8, 0.8, 0.8), Position = c + Vector3.new(0, WALL_H - 1.5, 0), Color = def.light, Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, Parent = folder })
-			light(lamp, def.light, 24, 0.9)
+			-- a lantern hanging on a chain
+			local lamp = part({ Size = Vector3.new(0.9, 1.1, 0.9), Position = c + Vector3.new(0, WALL_H - 3.6, 0), Color = def.light, Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
+			light(lamp, def.light, 26, 1)
+			part({ Size = Vector3.new(0.18, 2.6, 0.18), Position = c + Vector3.new(0, WALL_H - 1.3, 0), Color = Color3.fromRGB(30, 28, 28), Material = Enum.Material.Metal, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
+			part({ Size = Vector3.new(1.4, 0.25, 1.4), Position = c + Vector3.new(0, WALL_H - 2.95, 0), Color = Color3.fromRGB(30, 28, 28), Material = Enum.Material.Metal, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
+			-- stone pillars in the corners and a heavy beam overhead give the room depth
+			local half = (TS - 1) * T / 2 - 1.4
+			for _, sx in ipairs({ -1, 1 }) do
+				for _, sz in ipairs({ -1, 1 }) do
+					local pp = c + Vector3.new(sx * half, 0, sz * half)
+					part({ Size = Vector3.new(2.6, WALL_H, 2.6), Position = pp + Vector3.new(0, WALL_H / 2, 0), Color = capC, Material = wallMat, Parent = folder })
+					part({ Size = Vector3.new(3.4, 1.4, 3.4), Position = pp + Vector3.new(0, 0.7, 0), Color = baseC, Material = wallMat, Parent = folder })
+					part({ Size = Vector3.new(3.4, 1, 3.4), Position = pp + Vector3.new(0, WALL_H - 0.5, 0), Color = baseC, Material = wallMat, CanCollide = false, Parent = folder })
+				end
+			end
+			local beam = part({ Size = Vector3.new((TS - 1) * T, 1.3, 1.8), Position = c + Vector3.new(0, WALL_H - 0.65, 0), Color = Color3.fromRGB(40, 28, 20), Material = Enum.Material.Wood, CanCollide = false, CanQuery = false, Parent = folder })
+			if (gx + gy) % 2 == 0 then
+				beam.Orientation = Vector3.new(0, 90, 0)
+			end
+			mist(folder, c + Vector3.new(0, 1.4, 0), Vector3.new((TS - 1) * T - 8, 1, (TS - 1) * T - 8), def.light:Lerp(Color3.fromRGB(150, 150, 160), 0.65))
+			-- some rooms have a ceiling grate with a shaft of pale light falling through the dust
+			if (gx * 7 + gy * 13 + math.floor(seed)) % 4 == 0 then
+				local sp = c + Vector3.new(9, 0, -9)
+				local grate = part({ Size = Vector3.new(5, 0.3, 5), Position = sp + Vector3.new(0, WALL_H - 0.15, 0), Color = Color3.fromRGB(26, 26, 30), Material = Enum.Material.DiamondPlate, CanCollide = false, CanQuery = false, Parent = folder })
+				local shaftC = def.light:Lerp(Color3.fromRGB(200, 215, 255), 0.7)
+				part({ Size = Vector3.new(4.4, WALL_H - 0.4, 4.4), Position = sp + Vector3.new(0, WALL_H / 2, 0), Color = shaftC, Material = Enum.Material.Neon, Transparency = 0.94, CanCollide = false, CanQuery = false, CastShadow = false, Parent = folder })
+				local sl = Instance.new("SpotLight")
+				sl.Face = Enum.NormalId.Bottom
+				sl.Angle = 55
+				sl.Range = 26
+				sl.Brightness = 2.2
+				sl.Color = shaftC
+				sl.Shadows = false
+				sl:SetAttribute("Base", sl.Brightness)
+				sl.Parent = grate
+				CollectionService:AddTag(sl, "VBLight")
+			end
 			for _ = 1, R:NextInteger(1, 3) do
 				local pos = tileToWorld(gx * TS + 1.3 + R:NextNumber() * 4.4, gy * TS + 1.3 + R:NextNumber() * 4.4, 0)
 				if (pos - c).Magnitude > 9 then
