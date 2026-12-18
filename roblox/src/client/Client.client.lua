@@ -344,13 +344,13 @@ local function renderPlay()
 	do
 		local f, inner = card(body, Color3.fromRGB(190, 110, 255))
 		f.LayoutOrder = o()
-		text(inner, "Endless floors for relaxed play", 20, Color3.fromRGB(210, 160, 255), TITLE)
-		text(inner, "No PvP and no timer. Beat each floor's boss to go deeper. If you fall, you keep your equipped gear. Your best floor: " .. state.storyFloor, 13, C.muted)
+		text(inner, "One long run, alone or with your party", 20, Color3.fromRGB(210, 160, 255), TITLE)
+		text(inner, "No PvP, no timer. Each floor is a bit harder. Beat the boss, then take the RED portal deeper. Every 3rd floor is a Sanctuary with a campfire, a merchant and a BLUE portal: the only place to extract. Fallen teammates rejoin on the next floor. You keep your equipped gear if you fall.", 13, C.muted)
 		local r = row(inner, 6)
 		local can = not state.party or state.party.isLeader
-		btn(r, "CONTINUE  (Floor " .. state.storyFloor .. ")", "primary", function() send("story", state.storyFloor) end, can)
+		btn(r, "NEW RUN  (Floor 1)", "primary", function() send("story", 1) end, can)
 		if state.storyFloor > 1 then
-			btn(r, "Floor 1", nil, function() send("story", 1) end, can)
+			btn(r, "FROM CHECKPOINT  (Floor " .. state.storyFloor .. ")", "primary", function() send("story", state.storyFloor) end, can)
 		end
 	end
 	section("Raids: loot and extract")
@@ -371,7 +371,7 @@ local function renderPlay()
 			send("enter", d.id)
 		end, canGo)
 	end
-	text(body, "Raids: your gold and stash are safe, but gear you bring is lost if you die. Hold E at a portal to extract.", 12, C.muted, BODY, { LayoutOrder = o() })
+	text(body, "Raids: BLUE portals let you escape with your loot (more open as time runs out). RED portals take you deeper to the Depths: harder monsters, better loot. Gear you bring is lost if you die; your gold and stash are safe.", 12, C.muted, BODY, { LayoutOrder = o() })
 end
 
 local function renderGear()
@@ -523,10 +523,36 @@ local function renderLoot()
 	end
 end
 
+local function renderRunShop()
+	section("Wandering Merchant")
+	text(body, "You have " .. state.gold .. " gold. Your backpack is worth " .. bagValue() .. " gold.", 13, C.muted, BODY, { LayoutOrder = o() })
+	local g = grid(104, 230)
+	local offers = {
+		{ "Sell backpack treasures", "Turn the treasures you're carrying into gold now.", "", "Sell", "sell", true },
+		{ "Health potion", "Cheaper out here. You have " .. state.pot .. ".", "25g", "Buy", "potion", state.gold >= 25 and state.pot < 9 },
+		{ "Bandages", "Heal to full right away.", "20g", "Buy", "heal", state.gold >= 20 },
+		{ "Gear crate", "Random gear. Better the deeper you are. Goes in your backpack.", "150g", "Buy", "crate", state.gold >= 150 and #state.bag < Items.BAG_MAX },
+	}
+	for i, of in ipairs(offers) do
+		local f = corner(new("Frame", { BackgroundColor3 = C.card, LayoutOrder = i }, g), 9)
+		stroke(f, C.line)
+		pad(f, 9)
+		text(f, "<b>" .. of[1] .. "</b>  " .. '<font color="' .. hex(C.gold) .. '">' .. of[3] .. "</font>", 15, C.text)
+		text(f, of[2], 12, C.muted, BODY, { Position = UDim2.fromOffset(0, 20) })
+		local b = btn(f, of[4], "primary", function() send("runbuy", of[5]) end, of[6])
+		b.AnchorPoint = Vector2.new(0, 1)
+		b.Position = UDim2.fromScale(0, 1)
+	end
+end
+
 local function closeOverlay()
 	if state.loot then
 		send("closeloot")
 		state.loot = nil
+	end
+	if state.runShop then
+		send("closeshop")
+		state.runShop = nil
 	end
 	view = "none"
 	render()
@@ -536,7 +562,12 @@ function render()
 	clearBody()
 	order = 0
 	local show = false
-	if state.loot then
+	if state.runShop and not state.loot then
+		show = true
+		titleL.Text = "MERCHANT"
+		setNav({ { "shop", "Shop" } }, "shop", function() end)
+		renderRunShop()
+	elseif state.loot then
 		show = true
 		titleL.Text = "LOOT"
 		setNav({ { "loot", "Loot" } }, "loot", function() end)
@@ -754,6 +785,22 @@ local function track(model)
 	model:GetAttributeChangedSignal("Atk"):Connect(function()
 		entry.atk = 1
 	end)
+	model:GetAttributeChangedSignal("Hurt"):Connect(function()
+		local old = model:FindFirstChild("VB_Hurt")
+		if old then
+			old:Destroy()
+		end
+		local h = Instance.new("Highlight")
+		h.Name = "VB_Hurt"
+		h.FillColor = Color3.fromRGB(255, 60, 60)
+		h.FillTransparency = 0.35
+		h.OutlineTransparency = 1
+		h.Parent = model
+		TweenService:Create(h, TweenInfo.new(0.25), { FillTransparency = 1 }):Play()
+		task.delay(0.3, function()
+			h:Destroy()
+		end)
+	end)
 end
 CollectionService:GetInstanceAddedSignal("VBMob"):Connect(function(m)
 	task.wait(0.1)
@@ -776,8 +823,10 @@ RunService.Heartbeat:Connect(function(dt)
 			local moving = math.clamp(speed / 8, 0, 1)
 			e.phase += dt * (4 + speed * 0.5)
 			local sw = math.sin(e.phase) * 0.7 * moving
-			e.atk = math.max(0, e.atk - dt * 3.5)
-			local a = math.sin(e.atk * math.pi) * 1.8
+			e.atk = math.max(0, e.atk - dt * 2.2)
+			-- attack: raise the arm back, then strike down
+			local p = 1 - e.atk
+			local a = e.atk > 0 and (p < 0.45 and -2.2 * (p / 0.45) or -2.2 + 3.6 * ((p - 0.45) / 0.55)) or 0
 			local j = e.joints
 			if j.J_LeftLeg then j.J_LeftLeg.weld.C0 = j.J_LeftLeg.base * CFrame.Angles(sw, 0, 0) end
 			if j.J_RightLeg then j.J_RightLeg.weld.C0 = j.J_RightLeg.base * CFrame.Angles(-sw, 0, 0) end
@@ -865,11 +914,85 @@ AbilityEvent.OnClientEvent:Connect(function(cd)
 	abilityReadyAt = os.clock() + cd
 end)
 
+---------------------------------------------------------------- your character's attack animation (other players see it too)
+local ATTACK_ANIMS = { slash = "rbxassetid://522635514", lunge = "rbxassetid://522638767" }
+local animCache = {}
+local function playAttackAnim(kind)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local animator = hum and hum:FindFirstChildOfClass("Animator")
+	if not animator then
+		return
+	end
+	local cached = animCache[kind]
+	if not cached or cached.animator ~= animator then
+		local a = Instance.new("Animation")
+		a.AnimationId = ATTACK_ANIMS[kind]
+		local ok, tr = pcall(function()
+			return animator:LoadAnimation(a)
+		end)
+		if not ok then
+			return
+		end
+		tr.Priority = Enum.AnimationPriority.Action
+		cached = { animator = animator, track = tr }
+		animCache[kind] = cached
+	end
+	cached.track:Play(0.05, 1, 1.4)
+end
+
+---------------------------------------------------------------- extraction cutscene
+local extracting = false
+Remotes:WaitForChild("ExtractFx").OnClientEvent:Connect(function(portalPos, names, color)
+	extracting = true
+	overlay.Visible = false
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Scriptable
+	local tint = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = color or Color3.fromRGB(70, 150, 255), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 50 }, gui)
+	local bigText = text(gui, "EXTRACTING", 54, Color3.new(1, 1, 1), TITLE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.new(0.9, 0, 0, 70), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.3, TextTransparency = 1, ZIndex = 51 })
+	local who = #names > 1 and ("Team extract: " .. table.concat(names, ", ")) or "Escaping the dungeon..."
+	local sub = text(gui, who, 18, Color3.new(1, 1, 1), BOLD, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.9, 0, 0, 30), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.3, TextTransparency = 1, ZIndex = 51 })
+	TweenService:Create(bigText, TweenInfo.new(0.6), { TextTransparency = 0 }):Play()
+	TweenService:Create(sub, TweenInfo.new(0.6), { TextTransparency = 0 }):Play()
+	local start = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - start
+		local ang = t * 0.9
+		local radius = 18 - t * 2.5
+		local camPos = portalPos + Vector3.new(math.cos(ang) * radius, 4 + t * 2.2, math.sin(ang) * radius)
+		cam.CFrame = CFrame.lookAt(camPos, portalPos + Vector3.new(0, 2 + t, 0))
+		if t > 2.2 then
+			tint.BackgroundTransparency = math.max(0, 1 - (t - 2.2) / 0.9)
+			tint.BackgroundColor3 = (color or Color3.fromRGB(70, 150, 255)):Lerp(Color3.new(1, 1, 1), math.clamp((t - 2.2) / 0.9, 0, 1))
+		end
+		if t > 3.2 then
+			conn:Disconnect()
+		end
+	end)
+	task.delay(4.2, function()
+		TweenService:Create(tint, TweenInfo.new(0.8), { BackgroundTransparency = 1 }):Play()
+		bigText:Destroy()
+		sub:Destroy()
+		task.wait(0.9)
+		tint:Destroy()
+		local cam = workspace.CurrentCamera
+		if cam.CameraType == Enum.CameraType.Scriptable then
+			cam.CameraType = Enum.CameraType.Custom
+		end
+		extracting = false
+	end)
+end)
+player.CharacterAdded:Connect(function()
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Custom
+end)
+
 ---------------------------------------------------------------- controls
 local holding = false
 local lastSwing = 0
 local function tryAttack()
-	if overlay.Visible or resultCard.Visible then
+	if overlay.Visible or resultCard.Visible or extracting then
 		return
 	end
 	local cd = state.cd or Items.Classes[state.cls].cd
@@ -880,8 +1003,10 @@ local function tryAttack()
 	swing = 1
 	if Items.Classes[state.cls].melee then
 		sSwing:Play()
+		playAttackAnim("slash")
 	else
 		sShoot:Play()
+		playAttackAnim("lunge")
 	end
 	AttackEvent:FireServer(workspace.CurrentCamera.CFrame.LookVector)
 end
@@ -912,6 +1037,7 @@ ContextActionService:BindAction("VB_Ability", function(_, st)
 	if st == Enum.UserInputState.Begin and state.inRaid and not overlay.Visible and os.clock() >= abilityReadyAt then
 		AbilityEvent:FireServer(workspace.CurrentCamera.CFrame.LookVector)
 		swing = 1
+		playAttackAnim("slash")
 	end
 	return Enum.ContextActionResult.Sink
 end, true, Enum.KeyCode.F, Enum.KeyCode.ButtonX)
@@ -999,8 +1125,11 @@ RunService.RenderStepped:Connect(function(dt)
 	local t = workspace:GetServerTimeNow()
 	if state.inRaid and state.area then
 		dName.Text = state.area.name
-		if state.area.story then
-			dTimer.Text = "Defeat the boss in the far corner to go deeper"
+		if state.area.sanctuary then
+			dTimer.Text = "Safe. Shop, then BLUE portal to extract or RED to go deeper"
+			dTimer.TextColor3 = C.green
+		elseif state.area.story then
+			dTimer.Text = "Defeat the boss in the far corner, then take the RED portal"
 			dTimer.TextColor3 = C.text
 		else
 			local remain = (workspace:GetAttribute(state.area.endKey or "") or t) - t

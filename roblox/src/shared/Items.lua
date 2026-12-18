@@ -1,7 +1,7 @@
 -- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v3.0"
+Items.VERSION = "v4.0"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, weapon = "Sword",

@@ -35,6 +35,7 @@ local MsgEvent = remote("Msg") -- S->C centre message
 local FeedEvent = remote("Feed") -- S->C kill feed line
 local ResultEvent = remote("Result") -- S->C raid result card
 local InviteEvent = remote("Invite") -- S->C party invite
+local ExtractFx = remote("ExtractFx") -- S->C extraction cutscene (portal position, names)
 Remotes.Parent = ReplicatedStorage
 
 ---------------------------------------------------------------- saving
@@ -307,6 +308,7 @@ end
 local sendState -- forward
 local die -- forward
 local safeSpawn -- forward
+local openRed -- forward
 
 local function samePartyOrSelf(a, b)
 	if a == b then
@@ -326,6 +328,9 @@ local function damage(target, amount, src, crit)
 		return 0
 	end
 	local applied = math.floor(amount + 0.5)
+	if target.model then
+		target.model:SetAttribute("Hurt", os.clock())
+	end
 	if target.kind == "mob" then
 		target.hum.Health -= applied
 		if target.hum.Health <= 0 then
@@ -439,6 +444,8 @@ function Ctx.onMobDied(m, src, pos)
 	credit(src, m.boss and 120 or 6)
 	if m.boss and D.story then
 		Ctx.storyBossDown(D, pos)
+	elseif m.boss and D.depthsD then
+		openRed(D, pos + Vector3.new(6, 0, 0))
 	end
 	if m.boss then
 		local hoard = {}
@@ -463,34 +470,86 @@ end
 Mobs.init(Ctx)
 Bots.init(Ctx)
 
+local function clearDungeon(old)
+	for part, c in pairs(Containers) do
+		if c.D == old then
+			Containers[part] = nil
+		end
+	end
+	for _, b in ipairs(old.bots) do
+		b.dead = true
+	end
+	for _, m in ipairs(old.mobs) do
+		m.dead = true
+	end
+	old.folder:Destroy()
+	Dungeons[old.def.id] = nil
+end
+
+local function populate(D, def, mult, bossMult)
+	for _, c in ipairs(D.chestSpots) do
+		makeContainer(D, "chest", c.pos, nil, c.rich)
+	end
+	for _, s in ipairs(D.mobSpots) do
+		Mobs.spawn(D, s.type, s.pos, mult)
+	end
+	Mobs.spawn(D, def.boss, D.bossSpot, bossMult)
+end
+
+-- blue portals: escape with your loot. They open one by one as the raid goes on.
+local function openBlue(D)
+	local i = (D.blueOpened or 0) + 1
+	local spot = D.portalSpots and D.portalSpots[i]
+	if spot then
+		D.blueOpened = i
+		D.makePortal(spot[1], spot[2], "Extract", "Escape", World.BLUE)
+		if i > 1 then
+			feed(D, "A blue portal has opened somewhere. Hold E in it to escape!")
+		end
+	end
+end
+
+-- red portals: go deeper into the Depths (harder monsters, better loot)
+function openRed(D, pos)
+	if not D.depthsD or D.depthsD.folder.Parent == nil then
+		return
+	end
+	local gx, gy = D.roomOf(pos)
+	local p = D.makePortal(gx, gy, "Deeper", "Go deeper", World.RED)
+	p:SetAttribute("Red", true)
+	p.Position = Vector3.new(pos.X, p.Position.Y, pos.Z)
+	feed(D, "A red portal has opened! It leads deeper, to the Depths.")
+end
+
 local function buildDungeon(def)
-	local old = Dungeons[def.id]
-	if old then
-		for part, c in pairs(Containers) do
-			if c.D == old then
-				Containers[part] = nil
-			end
+	for _, key in ipairs({ def.id, def.id .. "_depths" }) do
+		if Dungeons[key] then
+			clearDungeon(Dungeons[key])
 		end
-		for _, b in ipairs(old.bots) do
-			b.dead = true
-		end
-		for _, m in ipairs(old.mobs) do
-			m.dead = true
-		end
-		old.folder:Destroy()
 	end
 	local idx, endT = cycle(def)
 	local D = World.buildDungeon(def, idx)
 	D.mobs, D.bots, D.raidEnd, D.botSpawns, D.idx = {}, {}, endT, 0, idx
 	Dungeons[def.id] = D
-	for _, c in ipairs(D.chestSpots) do
-		makeContainer(D, "chest", c.pos, nil, c.rich)
-	end
-	for _, s in ipairs(D.mobSpots) do
-		Mobs.spawn(D, s.type, s.pos)
-	end
-	Mobs.spawn(D, def.boss, D.bossSpot)
+	populate(D, def)
+	openBlue(D)
+	-- the Depths: a second, harder level of the same dungeon reached by red portals
+	local ddef = table.clone(def)
+	ddef.id = def.id .. "_depths"
+	ddef.name = def.name .. " · Depths"
+	ddef.theme = def.id
+	ddef.origin = def.origin + Vector3.new(420, 0, 0)
+	ddef.lootBonus = def.lootBonus + 14
+	ddef.index = def.index + 20
+	local DD = World.buildDungeon(ddef, idx)
+	DD.mobs, DD.bots, DD.raidEnd, DD.botSpawns, DD.idx, DD.depths = {}, {}, endT, 0, idx, true
+	Dungeons[ddef.id] = DD
+	populate(DD, ddef, { hp = 1.5, dm = 1.3 }, { hp = 1.3, dm = 1.2 })
+	openBlue(DD)
+	openBlue(DD)
+	D.depthsD = DD
 	workspace:SetAttribute("End_" .. def.id, endT)
+	workspace:SetAttribute("End_" .. ddef.id, endT)
 	return D
 end
 
@@ -538,12 +597,13 @@ function sendState(plr, msg)
 	local area
 	local D = s.inRaid and s.dungeon and Dungeons[s.dungeon]
 	if D then
-		area = { name = D.def.name, theme = D.def.theme or D.def.id, story = D.story == true, floor = D.floor, endKey = (not D.story) and ("End_" .. D.def.id) or nil }
+		area = { name = D.def.name, theme = D.def.theme or D.def.id, story = D.story == true, sanctuary = D.sanctuary == true, depths = D.depths == true, floor = D.floor, endKey = (not D.story) and ("End_" .. D.def.id) or nil }
 	end
 	local st = stats(plr)
 	StateEvent:FireClient(plr, {
 		level = p.level, xp = p.xp, xpNext = Items.xpFor(p.level), storyFloor = p.storyFloor or 1,
 		cd = st.cd, rg = st.rg, sp = st.sp, wtModel = st.wt.model, area = area, openParties = open,
+		runShop = s.shopOpen and D and D.sanctuary or nil,
 		gold = p.gold, pot = p.pot, cls = p.cls, eq = p.eq, stash = p.stash, bag = s.bag,
 		inRaid = s.inRaid, dungeon = s.dungeon, loot = loot,
 		hp = st.hp, dm = st.dm, def = st.def, gs = st.gs,
@@ -648,6 +708,7 @@ local function enterOne(plr, D, spawnPos)
 	torch.Parent = hrp
 	weaponOn(plr, st)
 	s.inRaid, s.dungeon, s.loot, s.lastSrc, s.enteredAt, s.raidKills = true, D.def.id, nil, nil, os.clock(), p.kills or 0
+	s.extracting = false
 	s.protectUntil = os.clock() + 8
 	local ff = Instance.new("ForceField")
 	ff.Visible = true
@@ -739,7 +800,14 @@ end
 ---------------------------------------------------------------- story mode: The Descent
 local storySlots = {}
 
-local function buildStory(floor)
+local nextRun = 0
+
+-- every 3rd floor is a Sanctuary: campfire, merchant, blue portal home, red portal onward
+local function isSanctuary(floor)
+	return floor % 3 == 0
+end
+
+local function buildStory(floor, runId)
 	local slot = 1
 	while storySlots[slot] do
 		slot += 1
@@ -749,24 +817,36 @@ local function buildStory(floor)
 	local base = Items.DungeonById[theme]
 	local def = table.clone(base)
 	def.id = "story_" .. slot
-	def.name = "The Descent · Floor " .. floor
 	def.theme = theme
 	def.origin = Vector3.new(-1400, 0, -1600 + slot * 260)
 	def.lootBonus = math.min(32, math.floor(base.lootBonus / 2) + floor * 2)
 	def.index = 10 + slot
 	def.floor = floor
-	local D = World.buildDungeon(def, (os.time() % 100000) + floor, { gn = 4, story = true })
-	D.mobs, D.bots, D.raidEnd, D.botSpawns, D.slot, D.floor = {}, {}, math.huge, 0, slot, floor
+	local D
+	if isSanctuary(floor) then
+		def.name = "Sanctuary · Floor " .. floor
+		D = World.buildSanctuary(def, def.origin)
+	else
+		def.name = "The Descent · Floor " .. floor
+		D = World.buildDungeon(def, (os.time() % 100000) + floor, { gn = 4, story = true })
+	end
+	D.mobs, D.bots, D.raidEnd, D.botSpawns, D.slot, D.floor, D.runId = {}, {}, math.huge, 0, slot, floor, runId
 	Dungeons[def.id] = D
-	local mult = { hp = 1 + 0.18 * (floor - 1), dm = 1 + 0.1 * (floor - 1) }
-	for _, c in ipairs(D.chestSpots) do
-		makeContainer(D, "chest", c.pos, nil, c.rich)
+	if not D.sanctuary then
+		local mult = { hp = 1 + 0.18 * (floor - 1), dm = 1 + 0.1 * (floor - 1) }
+		for _, c in ipairs(D.chestSpots) do
+			makeContainer(D, "chest", c.pos, nil, c.rich)
+		end
+		for _, sp in ipairs(D.mobSpots) do
+			Mobs.spawn(D, sp.type, sp.pos, mult)
+		end
+		Mobs.spawn(D, base.boss, D.bossSpot, { hp = 0.3 + 0.07 * floor, dm = 0.7 + 0.06 * floor })
 	end
-	for _, sp in ipairs(D.mobSpots) do
-		Mobs.spawn(D, sp.type, sp.pos, mult)
-	end
-	Mobs.spawn(D, base.boss, D.bossSpot, { hp = 0.3 + 0.07 * floor, dm = 0.7 + 0.06 * floor })
 	return D
+end
+
+local function storySpawn(D)
+	return D.spawnPos or D.roomCenter(0, 0)
 end
 
 local function destroyStory(D)
@@ -784,8 +864,21 @@ local function destroyStory(D)
 end
 
 local function storyIntro(plr, D)
+	if D.sanctuary then
+		ResultEvent:FireClient(plr, { good = true, title = "SANCTUARY", lines = {
+			"Floor " .. D.floor .. ". A safe place. The campfire has healed you.",
+			"Trade with the Wandering Merchant: potions, healing and gear crates.",
+			"BLUE portal: extract and keep your loot (ends the run).  RED portal: keep going deeper.",
+			"Checkpoint saved: next time you can start from floor " .. (D.floor + 1) .. ".",
+		} })
+		return
+	end
 	local lore = Items.Story.lore[math.min(D.floor, #Items.Story.lore)]
-	ResultEvent:FireClient(plr, { good = true, title = "FLOOR " .. D.floor, lines = { lore, "Defeat the boss in the far corner to open the way down.", "The blue portal by the entrance takes you home with your loot. No PvP, no timer." } })
+	ResultEvent:FireClient(plr, { good = true, title = "FLOOR " .. D.floor, lines = {
+		lore,
+		"Defeat the boss in the far corner. A red portal will open to go deeper.",
+		"You can only extract at a Sanctuary (every 3rd floor). Monsters get a bit stronger every floor.",
+	} })
 end
 
 local function startStory(plr, floor)
@@ -794,20 +887,24 @@ local function startStory(plr, floor)
 		return
 	end
 	if s.party and s.party.leader ~= plr then
-		say(plr, "Only your party leader can start the story.")
+		say(plr, "Only your party leader can start the campaign.")
 		return
 	end
-	floor = math.clamp(math.floor(tonumber(floor) or 1), 1, p.storyFloor or 1)
+	floor = math.floor(tonumber(floor) or 1)
+	if floor ~= 1 then
+		floor = math.max(1, p.storyFloor or 1)
+	end
+	nextRun += 1
 	local group = s.party and s.party.members or { plr }
-	local D = buildStory(floor)
-	local spawnPos = D.roomCenter(0, 0)
+	local D = buildStory(floor, nextRun)
 	local any = false
 	for _, m in ipairs(group) do
 		local ms = Session[m]
 		local _, hum = root(m)
 		if ms and not ms.inRaid and hum and hum.Health > 0 then
-			if enterOne(m, D, spawnPos) then
+			if enterOne(m, D, storySpawn(D)) then
 				any = true
+				ms.runWait = nil
 				storyIntro(m, D)
 			end
 		end
@@ -824,30 +921,46 @@ local function descend(D)
 			table.insert(members, plr)
 		end
 	end
-	local nextD = buildStory(D.floor + 1)
-	local spawnPos = nextD.roomCenter(0, 0)
+	local nextD = buildStory(D.floor + 1, D.runId)
+	local spawnPos = storySpawn(nextD)
 	for _, plr in ipairs(members) do
 		local s, p = Session[plr], Profiles[plr]
-		local hrp = root(plr)
+		local hrp, hum = root(plr)
 		s.dungeon = nextD.def.id
-		s.loot = nil
+		s.loot, s.shopOpen = nil, false
 		s.protectUntil = os.clock() + 5
 		if hrp then
-			hrp.CFrame = CFrame.new(spawnPos + Vector3.new(math.random(-3, 3), 4, math.random(-3, 3)))
+			hrp.CFrame = CFrame.new(spawnPos + Vector3.new(math.random(-4, 4), 4, math.random(-4, 4)))
 		end
-		p.storyFloor = math.max(p.storyFloor or 1, nextD.floor)
-		addXP(plr, 60 + 20 * D.floor)
+		if nextD.sanctuary and hum then
+			hum.Health = hum.MaxHealth
+			p.storyFloor = math.max(p.storyFloor or 1, nextD.floor + 1)
+		end
+		if not D.sanctuary then
+			addXP(plr, 60 + 20 * D.floor)
+		end
 		Dirty[plr] = true
 		sendState(plr)
 		storyIntro(plr, nextD)
+	end
+	-- teammates who fell rejoin on the next floor
+	for plr, s in pairs(Session) do
+		local _, hum = root(plr)
+		if s.runWait == D.runId and not s.inRaid and hum and hum.Health > 0 then
+			s.runWait = nil
+			if enterOne(plr, nextD, spawnPos) then
+				say(plr, "You rejoined your team on floor " .. nextD.floor .. "!")
+				storyIntro(plr, nextD)
+			end
+		end
 	end
 	destroyStory(D)
 end
 
 function Ctx.storyBossDown(D, pos)
-	local stairs = D.makePortal(D.GN - 1, D.GN - 1, "Descend", "Go deeper", Color3.fromRGB(190, 110, 255))
+	local stairs = D.makePortal(D.GN - 1, D.GN - 1, "Descend", "Go deeper", World.RED)
 	stairs.Position = Vector3.new(pos.X + 6, stairs.Position.Y, pos.Z)
-	feed(D, "The way down is open! Use the purple portal to reach floor " .. (D.floor + 1))
+	feed(D, "A red portal opened! Go deeper to floor " .. (D.floor + 1) .. (isSanctuary(D.floor + 1) and " (a Sanctuary)" or ""))
 end
 
 local function toLobby(plr)
@@ -863,6 +976,7 @@ local function extract(plr)
 	if not s.inRaid then
 		return
 	end
+	s.extracting, s.shopOpen, s.runWait = false, false, nil
 	local value, sold, lines = 0, 0, {}
 	for _, it in ipairs(s.bag) do
 		value += it.v
@@ -893,6 +1007,59 @@ local function extract(plr)
 	sendState(plr)
 end
 
+-- the extraction cutscene: everyone in your party standing near the portal leaves together
+local function beginExtract(plr, portal)
+	local s = Session[plr]
+	if not s or s.extracting or not s.inRaid then
+		return
+	end
+	local group = { plr }
+	if s.party then
+		for _, m in ipairs(s.party.members) do
+			local ms = Session[m]
+			local hrp = root(m)
+			if m ~= plr and ms and ms.inRaid and not ms.extracting and ms.dungeon == s.dungeon and hrp and (hrp.Position - portal.Position).Magnitude < 22 then
+				table.insert(group, m)
+			end
+		end
+	end
+	local names = {}
+	for _, m in ipairs(group) do
+		table.insert(names, m.Name)
+	end
+	for _, m in ipairs(group) do
+		local ms = Session[m]
+		ms.extracting = true
+		ms.protectUntil = os.clock() + 10
+		local hrp = root(m)
+		if hrp then
+			hrp.Anchored = true
+			local goal = CFrame.new(portal.Position + Vector3.new(math.random(-2, 2), 3, 0))
+			TweenService:Create(hrp, TweenInfo.new(2.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = goal }):Play()
+			local sp = Instance.new("Sparkles")
+			sp.SparkleColor = portal.Color
+			sp.Parent = hrp
+		end
+		ExtractFx:FireClient(m, portal.Position, names, portal.Color)
+	end
+	task.delay(3.3, function()
+		for _, m in ipairs(group) do
+			local ms = Session[m]
+			if m.Parent and ms and ms.inRaid then
+				extract(m)
+			elseif m.Parent then
+				if ms then
+					ms.extracting = false
+				end
+				local hrp = root(m)
+				if hrp then
+					hrp.Anchored = false
+				end
+			end
+		end
+	end)
+end
+
 function die(plr, why)
 	local p, s = Profiles[plr], Session[plr]
 	if not (s and s.inRaid) then
@@ -903,14 +1070,25 @@ function die(plr, why)
 		credit(s.lastSrc, 50)
 	end
 	if D and D.story then
-		-- story mode is relaxed: keep equipped gear, only the backpack is lost
+		-- campaign is relaxed: keep equipped gear, only the backpack is lost
 		local n = #s.bag
-		s.bag, s.inRaid, s.loot, s.dungeon = {}, false, nil, nil
+		local teamAlive = false
+		for other, os2 in pairs(Session) do
+			if other ~= plr and os2.inRaid and os2.dungeon == D.def.id then
+				teamAlive = true
+			end
+		end
+		s.runWait = teamAlive and D.runId or nil
+		s.bag, s.inRaid, s.loot, s.dungeon, s.shopOpen = {}, false, nil, nil, false
 		p.raid = 0
 		p.deaths = (p.deaths or 0) + 1
 		Dirty[plr] = true
 		feed(D, why)
-		ResultEvent:FireClient(plr, { good = false, title = "YOU FELL", lines = { "Floor " .. D.floor .. " of The Descent.", "Your equipped gear is safe. Your backpack (" .. n .. " items) was lost.", "Continue from floor " .. p.storyFloor .. " in the Play menu." } })
+		ResultEvent:FireClient(plr, { good = false, title = "YOU FELL", lines = {
+			"Floor " .. D.floor .. " of The Descent.",
+			"Your equipped gear is safe. Your backpack (" .. n .. " items) was lost.",
+			teamAlive and "Your team fights on. You'll rejoin them automatically when they reach the next floor!" or ("Run over. Start again from floor 1 or your checkpoint (floor " .. p.storyFloor .. ")."),
+		} })
 		sendState(plr)
 		return
 	end
@@ -1166,7 +1344,41 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(pp, p
 	if pp.Name == "Gate" then
 		enterDungeon(plr, pp:GetAttribute("Dungeon"))
 	elseif pp.Name == "Extract" and s.inRaid and near(plr, obj, 14) then
-		extract(plr)
+		beginExtract(plr, obj)
+	elseif pp.Name == "Deeper" and s.inRaid and near(plr, obj, 14) then
+		local D = Dungeons[s.dungeon]
+		local target = D and D.depthsD
+		if target and target.folder.Parent then
+			local group = { plr }
+			if s.party then
+				for _, m in ipairs(s.party.members) do
+					local hrp = root(m)
+					if m ~= plr and Session[m] and Session[m].inRaid and Session[m].dungeon == s.dungeon and hrp and (hrp.Position - obj.Position).Magnitude < 22 then
+						table.insert(group, m)
+					end
+				end
+			end
+			local spawnPos = safeSpawn(target)
+			for _, m in ipairs(group) do
+				local ms = Session[m]
+				local hrp = root(m)
+				ms.dungeon = target.def.id
+				ms.loot = nil
+				ms.protectUntil = os.clock() + 6
+				if hrp then
+					hrp.CFrame = CFrame.new(spawnPos + Vector3.new(math.random(-3, 3), 4, math.random(-3, 3)))
+				end
+				addXP(m, 25)
+				sendState(m)
+				ResultEvent:FireClient(m, { good = true, title = "THE DEPTHS", lines = { "You went deeper into " .. D.def.name .. ".", "Stronger monsters, better loot. Blue portals still lead home.", "The Depths collapse at the same time as the level above." } })
+			end
+		end
+	elseif pp.Name == "RunShop" and s.inRaid then
+		local D = Dungeons[s.dungeon]
+		if D and D.sanctuary then
+			s.shopOpen = true
+			sendState(plr)
+		end
 	elseif pp.Name == "Descend" and s.inRaid and near(plr, obj, 14) then
 		local D = Dungeons[s.dungeon]
 		if D and D.story and not D.descending then
@@ -1208,6 +1420,36 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 	elseif action == "enter" and type(arg) == "string" then
 		enterDungeon(plr, arg)
 		return
+	elseif action == "runbuy" and type(arg) == "string" and s.inRaid and Dungeons[s.dungeon] and Dungeons[s.dungeon].sanctuary then
+		local D = Dungeons[s.dungeon]
+		local _, hum = root(plr)
+		if arg == "potion" and p.gold >= 25 and p.pot < 9 then
+			p.gold -= 25
+			p.pot += 1
+		elseif arg == "heal" and p.gold >= 20 and hum then
+			p.gold -= 20
+			hum.Health = hum.MaxHealth
+		elseif arg == "sell" then
+			local keep, got = {}, 0
+			for _, it in ipairs(s.bag) do
+				if it.k == "l" then
+					got += it.v
+				else
+					table.insert(keep, it)
+				end
+			end
+			s.bag = keep
+			p.gold += got
+			msg = "Sold treasures for " .. got .. " gold"
+		elseif arg == "crate" and p.gold >= 150 and #s.bag < Items.BAG_MAX then
+			p.gold -= 150
+			local kinds = { "w", "h", "a", "b", "t" }
+			local it = give(p, Items.make(kinds[math.random(1, #kinds)], Items.rollRarity(D.floor * 2), math.random() < 0.7 and p.cls or nil))
+			table.insert(s.bag, it)
+			msg = "Crate: " .. it.n
+		end
+	elseif action == "closeshop" then
+		s.shopOpen = false
 	elseif action == "story" and type(arg) == "number" then
 		startStory(plr, arg)
 		return
@@ -1493,7 +1735,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local D = Dungeons[def.id]
 		if t >= D.raidEnd then
 			for plr, s in pairs(Session) do
-				if s.inRaid and s.dungeon == def.id then
+				if s.inRaid and (s.dungeon == def.id or s.dungeon == def.id .. "_depths") then
 					die(plr, plr.Name .. " was crushed when " .. def.name .. " collapsed")
 					toLobby(plr)
 				end
@@ -1552,6 +1794,18 @@ RunService.Heartbeat:Connect(function(dt)
 				continue
 			end
 			workspace:SetAttribute("Count_" .. id, n)
+			-- more blue portals as the raid runs out of time; one random red portal mid-raid
+			local frac = (D.raidEnd - t) / Items.RAID_SECONDS
+			if (frac < 0.55 and (D.blueOpened or 0) < 2) or (frac < 0.3 and (D.blueOpened or 0) < 4) then
+				openBlue(D)
+			end
+			if D.depthsD and not D.redRandom and frac < 0.6 then
+				D.redRandom = true
+				openRed(D, D.roomCenter(math.random(0, D.GN - 1), math.random(0, D.GN - 1)))
+			end
+			if D.depths then
+				continue
+			end
 			local want = n > 0 and math.clamp(4 - n, 0, 3) or 0
 			if #D.bots < want and D.botSpawns < 8 and D.raidEnd - t > 200 then
 				D.botSpawns += 1

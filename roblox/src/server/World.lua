@@ -289,11 +289,11 @@ function World.buildDungeon(def, seed, opts)
 			for _ = 1, R:NextInteger(1, 3) do
 				local pos = tileToWorld(gx * TS + 1.3 + R:NextNumber() * 4.4, gy * TS + 1.3 + R:NextNumber() * 4.4, 0)
 				if (pos - c).Magnitude > 9 then
-					if def.id == "crypt" then
+					if (def.theme or def.id) == "crypt" then
 						part({ Size = Vector3.new(3, 2, 6), Position = pos + Vector3.new(0, 1, 0), Color = Color3.fromRGB(50, 46, 54), Material = Enum.Material.Slate, Orientation = Vector3.new(0, R:NextInteger(0, 3) * 90, 0), Parent = folder })
 						local candle = part({ Size = Vector3.new(0.3, 0.8, 0.3), Position = pos + Vector3.new(0, 2.4, 0), Color = Color3.fromRGB(255, 220, 150), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, Parent = folder })
 						light(candle, Color3.fromRGB(255, 190, 120), 10, 0.7)
-					elseif def.id == "caves" then
+					elseif (def.theme or def.id) == "caves" then
 						local h = R:NextInteger(5, 12)
 						part({ Size = Vector3.new(3, h, 3), Position = pos + Vector3.new(0, h / 2, 0), Color = def.wall, Material = Enum.Material.Rock, Orientation = Vector3.new(0, R:NextInteger(0, 90), 0), Parent = folder })
 						local shroom = part({ Size = Vector3.new(0.6, 1.6, 1.6), Position = pos + Vector3.new(2.5, 0.8, 0), Color = Color3.fromRGB(110, 255, 160), Material = Enum.Material.Neon, Shape = Enum.PartType.Cylinder, Orientation = Vector3.new(0, 0, 90), CanCollide = false, CanQuery = false, Parent = folder })
@@ -329,23 +329,26 @@ function World.buildDungeon(def, seed, opts)
 		sp.Rate = 20
 		sp.Lifetime = NumberRange.new(1, 2)
 		sp.Parent = p
-		World.prompt(p, name, action, "Portal", name == "Extract" and 4 or 1, 10)
+		World.prompt(p, name, action, name == "Extract" and "Blue portal" or "Red portal", name == "Extract" and 3 or 1.5, 10)
 		table.insert(D.portals, p)
 		return p
 	end
 	D.makePortal = portal
 	if opts.story then
-		-- story floors: start in a corner with a way home; the boss sits in the far corner
+		-- campaign floors: no way out except forward; the boss sits in the far corner
 		D.startRoom = { 0, 0 }
-		portal(0, 0, "Extract", "Return to lobby", Color3.fromRGB(95, 211, 255))
 	else
+		-- raids: blue (escape) portal spots open over time; the first one is open from the start
+		D.portalSpots = {}
 		local usedRooms = {}
-		while #D.portals < 3 do
+		local tries = 0
+		while #D.portalSpots < 5 and tries < 200 do
+			tries += 1
 			local e = D.edgeRooms[R:NextInteger(1, #D.edgeRooms)]
 			local k = key(e[1], e[2])
 			if not usedRooms[k] then
 				usedRooms[k] = true
-				portal(e[1], e[2], "Extract", "Extract", def.portal)
+				table.insert(D.portalSpots, e)
 			end
 		end
 	end
@@ -372,6 +375,67 @@ function World.buildDungeon(def, seed, opts)
 			end
 		end
 	end
+	return D
+end
+
+World.BLUE = Color3.fromRGB(70, 150, 255)
+World.RED = Color3.fromRGB(255, 55, 55)
+
+-- a calm rest floor for the campaign: campfire, merchant, blue portal home, red portal onward
+function World.buildSanctuary(def, origin)
+	local folder = Instance.new("Folder")
+	folder.Name = "Sanctuary_" .. def.id
+	folder.Parent = workspace
+	local D = { def = def, folder = folder, origin = origin, graph = {}, portals = {}, chestSpots = {}, mobSpots = {}, lava = {}, GN = 1, story = true, sanctuary = true, edgeRooms = { { 0, 0 } } }
+	local size = 90
+	local c = origin + Vector3.new(size / 2, 0, size / 2)
+	function D.roomCenter()
+		return c
+	end
+	function D.roomOf()
+		return 0, 0
+	end
+	D.tileToWorld = function(tx, ty, y)
+		return origin + Vector3.new(tx * T, y or 0, ty * T)
+	end
+	part({ Size = Vector3.new(size, 2, size), Position = c + Vector3.new(0, -1, 0), Color = Color3.fromRGB(60, 54, 48), Material = Enum.Material.Cobblestone, Parent = folder })
+	part({ Size = Vector3.new(size, 2, size), Position = c + Vector3.new(0, 24, 0), Color = Color3.fromRGB(20, 18, 22), Material = Enum.Material.Wood, Parent = folder })
+	for _, w in ipairs({ { 0, size / 2, size, 2 }, { 0, -size / 2, size, 2 }, { size / 2, 0, 2, size }, { -size / 2, 0, 2, size } }) do
+		part({ Size = Vector3.new(w[3], 26, w[4]), Position = c + Vector3.new(w[1], 12, w[2]), Color = Color3.fromRGB(80, 70, 64), Material = Enum.Material.Brick, Parent = folder })
+	end
+	-- campfire
+	local logs = part({ Size = Vector3.new(4, 1, 4), Position = c + Vector3.new(0, 0.5, 0), Color = Color3.fromRGB(80, 50, 30), Material = Enum.Material.Wood, Parent = folder })
+	local fire = Instance.new("Fire")
+	fire.Size = 6
+	fire.Heat = 8
+	fire.Parent = logs
+	light(logs, Color3.fromRGB(255, 170, 90), 50, 2.5)
+	World.sign(logs, "Campfire: you are healed here", Color3.fromRGB(255, 210, 140), 3)
+	-- merchant
+	local counter = part({ Name = "RunCounter", Size = Vector3.new(10, 3.5, 3), Position = c + Vector3.new(-25, 1.75, 0), Color = Color3.fromRGB(92, 62, 36), Material = Enum.Material.Wood, Parent = folder })
+	local m = part({ Size = Vector3.new(3, 6, 2), Position = c + Vector3.new(-28, 3, 0), Color = Color3.fromRGB(60, 110, 90), Parent = folder })
+	part({ Size = Vector3.new(2.2, 2.2, 2.2), Position = c + Vector3.new(-28, 7.2, 0), Color = Color3.fromRGB(230, 190, 150), Parent = folder })
+	World.sign(m, "Wandering Merchant", Color3.fromRGB(150, 255, 200), 5)
+	World.prompt(counter, "RunShop", "Shop", "Wandering Merchant", 0, 12)
+	light(m, Color3.fromRGB(200, 255, 220), 20, 1)
+	D.makePortal = function(_, _, name, action, color, pos)
+		local p = part({ Name = "Portal", Size = Vector3.new(6, 11, 1), Position = pos + Vector3.new(0, 5.5, 0), Color = color, Material = Enum.Material.Neon, Transparency = 0.15, CanCollide = false, CanQuery = false, Parent = folder })
+		light(p, color, 30, 2)
+		local sp = Instance.new("ParticleEmitter")
+		sp.Color = ColorSequence.new(color)
+		sp.LightEmission = 1
+		sp.Size = NumberSequence.new(0.5, 0)
+		sp.Speed = NumberRange.new(1, 3)
+		sp.Rate = 30
+		sp.Lifetime = NumberRange.new(1, 2)
+		sp.Parent = p
+		World.prompt(p, name, action, name == "Extract" and "Blue portal" or "Red portal", name == "Extract" and 3 or 1.5, 10)
+		table.insert(D.portals, p)
+		return p
+	end
+	D.makePortal(0, 0, "Extract", "Extract (end run)", World.BLUE, c + Vector3.new(25, 0, -15))
+	D.makePortal(0, 0, "Descend", "Continue deeper", World.RED, c + Vector3.new(25, 0, 15))
+	D.spawnPos = c + Vector3.new(0, 0, 25)
 	return D
 end
 

@@ -323,7 +323,13 @@ function Mobs.step(D, dt)
 					if bestD <= reach and m.cd <= 0 then
 						m.cd = def.boss and 1.6 or 1.15
 						m.model:SetAttribute("Atk", os.clock())
-						Ctx.damage(best, def.dm, m)
+						-- wind-up: the hit lands a moment later, so you can see it coming and back off
+						local target = best
+						task.delay(def.boss and 0.5 or 0.35, function()
+							if not m.dead and m.root.Parent and target.hum.Health > 0 and (target.root.Position - m.root.Position).Magnitude <= reach + 2.5 then
+								Ctx.damage(target, def.dm, m)
+							end
+						end)
 					end
 				end
 				if def.boss and m.special <= 0 then

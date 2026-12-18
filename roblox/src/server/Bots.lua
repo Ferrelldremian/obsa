@@ -343,7 +343,7 @@ function Bots.step(D, dt)
 				local portal, pd
 				for _, p in ipairs(D.portals) do
 					local d = (p.Position - pos).Magnitude
-					if not pd or d < pd then
+					if not p:GetAttribute("Red") and p.Parent and (not pd or d < pd) then
 						portal, pd = p, d
 					end
 				end
