@@ -2097,9 +2097,47 @@ local function removeFromStash(p, id)
 	end
 end
 
-ActEvent.OnServerEvent:Connect(function(plr, action, arg)
+local pendingStart = {}
+local onAct
+function onAct(plr, action, arg)
 	local p, s = Profiles[plr], Session[plr]
-	if not (p and s) or type(action) ~= "string" then
+	if type(action) ~= "string" then
+		return
+	end
+	-- starting a run right after joining: your save or your character may still be loading, so wait for them
+	if action == "story" or action == "enter" or action == "trial" then
+		local _, hum = root(plr)
+		if not (p and s and hum and hum.Health > 0 and os.clock() - (s.charAt or 0) > 1) then
+			if pendingStart[plr] then
+				return
+			end
+			pendingStart[plr] = true
+			say(plr, "Getting your adventurer ready...")
+			task.spawn(function()
+				local ok = false
+				for _ = 1, 60 do
+					task.wait(0.25)
+					if not plr.Parent then
+						break
+					end
+					local _, h = root(plr)
+					if Profiles[plr] and Session[plr] and h and h.Health > 0 and os.clock() - (Session[plr].charAt or 0) > 1 then
+						ok = true
+						break
+					end
+				end
+				pendingStart[plr] = nil
+				if ok then
+					task.wait(0.3)
+					onAct(plr, action, arg)
+				elseif plr.Parent then
+					say(plr, "Couldn't start the run. Please try again in a moment.")
+				end
+			end)
+			return
+		end
+	end
+	if not (p and s) then
 		return
 	end
 	local msg
@@ -2535,7 +2573,8 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 	Dirty[plr] = true
 	updateLeaderstats(plr)
 	sendState(plr, msg)
-end)
+end
+ActEvent.OnServerEvent:Connect(onAct)
 
 ---------------------------------------------------------------- players
 function skinUnlocked(p, skin)
@@ -2567,6 +2606,7 @@ local function onCharacter(plr, ch)
 	local s = Session[plr]
 	if s then
 		s.skipDeath = false
+		s.charAt = os.clock() -- a freshly spawned character can't be teleported for a moment
 	end
 	hum.Died:Connect(function()
 		local ss = Session[plr]
