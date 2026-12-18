@@ -238,7 +238,7 @@ function World.buildDungeon(def, seed, opts)
 	folder.Parent = workspace
 	local R = Random.new(seed + def.index * 7919)
 	local O = def.origin
-	local D = { def = def, folder = folder, origin = O, graph = {}, portals = {}, chestSpots = {}, mobSpots = {}, lava = {}, seed = seed, GN = GN, story = opts.story }
+	local D = { def = def, folder = folder, origin = O, graph = {}, portals = {}, chestSpots = {}, mobSpots = {}, lava = {}, traps = {}, seed = seed, GN = GN, story = opts.story }
 
 	local function tileToWorld(tx, ty, y)
 		return O + Vector3.new(tx * T, y or 0, ty * T)
@@ -374,7 +374,6 @@ function World.buildDungeon(def, seed, opts)
 					if (def.theme or def.id) == "crypt" then
 						part({ Size = Vector3.new(3, 2, 6), Position = pos + Vector3.new(0, 1, 0), Color = Color3.fromRGB(62, 46, 34), Material = Enum.Material.Wood, Orientation = Vector3.new(0, R:NextInteger(0, 3) * 90, 0), Parent = folder })
 						local candle = part({ Size = Vector3.new(0.3, 0.8, 0.3), Position = pos + Vector3.new(0, 2.4, 0), Color = Color3.fromRGB(255, 220, 150), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, Parent = folder })
-						light(candle, Color3.fromRGB(255, 190, 120), 10, 0.7)
 					elseif (def.theme or def.id) == "caves" then
 						local h = R:NextInteger(5, 12)
 						part({ Size = Vector3.new(3, h, 3), Position = pos + Vector3.new(0, h / 2, 0), Color = def.wall, Material = Enum.Material.SmoothPlastic, Orientation = Vector3.new(0, R:NextInteger(0, 90), 0), Parent = folder })
@@ -435,6 +434,34 @@ function World.buildDungeon(def, seed, opts)
 		end
 	end
 
+	-- room features: traps, raised walkways and rubble make every dungeon play differently
+	local theme = def.theme or def.id
+	local skip = {}
+	for _, e in ipairs(D.portalSpots or {}) do
+		skip[key(e[1], e[2])] = true
+	end
+	local bossKey = opts.story and key(GN - 1, GN - 1) or key(3, 3)
+	skip[bossKey] = true
+	if opts.story then
+		skip[key(0, 0)] = true
+	end
+	local trapKinds = theme == "crypt" and { "spikes", "darts" } or (theme == "caves" and { "spikes", "gas" } or { "spikes", "flames" })
+	for gy = 0, GN - 1 do
+		for gx = 0, GN - 1 do
+			if not skip[key(gx, gy)] then
+				local c = D.roomCenter(gx, gy)
+				local roll = R:NextNumber()
+				if roll < 0.3 then
+					World.addTrap(D, trapKinds[R:NextInteger(1, #trapKinds)], c + Vector3.new(R:NextInteger(-8, 8), 0, R:NextInteger(-8, 8)), R)
+				elseif roll < 0.45 then
+					World.addWalkway(D, c, R)
+				elseif roll < 0.6 then
+					World.addRubble(D, c, R)
+				end
+			end
+		end
+	end
+
 	-- chest and enemy spots; boss in the middle
 	for gy = 0, GN - 1 do
 		for gx = 0, GN - 1 do
@@ -457,6 +484,139 @@ function World.buildDungeon(def, seed, opts)
 			end
 		end
 	end
+	return D
+end
+
+---------------------------------------------------------------- traps and terrain
+-- each trap has a cycle: idle, warning, then active (when it hurts). Main.lua runs the timing.
+function World.addTrap(D, kind, pos, R)
+	local folder = D.folder
+	local t = { kind = kind, pos = pos, phase = R:NextNumber() * 4 }
+	if kind == "spikes" then
+		t.period, t.warnAt, t.activeAt, t.radius, t.dps = 4, 2.2, 3, 4, 70
+		t.plate = part({ Name = "TrapPlate", Size = Vector3.new(8, 0.25, 8), Position = pos + Vector3.new(0, 0.13, 0), Color = Color3.fromRGB(60, 58, 64), Material = Enum.Material.Metal, CanQuery = false, Parent = folder })
+		t.idleColor = t.plate.Color
+		t.spikes = {}
+		for ix = -1, 1 do
+			for iz = -1, 1 do
+				local sp = part({ Name = "Spike", Size = Vector3.new(0.6, 2.6, 0.6), Position = pos + Vector3.new(ix * 2.4, 1.3, iz * 2.4), Color = Color3.fromRGB(190, 190, 200), Material = Enum.Material.Metal, Transparency = 1, CanCollide = false, CanQuery = false, Parent = folder })
+				table.insert(t.spikes, sp)
+			end
+		end
+	elseif kind == "darts" then
+		t.radius, t.cooldown, t.damage = 3, 2.5, 16
+		t.plate = part({ Name = "PressurePlate", Size = Vector3.new(4, 0.2, 4), Position = pos + Vector3.new(0, 0.1, 0), Color = Color3.fromRGB(80, 74, 70), Material = Enum.Material.SmoothPlastic, CanQuery = false, Parent = folder })
+		t.launcher = part({ Name = "DartLauncher", Size = Vector3.new(1.6, 1.6, 1.6), Position = pos + Vector3.new(14, 4, 0), Color = Color3.fromRGB(40, 38, 42), Material = Enum.Material.Metal, Parent = folder })
+		part({ Size = Vector3.new(0.6, 0.6, 0.6), Position = t.launcher.Position + Vector3.new(-0.9, 0, 0), Color = Color3.fromRGB(255, 60, 40), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, Parent = folder })
+	elseif kind == "gas" then
+		t.period, t.warnAt, t.activeAt, t.radius, t.dps = 6, 3, 3.6, 7, 14
+		t.plate = part({ Name = "GasVent", Size = Vector3.new(2.4, 0.4, 2.4), Position = pos + Vector3.new(0, 0.2, 0), Color = Color3.fromRGB(70, 110, 50), Material = Enum.Material.SmoothPlastic, CanQuery = false, Parent = folder })
+		t.idleColor = t.plate.Color
+		local pe = Instance.new("ParticleEmitter")
+		pe.Color = ColorSequence.new(Color3.fromRGB(120, 220, 80))
+		pe.Transparency = NumberSequence.new(0.4, 1)
+		pe.Size = NumberSequence.new(2, 7)
+		pe.Rate = 30
+		pe.Lifetime = NumberRange.new(1.5, 2.5)
+		pe.Speed = NumberRange.new(2, 4)
+		pe.SpreadAngle = Vector2.new(60, 60)
+		pe.Enabled = false
+		pe.Parent = t.plate
+		t.fx = pe
+	elseif kind == "flames" then
+		t.period, t.warnAt, t.activeAt, t.radius, t.dps = 3.5, 1.6, 2.2, 4, 45
+		t.plate = part({ Name = "FireVent", Size = Vector3.new(3, 0.4, 3), Position = pos + Vector3.new(0, 0.2, 0), Color = Color3.fromRGB(50, 30, 26), Material = Enum.Material.Metal, CanQuery = false, Parent = folder })
+		t.idleColor = t.plate.Color
+		local f = Instance.new("Fire")
+		f.Size = 9
+		f.Heat = 20
+		f.Enabled = false
+		f.Parent = t.plate
+		t.fx = f
+	end
+	table.insert(D.traps, t)
+	return t
+end
+
+-- a raised walkway along one side of a room, with a ramp up
+function World.addWalkway(D, c, R)
+	local folder = D.folder
+	local h = 7
+	local side = R:NextInteger(0, 1) == 0 and -1 or 1
+	local wc = D.def.wall:Lerp(Color3.new(0, 0, 0), 0.15)
+	local deck = part({ Name = "Walkway", Size = Vector3.new(30, 1, 9), Position = c + Vector3.new(0, h, side * 14), Color = wc, Material = Enum.Material.SmoothPlastic, Parent = folder })
+	part({ Size = Vector3.new(30, 1.2, 0.6), Position = deck.Position + Vector3.new(0, 1.1, -side * 4.2), Color = wc:Lerp(Color3.new(0, 0, 0), 0.3), Material = Enum.Material.SmoothPlastic, Parent = folder })
+	for _, x in ipairs({ -13, 0, 13 }) do
+		part({ Size = Vector3.new(1.4, h, 1.4), Position = c + Vector3.new(x, h / 2, side * 14 - side * 3.5), Color = wc:Lerp(Color3.new(0, 0, 0), 0.3), Material = Enum.Material.SmoothPlastic, Parent = folder })
+	end
+	local ramp = Instance.new("WedgePart")
+	ramp.Anchored = true
+	ramp.Size = Vector3.new(6, h, 14)
+	ramp.Color = wc
+	ramp.Material = Enum.Material.SmoothPlastic
+	ramp.TopSurface = Enum.SurfaceType.Smooth
+	-- the ramp rises toward the walkway end
+	ramp.CFrame = CFrame.new(c + Vector3.new(-18, h / 2, side * 14)) * CFrame.Angles(0, math.rad(90), 0)
+	ramp.Parent = folder
+	-- loot up top
+	table.insert(D.chestSpots, { pos = deck.Position + Vector3.new(R:NextInteger(-10, 10), 0.5, 0), rich = (D.def.lootBonus or 0) + 6 })
+end
+
+-- broken blocks and a fallen pillar to fight around
+function World.addRubble(D, c, R)
+	local folder = D.folder
+	local col = D.def.wall:Lerp(Color3.new(0, 0, 0), 0.25)
+	for _ = 1, R:NextInteger(3, 5) do
+		local sz = Vector3.new(R:NextInteger(2, 5), R:NextInteger(2, 4), R:NextInteger(2, 5))
+		part({ Size = sz, Position = c + Vector3.new(R:NextInteger(-14, 14), sz.Y / 2, R:NextInteger(-14, 14)), Orientation = Vector3.new(0, R:NextInteger(0, 90), 0), Color = col, Material = Enum.Material.SmoothPlastic, Parent = folder })
+	end
+	part({ Size = Vector3.new(3, 3, 16), Position = c + Vector3.new(R:NextInteger(-8, 8), 1.5, R:NextInteger(-8, 8)), Orientation = Vector3.new(0, R:NextInteger(0, 180), 0), Color = D.def.wall, Material = Enum.Material.SmoothPlastic, Parent = folder })
+end
+
+---------------------------------------------------------------- trials arena
+function World.buildArena(def, origin)
+	local folder = Instance.new("Folder")
+	folder.Name = "Arena_" .. def.id
+	folder.Parent = workspace
+	local size = 130
+	local c = origin + Vector3.new(size / 2, 0, size / 2)
+	local D = { def = def, folder = folder, origin = origin, graph = {}, portals = {}, chestSpots = {}, mobSpots = {}, lava = {}, traps = {}, GN = 1, story = true, arena = true, edgeRooms = { { 0, 0 } } }
+	function D.roomCenter()
+		return c
+	end
+	function D.roomOf()
+		return 0, 0
+	end
+	local stoneC, darkC = Color3.fromRGB(110, 104, 100), Color3.fromRGB(70, 66, 64)
+	part({ Size = Vector3.new(size, 2, size), Position = c + Vector3.new(0, -1, 0), Color = Color3.fromRGB(88, 82, 76), Material = Enum.Material.SmoothPlastic, Parent = folder })
+	part({ Size = Vector3.new(60, 0.2, 60), Position = c + Vector3.new(0, 0.1, 0), Color = Color3.fromRGB(120, 40, 40), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Cylinder, Orientation = Vector3.new(0, 0, 90), Parent = folder }).Size = Vector3.new(0.2, 60, 60)
+	for _, w in ipairs({ { 0, size / 2, size, 2 }, { 0, -size / 2, size, 2 }, { size / 2, 0, 2, size }, { -size / 2, 0, 2, size } }) do
+		part({ Size = Vector3.new(w[3], 22, w[4]), Position = c + Vector3.new(w[1], 11, w[2]), Color = stoneC, Material = Enum.Material.SmoothPlastic, Parent = folder })
+		part({ Size = Vector3.new(w[3] + 1, 3, w[4] + 1), Position = c + Vector3.new(w[1], 1.5, w[2]), Color = darkC, Material = Enum.Material.SmoothPlastic, Parent = folder })
+	end
+	-- pillars in a ring
+	for i = 0, 7 do
+		local a = math.rad(i * 45 + 22.5)
+		part({ Size = Vector3.new(4, 18, 4), Position = c + Vector3.new(math.cos(a) * 42, 9, math.sin(a) * 42), Color = stoneC, Material = Enum.Material.SmoothPlastic, Parent = folder })
+		local fire = part({ Size = Vector3.new(1.5, 1.5, 1.5), Position = c + Vector3.new(math.cos(a) * 42, 19, math.sin(a) * 42), Color = Color3.fromRGB(255, 150, 60), Material = Enum.Material.Neon, CanCollide = false, Parent = folder })
+		light(fire, Color3.fromRGB(255, 170, 90), 40, 1.6)
+	end
+	-- four monster gates
+	D.gates = {}
+	for _, g in ipairs({ { 0, -size / 2 + 4 }, { 0, size / 2 - 4 }, { -size / 2 + 4, 0 }, { size / 2 - 4, 0 } }) do
+		local gp = c + Vector3.new(g[1], 0, g[2])
+		part({ Size = Vector3.new(12, 12, 1), Position = gp + Vector3.new(0, 6, 0) + (gp - c).Unit * 2.5, Orientation = Vector3.new(0, math.abs(g[1]) > 0 and 90 or 0, 0), Color = Color3.fromRGB(120, 20, 20), Material = Enum.Material.Neon, Transparency = 0.4, CanCollide = false, CanQuery = false, Parent = folder })
+		table.insert(D.gates, gp)
+	end
+	D.makePortal = function(_, _, name, action, color, pos)
+		local p = part({ Name = "Portal", Size = Vector3.new(6, 11, 1), Position = pos + Vector3.new(0, 5.5, 0), Color = color, Material = Enum.Material.Neon, Transparency = 0.15, CanCollide = false, CanQuery = false, Parent = folder })
+		light(p, color, 30, 2)
+		World.prompt(p, name, action, name == "Extract" and "Blue portal" or "Red portal", name == "Extract" and 2 or 1.5, 10)
+		table.insert(D.portals, p)
+		return p
+	end
+	D.spawnPos = c + Vector3.new(0, 0, 20)
+	D.center = c
 	return D
 end
 

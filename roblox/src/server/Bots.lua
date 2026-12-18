@@ -226,7 +226,7 @@ function Bots.kill(b, src)
 	end
 	local kinds = { "w", "a", "t" }
 	for _ = 1, math.random(1, 2) do
-		table.insert(items, Items.make(kinds[math.random(1, 3)], math.max(1, b.r - math.random(0, 1)), math.random() < 0.5 and b.cls or nil))
+		table.insert(items, Items.make(kinds[math.random(1, 3)], math.max(1, b.r - math.random(0, 1)), math.random() < 0.5 and b.cls or nil, nil, nil, Ctx.ilvlOf and Ctx.ilvlOf(b.D) or nil))
 	end
 	local pos = Vector3.new(b.root.Position.X, b.D.origin.Y, b.root.Position.Z)
 	Ctx.onBotDied(b, src, items, pos)

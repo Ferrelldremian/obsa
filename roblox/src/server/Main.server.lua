@@ -242,7 +242,7 @@ local function stats(plr)
 end
 
 local function cleanItem(i)
-	return { id = i.id, k = i.k, r = i.r, p = i.p, c = i.c, n = i.n, v = i.v, wt = i.wt, at = i.at, up = i.up, fx = i.fx }
+	return { id = i.id, k = i.k, r = i.r, p = i.p, c = i.c, n = i.n, v = i.v, wt = i.wt, at = i.at, up = i.up, fx = i.fx, il = i.il, u = i.u, uname = i.uname }
 end
 
 local function now()
@@ -509,6 +509,14 @@ local function rareChance(D)
 	return (b and b.rare or 0) + (D.depths and 0.12 or 0) + (D.floor and math.min(0.2, D.floor * 0.02) or 0)
 end
 
+-- item level of loot from a place: higher brackets, the Depths, deep floors and late waves give better gear
+local function ilvlOf(D)
+	local base = ({ 4, 16, 32 })[D and D.bracket or 1] or 4
+	local il = base + (D and D.depths and 6 or 0) + ((D and D.floor and not D.trial) and D.floor * 1.5 or 0) + (D and D.wave or 0) + math.random(-2, 2)
+	return math.clamp(math.floor(il), 1, 50)
+end
+Ctx.ilvlOf = ilvlOf
+
 local function projectile(D, from, target, opts)
 	local aim = target.root.Position
 	local dist = (aim - from).Magnitude
@@ -566,7 +574,7 @@ function Ctx.botLoot(b, part)
 	if not c.items then
 		c.items = {}
 		for i = 1, math.random(1, 3) do
-			c.items[i] = Items.roll(c.rich, 0.3)
+			c.items[i] = Items.roll(c.rich, 0.3, ilvlOf(c.D))
 		end
 	end
 	while #c.items > 0 and #b.bag < 8 do
@@ -604,7 +612,7 @@ function Ctx.onMobDied(m, src, pos)
 			end
 		end
 	end
-	if m.boss and D.story then
+	if m.boss and D.story and not D.trial then
 		Ctx.storyBossDown(D, pos)
 	elseif m.boss and D.depthsD then
 		openRed(D, pos + Vector3.new(6, 0, 0))
@@ -612,12 +620,25 @@ function Ctx.onMobDied(m, src, pos)
 	if m.boss then
 		local hoard = {}
 		for i = 1, 6 do
-			hoard[i] = Items.roll(25 + D.def.lootBonus, 0.6)
+			hoard[i] = Items.roll(25 + D.def.lootBonus, 0.6, ilvlOf(D) + 3)
+		end
+		-- a small chance of a unique item tied to this boss
+		if math.random() < 0.08 + (D.depths and 0.07 or 0) + (D.trial and 0.04 or 0) then
+			local pool = {}
+			for _, u in ipairs(Items.Uniques) do
+				if u.boss == m.name or u.boss == "any" then
+					table.insert(pool, u)
+				end
+			end
+			if #pool > 0 then
+				hoard[6] = Items.makeUnique(pool[math.random(1, #pool)], ilvlOf(D) + 3)
+				feed(D, "A UNIQUE item dropped in the " .. m.name .. "'s hoard!")
+			end
 		end
 		makeContainer(D, "hoard", pos, hoard)
 		feed(D, (src and src.name or "Someone") .. " slew the " .. m.name .. "!")
 	elseif math.random() < 0.5 then
-		makeContainer(D, "body", pos, { Items.roll(D.def.lootBonus, 0.35) })
+		makeContainer(D, "body", pos, { Items.roll(D.def.lootBonus, 0.35, ilvlOf(D)) })
 	end
 end
 function Ctx.onBotDied(b, src, items, pos)
@@ -784,7 +805,7 @@ function sendState(plr, msg)
 	local area
 	local D = s.inRaid and s.dungeon and Dungeons[s.dungeon]
 	if D then
-		area = { name = D.def.name, theme = D.def.theme or D.def.id, story = D.story == true, sanctuary = D.sanctuary == true, depths = D.depths == true, floor = D.floor, endKey = D.base and ("End_" .. D.base.id) or nil }
+		area = { name = D.def.name, theme = D.def.theme or D.def.id, story = D.story == true, trial = D.trial == true, sanctuary = D.sanctuary == true, depths = D.depths == true, floor = D.floor, endKey = D.base and ("End_" .. D.base.id) or nil }
 	end
 	local st = stats(plr)
 	StateEvent:FireClient(plr, {
@@ -911,7 +932,7 @@ local function enterOne(plr, D, spawnPos)
 	p.raid = D.story and 0 or 1
 	Dirty[plr] = true
 	sendState(plr)
-	say(plr, D.story and (D.def.name .. ": beat the boss in the far corner to go deeper.") or (D.def.name .. ": loot, survive, and find a portal to extract. Other adventurers may attack you!"))
+	say(plr, D.trial and (D.def.name .. ": survive in the arena. A blue portal opens at each reward.") or D.story and (D.def.name .. ": beat the boss in the far corner to go deeper.") or (D.def.name .. ": loot, survive, and find a portal to extract. Other adventurers may attack you!"))
 	return true
 end
 
@@ -1189,6 +1210,134 @@ local function toLobby(plr)
 			plr:LoadCharacter()
 		end
 	end)
+end
+
+---------------------------------------------------------------- trials: arena loot modes (Survival Waves, Boss Rush)
+local BOSS_ORDER = { "Lich King", "Cave Troll", "Ash Lord" }
+local THEMES = { "crypt", "caves", "inferno" }
+
+local function trialPlayers(D)
+	local list = {}
+	for plr, s in pairs(Session) do
+		if s.inRaid and s.dungeon == D.def.id and not s.hunter then
+			table.insert(list, plr)
+		end
+	end
+	return list
+end
+
+local function trialAnnounce(D, title, lines)
+	for _, plr in ipairs(trialPlayers(D)) do
+		ResultEvent:FireClient(plr, { good = true, title = title, lines = lines })
+		sendState(plr)
+	end
+end
+
+local function trialLoop(D)
+	task.wait(6)
+	local B = Items.Brackets[D.bracket or 1]
+	while D.folder.Parent do
+		if #D.mobs == 0 and not D.waiting then
+			if D.wave > 0 and D.rewardedWave ~= D.wave then
+				D.rewardedWave = D.wave
+				-- wave cleared: XP for everyone, and every 5 waves (or every boss) a reward and a way out
+				for _, plr in ipairs(trialPlayers(D)) do
+					addXP(plr, 30 + 10 * D.wave)
+				end
+				local rewardWave = D.mode == "bossrush" or D.wave % 5 == 0
+				if rewardWave then
+					if D.mode == "waves" then
+						makeContainer(D, "chest", D.center + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)), nil, 10 + D.wave * 2)
+						makeContainer(D, "chest", D.center + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)), nil, 10 + D.wave * 2)
+					end
+					D.waiting = true
+					local portal = D.makePortal(0, 0, "Extract", "Escape with your loot", World.BLUE, D.center + Vector3.new(0, 0, -30))
+					feed(D, "Reward! A blue portal is open for 25 seconds. Escape now, or keep fighting for more.")
+					task.delay(25, function()
+						if portal.Parent then
+							portal:Destroy()
+						end
+						D.waiting = false
+					end)
+				end
+			end
+			if not D.waiting then
+				D.wave += 1
+				local w = D.wave
+				D.def.name = Items.Trials[D.mode].name .. " · " .. (D.mode == "bossrush" and "Boss " or "Wave ") .. w
+				if D.mode == "bossrush" then
+					local boss = BOSS_ORDER[((w - 1) % 3) + 1]
+					Mobs.spawn(D, boss, D.gates[math.random(1, #D.gates)], { hp = B.hp * (0.45 + 0.15 * (w - 1)), dm = B.dm * (0.8 + 0.08 * w) })
+					trialAnnounce(D, "BOSS " .. w, { boss .. " enters the arena!" })
+				else
+					local theme = Items.DungeonById[THEMES[(math.floor((w - 1) / 5) % 3) + 1]]
+					local count = 3 + w + #trialPlayers(D)
+					local mult = { hp = B.hp * (1 + 0.12 * (w - 1)), dm = B.dm * (1 + 0.06 * (w - 1)) }
+					for k = 1, count do
+						task.delay(k * 0.4, function()
+							if D.folder.Parent then
+								local g = D.gates[math.random(1, #D.gates)]
+								Mobs.spawn(D, theme.enemies[math.random(1, #theme.enemies)], g + Vector3.new(math.random(-5, 5), 0, math.random(-5, 5)), mult)
+							end
+						end)
+					end
+					if w % 5 == 0 then
+						Mobs.spawn(D, theme.boss, D.gates[1], { hp = B.hp * (0.3 + 0.05 * w), dm = B.dm * (0.7 + 0.04 * w) })
+					end
+					feed(D, "Wave " .. w .. ": " .. count .. " monsters" .. (w % 5 == 0 and " and a boss!" or ""))
+					task.wait(count * 0.4 + 1)
+					for _, plr in ipairs(trialPlayers(D)) do
+						sendState(plr)
+					end
+				end
+			end
+		end
+		task.wait(1)
+	end
+end
+
+local function startTrial(plr, mode)
+	local s, p = Session[plr], Profiles[plr]
+	if s.inRaid or not Items.Trials[mode] then
+		return
+	end
+	if s.party and s.party.leader ~= plr then
+		say(plr, "Only your party leader can start a Trial.")
+		return
+	end
+	local slot = 1
+	while storySlots[slot] do
+		slot += 1
+	end
+	storySlots[slot] = true
+	local def = table.clone(Items.DungeonById.crypt)
+	def.id = "story_" .. slot
+	def.theme = "crypt"
+	def.name = Items.Trials[mode].name
+	def.origin = Vector3.new(-2300, 0, -1600 + slot * 260)
+	def.lootBonus = 6
+	def.index = 40 + slot
+	local D = World.buildArena(def, def.origin)
+	nextRun += 1
+	D.mobs, D.bots, D.raidEnd, D.botSpawns, D.slot, D.floor, D.runId = {}, {}, math.huge, 0, slot, 1, nextRun
+	D.trial, D.mode, D.wave, D.bracket, D.allowHunters, D.initialMobs, D.builtAt = true, mode, 0, Items.bracketFor(p.level), false, 0, os.clock()
+	Dungeons[def.id] = D
+	local any = false
+	for _, m in ipairs(s.party and s.party.members or { plr }) do
+		local ms = Session[m]
+		local _, hum = root(m)
+		if ms and not ms.inRaid and hum and hum.Health > 0 then
+			if enterOne(m, D, D.spawnPos) then
+				any = true
+				ResultEvent:FireClient(m, { good = true, title = string.upper(Items.Trials[mode].name), lines = { Items.Trials[mode].info, "No PvP. If you fall you keep your gear, but lose your backpack." } })
+			end
+		end
+	end
+	if any then
+		task.spawn(trialLoop, D)
+	else
+		destroyStory(D)
+	end
 end
 
 ---------------------------------------------------------------- hunters: invade campaign runs
@@ -1507,16 +1656,16 @@ function die(plr, why)
 				teamAlive = true
 			end
 		end
-		s.runWait = teamAlive and D.runId or nil
+		s.runWait = (teamAlive and not D.trial) and D.runId or nil
 		s.bag, s.inRaid, s.loot, s.dungeon, s.shopOpen = {}, false, nil, nil, false
 		p.raid = 0
 		p.deaths = (p.deaths or 0) + 1
 		Dirty[plr] = true
 		feed(D, why)
 		ResultEvent:FireClient(plr, { good = false, title = "YOU FELL", lines = {
-			"Floor " .. D.floor .. " of The Descent.",
+			D.trial and ("You fell in the " .. Items.Trials[D.mode].name .. " (wave " .. (D.wave or 1) .. ").") or ("Floor " .. D.floor .. " of The Descent."),
 			"Your equipped gear is safe. Your backpack (" .. n .. " items) was lost.",
-			teamAlive and "Your team fights on. You'll rejoin them automatically when they reach the next floor!" or ("Run over. Start again from floor 1 or your checkpoint (floor " .. p.storyFloor .. ")."),
+			D.trial and "Your loot from earlier rewards is safe once someone extracts it. Try again any time!" or teamAlive and "Your team fights on. You'll rejoin them automatically when they reach the next floor!" or ("Run over. Start again from floor 1 or your checkpoint (floor " .. p.storyFloor .. ")."),
 		} })
 		sendState(plr)
 		return
@@ -1827,7 +1976,7 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(pp, p
 		if not c.items then
 			c.items = {}
 			for i = 1, math.random(1, 3) do
-				c.items[i] = Items.roll(c.rich, 0.3)
+				c.items[i] = Items.roll(c.rich, 0.3, ilvlOf(c.D))
 			end
 		end
 		s.loot = obj
@@ -1881,7 +2030,7 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 		elseif arg == "crate" and p.gold >= 150 and #s.bag < Items.BAG_MAX then
 			p.gold -= 150
 			local kinds = { "w", "h", "a", "b", "t" }
-			local it = give(p, Items.make(kinds[math.random(1, #kinds)], Items.rollRarity(D.floor * 2), math.random() < 0.7 and p.cls or nil))
+			local it = give(p, Items.make(kinds[math.random(1, #kinds)], Items.rollRarity(D.floor * 2), math.random() < 0.7 and p.cls or nil, nil, nil, ilvlOf(D) + 2))
 			table.insert(s.bag, it)
 			msg = "Crate: " .. it.n
 		end
@@ -1940,7 +2089,7 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 				if canPay(gold, mats) then
 					pay(gold, mats)
 					it.r += 1
-					it.p = math.max(it.p, Items.basePower(it.k, it.r))
+					it.p = math.max(it.p, math.floor(Items.basePower(it.k, it.r) * Items.ilvlMult(it.il) + 0.5))
 					Items.rollAffixes(it)
 					Items.rename(it)
 					it.v = Items.value(it)
@@ -1950,7 +2099,7 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 				end
 			elseif action == "reforge" then
 				local gold, mats = Items.reforgeCost(it)
-				if canPay(gold, mats) and it.r >= 3 then
+				if canPay(gold, mats) and it.r >= 3 and not it.u then
 					pay(gold, mats)
 					Items.rollAffixes(it)
 					it.v = Items.value(it)
@@ -1997,7 +2146,7 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 					wt = nil
 				end
 				local at = table.find(Items.ArmorOrder, arg.at) and arg.at or nil
-				local it = give(p, Items.make(kind, r, p.cls, wt, at))
+				local it = give(p, Items.make(kind, r, p.cls, wt, at, p.level))
 				table.insert(p.stash, it)
 				msg = "Forged: " .. it.n
 			else
@@ -2039,6 +2188,9 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 		s.huntQueue = nil
 	elseif action == "allowhunters" then
 		p.allowHunters = p.allowHunters == false
+	elseif action == "trial" and type(arg) == "string" then
+		startTrial(plr, arg)
+		return
 	elseif action == "story" and type(arg) == "number" then
 		startStory(plr, arg)
 		return
@@ -2119,7 +2271,7 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 	elseif action == "crate" and p.gold >= Items.CRATE_PRICE and #p.stash < Items.STASH_MAX and not s.inRaid then
 		p.gold -= Items.CRATE_PRICE
 		local kinds = { "w", "h", "a", "b", "t" }
-		local it = give(p, Items.make(kinds[math.random(1, #kinds)], math.min(3, Items.rollRarity(0)), math.random() < 0.6 and p.cls or nil))
+		local it = give(p, Items.make(kinds[math.random(1, #kinds)], math.min(3, Items.rollRarity(0)), math.random() < 0.6 and p.cls or nil, nil, nil, p.level))
 		table.insert(p.stash, it)
 		msg = "Crate: " .. it.n
 	elseif action == "drop" and type(arg) == "number" and s.inRaid and not isEquipped(p, arg) then
@@ -2348,7 +2500,7 @@ local function updateEnds()
 end
 updateEnds()
 
-local aiT, slowT, lavaT, lobbyT = 0, 0, 0, 0
+local aiT, slowT, lavaT, lobbyT, trapT = 0, 0, 0, 0, 0
 RunService.Heartbeat:Connect(function(dt)
 	local t = now()
 	for key, D in pairs(Dungeons) do
@@ -2375,6 +2527,56 @@ RunService.Heartbeat:Connect(function(dt)
 			if realCount(D) > 0 or #D.bots > 0 then
 				Mobs.step(D, step)
 				Bots.step(D, step)
+			end
+		end
+	end
+
+	trapT += dt
+	if trapT >= 0.25 then
+		local step = trapT
+		trapT = 0
+		local nowc = os.clock()
+		for _, D in pairs(Dungeons) do
+			if D.traps and #D.traps > 0 and realCount(D) > 0 then
+				local advs = adventurers(D)
+				for _, tr in ipairs(D.traps) do
+					if tr.kind == "darts" then
+						if nowc >= (tr.ready or 0) then
+							for _, a in ipairs(advs) do
+								local off = a.root.Position - tr.pos
+								if Vector3.new(off.X, 0, off.Z).Magnitude < tr.radius then
+									tr.ready = nowc + tr.cooldown
+									projectile(D, tr.launcher.Position, a, { damage = tr.damage, src = { kind = "env", name = "a dart trap" }, speed = 90, color = Color3.fromRGB(200, 190, 160), size = 0.4 })
+									break
+								end
+							end
+						end
+					else
+						local ph = (nowc + tr.phase) % tr.period
+						local state = ph >= tr.activeAt and "active" or (ph >= tr.warnAt and "warn" or "idle")
+						if state ~= tr.state then
+							tr.state = state
+							if tr.plate then
+								tr.plate.Color = state == "warn" and Color3.fromRGB(200, 60, 40) or tr.idleColor
+							end
+							for _, sp in ipairs(tr.spikes or {}) do
+								sp.Transparency = state == "active" and 0 or 1
+							end
+							if tr.fx then
+								tr.fx.Enabled = state == "active"
+							end
+						end
+						if state == "active" then
+							for _, a in ipairs(advs) do
+								local off = a.root.Position - tr.pos
+								local inside = tr.kind == "spikes" and (math.abs(off.X) < tr.radius and math.abs(off.Z) < tr.radius) or Vector3.new(off.X, 0, off.Z).Magnitude < tr.radius
+								if inside and off.Y < 9 then
+									damage(a, tr.dps * step, { kind = "env", name = tr.kind == "spikes" and "spike trap" or (tr.kind == "gas" and "poison gas" or "a fire vent") })
+								end
+							end
+						end
+					end
+				end
 			end
 		end
 	end

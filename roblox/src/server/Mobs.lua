@@ -201,6 +201,10 @@ function Mobs.buildBody(def, name, pos)
 	hum.HealthDisplayDistance = def.boss and 80 or 35
 	hum.HealthDisplayType = def.boss and Enum.HumanoidHealthDisplayType.AlwaysOn or Enum.HumanoidHealthDisplayType.DisplayWhenDamaged
 	hum.BreakJointsOnDeath = false
+	-- switch off physics states monsters never use (cheaper to simulate)
+	for _, st in ipairs({ Enum.HumanoidStateType.Climbing, Enum.HumanoidStateType.Swimming, Enum.HumanoidStateType.Seated, Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.Flying }) do
+		hum:SetStateEnabled(st, false)
+	end
 	hum.Parent = model
 	model.PrimaryPart = root
 	game:GetService("CollectionService"):AddTag(model, "VBMob")
@@ -289,6 +293,17 @@ function Mobs.step(D, dt)
 			m.special -= dt
 			local def = m.def
 			local mpos = m.root.Position
+			-- sleep when nobody is near: no raycasts, no movement
+			local near = false
+			for _, a in ipairs(advs) do
+				if (a.root.Position - mpos).Magnitude < 110 then
+					near = true
+					break
+				end
+			end
+			if not near then
+				continue
+			end
 			local best, bestD
 			local sight = def.boss and 75 or 55
 			for _, a in ipairs(advs) do

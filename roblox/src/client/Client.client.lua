@@ -407,6 +407,20 @@ local function renderPlay()
 			btn(r, "FROM CHECKPOINT  (Floor " .. state.storyFloor .. ")", "primary", function() send("story", state.storyFloor) end, can)
 		end
 	end
+	section("Trials: arena loot runs")
+	do
+		local f, inner = card(body, Color3.fromRGB(255, 170, 60))
+		f.LayoutOrder = o()
+		text(inner, "Test yourself in the Arena", 20, Color3.fromRGB(255, 190, 90), TITLE)
+		text(inner, "Better loot the deeper you go: every wave raises the item level. Bosses can drop UNIQUE items. If you fall here you lose what you carry, so escape through the portal when the chest window opens.", 13, C.muted)
+		local can = not state.party or state.party.isLeader
+		for _, id in ipairs({ "waves", "bossrush" }) do
+			local t = Items.Trials[id]
+			local r = row(inner, 8)
+			btn(r, string.upper(t.name), "primary", function() send("trial", id) end, can)
+			text(r, t.info, 12, C.text, BODY, { Size = UDim2.new(1, -200, 0, 0) })
+		end
+	end
 	section("Hunt: invade someone's campaign")
 	do
 		local f, inner = card(body, Color3.fromRGB(255, 60, 60))
@@ -1617,6 +1631,9 @@ RunService.RenderStepped:Connect(function(dt)
 		elseif state.area.sanctuary then
 			dTimer.Text = "Safe. Shop, then BLUE portal to extract or RED to go deeper"
 			dTimer.TextColor3 = C.green
+		elseif state.area.trial then
+			dTimer.Text = "Clear every wave. Take the BLUE portal when a reward opens it"
+			dTimer.TextColor3 = Color3.fromRGB(255, 190, 90)
 		elseif state.area.story then
 			dTimer.Text = "Defeat the boss in the far corner, then take the RED portal"
 			dTimer.TextColor3 = C.text

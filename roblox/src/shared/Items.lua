@@ -1,7 +1,7 @@
 -- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v6.0"
+Items.VERSION = "v7.0"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -171,6 +171,11 @@ Items.Hunters = {
 		info = "Disguises as a normal monster, then strikes.", abilities = { "disguise", "mimic_strike", "doppel_dash" } },
 	Reaper = { hp = 195, dm = 24, rg = 12, cd = 0.8, sp = 17, melee = true, model = "scythe",
 		info = "Tanky stalker. Sees souls through walls and reaps groups.", abilities = { "soul_sight", "phase", "reap" } },
+}
+-- Trials: arena modes for loot
+Items.Trials = {
+	waves = { name = "Survival Waves", info = "Hold out against endless waves in an arena. A reward chest every 5 waves, with a short window to escape or keep going." },
+	bossrush = { name = "Boss Rush", info = "Fight the Lich King, Cave Troll and Ash Lord back to back, then stronger versions. A boss hoard after every kill." },
 }
 Items.HunterOrder = { "Gunslinger", "Doppelganger", "Reaper" }
 for id, a in pairs({
@@ -358,6 +363,29 @@ function Items.rollRarity(bonus)
 	return 1
 end
 
+-- item level (1-50): gear from harder places is stronger. Tier names show it at a glance.
+Items.Tiers = { "Iron", "Steel", "Mithril", "Adamant", "Dragonbone" }
+function Items.tierOf(il)
+	return Items.Tiers[math.clamp(math.ceil((il or 1) / 10), 1, 5)]
+end
+function Items.ilvlMult(il)
+	return 1 + 0.05 * ((il or 1) - 1)
+end
+
+-- unique boss items: fixed bonus stats, small drop chance from boss hoards
+Items.Uniques = {
+	{ id = "lich_crown", name = "Lich King's Crown", boss = "Lich King", k = "h", at = "Cloth", fx = { { s = "cdr", v = 12 }, { s = "hp", v = 40 }, { s = "crit", v = 4 } } },
+	{ id = "soulreaver", name = "Soulreaver", boss = "Lich King", k = "w", c = "Warlock", wt = "Hex Staff", fx = { { s = "ls", v = 6 }, { s = "dmgp", v = 12 }, { s = "cdr", v = 6 } } },
+	{ id = "troll_hide", name = "Troll Hide", boss = "Cave Troll", k = "a", at = "Leather", fx = { { s = "hp", v = 80 }, { s = "def", v = 10 }, { s = "ls", v = 3 } } },
+	{ id = "bonecrusher", name = "Bonecrusher", boss = "Cave Troll", k = "w", c = "Barbarian", wt = "Greataxe", fx = { { s = "dmgp", v = 18 }, { s = "crit", v = 6 }, { s = "hp", v = 30 } } },
+	{ id = "ash_cleaver", name = "Ash Lord's Cleaver", boss = "Ash Lord", k = "w", c = "Fighter", wt = "Axe", fx = { { s = "dmgp", v = 15 }, { s = "ls", v = 5 }, { s = "crit", v = 5 } } },
+	{ id = "ember_ring", name = "Ember Ring", boss = "Ash Lord", k = "r", fx = { { s = "crit", v = 8 }, { s = "dmgp", v = 8 }, { s = "sp", v = 1 } } },
+	{ id = "shadow_fang", name = "Shadow Fang", boss = "any", k = "w", c = "Rogue", wt = "Dagger", fx = { { s = "crit", v = 10 }, { s = "sp", v = 2 }, { s = "dmgp", v = 8 } } },
+	{ id = "dawnbow", name = "Dawnbreaker", boss = "any", k = "w", c = "Ranger", wt = "Bow", fx = { { s = "dmgp", v = 14 }, { s = "crit", v = 6 }, { s = "sp", v = 1 } } },
+	{ id = "saint_mace", name = "Saint's Mercy", boss = "any", k = "w", c = "Cleric", wt = "Holy Mace", fx = { { s = "cdr", v = 14 }, { s = "hp", v = 50 }, { s = "def", v = 6 } } },
+	{ id = "frost_staff", name = "Winter's Heart", boss = "any", k = "w", c = "Wizard", wt = "Staff", fx = { { s = "dmgp", v = 16 }, { s = "cdr", v = 8 }, { s = "crit", v = 4 } } },
+}
+
 local function rollAffixes(i)
 	i.fx = {}
 	local n = math.max(0, i.r - 2)
@@ -384,6 +412,10 @@ end
 Items.basePower = basePower
 
 function Items.rename(i)
+	if i.u then
+		i.n = i.uname .. ((i.up or 0) > 0 and (" +" .. i.up) or "")
+		return
+	end
 	local base
 	if i.k == "w" then
 		base = i.wt or Items.WeaponName[i.c] or "Weapon"
@@ -401,7 +433,8 @@ function Items.rename(i)
 	elseif i.k == "r" then
 		base = "Ring"
 	end
-	i.n = Items.RarityName[i.r] .. " " .. base .. ((i.up or 0) > 0 and (" +" .. i.up) or "")
+	local tier = i.il and (Items.tierOf(i.il) .. " ") or ""
+	i.n = Items.RarityName[i.r] .. " " .. tier .. base .. ((i.up or 0) > 0 and (" +" .. i.up) or "")
 end
 
 function Items.value(i)
@@ -411,8 +444,8 @@ function Items.value(i)
 end
 
 -- kind: w h a b t r (gear) or l (treasure). at = armor type for h/a.
-function Items.make(kind, r, cls, wt, at)
-	local i = { k = kind, r = r, p = 0, c = "", up = 0 }
+function Items.make(kind, r, cls, wt, at, il)
+	local i = { k = kind, r = r, p = 0, c = "", up = 0, il = il and math.clamp(math.floor(il), 1, 50) or nil }
 	if kind == "l" or not ({ w = 1, h = 1, a = 1, b = 1, t = 1, r = 1 })[kind] then
 		local j = math.min(6, rng:NextInteger(0, 2) + r)
 		i.k = "l"
@@ -427,21 +460,34 @@ function Items.make(kind, r, cls, wt, at)
 	elseif kind == "h" or kind == "a" then
 		i.at = at or Items.ArmorOrder[rng:NextInteger(1, 3)]
 	end
-	i.p = basePower(kind, r)
+	i.p = math.floor(basePower(kind, r) * Items.ilvlMult(i.il) + 0.5)
 	rollAffixes(i)
 	Items.rename(i)
 	i.v = Items.value(i)
 	return i
 end
 
--- gearChance: chance the drop is gear instead of treasure
-function Items.roll(bonus, gearChance)
+function Items.makeUnique(u, il)
+	il = math.clamp(math.floor(il or 20), 1, 50)
+	local i = { k = u.k, r = 5, c = u.c or "", wt = u.wt, at = u.at, up = 0, il = il, u = u.id, uname = u.name, fx = table.clone(u.fx) }
+	i.p = math.floor(basePower(u.k, 5) * 1.15 * Items.ilvlMult(il) + 0.5)
+	Items.rename(i)
+	i.v = Items.value(i) * 2
+	return i
+end
+
+-- gearChance: chance the drop is gear instead of treasure. il = item level of the place it dropped.
+function Items.roll(bonus, gearChance, il)
 	local r = Items.rollRarity(bonus)
 	if rng:NextNumber() < gearChance then
 		local kinds = { "w", "w", "h", "a", "b", "t", "r" }
-		return Items.make(kinds[rng:NextInteger(1, #kinds)], r)
+		return Items.make(kinds[rng:NextInteger(1, #kinds)], r, nil, nil, nil, il)
 	end
-	return Items.make("l", r)
+	local t = Items.make("l", r)
+	if il then
+		t.v = math.floor(t.v * (1 + 0.04 * il))
+	end
+	return t
 end
 
 -- effective power after blacksmith upgrades (+8% per level)
@@ -455,6 +501,7 @@ function Items.describe(i)
 	end
 	local p = math.floor(Items.power(i) + 0.5)
 	local d
+	local pre = (i.u and "UNIQUE · " or "") .. (i.il and ("item level " .. i.il .. " · ") or "")
 	if i.k == "w" then
 		d = i.c .. " · damage +" .. p .. " · " .. Items.weaponType(i).info
 	elseif i.k == "h" or i.k == "a" then
@@ -473,7 +520,7 @@ function Items.describe(i)
 			d ..= " · +" .. f.v .. a.unit .. " " .. a.name
 		end
 	end
-	return d
+	return pre .. d
 end
 
 function Items.gearScore(i)
