@@ -131,7 +131,7 @@ task.delay(20, close) -- never trap anyone on the title screen
 ]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000009"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000008"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000006"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v9.2"
+Items.VERSION = "v9.3"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -6014,23 +6014,39 @@ end
 local vignette = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(150, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0 }, hud)
 new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.25, 0.9), NumberSequenceKeypoint.new(0.75, 0.9), NumberSequenceKeypoint.new(1, 0) }) }, vignette)
 
-local hpBox = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -18), Size = UDim2.fromOffset(280, 64), BackgroundTransparency = 1 }, hud)
-local hpBack = corner(new("Frame", { Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(45, 10, 12), BorderSizePixel = 0 }, hpBox), 5)
-stroke(hpBack, Color3.fromRGB(90, 30, 30))
-local hpGhost = corner(new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 230, 200), BackgroundTransparency = 0.2, BorderSizePixel = 0 }, hpBack), 5)
-local hpBar = corner(new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(200, 45, 45), BorderSizePixel = 0 }, hpBack), 5)
-new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(240, 90, 80), Color3.fromRGB(160, 20, 30)), Rotation = 90 }, hpBar)
-local hpText = text(hpBack, "", 14, C.text, BOLD, { TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None, TextStrokeTransparency = 0.5, ZIndex = 2 })
-local chips = new("Frame", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1 }, hpBox)
+-- main status bar, bottom centre: a big level badge, a wide health bar with the XP bar under it, potions and backpack
+local hpBox = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -50), Size = UDim2.fromOffset(560, 64), BackgroundTransparency = 1 }, hud)
+local hudScale = new("UIScale", { Scale = 1 }, hpBox)
+local function fitHud()
+	hudScale.Scale = math.clamp(workspace.CurrentCamera.ViewportSize.X / 1150, 0.62, 1.2)
+end
+fitHud()
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitHud)
+local lvlBadge = corner(new("Frame", { Size = UDim2.fromOffset(64, 64), BackgroundColor3 = Color3.fromRGB(26, 22, 16) }, hpBox), 32)
+stroke(lvlBadge, C.gold, 3)
+new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 130, 100)), Rotation = 90 }, lvlBadge)
+text(lvlBadge, "LEVEL", 10, C.muted, BOLD, { Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 12), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center })
+local lvlChip = text(lvlBadge, "1", 30, C.gold, Enum.Font.GothamBlack, { Position = UDim2.fromOffset(0, 19), Size = UDim2.new(1, 0, 0, 34), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.6 })
+local hpBack = corner(new("Frame", { Position = UDim2.fromOffset(74, 6), Size = UDim2.fromOffset(350, 32), BackgroundColor3 = Color3.fromRGB(45, 10, 12), BorderSizePixel = 0 }, hpBox), 8)
+stroke(hpBack, Color3.fromRGB(20, 8, 8), 3)
+local hpGhost = corner(new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 230, 200), BackgroundTransparency = 0.2, BorderSizePixel = 0 }, hpBack), 8)
+local hpBar = corner(new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(200, 45, 45), BorderSizePixel = 0 }, hpBack), 8)
+new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(245, 95, 80), Color3.fromRGB(150, 18, 28)), Rotation = 90 }, hpBar)
+local hpText = text(hpBack, "", 17, Color3.new(1, 1, 1), BOLD, { TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None, TextStrokeTransparency = 0.3, ZIndex = 2 })
+local xpBack = corner(new("Frame", { Position = UDim2.fromOffset(74, 46), Size = UDim2.fromOffset(350, 10), BackgroundColor3 = Color3.fromRGB(30, 26, 16), BorderSizePixel = 0 }, hpBox), 5)
+stroke(xpBack, Color3.fromRGB(14, 12, 8), 2)
+local xpBar = corner(new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0 }, xpBack), 5)
+new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 230, 140), Color3.fromRGB(200, 130, 40)), Rotation = 90 }, xpBar)
+local chips = new("Frame", { Position = UDim2.fromOffset(436, 6), Size = UDim2.fromOffset(124, 32), BackgroundTransparency = 1 }, hpBox)
 new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }, chips)
 local function chip(w)
-	local f = corner(new("TextLabel", { Size = UDim2.fromOffset(w, 28), BackgroundColor3 = C.panel, BackgroundTransparency = 0.15, TextColor3 = C.text, Font = BOLD, TextSize = 13, Text = "" }, chips), 6)
+	local f = corner(new("TextLabel", { Size = UDim2.fromOffset(w, 32), BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, TextColor3 = C.text, Font = BOLD, TextSize = 15, Text = "" }, chips), 8)
 	stroke(f, C.line)
 	return f
 end
-local lvlChip, potChip, bagChip = chip(54), chip(56), chip(70)
+local potChip, bagChip = chip(56), chip(62)
 local KEYS = { "F", "G", "V" }
-local abilityBar = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -50), Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, hud)
+local abilityBar = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -132), Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, hud)
 new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }, abilityBar)
 local abChips, abFill, abTotal = {}, {}, { 1, 1, 1 }
 for i = 1, 3 do
@@ -6040,9 +6056,6 @@ for i = 1, 3 do
 	abFill[i] = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, BorderSizePixel = 0 }, c)
 end
 local abilityReady = { 0, 0, 0 }
-hpBox.Size = UDim2.fromOffset(330, 74)
-local xpBack = corner(new("Frame", { Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 7), BackgroundColor3 = Color3.fromRGB(30, 26, 16), BorderSizePixel = 0 }, hpBox), 3)
-local xpBar = corner(new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0 }, xpBack), 3)
 
 -- what you're carrying, always visible in a dungeon
 local carry = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panel, BackgroundTransparency = 0.25 }, hud)
@@ -8080,7 +8093,7 @@ RunService.RenderStepped:Connect(function(dt)
 		vignette.BackgroundTransparency = math.min(target, vignette.BackgroundTransparency + dt * 1.5)
 	end
 	potChip.Text = "🧪 " .. state.pot
-	lvlChip.Text = "Lv " .. (state.level or 1)
+	lvlChip.Text = tostring(state.level or 1)
 	xpBar.Size = UDim2.fromScale(math.clamp((state.xp or 0) / math.max(1, state.xpNext or 100), 0, 1), 1)
 	carry.Visible = state.inRaid
 	if state.inRaid and os.clock() < protectUntil then
@@ -8201,7 +8214,7 @@ local TIPS = {
 	"Tip: abilities unlock at levels 1, 5 and 15. Swap them in Class & Abilities.",
 	"Tip: in raids, gear you bring is lost if you die. Campaign deaths keep your equipped gear.",
 }
-local tipLabel = text(hud, "", 14, Color3.fromRGB(220, 210, 190), BODY, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -96), Size = UDim2.fromOffset(640, 20), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, TextTransparency = 1 })
+local tipLabel = text(hud, "", 14, Color3.fromRGB(220, 210, 190), BODY, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -176), Size = UDim2.fromOffset(640, 20), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, TextTransparency = 1 })
 task.spawn(function()
 	local i = math.random(1, #TIPS)
 	while true do
