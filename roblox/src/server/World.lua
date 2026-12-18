@@ -220,6 +220,19 @@ function World.buildLobby(Items)
 		out.gates[d.id] = gate
 		_ = frame
 	end
+	-- adventure table: a glowing map table in the middle of the hall that opens the Play menu
+	do
+		local base = part({ Name = "AdventureTable", Size = Vector3.new(10, 3.4, 6), Position = Vector3.new(0, 1.7, -34), Color = Color3.fromRGB(92, 62, 36), Material = Enum.Material.Wood, Parent = f })
+		part({ Size = Vector3.new(10.6, 0.4, 6.6), Position = Vector3.new(0, 3.6, -34), Color = Color3.fromRGB(217, 164, 65), Material = Enum.Material.Metal, Parent = f })
+		local map = part({ Size = Vector3.new(9, 0.15, 5), Position = Vector3.new(0, 3.85, -34), Color = Color3.fromRGB(235, 215, 170), Material = Enum.Material.SmoothPlastic, Parent = f })
+		for i, d in ipairs(Items.Dungeons) do
+			part({ Size = Vector3.new(0.9, 0.9, 0.9), Position = Vector3.new(-3 + (i - 1) * 3, 4.6, -34 + (i % 2 == 0 and 1 or -1)), Color = d.portal, Material = Enum.Material.Neon, CanCollide = false, Shape = Enum.PartType.Ball, Parent = f })
+		end
+		light(map, Color3.fromRGB(255, 220, 150), 22, 1.4)
+		local tl3 = World.sign(base, "▶ PLAY  ·  pick your adventure", Color3.fromRGB(255, 225, 140), 5)
+		tl3.TextStrokeTransparency = 0
+		World.prompt(base, "Play", "Choose a mode", "Adventure Table", 0, 14)
+	end
 	out.walkPoints = {}
 	for _, xz in ipairs({ { -35, -40 }, { -30, 10 }, { -38, 30 }, { 30, 35 }, { 35, 0 }, { 0, -45 }, { 10, 20 }, { -10, -20 }, { 30, -45 }, { -40, -10 } }) do
 		table.insert(out.walkPoints, Vector3.new(xz[1], 3, xz[2]))

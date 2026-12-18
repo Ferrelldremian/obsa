@@ -50,7 +50,7 @@ doc = ''.join([
          + color("Ambient", 0.27, 0.24, 0.24) + color("OutdoorAmbient", 0.2, 0.17, 0.18) + color("FogColor", 0.05, 0.04, 0.04)),
     item("ReplicatedStorage", "ReplicatedStorage", "", item("Folder", "Shared", "", scripts("src/shared"))),
     item("ServerScriptService", "ServerScriptService", "", item("Folder", "Server", "", scripts("src/server"))),
-    item("StarterPlayer", "StarterPlayer", '<token name="CameraMode">1</token>',
+    item("StarterPlayer", "StarterPlayer", '<token name="CameraMode">0</token>',
          item("StarterPlayerScripts", "StarterPlayerScripts", "", item("Folder", "Client", "", scripts("src/client")))
          + item("StarterCharacterScripts", "StarterCharacterScripts", "", item("Script", "Health", src("src/character/Health.server.lua")))),
 ])

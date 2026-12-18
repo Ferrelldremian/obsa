@@ -1,4 +1,4 @@
--- Vaultbreakers: Extraction (Roblox) - client: menus, HUD, first-person weapon, controls
+-- Vaultbreakers: Extraction (Roblox) - client: menus, HUD, third-person camera, weapon, controls
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -236,28 +236,53 @@ end
 ---------------------------------------------------------------- menu overlay
 local overlay = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bg, BackgroundTransparency = 0.12, BorderSizePixel = 0, Visible = false, ZIndex = 10 }, gui)
 local backdrop = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 10 }, overlay)
-local win = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 26), Size = UDim2.new(1, -24, 1, -84), BackgroundColor3 = C.panel, ZIndex = 11 }, overlay), 14)
+local win = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(1200, 760), BackgroundColor3 = C.panel, ZIndex = 11 }, overlay), 16)
 local winScale = new("UIScale", { Scale = 1 }, win)
+-- the menu fills the screen at any resolution; UIScale makes text and buttons bigger on big screens
+local SIDEBAR = 250
+local uiScale = 1
+local function fitWindow()
+	local vp = workspace.CurrentCamera.ViewportSize
+	uiScale = math.clamp(math.min(vp.X / 1280, vp.Y / 760), 0.7, 1.6)
+	local m = vp.X < 900 and 6 or 24
+	win.Size = UDim2.fromOffset(math.floor((vp.X - m * 2) / uiScale), math.floor((vp.Y - m * 2) / uiScale))
+	winScale.Scale = uiScale
+end
+fitWindow()
 -- gold ornament along the top of the window
-local ornament = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -3), Size = UDim2.new(0.6, 0, 0, 6), BackgroundColor3 = C.gold, BorderSizePixel = 0, ZIndex = 13 }, win), 3)
+local ornament = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -3), Size = UDim2.new(0.6, 0, 0, 6), BackgroundColor3 = C.gold, BorderSizePixel = 0, ZIndex = 14 }, win), 3)
 new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, ornament)
 win.Active = true -- clicks inside the window don't fall through to the backdrop
-new("UISizeConstraint", { MaxSize = Vector2.new(860, 700) }, win)
-stroke(win, Color3.fromRGB(90, 70, 50), 2)
+stroke(win, Color3.fromRGB(110, 84, 52), 2)
 new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 195, 210)), Rotation = 90 }, win)
-pad(win, 14)
-local header = new("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, ZIndex = 12 }, win)
-local titleL = text(header, "", 30, C.gold, TITLE, { Size = UDim2.new(0.5, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextScaled = false, ZIndex = 12 })
-local statsL = text(header, "", 13, C.text, BOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -112, 0, 0), Size = UDim2.new(0.5, -112, 1, -8), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
-local hdrXpBack = corner(new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -112, 1, 2), Size = UDim2.new(0.3, 0, 0, 5), BackgroundColor3 = Color3.fromRGB(40, 34, 22), BorderSizePixel = 0, ZIndex = 12 }, header), 3)
-local hdrXp = corner(new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0, ZIndex = 13 }, hdrXpBack), 3)
-local closeBtn = corner(new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(104, 40), BackgroundColor3 = C.red, TextColor3 = Color3.new(1, 1, 1), Font = BOLD, TextSize = 16, Text = "CLOSE  X", ZIndex = 13 }, header), 8)
-local nav = new("ScrollingFrame", { Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(), ZIndex = 12 }, win)
-new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), Wraps = false }, nav)
-new("Frame", { Position = UDim2.fromOffset(0, 88), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.line, BorderSizePixel = 0, ZIndex = 12 }, win)
-local body = new("ScrollingFrame", { Position = UDim2.fromOffset(0, 96), Size = UDim2.new(1, 0, 1, -96), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, ScrollBarImageColor3 = C.gold, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 12 }, win)
-new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, body)
-new("UIPadding", { PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, body)
+
+-- left sidebar: logo, your profile, big tab buttons
+local sidebar = corner(new("Frame", { Size = UDim2.new(0, SIDEBAR, 1, 0), BackgroundColor3 = Color3.fromRGB(14, 12, 18), BorderSizePixel = 0, ZIndex = 12 }, win), 16)
+new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 235, 200), Color3.fromRGB(160, 150, 180)), Rotation = 90 }, sidebar)
+new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = C.line, BorderSizePixel = 0, ZIndex = 13 }, sidebar)
+text(sidebar, "VAULTBREAKERS", 26, C.gold, TITLE, { Position = UDim2.fromOffset(18, 16), Size = UDim2.new(1, -36, 0, 30), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 13, TextScaled = true })
+local verL = text(sidebar, Items.VERSION .. "  ·  extraction dungeon crawler", 11, C.muted, BODY, { Position = UDim2.fromOffset(18, 48), Size = UDim2.new(1, -36, 0, 14), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 13 })
+local profile = corner(new("Frame", { Position = UDim2.fromOffset(12, 72), Size = UDim2.new(1, -24, 0, 92), BackgroundColor3 = C.card, ZIndex = 13 }, sidebar), 10)
+stroke(profile, Color3.fromRGB(90, 70, 50))
+local profName = text(profile, player.DisplayName, 17, C.text, BOLD, { Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 20), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14 })
+local profLine = text(profile, "", 13, C.muted, BODY, { Position = UDim2.fromOffset(12, 30), Size = UDim2.new(1, -24, 0, 36), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 14, TextYAlignment = Enum.TextYAlignment.Top })
+local hdrXpBack = corner(new("Frame", { Position = UDim2.new(0, 12, 1, -16), Size = UDim2.new(1, -24, 0, 7), BackgroundColor3 = Color3.fromRGB(40, 34, 22), BorderSizePixel = 0, ZIndex = 14 }, profile), 3)
+local hdrXp = corner(new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0, ZIndex = 15 }, hdrXpBack), 3)
+local nav = new("ScrollingFrame", { Position = UDim2.fromOffset(12, 176), Size = UDim2.new(1, -24, 1, -232), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = C.gold, ScrollingDirection = Enum.ScrollingDirection.Y, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 13 }, sidebar)
+new("UIListLayout", { FillDirection = Enum.FillDirection.Vertical, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, nav)
+text(sidebar, "Tab  menu   ·   T  camera\nClick  attack   ·   F G V  abilities", 11, C.muted, BODY, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -12), Size = UDim2.new(1, -36, 0, 30), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 13 })
+
+-- right side: page title + stats, then the page itself
+local content = new("Frame", { Position = UDim2.fromOffset(SIDEBAR, 0), Size = UDim2.new(1, -SIDEBAR, 1, 0), BackgroundTransparency = 1, ZIndex = 12 }, win)
+new("UIPadding", { PaddingTop = UDim.new(0, 16), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 16) }, content)
+local header = new("Frame", { Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, ZIndex = 12 }, content)
+local titleL = text(header, "", 34, C.gold, TITLE, { Size = UDim2.new(0.5, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextScaled = false, ZIndex = 12 })
+local statsL = text(header, "", 14, C.text, BOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -124, 0, 2), Size = UDim2.new(0.5, -124, 1, -4), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
+local closeBtn = corner(new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(112, 42), BackgroundColor3 = C.red, TextColor3 = Color3.new(1, 1, 1), Font = BOLD, TextSize = 16, Text = "CLOSE  X", ZIndex = 13 }, header), 9)
+new("Frame", { Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.line, BorderSizePixel = 0, ZIndex = 12 }, content)
+local body = new("ScrollingFrame", { Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 1, -64), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, ScrollBarImageColor3 = C.gold, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 12 }, content)
+new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, body)
+new("UIPadding", { PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, body)
 
 local dungeonTimers = {}
 
@@ -289,8 +314,7 @@ local function grid(cellH, minW)
 	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o() }, body)
 	local g = new("UIGridLayout", { CellPadding = UDim2.fromOffset(8, 8), CellSize = UDim2.new(0.5, -4, 0, cellH), SortOrder = Enum.SortOrder.LayoutOrder }, f)
 	local function fit()
-		local vp = workspace.CurrentCamera.ViewportSize.X
-		local w = math.min(vp - 24, 860) - 42
+		local w = win.Size.X.Offset - SIDEBAR - 60
 		local cols = math.max(1, math.floor(w / (minW or 250)))
 		g.CellSize = UDim2.new(1 / cols, -8 * (cols - 1) / cols, 0, cellH)
 	end
@@ -347,7 +371,11 @@ local function setNav(tabs, current, onPick)
 		local b = btn(nav, t[2], on and "primary" or nil, function()
 			onPick(t[1])
 		end)
-		b.Size = UDim2.fromOffset(0, 34)
+		b.AutomaticSize = Enum.AutomaticSize.None
+		b.Size = UDim2.new(1, 0, 0, 46)
+		b.TextXAlignment = Enum.TextXAlignment.Left
+		b.TextSize = 16
+		b.Text = "   " .. t[2]
 	end
 end
 
@@ -392,6 +420,35 @@ local function renderEquipment(canUnequip)
 end
 
 local function renderPlay()
+	-- welcome banner with one-click ways to jump in
+	do
+		local f = corner(new("Frame", { BackgroundColor3 = Color3.fromRGB(60, 40, 20), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o() }, body), 14)
+		new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 78, 30)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(58, 34, 70)), ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 40, 80)) }), Rotation = 15 }, f)
+		stroke(f, C.gold, 2)
+		local inner = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, f)
+		new("UIPadding", { PaddingTop = UDim.new(0, 18), PaddingBottom = UDim.new(0, 18), PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22) }, inner)
+		new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, inner)
+		text(inner, "Welcome back, " .. player.DisplayName .. "!", 32, Color3.fromRGB(255, 225, 150), TITLE, { LayoutOrder = 1 })
+		text(inner, "Loot the vaults, beat the bosses and get out alive. Jump straight in, or pick a mode below.", 15, C.text, BODY, { LayoutOrder = 2 })
+		local r = row(inner, 10, 3)
+		local can = not state.party or state.party.isLeader
+		local b1 = btn(r, "▶  CONTINUE CAMPAIGN  ·  Floor " .. (state.storyFloor or 1), "primary", function() send("story", state.storyFloor or 1) end, can)
+		local quick
+		for _, d in ipairs(Items.Dungeons) do
+			if state.level >= (d.minLevel or 1) and state.gold >= d.fee then
+				quick = d
+			end
+		end
+		local b2 = quick and btn(r, "⚔  QUICK RAID  ·  " .. quick.name, nil, function() send("enter", quick.id) end, can)
+		local b3 = btn(r, "🏟  SURVIVAL WAVES", nil, function() send("trial", "waves") end, can)
+		for _, b in pairs({ b1, b2 or b1, b3 }) do
+			b.Size = UDim2.fromOffset(0, 50)
+			b.TextSize = 17
+		end
+		if state.party and not state.party.isLeader then
+			text(inner, "You're in " .. state.party.leader .. "'s party: your leader picks where you go.", 13, C.muted, BODY, { LayoutOrder = 4 })
+		end
+	end
 	-- story mode
 	section("Story: The Descent")
 	do
@@ -928,7 +985,7 @@ function render()
 		renderBag()
 	elseif view == "menu" and not state.inRaid then
 		show = true
-		titleL.Text = 'VAULTBREAKERS <font size="14" color="' .. hex(C.muted) .. '">' .. Items.VERSION .. "</font>"
+		titleL.Text = ({ play = "Play", gear = "Inventory", forge = "Blacksmith", ward = "Wardrobe", shop = "Merchant", cls = "Class & Abilities", party = "Party" })[tab] or "Menu"
 		setNav({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" } }, tab, function(t)
 			tab = t
 			render()
@@ -949,10 +1006,12 @@ function render()
 			renderParty()
 		end
 	end
-	statsL.Text = '<font color="' .. hex(C.gold) .. '">' .. state.gold .. " gold</font>   Lv " .. state.level .. "   🧪 " .. state.pot .. "\nKills " .. state.kills .. "  ·  Extracts " .. state.extracts .. "  ·  Deaths " .. state.deaths
+	statsL.Text = '<font color="' .. hex(C.gold) .. '">💰 ' .. state.gold .. " gold</font>    🧪 " .. state.pot .. " potions\nKills " .. state.kills .. "  ·  Extracts " .. state.extracts .. "  ·  Deaths " .. state.deaths
+	profLine.Text = state.cls .. "  ·  Level " .. state.level .. '\n<font color="' .. hex(C.gold) .. '">Gear score ' .. (state.gs or 0) .. "</font>  ·  " .. Items.Brackets[state.bracket or 1].name
 	if show and not overlay.Visible then
-		winScale.Scale = 0.94
-		TweenService:Create(winScale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		fitWindow()
+		winScale.Scale = uiScale * 0.94
+		TweenService:Create(winScale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = uiScale }):Play()
 	end
 	hdrXp.Size = UDim2.fromScale(math.clamp((state.xp or 0) / math.max(1, state.xpNext or 100), 0, 1), 1)
 	overlay.Visible = show
@@ -1034,7 +1093,7 @@ cc.Parent = Lighting
 local function setArea(id)
 	local d = id and Items.DungeonById[id]
 	local goal = d and { FogEnd = d.fogEnd, FogColor = d.fog, Ambient = d.ambient, OutdoorAmbient = d.ambient }
-		or { FogEnd = 260, FogColor = Color3.fromRGB(14, 10, 10), Ambient = Color3.fromRGB(70, 60, 62), OutdoorAmbient = Color3.fromRGB(50, 44, 46) }
+		or { FogEnd = 420, FogColor = Color3.fromRGB(40, 28, 20), Ambient = Color3.fromRGB(112, 92, 74), OutdoorAmbient = Color3.fromRGB(92, 76, 62) }
 	TweenService:Create(Lighting, TweenInfo.new(1.5), goal):Play()
 end
 setArea(nil)
@@ -1450,6 +1509,19 @@ end)
 ---------------------------------------------------------------- controls
 local holding = false
 local lastSwing = 0
+-- aim at whatever is under the crosshair (the camera sits over your shoulder, so aim from your head to that point)
+local function aimDir()
+	local cam = workspace.CurrentCamera
+	local head = player.Character and player.Character:FindFirstChild("Head")
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = { player.Character, cam }
+	local hit = workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * 300, rp)
+	local target = hit and hit.Position or (cam.CFrame.Position + cam.CFrame.LookVector * 300)
+	local d = head and (target - head.Position)
+	return (d and d.Magnitude > 0.5) and d.Unit or cam.CFrame.LookVector
+end
+
 local function tryAttack()
 	if overlay.Visible or resultCard.Visible or extracting then
 		return
@@ -1470,7 +1542,7 @@ local function tryAttack()
 		sShoot:Play()
 		playAttackAnim("lunge")
 	end
-	AttackEvent:FireServer(workspace.CurrentCamera.CFrame.LookVector)
+	AttackEvent:FireServer(aimDir())
 end
 
 local function toggleMenu()
@@ -1505,7 +1577,7 @@ for i = 1, 3 do
 		if st == Enum.UserInputState.Begin and state.inRaid and not overlay.Visible and os.clock() >= abilityReady[i] then
 			local id = (state.loadout or {})[i]
 			if id and id ~= "" and (state.hunter or state.level >= Items.SLOT_LEVELS[i]) then
-				AbilityEvent:FireServer(i, workspace.CurrentCamera.CFrame.LookVector)
+				AbilityEvent:FireServer(i, aimDir())
 				swing = 1
 				slashDir = -slashDir
 				swingStart = os.clock()
@@ -1544,7 +1616,11 @@ ContextActionService:BindAction("VB_TakeAll", function(_, st)
 end, false, Enum.KeyCode.R, Enum.KeyCode.ButtonA)
 
 ProximityPromptService.PromptTriggered:Connect(function(pp)
-	if pp.Name == "Merchant" then
+	if pp.Name == "Play" then
+		tab = "play"
+		view = "menu"
+		render()
+	elseif pp.Name == "Merchant" then
 		tab = "shop"
 		view = "menu"
 		render()
@@ -1559,6 +1635,31 @@ ProximityPromptService.PromptTriggered:Connect(function(pp)
 	end
 end)
 
+---------------------------------------------------------------- camera: over-the-shoulder third person (T switches to first person)
+local UserGameSettings = UserSettings():GetService("UserGameSettings")
+local thirdPerson = true
+local function applyCameraMode()
+	if thirdPerson then
+		player.CameraMode = Enum.CameraMode.Classic
+		player.CameraMaxZoomDistance = 18
+		player.CameraMinZoomDistance = 6
+	else
+		player.CameraMinZoomDistance = 0.5
+		player.CameraMaxZoomDistance = 0.5
+	end
+end
+applyCameraMode()
+ContextActionService:BindAction("VB_Camera", function(_, st)
+	if st == Enum.UserInputState.Begin then
+		thirdPerson = not thirdPerson
+		applyCameraMode()
+		if not thirdPerson then
+			UserGameSettings.RotationType = Enum.RotationType.MovementRelative
+		end
+	end
+	return Enum.ContextActionResult.Sink
+end, false, Enum.KeyCode.T)
+
 ---------------------------------------------------------------- per frame
 local lastHealth
 RunService.RenderStepped:Connect(function(dt)
@@ -1567,6 +1668,15 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	-- shoulder camera: mouse locked to the crosshair and the character faces where you aim (menus free the mouse)
+	if hum then
+		local shoulder = thirdPerson and hum.Health > 0 and not overlay.Visible and not resultCard.Visible and not inviteBox.Visible
+		hum.CameraOffset = hum.CameraOffset:Lerp(shoulder and Vector3.new(1.8, 0.5, 0) or Vector3.zero, math.min(1, dt * 10))
+		if thirdPerson and UserInputService.MouseEnabled then
+			UserInputService.MouseBehavior = shoulder and Enum.MouseBehavior.LockCenter or Enum.MouseBehavior.Default
+			UserGameSettings.RotationType = shoulder and Enum.RotationType.CameraRelative or Enum.RotationType.MovementRelative
+		end
+	end
 	if hum then
 		local h, m = math.max(0, hum.Health), math.max(1, hum.MaxHealth)
 		hpBar.Size = UDim2.fromScale(h / m, 1)
@@ -1696,5 +1806,11 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+	fitWindow()
+	if overlay.Visible then
+		render()
+	end
+end)
 render()
 send("sync")
