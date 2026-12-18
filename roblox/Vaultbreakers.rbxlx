@@ -213,7 +213,7 @@ task.delay(20, close) -- never trap anyone on the title screen
 ]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000A"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000009"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v9.6"
+Items.VERSION = "v9.7"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -6260,14 +6260,9 @@ local winScale = new("UIScale", { Scale = 1 }, win)
 -- the menu fills the screen at any resolution; UIScale makes text and buttons bigger on big screens
 local SIDEBAR = 250
 local uiScale = 1
-local function fitWindow()
-	local vp = workspace.CurrentCamera.ViewportSize
-	uiScale = math.clamp(math.min(vp.X / 1280, vp.Y / 760), 0.7, 1.6)
-	local m = vp.X < 900 and 6 or 24
-	win.Size = UDim2.fromOffset(math.floor((vp.X - m * 2) / uiScale), math.floor((vp.Y - m * 2) / uiScale))
-	winScale.Scale = uiScale
-end
-fitWindow()
+local compact = false -- in a match the window is smaller, to one side and see-through so you can watch your back
+local sideW = SIDEBAR
+local fitWindow
 -- gold ornament along the top of the window
 local ornament = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -3), Size = UDim2.new(0.6, 0, 0, 6), BackgroundColor3 = C.gold, BorderSizePixel = 0, ZIndex = 14 }, win), 3)
 new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, ornament)
@@ -6289,7 +6284,7 @@ local hdrXpBack = corner(new("Frame", { Position = UDim2.new(0, 12, 1, -16), Siz
 local hdrXp = corner(new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0, ZIndex = 15 }, hdrXpBack), 3)
 local nav = new("ScrollingFrame", { Position = UDim2.fromOffset(12, 176), Size = UDim2.new(1, -24, 1, -232), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = C.gold, ScrollingDirection = Enum.ScrollingDirection.Y, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 13 }, sidebar)
 new("UIListLayout", { FillDirection = Enum.FillDirection.Vertical, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, nav)
-text(sidebar, "Tab  menu   ·   T  camera\nClick  attack   ·   F G V  abilities", 11, C.muted, BODY, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -12), Size = UDim2.new(1, -36, 0, 30), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 13 })
+text(sidebar, "Tab  menu   ·   Shift  block   ·   C  roll\nClick  attack   ·   F G V  abilities", 11, C.muted, BODY, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -12), Size = UDim2.new(1, -36, 0, 30), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 13 })
 
 -- right side: page title + stats, then the page itself
 local content = new("Frame", { Position = UDim2.fromOffset(SIDEBAR, 0), Size = UDim2.new(1, -SIDEBAR, 1, 0), BackgroundTransparency = 1, ZIndex = 12 }, win)
@@ -6299,6 +6294,28 @@ local titleL = text(header, "", 34, C.gold, TITLE, { Size = UDim2.new(0.5, 0, 1,
 local statsL = text(header, "", 14, C.text, BOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -124, 0, 2), Size = UDim2.new(0.5, -124, 1, -4), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
 local closeBtn = corner(new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(112, 42), BackgroundColor3 = C.red, TextColor3 = Color3.new(1, 1, 1), Font = BOLD, TextSize = 16, Text = "CLOSE  X", ZIndex = 13 }, header), 9)
 new("Frame", { Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.line, BorderSizePixel = 0, ZIndex = 12 }, content)
+function fitWindow()
+	local vp = workspace.CurrentCamera.ViewportSize
+	uiScale = math.clamp(math.min(vp.X / 1280, vp.Y / 760), 0.7, 1.6)
+	local m = vp.X < 900 and 6 or 24
+	compact = state.inRaid == true
+	sideW = compact and 0 or SIDEBAR
+	if compact then
+		local s2 = uiScale * 0.85
+		win.AnchorPoint, win.Position = Vector2.new(1, 0.5), UDim2.new(1, -m, 0.5, 0)
+		win.Size = UDim2.fromOffset(math.floor(math.min(620, (vp.X - m * 2) / s2)), math.floor(vp.Y * 0.62 / s2))
+		uiScale = s2
+	else
+		win.AnchorPoint, win.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+		win.Size = UDim2.fromOffset(math.floor((vp.X - m * 2) / uiScale), math.floor((vp.Y - m * 2) / uiScale))
+	end
+	winScale.Scale = uiScale
+	sidebar.Visible = not compact
+	content.Position, content.Size = UDim2.fromOffset(sideW, 0), UDim2.new(1, -sideW, 1, 0)
+	overlay.BackgroundTransparency = compact and 1 or 0.12
+	win.BackgroundTransparency = compact and 0.45 or 0
+end
+fitWindow()
 local body = new("ScrollingFrame", { Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 1, -64), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, ScrollBarImageColor3 = C.gold, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 12 }, content)
 new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, body)
 new("UIPadding", { PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, body)
@@ -6333,7 +6350,7 @@ local function grid(cellH, minW)
 	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o() }, body)
 	local g = new("UIGridLayout", { CellPadding = UDim2.fromOffset(8, 8), CellSize = UDim2.new(0.5, -4, 0, cellH), SortOrder = Enum.SortOrder.LayoutOrder }, f)
 	local function fit()
-		local w = win.Size.X.Offset - SIDEBAR - 60
+		local w = win.Size.X.Offset - sideW - 60
 		local cols = math.max(1, math.floor(w / (minW or 250)))
 		g.CellSize = UDim2.new(1 / cols, -8 * (cols - 1) / cols, 0, cellH)
 	end
@@ -6342,7 +6359,7 @@ local function grid(cellH, minW)
 end
 
 local function card(parent, accent)
-	local f = corner(new("Frame", { BackgroundColor3 = C.card, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, parent), 10)
+	local f = corner(new("Frame", { BackgroundColor3 = C.card, BackgroundTransparency = compact and 0.35 or 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, parent), 10)
 	stroke(f, C.line)
 	if accent then
 		corner(new("Frame", { Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = accent, BorderSizePixel = 0 }, f), 3)
@@ -6356,7 +6373,7 @@ end
 local shimmer = {} -- strokes of Masterwork/Mythic tiles that pulse
 local function itemTile(parent, it, buttons, note)
 	local color = Items.RarityColor[it.r] or C.text
-	local f = corner(new("Frame", { BackgroundColor3 = C.card }, parent), 9)
+	local f = corner(new("Frame", { BackgroundColor3 = C.card, BackgroundTransparency = compact and 0.3 or 0 }, parent), 9)
 	local st = new("UIStroke", { Color = color:Lerp(C.card, 0.45), Thickness = it.r >= 4 and 2 or 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
 	if it.r >= 4 then
 		table.insert(shimmer, { stroke = st, color = color })
@@ -6983,7 +7000,7 @@ local function renderGuide()
 		"If you die in a raid you lose the gear you brought and everything you picked up. Gold and your stash are always safe.",
 	})
 	entry(Color3.fromRGB(140, 200, 255), "Controls", {
-		"<b>Move</b> WASD  ·  <b>Camera</b> right-click and drag, scroll to zoom  ·  <b>T</b> first/third person",
+		"<b>Move</b> WASD  ·  <b>Camera</b> right-click and drag, scroll to zoom  ·  <b>T</b> first/third person in the lobby (dungeons are first person, Hunters third person)",
 		"<b>Attack</b> left-click (aims at your cursor)  ·  <b>Abilities</b> F, G, V  ·  <b>Potion</b> Q",
 		"<b>Block</b> hold Shift  ·  <b>Dodge roll</b> C  ·  <b>Interact</b> E  ·  <b>Take all loot</b> R  ·  <b>Menu</b> Tab",
 	})
@@ -7100,7 +7117,7 @@ local function renderSettings()
 	end
 	toggle("fx", "Cinematic effects", "Glow, depth of field and colour grading. Turn off if the game runs slowly.")
 	toggle("dmg", "Damage numbers", "Show how much damage each hit does.")
-	toggle("cam", "Third-person camera", "Off = first person. You can also press T at any time.")
+	toggle("cam", "Third-person camera in the lobby", "Dungeons are always first person. Hunters are always third person. T also switches it in the lobby.")
 	toggle("tips", "Gameplay tips", "Show a helpful tip at the bottom of the screen now and then.")
 	section("Codes")
 	do
@@ -7133,6 +7150,7 @@ local function closeOverlay()
 end
 
 function render()
+	fitWindow()
 	clearBody()
 	table.clear(shimmer)
 	table.clear(previews)
@@ -8159,12 +8177,29 @@ local function applyCameraMode()
 	end
 end
 applyCameraMode()
+-- camera rule: dungeons are first person, Hunters are third person only, the lobby uses your own choice (T)
+local function wantThird()
+	if state.inRaid then
+		return state.hunter and true or false
+	end
+	return settings.cam ~= false
+end
+local function syncCamera()
+	local want = wantThird()
+	if thirdPerson ~= want then
+		thirdPerson = want
+		applyCameraMode()
+	end
+end
 ContextActionService:BindAction("VB_Camera", function(_, st)
 	if st == Enum.UserInputState.Begin then
-		thirdPerson = not thirdPerson
-		settings.cam = thirdPerson
-		applyCameraMode()
-		send("settings", settings)
+		if state.inRaid then
+			msgLabel.Text = state.hunter and "Hunters play in third person." or "Dungeons are first person."
+		else
+			settings.cam = not thirdPerson
+			syncCamera()
+			send("settings", settings)
+		end
 	end
 	return Enum.ContextActionResult.Sink
 end, false, Enum.KeyCode.T)
@@ -8340,6 +8375,7 @@ RunService.RenderStepped:Connect(function(dt)
 	for _, f in ipairs(crossParts) do
 		f.BackgroundColor3 = cHit
 	end
+	syncCamera()
 	cross.Visible = not overlay.Visible and not thirdPerson
 
 	-- first-person weapon with a swing
@@ -8398,10 +8434,7 @@ function applySettings()
 	for _, e in ipairs(CollectionService:GetTagged("VBMist")) do
 		e.Enabled = settings.fx
 	end
-	if thirdPerson ~= (settings.cam ~= false) then
-		thirdPerson = settings.cam ~= false
-		applyCameraMode()
-	end
+	syncCamera()
 end
 local settingsLoaded = false
 Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
