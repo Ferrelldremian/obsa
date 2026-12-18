@@ -321,7 +321,7 @@ if (MODE === 'icon') {
   hunter.position.set(6.4, 0, -6.2); hunter.rotation.y = -0.55;
   chest.position.set(-7.0, 0, 1.4); chest.rotation.y = 0.45;
   redRim.position.set(7.5, 5, -8.2);
-  cam.position.set(0.3, 5.4, 18.5); cam.lookAt(0.3, 5.6, -3);
+  cam.position.set(0.3, 5.4, 18.5); cam.lookAt(0.3, 5.6, -3); if (H > W) { cam.fov = 52; cam.position.set(-0.3, 4.6, 19); cam.lookAt(-0.3, 4.4, -3); cam.updateProjectionMatrix(); }
 }
 
 const composer = new EffectComposer(renderer);
