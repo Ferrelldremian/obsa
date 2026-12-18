@@ -145,7 +145,17 @@ local function chip(w)
 	stroke(f, C.line)
 	return f
 end
-local lvlChip, potChip, bagChip, abilityChip = chip(54), chip(56), chip(70), chip(136)
+local lvlChip, potChip, bagChip = chip(54), chip(56), chip(70)
+local KEYS = { "F", "G", "V" }
+local abilityBar = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -50), Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, hud)
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }, abilityBar)
+local abChips = {}
+for i = 1, 3 do
+	local c = corner(new("TextLabel", { Size = UDim2.fromOffset(150, 34), BackgroundColor3 = C.panel, BackgroundTransparency = 0.15, TextColor3 = C.gold, Font = BOLD, TextSize = 13, Text = "", LayoutOrder = i }, abilityBar), 7)
+	stroke(c, C.line)
+	abChips[i] = c
+end
+local abilityReady = { 0, 0, 0 }
 hpBox.Size = UDim2.fromOffset(330, 74)
 local xpBack = corner(new("Frame", { Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 7), BackgroundColor3 = Color3.fromRGB(30, 26, 16), BorderSizePixel = 0 }, hpBox), 3)
 local xpBar = corner(new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0 }, xpBack), 3)
@@ -278,7 +288,7 @@ local function itemTile(parent, it, buttons, note)
 	local inner = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, f)
 	pad(inner, 8)
 	text(inner, "<b>" .. it.n .. "</b>" .. (note and (' <font color="' .. hex(C.gold) .. '">' .. note .. "</font>") or ""), 14, color, BODY, { Size = UDim2.new(1, 0, 0, 18), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd })
-	text(inner, Items.describe(it) .. '  <font color="' .. hex(C.gold) .. '">' .. it.v .. "g</font>", 12, C.muted, BODY, { Position = UDim2.fromOffset(0, 19), Size = UDim2.new(1, 0, 0, 16), AutomaticSize = Enum.AutomaticSize.None })
+	text(inner, Items.describe(it) .. '  <font color="' .. hex(C.gold) .. '">' .. it.v .. "g</font>", 11, C.muted, BODY, { Position = UDim2.fromOffset(0, 19), Size = UDim2.new(1, 0, 0, 40), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Top })
 	local r = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1 }, inner)
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5) }, r)
 	for _, b in ipairs(buttons or {}) do
@@ -310,7 +320,7 @@ end
 local function equipButtons(it, inBag)
 	local b = {}
 	if it.k ~= "l" and not isEq(it.id) then
-		table.insert(b, { "Equip", function() send("equip", it.id) end, "primary", not (it.k == "w" and it.c ~= state.cls) })
+		table.insert(b, { "Equip", function() send("equip", it.id) end, "primary", Items.canEquip(it, state.cls) })
 	end
 	if inBag then
 		if not isEq(it.id) then
@@ -323,8 +333,9 @@ local function equipButtons(it, inBag)
 end
 
 local function renderEquipment(canUnequip)
-	section(state.cls .. "  ·  Level " .. state.level .. "  ·  Health " .. state.hp .. "  ·  Damage " .. state.dm .. "  ·  Defense " .. state.def .. "  ·  Speed " .. (state.sp or 16) .. "  ·  GS " .. state.gs)
-	local g = grid(92, 230)
+	section(state.cls .. "  ·  Level " .. state.level .. "  ·  Health " .. state.hp .. "  ·  Damage " .. state.dm .. "  ·  Defense " .. state.def .. "  ·  Speed " .. math.floor(state.sp or 16))
+	text(body, "Crit " .. string.format("%.1f", state.crit or 10) .. "%  ·  Cooldowns -" .. string.format("%.0f", state.cdr or 0) .. "%  ·  Lifesteal " .. (state.ls or 0) .. "%  ·  Gear score " .. state.gs .. "  ·  Raid bracket: " .. Items.Brackets[state.bracket or 1].name, 13, C.muted, BODY, { LayoutOrder = o() })
+	local g = grid(112, 230)
 	for i, sl in ipairs(Items.Slots) do
 		local it = findItem(state.eq[sl] or 0)
 		local name = Items.SlotName[sl]
@@ -392,7 +403,7 @@ local function renderGear()
 	if #list == 0 then
 		text(body, "Your stash is empty. Extract with loot to fill it.", 13, C.muted, BODY, { LayoutOrder = o() })
 	end
-	local g2 = grid(92, 230)
+	local g2 = grid(112, 230)
 	for i, it in ipairs(list) do
 		itemTile(g2, it, equipButtons(it, false)).LayoutOrder = i
 	end
@@ -423,7 +434,7 @@ local function renderShop()
 		b.Position = UDim2.fromScale(0, 1)
 	end
 	section("Sell items")
-	local g2 = grid(92, 230)
+	local g2 = grid(112, 230)
 	local n = 0
 	for _, it in ipairs(state.stash) do
 		if not isEq(it.id) then
@@ -433,9 +444,37 @@ local function renderShop()
 	end
 end
 
+local function colored(txt, ok)
+	return '<font color="' .. hex(ok and C.green or C.red) .. '">' .. txt .. "</font>"
+end
+
+local function costText(gold, mats)
+	local parts = { colored(gold .. "g", state.gold >= gold) }
+	for _, k in ipairs(Items.MatOrder) do
+		local n = mats[k]
+		if n and n > 0 then
+			local have = (state.mats or {})[k] or 0
+			table.insert(parts, colored(n .. " " .. Items.Mats[k].name .. " (" .. have .. ")", have >= n))
+		end
+	end
+	return table.concat(parts, "  ·  ")
+end
+
+local function canAfford(gold, mats)
+	if state.gold < gold then
+		return false
+	end
+	for k, n in pairs(mats) do
+		if ((state.mats or {})[k] or 0) < n then
+			return false
+		end
+	end
+	return true
+end
+
 local function renderClass()
 	section("Choose your class")
-	local g = grid(168, 240)
+	local g = grid(150, 240)
 	for i, name in ipairs(Items.ClassOrder) do
 		local c = Items.Classes[name]
 		local on = state.cls == name
@@ -444,14 +483,134 @@ local function renderClass()
 		pad(f, 10)
 		text(f, name, 22, on and C.gold or C.text, TITLE)
 		text(f, c.info, 12, C.muted, BODY, { Position = UDim2.fromOffset(0, 26) })
-		text(f, "Health " .. c.hp .. "  ·  Damage " .. c.dm .. "  ·  Speed " .. c.sp, 12, C.text, BODY, { Position = UDim2.fromOffset(0, 56) })
-		text(f, "Weapons: " .. table.concat(Items.ClassWeapons[name], ", "), 12, C.text, BODY, { Position = UDim2.fromOffset(0, 73) })
-		text(f, '<font color="' .. hex(C.gold) .. '">[F] ' .. c.ability.name .. ":</font> " .. c.ability.info, 12, C.text, BODY, { Position = UDim2.fromOffset(0, 90) })
+		text(f, "Health " .. c.hp .. "  ·  Damage " .. c.dm .. "  ·  Speed " .. c.sp .. (c.melee and "  ·  melee" or "  ·  ranged"), 12, C.text, BODY, { Position = UDim2.fromOffset(0, 56) })
+		text(f, "Weapons: " .. table.concat(Items.ClassWeapons[name], ", "), 12, C.text, BODY, { Position = UDim2.fromOffset(0, 74) })
 		local b = btn(f, on and "Selected" or "Choose", on and nil or "primary", function() send("class", name) end, not on)
 		b.AnchorPoint = Vector2.new(0, 1)
 		b.Position = UDim2.fromScale(0, 1)
 	end
-	text(body, "Weapons only fit their own class.", 12, C.muted, BODY, { LayoutOrder = o() })
+	text(body, "Weapons only fit their own class. Plate armor fits Fighter, Cleric and Barbarian only.", 12, C.muted, BODY, { LayoutOrder = o() })
+
+	section("Abilities: " .. state.cls)
+	text(body, "New abilities unlock as you level up. Equip up to 3: slot 1 [F] from level 1, slot 2 [G] from level 5, slot 3 [V] from level 15. Swap them here in the lobby to build your loadout.", 12, C.muted, BODY, { LayoutOrder = o() })
+	local lr = row(body, 8, o())
+	for i = 1, 3 do
+		local ab = Items.Abilities[(state.loadout or {})[i] or ""]
+		local locked = state.level < Items.SLOT_LEVELS[i]
+		local c = corner(new("TextLabel", { Size = UDim2.fromOffset(170, 32), BackgroundColor3 = C.card2, TextColor3 = locked and C.muted or C.gold, Font = BOLD, TextSize = 13,
+			Text = "[" .. KEYS[i] .. "] " .. (locked and ("locked until Lv " .. Items.SLOT_LEVELS[i]) or (ab and ab.name or "empty")) }, lr), 7)
+		stroke(c, C.line)
+	end
+	for _, ab in ipairs(Items.ClassAbilities[state.cls] or {}) do
+		local unlocked = state.level >= ab.lvl
+		local f, inner = card(body, unlocked and C.gold or C.line)
+		f.LayoutOrder = o()
+		text(inner, ab.name .. '  <font size="13" color="' .. hex(unlocked and C.muted or C.red) .. '">' .. (unlocked and ("cooldown " .. ab.cd .. "s") or ("unlocks at level " .. ab.lvl)) .. "</font>", 18, unlocked and C.text or C.muted, TITLE)
+		text(inner, ab.info, 13, C.muted)
+		local r = row(inner, 6)
+		for i = 1, 3 do
+			local inSlot = (state.loadout or {})[i] == ab.id
+			btn(r, inSlot and ("In slot " .. KEYS[i]) or ("Put in " .. KEYS[i]), inSlot and nil or "primary", function()
+				send("setability", { slot = i, id = ab.id })
+			end, unlocked and not inSlot and state.level >= Items.SLOT_LEVELS[i])
+		end
+	end
+end
+
+local forgeSel = { kind = "a", at = "Leather", wt = nil }
+local function renderForge()
+	section("Blacksmith")
+	text(body, "Craft new gear, upgrade it up to +10, raise its rarity and reroll its bonus stats. The best gear takes many runs: rare materials come from bosses, the Depths, higher brackets and deep campaign floors.", 12, C.muted, BODY, { LayoutOrder = o() })
+	section("Your materials")
+	local mr = row(body, 6, o())
+	for _, k in ipairs(Items.MatOrder) do
+		local m = Items.Mats[k]
+		local c = corner(new("TextLabel", { Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.card, TextColor3 = m.color, Font = BOLD, TextSize = 13, Text = "  " .. m.name .. ": " .. ((state.mats or {})[k] or 0) .. "  " }, mr), 6)
+		stroke(c, C.line)
+	end
+
+	section("Forge new gear")
+	local wlist = Items.ClassWeapons[state.cls]
+	if not table.find(wlist, forgeSel.wt) then
+		forgeSel.wt = wlist[1]
+	end
+	local r1 = row(body, 6, o())
+	text(r1, "Weapon:", 13, C.muted, BODY, { Size = UDim2.fromOffset(70, 0) })
+	for _, w in ipairs(wlist) do
+		btn(r1, w, forgeSel.wt == w and "primary" or nil, function() forgeSel.wt = w; render() end)
+	end
+	local r2 = row(body, 6, o())
+	text(r2, "Slot:", 13, C.muted, BODY, { Size = UDim2.fromOffset(70, 0) })
+	for _, sl in ipairs({ "h", "a", "b", "t", "r", "w" }) do
+		btn(r2, Items.SlotName[sl], forgeSel.kind == sl and "primary" or nil, function() forgeSel.kind = sl; render() end)
+	end
+	local r3 = row(body, 6, o())
+	text(r3, "Armor type:", 13, C.muted, BODY, { Size = UDim2.fromOffset(90, 0) })
+	for _, at in ipairs(Items.ArmorOrder) do
+		local a = Items.ArmorTypes[at]
+		local allowed = not a.classes or a.classes[state.cls]
+		btn(r3, at .. (allowed and "" or " (can't wear)"), forgeSel.at == at and "primary" or nil, function() forgeSel.at = at; render() end)
+	end
+	text(body, "Cloth: " .. Items.ArmorTypes.Cloth.info .. ".  Leather: " .. Items.ArmorTypes.Leather.info .. ".  Plate: " .. Items.ArmorTypes.Plate.info .. ".", 12, C.muted, BODY, { LayoutOrder = o() })
+	for _, rc in ipairs(Items.Recipes) do
+		local valid = rc.kind == "w" or rc.kind == "r" or rc.kind == "t" or rc.kind == "any" or (rc.kind == "armor" and (forgeSel.kind == "h" or forgeSel.kind == "a" or forgeSel.kind == "b"))
+		local f, inner = card(body, Items.RarityColor[rc.maxR or 3])
+		f.LayoutOrder = o()
+		local what = rc.kind == "w" and forgeSel.wt or (rc.kind == "r" and "Ring" or (rc.kind == "t" and "Amulet" or Items.SlotName[forgeSel.kind]))
+		text(inner, rc.name .. '  <font size="13" color="' .. hex(C.muted) .. '">makes: ' .. what .. ((rc.kind == "armor" or rc.kind == "any") and (forgeSel.kind == "h" or forgeSel.kind == "a") and (" (" .. forgeSel.at .. ")") or "") .. "</font>", 18, C.text, TITLE)
+		text(inner, rc.info, 12, C.muted)
+		text(inner, costText(rc.gold, rc.mats), 12, C.text)
+		btn(row(inner, 6), valid and "FORGE" or "Pick Helmet, Armor or Boots", "primary", function()
+			send("craft", { recipe = rc.id, kind = forgeSel.kind, wt = forgeSel.wt, at = forgeSel.at })
+		end, valid and canAfford(rc.gold, rc.mats))
+	end
+
+	section("Improve your gear")
+	text(body, "Upgrade: +8% power per level, up to +10.  Ascend: raise rarity one step and reroll bonus stats.  Reforge: reroll bonus stats (Fine or better).  Salvage: break an item into materials.", 12, C.muted, BODY, { LayoutOrder = o() })
+	local list = {}
+	for _, it in ipairs(state.stash) do
+		if it.k ~= "l" then
+			table.insert(list, it)
+		end
+	end
+	table.sort(list, function(a, b)
+		return Items.gearScore(a) > Items.gearScore(b)
+	end)
+	if #list == 0 then
+		text(body, "No gear in your stash yet.", 13, C.muted, BODY, { LayoutOrder = o() })
+	end
+	for _, it in ipairs(list) do
+		local f, inner = card(body, Items.RarityColor[it.r])
+		f.LayoutOrder = o()
+		text(inner, "<b>" .. it.n .. "</b>" .. (isEq(it.id) and ('  <font color="' .. hex(C.gold) .. '">equipped</font>') or ""), 15, Items.RarityColor[it.r])
+		text(inner, Items.describe(it), 12, C.muted)
+		if (it.up or 0) < Items.MAX_UPGRADE then
+			local g, m = Items.upgradeCost(it)
+			local r = row(inner, 6)
+			btn(r, "Upgrade to +" .. ((it.up or 0) + 1), "primary", function() send("upgrade", it.id) end, canAfford(g, m))
+			text(r, costText(g, m), 11, C.text, BODY, { Size = UDim2.new(1, -170, 0, 0) })
+		end
+		if it.r < 5 then
+			local g, m = Items.ascendCost(it)
+			local r = row(inner, 6)
+			btn(r, "Ascend to " .. Items.RarityName[it.r + 1], "primary", function() send("ascend", it.id) end, canAfford(g, m))
+			text(r, costText(g, m), 11, C.text, BODY, { Size = UDim2.new(1, -190, 0, 0) })
+		end
+		local r = row(inner, 6)
+		if it.r >= 3 then
+			local g, m = Items.reforgeCost(it)
+			btn(r, "Reforge", nil, function() send("reforge", it.id) end, canAfford(g, m))
+		end
+		local y = Items.salvageYield(it)
+		local parts = {}
+		for _, k in ipairs(Items.MatOrder) do
+			if y[k] then
+				table.insert(parts, y[k] .. " " .. Items.Mats[k].name)
+			end
+		end
+		btn(r, "Salvage", "danger", function() send("salvage", it.id) end, not isEq(it.id))
+		text(r, "Salvage gives: " .. table.concat(parts, ", "), 11, C.muted, BODY, { Size = UDim2.new(1, -200, 0, 0) })
+	end
 end
 
 local function renderParty()
@@ -501,7 +660,7 @@ end
 local function renderBag()
 	section("Backpack  " .. #state.bag .. "/" .. Items.BAG_MAX .. "   ·   worth " .. bagValue() .. " gold")
 	text(body, "Find a portal and hold E to keep this loot. Equip upgrades right here.", 12, C.muted, BODY, { LayoutOrder = o() })
-	local g = grid(92, 230)
+	local g = grid(112, 230)
 	for i, it in ipairs(state.bag) do
 		itemTile(g, it, equipButtons(it, true), isEq(it.id) and "equipped" or nil).LayoutOrder = i
 	end
@@ -517,7 +676,7 @@ local function renderLoot()
 	local r = row(body, 6, o())
 	btn(r, "TAKE ALL  [R]", "primary", function() send("takeall") end)
 	btn(r, "Close", nil, function() send("closeloot") end)
-	local g = grid(92, 230)
+	local g = grid(112, 230)
 	for i, it in ipairs(state.loot.items) do
 		itemTile(g, it, { { "Take", function() send("take", i) end, "primary" } }).LayoutOrder = i
 	end
@@ -580,7 +739,7 @@ function render()
 	elseif view == "menu" and not state.inRaid then
 		show = true
 		titleL.Text = 'VAULTBREAKERS <font size="14" color="' .. hex(C.muted) .. '">' .. Items.VERSION .. "</font>"
-		setNav({ { "play", "Play" }, { "gear", "Inventory" }, { "shop", "Merchant" }, { "cls", "Class" }, { "party", "Party" } }, tab, function(t)
+		setNav({ { "play", "Play" }, { "gear", "Inventory" }, { "forge", "Blacksmith" }, { "shop", "Merchant" }, { "cls", "Class & Abilities" }, { "party", "Party" } }, tab, function(t)
 			tab = t
 			render()
 		end)
@@ -592,6 +751,8 @@ function render()
 			renderShop()
 		elseif tab == "cls" then
 			renderClass()
+		elseif tab == "forge" then
+			renderForge()
 		else
 			renderParty()
 		end
@@ -688,14 +849,15 @@ local function updateViewmodel()
 	local w = findItem(state.eq.w)
 	local kind = state.wtModel or Visuals.ClassWeapon[state.cls]
 	local color = w and Items.RarityColor[w.r] or nil
-	if vm and vmKind == kind and vmColor == color then
+	if vm and vmKind == kind and vmColor == color and vm:GetAttribute("Scale") == (state.wtScale or 1) then
 		return
 	end
 	if vm then
 		vm:Destroy()
 	end
-	vm = Visuals.weapon(kind, color, 0.55)
+	vm = Visuals.weapon(kind, color, 0.55 * (state.wtScale or 1))
 	vmKind, vmColor = kind, color
+	vm:SetAttribute("Scale", state.wtScale or 1)
 	for _, part in ipairs(vm:GetDescendants()) do
 		if part:IsA("BasePart") then
 			part.Anchored = true
@@ -736,8 +898,12 @@ function updateCarry()
 			stroke(sq, Color3.new(1, 1, 1), 2)
 		end
 	end
+	local mats = 0
+	for _, n in pairs(state.runMats or {}) do
+		mats += n
+	end
 	new("TextLabel", { Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, TextColor3 = C.muted, Font = BODY, TextSize = 12,
-		Text = "   [I] inventory", LayoutOrder = 99 }, carry)
+		Text = "   ⛏ " .. mats .. " materials   [I] inventory", LayoutOrder = 99 }, carry)
 end
 
 function updateParty()
@@ -909,9 +1075,10 @@ Remotes:WaitForChild("Hit").OnClientEvent:Connect(function(pos, amount, crit)
 	end)
 end)
 
-local abilityReadyAt = 0
-AbilityEvent.OnClientEvent:Connect(function(cd)
-	abilityReadyAt = os.clock() + cd
+AbilityEvent.OnClientEvent:Connect(function(slot, cd)
+	if type(slot) == "number" and abilityReady[slot] then
+		abilityReady[slot] = os.clock() + cd
+	end
 end)
 
 ---------------------------------------------------------------- your character's attack animation (other players see it too)
@@ -1033,16 +1200,26 @@ end, true, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
 ContextActionService:SetTitle("VB_Attack", "Attack")
 ContextActionService:SetPosition("VB_Attack", UDim2.new(1, -150, 1, -150))
 
-ContextActionService:BindAction("VB_Ability", function(_, st)
-	if st == Enum.UserInputState.Begin and state.inRaid and not overlay.Visible and os.clock() >= abilityReadyAt then
-		AbilityEvent:FireServer(workspace.CurrentCamera.CFrame.LookVector)
-		swing = 1
-		playAttackAnim("slash")
-	end
-	return Enum.ContextActionResult.Sink
-end, true, Enum.KeyCode.F, Enum.KeyCode.ButtonX)
-ContextActionService:SetTitle("VB_Ability", "Skill")
-ContextActionService:SetPosition("VB_Ability", UDim2.new(1, -240, 1, -120))
+local abilityKeys = {
+	{ Enum.KeyCode.F, Enum.KeyCode.ButtonX },
+	{ Enum.KeyCode.G, Enum.KeyCode.ButtonB },
+	{ Enum.KeyCode.V, Enum.KeyCode.ButtonL1 },
+}
+for i = 1, 3 do
+	ContextActionService:BindAction("VB_Ability" .. i, function(_, st)
+		if st == Enum.UserInputState.Begin and state.inRaid and not overlay.Visible and os.clock() >= abilityReady[i] then
+			local id = (state.loadout or {})[i]
+			if id and id ~= "" and state.level >= Items.SLOT_LEVELS[i] then
+				AbilityEvent:FireServer(i, workspace.CurrentCamera.CFrame.LookVector)
+				swing = 1
+				playAttackAnim("slash")
+			end
+		end
+		return Enum.ContextActionResult.Sink
+	end, true, abilityKeys[i][1], abilityKeys[i][2])
+	ContextActionService:SetTitle("VB_Ability" .. i, KEYS[i])
+	ContextActionService:SetPosition("VB_Ability" .. i, UDim2.new(1, -230 - (i - 1) * 70, 1, -150))
+end
 
 ContextActionService:BindAction("VB_Potion", function(_, st)
 	if st == Enum.UserInputState.Begin then
@@ -1071,6 +1248,10 @@ end, false, Enum.KeyCode.R, Enum.KeyCode.ButtonA)
 ProximityPromptService.PromptTriggered:Connect(function(pp)
 	if pp.Name == "Merchant" then
 		tab = "shop"
+		view = "menu"
+		render()
+	elseif pp.Name == "Blacksmith" then
+		tab = "forge"
 		view = "menu"
 		render()
 	elseif pp.Name == "Stash" then
@@ -1115,11 +1296,22 @@ RunService.RenderStepped:Connect(function(dt)
 		r.fill.Size = UDim2.fromScale(h and math.clamp(h.Health / math.max(1, h.MaxHealth), 0, 1) or 0, 1)
 	end
 	bagChip.Text = "🎒 " .. #state.bag .. "/" .. Items.BAG_MAX
-	local ab = Items.Classes[state.cls].ability
-	local left = abilityReadyAt - os.clock()
-	abilityChip.Text = left > 0 and (ab.name .. "  " .. math.ceil(left) .. "s") or ("[F] " .. ab.name)
-	abilityChip.TextColor3 = left > 0 and C.muted or C.gold
-	abilityChip.Visible = state.inRaid
+	abilityBar.Visible = state.inRaid
+	for i = 1, 3 do
+		local ab = Items.Abilities[(state.loadout or {})[i] or ""]
+		local c = abChips[i]
+		if state.level < Items.SLOT_LEVELS[i] then
+			c.Text = "[" .. KEYS[i] .. "] Lv " .. Items.SLOT_LEVELS[i]
+			c.TextColor3 = C.muted
+		elseif not ab then
+			c.Text = "[" .. KEYS[i] .. "] empty"
+			c.TextColor3 = C.muted
+		else
+			local left = abilityReady[i] - os.clock()
+			c.Text = left > 0 and (ab.name .. "  " .. math.ceil(left) .. "s") or ("[" .. KEYS[i] .. "] " .. ab.name)
+			c.TextColor3 = left > 0 and C.muted or C.gold
+		end
+	end
 	bagChip.Visible = state.inRaid
 
 	local t = workspace:GetServerTimeNow()
@@ -1143,7 +1335,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	for id, label in pairs(dungeonTimers) do
 		local remain = (workspace:GetAttribute("End_" .. id) or t) - t
-		local count = workspace:GetAttribute("Count_" .. id) or 0
+		local count = workspace:GetAttribute("Count_" .. id .. "_b" .. (state.bracket or 1)) or 0
 		label.Text = (remain < 90 and "Collapsing, wait for the next one" or ("Collapses in " .. fmtTime(remain))) .. "   ·   Players inside: " .. count
 	end
 

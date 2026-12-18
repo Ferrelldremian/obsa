@@ -1,24 +1,19 @@
 -- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v4.0"
+Items.VERSION = "v5.0"
 
 Items.Classes = {
-	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, weapon = "Sword",
-		info = "Sword. Tough melee, hits everything in front.",
-		ability = { name = "Second Wind", cd = 30, info = "Heal 30% of your health." } },
-	Rogue = { hp = 110, dm = 12, rg = 9, cd = 0.32, sp = 20, melee = true, weapon = "Dagger",
-		info = "Daggers. Fast hits and fast legs.",
-		ability = { name = "Smoke Step", cd = 25, info = "Vanish and run faster for 6 seconds." } },
-	Ranger = { hp = 120, dm = 14, rg = 120, cd = 0.8, sp = 17, melee = false, weapon = "Bow",
-		info = "Bow. Long range shots.",
-		ability = { name = "Volley", cd = 12, info = "Fire 5 arrows in a spread." } },
-	Wizard = { hp = 95, dm = 18, rg = 95, cd = 1.0, sp = 16, melee = false, weapon = "Staff",
-		info = "Staff. Strong magic blasts.",
-		ability = { name = "Fireball", cd = 10, info = "Explodes for big damage in an area." } },
+	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
+	Rogue = { hp = 110, dm = 12, rg = 9, cd = 0.32, sp = 20, melee = true, info = "Fast and sneaky. Huge burst damage." },
+	Ranger = { hp = 120, dm = 14, rg = 120, cd = 0.8, sp = 17, melee = false, info = "Long range archer. Traps and volleys." },
+	Wizard = { hp = 95, dm = 18, rg = 95, cd = 1.0, sp = 16, melee = false, info = "Glass cannon. Fire, frost and blinks." },
+	Cleric = { hp = 140, dm = 13, rg = 10, cd = 0.7, sp = 16, melee = true, info = "Holy fighter who heals and shields the party." },
+	Barbarian = { hp = 185, dm = 18, rg = 11, cd = 0.8, sp = 17, melee = true, info = "Huge health and damage. Rage and leap." },
+	Warlock = { hp = 100, dm = 16, rg = 90, cd = 0.9, sp = 16, melee = false, info = "Dark magic. Drains life and curses enemies." },
 }
-Items.ClassOrder = { "Fighter", "Rogue", "Ranger", "Wizard" }
-Items.WeaponName = { Fighter = "Sword", Rogue = "Dagger", Ranger = "Bow", Wizard = "Staff" }
+Items.ClassOrder = { "Fighter", "Rogue", "Ranger", "Wizard", "Cleric", "Barbarian", "Warlock" }
+Items.WeaponName = { Fighter = "Sword", Rogue = "Dagger", Ranger = "Bow", Wizard = "Staff", Cleric = "Holy Mace", Barbarian = "Greataxe", Warlock = "Hex Staff" }
 
 -- weapon types: dm = damage multiplier, cd = attack delay multiplier, rg = range multiplier
 Items.WeaponTypes = {
@@ -31,27 +26,206 @@ Items.WeaponTypes = {
 	Crossbow = { cls = "Ranger", dm = 1.65, cd = 1.7, rg = 1.1, model = "crossbow", info = "slow, huge damage" },
 	Staff = { cls = "Wizard", dm = 1, cd = 1, rg = 1, model = "staff", info = "balanced" },
 	Wand = { cls = "Wizard", dm = 0.62, cd = 0.5, rg = 0.85, model = "wand", info = "rapid fire" },
+	["Holy Mace"] = { cls = "Cleric", dm = 1, cd = 1, rg = 1, model = "mace", info = "balanced" },
+	Warhammer = { cls = "Cleric", dm = 1.4, cd = 1.4, rg = 1.05, model = "mace", scale = 1.35, info = "slow, crushing blows" },
+	Greataxe = { cls = "Barbarian", dm = 1, cd = 1, rg = 1, model = "axe", scale = 1.3, info = "balanced" },
+	["Twin Axes"] = { cls = "Barbarian", dm = 0.75, cd = 0.62, rg = 0.95, model = "axe", scale = 0.85, info = "very fast flurry" },
+	["Hex Staff"] = { cls = "Warlock", dm = 1, cd = 1, rg = 1, model = "staff", info = "balanced" },
+	Grimoire = { cls = "Warlock", dm = 0.8, cd = 0.7, rg = 0.95, model = "book", info = "quick dark bolts" },
 }
 Items.ClassWeapons = {
 	Fighter = { "Sword", "Axe", "Mace" }, Rogue = { "Dagger", "Rapier" },
 	Ranger = { "Bow", "Crossbow" }, Wizard = { "Staff", "Wand" },
+	Cleric = { "Holy Mace", "Warhammer" }, Barbarian = { "Greataxe", "Twin Axes" }, Warlock = { "Hex Staff", "Grimoire" },
 }
 function Items.weaponType(item, cls)
 	local wt = item and item.wt and Items.WeaponTypes[item.wt]
 	return wt or Items.WeaponTypes[Items.WeaponName[(item and item.c ~= "" and item.c) or cls or "Fighter"]]
 end
 
-Items.Slots = { "w", "h", "a", "b", "t" }
-Items.SlotName = { w = "Weapon", h = "Helmet", a = "Armor", b = "Boots", t = "Amulet" }
+Items.Slots = { "w", "h", "a", "b", "t", "r" }
+Items.SlotName = { w = "Weapon", h = "Helmet", a = "Armor", b = "Boots", t = "Amulet", r = "Ring" }
+
+-- armor types for helmets and body armor
+Items.ArmorTypes = {
+	Cloth = { def = 0.6, cdr = 4, info = "light: -4% ability cooldowns per piece" },
+	Leather = { def = 1.0, crit = 2, info = "+2% crit per piece" },
+	Plate = { def = 1.6, sp = -1, info = "heavy: lots of defense, -1 speed per piece", classes = { Fighter = true, Cleric = true, Barbarian = true } },
+}
+Items.ArmorOrder = { "Cloth", "Leather", "Plate" }
+Items.HelmName = { Cloth = "Hood", Leather = "Cap", Plate = "Helm" }
+Items.BodyName = { Cloth = "Robe", Leather = "Jerkin", Plate = "Plate Armor" }
+
+function Items.canEquip(it, cls)
+	if not it or it.k == "l" then
+		return false
+	end
+	if it.k == "w" then
+		return it.c == cls
+	end
+	local at = it.at and Items.ArmorTypes[it.at]
+	if at and at.classes and not at.classes[cls] then
+		return false
+	end
+	return true
+end
+
+-- bonus stats ("affixes"). Fine gear rolls 1, Masterwork 2, Mythic 3.
+Items.Affixes = {
+	crit = { name = "crit chance", per = 1.5, unit = "%" },
+	cdr = { name = "cooldown reduction", per = 2, unit = "%" },
+	sp = { name = "speed", per = 0.6, unit = "" },
+	hp = { name = "health", per = 8, unit = "" },
+	dmgp = { name = "damage", per = 2.5, unit = "%" },
+	ls = { name = "lifesteal", per = 1, unit = "%" },
+	def = { name = "defense", per = 2, unit = "" },
+}
+Items.AffixOrder = { "crit", "cdr", "sp", "hp", "dmgp", "ls", "def" }
+
+-- crafting materials. Kept in your materials pouch (not the backpack). Lost if you die in a raid.
+Items.Mats = {
+	iron = { name = "Iron Ore", color = Color3.fromRGB(170, 170, 180) },
+	hide = { name = "Hide", color = Color3.fromRGB(150, 100, 60) },
+	bone = { name = "Bone Dust", color = Color3.fromRGB(230, 225, 200) },
+	silk = { name = "Spider Silk", color = Color3.fromRGB(220, 220, 240) },
+	ember = { name = "Ember Core", color = Color3.fromRGB(255, 110, 40) },
+	essence = { name = "Shadow Essence", color = Color3.fromRGB(140, 80, 220) },
+	crystal = { name = "Arcane Crystal", color = Color3.fromRGB(80, 200, 255) },
+	ancient = { name = "Ancient Core", color = Color3.fromRGB(255, 200, 60) },
+}
+Items.MatOrder = { "iron", "hide", "bone", "silk", "ember", "essence", "crystal", "ancient" }
+-- what monsters drop: { material, chance }
+Items.MobMats = {
+	["Skeleton"] = { "bone", 0.5 }, ["Skeleton Archer"] = { "bone", 0.5 }, ["Zombie"] = { "hide", 0.5 },
+	["Goblin"] = { "iron", 0.55 }, ["Goblin Archer"] = { "iron", 0.5 }, ["Spider"] = { "silk", 0.6 },
+	["Imp"] = { "ember", 0.5 }, ["Demon"] = { "ember", 0.6 }, ["Wraith"] = { "essence", 0.35 },
+}
+
+-- raid level brackets: you only meet players and monsters around your level
+Items.Brackets = {
+	{ name = "Novice", min = 1, max = 9, hp = 1, dm = 1, loot = 0, rare = 0 },
+	{ name = "Veteran", min = 10, max = 24, hp = 1.9, dm = 1.5, loot = 8, rare = 0.08 },
+	{ name = "Champion", min = 25, max = 50, hp = 3.2, dm = 2.2, loot = 16, rare = 0.18 },
+}
+function Items.bracketFor(level)
+	for i, b in ipairs(Items.Brackets) do
+		if (level or 1) <= b.max then
+			return i
+		end
+	end
+	return #Items.Brackets
+end
+
+-- abilities: unlocked by level, 3 loadout slots (F, G, V). Slot 2 opens at level 5, slot 3 at level 15.
+Items.SLOT_LEVELS = { 1, 5, 15 }
+Items.Abilities = {
+	-- Fighter
+	second_wind = { cls = "Fighter", lvl = 1, name = "Second Wind", cd = 30, kind = "heal_self", pct = 0.3, info = "Heal 30% of your health." },
+	shield_wall = { cls = "Fighter", lvl = 5, name = "Shield Wall", cd = 24, kind = "buff", def = 0.6, dur = 5, info = "Take 60% less damage for 5s." },
+	charge = { cls = "Fighter", lvl = 10, name = "Charge", cd = 14, kind = "dash", dist = 26, mult = 1.4, radius = 8, info = "Rush forward and slam enemies where you land." },
+	whirlwind = { cls = "Fighter", lvl = 15, name = "Whirlwind", cd = 12, kind = "aoe_self", radius = 11, mult = 1.6, info = "Spin and hit everything around you." },
+	war_cry = { cls = "Fighter", lvl = 22, name = "War Cry", cd = 35, kind = "buff", team = true, dmg = 0.3, dur = 8, info = "You and nearby allies deal 30% more damage for 8s." },
+	-- Rogue
+	smoke_step = { cls = "Rogue", lvl = 1, name = "Smoke Step", cd = 25, kind = "invis", dur = 6, sp = 8, info = "Vanish and run faster for 6s." },
+	backstab = { cls = "Rogue", lvl = 5, name = "Backstab", cd = 10, kind = "nexthit", mult = 3, info = "Your next hit deals 3x damage." },
+	shadow_dash = { cls = "Rogue", lvl = 10, name = "Shadow Dash", cd = 8, kind = "dash", dist = 24, info = "Dash forward in a blink." },
+	poison_blades = { cls = "Rogue", lvl = 15, name = "Poison Blades", cd = 25, kind = "buff", dmg = 0.4, ls = 0.1, dur = 8, info = "+40% damage and 10% lifesteal for 8s." },
+	fan_of_knives = { cls = "Rogue", lvl = 22, name = "Fan of Knives", cd = 14, kind = "aoe_self", radius = 13, mult = 1.3, slow = 0.4, info = "Hit and slow everything around you." },
+	-- Ranger
+	volley = { cls = "Ranger", lvl = 1, name = "Volley", cd = 12, kind = "multishot", n = 5, spread = 6, mult = 0.8, info = "Fire 5 arrows in a spread." },
+	disengage = { cls = "Ranger", lvl = 5, name = "Disengage", cd = 12, kind = "dash", dist = 22, back = true, info = "Leap backwards out of danger." },
+	snare_trap = { cls = "Ranger", lvl = 10, name = "Snare Trap", cd = 16, kind = "aoe_aim", radius = 10, mult = 0.6, slow = 0.6, info = "Snare an area: damage and slow enemies a lot." },
+	hunters_focus = { cls = "Ranger", lvl = 15, name = "Hunter's Focus", cd = 26, kind = "buff", as = 0.5, dur = 6, info = "Shoot 50% faster for 6s." },
+	rain_of_arrows = { cls = "Ranger", lvl = 22, name = "Rain of Arrows", cd = 22, kind = "aoe_aim", radius = 15, mult = 2.2, delay = 0.8, info = "Arrows rain down on a big area." },
+	-- Wizard
+	fireball = { cls = "Wizard", lvl = 1, name = "Fireball", cd = 10, kind = "aoe_aim", radius = 13, mult = 2.2, info = "Explodes for big damage in an area." },
+	frost_nova = { cls = "Wizard", lvl = 5, name = "Frost Nova", cd = 16, kind = "aoe_self", radius = 13, mult = 0.8, slow = 0.65, info = "Freeze everything around you." },
+	blink = { cls = "Wizard", lvl = 10, name = "Blink", cd = 9, kind = "dash", dist = 30, info = "Teleport forward." },
+	arcane_shield = { cls = "Wizard", lvl = 15, name = "Arcane Shield", cd = 28, kind = "shield", pct = 0.45, dur = 6, info = "A shield absorbs damage equal to 45% of your health." },
+	meteor = { cls = "Wizard", lvl = 22, name = "Meteor", cd = 26, kind = "aoe_aim", radius = 16, mult = 3.2, delay = 1.2, info = "Call down a meteor for huge damage." },
+	-- Cleric
+	holy_light = { cls = "Cleric", lvl = 1, name = "Holy Light", cd = 16, kind = "heal_team", pct = 0.25, radius = 35, info = "Heal yourself and nearby allies 25%." },
+	smite = { cls = "Cleric", lvl = 5, name = "Smite", cd = 9, kind = "aoe_aim", radius = 8, mult = 1.9, info = "Holy blast where you aim." },
+	blessing = { cls = "Cleric", lvl = 10, name = "Blessing", cd = 30, kind = "buff", team = true, def = 0.35, dur = 8, info = "You and allies take 35% less damage for 8s." },
+	divine_shield = { cls = "Cleric", lvl = 15, name = "Divine Shield", cd = 30, kind = "shield", team = true, pct = 0.35, dur = 6, info = "Shield yourself and allies for 35% of health." },
+	sanctify = { cls = "Cleric", lvl = 22, name = "Sanctify", cd = 40, kind = "heal_team", pct = 0.6, radius = 40, info = "Big heal for the whole party nearby." },
+	-- Barbarian
+	rage = { cls = "Barbarian", lvl = 1, name = "Rage", cd = 24, kind = "buff", dmg = 0.4, sp = 4, dur = 8, info = "+40% damage and faster movement for 8s." },
+	leap = { cls = "Barbarian", lvl = 5, name = "Leap", cd = 13, kind = "dash", dist = 28, mult = 1.3, radius = 10, info = "Jump forward and crash down on enemies." },
+	ground_slam = { cls = "Barbarian", lvl = 10, name = "Ground Slam", cd = 14, kind = "aoe_self", radius = 12, mult = 1.6, slow = 0.5, info = "Smash the ground: damage and slow around you." },
+	bloodlust = { cls = "Barbarian", lvl = 15, name = "Bloodlust", cd = 28, kind = "buff", ls = 0.25, dur = 8, info = "Heal for 25% of the damage you deal for 8s." },
+	unstoppable = { cls = "Barbarian", lvl = 22, name = "Unstoppable", cd = 35, kind = "shield", pct = 0.5, dur = 6, sp = 6, info = "Huge shield and extra speed for 6s." },
+	-- Warlock
+	drain_life = { cls = "Warlock", lvl = 1, name = "Drain Life", cd = 10, kind = "aoe_aim", radius = 7, mult = 1.5, drain = 0.6, info = "Damage enemies and heal for 60% of it." },
+	curse = { cls = "Warlock", lvl = 5, name = "Curse", cd = 14, kind = "aoe_aim", radius = 12, mult = 0.7, slow = 0.5, info = "Curse an area: damage and slow." },
+	shadow_step = { cls = "Warlock", lvl = 10, name = "Shadow Step", cd = 10, kind = "dash", dist = 26, info = "Step through the shadows." },
+	dark_pact = { cls = "Warlock", lvl = 15, name = "Dark Pact", cd = 25, kind = "buff", dmg = 0.6, dur = 8, cost = 0.15, info = "Lose 15% health, deal 60% more damage for 8s." },
+	doom = { cls = "Warlock", lvl = 22, name = "Doom", cd = 28, kind = "aoe_aim", radius = 14, mult = 3, delay = 1.5, info = "A dark blast falls after a moment for massive damage." },
+}
+Items.ClassAbilities = {}
+for id, a in pairs(Items.Abilities) do
+	a.id = id
+	Items.ClassAbilities[a.cls] = Items.ClassAbilities[a.cls] or {}
+	table.insert(Items.ClassAbilities[a.cls], a)
+end
+for _, list in pairs(Items.ClassAbilities) do
+	table.sort(list, function(a, b)
+		return a.lvl < b.lvl
+	end)
+end
+function Items.defaultLoadout(cls)
+	return { Items.ClassAbilities[cls][1].id, "", "" }
+end
+
+-- blacksmith costs
+Items.MAX_UPGRADE = 10
+function Items.upgradeCost(it)
+	local u = (it.up or 0) + 1
+	local mats = { iron = 2 * u }
+	if u >= 2 then mats.hide = u end
+	if u >= 4 then mats.essence = u - 3 end
+	if u >= 7 then mats.crystal = u - 6 end
+	if u >= 9 then mats.ancient = 1 end
+	return math.floor(30 * u * u * (1 + it.r * 0.5)), mats
+end
+function Items.ascendCost(it)
+	local r = it.r
+	local mats = { crystal = r, essence = 2 * r }
+	if r >= 3 then mats.ancient = r - 2 end
+	return 400 * r, mats
+end
+function Items.reforgeCost(it)
+	return 150 * it.r, { essence = 2, crystal = 1 }
+end
+function Items.salvageYield(it)
+	local y = { iron = 2 + it.r * 2 + (it.up or 0) * 2, hide = it.r }
+	if it.r >= 3 then y.essence = it.r - 2 end
+	if it.r >= 4 then y.crystal = it.r - 3 end
+	return y
+end
+Items.Recipes = {
+	{ id = "weapon", name = "Forge a weapon", kind = "w", gold = 120, mats = { iron = 8, hide = 3 }, rb = 8, maxR = 3, info = "A weapon for your class (up to Fine)." },
+	{ id = "armor", name = "Forge armor", kind = "armor", gold = 100, mats = { iron = 6, hide = 6 }, rb = 8, maxR = 3, info = "Helmet, armor or boots (up to Fine)." },
+	{ id = "ring", name = "Forge a ring", kind = "r", gold = 300, mats = { bone = 10, crystal = 2 }, rb = 12, maxR = 4, info = "A ring: crit chance and bonus stats." },
+	{ id = "amulet", name = "Forge an amulet", kind = "t", gold = 250, mats = { bone = 12, silk = 6 }, rb = 12, maxR = 4, info = "An amulet: health and bonus stats." },
+	{ id = "mweapon", name = "Masterwork weapon", kind = "w", gold = 900, mats = { iron = 25, ember = 8, essence = 6, crystal = 3 }, rb = 40, minR = 3, maxR = 5, info = "Fine, Masterwork or Mythic." },
+	{ id = "marmor", name = "Masterwork armor", kind = "armor", gold = 800, mats = { iron = 20, hide = 15, silk = 8, essence = 5, crystal = 2 }, rb = 40, minR = 3, maxR = 5, info = "Fine, Masterwork or Mythic." },
+	{ id = "legend", name = "Legendary forging", kind = "any", gold = 5000, mats = { ancient = 3, crystal = 10, essence = 10, ember = 10 }, minR = 5, maxR = 5, info = "A guaranteed Mythic item of your choice." },
+}
+Items.RecipeById = {}
+for _, r in ipairs(Items.Recipes) do
+	Items.RecipeById[r.id] = r
+end
 
 -- player levels
 Items.MAX_LEVEL = 50
 function Items.xpFor(level)
-	return 100 + (level - 1) * 60
+	local l = level - 1
+	return 100 + l * 60 + l * l * 10
 end
 function Items.levelBonus(level)
 	level = level or 1
-	return { hp = (level - 1) * 3, dm = math.floor((level - 1) / 2) }
+	return { hp = (level - 1) * 5, dm = math.floor((level - 1) * 0.8) }
 end
 
 -- Story mode: "The Descent", endless floors that get harder. No PvP, no timer.
@@ -157,37 +331,79 @@ function Items.rollRarity(bonus)
 	return 1
 end
 
-function Items.make(kind, r, cls, wt)
-	local i = { k = kind, r = r, p = 0, c = "" }
-	if kind == "w" then
-		i.c = cls or Items.ClassOrder[rng:NextInteger(1, 4)]
-		local list = Items.ClassWeapons[i.c]
-		i.wt = wt or list[rng:NextInteger(1, #list)]
-		i.p = math.floor((4 + r * 6) * (0.9 + rng:NextNumber() * 0.3))
-		i.n = Items.RarityName[r] .. " " .. i.wt
-		i.v = math.floor(i.p * 5 * (1 + 0.3 * r))
-	elseif kind == "h" then
-		i.p = 2 + r * 3 + rng:NextInteger(0, 2)
-		i.n = Items.RarityName[r] .. " " .. ({ "Hood", "Cap", "Helm", "Great Helm", "Crown" })[r]
-		i.v = math.floor(i.p * 7 * (1 + 0.3 * r))
-	elseif kind == "b" then
-		i.p = r
-		i.n = Items.RarityName[r] .. " Boots"
-		i.v = math.floor(25 * r * (1 + 0.3 * r))
-	elseif kind == "a" then
-		i.p = 3 + r * 5 + rng:NextInteger(0, 3)
-		i.n = Items.RarityName[r] .. " Armor"
-		i.v = math.floor(i.p * 7 * (1 + 0.3 * r))
-	elseif kind == "t" then
-		i.p = r * 10 + rng:NextInteger(0, 5)
-		i.n = Items.RarityName[r] .. " Amulet"
-		i.v = math.floor(i.p * 6 * (1 + 0.3 * r))
-	else
+local function rollAffixes(i)
+	i.fx = {}
+	local n = math.max(0, i.r - 2)
+	local pool = table.clone(Items.AffixOrder)
+	for _ = 1, n do
+		local k = table.remove(pool, rng:NextInteger(1, #pool))
+		local a = Items.Affixes[k]
+		local v = a.per * i.r * (0.7 + rng:NextNumber() * 0.6)
+		v = (k == "sp") and math.max(1, math.floor(v + 0.5)) or math.floor(v * 10 + 0.5) / 10
+		table.insert(i.fx, { s = k, v = v })
+	end
+end
+Items.rollAffixes = rollAffixes
+
+local function basePower(kind, r)
+	if kind == "w" then return math.floor((4 + r * 6) * (0.9 + rng:NextNumber() * 0.3)) end
+	if kind == "h" then return 2 + r * 3 + rng:NextInteger(0, 2) end
+	if kind == "a" then return 3 + r * 5 + rng:NextInteger(0, 3) end
+	if kind == "b" then return r end
+	if kind == "t" then return r * 10 + rng:NextInteger(0, 5) end
+	if kind == "r" then return r * 2 end
+	return 0
+end
+Items.basePower = basePower
+
+function Items.rename(i)
+	local base
+	if i.k == "w" then
+		base = i.wt or Items.WeaponName[i.c] or "Weapon"
+	elseif i.k == "h" then
+		base = (i.at or "Leather") .. " " .. Items.HelmName[i.at or "Leather"]
+	elseif i.k == "a" then
+		base = Items.BodyName[i.at or "Leather"]
+		if i.at ~= "Plate" then
+			base = (i.at or "Leather") .. " " .. base
+		end
+	elseif i.k == "b" then
+		base = "Boots"
+	elseif i.k == "t" then
+		base = "Amulet"
+	elseif i.k == "r" then
+		base = "Ring"
+	end
+	i.n = Items.RarityName[i.r] .. " " .. base .. ((i.up or 0) > 0 and (" +" .. i.up) or "")
+end
+
+function Items.value(i)
+	local m = ({ w = 5, h = 7, a = 7, b = 25, t = 6, r = 30 })[i.k] or 5
+	local p = i.k == "b" and i.r or i.p
+	return math.floor(p * m * (1 + 0.3 * i.r) * (1 + 0.15 * (i.up or 0)))
+end
+
+-- kind: w h a b t r (gear) or l (treasure). at = armor type for h/a.
+function Items.make(kind, r, cls, wt, at)
+	local i = { k = kind, r = r, p = 0, c = "", up = 0 }
+	if kind == "l" or not ({ w = 1, h = 1, a = 1, b = 1, t = 1, r = 1 })[kind] then
 		local j = math.min(6, rng:NextInteger(0, 2) + r)
 		i.k = "l"
 		i.n = Items.Treasures[j][1]
 		i.v = math.floor(Items.Treasures[j][2] * (0.5 + 0.5 * r))
+		return i
 	end
+	if kind == "w" then
+		i.c = cls or Items.ClassOrder[rng:NextInteger(1, #Items.ClassOrder)]
+		local list = Items.ClassWeapons[i.c]
+		i.wt = wt or list[rng:NextInteger(1, #list)]
+	elseif kind == "h" or kind == "a" then
+		i.at = at or Items.ArmorOrder[rng:NextInteger(1, 3)]
+	end
+	i.p = basePower(kind, r)
+	rollAffixes(i)
+	Items.rename(i)
+	i.v = Items.value(i)
 	return i
 end
 
@@ -195,29 +411,49 @@ end
 function Items.roll(bonus, gearChance)
 	local r = Items.rollRarity(bonus)
 	if rng:NextNumber() < gearChance then
-		local kinds = { "w", "w", "h", "a", "b", "t" }
+		local kinds = { "w", "w", "h", "a", "b", "t", "r" }
 		return Items.make(kinds[rng:NextInteger(1, #kinds)], r)
 	end
 	return Items.make("l", r)
 end
 
+-- effective power after blacksmith upgrades (+8% per level)
+function Items.power(i)
+	return i.p * (1 + 0.08 * (i.up or 0))
+end
+
 function Items.describe(i)
-	if i.k == "w" then
-		local wt = Items.weaponType(i)
-		return i.c .. " · damage +" .. i.p .. " · " .. wt.info
+	if i.k == "l" then
+		return "treasure"
 	end
-	if i.k == "h" then return "defense +" .. i.p .. ", health +" .. i.p * 2 end
-	if i.k == "b" then return "speed +" .. i.p end
-	if i.k == "a" then return "defense +" .. i.p .. ", health +" .. i.p * 3 end
-	if i.k == "t" then return "health +" .. i.p end
-	return "treasure"
+	local p = math.floor(Items.power(i) + 0.5)
+	local d
+	if i.k == "w" then
+		d = i.c .. " · damage +" .. p .. " · " .. Items.weaponType(i).info
+	elseif i.k == "h" or i.k == "a" then
+		local at = Items.ArmorTypes[i.at or "Leather"]
+		d = (i.at or "Leather") .. " · defense +" .. math.floor(p * at.def + 0.5) .. " · health +" .. p * (i.k == "a" and 3 or 2)
+	elseif i.k == "b" then
+		d = "speed +" .. i.r + math.floor((i.up or 0) / 3)
+	elseif i.k == "t" then
+		d = "health +" .. p
+	elseif i.k == "r" then
+		d = "crit +" .. p .. "%"
+	end
+	for _, f in ipairs(i.fx or {}) do
+		local a = Items.Affixes[f.s]
+		if a then
+			d ..= " · +" .. f.v .. a.unit .. " " .. a.name
+		end
+	end
+	return d
 end
 
 function Items.gearScore(i)
 	if not i or i.k == "l" then
 		return 0
 	end
-	return i.r * 10 + i.p
+	return math.floor(i.r * 10 + Items.power(i) + #(i.fx or {}) * 5 + (i.up or 0) * 3)
 end
 
 -- names for NPC adventurers

@@ -57,7 +57,7 @@ end
 
 local function makeAvatar(name, cls, rarity)
 	local skin = SKIN[math.random(1, #SKIN)]
-	local cloth = CLOTH[cls]
+	local cloth = CLOTH[cls] or Color3.fromRGB(90, 70, 60)
 	local model
 	local ok = pcall(function()
 		local desc = Instance.new("HumanoidDescription")
@@ -179,7 +179,8 @@ function Bots.spawnDungeon(D, pos)
 		root:SetNetworkOwner(nil)
 	end)
 	local tracks = loadTracks(hum)
-	local hp = c.hp + r * 12
+	local mult = D.mult or { hp = 1, dm = 1 }
+	local hp = math.floor((c.hp + r * 12) * mult.hp)
 	hum.MaxHealth = hp
 	hum.Health = hp
 	hum.WalkSpeed = c.sp * 0.9
@@ -190,7 +191,7 @@ function Bots.spawnDungeon(D, pos)
 	light.Parent = root
 	local b = {
 		kind = "bot", name = name, cls = cls, c = c, r = r, model = model, hum = hum, root = root, D = D, tracks = tracks,
-		dm = c.dm + 4 + r * 6, armorDef = 3 + r * 5, bag = {}, aggro = {}, path = {},
+		dm = (c.dm + 4 + r * 6) * mult.dm, armorDef = (3 + r * 5) * mult.hp, bag = {}, aggro = {}, path = {},
 		hostile = math.random() < 0.55, lastAttack = 0, potions = 1 + math.random(0, 1),
 		leaveAt = os.clock() + math.random(150, 360), lastProgress = os.clock(), lastPos = root.Position,
 	}

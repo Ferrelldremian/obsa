@@ -106,6 +106,21 @@ function World.buildLobby(Items)
 	World.sign(merchant, "Merchant", Color3.fromRGB(255, 210, 120), 5)
 	World.prompt(counter, "Merchant", "Trade", "Merchant", 0, 12)
 	light(merchant, Color3.fromRGB(255, 200, 140), 20, 1)
+	-- blacksmith and anvil
+	local anvil = part({ Name = "Anvil", Size = Vector3.new(4, 2.5, 2), Position = Vector3.new(-45, 1.25, -26), Color = Color3.fromRGB(50, 50, 58), Material = Enum.Material.Metal, Parent = f })
+	part({ Size = Vector3.new(5, 0.8, 2.4), Position = Vector3.new(-45, 2.9, -26), Color = Color3.fromRGB(70, 70, 80), Material = Enum.Material.Metal, Parent = f })
+	local forge = part({ Size = Vector3.new(6, 5, 5), Position = Vector3.new(-56, 2.5, -26), Color = Color3.fromRGB(60, 40, 36), Material = Enum.Material.Brick, Parent = f })
+	local coals = part({ Size = Vector3.new(4, 0.6, 3), Position = Vector3.new(-56, 5.2, -26), Color = Color3.fromRGB(255, 110, 30), Material = Enum.Material.Neon, CanCollide = false, Parent = f })
+	local ff = Instance.new("Fire")
+	ff.Size = 4
+	ff.Heat = 6
+	ff.Parent = coals
+	light(coals, Color3.fromRGB(255, 140, 60), 30, 2)
+	local smith = part({ Size = Vector3.new(3, 6, 2), Position = Vector3.new(-49, 3, -26), Color = Color3.fromRGB(90, 60, 40), Parent = f })
+	part({ Size = Vector3.new(2.2, 2.2, 2.2), Position = Vector3.new(-49, 7.2, -26), Color = Color3.fromRGB(210, 160, 120), Parent = f })
+	World.sign(smith, "Blacksmith", Color3.fromRGB(255, 170, 90), 5)
+	World.prompt(anvil, "Blacksmith", "Craft & upgrade", "Blacksmith", 0, 12)
+	_ = forge
 	-- stash
 	local stash = part({ Name = "Stash", Size = Vector3.new(6, 3.5, 3.5), Position = Vector3.new(-45, 1.75, 24), Color = Color3.fromRGB(150, 105, 45), Material = Enum.Material.Wood, Parent = f })
 	part({ Size = Vector3.new(6.2, 0.6, 3.7), Position = Vector3.new(-45, 3.3, 24), Color = Color3.fromRGB(217, 164, 65), Material = Enum.Material.Metal, Parent = f })

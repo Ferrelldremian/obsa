@@ -1,0 +1,259 @@
+-- Runs the 35 class abilities. Each ability in Items.Abilities has a "kind"; this module
+-- knows how to do each kind (heal, buff, dash, area blast, shield...).
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
+
+local Abilities = {}
+local A -- context from Main: Session, stats, root, targetsFor, damage, rollDamage, Dungeons, strike, allies
+
+function Abilities.init(ctx)
+	A = ctx
+end
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local function ring(pos, radius, color, life)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Shape = Enum.PartType.Cylinder
+	p.Material = Enum.Material.Neon
+	p.Color = color
+	p.Transparency = 0.4
+	p.Size = Vector3.new(0.3, 2, 2)
+	p.CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	p.Parent = workspace
+	TweenService:Create(p, TweenInfo.new(life or 0.35), { Size = Vector3.new(0.3, radius * 2, radius * 2), Transparency = 1 }):Play()
+	Debris:AddItem(p, (life or 0.35) + 0.1)
+end
+
+local function warn(pos, radius, color, dur)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Shape = Enum.PartType.Cylinder
+	p.Material = Enum.Material.Neon
+	p.Color = color
+	p.Transparency = 0.6
+	p.Size = Vector3.new(0.25, radius * 2, radius * 2)
+	p.CFrame = CFrame.new(pos + Vector3.new(0, 0.25, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	p.Parent = workspace
+	Debris:AddItem(p, dur)
+end
+
+local function sparkle(part, color, t)
+	local sp = Instance.new("Sparkles")
+	sp.SparkleColor = color
+	sp.Parent = part
+	Debris:AddItem(sp, t or 1.2)
+end
+
+local function boom(pos)
+	local e = Instance.new("Explosion")
+	e.Position = pos
+	e.BlastRadius = 0
+	e.BlastPressure = 0
+	e.DestroyJointRadiusPercent = 0
+	e.Parent = workspace
+end
+
+-- slow a monster/NPC (or briefly a player) for a few seconds
+local function slow(target, amount)
+	if target.kind == "player" then
+		local s = A.Session[target.plr]
+		if s then
+			s.buffs = s.buffs or {}
+			table.insert(s.buffs, { sp = -6 * amount, untilT = os.clock() + 3 })
+			target.hum.WalkSpeed = A.stats(target.plr).sp
+			task.delay(3.05, function()
+				if target.hum.Parent and A.Session[target.plr] and A.Session[target.plr].inRaid then
+					target.hum.WalkSpeed = A.stats(target.plr).sp
+				end
+			end)
+		end
+		return
+	end
+	target.baseSpeed = target.baseSpeed or target.hum.WalkSpeed
+	target.hum.WalkSpeed = target.baseSpeed * (1 - amount)
+	task.delay(3.5, function()
+		if target.hum and target.hum.Parent and target.baseSpeed then
+			target.hum.WalkSpeed = target.baseSpeed
+		end
+	end)
+end
+
+local function hitArea(plr, D, center, radius, mult, ab, st)
+	local total = 0
+	for _, t in ipairs(A.targetsFor(plr, D)) do
+		if (t.root.Position - center).Magnitude <= radius then
+			local dmg, crit = A.rollDamage(st.dm * mult, st.crit)
+			total += A.damage(t, dmg, { kind = "player", plr = plr, name = plr.Name }, crit)
+			if ab.slow then
+				slow(t, ab.slow)
+			end
+		end
+	end
+	return total
+end
+
+local function aimPoint(plr, dir, range)
+	local ch = plr.Character
+	local head = ch and ch:FindFirstChild("Head")
+	rayParams.FilterDescendantsInstances = { ch }
+	local res = workspace:Raycast(head.Position, dir * range, rayParams)
+	local pos = res and res.Position or head.Position + dir * range
+	-- drop the point to the floor
+	local down = workspace:Raycast(pos + Vector3.new(0, 2, 0), Vector3.new(0, -40, 0), rayParams)
+	return down and down.Position or pos
+end
+
+local function addBuff(plr, ab)
+	local s = A.Session[plr]
+	local _, hum = A.root(plr)
+	if not (s and hum) then
+		return
+	end
+	s.buffs = s.buffs or {}
+	table.insert(s.buffs, { dmg = ab.dmg, def = ab.def, sp = ab.sp, as = ab.as, ls = ab.ls, untilT = os.clock() + ab.dur })
+	hum.WalkSpeed = A.stats(plr).sp
+	task.delay(ab.dur + 0.05, function()
+		if hum.Parent and A.Session[plr] then
+			hum.WalkSpeed = A.stats(plr).sp
+		end
+	end)
+	local hrp = A.root(plr)
+	if hrp then
+		sparkle(hrp, ab.def and Color3.fromRGB(120, 180, 255) or Color3.fromRGB(255, 120, 60), ab.dur)
+	end
+end
+
+function Abilities.use(plr, ab, dir)
+	local s = A.Session[plr]
+	local D = A.Dungeons[s.dungeon]
+	local hrp, hum = A.root(plr)
+	if not (D and hrp and hum) then
+		return
+	end
+	local st = A.stats(plr)
+	local kind = ab.kind
+	local cls = A.Items.Classes[A.Profiles[plr].cls]
+	local range = cls.melee and 45 or math.min(cls.rg, 90)
+
+	if kind == "heal_self" then
+		hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * ab.pct)
+		sparkle(hrp, Color3.fromRGB(120, 255, 140))
+	elseif kind == "heal_team" then
+		for _, m in ipairs(A.allies(plr, ab.radius)) do
+			local mh, mhum = A.root(m)
+			if mhum and mhum.Health > 0 then
+				mhum.Health = math.min(mhum.MaxHealth, mhum.Health + mhum.MaxHealth * ab.pct)
+				sparkle(mh, Color3.fromRGB(255, 240, 150))
+			end
+		end
+		ring(hrp.Position - Vector3.new(0, 3, 0), ab.radius, Color3.fromRGB(255, 230, 140), 0.6)
+	elseif kind == "buff" then
+		if ab.cost then
+			hum.Health = math.max(1, hum.Health - hum.MaxHealth * ab.cost)
+		end
+		for _, m in ipairs(ab.team and A.allies(plr, 40) or { plr }) do
+			addBuff(m, ab)
+		end
+		if ab.team then
+			ring(hrp.Position - Vector3.new(0, 3, 0), 40, Color3.fromRGB(255, 200, 90), 0.6)
+		end
+	elseif kind == "invis" then
+		s.hiddenUntil = os.clock() + ab.dur
+		addBuff(plr, { sp = ab.sp, dur = ab.dur })
+		local saved = {}
+		for _, part in ipairs(plr.Character:GetDescendants()) do
+			if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+				saved[part] = part.Transparency
+				part.Transparency = math.max(part.Transparency, 0.85)
+			end
+		end
+		local smoke = Instance.new("Smoke")
+		smoke.Color = Color3.fromRGB(60, 60, 70)
+		smoke.Size = 3
+		smoke.Parent = hrp
+		Debris:AddItem(smoke, 1)
+		task.delay(ab.dur, function()
+			for part, tr in pairs(saved) do
+				if part.Parent then
+					part.Transparency = tr
+				end
+			end
+		end)
+	elseif kind == "nexthit" then
+		s.nextHit = ab.mult
+		sparkle(hrp, Color3.fromRGB(255, 60, 60), 2)
+	elseif kind == "multishot" then
+		local half = (ab.n - 1) / 2
+		for i = 0, ab.n - 1 do
+			A.strike(plr, CFrame.fromAxisAngle(Vector3.yAxis, math.rad((i - half) * ab.spread)) * dir, ab.mult)
+		end
+	elseif kind == "aoe_aim" then
+		local at = aimPoint(plr, dir, range)
+		local color = ab.drain and Color3.fromRGB(150, 60, 200) or (ab.slow and Color3.fromRGB(120, 200, 255) or Color3.fromRGB(255, 130, 40))
+		local function go()
+			if not (A.Session[plr] and A.Session[plr].inRaid) then
+				return
+			end
+			boom(at)
+			ring(at, ab.radius, color)
+			local dealt = hitArea(plr, D, at, ab.radius, ab.mult, ab, A.stats(plr))
+			if ab.drain and hum.Parent then
+				hum.Health = math.min(hum.MaxHealth, hum.Health + dealt * ab.drain)
+			end
+		end
+		if ab.delay then
+			warn(at, ab.radius, color, ab.delay)
+			task.delay(ab.delay, go)
+		else
+			go()
+		end
+	elseif kind == "aoe_self" then
+		local at = hrp.Position - Vector3.new(0, 2.5, 0)
+		ring(at, ab.radius, ab.slow and Color3.fromRGB(140, 210, 255) or Color3.fromRGB(255, 170, 80))
+		hitArea(plr, D, hrp.Position, ab.radius, ab.mult, ab, st)
+	elseif kind == "dash" then
+		local flat = Vector3.new(dir.X, 0, dir.Z)
+		flat = flat.Magnitude > 0.01 and flat.Unit or hrp.CFrame.LookVector
+		if ab.back then
+			flat = -flat
+		end
+		rayParams.FilterDescendantsInstances = { plr.Character }
+		local res = workspace:Raycast(hrp.Position, flat * ab.dist, rayParams)
+		local dist = res and math.max(0, (res.Position - hrp.Position).Magnitude - 3) or ab.dist
+		local dest = hrp.Position + flat * dist
+		hrp.CFrame = CFrame.lookAt(dest, dest + (ab.back and -flat or flat))
+		sparkle(hrp, Color3.fromRGB(180, 180, 255), 0.6)
+		if ab.mult then
+			ring(dest - Vector3.new(0, 2.5, 0), ab.radius, Color3.fromRGB(255, 170, 80))
+			hitArea(plr, D, dest, ab.radius, ab.mult, ab, st)
+		end
+	elseif kind == "shield" then
+		for _, m in ipairs(ab.team and A.allies(plr, 40) or { plr }) do
+			local ms = A.Session[m]
+			local mh, mhum = A.root(m)
+			if ms and mhum then
+				ms.shield = mhum.MaxHealth * ab.pct
+				ms.shieldUntil = os.clock() + ab.dur
+				local ff = Instance.new("ForceField")
+				ff.Visible = true
+				ff.Parent = m.Character
+				Debris:AddItem(ff, ab.dur)
+				_ = mh
+			end
+		end
+		if ab.sp then
+			addBuff(plr, { sp = ab.sp, dur = ab.dur })
+		end
+	end
+end
+
+return Abilities

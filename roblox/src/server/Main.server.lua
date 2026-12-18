@@ -15,6 +15,7 @@ local Visuals = require(Shared:WaitForChild("Visuals"))
 local World = require(script.Parent:WaitForChild("World"))
 local Mobs = require(script.Parent:WaitForChild("Mobs"))
 local Bots = require(script.Parent:WaitForChild("Bots"))
+local AbilitiesMod = require(script.Parent:WaitForChild("Abilities"))
 local Classes = Items.Classes
 
 ---------------------------------------------------------------- remotes
@@ -47,7 +48,7 @@ end)
 local Profiles, Session, Dirty = {}, {}, {}
 
 local function newProfile()
-	return { gold = 0, stash = {}, eq = { w = 0, h = 0, a = 0, b = 0, t = 0 }, cls = "Fighter", pot = 2, nid = 1, raid = 0, kills = 0, extracts = 0, deaths = 0, xp = 0, level = 1, storyFloor = 1, lastDaily = "" }
+	return { gold = 0, stash = {}, eq = { w = 0, h = 0, a = 0, b = 0, t = 0 }, cls = "Fighter", pot = 2, nid = 1, raid = 0, kills = 0, extracts = 0, deaths = 0, xp = 0, level = 1, storyFloor = 1, lastDaily = "", mats = {}, load = {} }
 end
 
 local function loadProfile(plr)
@@ -73,6 +74,12 @@ local function loadProfile(plr)
 		p.eq[slot] = p.eq[slot] or 0
 	end
 	p.xp, p.level, p.storyFloor, p.lastDaily = p.xp or 0, p.level or 1, p.storyFloor or 1, p.lastDaily or ""
+	p.mats, p.load = p.mats or {}, p.load or {}
+	for _, it in ipairs(p.stash) do
+		if it.k == "w" and not it.wt then
+			it.wt = Items.WeaponName[it.c]
+		end
+	end
 	return p
 end
 
@@ -122,33 +129,84 @@ local function isEquipped(p, id)
 end
 
 local function stats(plr)
-	local p = Profiles[plr]
+	local p, s = Profiles[plr], Session[plr]
 	local c = Classes[p.cls]
 	local lb = Items.levelBonus(p.level)
 	local gs, e = 0, {}
 	for _, slot in ipairs(Items.Slots) do
 		local _, _, it = find(plr, p.eq[slot])
-		if it then
+		if it and Items.canEquip(it, p.cls) then
 			gs += Items.gearScore(it)
 			e[slot] = it
 		end
 	end
-	local w, h, a, b, t = e.w, e.h, e.a, e.b, e.t
+	local w = e.w
 	local wt = Items.weaponType(w, p.cls)
-	if w and w.c ~= p.cls then
-		wt = Items.WeaponTypes[Items.WeaponName[p.cls]]
+	local st = { hp = c.hp + lb.hp, dm = c.dm + lb.dm, def = 0, sp = c.sp, crit = 10, cdr = 0, ls = 0, dmgp = 0 }
+	if w then
+		st.dm += Items.power(w)
 	end
-	return {
-		hp = c.hp + lb.hp + (a and a.p * 3 or 0) + (h and h.p * 2 or 0) + (t and t.p or 0),
-		dm = math.floor((c.dm + lb.dm + (w and w.p or 0)) * wt.dm + 0.5),
-		def = (a and a.p or 0) + (h and h.p or 0),
-		sp = c.sp + (b and b.p or 0),
-		cd = c.cd * wt.cd, rg = c.rg * wt.rg, gs = gs, weapon = w, helmet = h, wt = wt,
-	}
+	for _, k in ipairs({ "h", "a" }) do
+		local it = e[k]
+		if it then
+			local at = Items.ArmorTypes[it.at or "Leather"]
+			local pw = Items.power(it)
+			st.def += pw * at.def
+			st.hp += pw * (k == "a" and 3 or 2)
+			st.cdr += at.cdr or 0
+			st.crit += at.crit or 0
+			st.sp += at.sp or 0
+		end
+	end
+	if e.b then
+		st.sp += e.b.r + math.floor((e.b.up or 0) / 3)
+	end
+	if e.t then
+		st.hp += Items.power(e.t)
+	end
+	if e.r then
+		st.crit += Items.power(e.r)
+	end
+	for _, it in pairs(e) do
+		for _, f in ipairs(it.fx or {}) do
+			if st[f.s] then
+				st[f.s] += f.v
+			end
+		end
+	end
+	-- temporary buffs from abilities
+	local t = os.clock()
+	local dmgB, drB, asB, lsB, spB = 0, 0, 0, 0, 0
+	if s and s.buffs then
+		for i = #s.buffs, 1, -1 do
+			local b = s.buffs[i]
+			if b.untilT < t then
+				table.remove(s.buffs, i)
+			else
+				dmgB += b.dmg or 0
+				drB = math.max(drB, b.def or 0)
+				asB += b.as or 0
+				lsB += b.ls or 0
+				spB += b.sp or 0
+			end
+		end
+	end
+	st.dm = math.floor(st.dm * wt.dm * (1 + st.dmgp / 100 + dmgB) + 0.5)
+	st.cd = c.cd * wt.cd / (1 + asB)
+	st.rg = c.rg * wt.rg
+	st.sp = math.max(8, st.sp + spB)
+	st.cdr = math.min(40, st.cdr)
+	st.crit = math.min(60, st.crit)
+	st.ls = st.ls / 100 + lsB
+	st.dr = math.min(0.8, drB)
+	st.hp = math.floor(st.hp)
+	st.def = math.floor(st.def)
+	st.gs, st.weapon, st.helmet, st.wt = gs, w, e.h, wt
+	return st
 end
 
 local function cleanItem(i)
-	return { id = i.id, k = i.k, r = i.r, p = i.p, c = i.c, n = i.n, v = i.v }
+	return { id = i.id, k = i.k, r = i.r, p = i.p, c = i.c, n = i.n, v = i.v, wt = i.wt, at = i.at, up = i.up, fx = i.fx }
 end
 
 local function now()
@@ -351,12 +409,25 @@ local function damage(target, amount, src, crit)
 		if not (s and s.inRaid) or (s.protectUntil or 0) > os.clock() then
 			return 0
 		end
-		applied = reduce(amount, stats(target.plr).def)
+		local tst = stats(target.plr)
+		applied = math.floor(reduce(amount, tst.def) * (1 - tst.dr) + 0.5)
+		if s.shield and s.shield > 0 and (s.shieldUntil or 0) > os.clock() then
+			local absorb = math.min(s.shield, applied)
+			s.shield -= absorb
+			applied -= absorb
+		end
 		s.lastSrc = src
 		target.hum.Health -= applied
 	end
 	if src and src.kind == "player" then
 		HitEvent:FireClient(src.plr, target.root.Position + Vector3.new(0, 3, 0), applied, crit)
+		local ls = Profiles[src.plr] and stats(src.plr).ls or 0
+		if ls > 0 then
+			local _, ahum = root(src.plr)
+			if ahum and ahum.Health > 0 then
+				ahum.Health = math.min(ahum.MaxHealth, ahum.Health + applied * ls)
+			end
+		end
 	end
 	return applied
 end
@@ -369,6 +440,32 @@ local function credit(src, xp)
 		addXP(src.plr, xp or 5)
 		updateLeaderstats(src.plr)
 	end
+end
+
+---------------------------------------------------------------- crafting materials
+-- in a dungeon they go in your run pouch (lost if you die in a raid); otherwise straight to the bank
+local function addMats(plr, mats, quiet)
+	local p, s = Profiles[plr], Session[plr]
+	if not (p and s) then
+		return
+	end
+	local pouch = s.inRaid and s.mats or p.mats
+	local parts = {}
+	for k, n in pairs(mats) do
+		if n > 0 and Items.Mats[k] then
+			pouch[k] = (pouch[k] or 0) + n
+			table.insert(parts, "+" .. n .. " " .. Items.Mats[k].name)
+		end
+	end
+	Dirty[plr] = true
+	if not quiet and #parts > 0 then
+		FeedEvent:FireClient(plr, table.concat(parts, ", "))
+	end
+end
+
+local function rareChance(D)
+	local b = Items.Brackets[D.bracket or 1]
+	return (b and b.rare or 0) + (D.depths and 0.12 or 0) + (D.floor and math.min(0.2, D.floor * 0.02) or 0)
 end
 
 local function projectile(D, from, target, opts)
@@ -442,6 +539,27 @@ end
 function Ctx.onMobDied(m, src, pos)
 	local D = m.D
 	credit(src, m.boss and 120 or 6)
+	if src and src.kind == "player" and not m.boss then
+		local mm = Items.MobMats[m.name]
+		if mm and math.random() < mm[2] * (D.depths and 1.4 or 1) then
+			addMats(src.plr, { [mm[1]] = (D.bracket or 1) >= 3 and 2 or 1 })
+		end
+		if math.random() < rareChance(D) * 0.25 then
+			addMats(src.plr, { essence = 1 })
+		end
+	end
+	if m.boss then
+		-- every adventurer in the dungeon gets boss materials
+		for _, a in ipairs(adventurers(D)) do
+			if a.kind == "player" then
+				local drop = { crystal = math.random(1, 2) + ((D.bracket or 1) - 1), essence = math.random(1, 2) }
+				if math.random() < 0.15 + rareChance(D) * 2 then
+					drop.ancient = 1
+				end
+				addMats(a.plr, drop)
+			end
+		end
+	end
 	if m.boss and D.story then
 		Ctx.storyBossDown(D, pos)
 	elseif m.boss and D.depthsD then
@@ -484,6 +602,7 @@ local function clearDungeon(old)
 	end
 	old.folder:Destroy()
 	Dungeons[old.def.id] = nil
+	workspace:SetAttribute("Count_" .. old.def.id, 0)
 end
 
 local function populate(D, def, mult, bossMult)
@@ -521,36 +640,60 @@ function openRed(D, pos)
 	feed(D, "A red portal has opened! It leads deeper, to the Depths.")
 end
 
-local function buildDungeon(def)
-	for _, key in ipairs({ def.id, def.id .. "_depths" }) do
-		if Dungeons[key] then
-			clearDungeon(Dungeons[key])
-		end
-	end
+-- raids are split by level bracket so you only meet players near your level.
+-- Each bracket has its own copy of each dungeon (and its Depths), built when someone enters.
+local function getRaid(def, k)
+	local key = def.id .. "_b" .. k
 	local idx, endT = cycle(def)
-	local D = World.buildDungeon(def, idx)
-	D.mobs, D.bots, D.raidEnd, D.botSpawns, D.idx = {}, {}, endT, 0, idx
-	Dungeons[def.id] = D
-	populate(D, def)
+	local D = Dungeons[key]
+	if D and D.idx == idx and D.folder.Parent then
+		return D
+	end
+	if D then
+		if D.depthsD then
+			clearDungeon(D.depthsD)
+		end
+		clearDungeon(D)
+	end
+	local B = Items.Brackets[k]
+	local rdef = table.clone(def)
+	rdef.id = key
+	rdef.theme = def.id
+	rdef.name = def.name .. (k > 1 and (" · " .. B.name) or "")
+	rdef.origin = def.origin + Vector3.new((k - 1) * 900, 0, 0)
+	rdef.lootBonus = def.lootBonus + B.loot
+	rdef.index = def.index + k * 3
+	D = World.buildDungeon(rdef, idx)
+	D.mobs, D.bots, D.raidEnd, D.botSpawns, D.idx, D.bracket, D.raid, D.base = {}, {}, endT, 0, idx, k, true, def
+	D.mult = { hp = B.hp, dm = B.dm }
+	Dungeons[key] = D
+	populate(D, rdef, D.mult, D.mult)
 	openBlue(D)
 	-- the Depths: a second, harder level of the same dungeon reached by red portals
-	local ddef = table.clone(def)
-	ddef.id = def.id .. "_depths"
-	ddef.name = def.name .. " · Depths"
-	ddef.theme = def.id
-	ddef.origin = def.origin + Vector3.new(420, 0, 0)
-	ddef.lootBonus = def.lootBonus + 14
-	ddef.index = def.index + 20
+	local ddef = table.clone(rdef)
+	ddef.id = key .. "_depths"
+	ddef.name = rdef.name .. " · Depths"
+	ddef.origin = rdef.origin + Vector3.new(420, 0, 0)
+	ddef.lootBonus = rdef.lootBonus + 14
+	ddef.index = rdef.index + 20
 	local DD = World.buildDungeon(ddef, idx)
-	DD.mobs, DD.bots, DD.raidEnd, DD.botSpawns, DD.idx, DD.depths = {}, {}, endT, 0, idx, true
+	DD.mobs, DD.bots, DD.raidEnd, DD.botSpawns, DD.idx, DD.depths, DD.bracket, DD.base = {}, {}, endT, 0, idx, true, k, def
+	DD.mult = { hp = B.hp * 1.5, dm = B.dm * 1.3 }
 	Dungeons[ddef.id] = DD
-	populate(DD, ddef, { hp = 1.5, dm = 1.3 }, { hp = 1.3, dm = 1.2 })
+	populate(DD, ddef, DD.mult, { hp = B.hp * 1.3, dm = B.dm * 1.2 })
 	openBlue(DD)
 	openBlue(DD)
 	D.depthsD = DD
-	workspace:SetAttribute("End_" .. def.id, endT)
-	workspace:SetAttribute("End_" .. ddef.id, endT)
 	return D
+end
+
+local function loadoutOf(p)
+	local l = p.load[p.cls]
+	if type(l) ~= "table" then
+		l = Items.defaultLoadout(p.cls)
+		p.load[p.cls] = l
+	end
+	return l
 end
 
 ---------------------------------------------------------------- state to client
@@ -597,12 +740,14 @@ function sendState(plr, msg)
 	local area
 	local D = s.inRaid and s.dungeon and Dungeons[s.dungeon]
 	if D then
-		area = { name = D.def.name, theme = D.def.theme or D.def.id, story = D.story == true, sanctuary = D.sanctuary == true, depths = D.depths == true, floor = D.floor, endKey = (not D.story) and ("End_" .. D.def.id) or nil }
+		area = { name = D.def.name, theme = D.def.theme or D.def.id, story = D.story == true, sanctuary = D.sanctuary == true, depths = D.depths == true, floor = D.floor, endKey = D.base and ("End_" .. D.base.id) or nil }
 	end
 	local st = stats(plr)
 	StateEvent:FireClient(plr, {
 		level = p.level, xp = p.xp, xpNext = Items.xpFor(p.level), storyFloor = p.storyFloor or 1,
-		cd = st.cd, rg = st.rg, sp = st.sp, wtModel = st.wt.model, area = area, openParties = open,
+		cd = st.cd, rg = st.rg, sp = st.sp, wtModel = st.wt.model, wtScale = st.wt.scale or 1, area = area, openParties = open,
+		crit = st.crit, cdr = st.cdr, ls = math.floor(st.ls * 100 + 0.5), mats = p.mats, runMats = s.mats or {},
+		loadout = loadoutOf(p), bracket = Items.bracketFor(p.level),
 		runShop = s.shopOpen and D and D.sanctuary or nil,
 		gold = p.gold, pot = p.pot, cls = p.cls, eq = p.eq, stash = p.stash, bag = s.bag,
 		inRaid = s.inRaid, dungeon = s.dungeon, loot = loot,
@@ -656,7 +801,7 @@ local function weaponOn(plr, st)
 		old:Destroy()
 	end
 	local att = hand:FindFirstChild("RightGripAttachment")
-	Visuals.attach(Visuals.weapon(st.wt.model, st.weapon and Items.RarityColor[st.weapon.r] or nil, 1), hand, att and att.CFrame or CFrame.new(0, -1, 0))
+	Visuals.attach(Visuals.weapon(st.wt.model, st.weapon and Items.RarityColor[st.weapon.r] or nil, st.wt.scale or 1), hand, att and att.CFrame or CFrame.new(0, -1, 0))
 	-- helmet
 	local oldHelm = ch:FindFirstChild("VB_Helmet")
 	if oldHelm then
@@ -709,6 +854,7 @@ local function enterOne(plr, D, spawnPos)
 	weaponOn(plr, st)
 	s.inRaid, s.dungeon, s.loot, s.lastSrc, s.enteredAt, s.raidKills = true, D.def.id, nil, nil, os.clock(), p.kills or 0
 	s.extracting = false
+	s.mats, s.buffs, s.shield, s.nextHit, s.cds = {}, {}, 0, nil, {}
 	s.protectUntil = os.clock() + 8
 	local ff = Instance.new("ForceField")
 	ff.Visible = true
@@ -756,10 +902,27 @@ end
 
 local function enterDungeon(plr, id)
 	local s, p = Session[plr], Profiles[plr]
-	local D = Dungeons[id]
-	if not D or s.inRaid then
+	local def = Items.DungeonById[id]
+	if not def or s.inRaid then
 		return
 	end
+	-- the group's bracket is set by its highest-level member
+	local k = 1
+	for _, m in ipairs(s.party and s.party.members or { plr }) do
+		if Profiles[m] then
+			k = math.max(k, Items.bracketFor(Profiles[m].level))
+		end
+	end
+	if s.party and s.party.leader ~= plr then
+		say(plr, "Only your party leader can choose the dungeon.")
+		return
+	end
+	local _, cycleEnd = cycle(def)
+	if cycleEnd - now() < 90 then
+		say(plr, def.name .. " is about to collapse. Try another dungeon or wait.")
+		return
+	end
+	local D = getRaid(def, k)
 	if s.party and s.party.leader ~= plr then
 		say(plr, "Only your party leader can choose the dungeon.")
 		return
@@ -807,7 +970,7 @@ local function isSanctuary(floor)
 	return floor % 3 == 0
 end
 
-local function buildStory(floor, runId)
+local function buildStory(floor, runId, bracket)
 	local slot = 1
 	while storySlots[slot] do
 		slot += 1
@@ -831,16 +994,18 @@ local function buildStory(floor, runId)
 		D = World.buildDungeon(def, (os.time() % 100000) + floor, { gn = 4, story = true })
 	end
 	D.mobs, D.bots, D.raidEnd, D.botSpawns, D.slot, D.floor, D.runId = {}, {}, math.huge, 0, slot, floor, runId
+	D.bracket = bracket or 1
+	local B = Items.Brackets[D.bracket]
 	Dungeons[def.id] = D
 	if not D.sanctuary then
-		local mult = { hp = 1 + 0.18 * (floor - 1), dm = 1 + 0.1 * (floor - 1) }
+		local mult = { hp = (1 + 0.18 * (floor - 1)) * B.hp, dm = (1 + 0.1 * (floor - 1)) * B.dm }
 		for _, c in ipairs(D.chestSpots) do
 			makeContainer(D, "chest", c.pos, nil, c.rich)
 		end
 		for _, sp in ipairs(D.mobSpots) do
 			Mobs.spawn(D, sp.type, sp.pos, mult)
 		end
-		Mobs.spawn(D, base.boss, D.bossSpot, { hp = 0.3 + 0.07 * floor, dm = 0.7 + 0.06 * floor })
+		Mobs.spawn(D, base.boss, D.bossSpot, { hp = (0.3 + 0.07 * floor) * B.hp, dm = (0.7 + 0.06 * floor) * B.dm })
 	end
 	return D
 end
@@ -896,7 +1061,7 @@ local function startStory(plr, floor)
 	end
 	nextRun += 1
 	local group = s.party and s.party.members or { plr }
-	local D = buildStory(floor, nextRun)
+	local D = buildStory(floor, nextRun, Items.bracketFor(p.level))
 	local any = false
 	for _, m in ipairs(group) do
 		local ms = Session[m]
@@ -921,7 +1086,7 @@ local function descend(D)
 			table.insert(members, plr)
 		end
 	end
-	local nextD = buildStory(D.floor + 1, D.runId)
+	local nextD = buildStory(D.floor + 1, D.runId, D.bracket)
 	local spawnPos = storySpawn(nextD)
 	for _, plr in ipairs(members) do
 		local s, p = Session[plr], Profiles[plr]
@@ -992,6 +1157,12 @@ local function extract(plr)
 	end
 	local kills = (p.kills or 0) - (s.raidKills or 0)
 	addXP(plr, 40 + value / 10)
+	local matCount = 0
+	for k, n in pairs(s.mats or {}) do
+		p.mats[k] = (p.mats[k] or 0) + n
+		matCount += n
+	end
+	s.mats = {}
 	s.bag, s.inRaid, s.loot, s.dungeon = {}, false, nil, nil
 	p.raid = 0
 	p.extracts = (p.extracts or 0) + 1
@@ -999,7 +1170,7 @@ local function extract(plr)
 	s.skipDeath = true
 	updateLeaderstats(plr)
 	toLobby(plr)
-	table.insert(lines, 1, "Loot value: " .. value .. " gold   ·   Kills: " .. kills)
+	table.insert(lines, 1, "Loot value: " .. value .. " gold   ·   Kills: " .. kills .. (matCount > 0 and ("   ·   Materials: " .. matCount) or ""))
 	if sold > 0 then
 		table.insert(lines, 2, "Stash full: auto-sold " .. sold .. " items.")
 	end
@@ -1065,6 +1236,7 @@ function die(plr, why)
 	if not (s and s.inRaid) then
 		return
 	end
+	s.mats, s.buffs, s.shield = {}, {}, 0
 	local D = Dungeons[s.dungeon]
 	if s.lastSrc and s.lastSrc.kind == "player" and s.lastSrc.plr ~= plr then
 		credit(s.lastSrc, 50)
@@ -1141,8 +1313,8 @@ local function targetsFor(plr, D)
 	return list
 end
 
-local function rollDamage(base)
-	local crit = math.random() < 0.1
+local function rollDamage(base, critPct)
+	local crit = math.random() * 100 < (critPct or 10)
 	return math.floor(base * (0.9 + math.random() * 0.2) * (crit and 1.75 or 1) + 0.5), crit
 end
 
@@ -1173,6 +1345,10 @@ local function strike(plr, dir, mult)
 	local origin = head.Position
 	local st = stats(plr)
 	local srcInfo = { kind = "player", plr = plr, name = plr.Name }
+	if s.nextHit and s.inRaid then
+		mult *= s.nextHit
+		s.nextHit = nil
+	end
 
 	if not s.inRaid then
 		-- lobby: only the training dummy can be hit
@@ -1188,7 +1364,7 @@ local function strike(plr, dir, mult)
 			bolt(origin + Vector3.new(0, -0.6, 0), res and res.Position or origin + dir * st.rg, Color3.fromRGB(230, 220, 180), 0.15)
 		end
 		if ok then
-			local dmg, crit = rollDamage(st.dm * mult)
+			local dmg, crit = rollDamage(st.dm * mult, st.crit)
 			HitEvent:FireClient(plr, dummy.Position + Vector3.new(0, 4, 0), dmg, crit)
 		end
 		return
@@ -1209,7 +1385,7 @@ local function strike(plr, dir, mult)
 			local flat = Vector3.new(off.X, 0, off.Z)
 			local reach = st.rg + (t.boss and 4 or 1.5)
 			if off.Magnitude <= reach and (flat.Magnitude < 3 or flat.Unit:Dot(flatDir) > cosCone) and lineClear(origin, t.root.Position, { ch, t.model }) then
-				local dmg, crit = rollDamage(st.dm * mult)
+				local dmg, crit = rollDamage(st.dm * mult, st.crit)
 				damage(t, dmg, srcInfo, crit)
 			end
 		end
@@ -1225,7 +1401,7 @@ local function strike(plr, dir, mult)
 			end
 			local t = model and targetByModel(list, model)
 			if t then
-				local dmg, crit = rollDamage(st.dm * mult)
+				local dmg, crit = rollDamage(st.dm * mult, st.crit)
 				damage(t, dmg, srcInfo, crit)
 			end
 		end
@@ -1249,84 +1425,56 @@ AttackEvent.OnServerEvent:Connect(function(plr, dir)
 	strike(plr, dir.Unit, 1)
 end)
 
-AbilityEvent.OnServerEvent:Connect(function(plr, dir)
+local function allies(plr, radius)
+	local s = Session[plr]
+	local hrp = root(plr)
+	local list = { plr }
+	if s.party and hrp then
+		for _, m in ipairs(s.party.members) do
+			local ms = Session[m]
+			local mh = root(m)
+			if m ~= plr and ms and ms.inRaid and ms.dungeon == s.dungeon and mh and (mh.Position - hrp.Position).Magnitude <= radius then
+				table.insert(list, m)
+			end
+		end
+	end
+	return list
+end
+
+AbilitiesMod.init({
+	Items = Items, Session = Session, Profiles = Profiles, Dungeons = Dungeons, stats = stats, root = root,
+	targetsFor = targetsFor, damage = damage, rollDamage = rollDamage, strike = strike, allies = allies,
+})
+
+AbilityEvent.OnServerEvent:Connect(function(plr, slot, dir)
 	local p, s = Profiles[plr], Session[plr]
-	if not (p and s and s.inRaid) or typeof(dir) ~= "Vector3" or dir.Magnitude < 0.5 then
+	if not (p and s and s.inRaid) or type(slot) ~= "number" or typeof(dir) ~= "Vector3" or dir.Magnitude < 0.5 then
 		return
 	end
-	dir = dir.Unit
-	local c = Classes[p.cls]
+	slot = math.floor(slot)
+	if slot < 1 or slot > 3 or p.level < Items.SLOT_LEVELS[slot] then
+		return
+	end
+	local ab = Items.Abilities[loadoutOf(p)[slot] or ""]
+	if not ab or ab.cls ~= p.cls or p.level < ab.lvl or s.extracting then
+		return
+	end
 	local t = os.clock()
-	if (s.abilityReady or 0) > t then
+	s.cds = s.cds or {}
+	if (s.cds[ab.id] or 0) > t then
 		return
 	end
-	local hrp, hum = root(plr)
-	if not (hrp and hum and hum.Health > 0) then
+	local _, hum = root(plr)
+	if not (hum and hum.Health > 0) then
 		return
 	end
-	s.abilityReady = t + c.ability.cd
-	AbilityEvent:FireClient(plr, c.ability.cd)
-	if p.cls == "Fighter" then
-		hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * 0.3)
-		local sp = Instance.new("Sparkles")
-		sp.SparkleColor = Color3.fromRGB(120, 255, 140)
-		sp.Parent = hrp
-		Debris:AddItem(sp, 1.5)
-	elseif p.cls == "Rogue" then
-		s.hiddenUntil = t + 6
-		hum.WalkSpeed = c.sp + 8
-		local ch = plr.Character
-		local saved = {}
-		for _, part in ipairs(ch:GetDescendants()) do
-			if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
-				saved[part] = part.Transparency
-				part.Transparency = math.max(part.Transparency, 0.85)
-			end
-		end
-		local smoke = Instance.new("Smoke")
-		smoke.Color = Color3.fromRGB(60, 60, 70)
-		smoke.Size = 3
-		smoke.Parent = hrp
-		Debris:AddItem(smoke, 1)
-		task.delay(6, function()
-			for part, tr in pairs(saved) do
-				if part.Parent then
-					part.Transparency = tr
-				end
-			end
-			if hum.Parent and Session[plr] and Session[plr].inRaid and Profiles[plr] then
-				hum.WalkSpeed = stats(plr).sp
-			end
-		end)
-	elseif p.cls == "Ranger" then
-		for i = -2, 2 do
-			strike(plr, (CFrame.fromAxisAngle(Vector3.yAxis, math.rad(i * 6)) * dir), 0.8)
-		end
-	elseif p.cls == "Wizard" then
-		local ch = plr.Character
-		local head = ch:FindFirstChild("Head")
-		rayParams.FilterDescendantsInstances = { ch }
-		local res = workspace:Raycast(head.Position, dir * c.rg, rayParams)
-		local at = res and res.Position or head.Position + dir * c.rg
-		bolt(head.Position, at, Color3.fromRGB(255, 120, 30), 1.2)
-		local boom = Instance.new("Explosion")
-		boom.Position = at
-		boom.BlastRadius = 0
-		boom.BlastPressure = 0
-		boom.DestroyJointRadiusPercent = 0
-		boom.Parent = workspace
-		local D = Dungeons[s.dungeon]
-		if D then
-			revealRogue(plr)
-			local st = stats(plr)
-			for _, tg in ipairs(targetsFor(plr, D)) do
-				if (tg.root.Position - at).Magnitude <= 13 then
-					local dmg, crit = rollDamage(st.dm * 2.2)
-					damage(tg, dmg, { kind = "player", plr = plr, name = plr.Name }, crit)
-				end
-			end
-		end
+	local cd = ab.cd * (1 - stats(plr).cdr / 100)
+	s.cds[ab.id] = t + cd
+	AbilityEvent:FireClient(plr, slot, cd)
+	if ab.kind ~= "invis" and ab.kind ~= "heal_self" and ab.kind ~= "shield" then
+		revealRogue(plr)
 	end
+	AbilitiesMod.use(plr, ab, dir.Unit)
 end)
 
 ---------------------------------------------------------------- prompts
@@ -1387,6 +1535,14 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(pp, p
 		end
 	elseif pp.Name == "Search" and s.inRaid and Containers[obj] and near(plr, obj, 14) then
 		local c = Containers[obj]
+		if not c.items and c.title == "Chest" then
+			local D = c.D
+			local drop = {}
+			if math.random() < 0.6 then drop.iron = math.random(1, 2) end
+			if math.random() < 0.4 then drop.hide = 1 end
+			if math.random() < rareChance(D) then drop[math.random() < 0.5 and "essence" or "crystal"] = 1 end
+			addMats(plr, drop)
+		end
 		if not c.items then
 			c.items = {}
 			for i = 1, math.random(1, 3) do
@@ -1450,6 +1606,123 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 		end
 	elseif action == "closeshop" then
 		s.shopOpen = false
+	elseif action == "setability" and type(arg) == "table" and not s.inRaid then
+		local slot, id = tonumber(arg.slot), arg.id
+		local ab = Items.Abilities[id or ""]
+		if slot and slot >= 1 and slot <= 3 and p.level >= Items.SLOT_LEVELS[slot] and ab and ab.cls == p.cls and p.level >= ab.lvl then
+			local l = loadoutOf(p)
+			for i = 1, 3 do
+				if l[i] == id then
+					l[i] = ""
+				end
+			end
+			l[slot] = id
+		end
+	elseif (action == "upgrade" or action == "ascend" or action == "reforge" or action == "salvage") and type(arg) == "number" and not s.inRaid then
+		local it
+		for _, x in ipairs(p.stash) do
+			if x.id == arg then
+				it = x
+			end
+		end
+		if it and it.k ~= "l" then
+			local function canPay(gold, mats)
+				if p.gold < gold then
+					return false
+				end
+				for k, n in pairs(mats) do
+					if (p.mats[k] or 0) < n then
+						return false
+					end
+				end
+				return true
+			end
+			local function pay(gold, mats)
+				p.gold -= gold
+				for k, n in pairs(mats) do
+					p.mats[k] -= n
+				end
+			end
+			if action == "upgrade" and (it.up or 0) < Items.MAX_UPGRADE then
+				local gold, mats = Items.upgradeCost(it)
+				if canPay(gold, mats) then
+					pay(gold, mats)
+					it.up = (it.up or 0) + 1
+					Items.rename(it)
+					it.v = Items.value(it)
+					msg = "Upgraded: " .. it.n
+				else
+					msg = "Not enough gold or materials."
+				end
+			elseif action == "ascend" and it.r < 5 then
+				local gold, mats = Items.ascendCost(it)
+				if canPay(gold, mats) then
+					pay(gold, mats)
+					it.r += 1
+					it.p = math.max(it.p, Items.basePower(it.k, it.r))
+					Items.rollAffixes(it)
+					Items.rename(it)
+					it.v = Items.value(it)
+					msg = "Ascended to " .. Items.RarityName[it.r] .. "!"
+				else
+					msg = "Not enough gold or materials."
+				end
+			elseif action == "reforge" then
+				local gold, mats = Items.reforgeCost(it)
+				if canPay(gold, mats) and it.r >= 3 then
+					pay(gold, mats)
+					Items.rollAffixes(it)
+					it.v = Items.value(it)
+					msg = "Bonus stats rerolled."
+				else
+					msg = "Needs Fine rarity or better, plus gold and materials."
+				end
+			elseif action == "salvage" and not isEquipped(p, it.id) then
+				removeFromStash(p, it.id)
+				local y = Items.salvageYield(it)
+				for k, n in pairs(y) do
+					p.mats[k] = (p.mats[k] or 0) + n
+				end
+				msg = "Salvaged " .. it.n .. " into materials."
+			end
+		end
+	elseif action == "craft" and type(arg) == "table" and not s.inRaid then
+		local rc = Items.RecipeById[arg.recipe or ""]
+		local kind = arg.kind
+		if rc and #p.stash < Items.STASH_MAX then
+			if rc.kind == "w" then
+				kind = "w"
+			elseif rc.kind == "armor" then
+				kind = (kind == "h" or kind == "a" or kind == "b") and kind or nil
+			elseif rc.kind == "any" then
+				kind = Items.SlotName[kind or ""] and kind or nil
+			else
+				kind = rc.kind
+			end
+			local ok = kind ~= nil and p.gold >= rc.gold
+			for k, n in pairs(rc.mats) do
+				if (p.mats[k] or 0) < n then
+					ok = false
+				end
+			end
+			if ok then
+				p.gold -= rc.gold
+				for k, n in pairs(rc.mats) do
+					p.mats[k] -= n
+				end
+				local r = math.clamp(Items.rollRarity(rc.rb or 0), rc.minR or 1, rc.maxR or 5)
+				local wt = arg.wt
+				if kind == "w" and not table.find(Items.ClassWeapons[p.cls], wt) then
+					wt = nil
+				end
+				local at = table.find(Items.ArmorOrder, arg.at) and arg.at or nil
+				local it = give(p, Items.make(kind, r, p.cls, wt, at))
+				table.insert(p.stash, it)
+				msg = "Forged: " .. it.n
+			else
+				msg = "Not enough gold or materials."
+			end
+		end
 	elseif action == "story" and type(arg) == "number" then
 		startStory(plr, arg)
 		return
@@ -1484,7 +1757,7 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 		end
 	elseif action == "equip" and type(arg) == "number" then
 		local _, _, it = find(plr, arg)
-		if it and it.k ~= "l" and not (it.k == "w" and it.c ~= p.cls) then
+		if it and Items.canEquip(it, p.cls) then
 			p.eq[it.k] = it.id
 			if s.inRaid then
 				local _, hum = root(plr)
@@ -1724,23 +1997,30 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------- main loop
-for _, def in ipairs(Items.Dungeons) do
-	buildDungeon(def)
+local function updateEnds()
+	for _, def in ipairs(Items.Dungeons) do
+		local _, endT = cycle(def)
+		workspace:SetAttribute("End_" .. def.id, endT)
+	end
 end
+updateEnds()
 
 local aiT, slowT, lavaT, lobbyT = 0, 0, 0, 0
 RunService.Heartbeat:Connect(function(dt)
 	local t = now()
-	for _, def in ipairs(Items.Dungeons) do
-		local D = Dungeons[def.id]
-		if t >= D.raidEnd then
+	for key, D in pairs(Dungeons) do
+		if D.raid and t >= D.raidEnd then
+			local depthsId = D.depthsD and D.depthsD.def.id
 			for plr, s in pairs(Session) do
-				if s.inRaid and (s.dungeon == def.id or s.dungeon == def.id .. "_depths") then
-					die(plr, plr.Name .. " was crushed when " .. def.name .. " collapsed")
+				if s.inRaid and (s.dungeon == key or s.dungeon == depthsId) then
+					die(plr, plr.Name .. " was crushed when " .. D.def.name .. " collapsed")
 					toLobby(plr)
 				end
 			end
-			buildDungeon(def)
+			if D.depthsD then
+				clearDungeon(D.depthsD)
+			end
+			clearDungeon(D)
 		end
 	end
 
@@ -1784,6 +2064,7 @@ RunService.Heartbeat:Connect(function(dt)
 	slowT += dt
 	if slowT >= 4 then
 		slowT = 0
+		updateEnds()
 		-- NPC adventurers fill quiet dungeons
 		for id, D in pairs(Dungeons) do
 			local n = realCount(D)

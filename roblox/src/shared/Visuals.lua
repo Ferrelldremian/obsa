@@ -88,6 +88,15 @@ function Visuals.weapon(kind, accent, scale)
 		light.Color = accent
 		light.Range = 6
 		light.Parent = m.Gem
+	elseif kind == "book" then
+		handle.Size = Vector3.new(0.3, 0.3, 0.3) * s
+		p(m, "Cover", Vector3.new(1.3, 1.6, 0.35) * s, CFrame.new(0, 0.9 * s, 0), Color3.fromRGB(60, 20, 70), Enum.Material.Fabric)
+		p(m, "Pages", Vector3.new(1.15, 1.45, 0.38) * s, CFrame.new(0.05 * s, 0.9 * s, 0), Color3.fromRGB(230, 220, 190))
+		p(m, "Rune", Vector3.new(0.4, 0.4, 0.4) * s, CFrame.new(0, 0.9 * s, -0.2 * s), accent, Enum.Material.Neon, Enum.PartType.Ball)
+		local light = Instance.new("PointLight")
+		light.Color = accent
+		light.Range = 6
+		light.Parent = m.Rune
 	elseif kind == "club" then
 		handle.Size = Vector3.new(0.35, 2.4, 0.35) * s
 		handle.CFrame = CFrame.new(0, 0.7 * s, 0)
@@ -105,7 +114,7 @@ function Visuals.weapon(kind, accent, scale)
 	return m
 end
 
-Visuals.ClassWeapon = { Fighter = "sword", Rogue = "dagger", Ranger = "bow", Wizard = "staff" }
+Visuals.ClassWeapon = { Fighter = "sword", Rogue = "dagger", Ranger = "bow", Wizard = "staff", Cleric = "mace", Barbarian = "axe", Warlock = "staff" }
 
 -- weld a weapon to a hand or arm. armBottom: CFrame offset of the grip on that part.
 function Visuals.attach(weaponModel, part, gripOffset)
