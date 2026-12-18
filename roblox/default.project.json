@@ -1,0 +1,19 @@
+{
+  "name": "Vaultbreakers",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "StarterPlayer": {
+      "$properties": { "CameraMode": "LockFirstPerson" },
+      "StarterPlayerScripts": { "Client": { "$path": "src/client" } },
+      "StarterCharacterScripts": { "Health": { "$path": "src/character/Health.server.lua" } }
+    },
+    "Lighting": {
+      "$properties": { "ClockTime": 0, "Brightness": 1, "Ambient": [0.16, 0.14, 0.2], "OutdoorAmbient": [0.1, 0.1, 0.13], "FogEnd": 140, "FogColor": [0.02, 0.02, 0.04] }
+    },
+    "Workspace": {
+      "Spawn": { "$className": "SpawnLocation", "$properties": { "Anchored": true, "Size": [12, 1, 12], "Position": [0, 0.5, 20] } }
+    }
+  }
+}

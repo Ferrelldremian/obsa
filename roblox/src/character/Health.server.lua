@@ -1,0 +1,2 @@
+-- Empty on purpose: replaces Roblox's default "Health" script so players don't regenerate.
+-- Use potions to heal.
