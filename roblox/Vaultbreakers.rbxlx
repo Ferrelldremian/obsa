@@ -213,7 +213,7 @@ task.delay(20, close) -- never trap anyone on the title screen
 ]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000A"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000009"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v9.7"
+Items.VERSION = "v9.8"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -2043,9 +2043,9 @@ local function hunterStats(plr, s)
 		end
 	end
 	st.dm = math.floor(st.dm * (1 + dmgB) + 0.5)
-	st.cd = hd.cd / (1 + asB)
+	st.cd = hd.cd * 1.3 / (1 + asB) -- weighty: slower, more deliberate swings
 	st.rg = hd.rg
-	st.sp = math.max(8, st.sp + spB)
+	st.sp = math.max(8, (st.sp + spB) * 0.84) -- heavier movement
 	st.ls = lsB
 	st.dr = math.min(0.8, drB)
 	st.gs = 0
@@ -2120,9 +2120,9 @@ local function stats(plr)
 		end
 	end
 	st.dm = math.floor(st.dm * wt.dm * (1 + st.dmgp / 100 + dmgB) + 0.5)
-	st.cd = c.cd * wt.cd / (1 + asB)
+	st.cd = c.cd * wt.cd * 1.3 / (1 + asB) -- weighty: slower, more deliberate swings
 	st.rg = c.rg * wt.rg
-	st.sp = math.max(8, st.sp + spB)
+	st.sp = math.max(8, (st.sp + spB) * 0.84) -- heavier movement
 	st.cdr = math.min(40, st.cdr)
 	st.crit = math.min(60, st.crit)
 	st.ls = st.ls / 100 + lsB
@@ -4978,7 +4978,7 @@ function Mobs.buildBody(def, name, pos)
 	local hum = Instance.new("Humanoid")
 	hum.MaxHealth = def.hp
 	hum.Health = def.hp
-	hum.WalkSpeed = def.sp * 0.85 -- a little slower so fights feel fair
+	hum.WalkSpeed = def.sp * 0.72 -- slow and heavy, so positioning matters
 	hum.RigType = Enum.HumanoidRigType.R15
 	hum.RequiresNeck = false
 	hum.HipHeight = hip
@@ -5116,7 +5116,7 @@ function Mobs.step(D, dt)
 						m.root.CFrame = CFrame.lookAt(mpos, Vector3.new(tpos.X, mpos.Y, tpos.Z))
 					end
 					if m.cd <= 0 and bestD <= def.ranged then
-						m.cd = def.boss and 1.8 or 2.1
+						m.cd = def.boss and 2.2 or 2.6
 						m.model:SetAttribute("Atk", os.clock())
 						Ctx.projectile(D, mpos + Vector3.new(0, 1.5 * (def.scale or 1), 0), best, {
 							damage = def.dm, src = m, speed = def.fire and 55 or 75,
@@ -5127,11 +5127,11 @@ function Mobs.step(D, dt)
 				else
 					m.hum:MoveTo(tpos)
 					if bestD <= reach and m.cd <= 0 then
-						m.cd = def.boss and 1.6 or 1.15
+						m.cd = def.boss and 2.0 or 1.6
 						m.model:SetAttribute("Atk", os.clock())
 						-- wind-up: the hit lands a moment later, so you can see it coming and back off
 						local target = best
-						task.delay(def.boss and 0.5 or 0.35, function()
+						task.delay(def.boss and 0.75 or 0.55, function()
 							if not m.dead and m.root.Parent and target.hum.Health > 0 and (target.root.Position - m.root.Position).Magnitude <= reach + 2.5 then
 								Ctx.damage(target, def.dm, m)
 							end
@@ -7292,8 +7292,8 @@ if atm then
 	atm:Destroy()
 end
 local cc = Instance.new("ColorCorrectionEffect")
-cc.Contrast = 0.16
-cc.Saturation = 0.04
+cc.Contrast = 0.2
+cc.Saturation = -0.2
 cc.Brightness = 0.05
 Lighting.ExposureCompensation = 0.66
 cc.Parent = Lighting
@@ -7837,7 +7837,8 @@ end
 
 -- skill: block (hold Shift), perfect parry (block right as a hit lands), dodge roll (C)
 local lastDodge = 0
-local DODGE_CD = 1.1
+local DODGE_CD = 1.6
+local slowedSwing, swingKick = false, -10
 local tutEvent -- new-player guide hook, set further down
 
 local function tryAttack()
@@ -7852,7 +7853,21 @@ local function tryAttack()
 	swing = 1
 	slashDir = -slashDir
 	swingStart = os.clock()
-	swingDur = math.clamp((state.cd or 0.6) * 0.85, 0.22, 0.6)
+	swingDur = math.clamp((state.cd or 0.6) * 0.85, 0.3, 0.85)
+	-- committing to a swing slows you down, and the camera kicks with the weight of it
+	local shum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if shum and not slowedSwing then
+		slowedSwing = true
+		local before = shum.WalkSpeed
+		shum.WalkSpeed = before * 0.55
+		task.delay(swingDur, function()
+			slowedSwing = false
+			if shum.Parent and math.abs(shum.WalkSpeed - before * 0.55) < 0.01 then
+				shum.WalkSpeed = before
+			end
+		end)
+	end
+	swingKick = os.clock()
 	if Items.Classes[state.cls].melee then
 		sSwing:Play()
 		playAttackAnim("slash")
@@ -8249,6 +8264,17 @@ RunService:BindToRenderStep("VB_Feel", Enum.RenderPriority.Camera.Value + 1, fun
 		end
 	end
 	fogPart.CFrame = CFrame.new(cam.Focus.Position + Vector3.new(0, 2.5, 0))
+	-- weight: heavy footsteps bob the view in first person, and swings jolt the camera
+	local fhum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if fhum then
+		local moving = fhum.MoveDirection.Magnitude > 0.1 and fhum.Health > 0 and not thirdPerson
+		local goal = moving and Vector3.new(math.cos(t * 4.2) * 0.07, math.abs(math.sin(t * 4.2)) * -0.16, 0) or Vector3.zero
+		fhum.CameraOffset = fhum.CameraOffset:Lerp(goal, 0.2)
+	end
+	local sk = (t - swingKick) / 0.3
+	if sk >= 0 and sk < 1 and cam.CameraType == Enum.CameraType.Custom then
+		cam.CFrame *= CFrame.Angles(math.sin(sk * math.pi) * -0.018, 0, math.sin(sk * math.pi * 2) * 0.008)
+	end
 	if t < shakeUntil and cam.CameraType == Enum.CameraType.Custom then
 		local k = shakePower * (shakeUntil - t) / 0.25 * 0.02
 		cam.CFrame *= CFrame.Angles(math.noise(t * 40, 1) * k, math.noise(t * 40, 2) * k, math.noise(t * 40, 3) * k)

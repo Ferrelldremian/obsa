@@ -1297,8 +1297,8 @@ if atm then
 	atm:Destroy()
 end
 local cc = Instance.new("ColorCorrectionEffect")
-cc.Contrast = 0.16
-cc.Saturation = 0.04
+cc.Contrast = 0.2
+cc.Saturation = -0.2
 cc.Brightness = 0.05
 Lighting.ExposureCompensation = 0.66
 cc.Parent = Lighting
@@ -1842,7 +1842,8 @@ end
 
 -- skill: block (hold Shift), perfect parry (block right as a hit lands), dodge roll (C)
 local lastDodge = 0
-local DODGE_CD = 1.1
+local DODGE_CD = 1.6
+local slowedSwing, swingKick = false, -10
 local tutEvent -- new-player guide hook, set further down
 
 local function tryAttack()
@@ -1857,7 +1858,21 @@ local function tryAttack()
 	swing = 1
 	slashDir = -slashDir
 	swingStart = os.clock()
-	swingDur = math.clamp((state.cd or 0.6) * 0.85, 0.22, 0.6)
+	swingDur = math.clamp((state.cd or 0.6) * 0.85, 0.3, 0.85)
+	-- committing to a swing slows you down, and the camera kicks with the weight of it
+	local shum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if shum and not slowedSwing then
+		slowedSwing = true
+		local before = shum.WalkSpeed
+		shum.WalkSpeed = before * 0.55
+		task.delay(swingDur, function()
+			slowedSwing = false
+			if shum.Parent and math.abs(shum.WalkSpeed - before * 0.55) < 0.01 then
+				shum.WalkSpeed = before
+			end
+		end)
+	end
+	swingKick = os.clock()
 	if Items.Classes[state.cls].melee then
 		sSwing:Play()
 		playAttackAnim("slash")
@@ -2254,6 +2269,17 @@ RunService:BindToRenderStep("VB_Feel", Enum.RenderPriority.Camera.Value + 1, fun
 		end
 	end
 	fogPart.CFrame = CFrame.new(cam.Focus.Position + Vector3.new(0, 2.5, 0))
+	-- weight: heavy footsteps bob the view in first person, and swings jolt the camera
+	local fhum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if fhum then
+		local moving = fhum.MoveDirection.Magnitude > 0.1 and fhum.Health > 0 and not thirdPerson
+		local goal = moving and Vector3.new(math.cos(t * 4.2) * 0.07, math.abs(math.sin(t * 4.2)) * -0.16, 0) or Vector3.zero
+		fhum.CameraOffset = fhum.CameraOffset:Lerp(goal, 0.2)
+	end
+	local sk = (t - swingKick) / 0.3
+	if sk >= 0 and sk < 1 and cam.CameraType == Enum.CameraType.Custom then
+		cam.CFrame *= CFrame.Angles(math.sin(sk * math.pi) * -0.018, 0, math.sin(sk * math.pi * 2) * 0.008)
+	end
 	if t < shakeUntil and cam.CameraType == Enum.CameraType.Custom then
 		local k = shakePower * (shakeUntil - t) / 0.25 * 0.02
 		cam.CFrame *= CFrame.Angles(math.noise(t * 40, 1) * k, math.noise(t * 40, 2) * k, math.noise(t * 40, 3) * k)

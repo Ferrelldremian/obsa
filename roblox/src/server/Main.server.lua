@@ -155,9 +155,9 @@ local function hunterStats(plr, s)
 		end
 	end
 	st.dm = math.floor(st.dm * (1 + dmgB) + 0.5)
-	st.cd = hd.cd / (1 + asB)
+	st.cd = hd.cd * 1.3 / (1 + asB) -- weighty: slower, more deliberate swings
 	st.rg = hd.rg
-	st.sp = math.max(8, st.sp + spB)
+	st.sp = math.max(8, (st.sp + spB) * 0.84) -- heavier movement
 	st.ls = lsB
 	st.dr = math.min(0.8, drB)
 	st.gs = 0
@@ -232,9 +232,9 @@ local function stats(plr)
 		end
 	end
 	st.dm = math.floor(st.dm * wt.dm * (1 + st.dmgp / 100 + dmgB) + 0.5)
-	st.cd = c.cd * wt.cd / (1 + asB)
+	st.cd = c.cd * wt.cd * 1.3 / (1 + asB) -- weighty: slower, more deliberate swings
 	st.rg = c.rg * wt.rg
-	st.sp = math.max(8, st.sp + spB)
+	st.sp = math.max(8, (st.sp + spB) * 0.84) -- heavier movement
 	st.cdr = math.min(40, st.cdr)
 	st.crit = math.min(60, st.crit)
 	st.ls = st.ls / 100 + lsB

@@ -192,7 +192,7 @@ function Mobs.buildBody(def, name, pos)
 	local hum = Instance.new("Humanoid")
 	hum.MaxHealth = def.hp
 	hum.Health = def.hp
-	hum.WalkSpeed = def.sp * 0.85 -- a little slower so fights feel fair
+	hum.WalkSpeed = def.sp * 0.72 -- slow and heavy, so positioning matters
 	hum.RigType = Enum.HumanoidRigType.R15
 	hum.RequiresNeck = false
 	hum.HipHeight = hip
@@ -330,7 +330,7 @@ function Mobs.step(D, dt)
 						m.root.CFrame = CFrame.lookAt(mpos, Vector3.new(tpos.X, mpos.Y, tpos.Z))
 					end
 					if m.cd <= 0 and bestD <= def.ranged then
-						m.cd = def.boss and 1.8 or 2.1
+						m.cd = def.boss and 2.2 or 2.6
 						m.model:SetAttribute("Atk", os.clock())
 						Ctx.projectile(D, mpos + Vector3.new(0, 1.5 * (def.scale or 1), 0), best, {
 							damage = def.dm, src = m, speed = def.fire and 55 or 75,
@@ -341,11 +341,11 @@ function Mobs.step(D, dt)
 				else
 					m.hum:MoveTo(tpos)
 					if bestD <= reach and m.cd <= 0 then
-						m.cd = def.boss and 1.6 or 1.15
+						m.cd = def.boss and 2.0 or 1.6
 						m.model:SetAttribute("Atk", os.clock())
 						-- wind-up: the hit lands a moment later, so you can see it coming and back off
 						local target = best
-						task.delay(def.boss and 0.5 or 0.35, function()
+						task.delay(def.boss and 0.75 or 0.55, function()
 							if not m.dead and m.root.Parent and target.hum.Health > 0 and (target.root.Position - m.root.Position).Magnitude <= reach + 2.5 then
 								Ctx.damage(target, def.dm, m)
 							end
