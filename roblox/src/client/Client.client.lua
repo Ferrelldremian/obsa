@@ -1,32 +1,43 @@
--- Vaultbreakers: Extraction (Roblox) - client UI, HUD and controls
+-- Vaultbreakers: Extraction (Roblox) - client: menus, HUD, first-person weapon, controls
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local player = Players.LocalPlayer
-local Items = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Items"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Items = require(Shared:WaitForChild("Items"))
+local Visuals = require(Shared:WaitForChild("Visuals"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Act = Remotes:WaitForChild("Act")
 local AttackEvent = Remotes:WaitForChild("Attack")
+local AbilityEvent = Remotes:WaitForChild("Ability")
 
-local ACCENT = Color3.fromRGB(217, 164, 65)
-local PANEL = Color3.fromRGB(24, 24, 33)
-local ROW = Color3.fromRGB(37, 37, 50)
-local TEXT = Color3.fromRGB(232, 228, 216)
+---------------------------------------------------------------- theme
+local C = {
+	bg = Color3.fromRGB(10, 9, 13), panel = Color3.fromRGB(22, 20, 27), card = Color3.fromRGB(32, 29, 38),
+	card2 = Color3.fromRGB(42, 38, 50), gold = Color3.fromRGB(217, 164, 65), text = Color3.fromRGB(234, 229, 216),
+	muted = Color3.fromRGB(150, 144, 160), red = Color3.fromRGB(205, 60, 55), green = Color3.fromRGB(90, 200, 120),
+	line = Color3.fromRGB(70, 62, 80),
+}
+local TITLE = Enum.Font.Garamond
+local BODY = Enum.Font.GothamMedium
+local BOLD = Enum.Font.GothamBold
 
-local state = { gold = 0, pot = 0, cls = "Fighter", eq = { w = 0, a = 0, t = 0 }, stash = {}, bag = {}, inRaid = false, hp = 100, dm = 0, def = 0 }
-local view = "lobby" -- lobby | bag | none
-local tab = "gear"
-local note = nil
+local state = { gold = 0, pot = 0, cls = "Fighter", eq = { w = 0, a = 0, t = 0 }, stash = {}, bag = {}, inRaid = false, hp = 100, dm = 0, def = 0, gs = 0, kills = 0, extracts = 0, deaths = 0, others = {} }
+local view = "menu" -- menu | bag | none
+local tab = "play"
 
----------------------------------------------------------------- gui
+---------------------------------------------------------------- helpers
 local gui = Instance.new("ScreenGui")
 gui.Name = "Vaultbreakers"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local function new(class, props, parent)
@@ -39,86 +50,62 @@ local function new(class, props, parent)
 end
 local function corner(o, r)
 	new("UICorner", { CornerRadius = UDim.new(0, r or 8) }, o)
+	return o
 end
-
--- HUD
-local hpBack = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -24), Size = UDim2.fromOffset(220, 16), BackgroundColor3 = Color3.fromRGB(64, 0, 0), BorderSizePixel = 0 }, gui)
-corner(hpBack, 4)
-local hpBar = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(221, 51, 51), BorderSizePixel = 0 }, hpBack)
-corner(hpBar, 4)
-local hpText = new("TextLabel", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -44), Size = UDim2.fromOffset(420, 18), BackgroundTransparency = 1, TextColor3 = TEXT, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamMedium, TextSize = 14, Text = "" }, gui)
-local timer = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(460, 22), BackgroundTransparency = 1, TextColor3 = TEXT, Font = Enum.Font.GothamBold, TextSize = 16, TextStrokeTransparency = 0.4, Text = "" }, gui)
-local msgLabel = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.22), Size = UDim2.new(0.9, 0, 0, 50), BackgroundTransparency = 1, TextColor3 = Color3.fromRGB(255, 217, 138), Font = Enum.Font.GothamBold, TextSize = 18, TextWrapped = true, TextStrokeTransparency = 0.3, Text = "" }, gui)
-local cross = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1 }, gui)
-local ch1 = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(2, 16), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, cross)
-local ch2 = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(16, 2), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, cross)
-local flash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(200, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0 }, gui)
-local menuBtn = new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 48), Size = UDim2.fromOffset(90, 36), BackgroundColor3 = Color3.fromRGB(47, 47, 66), TextColor3 = TEXT, Font = Enum.Font.GothamBold, TextSize = 14, Text = "Menu" }, gui)
-corner(menuBtn)
-
--- panel
-local dim = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(4, 4, 7), BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false, ZIndex = 5 }, gui)
-local modal = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 5 }, dim) -- frees the mouse in first person
-local panel = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.94, 0, 0.88, 0), BackgroundColor3 = PANEL, ZIndex = 6 }, dim)
-new("UISizeConstraint", { MaxSize = Vector2.new(560, 640) }, panel)
-corner(panel, 14)
-new("UIStroke", { Color = Color3.fromRGB(58, 58, 74) }, panel)
-new("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, panel)
-local scroll = new("ScrollingFrame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 6 }, panel)
-new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
-
-local order = 0
-local function clear()
-	for _, c in ipairs(scroll:GetChildren()) do
-		if not c:IsA("UIListLayout") then
-			c:Destroy()
+local function stroke(o, color, th)
+	new("UIStroke", { Color = color or C.line, Thickness = th or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
+	return o
+end
+local function pad(o, px)
+	new("UIPadding", { PaddingTop = UDim.new(0, px), PaddingBottom = UDim.new(0, px), PaddingLeft = UDim.new(0, px), PaddingRight = UDim.new(0, px) }, o)
+	return o
+end
+local function text(parent, str, size, color, font, props)
+	local t = new("TextLabel", {
+		BackgroundTransparency = 1, Text = str, TextSize = size or 14, TextColor3 = color or C.text, Font = font or BODY,
+		TextWrapped = true, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+	}, parent)
+	if props then
+		for k, v in pairs(props) do
+			t[k] = v
 		end
 	end
-	order = 0
-end
-local function nextOrder()
-	order += 1
-	return order
-end
-local function label(text, size, color)
-	return new("TextLabel", { LayoutOrder = nextOrder(), Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, TextColor3 = color or TEXT, Font = size and size > 16 and Enum.Font.GothamBold or Enum.Font.Gotham, TextSize = size or 14, TextWrapped = true, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, Text = text, ZIndex = 7 }, scroll)
-end
-local function button(parent, text, on, cb, enabled)
-	local b = new("TextButton", { Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = on and ACCENT or Color3.fromRGB(47, 47, 66), TextColor3 = on and Color3.fromRGB(17, 17, 17) or TEXT, Font = Enum.Font.GothamMedium, TextSize = 14, Text = "  " .. text .. "  ", ZIndex = 8, AutoButtonColor = true }, parent)
-	corner(b)
-	if enabled == false then
-		b.BackgroundTransparency = 0.6
-		b.TextTransparency = 0.6
-		b.AutoButtonColor = false
-	else
-		b.Activated:Connect(cb)
-	end
-	return b
-end
-local function buttonRow()
-	local f = new("Frame", { LayoutOrder = nextOrder(), Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 7 }, scroll)
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, 6) }, f)
-	return f
+	return t
 end
 local function hex(c)
 	return string.format("#%02x%02x%02x", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
 end
-local function itemText(i, withValue)
-	return '<font color="' .. hex(Items.RarityColor[i.r] or TEXT) .. '"><b>' .. i.n .. "</b></font> " .. Items.describe(i) .. (withValue and (" (" .. i.v .. "g)") or "")
-end
-local function row(text, buttons)
-	local f = new("Frame", { LayoutOrder = nextOrder(), Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = ROW, ZIndex = 7 }, scroll)
-	corner(f)
-	new("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, f)
-	new("TextLabel", { Size = UDim2.new(1, -150, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, TextColor3 = TEXT, Font = Enum.Font.Gotham, TextSize = 14, TextWrapped = true, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, Text = text, ZIndex = 8 }, f)
-	local bf = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(145, 32), BackgroundTransparency = 1, ZIndex = 8 }, f)
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 4) }, bf)
-	for _, b in ipairs(buttons or {}) do
-		button(bf, b[1], false, b[2], b[3])
+local function btn(parent, label, style, cb, enabled)
+	local primary = style == "primary"
+	local danger = style == "danger"
+	local b = new("TextButton", {
+		Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = primary and C.gold or (danger and C.red or C.card2),
+		TextColor3 = primary and Color3.fromRGB(20, 16, 10) or C.text, Font = BOLD, TextSize = 14,
+		Text = "   " .. label .. "   ", AutoButtonColor = true,
+	}, parent)
+	corner(b, 7)
+	if not primary then
+		stroke(b, C.line)
 	end
+	if enabled == false then
+		b.BackgroundTransparency = 0.6
+		b.TextTransparency = 0.55
+		b.AutoButtonColor = false
+	elseif cb then
+		b.Activated:Connect(cb)
+	end
+	return b
+end
+local function row(parent, gap, order)
+	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order or 0 }, parent)
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, gap or 6), VerticalAlignment = Enum.VerticalAlignment.Center }, f)
 	return f
 end
-
+local function send(a, b)
+	Act:FireServer(a, b)
+end
 local function isEq(id)
 	return id ~= 0 and (state.eq.w == id or state.eq.a == id or state.eq.t == id)
 end
@@ -131,142 +118,556 @@ local function findItem(id)
 		end
 	end
 end
-local function send(a, b)
-	Act:FireServer(a, b)
+
+---------------------------------------------------------------- HUD
+local hud = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
+local vignette = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(150, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0 }, hud)
+new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.25, 0.9), NumberSequenceKeypoint.new(0.75, 0.9), NumberSequenceKeypoint.new(1, 0) }) }, vignette)
+
+local hpBox = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -18), Size = UDim2.fromOffset(280, 64), BackgroundTransparency = 1 }, hud)
+local hpBack = corner(new("Frame", { Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(45, 10, 12), BorderSizePixel = 0 }, hpBox), 5)
+stroke(hpBack, Color3.fromRGB(90, 30, 30))
+local hpBar = corner(new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(200, 45, 45), BorderSizePixel = 0 }, hpBack), 5)
+new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(240, 90, 80), Color3.fromRGB(160, 20, 30)), Rotation = 90 }, hpBar)
+local hpText = text(hpBack, "", 14, C.text, BOLD, { TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None, TextStrokeTransparency = 0.5, ZIndex = 2 })
+local chips = new("Frame", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1 }, hpBox)
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }, chips)
+local function chip(w)
+	local f = corner(new("TextLabel", { Size = UDim2.fromOffset(w, 28), BackgroundColor3 = C.panel, BackgroundTransparency = 0.15, TextColor3 = C.text, Font = BOLD, TextSize = 13, Text = "" }, chips), 6)
+	stroke(f, C.line)
+	return f
+end
+local potChip, bagChip, abilityChip = chip(62), chip(70), chip(136)
+
+local topBox = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(420, 46), BackgroundTransparency = 1 }, hud)
+local dName = text(topBox, "", 20, C.gold, TITLE, { TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4 })
+local dTimer = text(topBox, "", 14, C.text, BOLD, { Position = UDim2.fromOffset(0, 24), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4 })
+
+local feedBox = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 96), Size = UDim2.fromOffset(300, 160), BackgroundTransparency = 1 }, hud)
+new("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 4), VerticalAlignment = Enum.VerticalAlignment.Top }, feedBox)
+
+local msgLabel = text(hud, "", 18, Color3.fromRGB(255, 217, 138), BOLD, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.24), Size = UDim2.new(0.8, 0, 0, 40), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.3 })
+local cross = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 18), BackgroundTransparency = 1 }, hud)
+local crossParts = {}
+for _, sz in ipairs({ { 2, 7, 0, -6 }, { 2, 7, 0, 6 }, { 7, 2, -6, 0 }, { 7, 2, 6, 0 } }) do
+	table.insert(crossParts, new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, sz[3], 0.5, sz[4]), Size = UDim2.fromOffset(sz[1], sz[2]), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, cross))
+end
+local menuBtn = corner(new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 50), Size = UDim2.fromOffset(96, 38), BackgroundColor3 = C.panel, TextColor3 = C.gold, Font = BOLD, TextSize = 15, Text = "MENU" }, hud), 8)
+stroke(menuBtn, C.gold)
+
+local function feedLine(str)
+	local l = corner(new("TextLabel", { Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0.45, TextColor3 = C.text, Font = BODY, TextSize = 13, Text = "  " .. str .. "  " }, feedBox), 5)
+	if #feedBox:GetChildren() > 6 then
+		for _, c in ipairs(feedBox:GetChildren()) do
+			if c:IsA("TextLabel") and c ~= l then
+				c:Destroy()
+				break
+			end
+		end
+	end
+	task.delay(7, function()
+		if l.Parent then
+			TweenService:Create(l, TweenInfo.new(0.6), { BackgroundTransparency = 1, TextTransparency = 1 }):Play()
+			task.wait(0.7)
+			l:Destroy()
+		end
+	end)
 end
 
----------------------------------------------------------------- render
+---------------------------------------------------------------- menu overlay
+local overlay = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bg, BackgroundTransparency = 0.12, BorderSizePixel = 0, Visible = false, ZIndex = 10 }, gui)
+new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 10 }, overlay)
+local win = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -24, 1, -24), BackgroundColor3 = C.panel, ZIndex = 11 }, overlay), 14)
+new("UISizeConstraint", { MaxSize = Vector2.new(860, 700) }, win)
+stroke(win, Color3.fromRGB(90, 70, 50), 2)
+new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 195, 210)), Rotation = 90 }, win)
+pad(win, 14)
+local header = new("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, ZIndex = 12 }, win)
+local titleL = text(header, "", 30, C.gold, TITLE, { Size = UDim2.new(0.55, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextScaled = false, ZIndex = 12 })
+local statsL = text(header, "", 13, C.text, BOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.45, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 12 })
+local nav = new("Frame", { Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, ZIndex = 12 }, win)
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), Wraps = false }, nav)
+new("Frame", { Position = UDim2.fromOffset(0, 88), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.line, BorderSizePixel = 0, ZIndex = 12 }, win)
+local body = new("ScrollingFrame", { Position = UDim2.fromOffset(0, 96), Size = UDim2.new(1, 0, 1, -96), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, ScrollBarImageColor3 = C.gold, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 12 }, win)
+new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, body)
+new("UIPadding", { PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, body)
+
+local dungeonTimers = {}
+
+local function clearBody()
+	for _, c in ipairs(body:GetChildren()) do
+		if not c:IsA("UIListLayout") and not c:IsA("UIPadding") then
+			c:Destroy()
+		end
+	end
+	for _, c in ipairs(nav:GetChildren()) do
+		if not c:IsA("UIListLayout") then
+			c:Destroy()
+		end
+	end
+	dungeonTimers = {}
+end
+
+local order = 0
+local function o()
+	order += 1
+	return order
+end
+
+local function section(title)
+	return text(body, title, 20, C.gold, TITLE, { LayoutOrder = o() })
+end
+
+local function grid(cellH, minW)
+	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o() }, body)
+	local g = new("UIGridLayout", { CellPadding = UDim2.fromOffset(8, 8), CellSize = UDim2.new(0.5, -4, 0, cellH), SortOrder = Enum.SortOrder.LayoutOrder }, f)
+	local function fit()
+		local vp = workspace.CurrentCamera.ViewportSize.X
+		local w = math.min(vp - 24, 860) - 42
+		local cols = math.max(1, math.floor(w / (minW or 250)))
+		g.CellSize = UDim2.new(1 / cols, -8 * (cols - 1) / cols, 0, cellH)
+	end
+	fit()
+	return f
+end
+
+local function card(parent, accent)
+	local f = corner(new("Frame", { BackgroundColor3 = C.card, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, parent), 10)
+	stroke(f, C.line)
+	if accent then
+		corner(new("Frame", { Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = accent, BorderSizePixel = 0 }, f), 3)
+	end
+	local inner = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, f)
+	new("UIPadding", { PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 9), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 10) }, inner)
+	new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, inner)
+	return f, inner
+end
+
+local function itemTile(parent, it, buttons, note)
+	local color = Items.RarityColor[it.r] or C.text
+	local f = corner(new("Frame", { BackgroundColor3 = C.card }, parent), 9)
+	stroke(f, color:Lerp(C.card, 0.45), 1.5)
+	new("UIGradient", { Color = ColorSequence.new(color:Lerp(C.card, 0.82), C.card), Rotation = 0 }, f)
+	local inner = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, f)
+	pad(inner, 8)
+	text(inner, "<b>" .. it.n .. "</b>" .. (note and (' <font color="' .. hex(C.gold) .. '">' .. note .. "</font>") or ""), 14, color, BODY, { Size = UDim2.new(1, 0, 0, 18), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd })
+	text(inner, Items.describe(it) .. '  <font color="' .. hex(C.gold) .. '">' .. it.v .. "g</font>", 12, C.muted, BODY, { Position = UDim2.fromOffset(0, 19), Size = UDim2.new(1, 0, 0, 16), AutomaticSize = Enum.AutomaticSize.None })
+	local r = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1 }, inner)
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5) }, r)
+	for _, b in ipairs(buttons or {}) do
+		local bb = btn(r, b[1], b[3] or nil, b[2], b[4])
+		bb.Size = UDim2.fromOffset(0, 28)
+		bb.TextSize = 13
+	end
+	return f
+end
+
+local function setNav(tabs, current, onPick)
+	for _, t in ipairs(tabs) do
+		local on = t[1] == current
+		local b = btn(nav, t[2], on and "primary" or nil, function()
+			onPick(t[1])
+		end)
+		b.Size = UDim2.fromOffset(0, 34)
+	end
+end
+
 local render
-local function setView(v)
-	view = v
-	render()
+
+local function fmtTime(sec)
+	sec = math.max(0, math.floor(sec))
+	return string.format("%d:%02d", sec // 60, sec % 60)
+end
+
+local function renderPlay()
+	section("Choose a dungeon")
+	if state.party then
+		text(body, state.party.isLeader and "You lead a party of " .. #state.party.members .. ". Everyone enters together." or ("In " .. state.party.leader .. "'s party. Your leader picks the dungeon."), 13, C.muted, BODY, { LayoutOrder = o() })
+	end
+	for _, d in ipairs(Items.Dungeons) do
+		local f, inner = card(body, d.portal)
+		f.LayoutOrder = o()
+		text(inner, d.name, 22, d.portal, TITLE)
+		text(inner, d.info, 13, C.muted)
+		local tl = text(inner, "", 13, C.text, BOLD)
+		dungeonTimers[d.id] = tl
+		local r = row(inner, 6)
+		local canPay = state.gold >= d.fee
+		local canGo = (not state.party or state.party.isLeader) and canPay
+		btn(r, d.fee > 0 and ("ENTER  (" .. d.fee .. "g)") or "ENTER", "primary", function()
+			send("enter", d.id)
+		end, canGo)
+	end
+	text(body, "Your gold and stash are always safe. Gear you take in is lost if you die. Hold E at a portal to extract.", 12, C.muted, BODY, { LayoutOrder = o() })
+end
+
+local function renderGear()
+	section(state.cls .. "  ·  Health " .. state.hp .. "  ·  Damage " .. state.dm .. "  ·  Defense " .. state.def .. "  ·  Gear score " .. state.gs)
+	local g = grid(92, 240)
+	for i, sl in ipairs({ { "w", "Weapon" }, { "a", "Armor" }, { "t", "Amulet" } }) do
+		local it = findItem(state.eq[sl[1]])
+		if it then
+			itemTile(g, it, { { "Unequip", function() send("unequip", sl[1]) end } }, sl[2]).LayoutOrder = i
+		else
+			local f = corner(new("Frame", { BackgroundColor3 = C.card, LayoutOrder = i }, g), 9)
+			stroke(f, C.line)
+			text(f, sl[2] .. ": empty", 14, C.muted, BODY, { Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center })
+		end
+	end
+	section("Stash  " .. #state.stash .. "/" .. Items.STASH_MAX)
+	local list = {}
+	for _, it in ipairs(state.stash) do
+		if not isEq(it.id) then
+			table.insert(list, it)
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.r ~= b.r then
+			return a.r > b.r
+		end
+		return a.v > b.v
+	end)
+	if #list == 0 then
+		text(body, "Your stash is empty. Extract with loot to fill it.", 13, C.muted, BODY, { LayoutOrder = o() })
+	end
+	local g2 = grid(92, 240)
+	for i, it in ipairs(list) do
+		local b = {}
+		if it.k ~= "l" then
+			table.insert(b, { "Equip", function() send("equip", it.id) end, "primary", not (it.k == "w" and it.c ~= state.cls) })
+		end
+		table.insert(b, { "Sell " .. it.v .. "g", function() send("sell", it.id) end })
+		itemTile(g2, it, b).LayoutOrder = i
+	end
+end
+
+local function renderShop()
+	section("Merchant")
+	local total = 0
+	for _, it in ipairs(state.stash) do
+		if it.k == "l" then
+			total += it.v
+		end
+	end
+	local g = grid(104, 240)
+	local offers = {
+		{ "Sell all treasures", "Turn every treasure in your stash into gold.", total .. "g", "Sell all", function() send("sellall") end, total > 0 },
+		{ "Health potion", "Heals 50%. Press Q in the dungeon. Max 9. You have " .. state.pot .. ".", Items.POTION_PRICE .. "g", "Buy", function() send("buypot") end, state.gold >= Items.POTION_PRICE and state.pot < 9 },
+		{ "Mystery gear crate", "A random weapon, armor or amulet (up to Fine).", Items.CRATE_PRICE .. "g", "Buy", function() send("crate") end, state.gold >= Items.CRATE_PRICE },
+	}
+	for i, of in ipairs(offers) do
+		local f = corner(new("Frame", { BackgroundColor3 = C.card, LayoutOrder = i }, g), 9)
+		stroke(f, C.line)
+		pad(f, 9)
+		text(f, "<b>" .. of[1] .. "</b>  " .. '<font color="' .. hex(C.gold) .. '">' .. of[3] .. "</font>", 15, C.text)
+		text(f, of[2], 12, C.muted, BODY, { Position = UDim2.fromOffset(0, 20) })
+		local b = btn(f, of[4], "primary", of[5], of[6])
+		b.AnchorPoint = Vector2.new(0, 1)
+		b.Position = UDim2.fromScale(0, 1)
+	end
+	section("Sell items")
+	local g2 = grid(92, 240)
+	local n = 0
+	for _, it in ipairs(state.stash) do
+		if not isEq(it.id) then
+			n += 1
+			itemTile(g2, it, { { "Sell " .. it.v .. "g", function() send("sell", it.id) end } }).LayoutOrder = n
+		end
+	end
+end
+
+local function renderClass()
+	section("Choose your class")
+	local g = grid(150, 250)
+	for i, name in ipairs(Items.ClassOrder) do
+		local c = Items.Classes[name]
+		local on = state.cls == name
+		local f = corner(new("Frame", { BackgroundColor3 = on and C.card2 or C.card, LayoutOrder = i }, g), 10)
+		stroke(f, on and C.gold or C.line, on and 2 or 1)
+		pad(f, 10)
+		text(f, name, 22, on and C.gold or C.text, TITLE)
+		text(f, c.info, 12, C.muted, BODY, { Position = UDim2.fromOffset(0, 26) })
+		text(f, "Health " .. c.hp .. "  ·  Damage " .. c.dm .. "  ·  Speed " .. c.sp, 12, C.text, BODY, { Position = UDim2.fromOffset(0, 58) })
+		text(f, '<font color="' .. hex(C.gold) .. '">[F] ' .. c.ability.name .. ":</font> " .. c.ability.info, 12, C.text, BODY, { Position = UDim2.fromOffset(0, 76) })
+		local b = btn(f, on and "Selected" or "Choose", on and nil or "primary", function() send("class", name) end, not on)
+		b.AnchorPoint = Vector2.new(0, 1)
+		b.Position = UDim2.fromScale(0, 1)
+	end
+	text(body, "Weapons only fit their own class.", 12, C.muted, BODY, { LayoutOrder = o() })
+end
+
+local function renderParty()
+	section("Your party")
+	if state.party then
+		for _, m in ipairs(state.party.members) do
+			text(body, (m == state.party.leader and "👑 " or "• ") .. m, 15, C.text, BODY, { LayoutOrder = o() })
+		end
+		btn(row(body, 6, o()), "Leave party", "danger", function() send("leaveparty") end)
+	else
+		text(body, "You're solo. Invite up to " .. (Items.PARTY_MAX - 1) .. " players below. Party members can't hurt each other and enter together.", 13, C.muted, BODY, { LayoutOrder = o() })
+	end
+	section("Players in this server")
+	if #state.others == 0 then
+		text(body, "Nobody else is here yet. Share your game link with friends!", 13, C.muted, BODY, { LayoutOrder = o() })
+	end
+	for _, other in ipairs(state.others) do
+		local r = row(body, 8, o())
+		text(r, other.name, 15, C.text, BODY, { Size = UDim2.fromOffset(200, 0) })
+		btn(r, other.busy and "Busy" or "Invite", "primary", function() send("invite", other.id) end, not other.busy and (not state.party or #state.party.members < Items.PARTY_MAX))
+	end
+end
+
+local function renderBag()
+	section("Backpack  " .. #state.bag .. "/" .. Items.BAG_MAX)
+	text(body, "Equipped items are lost if you die. Find a portal and hold E to keep your loot.", 12, C.muted, BODY, { LayoutOrder = o() })
+	local g = grid(92, 240)
+	for i, it in ipairs(state.bag) do
+		local b = {}
+		if it.k ~= "l" and not isEq(it.id) then
+			table.insert(b, { "Equip", function() send("equip", it.id) end, "primary", not (it.k == "w" and it.c ~= state.cls) })
+		end
+		if not isEq(it.id) then
+			table.insert(b, { "Drop", function() send("drop", it.id) end })
+		end
+		itemTile(g, it, b, isEq(it.id) and "equipped" or nil).LayoutOrder = i
+	end
+	if #state.bag == 0 then
+		text(body, "Empty. Search chests and remains!", 13, C.muted, BODY, { LayoutOrder = o() })
+	end
+end
+
+local function renderLoot()
+	section(state.loot.title)
+	text(body, "Backpack " .. #state.bag .. "/" .. Items.BAG_MAX, 13, C.muted, BODY, { LayoutOrder = o() })
+	local r = row(body, 6, o())
+	btn(r, "Take all", "primary", function() send("takeall") end)
+	btn(r, "Close", nil, function() send("closeloot") end)
+	local g = grid(92, 240)
+	for i, it in ipairs(state.loot.items) do
+		itemTile(g, it, { { "Take", function() send("take", i) end, "primary" } }).LayoutOrder = i
+	end
 end
 
 function render()
-	clear()
-	local show
+	clearBody()
+	order = 0
+	local show = false
 	if state.loot then
 		show = true
-		label(state.loot.title, 20, ACCENT)
-		label("Backpack " .. #state.bag .. "/" .. Items.BAG_MAX)
-		local r = buttonRow()
-		button(r, "Take all", true, function() send("takeall") end)
-		button(r, "Close", false, function() send("closeloot") end)
-		for i, it in ipairs(state.loot.items) do
-			row(itemText(it, true), { { "Take", function() send("take", i) end } })
-		end
+		titleL.Text = "LOOT"
+		setNav({ { "loot", "Loot" } }, "loot", function() end)
+		renderLoot()
 	elseif view == "bag" and state.inRaid then
 		show = true
-		label("Backpack " .. #state.bag .. "/" .. Items.BAG_MAX, 20, ACCENT)
-		label("Equipped items are at risk if you die. Gold is safe.")
-		if #state.bag == 0 then
-			label("Empty. Search chests!")
-		end
-		for _, it in ipairs(state.bag) do
-			local b = {}
-			if it.k ~= "l" then
-				table.insert(b, { "Equip", function() send("equip", it.id) end, not (it.k == "w" and it.c ~= state.cls) and not isEq(it.id) })
-			end
-			if not isEq(it.id) then
-				table.insert(b, { "Drop", function() send("drop", it.id) end })
-			end
-			row(itemText(it) .. (isEq(it.id) and " <i>(equipped)</i>" or ""), b)
-		end
-		button(buttonRow(), "Close", true, function() setView("none") end)
-	elseif view == "lobby" and not state.inRaid then
+		titleL.Text = "BACKPACK"
+		setNav({ { "bag", "Backpack" } }, "bag", function() end)
+		btn(nav, "Close  ✕", nil, function() view = "none"; render() end)
+		renderBag()
+	elseif view == "menu" and not state.inRaid then
 		show = true
-		label("Vaultbreakers: Extraction  <font size=\"12\">v1.1</font>", 22, ACCENT)
-		if note then
-			label("<b>" .. note .. "</b>")
-		end
-		label("Gold <b>" .. state.gold .. "</b>  ·  Potions " .. state.pot)
-		local r = buttonRow()
-		for _, t in ipairs({ { "gear", "Stash and gear" }, { "shop", "Merchant" }, { "cls", "Class" } }) do
-			button(r, t[2], tab == t[1], function()
-				tab = t[1]
-				render()
-			end)
-		end
-		local r2 = buttonRow()
-		button(r2, "Enter the vault", true, function() send("enter") end)
-		button(r2, "Close menu", false, function() setView("none") end)
-		if tab == "gear" then
-			label(state.cls .. "  ·  Health " .. state.hp .. "  ·  Damage " .. state.dm .. "  ·  Defense " .. state.def)
-			for _, sl in ipairs({ { "w", "Weapon" }, { "a", "Armor" }, { "t", "Amulet" } }) do
-				local it = findItem(state.eq[sl[1]])
-				row(sl[2] .. ": " .. (it and itemText(it) or "empty"), it and { { "Unequip", function() send("unequip", sl[1]) end } } or {})
-			end
-			label("Stash " .. #state.stash .. "/" .. Items.STASH_MAX)
-			local list = {}
-			for _, it in ipairs(state.stash) do
-				if not isEq(it.id) then
-					table.insert(list, it)
-				end
-			end
-			table.sort(list, function(a, b) return a.r > b.r end)
-			for _, it in ipairs(list) do
-				row(itemText(it, true), it.k ~= "l" and { { "Equip", function() send("equip", it.id) end, not (it.k == "w" and it.c ~= state.cls) } } or {})
-			end
+		titleL.Text = 'VAULTBREAKERS <font size="14" color="' .. hex(C.muted) .. '">' .. Items.VERSION .. "</font>"
+		setNav({ { "play", "Play" }, { "gear", "Gear" }, { "shop", "Merchant" }, { "cls", "Class" }, { "party", "Party" } }, tab, function(t)
+			tab = t
+			render()
+		end)
+		btn(nav, "✕", nil, function() view = "none"; render() end)
+		if tab == "play" then
+			renderPlay()
+		elseif tab == "gear" then
+			renderGear()
 		elseif tab == "shop" then
-			local total = 0
-			for _, it in ipairs(state.stash) do
-				if it.k == "l" then
-					total += it.v
-				end
-			end
-			row("Sell all treasures: " .. total .. " gold", { { "Sell all", function() send("sellall") end, total > 0 } })
-			row("Health potion (" .. Items.POTION_PRICE .. "g) heals 50%, max 9", { { "Buy", function() send("buypot") end, state.gold >= Items.POTION_PRICE and state.pot < 9 } })
-			row("Mystery gear crate (" .. Items.CRATE_PRICE .. "g)", { { "Buy", function() send("crate") end, state.gold >= Items.CRATE_PRICE } })
-			for _, it in ipairs(state.stash) do
-				if not isEq(it.id) then
-					row(itemText(it, true), { { "Sell", function() send("sell", it.id) end } })
-				end
-			end
+			renderShop()
+		elseif tab == "cls" then
+			renderClass()
 		else
-			for _, c in ipairs(Items.ClassOrder) do
-				row("<b>" .. c .. "</b>  " .. Items.Classes[c].info, { { state.cls == c and "Current" or "Choose", function() send("class", c) end, state.cls ~= c } })
-			end
-			label("Weapons only fit their own class.")
+			renderParty()
 		end
-		label('<font size="12">PC: click attacks, E searches/uses (hold at portals), Q potion, Tab backpack, M menu. Phone: use the on-screen buttons.</font>')
 	end
-	dim.Visible = show == true
-	menuBtn.Text = state.inRaid and "Bag" or "Menu"
+	statsL.Text = '<font color="' .. hex(C.gold) .. '">' .. state.gold .. " gold</font>   🧪 " .. state.pot .. "   GS " .. state.gs .. "\nKills " .. state.kills .. "  ·  Extracts " .. state.extracts .. "  ·  Deaths " .. state.deaths
+	overlay.Visible = show
+	menuBtn.Text = state.inRaid and "BAG" or "MENU"
 end
+
+---------------------------------------------------------------- result card + invite
+local resultCard = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(0.9, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, Visible = false, ZIndex = 30 }, gui), 14)
+new("UISizeConstraint", { MaxSize = Vector2.new(460, 600) }, resultCard)
+stroke(resultCard, C.gold, 2)
+pad(resultCard, 16)
+new("UIListLayout", { Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, resultCard)
+local resultModal = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, Text = "", Modal = true, Visible = false, ZIndex = 29, AutoButtonColor = false }, gui)
+
+local function showResult(r)
+	for _, c in ipairs(resultCard:GetChildren()) do
+		if c:IsA("GuiObject") then
+			c:Destroy()
+		end
+	end
+	text(resultCard, r.title, 40, r.good and C.green or C.red, TITLE, { TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = 31 })
+	for i, l in ipairs(r.lines or {}) do
+		text(resultCard, l, 14, i == 1 and C.text or C.muted, BODY, { TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1 + i, ZIndex = 31 })
+	end
+	local b = btn(resultCard, "Continue", "primary", function()
+		resultCard.Visible = false
+		resultModal.Visible = false
+	end)
+	b.LayoutOrder = 99
+	b.ZIndex = 31
+	resultCard.Visible = true
+	resultModal.Visible = true
+end
+
+local inviteBox = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.fromOffset(330, 92), BackgroundColor3 = C.panel, Visible = false, ZIndex = 40 }, gui), 10)
+stroke(inviteBox, C.gold, 2)
+pad(inviteBox, 10)
+local inviteText = text(inviteBox, "", 15, C.text, BOLD, { ZIndex = 41 })
+local inviteRow = row(inviteBox, 8)
+inviteRow.Position = UDim2.fromOffset(0, 34)
+local inviteFrom = 0
+btn(inviteRow, "Accept", "primary", function()
+	inviteBox.Visible = false
+	send("accept", inviteFrom)
+end).ZIndex = 41
+btn(inviteRow, "Decline", nil, function()
+	inviteBox.Visible = false
+	send("decline")
+end).ZIndex = 41
+
+---------------------------------------------------------------- lighting per area
+local bloom = Instance.new("BloomEffect")
+bloom.Intensity = 0.7
+bloom.Size = 30
+bloom.Threshold = 0.9
+bloom.Parent = Lighting
+local atm = Lighting:FindFirstChildOfClass("Atmosphere")
+if atm then
+	atm:Destroy()
+end
+local cc = Instance.new("ColorCorrectionEffect")
+cc.Contrast = 0.12
+cc.Saturation = -0.08
+cc.Parent = Lighting
+local function setArea(id)
+	local d = id and Items.DungeonById[id]
+	local goal = d and { FogEnd = d.fogEnd, FogColor = d.fog, Ambient = d.ambient, OutdoorAmbient = d.ambient }
+		or { FogEnd = 260, FogColor = Color3.fromRGB(14, 10, 10), Ambient = Color3.fromRGB(70, 60, 62), OutdoorAmbient = Color3.fromRGB(50, 44, 46) }
+	TweenService:Create(Lighting, TweenInfo.new(1.5), goal):Play()
+end
+setArea(nil)
+
+---------------------------------------------------------------- first-person weapon
+local vm, vmKind, vmColor
+local swing = 0
+local function updateViewmodel()
+	local w = findItem(state.eq.w)
+	local kind = Visuals.ClassWeapon[state.cls]
+	local color = w and Items.RarityColor[w.r] or nil
+	if vm and vmKind == kind and vmColor == color then
+		return
+	end
+	if vm then
+		vm:Destroy()
+	end
+	vm = Visuals.weapon(kind, color, 0.55)
+	vmKind, vmColor = kind, color
+	for _, part in ipairs(vm:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+			part.CastShadow = false
+		end
+	end
+	vm.Parent = workspace.CurrentCamera
+end
+
+---------------------------------------------------------------- sounds
+local function sound(id, vol)
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = vol or 0.5
+	s.Parent = gui
+	return s
+end
+local sSwing = sound("rbxasset://sounds/swordslash.wav", 0.4)
+local sShoot = sound("rbxasset://sounds/swordlunge.wav", 0.35)
+local sHit = sound("rbxasset://sounds/electronicpingshort.wav", 0.25)
 
 ---------------------------------------------------------------- server events
 Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 	local wasRaid = state.inRaid
+	local oldDungeon = state.dungeon
 	state = s
-	if s.msg then
-		note = s.msg
-	end
-	if wasRaid and not s.inRaid then
-		view = "lobby"
-		tab = "gear"
-	elseif s.inRaid and not wasRaid then
+	state.others = state.others or {}
+	if s.inRaid and not wasRaid then
 		view = "none"
-		note = nil
+	elseif wasRaid and not s.inRaid then
+		view = "menu"
+		tab = "play"
 	end
+	if s.dungeon ~= oldDungeon then
+		setArea(s.dungeon)
+	end
+	if s.msg then
+		msgLabel.Text = s.msg
+		task.delay(4, function()
+			if msgLabel.Text == s.msg then
+				msgLabel.Text = ""
+			end
+		end)
+	end
+	updateViewmodel()
 	render()
 end)
 
-local msgUntil = 0
-Remotes:WaitForChild("Msg").OnClientEvent:Connect(function(text)
-	msgLabel.Text = text
-	msgUntil = os.clock() + 6
+Remotes:WaitForChild("Msg").OnClientEvent:Connect(function(str)
+	msgLabel.Text = str
+	task.delay(6, function()
+		if msgLabel.Text == str then
+			msgLabel.Text = ""
+		end
+	end)
+end)
+Remotes:WaitForChild("Feed").OnClientEvent:Connect(feedLine)
+Remotes:WaitForChild("Result").OnClientEvent:Connect(showResult)
+Remotes:WaitForChild("Invite").OnClientEvent:Connect(function(name, id)
+	inviteFrom = id
+	inviteText.Text = name .. " invited you to their party"
+	inviteBox.Visible = true
+	task.delay(25, function()
+		if inviteFrom == id then
+			inviteBox.Visible = false
+		end
+	end)
 end)
 
 local hitUntil = 0
-Remotes:WaitForChild("Hit").OnClientEvent:Connect(function()
+Remotes:WaitForChild("Hit").OnClientEvent:Connect(function(pos, amount, crit)
 	hitUntil = os.clock() + 0.15
+	sHit:Play()
+	local att = Instance.new("Attachment")
+	att.WorldPosition = pos + Vector3.new(math.random() - 0.5, 0, math.random() - 0.5)
+	att.Parent = workspace.Terrain
+	local bb = new("BillboardGui", { Size = UDim2.fromOffset(120, 40), AlwaysOnTop = true, LightInfluence = 0 }, att)
+	local l = new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = tostring(amount) .. (crit and "!" or ""), TextColor3 = crit and Color3.fromRGB(255, 200, 40) or Color3.new(1, 1, 1), TextStrokeTransparency = 0.2, Font = BOLD, TextScaled = true }, bb)
+	if crit then
+		bb.Size = UDim2.fromOffset(160, 52)
+	end
+	TweenService:Create(bb, TweenInfo.new(0.8), { StudsOffset = Vector3.new(0, 3, 0) }):Play()
+	TweenService:Create(l, TweenInfo.new(0.8), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(0.85, function()
+		bb:Destroy()
+		att:Destroy()
+	end)
+end)
+
+local abilityReadyAt = 0
+AbilityEvent.OnClientEvent:Connect(function(cd)
+	abilityReadyAt = os.clock() + cd
 end)
 
 ---------------------------------------------------------------- controls
 local holding = false
 local lastSwing = 0
 local function tryAttack()
-	if not state.inRaid or dim.Visible then
+	if overlay.Visible or resultCard.Visible then
 		return
 	end
 	local cd = Items.Classes[state.cls].cd
@@ -274,18 +675,24 @@ local function tryAttack()
 		return
 	end
 	lastSwing = os.clock()
+	swing = 1
+	if Items.Classes[state.cls].melee then
+		sSwing:Play()
+	else
+		sShoot:Play()
+	end
 	AttackEvent:FireServer(workspace.CurrentCamera.CFrame.LookVector)
 end
 
-local function toggleBag()
+local function toggleMenu()
 	if state.inRaid then
-		setView(view == "bag" and "none" or "bag")
+		view = view == "bag" and "none" or "bag"
 	else
-		setView(view == "lobby" and "none" or "lobby")
+		view = view == "menu" and "none" or "menu"
 	end
+	render()
 end
-
-menuBtn.Activated:Connect(toggleBag)
+menuBtn.Activated:Connect(toggleMenu)
 
 ContextActionService:BindAction("VB_Attack", function(_, st)
 	if st == Enum.UserInputState.Begin then
@@ -299,6 +706,16 @@ end, true, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
 ContextActionService:SetTitle("VB_Attack", "Attack")
 ContextActionService:SetPosition("VB_Attack", UDim2.new(1, -150, 1, -150))
 
+ContextActionService:BindAction("VB_Ability", function(_, st)
+	if st == Enum.UserInputState.Begin and state.inRaid and not overlay.Visible and os.clock() >= abilityReadyAt then
+		AbilityEvent:FireServer(workspace.CurrentCamera.CFrame.LookVector)
+		swing = 1
+	end
+	return Enum.ContextActionResult.Sink
+end, true, Enum.KeyCode.F, Enum.KeyCode.ButtonX)
+ContextActionService:SetTitle("VB_Ability", "Skill")
+ContextActionService:SetPosition("VB_Ability", UDim2.new(1, -240, 1, -120))
+
 ContextActionService:BindAction("VB_Potion", function(_, st)
 	if st == Enum.UserInputState.Begin then
 		send("potion")
@@ -306,28 +723,29 @@ ContextActionService:BindAction("VB_Potion", function(_, st)
 	return Enum.ContextActionResult.Sink
 end, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
 ContextActionService:SetTitle("VB_Potion", "Potion")
-ContextActionService:SetPosition("VB_Potion", UDim2.new(1, -230, 1, -90))
+ContextActionService:SetPosition("VB_Potion", UDim2.new(1, -230, 1, -60))
 
-ContextActionService:BindAction("VB_Bag", function(_, st)
+ContextActionService:BindAction("VB_Menu", function(_, st)
 	if st == Enum.UserInputState.Begin then
-		toggleBag()
+		toggleMenu()
 	end
 	return Enum.ContextActionResult.Sink
 end, false, Enum.KeyCode.Tab, Enum.KeyCode.M, Enum.KeyCode.ButtonSelect)
 
--- the merchant and stash in the lobby open the menu
 ProximityPromptService.PromptTriggered:Connect(function(pp)
 	if pp.Name == "Merchant" then
 		tab = "shop"
-		setView("lobby")
+		view = "menu"
+		render()
 	elseif pp.Name == "Stash" then
 		tab = "gear"
-		setView("lobby")
+		view = "menu"
+		render()
 	end
 end)
 
----------------------------------------------------------------- per-frame HUD
-local lastHealth = nil
+---------------------------------------------------------------- per frame
+local lastHealth
 RunService.RenderStepped:Connect(function(dt)
 	if holding then
 		tryAttack()
@@ -337,30 +755,72 @@ RunService.RenderStepped:Connect(function(dt)
 	if hum then
 		local h, m = math.max(0, hum.Health), math.max(1, hum.MaxHealth)
 		hpBar.Size = UDim2.fromScale(h / m, 1)
-		hpText.Text = math.floor(h) .. "/" .. math.floor(m) .. "    Potions " .. state.pot .. "    Bag " .. #state.bag .. "/" .. Items.BAG_MAX .. "    " .. state.cls .. "    Gold " .. state.gold
+		hpText.Text = math.floor(h) .. " / " .. math.floor(m)
 		if lastHealth and h < lastHealth - 0.5 then
-			flash.BackgroundTransparency = 0.55
+			vignette.BackgroundTransparency = 0.2
 		end
 		lastHealth = h
+		local low = state.inRaid and h / m < 0.3
+		local target = low and (0.45 + 0.15 * math.sin(os.clock() * 5)) or 1
+		vignette.BackgroundTransparency = math.min(target, vignette.BackgroundTransparency + dt * 1.5)
 	end
-	flash.BackgroundTransparency = math.min(1, flash.BackgroundTransparency + dt * 2)
+	potChip.Text = "🧪 " .. state.pot
+	bagChip.Text = "🎒 " .. #state.bag .. "/" .. Items.BAG_MAX
+	local ab = Items.Classes[state.cls].ability
+	local left = abilityReadyAt - os.clock()
+	abilityChip.Text = left > 0 and (ab.name .. "  " .. math.ceil(left) .. "s") or ("[F] " .. ab.name)
+	abilityChip.TextColor3 = left > 0 and C.muted or C.gold
+	abilityChip.Visible = state.inRaid
+	bagChip.Visible = state.inRaid
 
-	local raidEnd = workspace:GetAttribute("RaidEnd") or 0
-	local left = math.max(0, math.floor(raidEnd - workspace:GetServerTimeNow()))
-	local clock = string.format("%d:%02d", left // 60, left % 60)
-	if state.inRaid then
-		timer.Text = "Vault collapses in " .. clock .. "    Players in vault: " .. (workspace:GetAttribute("InVault") or 1)
-		timer.TextColor3 = left < 120 and Color3.fromRGB(255, 122, 102) or TEXT
+	local t = workspace:GetServerTimeNow()
+	if state.inRaid and state.dungeon then
+		local d = Items.DungeonById[state.dungeon]
+		local remain = (workspace:GetAttribute("End_" .. state.dungeon) or t) - t
+		dName.Text = d.name
+		dTimer.Text = "Collapses in " .. fmtTime(remain)
+		dTimer.TextColor3 = remain < 120 and Color3.fromRGB(255, 110, 90) or C.text
 	else
-		timer.Text = "Next vault collapses in " .. clock .. "    Players in vault: " .. (workspace:GetAttribute("InVault") or 0)
-		timer.TextColor3 = TEXT
+		dName.Text = "The Lobby"
+		dTimer.Text = "Open the menu to pick a dungeon"
+		dTimer.TextColor3 = C.muted
+	end
+	for id, label in pairs(dungeonTimers) do
+		local remain = (workspace:GetAttribute("End_" .. id) or t) - t
+		local count = workspace:GetAttribute("Count_" .. id) or 0
+		label.Text = (remain < 90 and "Collapsing, wait for the next one" or ("Collapses in " .. fmtTime(remain))) .. "   ·   Players inside: " .. count
 	end
 
-	local c = os.clock() < hitUntil and Color3.fromRGB(255, 85, 85) or Color3.new(1, 1, 1)
-	ch1.BackgroundColor3, ch2.BackgroundColor3 = c, c
-	cross.Visible = state.inRaid and not dim.Visible
-	if os.clock() > msgUntil then
-		msgLabel.Text = ""
+	local cHit = os.clock() < hitUntil and Color3.fromRGB(255, 80, 80) or Color3.new(1, 1, 1)
+	for _, f in ipairs(crossParts) do
+		f.BackgroundColor3 = cHit
+	end
+	cross.Visible = not overlay.Visible
+
+	-- first-person weapon with a swing
+	if vm then
+		local cam = workspace.CurrentCamera
+		local alive = hum and hum.Health > 0
+		local firstPerson = (cam.CFrame.Position - cam.Focus.Position).Magnitude < 2
+		swing = math.max(0, swing - dt * 4)
+		local s = math.sin(swing * math.pi)
+		local bob = 0
+		if hum and hum.MoveDirection.Magnitude > 0.1 then
+			bob = math.sin(os.clock() * 9) * 0.04
+		end
+		local cf
+		if vmKind == "bow" then
+			cf = cam.CFrame * CFrame.new(-0.55, -0.55 + bob, -1.9 + s * 0.25) * CFrame.Angles(-math.pi / 2, 0, math.rad(8))
+		else
+			cf = cam.CFrame * CFrame.new(0.85, -0.85 + bob, -1.6) * CFrame.Angles(-math.pi / 2 + 0.55 - s * 1.4, math.rad(-12) - s * 0.5, 0)
+		end
+		vm:PivotTo(cf)
+		local visible = alive and firstPerson and not overlay.Visible
+		for _, part in ipairs(vm:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.LocalTransparencyModifier = visible and 0 or 1
+			end
+		end
 	end
 end)
 

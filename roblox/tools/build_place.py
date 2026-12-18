@@ -31,16 +31,27 @@ spawn = item("SpawnLocation", "Spawn",
     '<CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>20</Z><R00>1</R00><R01>0</R01><R02>0</R02>'
     '<R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>')
 
+def scripts(folder):
+    """Every .lua file in a folder: *.server.lua -> Script, *.client.lua -> LocalScript, else ModuleScript."""
+    parts = []
+    for path in sorted((ROOT / folder).glob("*.lua")):
+        name = path.name
+        if name.endswith(".server.lua"):
+            parts.append(item("Script", name[:-11], src(f"{folder}/{name}")))
+        elif name.endswith(".client.lua"):
+            parts.append(item("LocalScript", name[:-11], src(f"{folder}/{name}")))
+        else:
+            parts.append(item("ModuleScript", name[:-4], src(f"{folder}/{name}")))
+    return "".join(parts)
+
 doc = ''.join([
     item("Workspace", "Workspace", "", spawn),
-    item("Lighting", "Lighting", num("ClockTime", 0) + num("Brightness", 1) + num("FogEnd", 140)
-         + color("Ambient", 0.16, 0.14, 0.2) + color("OutdoorAmbient", 0.1, 0.1, 0.13) + color("FogColor", 0.02, 0.02, 0.04)),
-    item("ReplicatedStorage", "ReplicatedStorage", "",
-         item("Folder", "Shared", "", item("ModuleScript", "Items", src("src/shared/Items.lua")))),
-    item("ServerScriptService", "ServerScriptService", "",
-         item("Script", "Main", src("src/server/Main.server.lua"))),
+    item("Lighting", "Lighting", num("ClockTime", 0) + num("Brightness", 1) + num("FogEnd", 260)
+         + color("Ambient", 0.27, 0.24, 0.24) + color("OutdoorAmbient", 0.2, 0.17, 0.18) + color("FogColor", 0.05, 0.04, 0.04)),
+    item("ReplicatedStorage", "ReplicatedStorage", "", item("Folder", "Shared", "", scripts("src/shared"))),
+    item("ServerScriptService", "ServerScriptService", "", item("Folder", "Server", "", scripts("src/server"))),
     item("StarterPlayer", "StarterPlayer", '<token name="CameraMode">1</token>',
-         item("StarterPlayerScripts", "StarterPlayerScripts", "", item("LocalScript", "Client", src("src/client/Client.client.lua")))
+         item("StarterPlayerScripts", "StarterPlayerScripts", "", item("Folder", "Client", "", scripts("src/client")))
          + item("StarterCharacterScripts", "StarterCharacterScripts", "", item("Script", "Health", src("src/character/Health.server.lua")))),
 ])
 
