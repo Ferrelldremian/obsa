@@ -1,0 +1,35 @@
+name: Publish Roblox game
+
+# Builds roblox/Vaultbreakers.rbxlx and publishes it to your Roblox experience
+# whenever anything in roblox/ changes on main (or when run by hand from the Actions tab).
+# Needs: repo secret ROBLOX_API_KEY, repo variables ROBLOX_UNIVERSE_ID and ROBLOX_PLACE_ID.
+
+on:
+  push:
+    branches: [main]
+    paths: ["roblox/**"]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build place file
+        run: python3 roblox/tools/build_place.py
+      - name: Publish to Roblox
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID }}
+          PLACE_ID: ${{ vars.ROBLOX_PLACE_ID }}
+        run: |
+          if [ -z "$ROBLOX_API_KEY" ] || [ -z "$UNIVERSE_ID" ] || [ -z "$PLACE_ID" ]; then
+            echo "Roblox key or IDs not set up yet - skipping publish."; exit 0
+          fi
+          curl --fail-with-body -sS -X POST \
+            "https://apis.roblox.com/universes/v1/$UNIVERSE_ID/places/$PLACE_ID/versions?versionType=Published" \
+            -H "x-api-key: $ROBLOX_API_KEY" \
+            -H "Content-Type: application/xml" \
+            --data-binary @roblox/Vaultbreakers.rbxlx
+          echo
+          echo "Published to Roblox."
