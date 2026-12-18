@@ -175,7 +175,7 @@ function render()
 		button(buttonRow(), "Close", true, function() setView("none") end)
 	elseif view == "lobby" and not state.inRaid then
 		show = true
-		label("Vaultbreakers: Extraction", 22, ACCENT)
+		label("Vaultbreakers: Extraction  <font size=\"12\">v1.1</font>", 22, ACCENT)
 		if note then
 			label("<b>" .. note .. "</b>")
 		end
