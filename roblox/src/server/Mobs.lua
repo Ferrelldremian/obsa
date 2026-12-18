@@ -304,6 +304,11 @@ function Mobs.step(D, dt)
 			if not near then
 				continue
 			end
+			-- parried: stunned in place for a moment
+			if (m.stunUntil or 0) > os.clock() then
+				m.hum:MoveTo(mpos)
+				continue
+			end
 			local best, bestD
 			local sight = def.boss and 75 or 55
 			for _, a in ipairs(advs) do

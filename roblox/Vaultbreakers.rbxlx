@@ -1,7 +1,7 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000002"><Properties><string name="Name">Workspace</string></Properties><Item class="SpawnLocation" referent="RBX00000001"><Properties><string name="Name">Spawn</string><bool name="Anchored">true</bool><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="Lighting" referent="RBX00000003"><Properties><string name="Name">Lighting</string><float name="ClockTime">0</float><float name="Brightness">1</float><float name="FogEnd">260</float><Color3 name="Ambient"><R>0.27</R><G>0.24</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.2</R><G>0.17</G><B>0.18</B></Color3><Color3 name="FogColor"><R>0.05</R><G>0.04</G><B>0.04</B></Color3></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000007"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000006"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000004"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000002"><Properties><string name="Name">Workspace</string></Properties><Item class="SpawnLocation" referent="RBX00000001"><Properties><string name="Name">Spawn</string><bool name="Anchored">true</bool><Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item><Item class="Lighting" referent="RBX00000003"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><float name="EnvironmentDiffuseScale">0.6</float><float name="EnvironmentSpecularScale">1</float><float name="ShadowSoftness">0.25</float><float name="ClockTime">0</float><float name="Brightness">1</float><float name="FogEnd">260</float><Color3 name="Ambient"><R>0.27</R><G>0.24</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.2</R><G>0.17</G><B>0.18</B></Color3><Color3 name="FogColor"><R>0.05</R><G>0.04</G><B>0.04</B></Color3></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000007"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000006"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000004"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v7.1"
+Items.VERSION = "v8.0"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -1650,6 +1650,7 @@ local FeedEvent = remote("Feed") -- S->C kill feed line
 local ResultEvent = remote("Result") -- S->C raid result card
 local InviteEvent = remote("Invite") -- S->C party invite
 local ExtractFx = remote("ExtractFx") -- S->C extraction cutscene (portal position, names)
+local CombatEvent = remote("Combat") -- S->C "parry" | "dodge" | "block" feedback
 Remotes.Parent = ReplicatedStorage
 
 ---------------------------------------------------------------- saving
@@ -2038,6 +2039,20 @@ local function damage(target, amount, src, crit)
 	if not target or not target.hum or target.hum.Health <= 0 then
 		return 0
 	end
+	local now = os.clock()
+	-- a parried (stunned) attacker deals nothing until it recovers
+	if src and (src.stunUntil or 0) > now then
+		return 0
+	end
+	-- riposte: the first hit after a perfect parry deals double damage
+	if src and src.kind == "player" then
+		local ss = Session[src.plr]
+		if ss and (ss.riposteUntil or 0) > now then
+			ss.riposteUntil = 0
+			amount *= 2
+			crit = true
+		end
+	end
 	local applied = math.floor(amount + 0.5)
 	if target.model then
 		target.model:SetAttribute("Hurt", os.clock())
@@ -2061,6 +2076,33 @@ local function damage(target, amount, src, crit)
 		local s = Session[target.plr]
 		if not (s and s.inRaid) or (s.protectUntil or 0) > os.clock() then
 			return 0
+		end
+		-- skill: dodge rolls avoid everything, blocks from the front cut damage, a well-timed block is a parry
+		if (s.dodgeUntil or 0) > now then
+			CombatEvent:FireClient(target.plr, "dodge")
+			return 0
+		end
+		if s.blockSince and src and src.root and src.root.Parent then
+			local to = src.root.Position - target.root.Position
+			to = Vector3.new(to.X, 0, to.Z)
+			if to.Magnitude < 0.5 or target.root.CFrame.LookVector:Dot(to.Unit) > 0.2 then
+				-- parry: the block started after the attacker's wind-up began (the red !), or within 0.3s of the hit
+				local atk = src.model and src.model:GetAttribute("Atk")
+				local early = atk and (now - atk) < 0.9 and s.blockSince >= atk - 0.05
+				if early or now - s.blockSince < 0.3 then
+					s.riposteUntil = now + 2.5
+					if src.kind ~= "player" then
+						src.stunUntil = now + 1.4
+						if src.model then
+							src.model:SetAttribute("Stun", now + 1.4)
+						end
+					end
+					CombatEvent:FireClient(target.plr, "parry")
+					return 0
+				end
+				amount *= 0.35
+				CombatEvent:FireClient(target.plr, "block")
+			end
 		end
 		local tst = stats(target.plr)
 		applied = math.floor(reduce(amount, tst.def) * (1 - tst.dr) + 0.5)
@@ -2426,7 +2468,7 @@ function sendState(plr, msg)
 		crit = st.crit, cdr = st.cdr, ls = math.floor(st.ls * 100 + 0.5), mats = p.mats, runMats = s.mats or {},
 		loadout = (s.hunter and s.inRaid) and Items.Hunters[s.hunter].abilities or loadoutOf(p), bracket = Items.bracketFor(p.level),
 		hunter = s.inRaid and s.hunter or nil, huntQueue = s.huntQueue, allowHunters = p.allowHunters ~= false,
-		skins = p.skins, bossKills = p.bossKills or 0, huntKills = p.huntKills or 0,
+		skins = p.skins, bossKills = p.bossKills or 0, huntKills = p.huntKills or 0, tut = p.tut or 0,
 		runShop = s.shopOpen and D and D.sanctuary or nil,
 		gold = p.gold, pot = p.pot, cls = p.cls, eq = p.eq, stash = p.stash, bag = s.bag,
 		inRaid = s.inRaid, dungeon = s.dungeon, loot = loot,
@@ -2512,6 +2554,7 @@ local function enterOne(plr, D, spawnPos)
 	if not (hrp and hum and hum.Health > 0) or s.inRaid then
 		return false
 	end
+	s.blockSince = nil
 	s.bag = {}
 	local _, _, weapon = find(plr, p.eq.w)
 	if not weapon then
@@ -3233,6 +3276,9 @@ local function beginExtract(plr, portal)
 end
 
 function die(plr, why)
+	if Session[plr] then
+		Session[plr].blockSince = nil
+	end
 	local p, s = Profiles[plr], Session[plr]
 	if not (s and s.inRaid) then
 		return
@@ -3439,6 +3485,9 @@ AttackEvent.OnServerEvent:Connect(function(plr, dir)
 	end
 	local t = os.clock()
 	if lastAttack[plr] and t - lastAttack[plr] < stats(plr).cd * 0.95 then
+		return
+	end
+	if s.blockSince then
 		return
 	end
 	lastAttack[plr] = t
@@ -3871,6 +3920,28 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 			end
 		end
 		p.stash = keep
+	elseif action == "dodge" then
+		if os.clock() - (s.lastDodge or 0) >= 1.0 then
+			s.lastDodge = os.clock()
+			s.dodgeUntil = os.clock() + 0.4
+			s.blockSince = nil
+		end
+		return
+	elseif action == "block" then
+		s.blockSince = (arg == true) and os.clock() or nil
+		return
+	elseif action == "tut" and type(arg) == "number" then
+		local cur = p.tut or 0
+		if arg == 99 then
+			p.tut = 99
+		elseif arg == cur + 1 and arg <= 8 then
+			p.tut = arg
+			if arg == 8 then
+				p.gold += 250
+				p.pot = math.min(9, p.pot + 2)
+				ResultEvent:FireClient(plr, { good = true, title = "GUIDE COMPLETE", lines = { "You're ready, adventurer.", "+250 gold and +2 potions" } })
+			end
+		end
 	elseif action == "potion" then
 		local _, hum = root(plr)
 		if s.inRaid and hum and p.pot > 0 and hum.Health < hum.MaxHealth and hum.Health > 0 then
@@ -4585,6 +4656,11 @@ function Mobs.step(D, dt)
 			if not near then
 				continue
 			end
+			-- parried: stunned in place for a moment
+			if (m.stunUntil or 0) > os.clock() then
+				m.hum:MoveTo(mpos)
+				continue
+			end
 			local best, bestD
 			local sight = def.boss and 75 or 55
 			for _, a in ipairs(advs) do
@@ -4889,6 +4965,12 @@ function World.buildLobby(Items)
 		local tl3 = World.sign(base, "▶ PLAY  ·  pick your adventure", Color3.fromRGB(255, 225, 140), 5)
 		tl3.TextStrokeTransparency = 0
 		World.prompt(base, "Play", "Choose a mode", "Adventure Table", 0, 14)
+	end
+	-- the lobby is small enough to afford real shadows from its fires and chandeliers
+	for _, d in ipairs(f:GetDescendants()) do
+		if d:IsA("PointLight") then
+			d.Shadows = true
+		end
 	end
 	out.walkPoints = {}
 	for _, xz in ipairs({ { -35, -40 }, { -30, 10 }, { -38, 30 }, { 30, 35 }, { 35, 0 }, { 0, -45 }, { 10, 20 }, { -10, -20 }, { 30, -45 }, { -40, -10 } }) do
@@ -5395,7 +5477,7 @@ function World.path(D, fromPos, toPos)
 end
 
 return World
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000014"><Properties><string name="Name">StarterPlayer</string><token name="CameraMode">0</token></Properties><Item class="StarterPlayerScripts" referent="RBX00000011"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000010"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX0000000F"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - client: menus, HUD, third-person camera, weapon, controls
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000014"><Properties><string name="Name">StarterPlayer</string><token name="CameraMode">0</token><bool name="EnableMouseLockOption">false</bool></Properties><Item class="StarterPlayerScripts" referent="RBX00000011"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000010"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX0000000F"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - client: menus, HUD, third-person camera, weapon, controls
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -5428,6 +5510,8 @@ local BOLD = Enum.Font.GothamBold
 local state = { gold = 0, pot = 0, cls = "Fighter", eq = { w = 0, h = 0, a = 0, b = 0, t = 0 }, stash = {}, bag = {}, inRaid = false, hp = 100, dm = 0, def = 0, gs = 0, kills = 0, extracts = 0, deaths = 0, others = {}, openParties = {}, level = 1, xp = 0, xpNext = 100, storyFloor = 1 }
 local view = "menu" -- menu | bag | none
 local tab = "play"
+local blocking = false -- holding block (Shift)
+local setBlockRef -- lets the menu drop your block when it opens
 
 ---------------------------------------------------------------- helpers
 local gui = Instance.new("ScreenGui")
@@ -6130,7 +6214,7 @@ local function renderForge()
 			text(r, costText(g, m), 11, C.text, BODY, { Size = UDim2.new(1, -190, 0, 0) })
 		end
 		local r = row(inner, 6)
-		if it.r >= 3 then
+		if it.r >= 3 and not it.u then
 			local g, m = Items.reforgeCost(it)
 			btn(r, "Reforge", nil, function() send("reforge", it.id) end, canAfford(g, m))
 		end
@@ -6346,6 +6430,58 @@ local function renderWardrobe()
 	end
 end
 
+local function renderGuide()
+	local function entry(accent, title, lines)
+		local f, inner = card(body, accent)
+		f.LayoutOrder = o()
+		text(inner, title, 21, accent, TITLE)
+		for _, l in ipairs(lines) do
+			text(inner, l, 14, C.text, BODY)
+		end
+	end
+	text(body, "New here? Follow the NEW ADVENTURER steps on the left of your screen. They walk you through your first run and give you 250 gold and 2 potions at the end.", 15, C.muted, BODY, { LayoutOrder = o() })
+	entry(C.gold, "The goal", {
+		"Go into a dungeon, grab loot, and get out alive through a BLUE portal. Loot you escape with goes to your stash.",
+		"If you die in a raid you lose the gear you brought and everything you picked up. Gold and your stash are always safe.",
+	})
+	entry(Color3.fromRGB(140, 200, 255), "Controls", {
+		"<b>Move</b> WASD  ·  <b>Camera</b> right-click and drag, scroll to zoom  ·  <b>T</b> first/third person",
+		"<b>Attack</b> left-click (aims at your cursor)  ·  <b>Abilities</b> F, G, V  ·  <b>Potion</b> Q",
+		"<b>Block</b> hold Shift  ·  <b>Dodge roll</b> C  ·  <b>Interact</b> E  ·  <b>Take all loot</b> R  ·  <b>Menu</b> Tab",
+	})
+	entry(Color3.fromRGB(255, 120, 90), "Fighting with skill", {
+		"<b>Red !</b> over a monster means it's about to hit you. Back off, roll, or block.",
+		"<b>Block</b> (hold Shift) cuts damage from the front by 65%, but you can't attack while blocking.",
+		"<b>PARRY</b>: press Shift right as the hit lands. You take no damage, the attacker is stunned, and your next hit deals double damage.",
+		"<b>Dodge roll</b> (C): a quick dash. You can't be hit during the roll. 1 second cooldown.",
+	})
+	entry(Color3.fromRGB(190, 110, 255), "Game modes", {
+		"<b>Campaign</b>: a long run, floor by floor. No PvP. You keep your equipped gear if you fall. Best place to start.",
+		"<b>Raids</b>: timed loot runs with other players and adventurers who can attack you. Better loot, more risk.",
+		"<b>Trials</b>: arena waves or a boss rush. Item level rises every wave.",
+		"<b>Hunt</b>: invade someone's campaign as a Hunter.",
+	})
+	entry(Color3.fromRGB(80, 170, 255), "Portals", {
+		"<b>BLUE portal</b>: escape with your loot. In raids more open as the timer runs out.",
+		"<b>RED portal</b>: go deeper. Harder monsters, better loot, no way back.",
+	})
+	local rar = {}
+	for r = 1, #Items.RarityName do
+		table.insert(rar, '<font color="' .. hex(Items.RarityColor[r]) .. '">' .. Items.RarityName[r] .. "</font>")
+	end
+	entry(Color3.fromRGB(120, 220, 140), "Loot", {
+		"Rarity, from worst to best: " .. table.concat(rar, "  ›  "),
+		"<b>Item level</b> shows how strong an item is. Deeper floors, higher brackets and late Trial waves drop higher levels. Tiers: Iron › Steel › Mithril › Adamant › Dragonbone.",
+		"<b>UNIQUE</b> items are rare boss drops with fixed, powerful stats.",
+		"Bring materials to the <b>Blacksmith</b> to upgrade, reforge or craft gear.",
+	})
+	entry(Color3.fromRGB(255, 190, 90), "Getting stronger", {
+		"Kills, extracts and quests give XP. Levels raise your health and damage and unlock ability slots at levels 1, 5 and 15.",
+		"Raids put you in brackets (Novice, Veteran, Champion), so you only face players near your level.",
+		"Pick your three abilities in <b>Class & Abilities</b>. A good loadout matters as much as good gear.",
+	})
+end
+
 local function closeOverlay()
 	if state.loot then
 		send("closeloot")
@@ -6382,8 +6518,8 @@ function render()
 		renderBag()
 	elseif view == "menu" and not state.inRaid then
 		show = true
-		titleL.Text = ({ play = "Play", gear = "Inventory", forge = "Blacksmith", ward = "Wardrobe", shop = "Merchant", cls = "Class & Abilities", party = "Party" })[tab] or "Menu"
-		setNav({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" } }, tab, function(t)
+		titleL.Text = ({ play = "Play", gear = "Inventory", forge = "Blacksmith", ward = "Wardrobe", shop = "Merchant", cls = "Class & Abilities", party = "Party", guide = "How to Play" })[tab] or "Menu"
+		setNav({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" }, { "guide", "📖 How to Play" } }, tab, function(t)
 			tab = t
 			render()
 		end)
@@ -6399,6 +6535,8 @@ function render()
 			renderWardrobe()
 		elseif tab == "forge" then
 			renderForge()
+		elseif tab == "guide" then
+			renderGuide()
 		else
 			renderParty()
 		end
@@ -6412,6 +6550,9 @@ function render()
 	end
 	hdrXp.Size = UDim2.fromScale(math.clamp((state.xp or 0) / math.max(1, state.xpNext or 100), 0, 1), 1)
 	overlay.Visible = show
+	if show and blocking and setBlockRef then
+		setBlockRef(false)
+	end
 	menuBtn.Text = state.inRaid and "INVENTORY [I]" or "MENU [Tab]"
 end
 closeBtn.Activated:Connect(closeOverlay)
@@ -6458,6 +6599,7 @@ resultModal.Activated:Connect(function()
 end)
 
 local inviteBox = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.fromOffset(330, 92), BackgroundColor3 = C.panel, Visible = false, ZIndex = 40 }, gui), 10)
+new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 40 }, inviteBox)
 stroke(inviteBox, C.gold, 2)
 pad(inviteBox, 10)
 local inviteText = text(inviteBox, "", 15, C.text, BOLD, { ZIndex = 41 })
@@ -6474,24 +6616,34 @@ btn(inviteRow, "Decline", nil, function()
 end).ZIndex = 41
 
 ---------------------------------------------------------------- lighting per area
+-- cinematic look: soft bloom on glowing things, a little depth of field, graded colour per area
 local bloom = Instance.new("BloomEffect")
-bloom.Intensity = 0.7
-bloom.Size = 30
-bloom.Threshold = 0.9
+bloom.Intensity = 0.55
+bloom.Size = 36
+bloom.Threshold = 1.15
 bloom.Parent = Lighting
+local dof = Instance.new("DepthOfFieldEffect")
+dof.FarIntensity = 0.18
+dof.FocusDistance = 34
+dof.InFocusRadius = 40
+dof.NearIntensity = 0
+dof.Parent = Lighting
 local atm = Lighting:FindFirstChildOfClass("Atmosphere")
 if atm then
 	atm:Destroy()
 end
 local cc = Instance.new("ColorCorrectionEffect")
-cc.Contrast = 0.12
-cc.Saturation = -0.08
+cc.Contrast = 0.16
+cc.Saturation = 0.04
+cc.Brightness = 0.02
 cc.Parent = Lighting
+local TINT = { crypt = Color3.fromRGB(225, 232, 255), caves = Color3.fromRGB(220, 255, 235), inferno = Color3.fromRGB(255, 226, 205) }
 local function setArea(id)
 	local d = id and Items.DungeonById[id]
 	local goal = d and { FogEnd = d.fogEnd, FogColor = d.fog, Ambient = d.ambient, OutdoorAmbient = d.ambient }
 		or { FogEnd = 420, FogColor = Color3.fromRGB(40, 28, 20), Ambient = Color3.fromRGB(112, 92, 74), OutdoorAmbient = Color3.fromRGB(92, 76, 62) }
 	TweenService:Create(Lighting, TweenInfo.new(1.5), goal):Play()
+	TweenService:Create(cc, TweenInfo.new(1.5), { TintColor = (id and TINT[id]) or (id and Color3.fromRGB(235, 235, 245)) or Color3.fromRGB(255, 240, 222) }):Play()
 end
 setArea(nil)
 
@@ -6658,6 +6810,51 @@ local function track(model)
 	animated[model] = entry
 	model:GetAttributeChangedSignal("Atk"):Connect(function()
 		entry.atk = 1
+		-- a red "!" warns that a hit is coming: block (Shift) right now to parry it
+		local head = model:FindFirstChild("Head") or entry.root
+		if head and entry.root and player.Character and player.Character:FindFirstChild("HumanoidRootPart") and (entry.root.Position - player.Character.HumanoidRootPart.Position).Magnitude < 40 then
+			local bb = Instance.new("BillboardGui")
+			bb.Size = UDim2.fromOffset(44, 44)
+			bb.StudsOffset = Vector3.new(0, 2.6, 0)
+			bb.AlwaysOnTop = true
+			bb.LightInfluence = 0
+			local t = Instance.new("TextLabel")
+			t.Size = UDim2.fromScale(1, 1)
+			t.BackgroundTransparency = 1
+			t.Text = "!"
+			t.Font = Enum.Font.GothamBlack
+			t.TextScaled = true
+			t.TextColor3 = Color3.fromRGB(255, 60, 40)
+			t.TextStrokeTransparency = 0
+			t.Parent = bb
+			bb.Parent = head
+			task.delay(0.45, function()
+				bb:Destroy()
+			end)
+		end
+	end)
+	model:GetAttributeChangedSignal("Stun"):Connect(function()
+		local head = model:FindFirstChild("Head") or entry.root
+		if not head then
+			return
+		end
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.fromOffset(120, 34)
+		bb.StudsOffset = Vector3.new(0, 3, 0)
+		bb.AlwaysOnTop = true
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Text = "✦ STUNNED ✦"
+		t.Font = Enum.Font.GothamBlack
+		t.TextScaled = true
+		t.TextColor3 = Color3.fromRGB(255, 220, 90)
+		t.TextStrokeTransparency = 0
+		t.Parent = t and bb
+		bb.Parent = head
+		task.delay(1.4, function()
+			bb:Destroy()
+		end)
 	end)
 	model:GetAttributeChangedSignal("Hurt"):Connect(function()
 		local old = model:FindFirstChild("VB_Hurt")
@@ -6906,21 +7103,44 @@ end)
 ---------------------------------------------------------------- controls
 local holding = false
 local lastSwing = 0
--- aim at whatever is under the crosshair (the camera sits over your shoulder, so aim from your head to that point)
+local thirdPerson = true
+-- aim at whatever is under your mouse cursor (or the screen centre in first person / on touch), from your head
 local function aimDir()
 	local cam = workspace.CurrentCamera
-	local head = player.Character and player.Character:FindFirstChild("Head")
+	local char = player.Character
+	local head = char and char:FindFirstChild("Head")
+	local ray
+	if thirdPerson and UserInputService.MouseEnabled then
+		local mp = UserInputService:GetMouseLocation()
+		ray = cam:ViewportPointToRay(mp.X, mp.Y)
+	else
+		ray = Ray.new(cam.CFrame.Position, cam.CFrame.LookVector)
+	end
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Exclude
-	rp.FilterDescendantsInstances = { player.Character, cam }
-	local hit = workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * 300, rp)
-	local target = hit and hit.Position or (cam.CFrame.Position + cam.CFrame.LookVector * 300)
+	rp.FilterDescendantsInstances = { char, cam }
+	local hit = workspace:Raycast(ray.Origin, ray.Direction.Unit * 300, rp)
+	local target = hit and hit.Position or (ray.Origin + ray.Direction.Unit * 300)
 	local d = head and (target - head.Position)
-	return (d and d.Magnitude > 0.5) and d.Unit or cam.CFrame.LookVector
+	local dir = (d and d.Magnitude > 0.5) and d.Unit or cam.CFrame.LookVector
+	-- turn your character to face the attack
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if hrp and thirdPerson then
+		local flat = Vector3.new(dir.X, 0, dir.Z)
+		if flat.Magnitude > 0.1 then
+			hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + flat)
+		end
+	end
+	return dir
 end
 
+-- skill: block (hold Shift), perfect parry (block right as a hit lands), dodge roll (C)
+local lastDodge = 0
+local DODGE_CD = 1.1
+local tutEvent -- new-player guide hook, set further down
+
 local function tryAttack()
-	if overlay.Visible or resultCard.Visible or extracting then
+	if overlay.Visible or resultCard.Visible or extracting or blocking then
 		return
 	end
 	local cd = state.cd or Items.Classes[state.cls].cd
@@ -6940,6 +7160,12 @@ local function tryAttack()
 		playAttackAnim("lunge")
 	end
 	AttackEvent:FireServer(aimDir())
+	local lobby = workspace:FindFirstChild("Lobby")
+	local dummy = lobby and lobby:FindFirstChild("Dummy")
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if dummy and hrp and not state.inRaid and (dummy.Position - hrp.Position).Magnitude < 16 and tutEvent then
+		tutEvent("dummy")
+	end
 end
 
 local function toggleMenu()
@@ -6997,6 +7223,184 @@ end, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
 ContextActionService:SetTitle("VB_Potion", "Potion")
 ContextActionService:SetPosition("VB_Potion", UDim2.new(1, -230, 1, -60))
 
+-- block / parry: hold Shift. Blocking from the front takes 65% less damage; starting the block right as a hit lands is a PARRY
+local blockIcon = corner(new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromOffset(150, 30), BackgroundColor3 = Color3.fromRGB(30, 50, 90), BackgroundTransparency = 0.2, TextColor3 = Color3.fromRGB(190, 220, 255), Font = BOLD, TextSize = 15, Text = "🛡 BLOCKING", Visible = false }, hud), 8)
+local function setBlock(on)
+	if blocking == on then
+		return
+	end
+	blocking = on
+	blockIcon.Visible = on
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.AutoRotate = not on -- keep facing your aim while blocking, even when backing away
+	end
+	send("block", on)
+end
+ContextActionService:BindActionAtPriority("VB_Block", function(_, st)
+	if st == Enum.UserInputState.Begin then
+		if state.inRaid and not overlay.Visible then
+			setBlock(true)
+		end
+	elseif st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel then
+		setBlock(false)
+	end
+	return Enum.ContextActionResult.Sink
+end, true, Enum.ContextActionPriority.High.Value, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL2)
+player.CharacterAdded:Connect(function()
+	blocking = true
+	setBlock(false)
+end)
+setBlockRef = setBlock
+ContextActionService:SetTitle("VB_Block", "Block")
+ContextActionService:SetPosition("VB_Block", UDim2.new(1, -150, 1, -230))
+
+-- dodge roll: a quick dash with a moment of invulnerability
+ContextActionService:BindAction("VB_Dodge", function(_, st)
+	if st ~= Enum.UserInputState.Begin or overlay.Visible or extracting then
+		return Enum.ContextActionResult.Pass
+	end
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not (hrp and hum and hum.Health > 0) or os.clock() - lastDodge < DODGE_CD then
+		return Enum.ContextActionResult.Sink
+	end
+	lastDodge = os.clock()
+	setBlock(false)
+	send("dodge")
+	local dir = hum.MoveDirection.Magnitude > 0.1 and hum.MoveDirection or -hrp.CFrame.LookVector
+	dir = Vector3.new(dir.X, 0, dir.Z).Unit
+	local att = Instance.new("Attachment")
+	att.Parent = hrp
+	local lv = Instance.new("LinearVelocity")
+	lv.Attachment0 = att
+	lv.RelativeTo = Enum.ActuatorRelativeTo.World
+	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	lv.PrimaryTangentAxis = Vector3.xAxis
+	lv.SecondaryTangentAxis = Vector3.zAxis
+	lv.PlaneVelocity = Vector2.new(dir.X, dir.Z) * 58
+	lv.MaxForce = 1e6
+	lv.Parent = hrp
+	task.delay(0.24, function()
+		lv:Destroy()
+		att:Destroy()
+	end)
+	sSwing:Play()
+	if tutEvent then
+		tutEvent("dodge")
+	end
+	return Enum.ContextActionResult.Sink
+end, true, Enum.KeyCode.C, Enum.KeyCode.ButtonL3)
+ContextActionService:SetTitle("VB_Dodge", "Dodge")
+ContextActionService:SetPosition("VB_Dodge", UDim2.new(1, -230, 1, -230))
+
+-- "DODGED!" / "PARRY!" / "BLOCKED" pop-ups
+local combatLbl = text(hud, "", 34, C.gold, TITLE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(400, 44), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2, TextTransparency = 1 })
+local flash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 220, 120), BackgroundTransparency = 1, BorderSizePixel = 0 }, hud)
+Remotes:WaitForChild("Combat").OnClientEvent:Connect(function(kind)
+	local info = ({ parry = { "PARRY!  ·  next hit deals double damage", Color3.fromRGB(255, 215, 90) }, dodge = { "DODGED!", Color3.fromRGB(140, 220, 255) }, block = { "BLOCKED", Color3.fromRGB(180, 200, 230) } })[kind]
+	if not info then
+		return
+	end
+	combatLbl.Text, combatLbl.TextColor3, combatLbl.TextTransparency = info[1], info[2], 0
+	combatLbl.TextSize = kind == "parry" and 38 or 28
+	TweenService:Create(combatLbl, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 }):Play()
+	if kind == "parry" then
+		flash.BackgroundTransparency = 0.6
+		TweenService:Create(flash, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+		sHit:Play()
+	end
+	if tutEvent then
+		tutEvent(kind)
+	end
+end)
+
+---------------------------------------------------------------- new adventurer guide: a step-by-step quest for first-time players
+local TUT = {
+	{ "Open the menu", "Press Tab, or walk to the glowing Adventure Table and press E." },
+	{ "Practice on the dummy", "Walk to the Training Dummy and left-click to attack it." },
+	{ "Dodge roll", "Press C to roll. You can't be hit while rolling." },
+	{ "Start your first run", "Menu → Play → CONTINUE CAMPAIGN (Floor 1)." },
+	{ "Slay a monster", "Click to attack. Abilities: F, G and V." },
+	{ "Block or parry", "Hold Shift to block. Press it right as a monster flashes a red ! to PARRY." },
+	{ "Grab some loot", "Open a chest or body with E. Press R to take everything." },
+	{ "Escape alive", "Find a BLUE portal (Sanctuaries on every 3rd floor have one) and step in to extract." },
+}
+local tutBox = corner(new("Frame", { Position = UDim2.new(0, 14, 0.3, 0), Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, Visible = false }, hud), 10)
+stroke(tutBox, C.gold, 1.5)
+new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Modal = true, AutoButtonColor = false, ZIndex = 0 }, tutBox)
+pad(tutBox, 10)
+new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tutBox)
+local tutHead = text(tutBox, "", 13, C.gold, BOLD, { LayoutOrder = 1 })
+local tutTitle = text(tutBox, "", 18, C.text, TITLE, { LayoutOrder = 2 })
+local tutText = text(tutBox, "", 13, C.muted, BODY, { LayoutOrder = 3 })
+local tutBarBack = corner(new("Frame", { Size = UDim2.new(1, 0, 0, 5), BackgroundColor3 = Color3.fromRGB(40, 34, 22), BorderSizePixel = 0, LayoutOrder = 4 }, tutBox), 3)
+local tutBar = corner(new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0 }, tutBarBack), 3)
+local tutSkip = btn(tutBox, "Skip guide", nil, function()
+	send("tut", 99)
+end)
+tutSkip.LayoutOrder = 5
+tutSkip.Size = UDim2.fromOffset(0, 24)
+tutSkip.TextSize = 12
+local tutBase = {}
+local tutSent, tutSentAt = 0, 0
+local function tutStep()
+	return (state.tut or 0) + 1
+end
+local function tutDone(n)
+	if n == tutStep() and (tutSent < n or os.clock() - tutSentAt > 3) then
+		local fresh = tutSent < n
+		tutSent, tutSentAt = n, os.clock()
+		if not fresh then
+			send("tut", n)
+			return
+		end
+		send("tut", n)
+		showBanner("✔ " .. TUT[n][1], C.green)
+	end
+end
+function tutEvent(kind)
+	local n = tutStep()
+	if (n == 2 and kind == "dummy") or (n == 3 and kind == "dodge") or (n == 6 and (kind == "parry" or kind == "block")) then
+		tutDone(n)
+	end
+end
+local function tutUpdate()
+	if firstState then
+		return
+	end
+	local n = tutStep()
+	if n > #TUT then
+		tutBox.Visible = false
+		return
+	end
+	if tutBase.n ~= n then
+		tutBase = { n = n, kills = state.kills or 0, extracts = state.extracts or 0, bag = #(state.bag or {}), raid = state.inRaid }
+	end
+	tutBox.Visible = not overlay.Visible
+	tutHead.Text = "NEW ADVENTURER  ·  STEP " .. n .. " / " .. #TUT
+	tutTitle.Text = TUT[n][1]
+	tutText.Text = TUT[n][2]
+	tutBar.Size = UDim2.fromScale((n - 1) / #TUT, 1)
+	-- automatic checks
+	if n == 1 and overlay.Visible and not state.inRaid then
+		tutDone(1)
+	elseif n == 4 and state.inRaid then
+		tutDone(4)
+	elseif n == 5 and (state.kills or 0) > tutBase.kills then
+		tutDone(5)
+	elseif n == 7 and state.inRaid and (not tutBase.raid or #(state.bag or {}) > tutBase.bag) then
+		if not tutBase.raid then
+			tutBase.raid, tutBase.bag = true, #(state.bag or {})
+		elseif #(state.bag or {}) > tutBase.bag then
+			tutDone(7)
+		end
+	elseif n == 8 and (state.extracts or 0) > tutBase.extracts then
+		tutDone(8)
+	end
+end
+
 ContextActionService:BindAction("VB_Menu", function(_, st)
 	if st == Enum.UserInputState.Begin then
 		toggleMenu()
@@ -7032,9 +7436,8 @@ ProximityPromptService.PromptTriggered:Connect(function(pp)
 	end
 end)
 
----------------------------------------------------------------- camera: over-the-shoulder third person (T switches to first person)
+---------------------------------------------------------------- camera: third person with a free mouse cursor (T switches to first person)
 local UserGameSettings = UserSettings():GetService("UserGameSettings")
-local thirdPerson = true
 local function applyCameraMode()
 	if thirdPerson then
 		player.CameraMode = Enum.CameraMode.Classic
@@ -7050,9 +7453,6 @@ ContextActionService:BindAction("VB_Camera", function(_, st)
 	if st == Enum.UserInputState.Begin then
 		thirdPerson = not thirdPerson
 		applyCameraMode()
-		if not thirdPerson then
-			UserGameSettings.RotationType = Enum.RotationType.MovementRelative
-		end
 	end
 	return Enum.ContextActionResult.Sink
 end, false, Enum.KeyCode.T)
@@ -7063,16 +7463,12 @@ RunService.RenderStepped:Connect(function(dt)
 	if holding then
 		tryAttack()
 	end
+	tutUpdate()
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	-- shoulder camera: mouse locked to the crosshair and the character faces where you aim (menus free the mouse)
-	if hum then
-		local shoulder = thirdPerson and hum.Health > 0 and not overlay.Visible and not resultCard.Visible and not inviteBox.Visible
-		hum.CameraOffset = hum.CameraOffset:Lerp(shoulder and Vector3.new(1.8, 0.5, 0) or Vector3.zero, math.min(1, dt * 10))
-		if thirdPerson and UserInputService.MouseEnabled then
-			UserInputService.MouseBehavior = shoulder and Enum.MouseBehavior.LockCenter or Enum.MouseBehavior.Default
-			UserGameSettings.RotationType = shoulder and Enum.RotationType.CameraRelative or Enum.RotationType.MovementRelative
-		end
+	-- the mouse cursor stays free: right-click drag turns the camera, your character turns toward where you attack
+	if hum and UserGameSettings.RotationType ~= Enum.RotationType.MovementRelative then
+		UserGameSettings.RotationType = Enum.RotationType.MovementRelative
 	end
 	if hum then
 		local h, m = math.max(0, hum.Health), math.max(1, hum.MaxHealth)
@@ -7180,7 +7576,7 @@ RunService.RenderStepped:Connect(function(dt)
 	for _, f in ipairs(crossParts) do
 		f.BackgroundColor3 = cHit
 	end
-	cross.Visible = not overlay.Visible
+	cross.Visible = not overlay.Visible and not thirdPerson
 
 	-- first-person weapon with a swing
 	if vm then

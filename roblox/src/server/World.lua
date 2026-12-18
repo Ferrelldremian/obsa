@@ -233,6 +233,12 @@ function World.buildLobby(Items)
 		tl3.TextStrokeTransparency = 0
 		World.prompt(base, "Play", "Choose a mode", "Adventure Table", 0, 14)
 	end
+	-- the lobby is small enough to afford real shadows from its fires and chandeliers
+	for _, d in ipairs(f:GetDescendants()) do
+		if d:IsA("PointLight") then
+			d.Shadows = true
+		end
+	end
 	out.walkPoints = {}
 	for _, xz in ipairs({ { -35, -40 }, { -30, 10 }, { -38, 30 }, { 30, 35 }, { 35, 0 }, { 0, -45 }, { 10, 20 }, { -10, -20 }, { 30, -45 }, { -40, -10 } }) do
 		table.insert(out.walkPoints, Vector3.new(xz[1], 3, xz[2]))

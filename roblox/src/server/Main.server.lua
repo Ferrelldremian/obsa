@@ -38,6 +38,7 @@ local FeedEvent = remote("Feed") -- S->C kill feed line
 local ResultEvent = remote("Result") -- S->C raid result card
 local InviteEvent = remote("Invite") -- S->C party invite
 local ExtractFx = remote("ExtractFx") -- S->C extraction cutscene (portal position, names)
+local CombatEvent = remote("Combat") -- S->C "parry" | "dodge" | "block" feedback
 Remotes.Parent = ReplicatedStorage
 
 ---------------------------------------------------------------- saving
@@ -426,6 +427,20 @@ local function damage(target, amount, src, crit)
 	if not target or not target.hum or target.hum.Health <= 0 then
 		return 0
 	end
+	local now = os.clock()
+	-- a parried (stunned) attacker deals nothing until it recovers
+	if src and (src.stunUntil or 0) > now then
+		return 0
+	end
+	-- riposte: the first hit after a perfect parry deals double damage
+	if src and src.kind == "player" then
+		local ss = Session[src.plr]
+		if ss and (ss.riposteUntil or 0) > now then
+			ss.riposteUntil = 0
+			amount *= 2
+			crit = true
+		end
+	end
 	local applied = math.floor(amount + 0.5)
 	if target.model then
 		target.model:SetAttribute("Hurt", os.clock())
@@ -449,6 +464,33 @@ local function damage(target, amount, src, crit)
 		local s = Session[target.plr]
 		if not (s and s.inRaid) or (s.protectUntil or 0) > os.clock() then
 			return 0
+		end
+		-- skill: dodge rolls avoid everything, blocks from the front cut damage, a well-timed block is a parry
+		if (s.dodgeUntil or 0) > now then
+			CombatEvent:FireClient(target.plr, "dodge")
+			return 0
+		end
+		if s.blockSince and src and src.root and src.root.Parent then
+			local to = src.root.Position - target.root.Position
+			to = Vector3.new(to.X, 0, to.Z)
+			if to.Magnitude < 0.5 or target.root.CFrame.LookVector:Dot(to.Unit) > 0.2 then
+				-- parry: the block started after the attacker's wind-up began (the red !), or within 0.3s of the hit
+				local atk = src.model and src.model:GetAttribute("Atk")
+				local early = atk and (now - atk) < 0.9 and s.blockSince >= atk - 0.05
+				if early or now - s.blockSince < 0.3 then
+					s.riposteUntil = now + 2.5
+					if src.kind ~= "player" then
+						src.stunUntil = now + 1.4
+						if src.model then
+							src.model:SetAttribute("Stun", now + 1.4)
+						end
+					end
+					CombatEvent:FireClient(target.plr, "parry")
+					return 0
+				end
+				amount *= 0.35
+				CombatEvent:FireClient(target.plr, "block")
+			end
 		end
 		local tst = stats(target.plr)
 		applied = math.floor(reduce(amount, tst.def) * (1 - tst.dr) + 0.5)
@@ -814,7 +856,7 @@ function sendState(plr, msg)
 		crit = st.crit, cdr = st.cdr, ls = math.floor(st.ls * 100 + 0.5), mats = p.mats, runMats = s.mats or {},
 		loadout = (s.hunter and s.inRaid) and Items.Hunters[s.hunter].abilities or loadoutOf(p), bracket = Items.bracketFor(p.level),
 		hunter = s.inRaid and s.hunter or nil, huntQueue = s.huntQueue, allowHunters = p.allowHunters ~= false,
-		skins = p.skins, bossKills = p.bossKills or 0, huntKills = p.huntKills or 0,
+		skins = p.skins, bossKills = p.bossKills or 0, huntKills = p.huntKills or 0, tut = p.tut or 0,
 		runShop = s.shopOpen and D and D.sanctuary or nil,
 		gold = p.gold, pot = p.pot, cls = p.cls, eq = p.eq, stash = p.stash, bag = s.bag,
 		inRaid = s.inRaid, dungeon = s.dungeon, loot = loot,
@@ -900,6 +942,7 @@ local function enterOne(plr, D, spawnPos)
 	if not (hrp and hum and hum.Health > 0) or s.inRaid then
 		return false
 	end
+	s.blockSince = nil
 	s.bag = {}
 	local _, _, weapon = find(plr, p.eq.w)
 	if not weapon then
@@ -1621,6 +1664,9 @@ local function beginExtract(plr, portal)
 end
 
 function die(plr, why)
+	if Session[plr] then
+		Session[plr].blockSince = nil
+	end
 	local p, s = Profiles[plr], Session[plr]
 	if not (s and s.inRaid) then
 		return
@@ -1827,6 +1873,9 @@ AttackEvent.OnServerEvent:Connect(function(plr, dir)
 	end
 	local t = os.clock()
 	if lastAttack[plr] and t - lastAttack[plr] < stats(plr).cd * 0.95 then
+		return
+	end
+	if s.blockSince then
 		return
 	end
 	lastAttack[plr] = t
@@ -2259,6 +2308,28 @@ ActEvent.OnServerEvent:Connect(function(plr, action, arg)
 			end
 		end
 		p.stash = keep
+	elseif action == "dodge" then
+		if os.clock() - (s.lastDodge or 0) >= 1.0 then
+			s.lastDodge = os.clock()
+			s.dodgeUntil = os.clock() + 0.4
+			s.blockSince = nil
+		end
+		return
+	elseif action == "block" then
+		s.blockSince = (arg == true) and os.clock() or nil
+		return
+	elseif action == "tut" and type(arg) == "number" then
+		local cur = p.tut or 0
+		if arg == 99 then
+			p.tut = 99
+		elseif arg == cur + 1 and arg <= 8 then
+			p.tut = arg
+			if arg == 8 then
+				p.gold += 250
+				p.pot = math.min(9, p.pot + 2)
+				ResultEvent:FireClient(plr, { good = true, title = "GUIDE COMPLETE", lines = { "You're ready, adventurer.", "+250 gold and +2 potions" } })
+			end
+		end
 	elseif action == "potion" then
 		local _, hum = root(plr)
 		if s.inRaid and hum and p.pot > 0 and hum.Health < hum.MaxHealth and hum.Health > 0 then
