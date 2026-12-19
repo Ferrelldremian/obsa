@@ -39,7 +39,6 @@ const Phone = (() => {
     { id: "wolf", name: "Werewolf", c: "#ff5b4f", sc: ["#d9453b", "#8c1f18"], go: () => frame("Werewolf", "werewolf.html") },
     { id: "wolfx", name: "Werewolf M", c: "#ef4444", sc: ["#dc2626", "#7f1d1d"], go: () => wolfM() },   // Forge, Werewolf X and Black Market in one app
     { id: "cases", name: "Cases", c: "#a855f7", sc: ["#9333ea", "#581c87"], go: () => frame("Cases", "games/cases.html") },
-    { id: "custom", name: "Customize", c: "#14b8a6", sc: ["#0d9488", "#134e4a"], go: () => frame("Customize", "games/custom.html") },
     { id: "wolfnet", name: "Wolf Online", c: "#b27cff", sc: ["#8a5ad6", "#4f2a91"], go: () => wolfOnline() },
     { id: "web", name: "DrexNet", c: "#4da3ff", sc: ["#3a86d6", "#1d4f8c"], go: () => frame("DrexNet", "web/") },
     { id: "contacts", name: "Contacts", c: "#14f0b0", sc: ["#22b98a", "#0f6e50"], go: () => contacts() },
@@ -251,9 +250,9 @@ const Phone = (() => {
     try { vstate.key = null; } catch (e) {}   // Hashtag locks again whenever you leave it
   }
   function frame(name, src) { screen(name, `<iframe src="${src}" title="${name}" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame"); }
-  // Werewolf M: everything for the Werewolf cards in one app. Forge on the left, Werewolf X in the middle, Black Market on the right.
+  // Werewolf M: everything for the Werewolf cards in one app. Forge on the left, Werewolf X and Customize in the middle, Black Market on the right.
   function wolfM(start = "wolfx.html") {
-    const tabs = [["web/forge.html", "Forge", "🔨"], ["wolfx.html", "Werewolf X", "🐺"], ["web/black-market.html", "Black Market", "🕶️"]];
+    const tabs = [["web/forge.html", "Forge", "🔨"], ["wolfx.html", "Werewolf X", "🐺"], ["games/custom.html", "Customize", "🎨"], ["web/black-market.html", "Black Market", "🕶️"]];
     const s = screen("Werewolf M", `<div class="wmbar">${tabs.map(([src, n, e]) => `<button data-src="${src}" class="${src === start ? "on" : ""}"><i>${e}</i>${n}</button>`).join("")}</div><iframe src="${start}" title="Werewolf M" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame wm");
     s.querySelectorAll(".wmbar button").forEach(b => b.onclick = () => {
       if (b.classList.contains("on")) return; beep && beep(520);
@@ -1212,7 +1211,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 72;
+  const APP_V = 73;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

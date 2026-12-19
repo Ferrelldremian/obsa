@@ -1,7 +1,14 @@
 // Two-player rooms for the DREX arcade: "same phone" or online with a 5-letter room code (Supabase realtime, no database needed).
 const Room = (() => {
   const SB_URL = "https://ltoimrphhrglpzjcyaff.supabase.co", SB_KEY = "sb_publishable_yrx6csWUkC26wpWOzG9ftw_rC4TnPBx";
-  let sb = null; try { sb = window.supabase.createClient(SB_URL, SB_KEY); } catch (e) {}
+  let sb = null, lib = null;
+  // the Supabase library is big, so it is only fetched when someone picks online play (or straight away, quietly, after the menu is on screen)
+  function ready() {
+    if (sb) return Promise.resolve(sb);
+    lib = lib || new Promise(res => { if (window.supabase) return res(); const s = document.createElement("script"); s.src = "../vendor/supabase.js"; s.onload = res; s.onerror = () => { lib = null; res(); }; document.head.appendChild(s); });
+    return lib.then(() => { try { sb = sb || window.supabase.createClient(SB_URL, SB_KEY); } catch (e) {} return sb; });
+  }
+  setTimeout(ready, 300);
   const css = document.createElement("style");
   css.textContent = `*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -45,6 +52,11 @@ const Room = (() => {
   }
 
   function join(opts, code, host) {
+    if (!sb) { card(`<h1>${opts.title}</h1><p>Connecting…</p>`); return ready().then(ok => ok ? join(opts, code, host) : offline(opts)); }
+    return go(opts, code, host);
+  }
+  function offline(opts) { card(`<h1>Offline</h1><p>Online games need an internet connection.</p><button id="rB">Back</button>`).querySelector("#rB").onclick = () => menu(opts); }
+  function go(opts, code, host) {
     if (!sb) { card(`<h1>Offline</h1><p>Online games need an internet connection.</p><button id="rB">Back</button>`).querySelector("#rB").onclick = () => menu(opts); return; }
     const me = "p" + Math.random().toString(36).slice(2, 10), at = Date.now();
     const handlers = [];

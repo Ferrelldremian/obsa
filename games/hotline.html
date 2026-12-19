@@ -37,7 +37,7 @@
   <div id="phone"><div id="ph"><span id="phT"></span><button id="call" aria-label="Call">📞</button></div><div id="th"></div><div id="chips"></div>
     <form id="say"><input id="txt" maxlength="80" placeholder="Message" autocomplete="off"><button>Send</button></form></div>
 </div><div id="note"></div>
-<script src="../vendor/supabase.js"></script><script src="room.js"></script><script>
+<script src="room.js"></script><script>
 // Hotline Raid: a DREX original. One player is the Caller on the phone and sees the guards and traps.
 // The other is the Raider, who moves the pieces through the rooms but can't see what's hiding in them.
 const N = 6, ROOMS = 4, GUARDS = [3, 4, 5, 6], TRAPS = [2, 2, 3, 3], PINGS = 2, START = [31, 33, 34];
@@ -157,7 +157,7 @@ Room.menu({ id: "hotline", title: "Hotline Raid", color: "#34d399",
       else if (m.t === "again") { ready.add("friend"); tryRematch(); }
     });
     S = null; r.send({ t: "hi", who: meCard() });   // the joiner says hi, the host answers with the map
-    if (r.host) setTimeout(() => { if (!S) start(); }, 900);
+    if (r.host) setTimeout(() => { if (!S) start(); }, 250);
   } });
 function draw0() { if (S) draw(); }
 </script></body></html>
