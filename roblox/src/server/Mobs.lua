@@ -367,6 +367,9 @@ function Mobs.spawn(D, typeName, pos, mult)
 		def.dm = def.dm * mult.dm
 	end
 	local model, hum, root = Mobs.buildBody(def, typeName, pos)
+	if def.weapon == "bow" then
+		model:SetAttribute("Bow", true) -- the client aims and draws a bow instead of swinging an arm
+	end
 	model.Parent = D.folder
 	pcall(function()
 		root:SetNetworkOwner(nil)
@@ -479,11 +482,18 @@ function Mobs.step(D, dt)
 					if m.cd <= 0 and bestD <= def.ranged then
 						m.cd = def.boss and 2.2 or 2.6
 						m.model:SetAttribute("Atk", os.clock())
-						Ctx.projectile(D, mpos + Vector3.new(0, 1.5 * (def.scale or 1), 0), best, {
-							damage = def.dm, src = m, speed = def.fire and 55 or 75,
-							color = def.fire and Color3.fromRGB(255, 120, 30) or (def.boss and Color3.fromRGB(200, 90, 255) or Color3.fromRGB(230, 220, 190)),
-							size = def.fire and 1.3 or 0.5,
-						})
+						-- the shot leaves a moment later, as the bow is loosed or the throwing arm comes forward
+						local target = best
+						task.delay(def.weapon == "bow" and 0.4 or 0.22, function()
+							if m.dead or not m.root.Parent or not (target.root and target.root.Parent) or target.hum.Health <= 0 or (m.stunUntil or 0) > os.clock() then
+								return
+							end
+							Ctx.projectile(D, m.root.Position + Vector3.new(0, 1.5 * (def.scale or 1), 0), target, {
+								damage = def.dm, src = m, speed = def.fire and 55 or 75,
+								color = def.fire and Color3.fromRGB(255, 120, 30) or (def.boss and Color3.fromRGB(200, 90, 255) or Color3.fromRGB(230, 220, 190)),
+								size = def.fire and 1.3 or 0.5,
+							})
+						end)
 					end
 				else
 					m.hum:MoveTo(tpos)

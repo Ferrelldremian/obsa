@@ -3072,28 +3072,88 @@ local function ilvlOf(D)
 	return math.clamp(math.floor(il), 1, 50)
 end
 
+-- an arrow in flight: wooden shaft, steel head, feathers and a faint streak so you can see it coming.
+-- Purely for show; whoever fired it decides what it hits.
+local function arrowFx(from, to, speed, parent)
+	local dist = (to - from).Magnitude
+	if dist < 1 then
+		return 0
+	end
+	local travel = dist / speed
+	local cf = CFrame.lookAt(from, to)
+	local function piece(size, offset, color, mat)
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Size = size
+		p.Color = color
+		p.Material = mat
+		p.CFrame = cf * offset
+		p.Parent = parent or workspace
+		TweenService:Create(p, TweenInfo.new(travel, Enum.EasingStyle.Linear), { CFrame = p.CFrame + (to - from) }):Play()
+		Debris:AddItem(p, travel + 0.05)
+		return p
+	end
+	local shaft = piece(Vector3.new(0.14, 0.14, 2.4), CFrame.new(0, 0, 1.2), Color3.fromRGB(150, 110, 70), Enum.Material.Wood)
+	piece(Vector3.new(0.3, 0.3, 0.5), CFrame.new(0, 0, -0.2) * CFrame.Angles(0, 0, math.rad(45)), Color3.fromRGB(190, 195, 205), Enum.Material.Metal)
+	piece(Vector3.new(0.5, 0.05, 0.55), CFrame.new(0, 0, 2.2), Color3.fromRGB(225, 220, 205), Enum.Material.SmoothPlastic)
+	piece(Vector3.new(0.05, 0.5, 0.55), CFrame.new(0, 0, 2.2), Color3.fromRGB(225, 220, 205), Enum.Material.SmoothPlastic)
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position, a1.Position = Vector3.new(0, 0.07, 1.2), Vector3.new(0, -0.07, 1.2)
+	a0.Parent, a1.Parent = shaft, shaft
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = a0, a1
+	trail.Lifetime = 0.22
+	trail.Color = ColorSequence.new(Color3.fromRGB(235, 230, 215))
+	trail.Transparency = NumberSequence.new(0.55, 1)
+	trail.LightEmission = 0.3
+	trail.Parent = shaft
+	return travel
+end
+
 local function projectile(D, from, target, opts)
 	local aim = target.root.Position
 	local dist = (aim - from).Magnitude
-	local ball = Instance.new("Part")
-	ball.Shape = Enum.PartType.Ball
-	ball.Size = Vector3.new(opts.size, opts.size, opts.size)
-	ball.Color = opts.color
-	ball.Material = Enum.Material.Neon
-	ball.Anchored = true
-	ball.CanCollide = false
-	ball.CanQuery = false
-	ball.CanTouch = false
-	ball.CFrame = CFrame.new(from)
-	ball.Parent = D.folder
-	local l = Instance.new("PointLight")
-	l.Color = opts.color
-	l.Range = 8
-	l.Parent = ball
 	local travel = dist / opts.speed
-	TweenService:Create(ball, TweenInfo.new(travel, Enum.EasingStyle.Linear), { CFrame = CFrame.new(aim) }):Play()
+	local def = opts.src and opts.src.def
+	local ball
+	if def and def.weapon == "bow" then
+		-- archers shoot arrows, not glowing balls
+		arrowFx(from, aim, opts.speed, D.folder)
+	else
+		ball = Instance.new("Part")
+		ball.Shape = Enum.PartType.Ball
+		ball.Size = Vector3.new(opts.size, opts.size, opts.size)
+		ball.Color = opts.color
+		ball.Material = Enum.Material.Neon
+		ball.Anchored = true
+		ball.CanCollide = false
+		ball.CanQuery = false
+		ball.CanTouch = false
+		ball.CFrame = CFrame.new(from)
+		ball.Parent = D.folder
+		local l = Instance.new("PointLight")
+		l.Color = opts.color
+		l.Range = 8
+		l.Parent = ball
+		if def and def.fire then
+			-- fireballs are on fire
+			local f = Instance.new("Fire")
+			f.Heat = 4
+			f.Size = opts.size * 3
+			f.Color = opts.color
+			f.SecondaryColor = Color3.fromRGB(255, 220, 120)
+			f.Parent = ball
+		end
+		TweenService:Create(ball, TweenInfo.new(travel, Enum.EasingStyle.Linear), { CFrame = CFrame.new(aim) }):Play()
+	end
 	task.delay(travel, function()
-		ball:Destroy()
+		if ball then
+			ball:Destroy()
+		end
 		if target.root.Parent and (target.root.Position - aim).Magnitude < 4.5 then
 			local dealt = damage(target, opts.damage, opts.src)
 			if dealt > 0 and opts.src and opts.src.def then
@@ -3645,7 +3705,7 @@ local function buildStory(floor, runId, bracket, allowHunters)
 	def.origin = Vector3.new(-1400, 0, -1600 + slot * 260)
 	def.lootBonus = math.min(32, math.floor(base.lootBonus / 2) + floor * 2)
 	def.index = 10 + slot
-	def.floor = floor
+	-- (the floor number lives on D.floor below; def.floor is the floor's colour and must stay a colour)
 	local D
 	if isSanctuary(floor) then
 		def.name = "Sanctuary · Floor " .. floor
@@ -4378,7 +4438,7 @@ local function strike(plr, dir, mult, o)
 			rayParams.FilterDescendantsInstances = { ch }
 			local res = workspace:Raycast(origin, dir * st.rg, rayParams)
 			ok = res and res.Instance:IsDescendantOf(LOBBY_FOLDER) and (res.Position - dummy.Position).Magnitude < 5
-			bolt(origin + Vector3.new(0, -0.6, 0), res and res.Position or origin + dir * st.rg, Color3.fromRGB(230, 220, 180), 0.15)
+			shotFx(plr, origin + Vector3.new(0, -0.6, 0), res and res.Position or origin + dir * st.rg)
 		end
 		if ok then
 			local dmg, crit = rollDamage(st.dm * mult * (bonus or 1), st.crit)
@@ -4486,7 +4546,7 @@ local function strike(plr, dir, mult, o)
 		rayParams.FilterDescendantsInstances = { ch }
 		local res = workspace:Raycast(origin, dir * st.rg, rayParams)
 		local hitPos = res and res.Position or (origin + dir * st.rg)
-		bolt(origin + Vector3.new(0, -0.6, 0), hitPos, p.cls == "Wizard" and Color3.fromRGB(150, 110, 255) or Color3.fromRGB(230, 220, 180), p.cls == "Wizard" and 0.5 or 0.15)
+		shotFx(plr, origin + Vector3.new(0, -0.6, 0), hitPos)
 		if res then
 			local model = res.Instance:FindFirstAncestorOfClass("Model")
 			while model and model.Parent and model.Parent ~= workspace and model.Parent:IsA("Model") do
@@ -5927,6 +5987,9 @@ function Mobs.spawn(D, typeName, pos, mult)
 		def.dm = def.dm * mult.dm
 	end
 	local model, hum, root = Mobs.buildBody(def, typeName, pos)
+	if def.weapon == "bow" then
+		model:SetAttribute("Bow", true) -- the client aims and draws a bow instead of swinging an arm
+	end
 	model.Parent = D.folder
 	pcall(function()
 		root:SetNetworkOwner(nil)
@@ -6039,11 +6102,18 @@ function Mobs.step(D, dt)
 					if m.cd <= 0 and bestD <= def.ranged then
 						m.cd = def.boss and 2.2 or 2.6
 						m.model:SetAttribute("Atk", os.clock())
-						Ctx.projectile(D, mpos + Vector3.new(0, 1.5 * (def.scale or 1), 0), best, {
-							damage = def.dm, src = m, speed = def.fire and 55 or 75,
-							color = def.fire and Color3.fromRGB(255, 120, 30) or (def.boss and Color3.fromRGB(200, 90, 255) or Color3.fromRGB(230, 220, 190)),
-							size = def.fire and 1.3 or 0.5,
-						})
+						-- the shot leaves a moment later, as the bow is loosed or the throwing arm comes forward
+						local target = best
+						task.delay(def.weapon == "bow" and 0.4 or 0.22, function()
+							if m.dead or not m.root.Parent or not (target.root and target.root.Parent) or target.hum.Health <= 0 or (m.stunUntil or 0) > os.clock() then
+								return
+							end
+							Ctx.projectile(D, m.root.Position + Vector3.new(0, 1.5 * (def.scale or 1), 0), target, {
+								damage = def.dm, src = m, speed = def.fire and 55 or 75,
+								color = def.fire and Color3.fromRGB(255, 120, 30) or (def.boss and Color3.fromRGB(200, 90, 255) or Color3.fromRGB(230, 220, 190)),
+								size = def.fire and 1.3 or 0.5,
+							})
+						end)
 					end
 				else
 					m.hum:MoveTo(tpos)
@@ -8886,7 +8956,7 @@ local function track(model)
 			joints[d.Name] = { weld = d, base = d.C0 }
 		end
 	end
-	local entry = { model = model, joints = joints, root = model:FindFirstChild("HumanoidRootPart"), phase = math.random() * 6, atk = 0, lastAtk = model:GetAttribute("Atk") }
+	local entry = { model = model, joints = joints, root = model:FindFirstChild("HumanoidRootPart"), phase = math.random() * 6, atk = 0, lastAtk = model:GetAttribute("Atk"), bow = model:GetAttribute("Bow") == true }
 	animated[model] = entry
 	model:GetAttributeChangedSignal("Atk"):Connect(function()
 		entry.atk = 1
@@ -8974,14 +9044,20 @@ RunService.Heartbeat:Connect(function(dt)
 			local moving = math.clamp(speed / 8, 0, 1)
 			e.phase += dt * (4 + speed * 0.5)
 			local sw = math.sin(e.phase) * 0.7 * moving
-			e.atk = math.max(0, e.atk - dt * 2.2)
+			e.atk = math.max(0, e.atk - dt * (e.bow and 1.6 or 2.2))
 			-- attack: raise the arm back, then strike down
 			local p = 1 - e.atk
 			local a = e.atk > 0 and (p < 0.45 and -2.2 * (p / 0.45) or -2.2 + 3.6 * ((p - 0.45) / 0.55)) or 0
+			local aL = 0
+			if e.bow and e.atk > 0 then
+				-- archers: the bow arm comes up and aims, the other hand draws the string back and lets go
+				a = 1.5 * math.min(1, p / 0.2) * (p > 0.82 and (1 - p) / 0.18 or 1)
+				aL = p < 0.2 and 1.4 * p / 0.2 or (p < 0.64 and 1.4 - 0.9 * (p - 0.2) / 0.44 or 0.5 * (1 - p) / 0.36)
+			end
 			local j = e.joints
 			if j.J_LeftLeg then j.J_LeftLeg.weld.C0 = j.J_LeftLeg.base * CFrame.Angles(sw, 0, 0) end
 			if j.J_RightLeg then j.J_RightLeg.weld.C0 = j.J_RightLeg.base * CFrame.Angles(-sw, 0, 0) end
-			if j.J_LeftArm then j.J_LeftArm.weld.C0 = j.J_LeftArm.base * CFrame.Angles(-sw * 0.6, 0, 0) end
+			if j.J_LeftArm then j.J_LeftArm.weld.C0 = j.J_LeftArm.base * CFrame.Angles(-sw * 0.6 + aL, 0, 0) end
 			if j.J_RightArm then j.J_RightArm.weld.C0 = j.J_RightArm.base * CFrame.Angles(sw * 0.6 + a, 0, 0) end
 		end
 	end
@@ -9679,6 +9755,20 @@ RunService:BindToRenderStep("VB_Feel", Enum.RenderPriority.Camera.Value + 1, fun
 	if fhum then
 		local moving = fhum.MoveDirection.Magnitude > 0.1 and fhum.Health > 0 and not thirdPerson
 		local goal = moving and Vector3.new(math.cos(t * 4.2) * 0.07, math.abs(math.sin(t * 4.2)) * -0.16, 0) or Vector3.zero
+		-- first person looks out from the eyes. Roblox puts the camera at a fixed height whatever the avatar, so tall avatars
+		-- looked out of their chest and short ones from above their head: measure where this avatar's eyes are (while it
+		-- stands upright and still) and move the camera there, and forward from the middle of the head to the face
+		local head, hrp = player.Character:FindFirstChild("Head"), fhum.RootPart
+		if not thirdPerson and head and hrp and head:IsA("BasePart") then
+			if fhum.MoveDirection.Magnitude < 0.1 and fhum.Health > 0 and fhum.FloorMaterial ~= Enum.Material.Air and head.CFrame.UpVector.Y > 0.96 then
+				local eye = hrp.CFrame:PointToObjectSpace(head.Position).Y + head.Size.Y * 0.12 - (1.5 + (hrp.Size.Y - 2) / 2)
+				eye = math.clamp(eye, -1.5, 3)
+				if math.abs((fhum:GetAttribute("EyeY") or 99) - eye) > 0.03 then
+					fhum:SetAttribute("EyeY", eye)
+				end
+			end
+			goal += Vector3.new(0, fhum:GetAttribute("EyeY") or 0, -0.7)
+		end
 		fhum.CameraOffset = fhum.CameraOffset:Lerp(goal, 0.2)
 	end
 	local sk = (t - swingKick) / 0.3
