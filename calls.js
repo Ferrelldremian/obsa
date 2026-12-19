@@ -222,3 +222,4 @@ const Live = (() => {
 
   return { sync, stop, callUser, online, isOnline: id => online.has(id), inCall: () => !!call, typing: to => ping(to, "typing"), ping };
 })();
+window.Live = Live;   // lets the games inside the phone start a call

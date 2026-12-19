@@ -580,3 +580,4 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-user]"); if (!t || t.closest(".trow, #chatAv, .story, #csv")) return;
   e.preventDefault(); e.stopPropagation(); Cloud.openProfile(t.dataset.user);
 }, true);
+window.Cloud = Cloud;   // lets the games inside the phone see who is signed in

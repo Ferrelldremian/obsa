@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Hotline Raid</title>
+<style>
+  body { background:radial-gradient(circle at 50% 20%, #10283a, #05090f); }
+  #wrap { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; padding:calc(10px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom)); gap:8px; }
+  #top { width:min(100%, 430px); display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:14px; }
+  #top b { padding:6px 12px; border-radius:12px; background:#0006; border:1px solid #ffffff1a; }
+  #top .role { color:#34d399; }
+  #bw { width:min(100%, 430px, 46dvh); display:grid; grid-template-columns:16px 1fr; grid-template-rows:1fr 16px; gap:3px; }
+  #rows, #cols { display:grid; color:#7f93a8; font:700 11px system-ui; text-align:center; align-items:center; }
+  #rows { grid-template-rows:repeat(6,1fr); } #cols { grid-column:2; grid-template-columns:repeat(6,1fr); }
+  #b { aspect-ratio:1; display:grid; grid-template-columns:repeat(6,1fr); gap:4px; }
+  #b div { position:relative; border-radius:9px; background:#16283a; box-shadow:inset 0 -3px 0 #0005; display:flex; align-items:center; justify-content:center; font-size:min(7vw,4.2dvh); line-height:1; cursor:pointer; }
+  #b div:nth-child(odd) { background:#1b3147; }
+  #b div.go { box-shadow:inset 0 0 0 3px #34d399; } #b div.sel { background:#0f766e; }
+  #b div.ping::after { content:""; position:absolute; inset:-3px; border-radius:12px; border:3px solid #fde047; animation:pg .7s infinite alternate; pointer-events:none; } @keyframes pg { to { transform:scale(1.14); opacity:.4; } }
+  #b div.fx { animation:fx .5s; } @keyframes fx { 0% { background:#ef4444; transform:scale(1.15); } }
+  #b .pc { color:#fff; text-shadow:0 2px 0 #000, 0 0 10px #34d399; } #b .gd { filter:drop-shadow(0 2px 2px #000); }
+  #b .ghost { opacity:.55; }
+  #phone { width:min(100%, 430px); flex:1; min-height:0; display:flex; flex-direction:column; background:#0b1220; border:1px solid #ffffff1f; border-radius:18px; overflow:hidden; }
+  #ph { display:flex; align-items:center; gap:8px; padding:8px 10px; background:#111a2e; font-weight:800; font-size:14px; }
+  #ph span { flex:1; } #ph small { display:block; color:#8aa0b8; font-weight:600; font-size:11px; }
+  #ph button { border:0; border-radius:50%; width:36px; height:36px; background:#22c55e; color:#fff; font-size:17px; cursor:pointer; }
+  #th { flex:1; min-height:0; overflow-y:auto; padding:8px 10px; display:flex; flex-direction:column; gap:5px; }
+  #th p { max-width:82%; padding:7px 11px; border-radius:15px; font-size:14px; line-height:1.3; background:#1f2a44; align-self:flex-start; word-break:break-word; }
+  #th p.me { background:#2563eb; align-self:flex-end; } #th p.sys { background:none; color:#8aa0b8; font-size:12px; align-self:center; text-align:center; padding:2px; }
+  #chips { display:flex; gap:6px; overflow-x:auto; padding:0 10px 6px; scrollbar-width:none; } #chips::-webkit-scrollbar { display:none; }
+  #chips button { flex:none; border:1px solid #ffffff26; background:#16203a; color:#fff; border-radius:14px; padding:6px 11px; font:600 13px system-ui; cursor:pointer; }
+  #say { display:flex; gap:6px; padding:0 10px 10px; } #say input { flex:1; min-width:0; border:0; border-radius:16px; padding:9px 13px; font:inherit; font-size:15px; background:#1f2a44; color:#fff; user-select:text; -webkit-user-select:text; }
+  #say button { border:0; border-radius:16px; padding:0 14px; background:#2563eb; color:#fff; font-weight:800; cursor:pointer; }
+  #note { position:fixed; left:50%; top:calc(8px + env(safe-area-inset-top)); transform:translate(-50%,-140%); width:min(92vw, 400px); background:#f8fafc; color:#111; border-radius:16px; padding:10px 14px; font-size:14px; box-shadow:0 12px 30px #000a; transition:transform .25s; z-index:9; }
+  #note.on { transform:translate(-50%,0); } #note b { display:block; font-size:12px; color:#2563eb; }
+</style></head>
+<body><div id="wrap">
+  <div id="top"><b class="role" id="role"></b><b id="stat"></b></div>
+  <div id="bw"><div id="rows"></div><div id="b"></div><div id="cols"></div></div>
+  <div id="phone"><div id="ph"><span id="phT"></span><button id="call" aria-label="Call">📞</button></div><div id="th"></div><div id="chips"></div>
+    <form id="say"><input id="txt" maxlength="80" placeholder="Message" autocomplete="off"><button>Send</button></form></div>
+</div><div id="note"></div>
+<script src="../vendor/supabase.js"></script><script src="room.js"></script><script>
+// Hotline Raid: a DREX original. One player is the Caller on the phone and sees the guards and traps.
+// The other is the Raider, who moves the pieces through the rooms but can't see what's hiding in them.
+const N = 6, ROOMS = 4, GUARDS = [3, 4, 5, 6], TRAPS = [2, 2, 3, 3], PINGS = 2, START = [31, 33, 34];
+const KINDS = [["♜", "Rook", "straight, up to 3"], ["♞", "Knight", "L-shaped jump"], ["♛", "Queen", "any way, up to 2"]];
+const $ = id => document.getElementById(id), B = $("b");
+let mode = null, room = null, role = "raider", seed = 0, S = null, sel = -1, msgs = [], peer = null, ready = new Set(), over = false, pingAt = -1, pingT = 0, fx = new Set(), swap = false;
+$("rows").innerHTML = [1, 2, 3, 4, 5, 6].map(n => `<span>${n}</span>`).join(""); $("cols").innerHTML = "ABCDEF".split("").map(n => `<span>${n}</span>`).join("");
+const cellName = c => "ABCDEF"[c % N] + ((c / N | 0) + 1);
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function loadRoom(i) {
+  const r = rng(seed + i * 977), cells = Array.from({ length: 24 }, (_, k) => k);
+  for (let k = cells.length - 1; k > 0; k--) { const j = r() * (k + 1) | 0; [cells[k], cells[j]] = [cells[j], cells[k]]; }
+  S.room = i; S.guards = new Set(cells.slice(0, GUARDS[i])); S.traps = new Set(cells.slice(GUARDS[i], GUARDS[i] + TRAPS[i]));
+  S.seen = new Set(); S.pings = PINGS; sel = -1; pingAt = -1;
+  if (i > 0) { const d = S.pieces.find(p => !p.alive); if (d) d.alive = true; }   // each cleared room brings one lost piece back
+  S.pieces.forEach((p, k) => p.c = START[k]);
+}
+function newGame() { S = { pieces: KINDS.map((_, k) => ({ k, c: START[k], alive: true })) }; over = false; fx = new Set(); loadRoom(0); }
+const pieceAt = c => S.pieces.find(p => p.alive && p.c === c);
+function ray(c, dr, dc, max) { const out = []; let r = c / N | 0, k = c % N; for (let s = 0; s < max; s++) { r += dr; k += dc; if (r < 0 || r >= N || k < 0 || k >= N || pieceAt(r * N + k)) break; out.push(r * N + k); } return out; }
+function paths(p) {   // every square the piece can try to reach, with the squares it passes on the way
+  const out = new Map();
+  if (p.k === 1) { const r = p.c / N | 0, k = p.c % N; for (const [a, b] of [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]]) { const rr = r + a, kk = k + b; if (rr >= 0 && rr < N && kk >= 0 && kk < N && !pieceAt(rr * N + kk)) out.set(rr * N + kk, []); } return out; }
+  const dirs = p.k === 0 ? [[0, 1], [0, -1], [1, 0], [-1, 0]] : [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  for (const [a, b] of dirs) { const line = ray(p.c, a, b, p.k === 0 ? 3 : 2); line.forEach((c, i) => out.set(c, line.slice(0, i))); }
+  return out;
+}
+const orth = c => { const r = c / N | 0, k = c % N, o = []; if (r > 0) o.push(c - N); if (r < N - 1) o.push(c + N); if (k > 0) o.push(c - 1); if (k < N - 1) o.push(c + 1); return o; };
+// one Raider move; both phones run this so they always agree. Returns a line for the message thread.
+function doMove(pi, to) {
+  const p = S.pieces[pi], path = paths(p).get(to); if (over || !p.alive || !path) return null;
+  const nm = KINDS[p.k][1]; fx = new Set(); pingAt = -1; let line;
+  const hit = path.find(c => S.guards.has(c));
+  if (hit != null) { p.alive = false; S.seen.add(hit); fx.add(p.c); fx.add(hit); line = `${nm} ran into a guard at ${cellName(hit)} and was lost.`; }
+  else if (S.guards.has(to)) { S.guards.delete(to); p.c = to; fx.add(to); line = `${nm} took out the guard at ${cellName(to)}!`; }
+  else if (S.traps.has(to)) { S.traps.delete(to); p.alive = false; fx.add(to); line = `${nm} stepped on a trap at ${cellName(to)}.`; }
+  else { p.c = to; const g = orth(to).find(c => S.guards.has(c));
+    if (g != null) { p.alive = false; S.seen.add(g); fx.add(to); fx.add(g); line = `${nm} stopped next to a guard at ${cellName(g)} and was caught.`; }
+    else line = `${nm} moved to ${cellName(to)}.`; }
+  sel = -1;
+  if (!S.pieces.some(x => x.alive)) { over = true; end(false); }
+  else if (!S.guards.size) { if (S.room + 1 >= ROOMS) { over = true; end(true); } else { loadRoom(S.room + 1); line += ` Room clear! Room ${S.room + 1} of ${ROOMS}.`; } }
+  return line;
+}
+function end(win) {
+  const left = S.pieces.filter(p => p.alive).length;
+  Room.sound(win ? 900 : 200, .35, "triangle", .07);
+  setTimeout(() => Room.result(win ? "You win!" : "Raid failed", win ? `All ${ROOMS} rooms cleared with ${left} piece${left === 1 ? "" : "s"} left.` : `You got to room ${S.room + 1} of ${ROOMS}.`, again, room), 1100);
+}
+function again() {
+  if (mode !== "online") { seed = Math.random() * 1e9 | 0; newGame(); msgs = []; draw(); return; }
+  room.send({ t: "again" }); ready.add("me"); tryRematch();
+}
+function tryRematch() { if (ready.size < 2) return; ready.clear(); swap = !swap; setRole(); if (room.host) start(); }
+function setRole() { role = (room.host !== swap) ? "caller" : "raider"; }
+function start() { seed = Math.random() * 1e9 | 0; room.send({ t: "seed", seed, swap, who: meCard() }); begin(); }
+function begin() { newGame(); msgs = []; Room.hide(); sys(role === "caller" ? "You are the Caller. You can see the guards 👹 and traps 💣. Text or call your friend and tell them where to go. Tap a square to ping it." : "You are the Raider. You can't see the guards or traps. Read your phone, then tap a piece and a green square."); draw(); }
+function sys(text) { msgs.push({ sys: true, text }); }
+function say(text, mine) { msgs.push({ me: mine, text }); if (msgs.length > 60) msgs.shift(); }
+function note(text) { const n = $("note"); n.innerHTML = `<b>${role === "caller" ? "Raider" : "Caller"} · now</b>${esc(text)}`; n.classList.add("on"); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove("on"), 3200); Room.sound(880, .09, "sine", .06); if (navigator.vibrate) navigator.vibrate(40); }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function draw() {
+  const all = role === "caller" || mode === "local", canMove = role === "raider" || mode === "local";
+  const go = sel >= 0 && canMove ? paths(S.pieces[sel]) : new Map();
+  B.innerHTML = Array.from({ length: N * N }, (_, c) => {
+    const p = pieceAt(c); let inner = "";
+    if (p) inner = `<span class="pc">${KINDS[p.k][0]}</span>`;
+    else if (S.guards.has(c) && (all || S.seen.has(c))) inner = `<span class="gd${all ? "" : " ghost"}">👹</span>`;
+    else if (S.traps.has(c) && all) inner = `<span class="gd">💣</span>`;
+    return `<div data-c="${c}" class="${go.has(c) ? "go" : ""}${p && S.pieces.indexOf(p) === sel ? " sel" : ""}${c === pingAt ? " ping" : ""}${fx.has(c) ? " fx" : ""}">${inner}</div>`; }).join("");
+  fx = new Set();
+  B.querySelectorAll("div").forEach(d => d.onclick = () => tap(+d.dataset.c));
+  $("role").textContent = mode === "local" ? "Practice" : role === "caller" ? "📱 Caller" : "♞ Raider";
+  $("stat").textContent = `Room ${S.room + 1}/${ROOMS} · ${S.guards.size} 👹 · ${S.pieces.filter(p => p.alive).map(p => KINDS[p.k][0]).join("")}${role === "caller" && mode === "online" ? ` · ${S.pings} pings` : ""}`;
+  $("phT").innerHTML = mode === "local" ? `Practice<small>You see everything here. Online, only the Caller does.</small>` : `${role === "caller" ? "Raider" : "Caller"}${peer && peer.username ? " · @" + esc(peer.username) : ""}<small>${role === "caller" ? "Guide them past the guards" : "They can see what you can't"}</small>`;
+  $("th").innerHTML = msgs.map(m => `<p class="${m.sys ? "sys" : m.me ? "me" : ""}">${esc(m.text)}</p>`).join(""); $("th").scrollTop = 1e6;
+  const chips = role === "caller" ? ["Stop!", "Safe", "Guard there", "Trap there", "Use the Knight", "Go left", "Go right", "Go up", "Kill it!"] : ["Where?", "Is it safe?", "Which piece?", "OK", "Help!", "Call me"];
+  $("chips").innerHTML = mode === "online" ? chips.map(c => `<button>${c}</button>`).join("") : "";
+  $("chips").querySelectorAll("button").forEach(b => b.onclick = () => send(b.textContent));
+  $("call").hidden = $("say").hidden = mode !== "online";
+}
+function tap(c) {
+  if (over || !S) return;
+  if (mode === "online" && role === "caller") {   // the Caller can't move, only point
+    if (S.pings < 1) return sysNow("No pings left in this room. Text or call instead.");
+    S.pings--; pingAt = c; room.send({ t: "ping", c }); say("📍 Pinged " + cellName(c), true); Room.sound(700, .05); return draw();
+  }
+  const p = pieceAt(c);
+  if (p) { sel = S.pieces.indexOf(p) === sel ? -1 : S.pieces.indexOf(p); Room.sound(520, .04); return draw(); }
+  if (sel < 0 || !paths(S.pieces[sel]).has(c)) return;
+  const pi = sel, line = doMove(pi, c); if (!line) return;
+  if (mode === "online") room.send({ t: "mv", p: pi, to: c });
+  sys(line); Room.sound(/lost|trap|caught/.test(line) ? 160 : /took out/.test(line) ? 780 : 440, .09, "triangle", .06); draw();
+}
+function sysNow(t) { sys(t); draw(); }
+function send(text) { text = String(text).trim().slice(0, 80); if (!text || mode !== "online") return; room.send({ t: "msg", text }); say(text, true); draw(); }
+$("say").onsubmit = e => { e.preventDefault(); send($("txt").value); $("txt").value = ""; };
+// the green button rings your friend with a real DREX voice call (both of you need to be signed in on DREX)
+$("call").onclick = () => {
+  let P = null; try { P = window.parent !== window ? window.parent : null; } catch (e) {}
+  if (!P || !P.Live || !P.Cloud || !P.Cloud.user) return sysNow("To call, open this game inside the DREX phone and log in.");
+  if (!peer || !peer.id) return sysNow("Your friend isn't logged in on DREX, so you can't call them. Text instead.");
+  sysNow("Calling @" + (peer.username || "friend") + "…"); P.Live.callUser(peer);
+};
+function meCard() { try { const C = window.parent !== window && window.parent.Cloud; if (C && C.user) return { id: C.user.id, username: (C.me || {}).username || "", name: (C.me || {}).name || (C.me || {}).username || "", pic: (C.me || {}).pic || "" }; } catch (e) {} return null; }
+Room.menu({ id: "hotline", title: "Hotline Raid", color: "#34d399",
+  help: "2 players, 1 team. The Caller sees the guards and traps and has to text or call. The Raider moves the pieces but can't see the danger. Land on a guard to take it out. Stop next to one and you're caught. Clear 4 rooms!",
+  local: () => { mode = "local"; role = "raider"; seed = Math.random() * 1e9 | 0; newGame(); msgs = []; sys("Practice: land on every 👹. Don't stop right next to one, and don't land on 💣."); draw(); },
+  online: r => {
+    mode = "online"; room = r; swap = false; setRole(); peer = null;
+    r.on(m => {
+      if (m.t === "hi") { if (m.who) peer = m.who; if (r.host && S) r.send({ t: "seed", seed, swap, who: meCard() }); else if (r.host) start(); draw0(); }
+      else if (m.t === "seed") { if (m.who) peer = m.who; if (S && seed === m.seed) return; seed = m.seed; swap = m.swap; setRole(); begin(); }
+      else if (m.t === "mv") { const line = doMove(m.p, m.to); if (line) { sys(line); Room.sound(440, .06, "triangle"); draw(); } }
+      else if (m.t === "msg") { say(String(m.text).slice(0, 80), false); note(m.text); draw(); }
+      else if (m.t === "ping") { pingAt = m.c; if (S) S.pings = Math.max(0, S.pings - 1); say("📍 Look at " + cellName(m.c), false); note("📍 Look at " + cellName(m.c)); draw(); }
+      else if (m.t === "again") { ready.add("friend"); tryRematch(); }
+    });
+    S = null; r.send({ t: "hi", who: meCard() });   // the joiner says hi, the host answers with the map
+    if (r.host) setTimeout(() => { if (!S) start(); }, 900);
+  } });
+function draw0() { if (S) draw(); }
+</script></body></html>
