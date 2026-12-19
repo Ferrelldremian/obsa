@@ -9716,7 +9716,7 @@ local TIPS = {
 	"Tip: daily quests reset every day. Check the Quests tab for free gold.",
 	"Tip: the Blacksmith turns materials into upgrades. Don't sell your Iron Ore!",
 	"Tip: higher item level = stronger gear. Go deeper for better loot.",
-	"Tip: abilities unlock at levels 1, 5 and 15. Swap them in Class & Abilities.",
+	"Tip: abilities unlock at levels 1, 5 and 15. Swap them at the Mirror in the hall.",
 	"Tip: in raids, gear you bring is lost if you die. Campaign deaths keep your equipped gear.",
 }
 local tipLabel = text(hud, "", 14, Color3.fromRGB(220, 210, 190), BODY, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -176), Size = UDim2.fromOffset(640, 20), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, TextTransparency = 1 })
