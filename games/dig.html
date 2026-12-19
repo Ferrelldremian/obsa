@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Vault Digger</title></head>
+<body><script src="arcade.js"></script><script>
+// Vault Digger: dig down as deep as you can before the lava catches you. A small cousin of Dig to the Vault on Roblox.
+const COLS = 6, VIEW_W = 360;
+let k = 1, cell = 60, rows, me, lava, cam, last = 0, bonus, cool, parts, shake, deepest;
+const A = Arcade({ id: "dig", title: "Vault Digger", color: "#fbbf24", bg: "#120d1c",
+  help: "Dig down before the lava reaches you. Tap below, left or right of the miner (or use the arrow keys). Ores give points, dynamite clears a hole, and grey bedrock can't be dug.", start: reset,
+  resize: v => { k = v.W / VIEW_W; } });
+const V = A.canvas();
+
+const LAYERS = [[0, "#7a5538", "#5f4029"], [25, "#77777d", "#5a5a60"], [60, "#474753", "#33333d"], [100, "#9fc9e6", "#7aa6c4"], [150, "#7450a8", "#573a82"], [210, "#5c1f15", "#3d120b"]];
+const ORES = [["#232323", 2], ["#c86e32", 4], ["#f0be28", 8], ["#28c85a", 14], ["#78f0ff", 22], ["#dc143c", 35]];
+const layerOf = r => { let L = LAYERS[0]; for (const x of LAYERS) if (r >= x[0]) L = x; return L; };
+function rnd(r, c, salt) { let x = Math.sin((r * 91.7 + c * 37.3 + salt * 13.1 + seed) * 12.9898) * 43758.5453; return x - Math.floor(x); }
+let seed = 1;
+// a block: { t: "dirt" | "ore" | "rock" | "tnt" | "bed", hp, ore }
+function makeRow(r) {
+  const row = [];
+  let beds = 0;
+  for (let c = 0; c < COLS; c++) {
+    const v = rnd(r, c, 1), depthHard = r >= 60 ? 3 : r >= 25 ? 2 : 1;
+    let b;
+    // bedrock only on even rows (and never two side by side), so you can always get round it
+    if (r > 4 && r % 2 === 0 && v < .13 && beds < 2 && !(row[c - 1] && row[c - 1].t === "bed")) { b = { t: "bed" }; beds++; }
+    else if (v > .955 && r > 6) b = { t: "tnt", hp: 1 };
+    else if (v > .80) b = { t: "ore", hp: 1, ore: Math.min(ORES.length - 1, Math.floor(r / 35 + rnd(r, c, 2) * 1.6)) };
+    else if (rnd(r, c, 3) < Math.min(.5, .08 + r / 400)) b = { t: "rock", hp: depthHard };
+    else b = { t: "dirt", hp: 1 };
+    row.push(b);
+  }
+  return row;
+}
+const at = (c, r) => { if (c < 0 || c >= COLS || r < 0) return null; while (rows.length <= r) rows.push(makeRow(rows.length)); return rows[r][c]; };
+function reset() {
+  seed = Math.random() * 1000; rows = [];
+  me = { c: 2, r: 0, face: 0, sw: 0 }; at(2, 0); rows[0] = rows[0].map(() => null);   // the surface row starts open
+  lava = -7; cam = 0; bonus = 0; cool = 0; parts = []; shake = 0; deepest = 0;
+}
+function burst(c, r, col, n = 7) { for (let i = 0; i < n; i++) parts.push({ x: (c + .5) * cell, y: (r + .5) * cell, vx: (Math.random() - .5) * 260, vy: -Math.random() * 260, t: .5, col }); }
+function clear(c, r, quiet) {
+  const b = at(c, r); if (!b || b.t === "bed") return;
+  rows[r][c] = null;
+  const L = layerOf(r);
+  if (b.t === "ore") { bonus += ORES[b.ore][1]; burst(c, r, ORES[b.ore][0], 10); if (!quiet) A.sound(1180 + b.ore * 90, .09, "triangle", .07); }
+  else burst(c, r, L[1]);
+  if (b.t === "tnt") { shake = .35; A.sound(90, .3, "sawtooth", .09); if (navigator.vibrate) navigator.vibrate(60);
+    for (let dr = -1; dr <= 2; dr++) for (let dc = -1; dc <= 1; dc++) if (r + dr > 0) clear(c + dc, r + dr, true); }
+}
+function move(dc, dr) {
+  if (!A.playing || cool > 0) return;
+  const c = me.c + dc, r = me.r + dr;
+  if (c < 0 || c >= COLS) return;
+  me.face = dc; me.sw = .14; cool = .1;
+  const b = at(c, r);
+  if (b) {
+    if (b.t === "bed") { A.sound(140, .05, "square", .04); return; }
+    if (--b.hp > 0) { A.sound(300, .04, "square", .04); burst(c, r, "#bbb", 3); return; }
+    clear(c, r); if (b.t !== "ore" && b.t !== "tnt") A.sound(420 + Math.random() * 60, .04, "square", .04);
+  }
+  me.c = c; me.r = r;
+  if (me.r > deepest) deepest = me.r;
+  A.set(deepest + bonus);
+}
+function step(dt) {
+  cool -= dt; me.sw = Math.max(0, me.sw - dt); shake = Math.max(0, shake - dt);
+  parts.forEach(p => { p.t -= dt; p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }); parts = parts.filter(p => p.t > 0);
+  if (A.playing) {
+    // fall through open space
+    if (cool <= 0 && !at(me.c, me.r + 1) ) { me.r++; cool = .05; if (me.r > deepest) { deepest = me.r; A.set(deepest + bonus); } }
+    const speed = Math.min(3.4, .75 + deepest / 70);
+    lava += speed * dt;
+    // the lava never falls too far behind, so there is always pressure
+    lava = Math.max(lava, me.r - 11);
+    if (lava >= me.r + .15) { if (navigator.vibrate) navigator.vibrate(120); A.over(deepest >= 250 ? "Vault reached!" : "Melted!"); }
+  }
+  const target = (me.r - 3.2) * cell;
+  cam += (target - cam) * Math.min(1, dt * 8);
+}
+function draw() {
+  const { ctx, W, H } = V; cell = VIEW_W / COLS;
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#1c1430"); g.addColorStop(1, "#0b0812");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (!rows) return;
+  ctx.save(); ctx.scale(k, k);
+  const sx = shake ? (Math.random() - .5) * 10 * shake * 3 : 0, sy = shake ? (Math.random() - .5) * 10 * shake * 3 : 0;
+  ctx.translate(sx, sy - cam + 90);
+  const r0 = Math.max(0, Math.floor(cam / cell) - 2), r1 = r0 + Math.ceil(H / k / cell) + 3;
+  for (let r = r0; r <= r1; r++) {
+    const L = layerOf(r);
+    for (let c = 0; c < COLS; c++) {
+      const b = at(c, r), x = c * cell, y = r * cell;
+      if (!b) { ctx.fillStyle = "#0006"; ctx.fillRect(x, y, cell, cell); continue; }
+      if (b.t === "bed") { ctx.fillStyle = "#2a2a30"; ctx.fillRect(x, y, cell, cell); ctx.fillStyle = "#3a3a44"; ctx.fillRect(x + 6, y + 6, cell - 12, 8); ctx.fillRect(x + 14, y + 26, cell - 22, 8); ctx.fillRect(x + 6, y + 44, cell - 20, 8); }
+      else {
+        ctx.fillStyle = b.t === "rock" ? L[2] : L[1]; ctx.fillRect(x, y, cell, cell);
+        ctx.fillStyle = "#ffffff14"; ctx.fillRect(x, y, cell, 5); ctx.fillStyle = "#00000030"; ctx.fillRect(x, y + cell - 5, cell, 5);
+        if (b.t === "rock") { ctx.strokeStyle = "#0005"; ctx.lineWidth = 2; ctx.strokeRect(x + 8, y + 8, cell - 16, cell - 16); if (b.hp > 1) ctx.strokeRect(x + 16, y + 16, cell - 32, cell - 32); }
+        if (b.t === "ore") { ctx.fillStyle = ORES[b.ore][0]; [[12, 12], [34, 18], [20, 36], [40, 40]].forEach(([dx, dy]) => ctx.fillRect(x + dx, y + dy, 11, 11)); }
+        if (b.t === "tnt") { ctx.fillStyle = "#d22828"; ctx.fillRect(x + 12, y + 10, cell - 24, cell - 20); ctx.fillStyle = "#f4f4f4"; ctx.fillRect(x + 12, y + 24, cell - 24, 12); ctx.fillStyle = "#111"; ctx.font = "700 9px system-ui"; ctx.textAlign = "center"; ctx.fillText("TNT", x + cell / 2, y + 33); ctx.textAlign = "left"; }
+      }
+      ctx.strokeStyle = "#00000028"; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, cell - 1, cell - 1);
+    }
+    if (r > 0 && r % 50 === 0) { ctx.fillStyle = "#fde047"; ctx.font = "800 12px system-ui"; ctx.fillText(r + "m", 4, r * cell + 14); }
+  }
+  // miner
+  const mx = me.c * cell, my = me.r * cell, bob = me.sw * 30;
+  ctx.fillStyle = "#3a2a1e"; ctx.fillRect(mx + 18, my + 44, 10, 12); ctx.fillRect(mx + 32, my + 44, 10, 12);
+  ctx.fillStyle = "#2f5fae"; ctx.fillRect(mx + 17, my + 30, 26, 16);
+  ctx.fillStyle = "#d8402e"; ctx.fillRect(mx + 15, my + 22, 30, 12);
+  ctx.fillStyle = "#f2c49b"; ctx.fillRect(mx + 19, my + 8, 22, 16);
+  ctx.fillStyle = "#111"; ctx.fillRect(mx + 24 + me.face * 3, my + 14, 3, 4); ctx.fillRect(mx + 33 + me.face * 3, my + 14, 3, 4);
+  ctx.fillStyle = "#ffc51f"; ctx.fillRect(mx + 16, my + 3, 28, 8); ctx.fillStyle = "#fff7c2"; ctx.fillRect(mx + 27, my + 4, 6, 5);
+  ctx.save(); ctx.translate(mx + (me.face < 0 ? 12 : 48), my + 30); ctx.rotate((me.face < 0 ? -1 : 1) * (.5 + bob * .12));
+  ctx.fillStyle = "#8a5a32"; ctx.fillRect(-2, -22, 4, 26); ctx.fillStyle = "#c9d0d9"; ctx.fillRect(-11, -26, 22, 6); ctx.restore();
+  // bits flying off
+  parts.forEach(p => { ctx.globalAlpha = Math.min(1, p.t * 2.5); ctx.fillStyle = p.col; ctx.fillRect(p.x - 4, p.y - 4, 8, 8); }); ctx.globalAlpha = 1;
+  // lava
+  const ly = lava * cell, t = performance.now() / 300;
+  const lg = ctx.createLinearGradient(0, ly - 30, 0, ly + 8); lg.addColorStop(0, "#ff7a1a00"); lg.addColorStop(1, "#ff7a1acc");
+  ctx.fillStyle = lg; ctx.fillRect(0, ly - 30, VIEW_W, 38);
+  ctx.fillStyle = "#ff5a1f"; ctx.beginPath(); ctx.moveTo(0, ly - 4000); ctx.lineTo(VIEW_W, ly - 4000);
+  for (let x = VIEW_W; x >= 0; x -= 12) ctx.lineTo(x, ly + 6 + Math.sin(x / 26 + t) * 5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#ffd166"; for (let x = 0; x <= VIEW_W; x += 12) ctx.fillRect(x, ly + 2 + Math.sin(x / 26 + t) * 5, 12, 4);
+  ctx.restore();
+  if (A.playing) { ctx.fillStyle = "#fff"; ctx.font = "800 13px system-ui"; ctx.textAlign = "center"; ctx.fillText(deepest + "m deep", W / 2, H - 14 - (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--sab")) || 0)); ctx.textAlign = "left"; }
+}
+addEventListener("pointerdown", e => {
+  if (e.target.closest(".apanel") || !A.playing) return;
+  const x = e.clientX / k, mid = (me.c + .5) * cell;
+  if (x < mid - cell / 2) move(-1, 0); else if (x > mid + cell / 2) move(1, 0); else move(0, 1);
+});
+addEventListener("keydown", e => {
+  const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], s: [0, 1] }[e.key];
+  if (m) { e.preventDefault(); move(m[0], m[1]); }
+});
+function loop(now) { const dt = Math.min(.033, (now - (last || now)) / 1000); last = now; if (rows) step(dt); draw(); requestAnimationFrame(loop); }
+reset(); requestAnimationFrame(loop);
+</script></body></html>

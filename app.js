@@ -213,6 +213,13 @@ function ago(t) { const s = Math.max(0, Math.floor((Date.now() - t) / 1000));
   if (s < 604800) return Math.floor(s / 86400) + "d"; return Math.floor(s / 604800) + "w"; }
 function shortAgo(h) { if (h < 1) return "now"; if (h < 24) return h + "h"; if (h < 168) return Math.floor(h / 24) + "d"; return Math.floor(h / 168) + "w"; }
 function longAgo(h) { if (h < 1) return "just now"; return h < 24 ? `${h} hour${h === 1 ? "" : "s"} ago` : `${Math.floor(h / 24)} day${h < 48 ? "" : "s"} ago`; }
+// #hashtags in captions: tap one to search for it
+const tagify = h => h.replace(/(^|\s)#([A-Za-z0-9_]{2,30})/g, '$1<a class="htag" data-tag="$2">#$2</a>');
+addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest(".htag"); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  show("explore"); const q = $("#q"); q.value = "#" + t.dataset.tag; search(q.value);
+}, true);
 function toast(html, onClick) {
   const t = $("#toast"); t.innerHTML = html; t.classList.add("show"); t.onclick = onClick || null;
   t.style.pointerEvents = onClick ? "auto" : "none";
@@ -286,7 +293,7 @@ function makePostBase(p) {
       <button class="save" aria-label="Save">${I.save}</button>
     </div>
     <div class="likes"></div>
-    ${capText ? `<div class="pcap clamp"><b>${bot ? botName(bot) : meName()}</b> <span class="ct">${esc(capText)}</span><button class="more">more</button></div>` : ""}
+    ${capText ? `<div class="pcap clamp"><b>${bot ? botName(bot) : meName()}</b> <span class="ct">${tagify(esc(capText))}</span><button class="more">more</button></div>` : ""}
     <button class="viewall"></button>
     <div class="previews"></div>
     <div class="when">${longAgo(postAge(p))}</div>`;
@@ -514,7 +521,7 @@ function buildReels() {
       <div class="shade"></div><div class="playicon">${I.play}</div><div class="burst">${I.heart}</div>
       <div class="meta">
         <div class="who">${who}</div>
-        <div class="cap clamp"><p>${c ? "" : `<span class="title">${esc(r.title)}</span> `}${esc(r.desc || "")}</p></div>
+        <div class="cap clamp"><p>${c ? "" : `<span class="title">${esc(r.title)}</span> `}${tagify(esc(r.desc || ""))}</p></div>
         <div class="audio"><span class="mq">${I.music} <span>${c ? esc(r.user.username) : meName()} · Original audio</span></span></div>
       </div>
       <div class="rail">

@@ -300,3 +300,6 @@ body.moon #mePav::after { content:"🌕"; position:absolute; right:-2px; bottom:
 .authpage { padding-bottom:0; }
 .media.result.info { background:linear-gradient(150deg,#ff3d8b,#7c3aed 60%,#1e1b4b); }
 .uphome { display:flex; align-items:center; gap:8px; padding:8px 14px; font-size:14px; }
+
+/* tappable #hashtags in captions */
+a.htag { color:#8ab4ff; font-weight:600; cursor:pointer; text-decoration:none; }

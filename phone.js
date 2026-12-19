@@ -31,6 +31,7 @@ const Phone = (() => {
     msg: svg('<path d="M12 2.5c5.8 0 10 3.9 10 8.8s-4.2 8.8-10 8.8c-1.3 0-2.5-.2-3.6-.5L3 21.5l1.6-4.6C3.2 15.3 2 13.4 2 11.3 2 6.4 6.2 2.5 12 2.5z"/><circle cx="7.5" cy="11.3" r="1.4" class="hole"/><circle cx="12" cy="11.3" r="1.4" class="hole"/><circle cx="16.5" cy="11.3" r="1.4" class="hole"/>'),
     cam: svg('<path d="M2 7.5h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13.5" r="4.6" class="hole"/><circle cx="12" cy="13.5" r="2.8"/>'),
     race: svg('<path d="M4 2.5h2.2v19H4z"/><path d="M6.2 3.5c3.5-1.6 6 1.6 9.5 0s4.5-.5 5.3 0v10c-.8-.5-2.8-1.4-5.3 0s-6 1.6-9.5 0z"/>'),
+    roblox: svg('<path d="M5.2 2.2l16.6 3-3 16.6-16.6-3z"/><path class="hole" d="M10.3 9.3l4.4.8-.8 4.4-4.4-.8z"/>'),
     gear: svg('<path d="M10.3 1.5h3.4l.6 2.9 2.2 1 2.5-1.6 2.4 2.4-1.6 2.5.9 2.2 2.9.6v3.4l-2.9.6-.9 2.2 1.6 2.5-2.4 2.4-2.5-1.6-2.2.9-.6 2.9h-3.4l-.6-2.9-2.2-.9-2.5 1.6-2.4-2.4 1.6-2.5-.9-2.2-2.9-.6v-3.4l2.9-.6.9-2.2-1.6-2.5 2.4-2.4 2.5 1.6 2.2-1z"/><circle cx="12" cy="12" r="3.6" class="hole"/>'),
   };
   const APPS = [
@@ -53,6 +54,7 @@ const Phone = (() => {
     { id: "math", name: "Math", c: "#2fb8ff", sc: ["#1f95d6", "#0e5a8a"], go: () => window.open("https://examforge.uk/join/21CC748D", "_blank", "noopener") },
     { id: "addmath", name: "Add Math", c: "#ff6b3d", sc: ["#e0502a", "#8a2a0e"], go: () => window.open("https://examforge.uk/join/D611821C", "_blank", "noopener") },
     { id: "vault", name: "People", c: "#4f8fe8", sc: ["#3b74c9", "#1e3f7a"], go: () => peopleApp() },
+    { id: "roblox", name: "My Roblox", c: "#fbbf24", sc: ["#d97706", "#7c2d12"], go: () => robloxApp() },
     { id: "gear", name: "Settings", c: "#7ab8e0", sc: ["#5b8fc7", "#2f5f96"], go: () => settings() },
   ];
   const DOCK = ["drex", "msg", "contacts", "cam"];
@@ -86,11 +88,12 @@ const Phone = (() => {
 
   // ---------- little phone sounds, made in the browser ----------
   function beep(f = 880, d = .05, type = "square") {
+    if (opt("vib", false) && navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
     if (!opt("sound", true)) return;
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
-      g.gain.setValueAtTime(.06, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d);
+      g.gain.setValueAtTime([.025, .06, .13][opt("vol", 1)] || .06, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d);
       o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
     } catch (e) {}
   }
@@ -181,7 +184,7 @@ const Phone = (() => {
     Promise.all([Cloud.sb.rpc("quest_state"), Cloud.sb.rpc("ach_state")]).then(([q, a]) => { qbN = [...(q.data || []), ...(a.data || [])].filter(x => !x.claimed && +x.have >= +x.goal).length; }, () => {});
   }
   function tick() {
-    const d = new Date(), t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    const d = new Date(), t = d.toLocaleTimeString([], { hour: opt("h12", false) ? "numeric" : "2-digit", minute: "2-digit", hour12: opt("h12", false) }).replace(/\s?[AP]M$/i, "");
     el.querySelector("#phClock").textContent = t; el.querySelector("#phTClock").textContent = t; el.querySelector("#phBig").textContent = t;
     el.querySelector("#phDay").textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
     const dm = (typeof Cloud !== "undefined" && Cloud.unread) || 0;
@@ -1101,9 +1104,11 @@ const Phone = (() => {
     roulette: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4" class="h"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="#000" stroke-opacity=".4" stroke-width="2"/>',
     coin: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" class="h"/>',
     reflex: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    dig: '<path d="M4 3c5-1 11 0 16 4l-2.4 2.4C14.5 7 10 6 5 6.6z"/><path d="M13.2 8.2l2.6 2.6L6 20.6 3.4 18z"/>',
   };
   const gIcon = id => `<svg viewBox="0 0 24 24">${GI[id] || ""}</svg>`;
   const GAMES = [
+    { id: "dig", name: "Vault Digger", c: "#d97706", d: "Dig deep, outrun the lava" },
     { id: "flappy", name: "Flappy", c: "#4ec0ca", d: "Tap to fly through the pipes" },
     { id: "blocks", name: "Blocks", c: "#22d3ee", d: "Fill rows to clear them" },
     { id: "stack", name: "Stack", c: "#fb923c", d: "Tap to stack the blocks high" },
@@ -1134,6 +1139,7 @@ const Phone = (() => {
       <h3 class="arch">Werewolf X</h3><div class="arcgrid one"><button class="arcg wide" data-go="wolfx" style="--g:#ef4444"><span class="arce">${ICONS.wolfx}</span><b>Werewolf X</b><small>Online card game with your skins. Wins pay CC.</small><i>ONLINE</i></button>
         <button class="arcg wide" data-go="duel" style="--g:#dc2626"><span class="arce">${ICONS.wolfx}</span><b>Skin Duel</b><small>1v1: put up a skin, best of 3, winner takes both.</small><i>1V1</i></button>
         <button class="arcg wide" data-go="flip" style="--g:#a855f7"><span class="arce">${ICONS.cases}</span><b>Card Flip</b><small>Flip skins into new ones and find wild cards.</small><i>SKINS</i></button></div>
+      <h3 class="arch">My Roblox games</h3><div class="arcgrid one"><button class="arcg wide" data-go="roblox" style="--g:#d97706"><span class="arce">${ICONS.roblox}</span><b>Dig to the Vault &amp; Vaultbreakers</b><small>Play DREX's games on Roblox and grab the codes.</small><i>ROBLOX</i></button></div>
       <h3 class="arch">Solo</h3><div class="arcgrid">${GAMES.map(g => card(g, `data-id="${g.id}"`, best(g.id) ? "BEST " + best(g.id) : "NEW")).join("")}${card({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic" }, `data-go="race"`, "DREX")}</div>
       <h3 class="arch">Casino · pretend CC</h3><div class="arcgrid">${CASINO.map(g => card(g, `data-cas="${g.id}"`, "CC")).join("")}</div>
       <h3 class="arch">2 players</h3><div class="arcgrid">${DUOS.map(g => card(g, `data-duo="${g.id}"`, g.tag)).join("")}</div></div>`, "arcade", same, () => arcade(true));
@@ -1142,6 +1148,7 @@ const Phone = (() => {
     s.querySelectorAll(".arcg").forEach(b => b.onclick = () => {
       beep(820, .05);
       if (b.dataset.cas) { const g = CASINO.find(x => x.id === b.dataset.cas); return frame(g.name, g.f); }
+      if (b.dataset.go === "roblox") { appColors(APPS.find(a => a.id === "roblox")); return robloxApp(); }
       if (b.dataset.go === "wolfx") return frame("Werewolf X", "wolfx.html");
       if (b.dataset.go === "duel") return frame("Skin Duel", "games/duel.html");
       if (b.dataset.go === "flip") return frame("Card Flip", "games/flip.html");
@@ -1171,6 +1178,30 @@ const Phone = (() => {
       + `<button class="pill lbplay" id="lbPlay">PLAY ${esc(g.name.toUpperCase())}</button>`;
     box.querySelector("#lbPlay").onclick = () => { beep(820, .05); frame(g.name, `games/${g.id}.html`); };
   }
+  // ---------- My Roblox: DREX's own Roblox games, with their codes ----------
+  const RBX = [
+    { id: "dig", name: "Dig to the Vault", img: "icons/rbx-dig.jpg", place: "107112033949597", tag: "NEW",
+      d: "Dig 500m down, sell your ores, and break the golden Vault with the whole server. Then prestige for permanent bonuses.", codes: ["DIG", "VAULT", "RELEASE"] },
+    { id: "vb", name: "Vaultbreakers", img: "icons/rbx-vaultbreakers.jpg", place: "98578764390774", tag: "DUNGEONS",
+      d: "Break into the vault, grab the gold and get out alive. Squad up with friends or go solo.", codes: ["RELEASE", "VAULT"] },
+  ];
+  function robloxApp(same) {
+    const s = screen("My Roblox", `<div class="rbxwrap">${RBX.map(g => `<div class="rbxcard">
+        <div class="rbxtop"><span class="rbximg" style="background-image:url(${g.img})"></span><div><i>${g.tag}</i><b>${esc(g.name)}</b></div></div>
+        <p>${esc(g.d)}</p>
+        <div class="rbxcodes"><small>CODES · tap to copy</small>${g.codes.map(c => `<button data-code="${c}">${c}</button>`).join("")}</div>
+        <button class="pill rbxplay" data-place="${g.place}">PLAY ON ROBLOX</button>
+        <button class="rbxshare" data-share="${g.place}" data-name="${esc(g.name)}">Share with a friend</button></div>`).join("")}
+      <div class="note">These open Roblox. The codes are typed in each game's CODES menu.</div></div>`, "tt rbx", same, () => robloxApp(true));
+    const link = id => "https://www.roblox.com/games/" + id;
+    s.querySelectorAll("[data-place]").forEach(b => b.onclick = () => { beep(820, .05); window.open(link(b.dataset.place), "_blank", "noopener"); });
+    s.querySelectorAll("[data-code]").forEach(b => b.onclick = async () => { beep(1100, .04);
+      try { await navigator.clipboard.writeText(b.dataset.code); toast("Copied " + b.dataset.code); } catch (e) { toast("Code: " + b.dataset.code); } });
+    s.querySelectorAll("[data-share]").forEach(b => b.onclick = async () => { beep(820, .05);
+      const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
+      try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
+  }
+  const APP_V = 67;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1183,15 +1214,38 @@ const Phone = (() => {
         <div class="sec">Phone</div>
         <button class="row" id="phNtf">Notifications for messages and calls<span class="tog ${Notify.on() ? "on" : ""}"></span></button>
         <button class="row" id="phSnd">Phone sounds<span class="tog ${opt("sound", true) ? "on" : ""}"></span></button>
+        ${opt("sound", true) ? `<button class="row" id="phVol">Sound volume<span class="val">${["Quiet", "Normal", "Loud"][opt("vol", 1)] || "Normal"}</span></button>` : ""}
+        ${navigator.vibrate ? `<button class="row" id="phVib">Vibrate on taps<span class="tog ${opt("vib", false) ? "on" : ""}"></span></button>` : ""}
+        <button class="row" id="phH12">12-hour clock<span class="tog ${opt("h12", false) ? "on" : ""}"></span></button>
+        <button class="row" id="phCalm">Less animation<span class="tog ${opt("calm", false) ? "on" : ""}"></span></button>
+        <div class="sec">Home screen</div>
+        <button class="row" id="phApps">Add or remove apps<span class="val">${homeApps().length} of ${APPS.length}</span></button>
+        <button class="row" id="phAllApps">Put every app on the home screen</button>
         <div class="sec">Account</div>
-        ${Cloud.user ? `<button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
+        ${Cloud.user ? `<button class="row" id="phEdit">Edit profile</button><button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
         ${typeof installed === "function" && !installed() ? `<button class="row" id="phInst">Install the DREX app</button>` : ""}
+        <div class="sec">App</div>
+        <button class="row" id="phRbx">My Roblox games</button>
+        <button class="row" id="phFresh">Get the latest version<span class="val">v${APP_V}</span></button>
         <div class="note">DREX phone · Calls are direct voice calls between phones. Some networks block them; messages always work.</div>`;
       s.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { setOpt("skin", b.dataset.s); skin(b.dataset.s); beep(1100, .05); draw(); });
       s.querySelectorAll("[data-dx]").forEach(b => b.onclick = () => { setOpt("dxlook", b.dataset.dx); skin(opt("skin", "tank")); beep(1100, .05); draw(); });
       s.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { setOpt("theme", +b.dataset.t); theme(+b.dataset.t); beep(990, .04); draw(); });
       s.querySelector("#phNtf").onclick = async () => { await Notify.toggle(); draw(); };
       s.querySelector("#phSnd").onclick = () => { setOpt("sound", !opt("sound", true)); draw(); beep(); };
+      const on = (id, fn) => { const b = s.querySelector(id); if (b) b.onclick = fn; };
+      on("#phVol", () => { setOpt("vol", (opt("vol", 1) + 1) % 3); draw(); beep(); });
+      on("#phVib", () => { setOpt("vib", !opt("vib", false)); draw(); beep(); });
+      on("#phH12", () => { setOpt("h12", !opt("h12", false)); tick(); draw(); beep(990, .04); });
+      on("#phCalm", () => { setOpt("calm", !opt("calm", false)); document.documentElement.classList.toggle("calm", opt("calm", false)); draw(); beep(990, .04); });
+      on("#phApps", () => { beep(820, .05); appStore(); });
+      on("#phAllApps", () => { setHome(APPS.map(a => a.id)); beep(1100, .05); toast("Every app is on your home screen"); draw(); });
+      on("#phEdit", () => toDrex("profile", () => { const b = document.getElementById("editProf"); b && b.click(); }));
+      on("#phRbx", () => { beep(820, .05); appColors(APPS.find(a => a.id === "roblox")); robloxApp(); });
+      on("#phFresh", async () => { toast("Getting the latest version…");
+        try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
+          if (navigator.serviceWorker) { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } } catch (e) {}
+        location.reload(); });
       const o = s.querySelector("#phOut"); if (o) o.onclick = async () => { await Cloud.logout(); draw(); };
       const li = s.querySelector("#phIn"); if (li) li.onclick = () => toDrex(null, () => Cloud.openAuth("login"));
       const ins = s.querySelector("#phInst"); if (ins) ins.onclick = () => toDrex("home", () => { const b = document.getElementById("installBtn"); b && b.click(); });
@@ -1252,6 +1306,7 @@ const Phone = (() => {
   let k = get("skin", "tank"); if (!["tank", "gta6", "gta5"].includes(k)) k = "tank";
   const dx = get("dxlook", "match") === "normal" ? "normal" : k, r = document.documentElement;
   r.classList.add("phone-" + k, "dx-" + dx);
+  if (get("calm", false)) r.classList.add("calm");
 })();
 // ---------- notifications: service worker + push subscription ----------
 const Notify = (() => {

@@ -752,3 +752,26 @@ html.phone-gta5 #gate { background:linear-gradient(180deg, #1d4f86, #05070c); fo
 #phone .adm .note.dark { color:#374151; padding:4px 0 0; text-align:left; font-weight:700; }
 #phone .apres button.done { background:#dcfce7; }
 #phone .apcard .note { color:#6b7280; padding:10px 4px; }
+
+/* settings values, Less animation, and the My Roblox app */
+#phone .row .val { margin-left:auto; opacity:.75; font-size:.85em; white-space:nowrap; }
+html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+#phone .scr.rbx { overflow:auto; display:block; }
+#phone .rbxwrap { padding:12px 12px 20px; display:flex; flex-direction:column; gap:12px; }
+#phone .rbxcard { background:rgba(0,0,0,.28); border-radius:18px; padding:14px; color:#fff; display:flex; flex-direction:column; gap:10px; }
+#phone .rbxtop { display:flex; gap:12px; align-items:center; }
+#phone .rbximg { width:76px; height:76px; flex:none; border-radius:16px; background:#222 center/cover no-repeat; box-shadow:0 4px 0 rgba(0,0,0,.25); }
+#phone .rbxtop b { display:block; font-size:21px; line-height:1.15; }
+#phone .rbxtop i { display:inline-block; font-style:normal; font-size:11px; font-weight:800; letter-spacing:.08em; background:#fde047; color:#111; border-radius:6px; padding:2px 7px; margin-bottom:4px; }
+#phone .rbxcard p { font-size:15px; line-height:1.4; opacity:.92; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+#phone .rbxcodes { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#phone .rbxcodes small { width:100%; font-size:11px; letter-spacing:.08em; opacity:.7; font-family:system-ui,sans-serif; font-weight:700; }
+#phone .rbxcodes button { border:2px dashed rgba(255,255,255,.55); background:rgba(255,255,255,.08); color:#fff; border-radius:10px; padding:7px 12px; font:inherit; font-size:15px; letter-spacing:.06em; }
+#phone .rbxcodes button:active { background:rgba(255,255,255,.25); }
+#phone .rbxplay { width:100%; margin:2px 0 0; }
+#phone .rbxshare { border:0; background:none; color:#fff; opacity:.85; font:inherit; font-size:14px; text-decoration:underline; padding:4px; }
+#phone.skin-gta5 .scr.rbx { background:#f2f2f2; }
+#phone.skin-gta5 .rbxcard { background:#fff; color:#111; border:1px solid #ddd; }
+#phone.skin-gta5 .rbxcodes button { border-color:#888; color:#111; background:#f4f4f4; }
+#phone.skin-gta5 .rbxshare { color:#111; }
+#phone.skin-gta6 .rbxcard { background:#17171d; }
