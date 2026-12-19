@@ -296,7 +296,13 @@ local function attack(b, target, dist)
 			local from = pos + Vector3.new(0, 1.5, 0)
 			local hit = math.random() < 0.7
 			local to = target.root.Position + (hit and Vector3.zero or Vector3.new(math.random(-4, 4), math.random(0, 3), math.random(-4, 4)))
-			Ctx.bolt(from, to, b.cls == "Wizard" and Color3.fromRGB(150, 110, 255) or Color3.fromRGB(230, 220, 180), b.cls == "Wizard" and 0.5 or 0.15)
+			if b.cls == "Wizard" then
+				Ctx.bolt(from, to, Color3.fromRGB(150, 110, 255), 0.5)
+			elseif b.cls == "Warlock" then
+				Ctx.bolt(from, to, Color3.fromRGB(200, 60, 90), 0.45)
+			else
+				Ctx.arrowFx(from, to, 320, workspace) -- rangers shoot arrows
+			end
 			if hit then
 				Ctx.damage(target, b.dm * (0.9 + math.random() * 0.2), b)
 			end

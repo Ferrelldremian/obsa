@@ -602,28 +602,88 @@ local function ilvlOf(D)
 	return math.clamp(math.floor(il), 1, 50)
 end
 
+-- an arrow in flight: wooden shaft, steel head, feathers and a faint streak so you can see it coming.
+-- Purely for show; whoever fired it decides what it hits.
+local function arrowFx(from, to, speed, parent)
+	local dist = (to - from).Magnitude
+	if dist < 1 then
+		return 0
+	end
+	local travel = dist / speed
+	local cf = CFrame.lookAt(from, to)
+	local function piece(size, offset, color, mat)
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Size = size
+		p.Color = color
+		p.Material = mat
+		p.CFrame = cf * offset
+		p.Parent = parent or workspace
+		TweenService:Create(p, TweenInfo.new(travel, Enum.EasingStyle.Linear), { CFrame = p.CFrame + (to - from) }):Play()
+		Debris:AddItem(p, travel + 0.05)
+		return p
+	end
+	local shaft = piece(Vector3.new(0.14, 0.14, 2.4), CFrame.new(0, 0, 1.2), Color3.fromRGB(150, 110, 70), Enum.Material.Wood)
+	piece(Vector3.new(0.3, 0.3, 0.5), CFrame.new(0, 0, -0.2) * CFrame.Angles(0, 0, math.rad(45)), Color3.fromRGB(190, 195, 205), Enum.Material.Metal)
+	piece(Vector3.new(0.5, 0.05, 0.55), CFrame.new(0, 0, 2.2), Color3.fromRGB(225, 220, 205), Enum.Material.SmoothPlastic)
+	piece(Vector3.new(0.05, 0.5, 0.55), CFrame.new(0, 0, 2.2), Color3.fromRGB(225, 220, 205), Enum.Material.SmoothPlastic)
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position, a1.Position = Vector3.new(0, 0.07, 1.2), Vector3.new(0, -0.07, 1.2)
+	a0.Parent, a1.Parent = shaft, shaft
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = a0, a1
+	trail.Lifetime = 0.22
+	trail.Color = ColorSequence.new(Color3.fromRGB(235, 230, 215))
+	trail.Transparency = NumberSequence.new(0.55, 1)
+	trail.LightEmission = 0.3
+	trail.Parent = shaft
+	return travel
+end
+
 local function projectile(D, from, target, opts)
 	local aim = target.root.Position
 	local dist = (aim - from).Magnitude
-	local ball = Instance.new("Part")
-	ball.Shape = Enum.PartType.Ball
-	ball.Size = Vector3.new(opts.size, opts.size, opts.size)
-	ball.Color = opts.color
-	ball.Material = Enum.Material.Neon
-	ball.Anchored = true
-	ball.CanCollide = false
-	ball.CanQuery = false
-	ball.CanTouch = false
-	ball.CFrame = CFrame.new(from)
-	ball.Parent = D.folder
-	local l = Instance.new("PointLight")
-	l.Color = opts.color
-	l.Range = 8
-	l.Parent = ball
 	local travel = dist / opts.speed
-	TweenService:Create(ball, TweenInfo.new(travel, Enum.EasingStyle.Linear), { CFrame = CFrame.new(aim) }):Play()
+	local def = opts.src and opts.src.def
+	local ball
+	if def and def.weapon == "bow" then
+		-- archers shoot arrows, not glowing balls
+		arrowFx(from, aim, opts.speed, D.folder)
+	else
+		ball = Instance.new("Part")
+		ball.Shape = Enum.PartType.Ball
+		ball.Size = Vector3.new(opts.size, opts.size, opts.size)
+		ball.Color = opts.color
+		ball.Material = Enum.Material.Neon
+		ball.Anchored = true
+		ball.CanCollide = false
+		ball.CanQuery = false
+		ball.CanTouch = false
+		ball.CFrame = CFrame.new(from)
+		ball.Parent = D.folder
+		local l = Instance.new("PointLight")
+		l.Color = opts.color
+		l.Range = 8
+		l.Parent = ball
+		if def and def.fire then
+			-- fireballs are on fire
+			local f = Instance.new("Fire")
+			f.Heat = 4
+			f.Size = opts.size * 3
+			f.Color = opts.color
+			f.SecondaryColor = Color3.fromRGB(255, 220, 120)
+			f.Parent = ball
+		end
+		TweenService:Create(ball, TweenInfo.new(travel, Enum.EasingStyle.Linear), { CFrame = CFrame.new(aim) }):Play()
+	end
 	task.delay(travel, function()
-		ball:Destroy()
+		if ball then
+			ball:Destroy()
+		end
 		if target.root.Parent and (target.root.Position - aim).Magnitude < 4.5 then
 			damage(target, opts.damage, opts.src)
 		end
@@ -634,7 +694,7 @@ end
 local Ctx = {
 	Items = Items, Visuals = Visuals, World = World, Mobs = Mobs,
 	adventurers = adventurers, damage = damage, lineClear = lineClear, projectile = projectile,
-	bolt = bolt, feed = feed, containerOf = containerOf, ilvlOf = ilvlOf,
+	bolt = bolt, feed = feed, containerOf = containerOf, ilvlOf = ilvlOf, arrowFx = arrowFx,
 }
 function Ctx.timeLeft(D)
 	return D.raidEnd - now()
@@ -1836,6 +1896,20 @@ local function revealRogue(plr)
 	end
 end
 
+-- what a player's shot looks like: Rangers loose arrows, Wizards and Warlocks throw bolts of magic, Hunters fire tracers
+local function shotFx(plr, from, to)
+	local p, s = Profiles[plr], Session[plr]
+	if s and s.hunter and s.inRaid then
+		bolt(from, to, Color3.fromRGB(255, 230, 150), 0.12)
+	elseif p.cls == "Wizard" then
+		bolt(from, to, Color3.fromRGB(150, 110, 255), 0.5)
+	elseif p.cls == "Warlock" then
+		bolt(from, to, Color3.fromRGB(200, 60, 90), 0.45)
+	else
+		arrowFx(from, to, 320, workspace)
+	end
+end
+
 -- one shot or swing. mult = damage multiplier, spreadDir = override direction
 local function strike(plr, dir, mult)
 	local p, s = Profiles[plr], Session[plr]
@@ -1867,7 +1941,7 @@ local function strike(plr, dir, mult)
 			rayParams.FilterDescendantsInstances = { ch }
 			local res = workspace:Raycast(origin, dir * st.rg, rayParams)
 			ok = res and res.Instance:IsDescendantOf(LOBBY_FOLDER) and (res.Position - dummy.Position).Magnitude < 5
-			bolt(origin + Vector3.new(0, -0.6, 0), res and res.Position or origin + dir * st.rg, Color3.fromRGB(230, 220, 180), 0.15)
+			shotFx(plr, origin + Vector3.new(0, -0.6, 0), res and res.Position or origin + dir * st.rg)
 		end
 		if ok then
 			local dmg, crit = rollDamage(st.dm * mult, st.crit)
@@ -1899,7 +1973,7 @@ local function strike(plr, dir, mult)
 		rayParams.FilterDescendantsInstances = { ch }
 		local res = workspace:Raycast(origin, dir * st.rg, rayParams)
 		local hitPos = res and res.Position or (origin + dir * st.rg)
-		bolt(origin + Vector3.new(0, -0.6, 0), hitPos, p.cls == "Wizard" and Color3.fromRGB(150, 110, 255) or Color3.fromRGB(230, 220, 180), p.cls == "Wizard" and 0.5 or 0.15)
+		shotFx(plr, origin + Vector3.new(0, -0.6, 0), hitPos)
 		if res then
 			local model = res.Instance:FindFirstAncestorOfClass("Model")
 			while model and model.Parent and model.Parent ~= workspace and model.Parent:IsA("Model") do

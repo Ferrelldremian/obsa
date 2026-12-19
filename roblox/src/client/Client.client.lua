@@ -1509,7 +1509,7 @@ local function track(model)
 			joints[d.Name] = { weld = d, base = d.C0 }
 		end
 	end
-	local entry = { model = model, joints = joints, root = model:FindFirstChild("HumanoidRootPart"), phase = math.random() * 6, atk = 0, lastAtk = model:GetAttribute("Atk") }
+	local entry = { model = model, joints = joints, root = model:FindFirstChild("HumanoidRootPart"), phase = math.random() * 6, atk = 0, lastAtk = model:GetAttribute("Atk"), bow = model:GetAttribute("Bow") == true }
 	animated[model] = entry
 	model:GetAttributeChangedSignal("Atk"):Connect(function()
 		entry.atk = 1
@@ -1597,14 +1597,20 @@ RunService.Heartbeat:Connect(function(dt)
 			local moving = math.clamp(speed / 8, 0, 1)
 			e.phase += dt * (4 + speed * 0.5)
 			local sw = math.sin(e.phase) * 0.7 * moving
-			e.atk = math.max(0, e.atk - dt * 2.2)
+			e.atk = math.max(0, e.atk - dt * (e.bow and 1.6 or 2.2))
 			-- attack: raise the arm back, then strike down
 			local p = 1 - e.atk
 			local a = e.atk > 0 and (p < 0.45 and -2.2 * (p / 0.45) or -2.2 + 3.6 * ((p - 0.45) / 0.55)) or 0
+			local aL = 0
+			if e.bow and e.atk > 0 then
+				-- archers: the bow arm comes up and aims, the other hand draws the string back and lets go
+				a = 1.5 * math.min(1, p / 0.2) * (p > 0.82 and (1 - p) / 0.18 or 1)
+				aL = p < 0.2 and 1.4 * p / 0.2 or (p < 0.64 and 1.4 - 0.9 * (p - 0.2) / 0.44 or 0.5 * (1 - p) / 0.36)
+			end
 			local j = e.joints
 			if j.J_LeftLeg then j.J_LeftLeg.weld.C0 = j.J_LeftLeg.base * CFrame.Angles(sw, 0, 0) end
 			if j.J_RightLeg then j.J_RightLeg.weld.C0 = j.J_RightLeg.base * CFrame.Angles(-sw, 0, 0) end
-			if j.J_LeftArm then j.J_LeftArm.weld.C0 = j.J_LeftArm.base * CFrame.Angles(-sw * 0.6, 0, 0) end
+			if j.J_LeftArm then j.J_LeftArm.weld.C0 = j.J_LeftArm.base * CFrame.Angles(-sw * 0.6 + aL, 0, 0) end
 			if j.J_RightArm then j.J_RightArm.weld.C0 = j.J_RightArm.base * CFrame.Angles(sw * 0.6 + a, 0, 0) end
 		end
 	end
@@ -2288,6 +2294,20 @@ RunService:BindToRenderStep("VB_Feel", Enum.RenderPriority.Camera.Value + 1, fun
 	if fhum then
 		local moving = fhum.MoveDirection.Magnitude > 0.1 and fhum.Health > 0 and not thirdPerson
 		local goal = moving and Vector3.new(math.cos(t * 4.2) * 0.07, math.abs(math.sin(t * 4.2)) * -0.16, 0) or Vector3.zero
+		-- first person looks out from the eyes. Roblox puts the camera at a fixed height whatever the avatar, so tall avatars
+		-- looked out of their chest and short ones from above their head: measure where this avatar's eyes are (while it
+		-- stands upright and still) and move the camera there, and forward from the middle of the head to the face
+		local head, hrp = player.Character:FindFirstChild("Head"), fhum.RootPart
+		if not thirdPerson and head and hrp and head:IsA("BasePart") then
+			if fhum.MoveDirection.Magnitude < 0.1 and fhum.Health > 0 and fhum.FloorMaterial ~= Enum.Material.Air and head.CFrame.UpVector.Y > 0.96 then
+				local eye = hrp.CFrame:PointToObjectSpace(head.Position).Y + head.Size.Y * 0.12 - (1.5 + (hrp.Size.Y - 2) / 2)
+				eye = math.clamp(eye, -1.5, 3)
+				if math.abs((fhum:GetAttribute("EyeY") or 99) - eye) > 0.03 then
+					fhum:SetAttribute("EyeY", eye)
+				end
+			end
+			goal += Vector3.new(0, fhum:GetAttribute("EyeY") or 0, -0.7)
+		end
 		fhum.CameraOffset = fhum.CameraOffset:Lerp(goal, 0.2)
 	end
 	local sk = (t - swingKick) / 0.3
