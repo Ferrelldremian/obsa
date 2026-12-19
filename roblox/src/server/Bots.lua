@@ -276,7 +276,9 @@ local function attack(b, target, dist)
 			if b.tracks.slash then
 				b.tracks.slash:Play(0.05)
 			end
-			Ctx.damage(target, b.dm * (0.9 + math.random() * 0.2), b)
+			if Ctx.damage(target, b.dm * (0.9 + math.random() * 0.2), b) > 0 then
+				Ctx.botHit(b, target)
+			end
 		end
 	else
 		local pos = b.root.Position
@@ -303,8 +305,8 @@ local function attack(b, target, dist)
 			else
 				Ctx.arrowFx(from, to, 320, workspace) -- rangers shoot arrows
 			end
-			if hit then
-				Ctx.damage(target, b.dm * (0.9 + math.random() * 0.2), b)
+			if hit and Ctx.damage(target, b.dm * (0.9 + math.random() * 0.2), b) > 0 then
+				Ctx.botHit(b, target)
 			end
 		end
 	end
@@ -316,6 +318,10 @@ function Bots.step(D, dt)
 		local b = D.bots[i]
 		if b and not b.dead and b.root.Parent and b.hum.Health > 0 then
 			local pos = b.root.Position
+			if (b.stunUntil or 0) > os.clock() then
+				b.hum:MoveTo(pos) -- stunned: stands still and cannot hit
+				continue
+			end
 			local vel = b.root.AssemblyLinearVelocity
 			setAnim(b, Vector3.new(vel.X, 0, vel.Z).Magnitude > 1.5)
 			if b.hum.Health < b.hum.MaxHealth * 0.35 and b.potions > 0 then

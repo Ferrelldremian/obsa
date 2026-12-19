@@ -504,7 +504,9 @@ function Mobs.step(D, dt)
 						local target = best
 						task.delay(def.boss and 0.75 or 0.55, function()
 							if not m.dead and m.root.Parent and target.hum.Health > 0 and (target.root.Position - m.root.Position).Magnitude <= reach + 2.5 then
-								Ctx.damage(target, def.dm, m)
+								if Ctx.damage(target, def.dm, m) > 0 then
+									Ctx.inflict(D, target, def, m)
+								end
 							end
 						end)
 					end
