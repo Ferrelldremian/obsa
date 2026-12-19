@@ -3,6 +3,19 @@ local Items = {}
 
 Items.VERSION = "v11.0"
 
+-- the places in the hall. Walking up to one opens only its own pages; Tab opens the journal.
+Items.Stations = {
+	Play = { title = "Adventure Table", tabs = { "play" } },
+	Merchant = { title = "Mara's Stall", tabs = { "shop" } },
+	Blacksmith = { title = "Bram's Forge", tabs = { "forge" } },
+	Stash = { title = "Armoury", tabs = { "gear" } },
+	Mirror = { title = "The Mirror", tabs = { "cls", "ward" } },
+	Quests = { title = "Quest Board", tabs = { "quests" } },
+	Party = { title = "Tavern", tabs = { "party" } },
+	Guide = { title = "Library", tabs = { "guide" } },
+}
+Items.MenuTabs = { "guide", "settings" }
+
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
 	Rogue = { hp = 110, dm = 12, rg = 9, cd = 0.32, sp = 20, melee = true, info = "Fast and sneaky. Huge burst damage." },

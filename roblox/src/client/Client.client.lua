@@ -29,7 +29,7 @@ local BODY = Enum.Font.GothamMedium
 local BOLD = Enum.Font.GothamBold
 
 local state = { gold = 0, pot = 0, cls = "Fighter", eq = { w = 0, h = 0, a = 0, b = 0, t = 0 }, stash = {}, bag = {}, inRaid = false, hp = 100, dm = 0, def = 0, gs = 0, kills = 0, extracts = 0, deaths = 0, others = {}, openParties = {}, level = 1, xp = 0, xpNext = 100, storyFloor = 1 }
-local view = "menu" -- menu | bag | none
+local view = "none" -- menu | bag | none (you arrive standing in the hall, not in a menu)
 local tab = "play"
 local blocking = false -- holding block (Shift)
 local setBlockRef -- lets the menu drop your block when it opens
@@ -1187,6 +1187,14 @@ local function renderGuide()
 		end
 	end
 	text(body, "New here? Follow the NEW ADVENTURER steps on the left of your screen. They walk you through your first run and give you 250 gold and 2 potions at the end.", 15, C.muted, BODY, { LayoutOrder = o() })
+	entry(Color3.fromRGB(255, 205, 120), "The hall", {
+		"Everything is done at a place in the hall. Walk up to it, stand on the glowing disc and press E (on a phone, tap the prompt). Walk away and it closes.",
+		"Adventure Table (on the red carpet, in front of the gates): pick a mode and start a run. The gates on the back wall go straight into a dungeon.",
+		"Along one wall: Bram's Forge (craft and upgrade), Mara's Stall (buy and sell) and the Armoury (stash and equipment).",
+		"Along the other wall: the Mirror (class, abilities and wardrobe), the Quest Board, the Top Raiders board and the training dummy.",
+		"By the great doors: the Tavern bar (find or make a party) and the Library handbook (this guide).",
+		"Tab opens your journal: this guide and the settings.",
+	})
 	entry(C.gold, "The goal", {
 		"Go into a dungeon, grab loot, and get out alive through a BLUE portal. Loot you escape with goes to your stash.",
 		"If you die in a raid you lose the gear you brought and everything you picked up. Gold and your stash are always safe.",
@@ -1366,8 +1374,20 @@ function render()
 		renderBag()
 	elseif view == "menu" and not state.inRaid then
 		show = true
-		titleL.Text = ({ play = "Play", gear = "Inventory", forge = "Blacksmith", ward = "Wardrobe", shop = "Merchant", cls = "Class & Abilities", party = "Party", guide = "How to Play", quests = "Quests & Achievements", settings = "Settings" })[tab] or "Menu"
-		setNav({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" }, { "quests", "📜 Quests" }, { "guide", "📖 How to Play" }, { "settings", "⚙ Settings" } }, tab, function(t)
+		-- in the hall each place opens only its own pages; Tab opens the journal (guide and settings)
+		local station = Items.Stations[Items.station or ""]
+		local allowed = station and station.tabs or Items.MenuTabs
+		if not table.find(allowed, tab) then
+			tab = allowed[1]
+		end
+		titleL.Text = (station and (station.title .. "  ·  ") or "Journal  ·  ") .. (({ play = "Play", gear = "Inventory", forge = "Blacksmith", ward = "Wardrobe", shop = "Merchant", cls = "Class & Abilities", party = "Party", guide = "How to Play", quests = "Quests & Achievements", settings = "Settings" })[tab] or "Menu")
+		local nav = {}
+		for _, t in ipairs({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" }, { "quests", "📜 Quests" }, { "guide", "📖 How to Play" }, { "settings", "⚙ Settings" } }) do
+			if table.find(allowed, t[1]) then
+				table.insert(nav, t)
+			end
+		end
+		setNav(nav, tab, function(t)
 			tab = t
 			render()
 		end)
@@ -1405,7 +1425,7 @@ function render()
 	if show and blocking and setBlockRef then
 		setBlockRef(false)
 	end
-	menuBtn.Text = state.inRaid and "INVENTORY [I]" or "MENU [Tab]"
+	menuBtn.Text = state.inRaid and "INVENTORY [I]" or "JOURNAL [Tab]"
 end
 closeBtn.Activated:Connect(closeOverlay)
 backdrop.Activated:Connect(closeOverlay)
@@ -1829,8 +1849,9 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 		view = "none"
 		protectUntil = os.clock() + 8
 	elseif wasRaid and not s.inRaid then
-		view = "menu"
-		tab = "play"
+		-- back in the hall: walk to the Adventure Table (or a gate) for the next run
+		view = "none"
+		Items.station = nil
 	end
 	local theme = s.area and s.area.theme
 	if theme ~= oldTheme then
@@ -2088,6 +2109,7 @@ local function toggleMenu()
 		view = view == "bag" and "none" or "bag"
 	else
 		view = view == "menu" and "none" or "menu"
+		Items.station = nil
 	end
 	render()
 end
@@ -2289,10 +2311,10 @@ end)
 
 ---------------------------------------------------------------- new adventurer guide: a step-by-step quest for first-time players
 local TUT = {
-	{ "Open the menu", "Press Tab, or walk to the glowing Adventure Table and press E." },
+	{ "Visit the Adventure Table", "Walk along the red carpet to the glowing table and press E (on a phone, tap the prompt)." },
 	{ "Practice on the dummy", "Walk to the Training Dummy and left-click to attack it." },
 	{ "Dodge roll", "Press C to roll. You can't be hit while rolling." },
-	{ "Start your first run", "Menu → Play → CONTINUE CAMPAIGN (Floor 1)." },
+	{ "Start your first run", "At the Adventure Table: CONTINUE CAMPAIGN (Floor 1)." },
 	{ "Slay a monster", "Click to attack. Abilities: F, G and V." },
 	{ "Parry an attack", "When a monster flashes a red !, tap Shift just before the hit lands. Too early or too late and you take the hit." },
 	{ "Grab some loot", "Open a chest or body with E. Press R to take everything." },
@@ -2354,7 +2376,7 @@ local function tutUpdate()
 	tutText.Text = TUT[n][2]
 	tutBar.Size = UDim2.fromScale((n - 1) / #TUT, 1)
 	-- automatic checks
-	if n == 1 and overlay.Visible and not state.inRaid then
+	if n == 1 and overlay.Visible and view == "menu" and Items.station == "Play" and not state.inRaid then
 		tutDone(1)
 	elseif n == 4 and state.inRaid then
 		tutDone(4)
@@ -2386,23 +2408,24 @@ ContextActionService:BindAction("VB_TakeAll", function(_, st)
 	return Enum.ContextActionResult.Pass
 end, false, Enum.KeyCode.R, Enum.KeyCode.ButtonA)
 
+-- walking up to a place in the hall and using it opens that place's pages
 ProximityPromptService.PromptTriggered:Connect(function(pp)
-	if pp.Name == "Play" then
-		tab = "play"
+	local station = Items.Stations[pp.Name]
+	if station and not state.inRaid then
+		Items.station = pp.Name
+		Items.stationAt = pp.Parent and pp.Parent:IsA("BasePart") and pp.Parent.Position or nil
+		tab = station.tabs[1]
 		view = "menu"
 		render()
-	elseif pp.Name == "Merchant" then
-		tab = "shop"
-		view = "menu"
-		render()
-	elseif pp.Name == "Blacksmith" then
-		tab = "forge"
-		view = "menu"
-		render()
-	elseif pp.Name == "Stash" then
-		tab = "gear"
-		view = "menu"
-		render()
+	end
+end)
+-- and walking away closes them again
+RunService.Heartbeat:Connect(function()
+	if view == "menu" and Items.station and Items.stationAt and not state.inRaid then
+		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if hrp and (hrp.Position - Items.stationAt).Magnitude > 26 then
+			closeOverlay()
+		end
 	end
 end)
 
@@ -2613,7 +2636,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	else
 		dName.Text = "The Lobby"
-		dTimer.Text = "Open the menu to pick a dungeon"
+		dTimer.Text = "Walk to the Adventure Table to play"
 		dTimer.TextColor3 = C.muted
 	end
 	for id, label in pairs(dungeonTimers) do
@@ -2676,7 +2699,7 @@ local TIPS = {
 	"Tip: daily quests reset every day. Check the Quests tab for free gold.",
 	"Tip: the Blacksmith turns materials into upgrades. Don't sell your Iron Ore!",
 	"Tip: higher item level = stronger gear. Go deeper for better loot.",
-	"Tip: abilities unlock at levels 1, 5 and 15. Swap them in Class & Abilities.",
+	"Tip: abilities unlock at levels 1, 5 and 15. Swap them at the Mirror in the hall.",
 	"Tip: in raids, gear you bring is lost if you die. Campaign deaths keep your equipped gear.",
 }
 local tipLabel = text(hud, "", 14, Color3.fromRGB(220, 210, 190), BODY, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -176), Size = UDim2.fromOffset(640, 20), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, TextTransparency = 1 })
