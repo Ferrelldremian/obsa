@@ -819,7 +819,7 @@ end
 local Ctx = {
 	Items = Items, Visuals = Visuals, World = World, Mobs = Mobs,
 	adventurers = adventurers, damage = damage, lineClear = lineClear, projectile = projectile,
-	bolt = bolt, feed = feed, containerOf = containerOf, ilvlOf = ilvlOf, inflict = inflict,
+	bolt = bolt, feed = feed, containerOf = containerOf, ilvlOf = ilvlOf, arrowFx = arrowFx, inflict = inflict,
 }
 -- NPC adventurers fight by class too: rogues and rangers poison, wizards chill, warlocks and clerics burn,
 -- and a fighter or barbarian who catches you chilled shatters you (a short stun)
@@ -2051,6 +2051,20 @@ local function revealRogue(plr)
 	local s = Session[plr]
 	if s and s.hiddenUntil and s.hiddenUntil > os.clock() then
 		s.hiddenUntil = 0
+	end
+end
+
+-- what a player's shot looks like: Rangers loose arrows, Wizards and Warlocks throw bolts of magic, Hunters fire tracers
+local function shotFx(plr, from, to)
+	local p, s = Profiles[plr], Session[plr]
+	if s and s.hunter and s.inRaid then
+		bolt(from, to, Color3.fromRGB(255, 230, 150), 0.12)
+	elseif p.cls == "Wizard" then
+		bolt(from, to, Color3.fromRGB(150, 110, 255), 0.5)
+	elseif p.cls == "Warlock" then
+		bolt(from, to, Color3.fromRGB(200, 60, 90), 0.45)
+	else
+		arrowFx(from, to, 320, workspace)
 	end
 end
 

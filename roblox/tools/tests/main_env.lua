@@ -23,6 +23,8 @@ function samePartyOrSelf(a, b) return a == b end
 function damage(t, amount, src, crit) if t.hum.Health <= 0 then return 0 end local a = math.floor(amount + 0.5) t.hum.Health = t.hum.Health - a HITS[#HITS + 1] = a if t.hum.Health <= 0 and t.kind == "mob" then Mobs.kill(t) end return a end
 function lineClear() return true end
 function bolt() end
+function shotFx() end
+function arrowFx() return 0 end
 function revealRogue() end
 MOBS = {}
 function targetsFor() local l = {} for _, m in ipairs(MOBS) do if not m.dead then l[#l + 1] = m end end return l end
