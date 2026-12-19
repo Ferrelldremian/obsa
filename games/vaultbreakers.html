@@ -12,22 +12,22 @@
   #pad button { width:62px; height:62px; border-radius:50%; border:2px solid #ffffff55; background:#28283ccc; color:#fff; font:800 13px system-ui; } #pad #dash { width:74px; height:74px; background:#fbbf2433; } #pad #pot { background:#ef444433; } #pad #use { background:#22c55e33; }
   #pad button.cd { opacity:.35; }
   #ov { position:fixed; inset:0; z-index:8; background:#000a; display:flex; align-items:center; justify-content:center; padding:16px; touch-action:pan-y; } #ov .card { width:min(380px,100%); max-height:86dvh; overflow-y:auto; margin:0; }
-  .pick { display:flex; gap:6px; margin:6px 0; } .pick button { flex:1; padding:9px 0; border:0; border-radius:11px; background:#2b2440; color:#e5e7eb; font:800 13px system-ui; } .pick button.on { background:#fbbf24; color:#111; }
+  .pick { display:flex; gap:6px; margin:6px 0; } .pick button { flex:1; padding:9px 0; border:0; border-radius:11px; background:#16302b; color:#e5e7eb; font:800 13px system-ui; } .pick button.on { background:#2dd4bf; color:#04201c; }
   #msg { position:fixed; left:0; right:0; top:22%; text-align:center; font:800 22px system-ui; text-shadow:0 2px 8px #000; pointer-events:none; opacity:0; transition:opacity .3s; } #msg.on { opacity:1; } #msg small { display:block; font-size:13px; font-weight:600; color:#e5e7eb; margin-top:4px; }
-  #ui { position:fixed; inset:0; background:radial-gradient(circle at 50% 0, #2b1d3f, #0b0a12 70%); display:flex; flex-direction:column; padding:calc(12px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); z-index:10; touch-action:pan-y; }
+  #ui { position:fixed; inset:0; background:radial-gradient(circle at 50% 0, #123a36, #060d0c 70%); display:flex; flex-direction:column; padding:calc(12px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); z-index:10; touch-action:pan-y; }
   #ui[hidden], #hud[hidden], #pad[hidden], #ov[hidden] { display:none; }
-  #ui h1 { font-size:24px; color:#fbbf24; letter-spacing:.02em; } #ui h1 small { display:block; font-size:12px; color:#c4b5fd; font-weight:600; letter-spacing:0; }
-  #tabs { display:flex; gap:6px; margin:10px 0; } #tabs button { flex:1; padding:9px 0; border:0; border-radius:12px; background:#221a33; color:#cbd5e1; font:800 13px system-ui; } #tabs button.on { background:#fbbf24; color:#111; }
+  #ui h1 { font-size:24px; color:#5eead4; letter-spacing:.02em; } #ui h1 small { display:block; font-size:12px; color:#99f6e4; font-weight:600; letter-spacing:0; }
+  #tabs { display:flex; gap:6px; margin:10px 0; } #tabs button { flex:1; padding:9px 0; border:0; border-radius:12px; background:#12241f; color:#cbd5e1; font:800 13px system-ui; } #tabs button.on { background:#2dd4bf; color:#04201c; }
   #pane { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
-  .card { background:#191326; border:1px solid #ffffff17; border-radius:16px; padding:12px; margin-bottom:8px; }
+  .card { background:#0f1c1a; border:1px solid #ffffff17; border-radius:16px; padding:12px; margin-bottom:8px; }
   .card h2 { font-size:15px; margin-bottom:6px; } .card p { font-size:13px; line-height:1.45; color:#cbd5e1; } .card p + p { margin-top:6px; }
-  .big { display:block; width:100%; padding:15px; border:0; border-radius:16px; background:#fbbf24; color:#111; font:800 18px system-ui; box-shadow:inset 0 -4px 0 #0003; margin-bottom:8px; }
-  .stats { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; font-size:13px; color:#e5e7eb; } .stats b { float:right; color:#fbbf24; }
-  .it { display:flex; gap:10px; align-items:center; padding:9px 10px; border-radius:13px; background:#191326; border:1px solid #ffffff17; margin-bottom:6px; }
+  .big { display:block; width:100%; padding:15px; border:0; border-radius:16px; background:#2dd4bf; color:#04201c; font:800 18px system-ui; box-shadow:inset 0 -4px 0 #0003; margin-bottom:8px; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; font-size:13px; color:#e5e7eb; } .stats b { float:right; color:#5eead4; }
+  .it { display:flex; gap:10px; align-items:center; padding:9px 10px; border-radius:13px; background:#0f1c1a; border:1px solid #ffffff17; margin-bottom:6px; }
   .it .ic { width:38px; height:38px; flex:none; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:20px; background:#0006; border:2px solid var(--rc); }
   .it .tx { flex:1; min-width:0; } .it .tx b { display:block; font-size:14px; color:var(--rc); } .it .tx small { display:block; font-size:11.5px; color:#a5a3b8; line-height:1.35; } .it .tx em { font-style:normal; color:#86efac; }
-  .it button { flex:none; border:0; border-radius:10px; padding:8px 10px; font:800 12px system-ui; background:#3b2f57; color:#fff; } .it button.g { background:#22c55e; color:#052e12; } .it button:disabled { opacity:.4; }
-  .slot { font-size:11px; letter-spacing:.08em; color:#a78bfa; font-weight:800; margin:10px 2px 5px; text-transform:uppercase; }
+  .it button { flex:none; border:0; border-radius:10px; padding:8px 10px; font:800 12px system-ui; background:#1f3a35; color:#fff; } .it button.g { background:#22c55e; color:#052e12; } .it button:disabled { opacity:.4; }
+  .slot { font-size:11px; letter-spacing:.08em; color:#5eead4; font-weight:800; margin:10px 2px 5px; text-transform:uppercase; }
   .row { display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:14px; margin-bottom:8px; } .row span { color:#fbbf24; }
 </style></head>
 <body><canvas id="c"></canvas>
@@ -148,9 +148,9 @@ function camp() {
     let h = "";
     for (const [s, name] of SLOTS) {
       const it = SV.eq[s], have = SV.stash.map((x, i) => [x, i]).filter(([x]) => BASE[x.b].s === s);
-      h += `<div class="slot">${name}${have.length ? ` · ${have.length} in stash` : ""}</div>` + (it ? itemRow(it, s === "core" ? "" : `<button data-un="${s}">Take off</button>`) : `<div class="it" style="--rc:#3b2f57"><div class="ic">＋</div><div class="tx"><small>Nothing equipped</small></div></div>`);
+      h += `<div class="slot">${name}${have.length ? ` · ${have.length} in stash` : ""}</div>` + (it ? itemRow(it, s === "core" ? "" : `<button data-un="${s}">Take off</button>`) : `<div class="it" style="--rc:#1f3a35"><div class="ic">＋</div><div class="tx"><small>Nothing equipped</small></div></div>`);
       if (pick === s) h += have.map(([x, i]) => itemRow(x, `<button class="g" data-eq="${i}">Equip</button><button data-sell="${i}">Sell ${price(x)}</button>`)).join("") || `<p style="font-size:12px;color:#a5a3b8;margin:0 4px 6px">No spare ${name.toLowerCase()} in your stash yet. Find some in the vault.</p>`;
-      else if (have.length) h += `<button class="it" data-pick="${s}" style="width:100%;--rc:#3b2f57;color:#c4b5fd;font:800 12px system-ui;justify-content:center">Show ${have.length} spare ▾</button>`;
+      else if (have.length) h += `<button class="it" data-pick="${s}" style="width:100%;--rc:#1f3a35;color:#5eead4;font:800 12px system-ui;justify-content:center">Show ${have.length} spare ▾</button>`;
     }
     PANE.innerHTML = `<div class="row">Stash ${SV.stash.length}/40 <span>🪙 ${SV.gold}</span></div>` + h;
     PANE.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { pick = b.dataset.pick; camp(); });
