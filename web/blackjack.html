@@ -6,16 +6,17 @@
   body { background:linear-gradient(180deg,#065f46 0,#022c22 320px,#f4f4f5 320px); }
   .felt { background:radial-gradient(circle at 50% 30%,#15803d,#064e3b); border-radius:18px; padding:14px; color:#fff; }
   .hand { display:flex; gap:6px; min-height:86px; margin:6px 0 2px; flex-wrap:wrap; }
-  .c { width:56px; height:80px; border-radius:8px; background:#fff; color:#111; display:flex; flex-direction:column; justify-content:space-between; padding:4px 6px; font-weight:900; box-shadow:0 4px 10px #0005; animation:deal .3s ease-out; }
+  .c { width:56px; height:80px; border-radius:8px; background:#fff; color:#111; display:flex; flex-direction:column; justify-content:space-between; padding:4px 6px; font-weight:900; box-shadow:0 4px 10px #0005; }
   .c.r { color:#dc2626; } .c i { font-style:normal; font-size:22px; align-self:center; } .c.back { background:repeating-linear-gradient(45deg,#1e3a8a 0 6px,#1d4ed8 6px 12px); }
-  @keyframes deal { from { transform:translateY(-20px); opacity:0; } }
+  .felt { position:relative; } .deck { position:absolute; right:14px; top:12px; width:46px; height:66px; border-radius:7px; background:repeating-linear-gradient(45deg,#1e3a8a 0 6px,#1d4ed8 6px 12px); box-shadow:2px 2px 0 #0f1f5c, 4px 4px 0 #0c194a, 6px 6px 0 #091238, 0 8px 14px #0007; border:2px solid #fff; }
+  .hand { padding-right:64px; }
   .lbl { font-size:13px; opacity:.85; } .res { text-align:center; font-weight:900; font-size:22px; min-height:30px; margin-top:6px; }
   .acts { display:flex; gap:8px; margin-top:10px; } .acts button { flex:1; padding:12px; border:0; border-radius:12px; font-weight:800; background:#fff; } .acts button:disabled { opacity:.4; }
 </style></head>
 <body data-url="fullmoon.drex" class="wwsite" style="--acc:#059669">
 <div class="wwhead"><div class="wrap"><div><h1>Full Moon Blackjack</h1><p>Beat the dealer to 21. Pretend CC. Blackjack pays 3 to 2.</p></div><span class="wallet" data-wallet></span></div></div>
 <main class="wrap" id="main"><section class="boxw">
-  <div class="felt"><div class="lbl" id="dl">Dealer</div><div class="hand" id="dh"></div><div class="lbl" id="pl">You</div><div class="hand" id="ph"></div><div class="res" id="res"></div></div>
+  <div class="felt"><div class="deck" id="deck" aria-hidden="true"></div><div class="lbl" id="dl">Dealer</div><div class="hand" id="dh"></div><div class="lbl" id="pl">You</div><div class="hand" id="ph"></div><div class="res" id="res"></div></div>
   <div class="acts"><button id="hit" disabled>Hit</button><button id="stand" disabled>Stand</button><button id="dbl" disabled>Double</button></div>
   <div class="rowb"><input id="bet" type="number" inputmode="numeric" min="10" max="5000" value="50" aria-label="Bet in CC"><button class="go" id="deal">Deal</button></div>
   <p class="muted">The dealer draws to 17. The deck is shuffled on the server.</p>
@@ -24,12 +25,32 @@
 const $ = id => document.getElementById(id), RK = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"], SU = ["♠","♥","♦","♣"];
 const card = n => { const s = Math.floor(n / 13); return `<div class="c ${s === 1 || s === 2 ? "r" : ""}"><span>${RK[n % 13]}</span><i>${SU[s]}</i></div>`; };
 const MSG = { blackjack: "Blackjack!", win: "You win", push: "Push", lose: "Dealer wins", bust: "Bust" };
+// cards are dealt one at a time from the deck in the corner: they fly to their place, and the dealer's hidden card flips over
+let prev = { d: [], p: [], hole: false }, busy = 0;
+const starts = (a, b) => b.length <= a.length && b.every((c, i) => a[i] === c);
+function fly(el, n) { const d = $("deck").getBoundingClientRect(), r = el.getBoundingClientRect();
+  return el.animate([{ transform: `translate(${d.left - r.left}px,${d.top - r.top}px) rotate(-18deg) scale(.82)`, opacity: 1 }, { transform: "none", opacity: 1 }], { duration: 340, delay: n * 210, easing: "cubic-bezier(.2,.8,.25,1)", fill: "backwards" }); }
+function flip(el, html, n) { setTimeout(() => { el.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: 150, fill: "forwards" }).onfinish = () => { const t = document.createElement("div"); t.innerHTML = html; const c = t.firstChild; el.replaceWith(c); c.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 170 }); }; }, n * 210); }
 function show(g) {
-  $("dh").innerHTML = g.dealer.map(card).join("") + (g.done ? "" : `<div class="c back"></div>`); $("dl").textContent = `Dealer · ${g.dtotal}`;
-  $("ph").innerHTML = g.player.map(card).join(""); $("pl").textContent = `You · ${g.ptotal} · bet ${g.bet} CC`;
-  $("hit").disabled = $("stand").disabled = g.done; $("dbl").disabled = !g.canDouble; $("deal").disabled = !g.done;
-  $("res").innerHTML = g.done ? `${MSG[g.result] || ""}${g.win ? ` <span style="color:#fde047">+${(g.win).toLocaleString()} CC</span>` : ""}` : "";
-  CC.reset();
+  if (!starts(g.dealer, prev.d) || !starts(g.player, prev.p)) prev = { d: [], p: [], hole: false };   // a new round
+  const hole = !g.done, BACK = `<div class="c back"></div>`, my = ++busy;
+  // keep the hidden card face-down in the page for now if it is about to flip
+  const willFlip = prev.hole && g.done && g.dealer.length > prev.d.length;
+  $("dh").innerHTML = g.dealer.map((c, i) => willFlip && i === prev.d.length ? BACK : card(c)).join("") + (hole ? BACK : "");
+  $("ph").innerHTML = g.player.map(card).join("");
+  const D = [...$("dh").children], P = [...$("ph").children], order = [];
+  if (!prev.d.length && !prev.p.length) { [P[0], D[0], P[1], D[1], ...P.slice(2), ...D.slice(2)].forEach(e => e && order.push(e)); }   // opening deal: you, dealer, you, dealer
+  else { P.slice(prev.p.length).forEach(e => order.push(e)); D.slice(prev.d.length + (prev.hole ? 1 : 0)).forEach(e => order.push(e)); }
+  let n = 0; if (willFlip) { flip(D[prev.d.length], card(g.dealer[prev.d.length]), order.filter(e => P.includes(e)).length); n = 1; }
+  order.forEach((e, i) => fly(e, i + (D.includes(e) ? n : 0)));
+  const wait = (order.length + n) * 210 + 200;
+  $("hit").disabled = $("stand").disabled = $("dbl").disabled = $("deal").disabled = true; $("res").innerHTML = ""; $("pl").textContent = `You · bet ${g.bet} CC`; if (order.length || n) $("dl").textContent = "Dealer";
+  setTimeout(() => { if (my !== busy) return;
+    $("dl").textContent = `Dealer · ${g.dtotal}`; $("pl").textContent = `You · ${g.ptotal} · bet ${g.bet} CC`;
+    $("hit").disabled = $("stand").disabled = g.done; $("dbl").disabled = !g.canDouble; $("deal").disabled = !g.done;
+    $("res").innerHTML = g.done ? `${MSG[g.result] || ""}${g.win ? ` <span style="color:#fde047">+${(g.win).toLocaleString()} CC</span>` : ""}` : "";
+    CC.reset(); }, order.length || n ? wait : 0);
+  prev = { d: g.dealer.slice(), p: g.player.slice(), hole };
 }
 const act = a => WW.rpc("bj_act", { act: a }).then(show, wwFail);
 $("deal").onclick = () => WW.rpc("bj_start", { bet: +$("bet").value }).then(show, wwFail);

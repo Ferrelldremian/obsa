@@ -789,3 +789,14 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 /* Werewolf app: seven tabs now, so the bar scrolls sideways */
 #phone .wmbar { overflow-x:auto; scrollbar-width:none; } #phone .wmbar::-webkit-scrollbar { display:none; }
 #phone .wmbar button, #phone .wmbar button:nth-child(2) { flex:0 0 auto; min-width:78px; padding:7px 10px 6px; }
+
+/* apps open full screen like games: no phone frame, status bar or bottom buttons, just a small back tab on the left edge */
+#phone.full .stat, #phone.full .nav, #phone.full .island { display:none !important; }
+#phone.full .body { padding:0 !important; background:#000 !important; border-radius:0 !important; }
+#phone.full .shell { padding:0 !important; }
+#phone.full .screen { border-radius:0 !important; margin:0 !important; }
+#phone.full .ttl { padding-top:calc(10px + env(safe-area-inset-top)); }
+#phone.fullframe .ttl { display:none !important; }
+#phone .fback { display:none; position:absolute; left:0; top:34%; z-index:30; width:22px; height:58px; border:0; border-radius:0 14px 14px 0; background:rgba(0,0,0,.55); color:#fff; font-size:26px; line-height:54px; padding:0 4px 0 0; box-shadow:0 0 0 1px #ffffff2e; opacity:.75; }
+#phone.full .fback { display:block; } #phone .fback:active { opacity:1; background:#000; }
+#phone.full:not(.fullframe) .fback { top:calc(8px + env(safe-area-inset-top)); width:34px; height:40px; border-radius:0 12px 12px 0; line-height:36px; }

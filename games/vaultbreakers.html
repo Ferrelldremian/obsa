@@ -10,14 +10,14 @@
   #hud b { padding:4px 9px; border-radius:10px; background:#0008; border:1px solid #ffffff2a; }
   #pad { position:fixed; right:12px; bottom:calc(20px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px; align-items:flex-end; } #pad div { display:flex; gap:8px; align-items:flex-end; } #pad .ab { width:54px; height:54px; font-size:22px; background:#0f766e99; border-color:#5eead4aa; } #pad .ab[hidden] { display:none; }
   #pad button { width:62px; height:62px; border-radius:50%; border:2px solid #ffffff55; background:#28283ccc; color:#fff; font:800 13px system-ui; } #pad #dash { width:74px; height:74px; background:#fbbf2433; } #pad #pot { background:#ef444433; } #pad #use { background:#22c55e33; }
-  #pad button.cd { opacity:.35; }
+  #pad button.cd { opacity:.35; } #pad #atk { width:96px; height:96px; background:#ef444455; border-color:#fca5a5; font-size:15px; } #pad #blk { background:#3b82f655; border-color:#93c5fd; } #pad button:active { filter:brightness(1.5); }
   #ov { position:fixed; inset:0; z-index:8; background:#000a; display:flex; align-items:center; justify-content:center; padding:16px; touch-action:pan-y; } #ov .card { width:min(380px,100%); max-height:86dvh; overflow-y:auto; margin:0; }
   .pick { display:flex; gap:6px; margin:6px 0; } .pick button { flex:1; padding:9px 0; border:0; border-radius:11px; background:#16302b; color:#e5e7eb; font:800 13px system-ui; } .pick button.on { background:#2dd4bf; color:#04201c; }
   #msg { position:fixed; left:0; right:0; top:22%; text-align:center; font:800 22px system-ui; text-shadow:0 2px 8px #000; pointer-events:none; opacity:0; transition:opacity .3s; } #msg.on { opacity:1; } #msg small { display:block; font-size:13px; font-weight:600; color:#e5e7eb; margin-top:4px; }
   #ui { position:fixed; inset:0; background:radial-gradient(circle at 50% 0, #123a36, #060d0c 70%); display:flex; flex-direction:column; padding:calc(12px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); z-index:10; touch-action:pan-y; }
   #ui[hidden], #hud[hidden], #pad[hidden], #ov[hidden] { display:none; }
   #ui h1 { font-size:24px; color:#5eead4; letter-spacing:.02em; } #ui h1 small { display:block; font-size:12px; color:#99f6e4; font-weight:600; letter-spacing:0; }
-  #tabs { display:flex; gap:6px; margin:10px 0; } #tabs button { flex:1; padding:9px 0; min-width:0; border:0; border-radius:12px; background:#12241f; color:#cbd5e1; font:800 13px system-ui; } #tabs button.on { background:#2dd4bf; color:#04201c; }
+  #tabs { display:flex; gap:6px; margin:10px 0; } #tabs button { flex:1; padding:9px 0; min-width:0; font-size:12px !important; border:0; border-radius:12px; background:#12241f; color:#cbd5e1; font:800 13px system-ui; } #tabs button.on { background:#2dd4bf; color:#04201c; }
   #pane { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
   .card { background:#0f1c1a; border:1px solid #ffffff17; border-radius:16px; padding:12px; margin-bottom:8px; }
   .card h2 { font-size:15px; margin-bottom:6px; } .card p { font-size:13px; line-height:1.45; color:#cbd5e1; } .card p + p { margin-top:6px; }
@@ -32,8 +32,9 @@
 </style></head>
 <body><canvas id="c"></canvas>
 <div id="hud" hidden><div id="hp"><i></i><span></span></div><b id="hRoom"></b><b id="hBag"></b></div>
-<div id="pad" hidden><div><button id="a0" class="ab"></button><button id="a1" class="ab"></button><button id="a2" class="ab"></button></div><div><button id="use">USE</button><button id="pot">🧪 1</button><button id="dash">DASH</button></div></div><div id="msg"></div><div id="ov" hidden></div>
+<div id="pad" hidden><div><button id="a0" class="ab"></button><button id="a1" class="ab"></button><button id="a2" class="ab"></button></div><div><button id="use">USE</button><button id="pot">🧪 1</button><button id="blk">BLOCK</button></div><div><button id="dash">DASH</button><button id="atk">ATTACK</button></div></div><div id="msg"></div><div id="ov" hidden></div>
 <div id="ui"><h1>VAULTBREAKERS 2D<small>Raid the Deepvault. Grab the loot. Get out alive.</small></h1><div id="tabs"></div><div id="pane"></div></div>
+<script src="room.js"></script>
 <script>
 "use strict";
 // =====================================================================
@@ -177,6 +178,25 @@ const ABIL = {
   doom: A("Warlock", 22, "Doom", "☠️", 28, "aoe_aim", { radius: 70, mult: 3, delay: 1.5 }, "A dark blast falls after a moment for massive damage."),
 };
 const classAbil = c => Object.keys(ABIL).filter(k => ABIL[k].cls === c).sort((a, b) => ABIL[a].lvl - ABIL[b].lvl);
+// ---------- Hunters (the same three as Vaultbreakers on Roblox) and their abilities ----------
+const HUNTERS = {
+  Gunslinger: { ic: "🔫", hp: 150, dm: 22, range: 200, cd: .6, sp: 18, type: "bow", info: "Deadly revolver from range. X-Ray Eye shows the prey through walls.", ab: ["fan_hammer", "deadeye", "smoke_bomb"] },
+  Doppelganger: { ic: "🎭", hp: 170, dm: 20, range: 44, cd: .5, sp: 18, type: "melee", info: "Disguise so the prey ignores you, then strike for triple damage.", ab: ["disguise", "mimic_strike", "doppel_dash"] },
+  Reaper: { ic: "💀", hp: 195, dm: 24, range: 54, cd: .8, sp: 17, type: "melee", info: "Tanky stalker. Sees souls through walls and reaps groups.", ab: ["soul_sight", "phase", "reap"] },
+};
+Object.assign(ABIL, {
+  fan_hammer: A("Gunslinger", 1, "Fan the Hammer", "🔫", 12, "multishot", { n: 6, mult: .6 }, "Empty the revolver in a quick spread."),
+  deadeye: A("Gunslinger", 1, "X-Ray Eye", "👁️", 22, "xray", { dur: 8 }, "See the prey through walls for 8s."),
+  smoke_bomb: A("Gunslinger", 1, "Smoke Bomb", "🌫️", 20, "invis", { dur: 5, sp: 18 }, "Vanish and run for 5s."),
+  disguise: A("Doppelganger", 1, "Disguise", "🎭", 25, "disguise", { dur: 30 }, "The prey ignores you until you attack (30s)."),
+  mimic_strike: A("Doppelganger", 1, "Mimic Strike", "🔪", 10, "nexthit", { mult: 3 }, "Your next hit deals 3x damage."),
+  doppel_dash: A("Doppelganger", 1, "Shadow Dash", "👤", 9, "dash", { dist: 120 }, "Dash forward."),
+  soul_sight: A("Reaper", 1, "Soul Sight", "👁️", 20, "xray", { dur: 6 }, "See the prey through walls for 6s."),
+  phase: A("Reaper", 1, "Phase", "👻", 18, "invis", { dur: 4, sp: 24 }, "Fade out and move fast for 4s."),
+  reap: A("Reaper", 1, "Reap", "🌀", 12, "aoe_self", { radius: 60, mult: 1.7, slow: 1 }, "Sweep the scythe around you and slow."),
+});
+const PARTY = [["Fighter", "#8f9bb0", 160, 16, 118, 0], ["Rogue", "#34d399", 110, 12, 142, 0], ["Wizard", "#c084fc", 95, 18, 120, 1], ["Cleric", "#fde68a", 140, 13, 116, 0]];
+const BOTNAMES = ["Vex", "Morrow", "Kael", "Sable", "Brynn", "Dren", "Ash", "Juno", "Pike", "Wren"];
 const PERKS = [["tough", "Tough", "❤️", "+8% health", 3], ["sharp", "Sharp", "⚔️", "+6% damage", 3], ["swift", "Swift", "👟", "+4% speed", 3], ["quick", "Quick Hands", "✋", "+6% attack speed", 3], ["lucky", "Lucky", "🍀", "+4% crit chance", 3], ["vamp", "Vampire", "🧛", "+2% life steal", 3], ["skin", "Thick Skin", "🪨", "+4% armour", 3],
   ["hunter", "Treasure Hunter", "🪙", "+12% gold", 3], ["alch", "Alchemist", "🧪", "Potions heal 10% more. Rank 3: start with an extra potion", 3], ["focus", "Focus", "⏱️", "Abilities recharge 6% faster", 3], ["scav", "Scavenger", "🎒", "+12% chance of an extra item in chests", 3], ["quiet", "Quiet Steps", "🤫", "Enemies notice you from 8% closer", 3], ["second", "Second Chance", "💫", "Once per raid, survive a killing blow with 30% health", 1]];
 const SHRINES = [["Might", "💪", { dmg: .3 }, "#ef4444", 45], ["Haste", "👟", { sp: 25 }, "#38bdf8", 45], ["Ward", "🛡️", { def: .3 }, "#a3e635", 45], ["Fortune", "🪙", { gold: .5 }, "#fbbf24", 60], ["Vigor", "💚", { regen: .02 }, "#34d399", 20]];
@@ -229,18 +249,20 @@ let tab = "raid", pick = null;
 function itemRow(it, btns) { const b = BASE[it.b]; return `<div class="it" style="--rc:${RAR[it.r][1]}"><div class="ic">${b.ic}</div><div class="tx"><b>${b.n}</b><small>${RAR[it.r][0]} · ${b.f} · <em>${statLine(it)}</em></small><small>${b.l}</small></div>${btns || ""}</div>`; }
 function camp() {
   UI.hidden = false; $("hud").hidden = $("pad").hidden = $("ov").hidden = true;
-  $("tabs").innerHTML = [["raid", "Raid"], ["build", "Build"], ["gear", "Gear"], ["shop", "Trader"], ["lore", "Lore"]].map(([k, n]) => `<button data-t="${k}" class="${k === tab ? "on" : ""}">${n}</button>`).join("");
+  $("tabs").innerHTML = [["raid", "Raid"], ["hunt", "Hunt"], ["build", "Build"], ["gear", "Gear"], ["shop", "Trader"], ["lore", "Lore"]].map(([k, n]) => `<button data-t="${k}" class="${k === tab ? "on" : ""}">${n}</button>`).join("");
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { tab = b.dataset.t; pick = null; camp(); });
   const T = build();
   if (tab === "raid") {
     PANE.innerHTML = `<button class="big" id="go">ENTER THE VAULT</button>
       <div class="card"><div class="row">Gold <span>🪙 ${SV.gold}</span></div><div class="row">Deepest depth <span>${SV.best}</span></div><div class="row" style="margin:0">Raids <span>${SV.raids}</span></div></div>
       <div class="card"><div class="row" style="margin-bottom:4px">${CLASSES[BD().cls][0]} ${BD().cls} · Level ${SV.lvl} <span style="color:#5eead4">${points() > 0 ? points() + " perk point" + (points() === 1 ? "" : "s") + " to spend" : "Build " + ((SV.bi || 0) + 1)}</span></div><p>${BD().ab.filter(Boolean).map(k => ABIL[k].ic + " " + ABIL[k].n).join(" · ") || "No abilities picked"}. Change class, abilities and perks in the Build tab.</p>
-        <h2 style="margin-top:10px">Mode</h2><div class="pick">${Object.keys(MODES).map(c => `<button data-mode="${c}" class="${(SV.mode || "Normal") === c ? "on" : ""}">${c}</button>`).join("")}</div><p>${MODES[SV.mode || "Normal"].d}</p></div>
+        <h2 style="margin-top:10px">Mode</h2><div class="pick">${Object.keys(MODES).map(c => `<button data-mode="${c}" class="${(SV.mode || "Normal") === c ? "on" : ""}">${c}</button>`).join("")}</div><p>${MODES[SV.mode || "Normal"].d}</p><h2 style="margin-top:10px">Dungeon</h2><div class="pick">${["Endless", "Small"].map(c => `<button data-size="${c}" class="${(SV.size || "Endless") === c ? "on" : ""}">${c}</button>`).join("")}</div><p>${SV.size === "Small" ? "A sealed vault about nine rooms across, with walls all round. Everything is close." : "Goes on forever in every direction."}</p></div>
       <div class="card"><h2>Your Vaultbreaker</h2><div class="stats"><div>Health <b>${Math.round(T.hp)}</b></div><div>Armour <b>${Math.round(T.arm)}%</b></div><div>Damage <b>${Math.round(T.dmg)}</b></div><div>Hits/s <b>${T.rate.toFixed(1)}</b></div><div>Crit <b>${Math.round(T.crit)}%</b></div><div>Speed <b>${Math.round(T.speed)}</b></div><div>Life steal <b>${T.leech}%</b></div><div>Gold find <b>+${Math.round(T.gold)}%</b></div></div></div>
-      <div class="card"><h2>How to play</h2><p>Drag anywhere to move. You attack any Gilded you can see by yourself. DASH dodges, 🧪 drinks a potion, USE works gates, stairs and shops. The round buttons above them are your class abilities.</p><p>Kills and extractions give XP. Each level gives a perk point, and new abilities unlock as you level. Glowing shrines in the dungeon give a buff for a short time.</p><p>The dungeon goes on forever in every direction: rooms joined by narrow corridors. Enemies only come for you once they see you. Hold USE for 3 seconds at a green gate to get out; getting hit stops it. The arrows point to the nearest way out (green), stairs (red) and shop (yellow).</p><p>If you die, everything in your pack is lost. Gear you have equipped is always safe.</p></div>`;
+      <div class="card"><h2>How to play</h2><p>Drag the left side to move. Hold ATTACK to swing or shoot at what you're facing (it aims at a close enemy for you). Hold BLOCK to take 70% less damage; block just as a hit lands and you PARRY it, stun the attacker and your next hit does double. Enemies flash a red ring before they swing. DASH dodges, 🧪 drinks a potion, USE works gates, stairs and shops. The round buttons above them are your class abilities.</p><p>Kills and extractions give XP. Each level gives a perk point, and new abilities unlock as you level. Glowing shrines in the dungeon give a buff for a short time.</p><p>Watch the floor: spikes pop up on a timer and rune mines go off when you get close. Puzzle rooms hide a vault chest with Epic or Relic gear.</p><p>On a computer: WASD to move, click or Space to attack, right-click or Shift to block, C to dash, Q potion, E use, 1-3 abilities.</p><p>The dungeon goes on forever in every direction: rooms joined by narrow corridors. Enemies only come for you once they see you. Hold USE for 3 seconds at a green gate to get out; getting hit stops it. The arrows point to the nearest way out (green), stairs (red) and shop (yellow).</p><p>If you die, everything in your pack is lost. Gear you have equipped is always safe.</p></div>`;
     $("go").onclick = startRaid;
+    PANE.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { SV.size = b.dataset.size; save(); camp(); });
     PANE.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { SV.mode = b.dataset.mode; save(); camp(); });
+  } else if (tab === "hunt") { huntTab();
   } else if (tab === "build") { buildTab();
   } else if (tab === "gear") {
     let h = "";
@@ -274,12 +296,12 @@ const FOES = [
   { k: "sentinel", n: "Crown Sentinel", l: "The king's own bodyguard in full plate. Stands watch over the stairs down.", c: "#b45309", hp: 120, spd: 44, dmg: 22, r: 13 },
   { k: "warden", n: "Warden of the Seal", l: "Guards the stairs on every third depth. It charges, then throws a ring of ash.", c: "#e11d48", hp: 420, spd: 70, dmg: 20, r: 15, boss: 1 },
 ];
-const TS = 32, CT = 22, CS = TS * CT, SIGHT = 215;
+const TS = 32, CT = 22, CS = TS * CT, SIGHT = 175;
 const MODES = { Normal: { mul: 1, inv: 0, d: "No invaders. Learn the dungeon." }, Hard: { mul: 1.4, inv: 45, d: "Tougher Gilded, richer loot, and a rival Vaultbreaker hunts you on every depth." }, Trials: { mul: 1.2, inv: 22, d: "Invaders arrive much sooner and carry big rewards." } };
 const RIVALS = ["Vex", "Morrow", "Kael", "Sable", "Brynn", "Dren"];
 const cv = $("c"), g = cv.getContext("2d");
 let W = 360, H = 640, K = 1, R = null, keys = {}, joy = null, last = 0;
-function fit() { const dpr = Math.min(devicePixelRatio || 1, 2); K = innerWidth / 360; W = 360; H = innerHeight / K; cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; g.setTransform(K * dpr, 0, 0, K * dpr, 0, 0); }
+function fit() { const dpr = Math.min(devicePixelRatio || 1, 2); K = innerWidth / 260; W = 260; H = innerHeight / K; cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; g.setTransform(K * dpr, 0, 0, K * dpr, 0, 0); }
 addEventListener("resize", fit); fit();
 function say(t, sub, ms = 1800) { const m = $("msg"); m.innerHTML = t + (sub ? `<small>${sub}</small>` : ""); m.classList.add("on"); clearTimeout(say.t); say.t = setTimeout(() => m.classList.remove("on"), ms); }
 let ac; function snd(f, d = .06, type = "square", v = .04) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), n = ac.createGain(); o.type = type; o.frequency.value = f; n.gain.setValueAtTime(v, ac.currentTime); n.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.connect(n).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
@@ -290,16 +312,19 @@ function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.im
 // every 2x2 group of squares holds one way out, one stairway down and one shop
 const SPC = new Map();
 function specials(bx, by) {
+  if (R.limit != null) { let s = SPC.get("L"); if (s && s.seed === R.seed) return s; const r = rng(hash(3, 1, 7) * 1e9), cells = [], n = R.limit; for (let y = -n; y <= n; y++) for (let x = -n; x <= n; x++) if (x || y) cells.push([x, y]);
+    for (let i = cells.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [cells[i], cells[j]] = [cells[j], cells[i]]; } s = { seed: R.seed, extract: cells[0], stairs: cells[1], shop: cells[2], hunter: cells[3] }; SPC.set("L", s); return s; }
   const key = bx + "," + by; let s = SPC.get(key); if (s && s.seed === R.seed) return s;
   const r = rng(hash(bx, by, 7) * 1e9), cells = [];
   for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { const cx = bx * 2 + x, cy = by * 2 + y; if (cx || cy) cells.push([cx, cy]); }
   for (let i = cells.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [cells[i], cells[j]] = [cells[j], cells[i]]; }
   s = { seed: R.seed, extract: cells[0], stairs: cells[1], shop: cells[2] }; SPC.set(key, s); return s;
 }
-function kindOf(cx, cy) { if (!cx && !cy) return "start"; const s = specials(Math.floor(cx / 2), Math.floor(cy / 2)); for (const k of ["extract", "stairs", "shop"]) if (s[k][0] === cx && s[k][1] === cy) return k; return "rooms"; }
+function kindOf(cx, cy) { if (!cx && !cy) return "start"; const s = specials(Math.floor(cx / 2), Math.floor(cy / 2)); for (const k of (R.hunt || R.pvp) ? ["extract"] : ["extract", "stairs", "shop"]) if (s[k][0] === cx && s[k][1] === cy) return k; return "rooms"; }
 const gate = (cx, cy, side) => 2 + Math.floor(hash(cx, cy, side) * (CT - 4));   // where the corridor crosses into the next square
 function getChunk(cx, cy) {
-  const key = cx + "," + cy; let m = R.chunks.get(key); if (m) return m;
+  const key = cx + "," + cy; let m = R.chunks.get(key); if (m) return m; const lim = R.limit;
+  if (lim != null && (Math.abs(cx) > lim || Math.abs(cy) > lim)) { m = { cx, cy, kind: "void", t: new Uint8Array(CT * CT).fill(1), rooms: [], spot: null }; R.chunks.set(key, m); return m; }   // solid rock outside a sealed vault
   const t = new Uint8Array(CT * CT).fill(1), r = rng(hash(cx, cy, 2) * 1e9), rooms = [], kind = kindOf(cx, cy), d = R.depth; m = { cx, cy, kind, t, rooms, spot: null }; R.chunks.set(key, m);
   for (let i = 0; i < 80 && rooms.length < 4; i++) {
     const w = 5 + (r() * 6 | 0), h = 4 + (r() * 5 | 0), x = 1 + (r() * (CT - w - 2) | 0), y = 1 + (r() * (CT - h - 2) | 0);
@@ -319,20 +344,29 @@ function getChunk(cx, cy) {
   const carve = (x, y, tx, ty) => { const xf = r() < .5; for (let pass = 0; pass < 2; pass++) { if ((pass === 0) === xf) while (x !== tx) { t[y * CT + x] = 0; x += Math.sign(tx - x); } else while (y !== ty) { t[y * CT + x] = 0; y += Math.sign(ty - y); } } t[ty * CT + tx] = 0; };
   rooms.forEach((o, i) => { if (i) carve(...mid(rooms[i - 1]), ...mid(o)); });
   const link = (tx, ty) => { let best = rooms[0], bd = 1e9; for (const o of rooms) { const [a, b] = mid(o), dd = Math.abs(a - tx) + Math.abs(b - ty); if (dd < bd) { bd = dd; best = o; } } carve(...mid(best), tx, ty); };
-  link(CT - 1, gate(cx, cy, 11)); link(0, gate(cx - 1, cy, 11)); link(gate(cx, cy, 12), CT - 1); link(gate(cx, cy - 1, 12), 0);
+  if (lim == null || cx < lim) link(CT - 1, gate(cx, cy, 11)); if (lim == null || cx > -lim) link(0, gate(cx - 1, cy, 11)); if (lim == null || cy < lim) link(gate(cx, cy, 12), CT - 1); if (lim == null || cy > -lim) link(gate(cx, cy - 1, 12), 0);
   const W = (x, y) => [(cx * CT + x + .5) * TS, (cy * CT + y + .5) * TS], inRoom = o => W(o.x + 1 + (r() * (o.w - 2) | 0), o.y + 1 + (r() * (o.h - 2) | 0));
   const scale = (1 + (d - 1) * .3) * R.mul;
-  const add = (k, at) => { const f = FOES.find(x => x.k === k), [x, y] = at, hp = f.hp * scale; R.foes.push({ ...f, hp, max: hp, dmg: f.dmg * (1 + (d - 1) * .15) * R.mul, x, y, hx: x, hy: y, tx: x, ty: y, cd: 1 + r(), t: r() * 3, wt: r() * 2, dot: 0, dotT: 0, slowT: 0, alert: 0 }); };
+  const add = (k, at) => { const f = FOES.find(x => x.k === k), [x, y] = at, hp = f.hp * scale, o = ({ ...f, hp, max: hp, dmg: f.dmg * (1 + (d - 1) * .15) * R.mul, x, y, hx: x, hy: y, tx: x, ty: y, cd: 1 + r(), t: r() * 3, wt: r() * 2, dot: 0, dotT: 0, slowT: 0, alert: 0 }); if (!R.noMobs) R.foes.push(o); };
   const mix = () => { const x = r(); return d >= 2 && x < .12 ? "sentinel" : x < .36 ? "archer" : x < .62 ? "mite" : "husk"; };
   const special = kind === "extract" || kind === "stairs" || kind === "shop" ? rooms[rooms.length - 1] : null;
+  const spike = (x, y, ph) => R.traps.push({ k: "spike", x, y, ph });
+  if (r() < .3 && (lim == null || cx < lim)) spike(...W(CT - 1, gate(cx, cy, 11)), r() * 2.6); if (r() < .3 && (lim == null || cy < lim)) spike(...W(gate(cx, cy, 12), CT - 1), r() * 2.6);
+  const puzRoom = kind === "rooms" && rooms.length >= 2 && !R.hunt && r() < .3 ? rooms[0] : null;
   rooms.forEach(o => {
     const [a, b] = mid(o);
     if (o === special) { const [x, y] = W(a, b); m.spot = { kind, x, y, stock: null }; R.spots.push(m.spot); if (kind === "stairs") { add(d % 3 === 0 ? "warden" : "sentinel", W(a, o.y + 1)); add(mix(), inRoom(o)); } return; }
     if (kind === "start") return;   // the rooms you land in are always empty
+    if (o === puzRoom) { const type = r() < .5 ? "plates" : "levers", z = { type, prog: 0, lv: 0, solved: false, on: [], t0: r() * 5 };
+      if (type === "plates") { z.tiles = [[a - 1, b - 1], [a + 1, b - 1], [a - 1, b + 1], [a + 1, b + 1]].map(([x, y]) => W(x, y)); const q = [0, 1, 2, 3]; for (let i = 3; i > 0; i--) { const j = r() * (i + 1) | 0; [q[i], q[j]] = [q[j], q[i]]; } z.order = q; z.chest = W(a, b); }
+      else { z.tiles = [[a - 1, b], [a, b], [a + 1, b]].map(([x, y]) => W(x, y)); z.tg = 1 + (r() * 7 | 0); z.chest = W(a, b + 1); }
+      [[a - 1, b - 1], [a + 1, b - 1], [a - 1, b + 1], [a + 1, b + 1], [a, b], [a - 1, b], [a + 1, b], [a, b + 1]].forEach(([x, y]) => t[y * CT + x] = 0); R.puzzles.push(z); return; }
     for (let i = Math.min(6, 1 + (r() * 2 | 0) + (d > 2 ? 1 : 0) + (R.mul > 1 ? 1 : 0) + (o.w * o.h > 40 ? 1 : 0)); i > 0; i--) add(mix(), inRoom(o));
     if (r() < .65) { const [x, y] = inRoom(o); R.chests.push({ x, y, open: false }); }
     if (o.w * o.h > 40 && r() < .35) { const [x, y] = inRoom(o); R.chests.push({ x, y, open: false }); }
     if (r() < .16) { const [x, y] = inRoom(o); R.shrines.push({ x, y, k: r() * SHRINES.length | 0, used: false }); }
+    if (r() < .34) { const tx = o.x + 1 + (r() * (o.w - 3) | 0), ty = o.y + 1 + (r() * (o.h - 2) | 0), ph = r() * 2.6; spike(...W(tx, ty), ph); spike(...W(tx + 1, ty), ph); if (r() < .5 && ty + 1 < o.y + o.h - 1) spike(...W(tx, ty + 1), ph); }
+    if (r() < .2) { const [x, y] = inRoom(o); R.traps.push({ k: "mine", x, y }); }
   });
   return m;
 }
@@ -357,13 +391,14 @@ function push(o, r) {   // keep a round thing out of the walls
 function sees(ax, ay, bx, by) { const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 10); for (let i = 1; i < n; i++) if (solid(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false; return true; }
 function startRaid() {
   const T = build(), mode = MODES[SV.mode] || MODES.Normal; SV.raids++; SV.shop = null; save();
-  R = { T, mode, mul: mode.mul, depth: 0, p: { x: 0, y: 0, hp: T.hp, fx: 0, fy: -1, cd: 0, dash: 0, dashCd: 0, hurt: 0, swing: 0 }, bag: [], gold: 0, potions: 2 + T.extraPot, txt: [], over: false, pause: false, ch: 0, buffs: [], zones: [], rings: [], shrines: [], shield: 0, next: 1, acd: [0, 0, 0], amax: [1, 1, 1], bf: { dmg: 0, def: 0, as: 0, ls: 0, sp: 0, gold: 0, invis: 0 }, second: T.second, sight: SIGHT * (1 - T.quiet),
+  R = { T, mode, mul: mode.mul, depth: 0, p: { x: 0, y: 0, hp: T.hp, fx: 0, fy: -1, cd: 0, dash: 0, dashCd: 0, hurt: 0, swing: 0 }, bag: [], gold: 0, potions: 2 + T.extraPot, txt: [], over: false, pause: false, ch: 0, buffs: [], zones: [], rings: [], shrines: [], shield: 0, next: 1, acd: [0, 0, 0], amax: [1, 1, 1], bf: { dmg: 0, def: 0, as: 0, ls: 0, sp: 0, gold: 0, invis: 0 }, limit: SV.size === "Small" ? 1 : null, time: 0, second: T.second, sight: SIGHT * (1 - T.quiet),
     ab: BD().ab.map((k, i) => k && ABIL[k] && ABIL[k].cls === BD().cls && SV.lvl >= ABIL[k].lvl && SV.lvl >= SLOT_LEVELS[i] ? k : "") };
   UI.hidden = true; $("hud").hidden = $("pad").hidden = false; descend();
 }
 function descend() {
-  R.depth++; R.seed = Math.random() * 2 ** 31 | 0; R.chunks = new Map(); R.foes = []; R.shots = []; R.chests = []; R.spots = []; R.shrines = []; R.zones = []; R.ft = 0; R.inv = false; R.ch = 0;
+  R.depth++; R.seed = R.fixedSeed || (Math.random() * 2 ** 31 | 0); R.traps = []; R.puzzles = []; R.chunks = new Map(); R.foes = []; R.shots = []; R.chests = []; R.spots = []; R.shrines = []; R.zones = []; R.ft = 0; R.inv = false; R.ch = 0;
   const o = getChunk(0, 0).rooms[0]; R.p.x = (o.x + (o.w >> 1) + .5) * TS; R.p.y = (o.y + (o.h >> 1) + .5) * TS;
+  if (R.limit != null) for (let y = -R.limit; y <= R.limit; y++) for (let x = -R.limit; x <= R.limit; x++) getChunk(x, y);
   R.p.hp = Math.min(R.T.hp, R.p.hp + (R.depth > 1 ? R.T.regen * 2 : 0)); SV.best = Math.max(SV.best, R.depth); save();
   say("Depth " + R.depth, R.depth === 1 ? "Find a glowing gate to get out, or stairs to go deeper." : "The Gilded are stronger down here", 2600);
 }
@@ -383,19 +418,21 @@ function castAbility(id) {
   if (a.kind === "heal") { const h = T.hp * a.pct; p.hp = Math.min(T.hp, p.hp + h); ringFx(p.x, p.y, 30, "#86efac"); }
   else if (a.kind === "buff") { if (a.cost) p.hp = Math.max(1, p.hp - T.hp * a.cost); addBuff(a.n, a.ic, a.dur, { dmg: a.dmg || 0, def: a.def || 0, as: a.as || 0, ls: a.ls || 0, sp: a.sp || 0 }); ringFx(p.x, p.y, 26, "#5eead4"); }
   else if (a.kind === "invis") { addBuff(a.n, a.ic, a.dur, { invis: 1, sp: a.sp || 0 }); for (const f of R.near) if (!f.inv) f.alert = Math.min(f.alert, .4); ringFx(p.x, p.y, 34, "#94a3b8"); }
-  else if (a.kind === "nexthit") { R.next = a.mult; addBuff(a.n, a.ic, 12, {}); }
+  else if (a.kind === "nexthit") { R.next = a.mult; addBuff(a.n, a.ic, 12, { next: 1 }); }
+  else if (a.kind === "xray") addBuff(a.n, a.ic, a.dur, { xray: 1 });
+  else if (a.kind === "disguise") addBuff(a.n, a.ic, a.dur, { invis: 1, disguise: 1 });
   else if (a.kind === "shield") { R.shield = T.hp * a.pct; addBuff(a.n, a.ic, a.dur, { sp: a.sp || 0, shield: 1 }); }
   else if (a.kind === "dash") { const s = a.back ? -1 : 1; ringFx(p.x, p.y, 16, "#cbd5e1"); for (let i = 0; i < a.dist / 6; i++) { const ox = p.x, oy = p.y; p.x += p.fx * 6 * s; p.y += p.fy * 6 * s; push(p, 10); if (Math.hypot(p.x - ox, p.y - oy) < 2) break; } p.dash = .22; if (a.mult) blast(p.x, p.y, a.radius, a.mult, { col: "#f97316" }); else ringFx(p.x, p.y, 16, "#cbd5e1"); }
   else if (a.kind === "aoe_self") blast(p.x, p.y, a.radius, a.mult, { slow: a.slow, col: a.slow ? "#7dd3fc" : "#f97316" });
   else if (a.kind === "aoe_aim") { const [x, y] = aimPoint(); if (a.delay) R.zones.push({ x, y, r: a.radius, t: a.delay, T: a.delay, a }); else blast(x, y, a.radius, a.mult, { slow: a.slow, drain: a.drain, col: a.drain ? "#a78bfa" : "#f97316" }); }
-  else if (a.kind === "multishot") { const [x, y] = aimPoint(), base = Math.atan2(y - p.y, x - p.x); for (let i = 0; i < a.n; i++) { const an = base + (i - (a.n - 1) / 2) * .16; R.shots.push({ x: p.x, y: p.y, vx: Math.cos(an) * 380, vy: Math.sin(an) * 380, dmg: pdmg() * a.mult, mine: 1, staff: false, life: .7, hit: new Set(), pierce: T.pierce }); } }
+  else if (a.kind === "multishot") { const [x, y] = aimPoint(), base = Math.atan2(y - p.y, x - p.x); for (let i = 0; i < a.n; i++) { const an = base + (i - (a.n - 1) / 2) * .16; R.shots.push({ x: p.x, y: p.y, vx: Math.cos(an) * 380, vy: Math.sin(an) * 380, dmg: pdmg() * a.mult, mine: 1, staff: false, life: .7, hit: new Set(), pierce: T.pierce }); if (NET && R.pvp) NET.room.send({ t: "shot", x: p.x | 0, y: p.y | 0, vx: Math.cos(an) * 380 | 0, vy: Math.sin(an) * 380 | 0 }); } }
 }
 function cast(i) { if (!R || R.over || R.pause || !R.ab[i] || R.acd[i] > 0) return; R.acd[i] = R.amax[i] = ABIL[R.ab[i]].cd * (1 - R.T.cdr / 100); castAbility(R.ab[i]); }
 function tickBuffs(dt) {
-  const bf = R.bf = { dmg: 0, def: 0, as: 0, ls: 0, sp: 0, gold: 0, invis: 0 }, p = R.p;
+  const bf = R.bf = { dmg: 0, def: 0, as: 0, ls: 0, sp: 0, gold: 0, invis: 0, xray: 0 }, p = R.p;
   for (const b of R.buffs) { b.t -= dt; for (const k in bf) if (b[k]) bf[k] += b[k]; if (b.regen) p.hp = Math.min(R.T.hp, p.hp + R.T.hp * b.regen * dt); }
   if (R.buffs.some(b => b.shield && b.t <= 0) || !R.buffs.some(b => b.shield)) R.shield = 0;
-  if (R.next === 1 || !R.buffs.some(b => b.n === "Backstab" && b.t > 0)) { if (R.next > 1 && !R.buffs.some(b => b.n === "Backstab")) R.next = 1; }
+  if (R.next > 1 && !R.buffs.some(b => b.next)) R.next = 1;
   R.buffs = R.buffs.filter(b => b.t > 0 && !(b.shield && R.shield <= 0 && b.t < b.t0)); bf.def = Math.min(.8, bf.def);
   for (let i = 0; i < 3; i++) R.acd[i] = Math.max(0, R.acd[i] - dt);
   for (const z of R.zones) { z.t -= dt; if (z.t <= 0) blast(z.x, z.y, z.r, z.a.mult, { slow: z.a.slow, drain: z.a.drain, col: "#f97316" }); } R.zones = R.zones.filter(z => z.t > 0);
@@ -404,27 +441,149 @@ function tickBuffs(dt) {
   for (let i = 0; i < 3; i++) { const b = $("a" + i), id = R.ab[i]; b.hidden = !id; if (id) { b.textContent = R.acd[i] > 0 ? Math.ceil(R.acd[i]) : ABIL[id].ic; b.classList.toggle("cd", R.acd[i] > 0); } }
 }
 [0, 1, 2].forEach(i => $("a" + i).addEventListener("pointerdown", e => { e.preventDefault(); cast(i); }));
+// ---------- traps and puzzles ----------
+function tickTraps(dt) {
+  const p = R.p, sc = (1 + (R.depth - 1) * .25) * R.mul;
+  for (const tr of R.traps) { if (Math.abs(tr.x - p.x) > 320 || Math.abs(tr.y - p.y) > 420) continue; const d = Math.hypot(p.x - tr.x, p.y - tr.y);
+    if (tr.k === "spike") { const ph = (R.time + tr.ph) % 2.6; tr.up = ph > 1.75; tr.warn = ph > 1.3 && !tr.up; tr.hc = (tr.hc || 0) - dt; if (tr.up && tr.hc <= 0 && Math.abs(p.x - tr.x) < 14 && Math.abs(p.y - tr.y) < 14) { tr.hc = .7; hitPlayer(10 * sc, null, true); if (R.over) return; } }
+    else if (!tr.used) { if (tr.fuse == null && d < 30) { tr.fuse = .9; snd(880, .08, "square", .04); }
+      if (tr.fuse != null) { tr.fuse -= dt; if (tr.fuse <= 0) { tr.used = true; ringFx(tr.x, tr.y, 52, "#f97316", .4); snd(110, .3, "sawtooth", .08); for (const f of R.near) if (!f.isPeer && f.hp > 0 && Math.hypot(f.x - tr.x, f.y - tr.y) < 52 + f.r) hurtFoe(f, 45 * sc); if (d < 52) { hitPlayer(24 * sc, null, true); if (R.over) return; } } } } }
+  R.traps = R.traps.filter(t => !t.used);
+  for (const z of R.puzzles) { if (z.solved || Math.abs(z.chest[0] - p.x) > 220 || Math.abs(z.chest[1] - p.y) > 220) continue;
+    if (!z.told && Math.hypot(z.chest[0] - p.x, z.chest[1] - p.y) < 110) { z.told = true; say("🧩 Puzzle room", z.type === "plates" ? "Step on the plates in the order they flash" : "Step on the levers until the lamps match the gems", 3200); }
+    z.tiles.forEach(([x, y], i) => { const on = Math.hypot(p.x - x, p.y - y) < 13; if (on && !z.on[i]) {
+        if (z.type === "plates") { if (z.order[z.prog] === i) { z.prog++; snd(520 + z.prog * 130, .1, "triangle", .06); } else { z.prog = z.order[0] === i ? 1 : 0; snd(150, .15, "sawtooth", .05); R.txt.push({ x, y: y - 12, s: "✗", c: "#f87171", t: .7 }); } if (z.prog >= 4) z.solved = true; }
+        else { z.lv ^= [3, 6, 4][i]; snd(420 + i * 90, .08, "square", .05); if (z.lv === z.tg) z.solved = true; }
+        if (z.solved) { R.chests.push({ x: z.chest[0], y: z.chest[1], open: false, vault: true }); ringFx(z.chest[0], z.chest[1], 46, "#fbbf24", .6); say("Puzzle solved!", "A vault chest appeared", 2400); snd(1180, .3, "triangle", .07); gainXp(20); } }
+      z.on[i] = on; }); }
+}
+function drawTraps(p, now, glow) {
+  for (const tr of R.traps) { if (Math.abs(tr.x - p.x) > W || Math.abs(tr.y - p.y) > H) continue;
+    if (tr.k === "spike") { g.fillStyle = "#15121c"; g.fillRect(tr.x - 13, tr.y - 13, 26, 26); g.fillStyle = "#3a3448"; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(tr.x - 8 + i * 8, tr.y - 8 + j * 8, 2, 0, 7); g.fill(); }
+      if (tr.up || tr.warn) { const h = tr.up ? 9 : 3; g.fillStyle = tr.up ? "#d7dbe3" : "#f87171"; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const x = tr.x - 8 + i * 8, y = tr.y - 8 + j * 8; g.beginPath(); g.moveTo(x - 3, y + 2); g.lineTo(x, y - h); g.lineTo(x + 3, y + 2); g.fill(); } } }
+    else { const hot = tr.fuse != null && Math.floor(tr.fuse * 12) % 2 === 0; g.fillStyle = "#1c1826"; g.beginPath(); g.arc(tr.x, tr.y, 9, 0, 7); g.fill(); g.strokeStyle = hot ? "#fff" : "#f97316"; g.lineWidth = 2; g.stroke(); g.fillStyle = hot ? "#fff" : "#f97316"; g.font = "800 9px system-ui"; g.textAlign = "center"; g.fillText("ᚱ", tr.x, tr.y + 3); if (tr.fuse != null) glow.push([tr.x, tr.y, "#f97316", .8]); } }
+  const COL = ["#ef4444", "#38bdf8", "#a3e635", "#fbbf24"];
+  for (const z of R.puzzles) { if (Math.abs(z.chest[0] - p.x) > W || Math.abs(z.chest[1] - p.y) > H) continue; const beat = Math.floor((R.time + z.t0) / .6) % 7;
+    z.tiles.forEach(([x, y], i) => {
+      if (z.type === "plates") { const done = z.solved || z.order.indexOf(i) < z.prog, lit = !z.solved && beat < 4 && z.order[beat] === i; g.fillStyle = "#15121c"; g.fillRect(x - 13, y - 13, 26, 26); g.globalAlpha = done ? 1 : lit ? 1 : .35; g.fillStyle = z.solved ? "#86efac" : COL[i]; g.fillRect(x - 10, y - 10, 20, 20); g.globalAlpha = 1; if (lit || done) glow.push([x, y, z.solved ? "#86efac" : COL[i], .6]); }
+      else { const on = z.lv >> i & 1, want = z.tg >> i & 1; g.fillStyle = "#3a3448"; g.fillRect(x - 9, y - 4, 18, 9); g.strokeStyle = "#d7dbe3"; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (on ? 7 : -7), y - 11); g.stroke(); g.fillStyle = "#ef4444"; g.beginPath(); g.arc(x + (on ? 7 : -7), y - 12, 3.2, 0, 7); g.fill();
+        g.fillStyle = on ? "#fde047" : "#2a2536"; g.beginPath(); g.arc(x, y - 26, 6, 0, 7); g.fill(); g.strokeStyle = "#0008"; g.lineWidth = 1.5; g.stroke(); if (on) glow.push([x, y - 26, "#fde047", .5]);
+        g.fillStyle = z.solved ? "#86efac" : want ? "#fde047" : "#4b4560"; g.beginPath(); g.moveTo(x, y - 43); g.lineTo(x + 4, y - 38); g.lineTo(x, y - 33); g.lineTo(x - 4, y - 38); g.fill(); } }); }
+}
+// ---------- Hunter mode: hunt a fake AI party on your own, or hunt a friend online ----------
+function hunterBuild(kind) { const h = HUNTERS[kind], T = build(), lv = SV.lvl; Object.assign(T, { hp: h.hp * (1 + lv * .03), dmg: h.dm * (1 + lv * .04), rate: 1 / h.cd, range: h.range, type: h.type, speed: 150 * h.sp / 16, arm: 10, crit: 10, leech: 0, burn: 0, poison: 0, slow: 0, chain: 0, pierce: 0, second: 0, quiet: 0 }); return T; }
+function baseRaid(T, extra) { return Object.assign({ T, mode: MODES.Normal, mul: 1, depth: 0, p: { x: 0, y: 0, hp: T.hp, fx: 0, fy: -1, cd: 0, dash: 0, dashCd: 0, hurt: 0, swing: 0 }, bag: [], gold: 0, potions: 2, txt: [], over: false, pause: false, ch: 0, buffs: [], zones: [], rings: [], shrines: [], shield: 0, next: 1, acd: [0, 0, 0], amax: [1, 1, 1], bf: { dmg: 0, def: 0, as: 0, ls: 0, sp: 0, gold: 0, invis: 0 }, second: T.second, sight: SIGHT, ab: ["", "", ""], limit: 1, time: 0 }, extra); }
+function startHunt() {
+  const kind = SV.hkit || "Reaper", T = hunterBuild(kind); SV.raids++; save();
+  R = baseRaid(T, { ab: HUNTERS[kind].ab.slice(), noMobs: true, hunt: { kind, time: 210, killed: 0, escaped: 0, n: 4, gold: 0 } });
+  UI.hidden = true; $("hud").hidden = $("pad").hidden = false; descend();
+  const c = specials(0, 0).hunter, o = getChunk(c[0], c[1]).rooms[0], names = BOTNAMES.slice().sort(() => Math.random() - .5);
+  PARTY.forEach(([cls, col, hp, dm, spd, shoot], i) => { const x = (c[0] * CT + o.x + 1 + i % (o.w - 2) + .5) * TS, y = (c[1] * CT + o.y + 1 + (i / 2 | 0) % (o.h - 2) + .5) * TS, mh = hp * 2.2 * (1 + SV.lvl * .03);
+    R.foes.push({ k: "bot", bot: 1, n: names[i] + " · " + cls, c: col, hp: mh, max: mh, dmg: dm * 1.3 * (1 + SV.lvl * .03), spd, r: 10, shoot, x, y, hx: x, hy: y, tx: x, ty: y, cd: 1, t: 0, wt: 0, dot: 0, dotT: 0, slowT: 0, alert: 0, pots: 1, loot: 0, wait: .5 + i * .4 }); });
+  say("HUNT", "Four Vaultbreakers are looting this vault. Hunt them before they extract.", 3400);
+}
+function moveTo(f, gx, gy, v, dt, dir = 1) { if (!sees(f.x, f.y, gx, gy)) { route(f, gx, gy); if (f.nx != null) { gx = f.nx; gy = f.ny; } } else f.pt = 0;
+  const ex = gx - f.x, ey = gy - f.y, el = Math.hypot(ex, ey); if (el < 3 || !dir) return; const ox = f.x, oy = f.y; f.x += ex / el * v * dir * dt; f.y += ey / el * v * dir * dt; push(f, f.r);
+  if (Math.hypot(f.x - ox, f.y - oy) < v * dt * .35) { f.side = f.side || 1; f.x = ox - ey / el * v * f.side * dt; f.y = oy + ex / el * v * f.side * dt; push(f, f.r); if (Math.hypot(f.x - ox, f.y - oy) < v * dt * .2) f.side = -f.side; } }
+function botAI(f, dt) {
+  const p = R.p, Hn = R.hunt, dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1, sp = f.spd * (f.slowT > 0 ? .55 : 1), gate = R.spots.find(s => s.kind === "extract");
+  const los = !R.bf.invis && d < R.sight + 20 && sees(f.x, f.y, p.x, p.y);
+  if (los) { if (f.alert <= 0) { R.txt.push({ x: f.x, y: f.y - 18, s: "!", c: "#f87171", t: .8 }); snd(330, .08, "square", .03); } f.alert = 3; } else f.alert -= dt;
+  if (f.hp < f.max * .4 && f.pots > 0) { f.pots--; f.hp = Math.min(f.max, f.hp + f.max * .45); R.txt.push({ x: f.x, y: f.y - 18, s: "🧪", c: "#86efac", t: .9 }); }
+  if (f.wait > 0) { f.wait -= dt; return; }
+  const flee = f.hp < f.max * .3 || Hn.time < 45 || f.noChest;
+  if (flee && gate) { if (Math.hypot(gate.x - f.x, gate.y - f.y) < 24) { f.ch = (f.ch || 0) + dt; if (f.ch >= 3) { f.hp = -1; f.gone = true; Hn.escaped++; ringFx(f.x, f.y, 30, "#22c55e", .5); say(f.n.split(" ·")[0] + " extracted!", (Hn.n - Hn.killed - Hn.escaped) + " still in the vault", 2200); } return; } f.ch = 0; if (!(f.alert > 0 && d < 60 && !f.shoot)) { moveTo(f, gate.x, gate.y, sp * 1.05, dt); if (!(f.alert > 0)) return; } }
+  if (f.alert > 0) {
+    if (f.shoot) { if (!flee) moveTo(f, p.x, p.y, sp, dt, d > 140 ? 1 : d < 95 ? -1 : 0); if (los && f.cd <= 0) { f.cd = 1.3; R.shots.push({ x: f.x, y: f.y, vx: dx / d * 190, vy: dy / d * 190, dmg: f.dmg, life: 2 }); } }
+    else { if (f.wind > 0) { f.wind -= dt; if (f.wind <= 0) { f.cd = .85; if (d < f.r + 22) hitPlayer(f.dmg, f); } } else if (d < f.r + 14 && f.cd <= 0) f.wind = .42; else if (!flee) moveTo(f, p.x, p.y, sp, dt, d > f.r + 9 ? 1 : 0); }
+    return; }
+  if (flee) return;
+  if (!f.goal || f.goal.open) { let best = null, bd = 1e9; for (const c of R.chests) { if (c.open || (c.by && c.by !== f && c.by.hp > 0)) continue; const q = Math.hypot(c.x - f.x, c.y - f.y); if (q < bd) { bd = q; best = c; } } f.goal = best; if (best) best.by = f; else f.noChest = true; }
+  if (f.goal) { if (Math.hypot(f.goal.x - f.x, f.goal.y - f.y) < 18) { f.goal.open = true; f.loot++; f.goal = null; f.wait = .9; R.txt.push({ x: f.x, y: f.y - 18, s: "loot", c: "#fbbf24", t: .8 }); } else moveTo(f, f.goal.x, f.goal.y, sp * .9, dt); }
+}
+function huntEnd(dead) {
+  if (!R || R.over) return; R.over = true; const Hn = R.hunt, gold = dead ? Math.floor(Hn.gold / 3) : Hn.gold + (Hn.killed === Hn.n ? 150 : 0); SV.gold += gold; SV.hunted = (SV.hunted || 0) + Hn.killed; if (!dead) gainXp(20 * Hn.killed); save(); snd(dead ? 110 : 990, .4, dead ? "sawtooth" : "triangle", .07);
+  setTimeout(() => { tab = "hunt"; camp(); $("tabs").innerHTML = ""; PANE.innerHTML = `<div class="card"><h2 style="font-size:22px;color:${dead ? "#fca5a5" : Hn.killed === Hn.n ? "#fde047" : "#86efac"}">${dead ? "THE PARTY GOT YOU" : Hn.killed === Hn.n ? "PERFECT HUNT!" : "HUNT OVER"}</h2><p>You hunted ${Hn.killed} of ${Hn.n}. ${Hn.escaped} extracted. You earned 🪙 ${gold}${!dead && Hn.killed === Hn.n ? " (includes a 150 bonus for getting all four)" : ""}.</p></div><button class="big" id="ok">Back to camp</button>`; $("ok").onclick = () => { R = null; camp(); }; }, 900);
+}
+// online: the host is the Vaultbreaker (prey), the friend who joins is the Hunter
+let NET = null;
+function huntFriend() {
+  Room.menu({ id: "vbhunt", title: "Hunt a friend", color: "#ef4444", help: "Make a room and you are the Vaultbreaker: loot the vault and reach the green gate in 4 minutes. The friend who joins is the Hunter and has to stop you.", local: () => { Room.hide(); }, online: r => {
+    NET = { room: r, seen: 0, sendT: 0, peerName: "" }; let started = false;
+    const begin = seed => { if (started) return; started = true; Room.hide(); startPvp(r.host ? "prey" : "hunter", seed); };
+    r.on(m => { if (!NET || NET.room !== r) return;
+      if (m.t === "hi" && r.host) { const seed = NET.seed = NET.seed || (Math.random() * 2 ** 31 | 0); r.send({ t: "go", seed }); begin(seed); }
+      else if (m.t === "go") begin(m.seed);
+      else if (R && R.pvp && !R.over) {
+        if (m.t === "s") { const f = R.peer; f.nx2 = m.x; f.ny2 = m.y; f.hp = m.hp; f.max = m.mh; f.swing = m.sw ? .14 : f.swing; f.blk = m.bl; f.hid = m.iv; f.n = m.n || f.n; f.type = m.ty; NET.seen = 0; if (!f.got) { f.got = 1; f.x = m.x; f.y = m.y; } }
+        else if (m.t === "hit") { hitPlayer(Math.min(400, +m.d || 1), "peer"); }
+        else if (m.t === "shot") R.shots.push({ x: m.x, y: m.y, vx: m.vx, vy: m.vy, dmg: 0, life: 1.2, ghost: 1, staff: m.st });
+        else if (m.t === "end") pvpEnd(m.w, m.why, true); } });
+    r.send({ t: "hi" }); if (!r.host) setTimeout(() => { if (!started) r.send({ t: "hi" }); }, 900);
+  } });
+  const b = document.querySelector("#rLocal"); if (b) b.textContent = "Back";
+}
+function startPvp(role, seed) {
+  const kind = SV.hkit || "Reaper", T = role === "hunter" ? hunterBuild(kind) : build(); SV.raids++; save();
+  R = baseRaid(T, { pvp: { role, time: 240 }, fixedSeed: seed, noMobs: role === "hunter", second: role === "hunter" ? 0 : T.second, potions: 2 + (role === "prey" ? T.extraPot : 0),
+    ab: role === "hunter" ? HUNTERS[kind].ab.slice() : BD().ab.map((k, i) => k && ABIL[k] && ABIL[k].cls === BD().cls && SV.lvl >= ABIL[k].lvl && SV.lvl >= SLOT_LEVELS[i] ? k : "") });
+  UI.hidden = true; $("hud").hidden = $("pad").hidden = false; descend();
+  const c = specials(0, 0).hunter, o = getChunk(c[0], c[1]).rooms[0], hx = (c[0] * CT + o.x + (o.w >> 1) + .5) * TS, hy = (c[1] * CT + o.y + (o.h >> 1) + .5) * TS, px = R.p.x, py = R.p.y;
+  if (role === "hunter") { R.p.x = hx; R.p.y = hy; }
+  R.peer = { k: "peer", isPeer: 1, n: role === "hunter" ? "Vaultbreaker" : "HUNTER", c: role === "hunter" ? "#2dd4bf" : "#b91c1c", r: 10, hp: 100, max: 100, x: role === "hunter" ? px : hx, y: role === "hunter" ? py : hy, cd: 0, slowT: 0, dot: 0, dotT: 0, alert: 1, swing: 0 }; R.peer.nx2 = R.peer.x; R.peer.ny2 = R.peer.y; R.foes.push(R.peer);
+  say(role === "hunter" ? "YOU ARE THE HUNTER" : "YOU ARE BEING HUNTED", role === "hunter" ? "Find the Vaultbreaker before they reach the green gate" : "Loot fast, reach the green gate and hold USE to escape", 3800);
+}
+function tickNet(dt) {
+  const p = R.p, f = R.peer, V = R.pvp; V.time -= dt; NET.seen += dt; NET.sendT -= dt; f.swing -= dt;
+  f.x += (f.nx2 - f.x) * Math.min(1, dt * 12); f.y += (f.ny2 - f.y) * Math.min(1, dt * 12);
+  if (NET.sendT <= 0) { NET.sendT = .09; NET.room.send({ t: "s", x: Math.round(p.x), y: Math.round(p.y), hp: Math.round(Math.max(0, p.hp)), mh: Math.round(R.T.hp), sw: p.swing > 0 ? 1 : 0, bl: p.block ? 1 : 0, iv: R.bf.invis ? 1 : 0, ty: R.T.type, n: V.role === "hunter" ? "HUNTER" : BD().cls }); }
+  if (NET.seen > 7) return pvpEnd(V.role, "Your friend left the game.");
+  if (V.time <= 0 && V.role === "prey") { NET.room.send({ t: "end", w: "hunter", why: "The vault collapsed before the Vaultbreaker got out." }); pvpEnd("hunter", "The vault collapsed before you got out."); }
+}
+function pvpEnd(winner, why, fromPeer) {
+  if (!R || R.over || !R.pvp) return; const me = R.pvp.role, win = winner === me; R.over = true;
+  let kept = []; if (me === "prey" && win && R.extracted) { kept = R.bag.slice(0, Math.max(0, 40 - SV.stash.length)); SV.stash.push(...kept); SV.gold += R.gold; }
+  if (win) { SV.gold += 120; gainXp(60); SV.pvpWins = (SV.pvpWins || 0) + 1; } save(); snd(win ? 990 : 110, .4, win ? "triangle" : "sawtooth", .07);
+  const room = NET && NET.room; setTimeout(() => { try { room && room.leave(); history.replaceState(null, "", location.pathname); } catch (e) {} NET = null; Room.hide(); tab = "hunt"; camp(); $("tabs").innerHTML = "";
+    PANE.innerHTML = `<div class="card"><h2 style="font-size:22px;color:${win ? "#86efac" : "#fca5a5"}">${win ? "YOU WIN!" : "YOU LOSE"}</h2><p>${why || ""}${win ? " +🪙 120" : ""}${kept.length ? ` You kept ${kept.length} item${kept.length === 1 ? "" : "s"} and 🪙 ${R.gold}.` : ""}</p></div>` + kept.map(it => itemRow(it)).join("") + `<button class="big" id="ok">Back to camp</button>`; $("ok").onclick = () => { R = null; camp(); }; }, 900);
+}
+function huntTab() {
+  const k = SV.hkit || "Reaper";
+  PANE.innerHTML = `<div class="card"><h2>🩸 Hunter mode</h2><p>Play the monster. You get a Hunter's own weapon and abilities, in a small sealed vault with one way out.</p><div class="row" style="margin:8px 0 0">Vaultbreakers hunted <span>${SV.hunted || 0}</span></div><div class="row" style="margin:4px 0 0">Online wins <span>${SV.pvpWins || 0}</span></div></div>
+    <div class="slot">Your Hunter</div>` + Object.keys(HUNTERS).map(n => { const h = HUNTERS[n]; return `<div class="it" data-hk="${n}" style="--rc:${n === k ? "#ef4444" : "#1f3a35"};cursor:pointer"><div class="ic">${h.ic}</div><div class="tx"><b style="color:${n === k ? "#fca5a5" : "#e5e7eb"}">${n}</b><small>${h.info}</small><small><em>${h.ab.map(a => ABIL[a].ic + " " + ABIL[a].n).join(" · ")}</em></small></div></div>`; }).join("") +
+    `<button class="big" id="hs" style="background:#ef4444;color:#fff;margin-top:8px">HUNT THE AI PARTY</button><p style="font-size:12px;color:#a5a3b8;margin:-2px 4px 10px">Solo. Four computer-played Vaultbreakers loot the vault, fight back, and run for the gate. You have 3:30.</p>
+    <button class="big" id="hf" style="background:#7f1d1d;color:#fff">HUNT A FRIEND (ONLINE)</button><p style="font-size:12px;color:#a5a3b8;margin:-2px 4px 10px">Two players with a room code. Whoever makes the room is the Vaultbreaker, the friend who joins is the Hunter.</p>`;
+  PANE.querySelectorAll("[data-hk]").forEach(b => b.onclick = () => { SV.hkit = b.dataset.hk; save(); camp(); }); $("hs").onclick = startHunt; $("hf").onclick = huntFriend;
+}
 function hurtFoe(f, dmg, chained) {
   const T = R.T, crit = Math.random() * 100 < T.crit; if (crit) dmg *= 2;
-  f.hp -= dmg; f.alert = 4; R.txt.push({ x: f.x, y: f.y - f.r, s: Math.round(dmg) + (crit ? "!" : ""), c: crit ? "#fde047" : "#fff", t: .6 });
+  if (f.isPeer) { if (NET) NET.room.send({ t: "hit", d: Math.round(dmg) }); R.txt.push({ x: f.x, y: f.y - f.r, s: Math.round(dmg) + (crit ? "!" : ""), c: crit ? "#fde047" : "#fff", t: .6 }); return; }
+  f.hp -= dmg; f.alert = 4; f.ch = 0; R.txt.push({ x: f.x, y: f.y - f.r, s: Math.round(dmg) + (crit ? "!" : ""), c: crit ? "#fde047" : "#fff", t: .6 });
   const ls = T.leech + R.bf.ls * 100; if (ls) R.p.hp = Math.min(T.hp, R.p.hp + dmg * ls / 100);
   if (T.burn) { f.dot = Math.max(f.dot, T.burn); f.dotT = 3; } if (T.poison) { f.dot = Math.max(f.dot, T.poison); f.dotT = 5; } if (T.slow) f.slowT = 2;
   if (T.chain && !chained) { const o = R.near.filter(x => x !== f && x.hp > 0 && Math.hypot(x.x - f.x, x.y - f.y) < 90)[0]; if (o) { R.shots.push({ zap: [f.x, f.y, o.x, o.y], t: .12 }); hurtFoe(o, dmg * .5, true); } }
 }
 function attack() {
-  const p = R.p, T = R.T; let best = null, bd = 1e9;
-  for (const f of R.near) { const d = Math.hypot(f.x - p.x, f.y - p.y) - f.r; if (d < bd && d <= T.range && sees(p.x, p.y, f.x, f.y)) { bd = d; best = f; } }
-  if (!best) return;
-  const dx = best.x - p.x, dy = best.y - p.y, L = Math.hypot(dx, dy) || 1; p.fx = dx / L; p.fy = dy / L; p.cd = 1 / (T.rate * (1 + R.bf.as)); let pd = pdmg(); if (R.next > 1) { pd *= R.next; R.next = 1; R.buffs = R.buffs.filter(b => b.n !== "Backstab"); R.txt.push({ x: best.x, y: best.y - 26, s: "BACKSTAB", c: "#f87171", t: .8 }); } const first = pd; pd = pdmg();
-  if (T.type === "melee") { p.swing = .14; snd(240, .05, "sawtooth"); for (const f of R.near) { const ex = f.x - p.x, ey = f.y - p.y, el = Math.hypot(ex, ey) || 1; if (el - f.r <= T.range && (ex * p.fx + ey * p.fy) / el > .3) hurtFoe(f, f === best ? first : pd); } }
-  else { const staff = T.type === "staff"; snd(staff ? 520 : 760, .05, staff ? "sine" : "triangle"); R.shots.push({ x: p.x, y: p.y, vx: p.fx * (staff ? 210 : 380), vy: p.fy * (staff ? 210 : 380), dmg: first, mine: 1, staff, life: T.range / (staff ? 210 : 380) + .15, hit: new Set(), pierce: T.pierce }); }
+  const p = R.p, T = R.T; let best = null, bd = 1e9; R.buffs = R.buffs.filter(b => !b.disguise);
+  for (const f of R.near) { if (f.hid) continue; const d = Math.hypot(f.x - p.x, f.y - p.y) - f.r; if (d < bd && d <= T.range * 1.15 && sees(p.x, p.y, f.x, f.y)) { bd = d; best = f; } }
+  if (best) { const dx = best.x - p.x, dy = best.y - p.y, L = Math.hypot(dx, dy) || 1; p.fx = dx / L; p.fy = dy / L; }
+  p.cd = 1 / (T.rate * (1 + R.bf.as)); let first = pdmg(), big = R.next > 1 ? (R.next >= 3 ? "BACKSTAB" : "RIPOSTE") : ""; const pd = first; if (big) first *= R.next;
+  const spend = f => { if (!big) return; R.txt.push({ x: f.x, y: f.y - 26, s: big, c: "#f87171", t: .8 }); big = ""; R.next = 1; R.buffs = R.buffs.filter(b => !b.next); };
+  if (T.type === "melee") { p.swing = .14; snd(240, .05, "sawtooth"); let used = false; for (const f of R.near) { const ex = f.x - p.x, ey = f.y - p.y, el = Math.hypot(ex, ey) || 1; if (el - f.r <= T.range && (ex * p.fx + ey * p.fy) / el > .3 && sees(p.x, p.y, f.x, f.y)) { hurtFoe(f, used ? pd : first); if (!used) spend(f); used = true; } } }
+  else { const staff = T.type === "staff", sp = staff ? 210 : 380; snd(staff ? 520 : 760, .05, staff ? "sine" : "triangle"); R.shots.push({ x: p.x, y: p.y, vx: p.fx * sp, vy: p.fy * sp, dmg: first, mine: 1, staff, life: T.range / sp + .15, hit: new Set(), pierce: T.pierce }); spend(p); if (NET && R.pvp) NET.room.send({ t: "shot", x: p.x | 0, y: p.y | 0, vx: p.fx * sp | 0, vy: p.fy * sp | 0, st: staff ? 1 : 0 }); }
 }
-function hitPlayer(dmg) { const p = R.p; if (p.dash > 0 || p.hurt > 0 || R.over) return; dmg *= (1 - R.T.arm / 100) * (1 - R.bf.def); if (R.shield > 0) { const ab = Math.min(R.shield, dmg); R.shield -= ab; dmg -= ab; if (R.shield <= 0) R.buffs = R.buffs.filter(b => !b.shield); } p.hp -= dmg; p.hurt = .35; R.ch = 0;
+function hitPlayer(dmg, src, raw) { const p = R.p; if (p.dash > 0 || p.hurt > 0 || R.over) return;
+  if (p.block && !raw) {   // a block cuts the hit; a block started just before it lands is a parry
+    if (R.time - p.blockAt < .35) { R.txt.push({ x: p.x, y: p.y - 22, s: "PARRY!", c: "#fde047", t: .9 }); snd(1400, .12, "triangle", .07); ringFx(p.x, p.y, 22, "#fde047"); if (src && src !== "peer") { src.stun = 1.6; src.wind = 0; } R.next = Math.max(R.next, 2); addBuff("Riposte", "⚔️", 4, { next: 1 }); p.hurt = .25; return; }
+    dmg *= .3; R.txt.push({ x: p.x, y: p.y - 22, s: "blocked", c: "#93c5fd", t: .6 }); }
+  dmg *= (1 - R.T.arm / 100) * (1 - R.bf.def); if (R.shield > 0) { const ab = Math.min(R.shield, dmg); R.shield -= ab; dmg -= ab; if (R.shield <= 0) R.buffs = R.buffs.filter(b => !b.shield); } p.hp -= dmg; p.hurt = .35; R.ch = 0;
   if (p.hp <= 0 && R.second) { R.second = 0; p.hp = R.T.hp * .3; p.hurt = 1.2; say("💫 Second Chance!", "You won't get another this raid"); ringFx(p.x, p.y, 60, "#fde047", .6); } snd(130, .12, "sawtooth", .06); if (navigator.vibrate) navigator.vibrate(30); if (p.hp <= 0) endRaid(false); }
 function dash() { const p = R && R.p; if (!p || R.over || R.pause || p.dashCd > 0) return; p.dash = .18; p.dashCd = 2.4 / (1 + R.T.dashp / 100); snd(900, .08, "sine"); }
 function drink() { if (!R || R.over || R.pause || R.potions < 1 || R.p.hp >= R.T.hp) return; R.potions--; const heal = R.T.hp * (.45 + R.T.potion); R.p.hp = Math.min(R.T.hp, R.p.hp + heal); R.txt.push({ x: R.p.x, y: R.p.y - 16, s: "+" + Math.round(heal), c: "#86efac", t: .9 }); snd(620, .15, "sine", .06); }
 $("dash").addEventListener("pointerdown", e => { e.preventDefault(); dash(); }); $("pot").addEventListener("pointerdown", e => { e.preventDefault(); drink(); });
 $("use").addEventListener("pointerdown", e => { e.preventDefault(); keys.use = 1; }); for (const n of ["pointerup", "pointerleave", "pointercancel"]) $("use").addEventListener(n, () => { keys.use = 0; });
+for (const [id, k] of [["atk", "atk"], ["blk", "blk"]]) { $(id).addEventListener("pointerdown", e => { e.preventDefault(); keys[k] = 1; }); for (const n of ["pointerup", "pointerleave", "pointercancel"]) $(id).addEventListener(n, () => { keys[k] = 0; }); }
+addEventListener("contextmenu", e => e.preventDefault());
 // a card in the middle of the screen; the dungeon waits while it is open
 function ask(html, wire) { R.pause = true; joy = null; keys.use = keys.e = 0; const o = $("ov"); o.innerHTML = `<div class="card">${html}</div>`; o.hidden = false; wire(o); }
 function closeAsk() { $("ov").hidden = true; if (R) R.pause = false; }
@@ -445,24 +604,28 @@ function update(dt) {
   if (!R || R.over || R.pause) return; const p = R.p, T = R.T;
   let mx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), my = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
   if (joy) { mx = joy.dx; my = joy.dy; } const ml = Math.hypot(mx, my);
-  tickBuffs(dt); if (R.over) return;
-  R.near = R.foes.filter(f => f.inv || (Math.abs(f.x - p.x) < 480 && Math.abs(f.y - p.y) < 560));
-  if (ml > .15) { const n = Math.min(1, ml); mx /= ml; my /= ml; if (!R.near.some(f => f.alert > 0)) { p.fx = mx; p.fy = my; } const v = T.speed * (1 + R.bf.sp / 100) * (p.dash > 0 ? 3.2 : 1) * n, st = Math.ceil(v * dt / 8); for (let i = 0; i < st; i++) { p.x += mx * v * dt / st; p.y += my * v * dt / st; push(p, 10); } }
+  tickBuffs(dt); if (R.over) return; R.time += dt;
+  const hunterSide = !!(R.hunt || (R.pvp && R.pvp.role === "hunter"));
+  p.block = !!(keys.blk || keys.Shift || keys.k) && p.dash <= 0; if (p.block && !p.wasBlock) p.blockAt = R.time; p.wasBlock = p.block;
+  R.near = R.foes.filter(f => f.inv || f.bot || f.isPeer || (Math.abs(f.x - p.x) < 480 && Math.abs(f.y - p.y) < 560));
+  if (ml > .15) { const n = Math.min(1, ml); mx /= ml; my /= ml; if (!R.near.some(f => f.alert > 0)) { p.fx = mx; p.fy = my; } const v = T.speed * (1 + R.bf.sp / 100) * (p.dash > 0 ? 3.2 : p.block ? .5 : 1) * n, st = Math.ceil(v * dt / 8); for (let i = 0; i < st; i++) { p.x += mx * v * dt / st; p.y += my * v * dt / st; push(p, 10); } }
   p.cd -= dt; p.dash -= dt; p.dashCd -= dt; p.hurt -= dt; p.swing -= dt; $("dash").classList.toggle("cd", p.dashCd > 0);
-  if (p.cd <= 0) attack();
+  if ((keys.atk || keys[" "] || keys.j) && p.cd <= 0 && !p.block) attack();
+  tickTraps(dt); if (R.over) return; if (R.pvp) { tickNet(dt); if (R.over) return; }
   if (keys["1"]) cast(0); if (keys["2"]) cast(1); if (keys["3"]) cast(2);
   for (const f of R.near) {
     const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1, sp = f.spd * (f.slowT > 0 ? .55 : 1); f.cd -= dt; f.slowT -= dt;
     if (f.dotT > 0) { f.dotT -= dt; f.hp -= f.dot * dt; }
+    if (f.isPeer) continue; if (f.stun > 0) { f.stun -= dt; continue; } if (f.bot) { botAI(f, dt); if (R.over) return; continue; }
     const los = !(R.bf.invis && !f.inv) && d < R.sight + f.r && sees(f.x, f.y, p.x, p.y);
     if (los) { if (f.alert <= 0) { R.txt.push({ x: f.x, y: f.y - f.r - 6, s: "!", c: "#f87171", t: .8 }); snd(f.boss ? 150 : 330, .08, "square", .03); } f.alert = 3; f.tx = p.x; f.ty = p.y; } else f.alert -= dt;
     if (f.inv) { f.alert = 9; if (los) f.nx = null; else route(f, p.x, p.y); }
     let gx, gy, v, dir = 1;
     if (f.alert > 0) {   // it has seen you: chase, or go to where it last saw you
-      f.t += dt; gx = f.tx; gy = f.ty; v = sp; if (f.inv && !los) { if (f.nx != null) { gx = f.nx; gy = f.ny; } else dir = 0; } if (f.shoot && los) dir = d > 165 ? 1 : d < 115 ? -1 : 0;
+      f.t += dt; gx = f.tx; gy = f.ty; v = sp; if (f.inv && !los) { if (f.nx != null) { gx = f.nx; gy = f.ny; } else dir = 0; } if (f.shoot && los) dir = d > 135 ? 1 : d < 95 ? -1 : 0;
       if (f.boss) { const ph = f.t % 4; v = ph < 1 ? sp * 3 : sp * .6; if (ph > 2.5 && f.cd <= 0 && los) { f.cd = 4; for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2; R.shots.push({ x: f.x, y: f.y, vx: Math.cos(an) * 130, vy: Math.sin(an) * 130, dmg: f.dmg * .7, life: 3 }); } snd(180, .2, "square", .05); } }
       if (f.shoot && los && f.cd <= 0) { f.cd = 1.9; R.shots.push({ x: f.x, y: f.y, vx: dx / d * 165, vy: dy / d * 165, dmg: f.dmg, life: 2.4 }); }
-      if (!f.shoot && d < f.r + 12 && f.cd <= 0) { f.cd = .8; hitPlayer(f.dmg); }
+      if (!f.shoot) { if (f.wind > 0) { dir = 0; f.wind -= dt; if (f.wind <= 0) { f.cd = .9; if (d < f.r + 22) hitPlayer(f.dmg, f); } } else if (d < f.r + 13 && f.cd <= 0) { f.wind = f.boss ? .6 : .45; dir = 0; } }
     } else {   // hasn't seen you: shuffle about near its post
       f.wt -= dt; if (f.wt <= 0) { f.wt = 1.5 + Math.random() * 3; f.wx = f.hx + (Math.random() - .5) * 70; f.wy = f.hy + (Math.random() - .5) * 70; }
       gx = f.wx ?? f.hx; gy = f.wy ?? f.hy; v = sp * .35;
@@ -477,21 +640,24 @@ function update(dt) {
     if (s.mine) { for (const f of R.near) if (!s.hit.has(f) && Math.hypot(f.x - s.x, f.y - s.y) < f.r + 5) { s.hit.add(f);
         if (s.staff) { for (const o of R.near) if (Math.hypot(o.x - s.x, o.y - s.y) < 38 + o.r) hurtFoe(o, o === f ? s.dmg : s.dmg * .6); R.shots.push({ boom: [s.x, s.y], t: .18, zap: 1 }); s.life = 0; }
         else { hurtFoe(f, s.dmg); if (!s.pierce) s.life = 0; } if (s.life <= 0) break; } }
-    else if (Math.hypot(p.x - s.x, p.y - s.y) < 12) { hitPlayer(s.dmg); s.life = 0; }
+    else if (!s.ghost && Math.hypot(p.x - s.x, p.y - s.y) < 12) { hitPlayer(s.dmg); s.life = 0; }
   }
   R.shots = R.shots.filter(s => s.zap ? s.t > 0 : s.life > 0);
-  for (const f of R.near) if (f.hp <= 0) { const gold = f.inv ? Math.round(60 * R.mul + R.gold * .3) : Math.round((f.boss ? 80 : 3 + Math.random() * 5) * (1 + R.depth * .3) * R.mul * (1 + T.gold / 100) * (1 + R.bf.gold)); R.gold += gold; gainXp((f.boss ? 70 : f.inv ? 50 : f.k === "sentinel" ? 16 : 6) * (1 + (R.depth - 1) * .35) * R.mul);
+  for (const f of R.near) if (f.hp <= 0 && !f.isPeer && !f.gone) {
+    if (f.bot) { const gold = 70 + f.loot * 30; R.hunt.killed++; R.hunt.gold += gold; R.txt.push({ x: f.x, y: f.y, s: "+" + gold + "🪙", c: "#fbbf24", t: .9 }); ringFx(f.x, f.y, 30, "#ef4444", .5); say(f.n.split(" ·")[0] + " hunted", R.hunt.killed + " of " + R.hunt.n, 1800); snd(200, .25, "sawtooth", .06); continue; }
+    const gold = f.inv ? Math.round(60 * R.mul + R.gold * .3) : Math.round((f.boss ? 80 : 3 + Math.random() * 5) * (1 + R.depth * .3) * R.mul * (1 + T.gold / 100) * (1 + R.bf.gold)); R.gold += gold; gainXp((f.boss ? 70 : f.inv ? 50 : f.k === "sentinel" ? 16 : 6) * (1 + (R.depth - 1) * .35) * R.mul);
     if (f.inv) { const it = rollItem(R.depth * 3 + 8); R.bag.push(it); say("Invader defeated!", `+${gold} gold and <span style="color:${RAR[it.r][1]}">${BASE[it.b].ic} ${BASE[it.b].n}</span>`, 3000); } R.txt.push({ x: f.x, y: f.y, s: "+" + gold + "🪙", c: "#fbbf24", t: .9 }); snd(660, .05, "triangle"); }
-  R.foes = R.foes.filter(f => f.hp > 0);
+  R.foes = R.foes.filter(f => f.hp > 0 || f.isPeer);
+  if (R.hunt) { const Hn = R.hunt, left = R.foes.filter(f => f.bot).length; Hn.time -= dt; if (!left || Hn.time <= 0) { Hn.escaped += left; return huntEnd(false); } }
   R.txt.forEach(t => { t.t -= dt; t.y -= 28 * dt; }); R.txt = R.txt.filter(t => t.t > 0);
   if (R.over) return;
-  for (const c of R.chests) if (!c.open && Math.hypot(p.x - c.x, p.y - c.y) < 24) {
-    c.open = true; const got = [], n = 1 + (Math.random() < .3 + T.scav ? 1 : 0); for (let i = 0; i < n; i++) { const it = rollItem(R.depth * 3 + (R.mul > 1 ? 4 : 0)); R.bag.push(it); got.push(`<span style="color:${RAR[it.r][1]}">${BASE[it.b].ic} ${BASE[it.b].n}</span>`); }
-    const gold = Math.round((8 + Math.random() * 14) * (1 + R.depth * .3) * R.mul * (1 + T.gold / 100) * (1 + R.bf.gold)); R.gold += gold; if (Math.random() < .22) { R.potions++; got.push("🧪 Healing potion"); }
+  for (const c of R.chests) if (!c.open && !hunterSide && Math.hypot(p.x - c.x, p.y - c.y) < 24) {
+    c.open = true; const got = [], n = c.vault ? 3 : 1 + (Math.random() < .3 + T.scav ? 1 : 0); for (let i = 0; i < n; i++) { let it = rollItem(R.depth * 3 + (R.mul > 1 ? 4 : 0)); if (c.vault) for (let q = 0; q < 40 && it.r < 2; q++) it = rollItem(R.depth * 3 + 10); R.bag.push(it); got.push(`<span style="color:${RAR[it.r][1]}">${BASE[it.b].ic} ${BASE[it.b].n}</span>`); }
+    const gold = Math.round((8 + Math.random() * 14) * (c.vault ? 4 : 1) * (1 + R.depth * .3) * R.mul * (1 + T.gold / 100) * (1 + R.bf.gold)); R.gold += gold; if (Math.random() < .22) { R.potions++; got.push("🧪 Healing potion"); }
     say(got.join("<br>"), "+" + gold + " gold", 2200); snd(1040, .2, "sine", .06);
   }
   // gates, stairs and shops: walk up and use them
-  R.use = null; for (const s of R.spots) if (Math.hypot(p.x - s.x, p.y - s.y) < 36) R.use = s;
+  R.use = null; if (!hunterSide) for (const s of R.spots) if (Math.hypot(p.x - s.x, p.y - s.y) < 36) R.use = s;
   const u = R.use, held = keys.e || keys.use;
   if (u && u.kind === "extract" && held) { R.ch += dt; if (R.ch >= 3) { endRaid(true); return; } } else R.ch = 0;
   if (u && held && !R.pressed && u.kind !== "extract") { R.pressed = true; keys.use = keys.e = 0; if (u.kind === "shop") shop(u); else { descend(); snd(200, .3, "sine", .06); return; } }
@@ -502,9 +668,11 @@ function update(dt) {
       const sc = (1 + (R.depth - 1) * .3) * R.mul, nm = RIVALS[Math.random() * RIVALS.length | 0]; R.inv = true;
       R.foes.push({ k: "inv", n: nm, inv: 1, c: "#d93ea0", hp: 110 * sc, max: 110 * sc, dmg: 11 * sc, spd: 96, r: 10, x, y, hx: x, hy: y, tx: x, ty: y, cd: 1, t: 0, wt: 0, dot: 0, dotT: 0, slowT: 0, alert: 9 });
       say("INVADER!", nm + " is hunting you for your loot. Beat them to take theirs.", 3600); snd(90, .5, "sawtooth", .07); break; } }
-  const hp = Math.max(0, p.hp); $("hp").firstChild.style.transform = `scaleX(${hp / T.hp})`; $("hp").lastChild.textContent = Math.ceil(hp) + " / " + Math.round(T.hp); $("hRoom").textContent = "Lv" + SV.lvl + " · Depth " + R.depth + (SV.mode && SV.mode !== "Normal" ? " · " + SV.mode : ""); $("hBag").textContent = "🎒 " + R.bag.length + " · 🪙 " + R.gold; $("pot").textContent = "🧪 " + R.potions; $("use").classList.toggle("cd", !R.use); $("pot").classList.toggle("cd", R.potions < 1);
+  const hp = Math.max(0, p.hp); $("hp").firstChild.style.transform = `scaleX(${hp / T.hp})`; $("hp").lastChild.textContent = Math.ceil(hp) + " / " + Math.round(T.hp); $("hRoom").textContent = R.hunt ? HUNTERS[R.hunt.kind].ic + " " + R.hunt.kind : R.pvp ? (R.pvp.role === "hunter" ? "Hunter" : "Hunted") : "Lv" + SV.lvl + " · Depth " + R.depth + (SV.mode && SV.mode !== "Normal" ? " · " + SV.mode : ""); $("hBag").textContent = "🎒 " + R.bag.length + " · 🪙 " + R.gold; $("pot").textContent = "🧪 " + R.potions; $("use").classList.toggle("cd", !R.use); $("pot").classList.toggle("cd", R.potions < 1);
 }
 function endRaid(out) {
+  if (R.hunt) return huntEnd(true);
+  if (R.pvp) { const me = R.pvp.role, w = out ? "prey" : me === "prey" ? "hunter" : "prey", why = out ? "The Vaultbreaker escaped through the gate." : me === "prey" ? "The Hunter caught the Vaultbreaker." : "The Vaultbreaker killed the Hunter."; if (out) R.extracted = true; if (NET) NET.room.send({ t: "end", w, why }); return pvpEnd(w, why); }
   R.over = true; const bag = R.bag, gold = out ? R.gold : Math.floor(R.gold / 4); let kept = [];
   if (out) { kept = bag.slice(0, Math.max(0, 40 - SV.stash.length)); SV.stash.push(...kept); bag.slice(kept.length).forEach(it => SV.gold += price(it)); }
   SV.gold += gold; if (out) gainXp(25 * R.depth * R.mul); save(); snd(out ? 990 : 110, .4, out ? "triangle" : "sawtooth", .07);
@@ -540,14 +708,19 @@ function draw() {
       g.fillStyle = "#6d28d9"; g.beginPath(); g.arc(s.x, s.y - 68, 9, 0, 7); g.fill(); g.fillStyle = "#f5d0a9"; g.beginPath(); g.arc(s.x, s.y - 66, 5, 0, 7); g.fill(); g.font = "13px system-ui"; g.fillText("🧪", s.x - 18, s.y - 41); g.fillText("🛡️", s.x + 2, s.y - 41); g.fillText("👢", s.x + 20, s.y - 41); g.fillStyle = "#fde68a"; g.font = "800 10px system-ui"; g.fillText("SHOP", s.x, s.y + 4); } }
   for (const c of R.chests) { if (Math.abs(c.x - p.x) > W || Math.abs(c.y - p.y) > H) continue; g.fillStyle = "#0006"; g.beginPath(); g.ellipse(c.x, c.y + 10, 14, 4, 0, 0, 7); g.fill();
     if (c.open) { g.fillStyle = "#57301a"; g.fillRect(c.x - 12, c.y - 2, 24, 12); g.fillStyle = "#3b2010"; g.fillRect(c.x - 12, c.y - 10, 24, 8); g.fillStyle = "#1a0f08"; g.fillRect(c.x - 9, c.y - 1, 18, 5); }
-    else { g.fillStyle = "#92400e"; g.fillRect(c.x - 12, c.y - 8, 24, 18); g.fillStyle = "#b45309"; g.fillRect(c.x - 12, c.y - 8, 24, 7); g.fillStyle = "#fbbf24"; g.fillRect(c.x - 12, c.y - 2, 24, 3); g.fillRect(c.x - 2.5, c.y - 4, 5, 8); g.fillRect(c.x - 12, c.y - 8, 3, 18); g.fillRect(c.x + 9, c.y - 8, 3, 18); glow.push([c.x, c.y, "#fbbf24", .5]); } }
-  for (const f of R.near || []) {
+    else { g.fillStyle = "#92400e"; g.fillRect(c.x - 12, c.y - 8, 24, 18); g.fillStyle = "#b45309"; g.fillRect(c.x - 12, c.y - 8, 24, 7); g.fillStyle = "#fbbf24"; g.fillRect(c.x - 12, c.y - 2, 24, 3); g.fillRect(c.x - 2.5, c.y - 4, 5, 8); g.fillRect(c.x - 12, c.y - 8, 3, 18); g.fillRect(c.x + 9, c.y - 8, 3, 18); glow.push([c.x, c.y, "#fbbf24", c.vault ? 1.1 : .5]); if (c.vault) { g.strokeStyle = "#fde047"; g.lineWidth = 2; g.strokeRect(c.x - 15, c.y - 11, 30, 24); g.fillStyle = "#fde047"; g.font = "800 8px system-ui"; g.textAlign = "center"; g.fillText("VAULT CHEST", c.x, c.y - 16); } } }
+  drawTraps(p, now, glow);
+  for (const f of R.near || []) { if (f.hid) continue;
     g.fillStyle = "#0006"; g.beginPath(); g.ellipse(f.x, f.y + f.r * .8, f.r, f.r * .4, 0, 0, 7); g.fill();
     g.fillStyle = f.slowT > 0 ? "#93c5fd" : f.c; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill(); g.strokeStyle = f.dotT > 0 ? "#f97316" : "#0008"; g.lineWidth = 2; g.stroke();
     const tx = f.alert > 0 ? p.x : f.wx ?? f.x, ty = f.alert > 0 ? p.y : f.wy ?? f.y + 1, ex = tx - f.x, ey = ty - f.y, el = Math.hypot(ex, ey) || 1; g.fillStyle = f.alert > 0 ? "#7f1d1d" : "#111"; g.beginPath(); g.arc(f.x + ex / el * f.r * .4 - 3, f.y + ey / el * f.r * .4, f.r * .16 + 1, 0, 7); g.arc(f.x + ex / el * f.r * .4 + 3, f.y + ey / el * f.r * .4, f.r * .16 + 1, 0, 7); g.fill();
     if (f.k === "sentinel" || f.boss) { g.fillStyle = "#fde047"; g.beginPath(); g.moveTo(f.x - f.r * .6, f.y - f.r * .8); g.lineTo(f.x - f.r * .6, f.y - f.r * 1.3); g.lineTo(f.x - f.r * .3, f.y - f.r); g.lineTo(f.x, f.y - f.r * 1.4); g.lineTo(f.x + f.r * .3, f.y - f.r); g.lineTo(f.x + f.r * .6, f.y - f.r * 1.3); g.lineTo(f.x + f.r * .6, f.y - f.r * .8); g.fill(); }
     if (f.hp < f.max) { g.fillStyle = "#000a"; g.fillRect(f.x - f.r, f.y - f.r - 8, f.r * 2, 4); g.fillStyle = "#ef4444"; g.fillRect(f.x - f.r, f.y - f.r - 8, f.r * 2 * Math.max(0, f.hp / f.max), 4); }
-    if (f.inv) { g.fillStyle = "#ff7ac8"; g.font = "800 10px system-ui"; g.textAlign = "center"; g.fillText(f.n, f.x, f.y - f.r - 12); }
+    if (f.inv || f.bot || f.isPeer) { g.fillStyle = f.inv ? "#ff7ac8" : f.isPeer ? "#fff" : f.c; g.font = "800 9px system-ui"; g.textAlign = "center"; g.fillText(f.n, f.x, f.y - f.r - 12); }
+    if (f.isPeer && f.max) { g.fillStyle = "#000a"; g.fillRect(f.x - 12, f.y - f.r - 8, 24, 4); g.fillStyle = "#ef4444"; g.fillRect(f.x - 12, f.y - f.r - 8, 24 * Math.max(0, Math.min(1, f.hp / f.max)), 4); if (f.swing > 0) { g.strokeStyle = "#fff9"; g.lineWidth = 4; g.beginPath(); g.arc(f.x, f.y, 30, 0, 7); g.stroke(); } if (f.blk) { g.strokeStyle = "#60a5fa"; g.lineWidth = 3; g.beginPath(); g.arc(f.x, f.y, 14, 0, 7); g.stroke(); } }
+    if (f.wind > 0) { const k = 1 - f.wind / .45; g.strokeStyle = "#ef4444"; g.lineWidth = 2.5; g.beginPath(); g.arc(f.x, f.y, f.r + 4 + k * 9, 0, 7); g.stroke(); g.fillStyle = "#ef4444"; g.font = "800 15px system-ui"; g.textAlign = "center"; g.fillText("!", f.x, f.y - f.r - 13); }
+    if (f.stun > 0) { g.font = "12px system-ui"; g.textAlign = "center"; g.fillText("💫", f.x + Math.sin(now * 8) * 5, f.y - f.r - 10); }
+    if (f.bot && f.ch > 0) { g.fillStyle = "#000a"; g.fillRect(f.x - 14, f.y + f.r + 5, 28, 4); g.fillStyle = "#22c55e"; g.fillRect(f.x - 14, f.y + f.r + 5, 28 * f.ch / 3, 4); }
   }
   for (const s of R.shots) {
     if (s.boom) { g.strokeStyle = "#c084fc"; g.lineWidth = 3; g.beginPath(); g.arc(s.boom[0], s.boom[1], 40 * (1 - s.t / .18) + 6, 0, 7); g.stroke(); }
@@ -559,6 +732,7 @@ function draw() {
     if (!s.used) { glow.push([s.x, s.y - 10, col, .7]); g.font = "15px system-ui"; g.textAlign = "center"; g.fillText(ic, s.x, s.y - 9 + Math.sin(now * 3 + s.x) * 2); } }
   for (const z of R.zones) { g.strokeStyle = "#ef4444"; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.arc(z.x, z.y, z.r, 0, 7); g.stroke(); g.setLineDash([]); g.fillStyle = "#ef444433"; g.beginPath(); g.arc(z.x, z.y, z.r * (1 - z.t / z.T), 0, 7); g.fill(); }
   for (const r of R.rings) { g.globalAlpha = r.t / r.T; g.strokeStyle = r.col; g.lineWidth = 4; g.beginPath(); g.arc(r.x, r.y, r.r * (1.05 - r.t / r.T * .5), 0, 7); g.stroke(); g.fillStyle = r.col + "33"; g.fill(); } g.globalAlpha = 1;
+  if (p.block) { g.strokeStyle = "#93c5fd"; g.lineWidth = 4; g.beginPath(); g.arc(p.x, p.y, 15, Math.atan2(p.fy, p.fx) - 1.1, Math.atan2(p.fy, p.fx) + 1.1); g.stroke(); }
   if (R.shield > 0) { g.strokeStyle = "#60a5fa"; g.lineWidth = 3; g.globalAlpha = .7; g.beginPath(); g.arc(p.x, p.y, 16 + Math.sin(now * 6), 0, 7); g.stroke(); g.globalAlpha = 1; }
   // the Vaultbreaker
   const an = Math.atan2(p.fy, p.fx), chest = SV.eq.chest, helm = SV.eq.helm;
@@ -572,12 +746,15 @@ function draw() {
   if (T.type === "bow") g.arc(p.x + p.fx * 10, p.y + p.fy * 10, 8, an - 1.2, an + 1.2); else { g.moveTo(p.x + p.fx * 8 - p.fy * 7, p.y + p.fy * 8 + p.fx * 7); g.lineTo(p.x + p.fx * 24 - p.fy * 7, p.y + p.fy * 24 + p.fx * 7); } g.stroke();
   g.globalAlpha = 1;
   // darkness, with your lantern and the torches cutting holes in it
-  g.restore(); const dk = g.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 270); dk.addColorStop(0, "rgba(5,4,9,0)"); dk.addColorStop(.55, "rgba(5,4,9,.6)"); dk.addColorStop(1, "rgba(5,4,9,.97)"); g.fillStyle = dk; g.fillRect(0, 0, W, H);
+  g.restore(); const dk = g.createRadialGradient(W / 2, H / 2, W * .18, W / 2, H / 2, Math.max(W, H) * .62); dk.addColorStop(0, "rgba(5,4,9,0)"); dk.addColorStop(.55, "rgba(5,4,9,.6)"); dk.addColorStop(1, "rgba(5,4,9,.97)"); g.fillStyle = dk; g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = "lighter"; for (const [x, y, c, s] of glow) { const X = x - cx, Y = y - cy, r = 60 * (s || 1), gr = g.createRadialGradient(X, Y, 2, X, Y, r); gr.addColorStop(0, (c || "#f97316") + "55"); gr.addColorStop(1, (c || "#f97316") + "00"); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); } g.globalCompositeOperation = "source-over";
   g.save(); g.translate(-cx, -cy); g.textAlign = "center"; for (const t of R.txt) { g.globalAlpha = Math.min(1, t.t * 2.5); g.fillStyle = t.c; g.font = "800 13px system-ui"; g.fillText(t.s, t.x, t.y); } g.restore(); g.globalAlpha = 1;
   // compass: points at the nearest way out, stairs and shop
   const marks = [["extract", "#22c55e", "OUT"], ["stairs", "#ef4444", "DOWN"], ["shop", "#fbbf24", "SHOP"]].map(([k, col, lab]) => [nearestSpot(k), col, lab]); const iv = R.foes.find(f => f.inv); if (iv) marks.push([{ x: iv.x, y: iv.y, d: Math.hypot(iv.x - p.x, iv.y - p.y) }, "#ff7ac8", iv.n.toUpperCase()]);
-  for (const [b, col, lab] of marks) { if (!b || b.d < 150) continue; const a = Math.atan2(b.y - p.y, b.x - p.x), X = W / 2 + Math.cos(a) * 74, Y = H / 2 + Math.sin(a) * 74;
+  if (R.hunt && R.bf.xray) for (const f of R.foes) if (f.bot) marks.push([{ x: f.x, y: f.y, d: Math.max(151, Math.hypot(f.x - p.x, f.y - p.y)) }, f.c, f.n.split(" ·")[0].toUpperCase()]);
+  if (R.pvp) { const f = R.peer, d = Math.hypot(f.x - p.x, f.y - p.y); if (R.pvp.role === "prey" ? d < 330 && !f.hid : R.bf.xray) marks.push([{ x: f.x, y: f.y, d: Math.max(151, d) }, "#ef4444", f.n]); }
+  if (R.hunt || R.pvp) { const tm = Math.max(0, R.hunt ? R.hunt.time : R.pvp.time), s = "⏱ " + (tm / 60 | 0) + ":" + String(tm % 60 | 0).padStart(2, "0") + (R.hunt ? "  ·  hunted " + R.hunt.killed + "/" + R.hunt.n : ""); g.font = "800 13px system-ui"; g.textAlign = "center"; g.lineWidth = 3; g.strokeStyle = "#000"; g.strokeText(s, W / 2, 62); g.fillStyle = tm < 45 ? "#f87171" : "#fff"; g.fillText(s, W / 2, 62); }
+  for (const [b, col, lab] of marks) { if (!b || b.d < 150) continue; const a = Math.atan2(b.y - p.y, b.x - p.x), X = W / 2 + Math.cos(a) * 60, Y = H / 2 + Math.sin(a) * 60;
     g.save(); g.translate(X, Y); g.rotate(a); g.fillStyle = col; g.globalAlpha = .85; g.beginPath(); g.moveTo(9, 0); g.lineTo(-5, -6); g.lineTo(-5, 6); g.fill(); g.restore(); g.fillStyle = col; g.font = "800 8px system-ui"; g.textAlign = "center"; g.fillText(lab + " " + Math.round(b.d / TS) + "m", X, Y + (Math.sin(a) > 0 ? 16 : -10)); }
   R.buffs.forEach((b, i) => { const X = 14 + i * 44, Y = 44; g.fillStyle = "#000a"; g.beginPath(); g.roundRect ? g.roundRect(X, Y, 40, 22, 8) : g.rect(X, Y, 40, 22); g.fill(); g.font = "12px system-ui"; g.textAlign = "left"; g.fillStyle = "#fff"; g.fillText(b.ic, X + 4, Y + 16); g.font = "800 10px system-ui"; g.fillText(b.shield ? Math.ceil(R.shield) : Math.ceil(b.t) + "s", X + 21, Y + 15); });
   if (R.use && !R.pause) { g.fillStyle = "#ffd98a"; g.font = "800 14px system-ui"; g.textAlign = "center"; const k = R.use.kind; g.fillText(k === "extract" ? (R.ch > 0 ? "Extracting… " + (3 - R.ch).toFixed(1) + "s" : "Hold USE to extract") : k === "stairs" ? "Tap USE to go down to depth " + (R.depth + 1) : "Tap USE to shop", W / 2, H / 2 + 60);
@@ -585,9 +762,10 @@ function draw() {
   if (joy) { g.strokeStyle = "#ffffff33"; g.lineWidth = 2; g.beginPath(); g.arc(joy.x0, joy.y0, 34, 0, 7); g.stroke(); g.fillStyle = "#ffffff44"; g.beginPath(); g.arc(joy.x0 + joy.dx * 34, joy.y0 + joy.dy * 34, 14, 0, 7); g.fill(); }
 }
 function loop(t) { const dt = Math.min(.04, (t - last) / 1000 || 0); last = t; update(dt); draw(); requestAnimationFrame(loop); }
-cv.addEventListener("pointerdown", e => { if (R && !R.pause) joy = { id: e.pointerId, x0: e.clientX / K, y0: e.clientY / K, dx: 0, dy: 0 }; });
+cv.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") { if (e.button === 2) keys.blk = 1; else keys.atk = 1; return; } if (R && !R.pause) joy = { id: e.pointerId, x0: e.clientX / K, y0: e.clientY / K, dx: 0, dy: 0 }; });
 addEventListener("pointermove", e => { if (!joy || e.pointerId !== joy.id) return; let dx = (e.clientX / K - joy.x0) / 34, dy = (e.clientY / K - joy.y0) / 34; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } joy.dx = dx; joy.dy = dy; });
-const up = e => { if (joy && e.pointerId === joy.id) joy = null; }; addEventListener("pointerup", up); addEventListener("pointercancel", up);
-addEventListener("keydown", e => { keys[e.key] = 1; if (e.key === " ") dash(); if (e.key === "q") drink(); }); addEventListener("keyup", e => { keys[e.key] = 0; });
-camp(); requestAnimationFrame(loop);
+const up = e => { if (e.pointerType === "mouse") { keys.atk = keys.blk = 0; } if (joy && e.pointerId === joy.id) joy = null; }; addEventListener("pointerup", up); addEventListener("pointercancel", up);
+addEventListener("keydown", e => { keys[e.key] = 1; if (e.key === " ") e.preventDefault(); if (e.key === "c" || e.key === "l") dash(); if (e.key === "q") drink(); }); addEventListener("keyup", e => { keys[e.key] = 0; });
+Room.hide(); camp(); requestAnimationFrame(loop);
+if (new URLSearchParams(location.search).get("room")) { tab = "hunt"; camp(); huntFriend(); }   // opened from a friend's invite link
 </script></body></html>

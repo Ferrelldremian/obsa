@@ -104,7 +104,7 @@ const Phone = (() => {
           <div class="grid">${APPS.map((a, i) => appBtn(a, i)).join("")}<button class="app addapp" id="phAdd" aria-label="Add apps"><span class="tile" style="--c:#ffffff">${ICONS.plus}</span><span class="lb">Add apps</span></button><div class="emptyhome" id="phEmpty">Your home screen is empty.<br>Tap <b>Add apps</b> to choose your apps.</div></div>
           <label class="srch"><input id="phFind" placeholder="SEARCH" autocomplete="off"></label>
           <div class="dock">${DOCK.map(id => { const i = APPS.findIndex(a => a.id === id); return appBtn(APPS[i], i, true); }).join("")}</div></div>
-        <div class="scr" id="phScr"></div>
+        <div class="scr" id="phScr"></div><button class="fback" id="phFBack" aria-label="Back">‹</button>
       </div>
       <div class="nav"><button id="phBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M17 4L6 12l11 8z"/></svg></button><button id="phHome" aria-label="Home"><i></i></button></div>
     </div></div>`;
@@ -116,6 +116,7 @@ const Phone = (() => {
     });
     el.querySelector("#phBack").onclick = () => { if (el.classList.contains("inapp")) history.back(); };
     el.querySelector("#phTBack").onclick = () => { if (el.classList.contains("inapp")) history.back(); };
+    el.querySelector("#phFBack").onclick = () => { if (el.classList.contains("inapp")) history.back(); };
     el.querySelector("#phHome").onclick = () => { if (el.classList.contains("inapp")) { beep(520, .05); home(); } };
     el.querySelector("#phFind").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase();
       applyHome(q); });
@@ -231,7 +232,7 @@ const Phone = (() => {
   function screen(name, html, cls = "", same, re) {
     leave();
     const s = el.querySelector("#phScr"); s.className = "scr " + cls; s.innerHTML = html; s.scrollTop = 0;
-    el.classList.add("inapp"); title(name); status(name === "Werewolf X" ? "Playing Werewolf X" : cls.includes("frame") ? "In " + name : "Browsing " + name);
+    el.classList.add("inapp", "full"); el.classList.toggle("fullframe", cls.includes("frame")); title(name); status(name === "Werewolf X" ? "Playing Werewolf X" : cls.includes("frame") ? "In " + name : "Browsing " + name);
     if (!same) { depth++; history.pushState({ drexPhone: depth }, ""); stack.push(re || null); }
     return s;
   }
@@ -243,7 +244,7 @@ const Phone = (() => {
     status("On the home screen");
     leave(); stack.length = 0;
     const s = el.querySelector("#phScr"); s.innerHTML = ""; s.className = "scr";   // the last app's screen mustn't take up space on the home screen
-    el.classList.remove("inapp"); highlight(-1); title("DREX");
+    el.classList.remove("inapp", "full", "fullframe"); highlight(-1); title("DREX");
     try { vstate.key = null; } catch (e) {}   // Hashtag locks again whenever you leave it
   }
   function frame(name, src) { screen(name, `<iframe src="${src}" title="${name}" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame"); }
@@ -1110,10 +1111,12 @@ const Phone = (() => {
     reflex: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
     hotline: '<path d="M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zm1 3v12h8V5zm4 13.2a1.1 1.1 0 100 2.2 1.1 1.1 0 000-2.2z" fill-rule="evenodd"/><path d="M10 8h4v2h-4zM10 12h4v2h-4z"/>',
     vaultbreakers: '<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/><path d="M12 7.5l1.3 2.8 3 .4-2.2 2.1.6 3-2.7-1.5-2.7 1.5.6-3-2.2-2.1 3-.4z" class="h"/>',
+    faces: '<circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="9.5" r="1.5" class="hole"/><circle cx="15.5" cy="9.5" r="1.5" class="hole"/><path d="M7.5 14c2.5 3 6.5 3 9 0" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>',
     dig: '<path d="M4 3c5-1 11 0 16 4l-2.4 2.4C14.5 7 10 6 5 6.6z"/><path d="M13.2 8.2l2.6 2.6L6 20.6 3.4 18z"/>',
   };
   const gIcon = id => `<svg viewBox="0 0 24 24">${GI[id] || ""}</svg>`;
   const GAMES = [
+    { id: "faces", name: "Happy or Sad", c: "#fde047", d: "Happy goes right, sad goes left. Fast!" },
     { id: "vaultbreakers", name: "Vaultbreakers 2D", c: "#fbbf24", d: "Raid the vault, loot gear, get out alive" },
     { id: "dig", name: "Vault Digger", c: "#d97706", d: "Dig deep, outrun the lava" },
     { id: "flappy", name: "Flappy", c: "#4ec0ca", d: "Tap to fly through the pipes" },
@@ -1209,7 +1212,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 77;
+  const APP_V = 78;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
