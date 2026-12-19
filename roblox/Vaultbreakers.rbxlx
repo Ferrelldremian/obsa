@@ -213,7 +213,7 @@ task.delay(20, close) -- never trap anyone on the title screen
 ]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000A"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000009"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v10.0"
+Items.VERSION = "v10.1"
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -3028,7 +3028,7 @@ local function buildStory(floor, runId, bracket, allowHunters)
 	def.origin = Vector3.new(-1400, 0, -1600 + slot * 260)
 	def.lootBonus = math.min(32, math.floor(base.lootBonus / 2) + floor * 2)
 	def.index = 10 + slot
-	def.floor = floor
+	-- (the floor number lives on D.floor below; def.floor is the floor's colour and must stay a colour)
 	local D
 	if isSanctuary(floor) then
 		def.name = "Sanctuary · Floor " .. floor

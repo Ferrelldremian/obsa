@@ -1140,7 +1140,7 @@ local function buildStory(floor, runId, bracket, allowHunters)
 	def.origin = Vector3.new(-1400, 0, -1600 + slot * 260)
 	def.lootBonus = math.min(32, math.floor(base.lootBonus / 2) + floor * 2)
 	def.index = 10 + slot
-	def.floor = floor
+	-- (the floor number lives on D.floor below; def.floor is the floor's colour and must stay a colour)
 	local D
 	if isSanctuary(floor) then
 		def.name = "Sanctuary · Floor " .. floor
