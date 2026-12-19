@@ -14,7 +14,9 @@ Pick a class, enter a shared maze vault, search chests, fight skeletons, the Lic
 3. In the Creator Dashboard, set the experience to Public and fill in the age/content questionnaire.
 
 ## Files
-- `src/shared/Items.lua` classes, rarities, loot tables
+- `src/shared/Items.lua` classes, abilities, the hex spellbook boards, combos, rarities, loot tables
+- `src/server/Status.lua` burn, poison, slow, stun and shock, and the combos they set off
+- `src/server/Abilities.lua` what each kind of ability does
 - `src/server/Main.server.lua` lobby, maze, monsters, combat, saving
 - `src/client/Client.client.lua` menus, HUD, controls (PC, phone, gamepad)
 - `src/character/Health.server.lua` turns off auto-healing (use potions)

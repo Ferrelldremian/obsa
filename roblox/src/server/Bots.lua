@@ -276,7 +276,9 @@ local function attack(b, target, dist)
 			if b.tracks.slash then
 				b.tracks.slash:Play(0.05)
 			end
-			Ctx.damage(target, b.dm * (0.9 + math.random() * 0.2), b)
+			if Ctx.damage(target, b.dm * (0.9 + math.random() * 0.2), b) > 0 then
+				Ctx.botHit(b, target)
+			end
 		end
 	else
 		local pos = b.root.Position
@@ -297,8 +299,8 @@ local function attack(b, target, dist)
 			local hit = math.random() < 0.7
 			local to = target.root.Position + (hit and Vector3.zero or Vector3.new(math.random(-4, 4), math.random(0, 3), math.random(-4, 4)))
 			Ctx.bolt(from, to, b.cls == "Wizard" and Color3.fromRGB(150, 110, 255) or Color3.fromRGB(230, 220, 180), b.cls == "Wizard" and 0.5 or 0.15)
-			if hit then
-				Ctx.damage(target, b.dm * (0.9 + math.random() * 0.2), b)
+			if hit and Ctx.damage(target, b.dm * (0.9 + math.random() * 0.2), b) > 0 then
+				Ctx.botHit(b, target)
 			end
 		end
 	end
@@ -310,6 +312,10 @@ function Bots.step(D, dt)
 		local b = D.bots[i]
 		if b and not b.dead and b.root.Parent and b.hum.Health > 0 then
 			local pos = b.root.Position
+			if (b.stunUntil or 0) > os.clock() then
+				b.hum:MoveTo(pos) -- stunned: stands still and cannot hit
+				continue
+			end
 			local vel = b.root.AssemblyLinearVelocity
 			setAnim(b, Vector3.new(vel.X, 0, vel.Z).Magnitude > 1.5)
 			if b.hum.Health < b.hum.MaxHealth * 0.35 and b.potions > 0 then
