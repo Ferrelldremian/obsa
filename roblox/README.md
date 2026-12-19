@@ -17,5 +17,7 @@ Pick a class, enter a shared maze vault, search chests, fight skeletons, the Lic
 - `src/shared/Items.lua` classes, rarities, loot tables
 - `src/server/Main.server.lua` lobby, maze, monsters, combat, saving
 - `src/client/Client.client.lua` menus, HUD, controls (PC, phone, gamepad)
+- `src/server/World.lua` builds the hall (stations, tavern, library, armoury, mirror) and the dungeon mazes
+- `src/server/Bots.lua` NPC adventurers, the people who work in the hall, and their conversations; `src/server/Talk.lua` holds what they say
 - `src/character/Health.server.lua` turns off auto-healing (use potions)
 - `default.project.json` for Rojo users; `tools/build_place.py` rebuilds the .rbxlx without Rojo

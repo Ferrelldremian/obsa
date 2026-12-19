@@ -173,16 +173,14 @@ function World.buildLobby(Items)
 	local out = { gates = {} }
 	-- merchant stall
 	local counter = part({ Name = "Counter", Size = Vector3.new(12, 3.5, 3), Position = Vector3.new(-45, 1.75, 0), Color = Color3.fromRGB(92, 62, 36), Material = Enum.Material.Wood, Parent = f })
-	local merchant = part({ Name = "Merchant", Size = Vector3.new(3, 6, 2), Position = Vector3.new(-48, 3, 0), Color = Color3.fromRGB(120, 70, 150), Parent = f })
-	part({ Size = Vector3.new(2.2, 2.2, 2.2), Position = Vector3.new(-48, 7.2, 0), Color = Color3.fromRGB(230, 190, 150), Parent = f })
-	part({ Size = Vector3.new(3, 1.6, 3), Position = Vector3.new(-48, 8.8, 0), Color = Color3.fromRGB(70, 30, 90), Parent = f })
+	local merchant = part({ Name = "MerchantSign", Size = Vector3.new(6, 1.6, 0.4), Position = Vector3.new(-45, 8.6, 2.9), Color = Color3.fromRGB(66, 42, 26), Material = Enum.Material.Wood, CanCollide = false, Parent = f })
 	for i = 0, 5 do
 		part({ Size = Vector3.new(2, 0.4, 6), Position = Vector3.new(-50 + i * 2, 10.5, 0), Color = i % 2 == 0 and Color3.fromRGB(170, 40, 45) or Color3.fromRGB(235, 220, 190), Material = Enum.Material.SmoothPlastic, Parent = f })
 	end
 	for _, z in ipairs({ -2.6, 2.6 }) do
 		part({ Size = Vector3.new(0.5, 10.5, 0.5), Position = Vector3.new(-39.5, 5.25, z), Color = Color3.fromRGB(66, 42, 26), Material = Enum.Material.Wood, Parent = f })
 	end
-	World.sign(merchant, "Merchant", Color3.fromRGB(255, 210, 120), 7)
+	World.sign(merchant, "Merchant  ·  Buy & Sell", Color3.fromRGB(255, 210, 120), 2.2)
 	World.prompt(counter, "Merchant", "Trade", "Merchant", 0, 12)
 	light(merchant, Color3.fromRGB(255, 200, 140), 20, 1)
 	-- blacksmith and anvil
@@ -195,16 +193,13 @@ function World.buildLobby(Items)
 	ff.Heat = 6
 	ff.Parent = coals
 	light(coals, Color3.fromRGB(255, 140, 60), 30, 2)
-	local smith = part({ Size = Vector3.new(3, 6, 2), Position = Vector3.new(-49, 3, -26), Color = Color3.fromRGB(90, 60, 40), Parent = f })
-	part({ Size = Vector3.new(2.2, 2.2, 2.2), Position = Vector3.new(-49, 7.2, -26), Color = Color3.fromRGB(210, 160, 120), Parent = f })
-	World.sign(smith, "Blacksmith", Color3.fromRGB(255, 170, 90), 5)
+	World.sign(forge, "Blacksmith  ·  Craft & Upgrade", Color3.fromRGB(255, 170, 90), 8)
 	World.prompt(anvil, "Blacksmith", "Craft & upgrade", "Blacksmith", 0, 12)
-	_ = forge
 	-- stash
 	local stash = part({ Name = "Stash", Size = Vector3.new(6, 3.5, 3.5), Position = Vector3.new(-45, 1.75, 24), Color = Color3.fromRGB(150, 105, 45), Material = Enum.Material.Wood, Parent = f })
 	part({ Size = Vector3.new(6.2, 0.6, 3.7), Position = Vector3.new(-45, 3.3, 24), Color = Color3.fromRGB(217, 164, 65), Material = Enum.Material.Metal, Parent = f })
-	World.sign(stash, "Stash & Gear")
-	World.prompt(stash, "Stash", "Open", "Stash", 0, 12)
+	World.sign(stash, "Armoury  ·  Stash & Equipment", Color3.fromRGB(217, 164, 65), 9.5)
+	World.prompt(stash, "Stash", "Open your gear", "Armoury", 0, 12)
 	-- training dummy
 	local dummy = part({ Name = "Dummy", Size = Vector3.new(2.5, 6, 2.5), Position = Vector3.new(45, 3, 20), Color = Color3.fromRGB(180, 150, 100), Material = Enum.Material.SmoothPlastic, Parent = f })
 	part({ Size = Vector3.new(6, 0.8, 0.8), Position = Vector3.new(45, 4.6, 20), Color = Color3.fromRGB(150, 120, 80), Material = Enum.Material.Wood, Parent = f })
@@ -291,7 +286,465 @@ function World.buildLobby(Items)
 	for _, xz in ipairs({ { -35, -40 }, { -30, 10 }, { -38, 30 }, { 30, 35 }, { 35, 0 }, { 0, -45 }, { 10, 20 }, { -10, -20 }, { 30, -45 }, { -40, -10 } }) do
 		table.insert(out.walkPoints, Vector3.new(xz[1], 3, xz[2]))
 	end
+	out.staff = {}
+	-- furnish the hall. If anything in there fails the hall still stands, and the error is reported
+	local ok, err = pcall(World.dressLobby, f, out, Items)
+	if not ok then
+		task.spawn(function()
+			error("Lobby dressing: " .. tostring(err), 0)
+		end)
+	end
 	return out
+end
+
+---------------------------------------------------------------- lobby dressing
+-- Everything that makes the hall feel lived in: the tavern, the library nook, the armoury, the mirror, the quest
+-- board, clutter, hanging lanterns, and the posts where the people who work here stand.
+function World.dressLobby(f, out, Items)
+	local WOOD, PLANK, SP, METAL, FABRIC, NEON = Enum.Material.Wood, Enum.Material.WoodPlanks, Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.Fabric, Enum.Material.Neon
+	local dark, mid, pale = Color3.fromRGB(66, 42, 26), Color3.fromRGB(104, 70, 40), Color3.fromRGB(150, 104, 62)
+	local stone, iron, gold = Color3.fromRGB(104, 100, 98), Color3.fromRGB(52, 50, 54), Color3.fromRGB(217, 164, 65)
+	local cream = Color3.fromRGB(235, 220, 190)
+	local rng = Random.new(11)
+	local nc = { CanCollide = false, CanQuery = false, CanTouch = false }
+
+	-- who works where. pos = where they stand, look = what they face, stand = where a visitor stands
+	out.staff = {
+		{ role = "Play", station = "Play", name = "Finn the Cartographer", pos = Vector3.new(0, 0, -39.6), look = Vector3.new(0, 0, -20), stand = Vector3.new(0, 0, -28.5), shirt = Color3.fromRGB(60, 92, 120), pants = Color3.fromRGB(58, 46, 36), kit = "scroll" },
+		{ role = "Merchant", station = "Merchant", name = "Mara the Merchant", pos = Vector3.new(-45, 0, -3.8), look = Vector3.new(-45, 0, 8), stand = Vector3.new(-45, 0, 5.5), shirt = Color3.fromRGB(120, 70, 150), pants = Color3.fromRGB(60, 34, 80), kit = "turban" },
+		{ role = "Blacksmith", station = "Blacksmith", name = "Bram the Blacksmith", pos = Vector3.new(-49.4, 0, -26), look = Vector3.new(-45, 0, -26), stand = Vector3.new(-40, 0, -26), shirt = Color3.fromRGB(96, 62, 40), pants = Color3.fromRGB(48, 40, 36), kit = "hammer", fixed = true, tall = 1.05 },
+		{ role = "Stash", station = "Stash", name = "Hilde the Quartermaster", pos = Vector3.new(-50.6, 0, 24), look = Vector3.new(-40, 0, 24), stand = Vector3.new(-39.5, 0, 24), shirt = Color3.fromRGB(112, 116, 126), pants = Color3.fromRGB(60, 56, 52), kit = "helm" },
+		{ role = "Mirror", station = "Mirror", name = "Pip the Tailor", pos = Vector3.new(58, 0, 8.5), look = Vector3.new(50, 0, 0), stand = Vector3.new(51.5, 0, 0), shirt = Color3.fromRGB(40, 130, 130), pants = Color3.fromRGB(70, 50, 90), kit = "beret" },
+		{ role = "Quests", station = "Quests", name = "Captain Serah", pos = Vector3.new(42.5, 0, -34.5), look = Vector3.new(34, 0, -40), stand = Vector3.new(38.5, 0, -44), shirt = Color3.fromRGB(140, 34, 40), pants = Color3.fromRGB(44, 44, 52), kit = "cape" },
+		{ role = "Party", station = "Party", name = "Old Tolly", pos = Vector3.new(64.3, 0, 54), look = Vector3.new(50, 0, 54), stand = Vector3.new(56, 0, 54), shirt = Color3.fromRGB(150, 112, 60), pants = Color3.fromRGB(70, 52, 38), kit = "apron", tall = 0.94 },
+		{ role = "Guide", station = "Guide", name = "Elowen the Loremaster", pos = Vector3.new(-52, 0, 52), look = Vector3.new(-40, 0, 52), stand = Vector3.new(-41.5, 0, 52), shirt = Color3.fromRGB(58, 52, 120), pants = Color3.fromRGB(40, 36, 80), kit = "sage", tall = 0.96 },
+		{ role = "Warden", name = "Warden Kol", pos = Vector3.new(-15, 0, -58), look = Vector3.new(-15, 0, -30), stand = Vector3.new(-15, 0, -52.5), shirt = Color3.fromRGB(92, 96, 104), pants = Color3.fromRGB(50, 50, 58), kit = "spear", tall = 1.05 },
+	}
+	-- where wandering adventurers like to go: in front of each station, and the open floor
+	out.walkPoints = {}
+	for _, xz in ipairs({ { -39, -22 }, { -44, 7 }, { -38, 26 }, { 47, -3 }, { 38, -20 }, { 37, -41 }, { 31, 40 }, { 54, 52 }, { 43, 55 }, { -38, 46 }, { -44, 58 },
+		{ 0, -46 }, { 10, 20 }, { -10, -20 }, { 12, -10 }, { -12, 34 }, { 30, -55 }, { -28, -54 }, { 0, 30 }, { 14, -26 }, { -14, 8 } }) do
+		table.insert(out.walkPoints, Vector3.new(xz[1], 3, xz[2]))
+	end
+
+	local function box(sx, sy, sz, x, y, z, color, mat, extra)
+		local props = { Size = Vector3.new(sx, sy, sz), Position = Vector3.new(x, y, z), Color = color, Material = mat or WOOD, Parent = f }
+		if extra then
+			for k, v in pairs(extra) do
+				props[k] = v
+			end
+		end
+		return part(props)
+	end
+	-- an upright cylinder d wide and h tall
+	local function cyl(d, h, x, y, z, color, mat, extra)
+		local props = { Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, d, d), Position = Vector3.new(x, y, z), Orientation = Vector3.new(0, 0, 90), Color = color, Material = mat or WOOD, Parent = f }
+		if extra then
+			for k, v in pairs(extra) do
+				props[k] = v
+			end
+		end
+		return part(props)
+	end
+	local function ball(d, x, y, z, color, mat, extra)
+		local props = { Shape = Enum.PartType.Ball, Size = Vector3.new(d, d, d), Position = Vector3.new(x, y, z), Color = color, Material = mat or SP, Parent = f }
+		if extra then
+			for k, v in pairs(extra) do
+				props[k] = v
+			end
+		end
+		return part(props)
+	end
+	local function lantern(x, y, z, range)
+		box(0.2, 36.8 - y, 0.2, x, (38.2 + y) / 2, z, iron, METAL, nc)
+		box(1.3, 0.3, 1.3, x, y + 0.75, z, iron, METAL, nc)
+		local glass = box(1, 1.2, 1, x, y, z, Color3.fromRGB(255, 196, 120), NEON, nc)
+		box(1.3, 0.2, 1.3, x, y - 0.7, z, iron, METAL, nc)
+		light(glass, Color3.fromRGB(255, 190, 120), range or 24, 1.3)
+	end
+	local function candle(x, y, z)
+		cyl(0.3, 0.8, x, y + 0.4, z, cream, SP, nc)
+		local flame = box(0.22, 0.35, 0.22, x, y + 0.95, z, Color3.fromRGB(255, 200, 110), NEON, nc)
+		light(flame, Color3.fromRGB(255, 180, 100), 12, 0.9)
+	end
+	local function mug(x, y, z)
+		cyl(0.6, 0.8, x, y + 0.4, z, Color3.fromRGB(150, 120, 80), METAL, nc)
+	end
+	local function tableSet(x, z, d, stools)
+		cyl(1, 2.6, x, 1.3, z, dark)
+		cyl(d, 0.5, x, 2.85, z, mid, PLANK)
+		for i = 1, stools do
+			local a = math.rad(i * 360 / stools + 20)
+			cyl(1.8, 1.7, x + math.cos(a) * (d / 2 + 1.6), 0.85, z + math.sin(a) * (d / 2 + 1.6), pale)
+		end
+		candle(x, 3.1, z)
+		for i = 1, 3 do
+			local a = math.rad(i * 120 + rng:NextInteger(0, 60))
+			mug(x + math.cos(a) * d * 0.3, 3.1, z + math.sin(a) * d * 0.3)
+		end
+	end
+	local function barrel(x, z, y)
+		y = y or 0
+		cyl(3, 3.6, x, y + 1.8, z, mid, PLANK)
+		cyl(3.15, 0.3, x, y + 0.7, z, iron, METAL, nc)
+		cyl(3.15, 0.3, x, y + 2.9, z, iron, METAL, nc)
+	end
+	local function crate(x, z, s, y)
+		y = y or 0
+		box(s, s, s, x, y + s / 2, z, pale, PLANK)
+		box(s + 0.12, 0.4, s + 0.12, x, y + s / 2, z, dark, WOOD, nc)
+	end
+	local function sack(x, z)
+		ball(2.4, x, 1, z, Color3.fromRGB(176, 150, 104), FABRIC)
+	end
+	local function rug(x, z, sx, sz, color)
+		box(sx, 0.12, sz, x, 0.06, z, gold, FABRIC, nc)
+		box(sx - 1.2, 0.14, sz - 1.2, x, 0.08, z, color, FABRIC, nc)
+	end
+	-- a soft glowing disc on the floor that shows where to stand to use a station
+	local function marker(pos, rise)
+		cyl(5, 0.1, pos.X, 0.27 + (rise or 0), pos.Z, gold, NEON, { CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 0.72, CastShadow = false })
+	end
+	local function bench(x, z, alongZ)
+		box(alongZ and 2 or 7, 0.5, alongZ and 7 or 2, x, 1.65, z, mid, PLANK)
+		for _, k in ipairs({ -2.8, 2.8 }) do
+			box(alongZ and 1.6 or 0.5, 1.4, alongZ and 0.5 or 1.6, x + (alongZ and 0 or k), 0.7, z + (alongZ and k or 0), dark)
+		end
+	end
+	-- a shelf of books: w wide along the wall, facing away from it
+	local function bookshelf(x, z, w, alongZ)
+		box(alongZ and 2.4 or w, 13, alongZ and w or 2.4, x, 6.5, z, dark)
+		local colors = { Color3.fromRGB(128, 34, 40), Color3.fromRGB(40, 74, 120), Color3.fromRGB(46, 100, 60), Color3.fromRGB(150, 110, 40), Color3.fromRGB(96, 50, 110), Color3.fromRGB(180, 160, 130) }
+		local face = (alongZ and (x < 0 and 1 or -1)) or (z > 0 and -1 or 1)
+		for level = 0, 3 do
+			local at = -w / 2 + 0.6
+			while at < w / 2 - 1 do
+				local bw = math.min(rng:NextInteger(8, 20) / 10, w / 2 - 0.5 - at)
+				local bh = rng:NextInteger(18, 24) / 10
+				local c = colors[rng:NextInteger(1, #colors)]
+				local y = 1.6 + level * 3 + bh / 2
+				if alongZ then
+					box(0.5, bh, bw, x + face * 1.1, y, z + at + bw / 2, c, SP, nc)
+				else
+					box(bw, bh, 0.5, x + at + bw / 2, y, z + face * 1.1, c, SP, nc)
+				end
+				at += bw + 0.15
+			end
+			if alongZ then
+				box(2.6, 0.3, w, x, 1.4 + level * 3, z, mid)
+			else
+				box(w, 0.3, 2.6, x, 1.4 + level * 3, z, mid)
+			end
+		end
+	end
+	-- a wooden stand wearing armour
+	local function armourStand(x, z, color, trim)
+		cyl(2.4, 0.4, x, 0.2, z, dark)
+		box(0.5, 5, 0.5, x, 2.7, z, dark)
+		box(2.8, 3, 1.5, x, 4.6, z, color, METAL)
+		box(4.2, 0.9, 1.8, x, 6.3, z, trim, METAL)
+		box(1.7, 1.8, 1.7, x, 7.7, z, color, METAL)
+		box(1.2, 0.3, 0.2, x + 0.86, 7.8, z, Color3.fromRGB(20, 20, 24), SP, nc)
+		box(2, 2.2, 1.2, x, 2.2, z, color:Lerp(Color3.new(0, 0, 0), 0.25), METAL, nc)
+	end
+
+	---------------- the entrance: great doors on the south wall
+	box(15, 21, 0.8, 0, 10.5, 68.5, dark, PLANK)
+	box(0.4, 21, 1, 0, 10.5, 68.2, iron, METAL, nc)
+	for _, y in ipairs({ 4, 10, 16 }) do
+		box(15, 0.8, 1, 0, y, 68.2, iron, METAL, nc)
+	end
+	box(18, 1.6, 1.6, 0, 21.8, 68.2, gold, METAL, nc)
+	for _, x in ipairs({ -8.6, 8.6 }) do
+		box(2.2, 22, 2, x, 11, 68, stone, SP)
+	end
+	for _, x in ipairs({ -1.4, 1.4 }) do
+		cyl(1.1, 0.5, x, 9, 67.9, gold, METAL, { CanCollide = false, Orientation = Vector3.new(0, 90, 0) })
+	end
+	rug(0, 58, 12, 14, Color3.fromRGB(128, 28, 36))
+	lantern(0, 15, 58, 26)
+
+	---------------- tavern (south-east): hearth, bar, tables
+	rug(46, 53, 34, 26, Color3.fromRGB(44, 86, 58))
+	-- hearth
+	box(16, 14, 2, 48, 7, 68.2, stone, SP)
+	for _, x in ipairs({ 41.5, 54.5 }) do
+		box(2.6, 10, 3.4, x, 5, 66.4, stone, SP)
+	end
+	box(17, 1.4, 4.2, 48, 10.7, 66.3, dark)
+	box(10.4, 8, 0.4, 48, 5, 67, Color3.fromRGB(24, 20, 20), SP, nc)
+	box(9, 26, 3, 48, 24.4, 67.4, stone, SP)
+	box(11, 0.6, 3, 48, 0.3, 65.6, stone, SP)
+	for i = -1, 1 do
+		part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(4.4, 0.9, 0.9), Position = Vector3.new(48 + i * 0.4, 1.1 + math.abs(i) * 0.1, 66 + i * 0.7), Orientation = Vector3.new(0, i * 18, 0), Color = Color3.fromRGB(70, 44, 26), Material = WOOD, CanCollide = false, Parent = f })
+	end
+	local hearth = box(4.4, 1.6, 1.4, 48, 2, 66.1, Color3.fromRGB(255, 140, 50), NEON, { CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 0.25 })
+	local hf = Instance.new("Fire")
+	hf.Size = 7
+	hf.Heat = 9
+	hf.Parent = hearth
+	light(hearth, Color3.fromRGB(255, 160, 80), 46, 2.4)
+	local embers = Instance.new("ParticleEmitter")
+	embers.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	embers.Rate = 6
+	embers.Lifetime = NumberRange.new(1.5, 3)
+	embers.Speed = NumberRange.new(2, 5)
+	embers.SpreadAngle = Vector2.new(25, 25)
+	embers.Size = NumberSequence.new(0.18)
+	embers.Color = ColorSequence.new(Color3.fromRGB(255, 170, 70))
+	embers.LightEmission = 1
+	embers.EmissionDirection = Enum.NormalId.Top
+	embers.Parent = hearth
+	candle(42.5, 11.4, 66.2)
+	candle(53.5, 11.4, 66.2)
+	-- bar along the east wall
+	box(3, 3.8, 22, 60, 1.9, 54, mid, PLANK)
+	box(3.8, 0.4, 22.6, 60, 4, 54, dark)
+	for _, y in ipairs({ 7, 10 }) do
+		box(1.4, 0.4, 20, 67.9, y, 54, dark)
+	end
+	local glassC = { Color3.fromRGB(70, 130, 80), Color3.fromRGB(150, 90, 50), Color3.fromRGB(80, 100, 150), Color3.fromRGB(170, 60, 60) }
+	for i = 0, 11 do
+		cyl(0.6, 1.4, 67.9, (i % 2 == 0 and 7 or 10) + 0.9, 45.5 + i * 1.5, glassC[i % 4 + 1], Enum.Material.Glass, nc)
+	end
+	for _, z in ipairs({ 46, 50, 58, 62 }) do
+		cyl(1.7, 2.4, 57, 1.2, z, pale)
+		mug(59.6, 4.2, z + 0.6)
+	end
+	barrel(65.5, 44.5)
+	barrel(65.5, 63.5)
+	barrel(62.2, 65.6)
+	barrel(65.4, 64.6, 3.6)
+	-- the party ledger: an open book on the bar
+	box(2.6, 0.3, 2, 59.8, 4.35, 54, Color3.fromRGB(110, 40, 44), SP, nc)
+	local ledger = box(2.3, 0.12, 1.7, 59.8, 4.55, 54, cream, SP, nc)
+	light(ledger, Color3.fromRGB(255, 215, 150), 10, 0.8)
+	World.sign(ledger, "Tavern  ·  Find a Party", Color3.fromRGB(150, 220, 160), 6.2)
+	World.prompt(ledger, "Party", "Open the party ledger", "Tavern", 0, 11)
+	tableSet(40, 47, 9, 5)
+	tableSet(35, 60, 6, 4)
+	tableSet(50, 58.5, 6, 4)
+	lantern(44, 15, 50, 28)
+
+	---------------- library nook (south-west): shelves and the handbook
+	rug(-49, 53, 30, 24, Color3.fromRGB(52, 48, 110))
+	for _, z in ipairs({ 44.5, 53, 61.5 }) do
+		bookshelf(-67.2, z, 8, true)
+	end
+	bookshelf(-60, 67.2, 8, false)
+	bookshelf(-51, 67.2, 8, false)
+	-- lectern with the handbook
+	cyl(2.2, 0.5, -46.5, 0.25, 52, dark)
+	box(0.9, 4, 0.9, -46.5, 2.2, 52, dark)
+	part({ Size = Vector3.new(2.6, 0.35, 3.4), CFrame = CFrame.new(-46.3, 4.4, 52) * CFrame.Angles(0, 0, math.rad(-24)), Color = mid, Material = WOOD, Parent = f })
+	local book = part({ Size = Vector3.new(2, 0.3, 2.8), CFrame = CFrame.new(-46.2, 4.72, 52) * CFrame.Angles(0, 0, math.rad(-24)), Color = Color3.fromRGB(250, 236, 190), Material = NEON, CanCollide = false, Parent = f })
+	light(book, Color3.fromRGB(255, 225, 150), 16, 1.2)
+	local glint = Instance.new("ParticleEmitter")
+	glint.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	glint.Rate = 3
+	glint.Lifetime = NumberRange.new(1.5, 2.5)
+	glint.Speed = NumberRange.new(0.6, 1.4)
+	glint.SpreadAngle = Vector2.new(40, 40)
+	glint.Size = NumberSequence.new(0.22)
+	glint.Color = ColorSequence.new(Color3.fromRGB(255, 225, 150))
+	glint.LightEmission = 1
+	glint.Parent = book
+	World.sign(book, "Handbook  ·  How to Play", Color3.fromRGB(255, 225, 150), 5.6)
+	World.prompt(book, "Guide", "Read", "Adventurer's Handbook", 0, 11)
+	-- reading desk
+	box(6, 0.5, 3.4, -58, 3, 45, mid, PLANK)
+	for _, dx in ipairs({ -2.6, 2.6 }) do
+		for _, dz in ipairs({ -1.3, 1.3 }) do
+			box(0.5, 2.8, 0.5, -58 + dx, 1.4, 45 + dz, dark)
+		end
+	end
+	candle(-60, 3.25, 45.6)
+	box(1.8, 0.3, 1.3, -57.4, 3.4, 44.8, Color3.fromRGB(40, 74, 120), SP, nc)
+	box(1.6, 0.3, 1.2, -57.3, 3.7, 44.9, Color3.fromRGB(128, 34, 40), SP, nc)
+	box(0.3, 1, 0.3, -55.8, 3.75, 45.4, dark, WOOD, nc)
+	ball(1.6, -55.8, 4.9, 45.4, Color3.fromRGB(60, 110, 150), SP, nc)
+	cyl(1.8, 1.7, -58, 0.85, 48.6, pale)
+	for i = 0, 3 do
+		box(1.9, 0.35, 1.4, -39.5 + (i % 2) * 0.2, 0.2 + i * 0.36, 62, ({ Color3.fromRGB(128, 34, 40), Color3.fromRGB(46, 100, 60), Color3.fromRGB(150, 110, 40), Color3.fromRGB(40, 74, 120) })[i + 1], SP, nc)
+	end
+	lantern(-48, 15, 54, 28)
+
+	---------------- armoury (west): weapon rack, shields, armour on stands
+	rug(-49, 24, 22, 14, Color3.fromRGB(110, 44, 40))
+	box(1, 7.5, 11, -67.6, 3.75, 24, dark)
+	box(1.6, 0.5, 11.4, -67.3, 1.2, 24, mid)
+	box(1.6, 0.5, 11.4, -67.3, 5.6, 24, mid)
+	for i = 0, 4 do
+		local z = 20 + i * 2
+		box(0.25, 5.4, 0.6, -66.4, 4.1, z, Color3.fromRGB(190, 194, 204), METAL, nc)
+		box(0.35, 0.35, 1.6, -66.4, 1.8, z, gold, METAL, nc)
+		box(0.3, 1, 0.3, -66.4, 1.1, z, dark, WOOD, nc)
+	end
+	for i, z in ipairs({ 16.5, 31.5 }) do
+		part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, 4.4, 4.4), Position = Vector3.new(-68.2, 10.2, z), Color = i == 1 and Color3.fromRGB(140, 34, 40) or Color3.fromRGB(40, 74, 130), Material = METAL, CanCollide = false, Parent = f })
+		part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.7, 1.4, 1.4), Position = Vector3.new(-68.1, 10.2, z), Color = gold, Material = METAL, CanCollide = false, Parent = f })
+	end
+	armourStand(-59, 18.5, Color3.fromRGB(150, 154, 164), gold)
+	armourStand(-59, 29.5, Color3.fromRGB(70, 74, 96), Color3.fromRGB(150, 110, 200))
+	crate(-41, 30.5, 3)
+	lantern(-47, 14, 24, 24)
+
+	---------------- forge (west): hood and flue, water trough, grindstone, tools
+	box(7.4, 1.6, 6.4, -56, 9.4, -26, iron, METAL)
+	box(3, 27, 3, -56, 23.8, -26, iron, METAL)
+	local smokeP = box(2, 1, 2, -56, 7.6, -26, iron, METAL, { CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1 })
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	smoke.Rate = 4
+	smoke.Lifetime = NumberRange.new(1.2, 2)
+	smoke.Speed = NumberRange.new(1, 2)
+	smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 3) })
+	smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 1) })
+	smoke.Color = ColorSequence.new(Color3.fromRGB(90, 84, 80))
+	smoke.EmissionDirection = Enum.NormalId.Top
+	smoke.Parent = smokeP
+	box(5.4, 2, 2.6, -50, 1, -33, mid, PLANK)
+	box(4.8, 0.3, 2, -50, 1.95, -33, Color3.fromRGB(70, 120, 160), Enum.Material.Glass, nc)
+	box(1.4, 3, 0.6, -41, 1.5, -33.6, dark)
+	part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 3.6, 3.6), Position = Vector3.new(-41, 3.4, -33), Orientation = Vector3.new(0, 90, 0), Color = stone, Material = SP, Parent = f })
+	for i = 0, 2 do
+		box(2.2, 0.5, 1, -51.5, 0.25 + i * 0.5, -20.6 + (i % 2) * 0.3, Color3.fromRGB(150, 150, 160), METAL, nc)
+	end
+	for i = 1, 6 do
+		ball(1, -60.5 + rng:NextInteger(-10, 10) / 10, 0.5, -21.4 + rng:NextInteger(-8, 8) / 10, Color3.fromRGB(26, 24, 24), SP, nc)
+	end
+	box(0.6, 0.6, 7, -68.2, 9, -26, dark)
+	for i = 0, 2 do
+		box(0.3, 3.4, 0.3, -67.8, 7.2, -28.4 + i * 2.4, iron, METAL, nc)
+		box(0.5, 0.8, 0.9, -67.8, 5.4, -28.4 + i * 2.4, Color3.fromRGB(90, 90, 100), METAL, nc)
+	end
+	-- sparks fly off the anvil when the smith strikes it
+	local strike = box(1, 0.2, 1, -45, 3.4, -26, iron, METAL, { CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1 })
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Rate = 0
+	sparks.Lifetime = NumberRange.new(0.3, 0.7)
+	sparks.Speed = NumberRange.new(8, 16)
+	sparks.SpreadAngle = Vector2.new(70, 70)
+	sparks.Acceleration = Vector3.new(0, -40, 0)
+	sparks.Size = NumberSequence.new(0.2)
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 190, 90))
+	sparks.LightEmission = 1
+	sparks.EmissionDirection = Enum.NormalId.Top
+	sparks.Parent = strike
+	local clang = Instance.new("Sound")
+	clang.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+	clang.Volume = 0.22
+	clang.PlaybackSpeed = 0.55
+	clang.RollOffMaxDistance = 70
+	clang.Parent = strike
+	out.sparks, out.clang = sparks, clang
+
+	---------------- merchant (west): stock behind the stall, goods on the counter
+	crate(-49.5, -8, 3)
+	crate(-46.2, -8.4, 2.4)
+	crate(-49.3, -8.1, 2.2, 3)
+	sack(-42.5, -8)
+	sack(-40.6, -6.6)
+	barrel(-52.5, -4)
+	for i, c in ipairs({ Color3.fromRGB(220, 60, 70), Color3.fromRGB(70, 130, 230), Color3.fromRGB(90, 200, 110) }) do
+		cyl(0.6, 1, -48.5 + i * 1.1, 4, 0.6, c, NEON, nc)
+		cyl(0.3, 0.3, -48.5 + i * 1.1, 4.65, 0.6, dark, WOOD, nc)
+	end
+	for i = 0, 2 do
+		cyl(0.9, 0.12, -42.2 + i * 0.3, 3.56 + i * 0.12, 0.3 + i * 0.2, gold, METAL, nc)
+	end
+
+	---------------- the mirror (east): choose who you are
+	cyl(15, 0.3, 55, 0.15, 0, stone, SP)
+	cyl(12, 0.12, 55, 0.36, 0, Color3.fromRGB(128, 28, 36), FABRIC, nc)
+	box(1, 13.4, 8.6, 62.6, 7, 0, gold, METAL)
+	box(1.6, 1.2, 9.6, 62.6, 0.6, 0, dark)
+	box(1.2, 1.6, 4, 62.6, 14.4, 0, gold, METAL, nc)
+	local glass = box(0.4, 11.6, 6.8, 62, 7, 0, Color3.fromRGB(196, 222, 240), Enum.Material.Glass, { Reflectance = 0.55, CanCollide = false })
+	light(glass, Color3.fromRGB(190, 220, 255), 18, 1.1)
+	World.sign(glass, "The Mirror  ·  Class & Look", Color3.fromRGB(190, 225, 255), 7.6)
+	World.prompt(glass, "Mirror", "Look in the mirror", "Class, abilities & wardrobe", 0, 14)
+	for _, z in ipairs({ -5.6, 5.6 }) do
+		box(0.5, 6, 0.5, 62.4, 3, z, iron, METAL, nc)
+		candle(62.4, 6, z)
+	end
+	-- outfits on display, a wardrobe and a dressing screen
+	for i, z in ipairs({ -10.5, 12.5 }) do
+		local c = i == 1 and Color3.fromRGB(110, 60, 150) or Color3.fromRGB(40, 130, 130)
+		cyl(2.2, 0.4, 64, 0.2, z, dark)
+		box(0.4, 3.2, 0.4, 64, 1.8, z, dark)
+		box(2.4, 3.2, 1.3, 64, 5, z, c, FABRIC)
+		box(3.4, 1, 1.4, 64, 6.2, z, c:Lerp(Color3.new(1, 1, 1), 0.25), FABRIC, nc)
+		ball(1.5, 64, 7.6, z, cream, SP, nc)
+	end
+	box(4, 9.5, 6, 65.5, 4.75, 20.5, mid, PLANK)
+	box(0.3, 8.6, 0.3, 63.4, 4.75, 20.5, dark, WOOD, nc)
+	for _, z in ipairs({ 19.6, 21.4 }) do
+		ball(0.5, 63.3, 4.8, z, gold, METAL, nc)
+	end
+	for i = 0, 2 do
+		part({ Size = Vector3.new(0.3, 8, 3.2), CFrame = CFrame.new(64.5, 4, -17 - i * 2.9) * CFrame.Angles(0, math.rad(i % 2 == 0 and 22 or -22), 0), Color = Color3.fromRGB(196, 170, 130), Material = FABRIC, Parent = f })
+	end
+	lantern(54, 16, 0, 26)
+
+	---------------- quest board (east)
+	for _, z in ipairs({ -49.4, -38.6 }) do
+		box(0.9, 12, 0.9, 45, 6, z, dark)
+	end
+	local qboard = box(0.6, 8.4, 11.4, 45, 7, -44, mid, PLANK)
+	box(1.4, 1, 13, 45, 12, -44, dark)
+	local noteC = { cream, Color3.fromRGB(240, 226, 170), Color3.fromRGB(226, 208, 176) }
+	for i = 0, 8 do
+		local y = 9.2 - (i % 3) * 2.3 + rng:NextInteger(-3, 3) / 10
+		local z = -48.2 + math.floor(i / 3) * 3.9 + rng:NextInteger(-4, 4) / 10
+		part({ Size = Vector3.new(0.1, 1.8, 2.3), CFrame = CFrame.new(44.64, y, z) * CFrame.Angles(math.rad(rng:NextInteger(-7, 7)), 0, 0), Color = noteC[i % 3 + 1], Material = SP, CanCollide = false, Parent = f })
+		ball(0.28, 44.56, y + 0.7, z, i % 2 == 0 and Color3.fromRGB(200, 50, 50) or gold, METAL, nc)
+	end
+	World.sign(qboard, "Quest Board", Color3.fromRGB(255, 205, 120), 6.4)
+	World.prompt(qboard, "Quests", "Read the notices", "Quest Board", 0, 13)
+	lantern(40, 15, -44, 24)
+
+	---------------- around the hall: benches, barrels, crates, weapon barrels by the gates
+	for _, x in ipairs({ -27, 27 }) do
+		bench(x, -20, true)
+		bench(x, 10, true)
+	end
+	barrel(-27, -50)
+	crate(-27, -46.2, 2.6)
+	barrel(27, -50)
+	barrel(27.4, -46.6)
+	crate(26.4, 43, 3)
+	sack(-26.4, 43.4)
+	for _, x in ipairs({ -15, 15 }) do
+		cyl(2.6, 3, x, 1.5, -66.4, mid, PLANK)
+		for i = 0, 3 do
+			part({ Size = Vector3.new(0.25, 6, 0.4), CFrame = CFrame.new(x - 0.75 + i * 0.5, 4.2, -66.4) * CFrame.Angles(0, 0, math.rad(-12 + i * 8)), Color = i % 2 == 0 and Color3.fromRGB(190, 194, 204) or dark, Material = i % 2 == 0 and METAL or WOOD, CanCollide = false, Parent = f })
+		end
+		lantern(x, 15, -56, 24)
+	end
+
+	---------------- dust drifting in the firelight
+	local air = part({ Size = Vector3.new(128, 22, 128), Position = Vector3.new(0, 13, 0), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = f })
+	local dust = Instance.new("ParticleEmitter")
+	dust.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	dust.Rate = 22
+	dust.Lifetime = NumberRange.new(7, 11)
+	dust.Speed = NumberRange.new(0.2, 0.7)
+	dust.SpreadAngle = Vector2.new(180, 180)
+	dust.Size = NumberSequence.new(0.11)
+	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.45), NumberSequenceKeypoint.new(0.75, 0.45), NumberSequenceKeypoint.new(1, 1) })
+	dust.Color = ColorSequence.new(Color3.fromRGB(255, 226, 180))
+	dust.LightEmission = 0.6
+	dust.LightInfluence = 0.5
+	dust.Parent = air
+
+	---------------- where to stand
+	for _, s in ipairs(out.staff) do
+		if s.station then
+			marker(s.stand, s.role == "Mirror" and 0.2 or 0)
+		end
+	end
 end
 
 ---------------------------------------------------------------- dungeon
