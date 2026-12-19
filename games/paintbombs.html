@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Paint Bombs</title>
+<style>
+  body { background:radial-gradient(circle at 50% 25%, #2a1f4d, #0b0818); }
+  #wrap { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(94vw, 58dvh); }
+  #b { width:100%; aspect-ratio:1; display:grid; grid-template-columns:repeat(6,1fr); gap:5px; }
+  #b div { position:relative; border-radius:12px; background:#221c3d; box-shadow:inset 0 -3px 0 #0005; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background .25s; }
+  #b div.o0 { background:#38bdf8; } #b div.o1 { background:#fb7185; }
+  #b div.fl { animation:splat .45s; } @keyframes splat { 0% { transform:scale(.6); filter:brightness(2.2); } 60% { transform:scale(1.08); } }
+  #b div.win { box-shadow:0 0 0 3px #fff, inset 0 -3px 0 #0005; }
+  #b i { width:70%; height:70%; border-radius:50%; display:flex; align-items:center; justify-content:center; font:800 min(5.4vw,3.2dvh) system-ui; font-style:normal; color:#fff; border:3px solid #111; box-shadow:0 3px 6px #0008; }
+  #b i.p0 { background:#0369a1; } #b i.p1 { background:#be123c; }
+  #b i.new { animation:drop .22s; } @keyframes drop { from { transform:scale(1.7); opacity:0; } }
+  #b i.hot { animation:hot .5s infinite alternate; } @keyframes hot { to { transform:scale(1.12); box-shadow:0 0 14px #fde047; } }
+  #info { display:flex; justify-content:space-between; margin:10px 2px 8px; font-weight:800; font-size:15px; }
+  #info .a { color:#38bdf8; } #info .z { color:#fb7185; }
+  #fz { display:flex; gap:8px; align-items:center; }
+  #fz span { font-size:13px; color:#b9bce0; font-weight:700; }
+  #fz button { flex:1; padding:11px 0; border:0; border-radius:12px; background:#262a50; color:#fff; font:800 16px system-ui; cursor:pointer; }
+  #fz button.on { background:#fde047; color:#111; }
+</style></head>
+<body><div id="wrap"><div id="info"></div><div id="b"></div>
+<div id="fz" style="margin-top:12px"><span>Fuse</span><button data-f="1">1 turn</button><button data-f="2">2 turns</button><button data-f="3">3 turns</button></div></div>
+<script src="../vendor/supabase.js"></script><script src="room.js"></script><script src="turns.js"></script><script>
+// Paint Bombs: a DREX original. Bombs paint a plus shape in your colour when their fuse runs out.
+const N = 6, CELLS = N * N, EACH = 10, B = document.getElementById("b"), INFO = document.getElementById("info");
+let own, bombs, left, age, flash, lastC, fuse = 2;
+const cross = c => { const r = c / N | 0, k = c % N, o = [c]; if (r > 0) o.push(c - N); if (r < N - 1) o.push(c + N); if (k > 0) o.push(c - 1); if (k < N - 1) o.push(c + 1); return o; };
+function blast(queue) {
+  while (queue.length) {
+    const b = queue.shift(), at = bombs.indexOf(b); if (at < 0) continue;
+    bombs.splice(at, 1);
+    for (const c of cross(b.c)) { own[c] = b.who; flash.add(c); const o = bombs.find(x => x.c === c); if (o && !queue.includes(o)) queue.push(o); }   // a blast sets off the bombs next to it
+  }
+}
+const count = w => own.filter(x => x === w).length;
+const G = {
+  id: "paintbombs", title: "Paint Bombs", color: "#fde047", names: ["Blue", "Pink"], cols: ["#38bdf8", "#fb7185"],
+  help: "Drop a bomb and pick its fuse. When the number hits 0 it paints a plus shape in your colour and sets off any bomb next to it. Paint over your friend's tiles. 10 bombs each, most tiles wins!",
+  init() { own = Array(CELLS).fill(-1); bombs = []; left = [EACH, EACH]; age = 0; flash = new Set(); lastC = -1; },
+  canMove: i => { const c = i % CELLS, f = (i / CELLS | 0) + 1; return i >= 0 && f <= 3 && !bombs.some(b => b.c === c); },
+  move(i, who) {
+    const c = i % CELLS, f = (i / CELLS | 0) + 1;
+    flash = new Set(); bombs.forEach(b => b.f--);
+    bombs.push({ c, who, f, age: age++ }); left[who]--; lastC = c;
+    blast(bombs.filter(b => b.f <= 0).sort((a, b) => a.age - b.age));
+    if (left[0] + left[1] > 0) return {};
+    blast([...bombs].sort((a, b) => a.f - b.f || a.age - b.age));   // last bomb down: everything left goes off, shortest fuse first
+    const a = count(0), z = count(1);
+    if (a === z) return { draw: true };
+    const w = a > z ? 0 : 1;
+    return { win: own.map((x, k) => x === w ? k : -1).filter(k => k >= 0), winner: w };
+  },
+  draw(turn, win) {
+    B.innerHTML = own.map((v, c) => { const b = bombs.find(x => x.c === c);
+      return `<div class="${v >= 0 ? "o" + v : ""}${flash.has(c) ? " fl" : ""}${win && win.includes(c) ? " win" : ""}" data-c="${c}">${b ? `<i class="p${b.who}${c === lastC ? " new" : ""}${b.f === 1 ? " hot" : ""}">${b.f}</i>` : ""}</div>`; }).join("");
+    B.querySelectorAll("div").forEach(d => d.onclick = () => G.tap(+d.dataset.c + CELLS * (fuse - 1)));
+    INFO.innerHTML = `<span class="a">${count(0)} tiles · ${left[0]} 💣</span><span class="z">${left[1]} 💣 · ${count(1)} tiles</span>`;
+  },
+};
+document.querySelectorAll("#fz button").forEach(b => { b.classList.toggle("on", +b.dataset.f === fuse);
+  b.onclick = () => { fuse = +b.dataset.f; document.querySelectorAll("#fz button").forEach(x => x.classList.toggle("on", x === b)); Room.sound(500 + fuse * 80, .05); }; });
+TurnGame(G);
+</script></body></html>

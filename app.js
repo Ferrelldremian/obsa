@@ -7,6 +7,10 @@
 
 // ===== reels: add new ones here (newest first); files live in videos/<id>.mp4 and videos/<id>.jpg =====
 const REELS = [
+  { id:"dig_to_500m",           title:"Dig to the Vault",   desc:"Can you dig 500m down? Every layer pays more, and the Vault waits at the bottom. Free on Roblox. Code DIG #roblox #digtothevault", ago:2 },
+  { id:"dig_dynamite",          title:"Use Dynamite",       desc:"Pickaxe too slow? Dynamite blows a whole hole full of ore. Dig to the Vault on Roblox. #roblox #digtothevault", ago:3 },
+  { id:"dig_ore_values",        title:"Ore Values",         desc:"Coal is worth 5 gold. Vaultium is worth 5,000. Which ore are you digging for? #roblox #digtothevault", ago:5 },
+  { id:"vaultbreakers_trailer", title:"Vaultbreakers",      desc:"Break into the vault. Grab the gold. Get out alive. Free on Roblox. #roblox #vaultbreakers", ago:9 },
   { id:"m4_highway_weave", title:"M4 Highway Weave",  desc:"Green M4 splitting the highway pack, points stacking up fast.", ago:1 },
   { id:"civic_cutup",      title:"Civic Cut Up",      desc:"Little red Civic diving through traffic on the expressway.", ago:4 },
   { id:"blue_gap_hunt",    title:"Gap Hunt",          desc:"Hunting every gap at 230+ km/h, close calls on both sides.", ago:7 },
@@ -94,6 +98,16 @@ function seedEngagement(post, lines, pool = IG_BOTS, minL = 1, maxL = 3, minC = 
   post.botComments = who.map((b, i) => ({ id:"b" + i, bot:b, text:said[i % said.length], t: NOW - (post.ago * 60 - (i + 1) * 9) * 60000, likes: Math.floor(r() * 5) }));
 }
 REELS.forEach(p => seedEngagement(p, LINES));
+// ===== photo posts on the DREX profile: swipeable pictures; files live in pics/ =====
+const PHOTOS = [
+  { id:"pic-dig", title:"Dig to the Vault", desc:"My new Roblox game is out! Dig 500m down and break the golden Vault. Codes: DIG, VAULT, RELEASE #roblox #digtothevault", ago:2,
+    slides:["pics/dig-icon.jpg", "pics/dig-thumb.jpg"] },
+  { id:"pic-dig-shop", title:"Dig to the Vault shop", desc:"The game passes: VIP, Auto Sell, Fast Dig, Huge Backpack and Extra Drone. Swipe to see them all. #roblox #digtothevault", ago:3,
+    slides:["pics/dig-vip.jpg", "pics/dig-autosell.jpg", "pics/dig-fastdig.jpg", "pics/dig-backpack.jpg", "pics/dig-drone.jpg"] },
+  { id:"pic-vaultbreakers", title:"Vaultbreakers", desc:"Vaultbreakers on Roblox: dungeons, loot and extraction. Squad up or go solo. #roblox #vaultbreakers", ago:10,
+    slides:["pics/vb-thumb.jpg", "pics/vb-1.jpg", "pics/vb-2.jpg", "pics/vb-3.jpg", "pics/vb-4.jpg"] },
+];
+PHOTOS.forEach(p => { p.kind = "card"; p.img = p.slides[0]; seedEngagement(p, LINES); });
 YT.forEach(p => seedEngagement(p, YT_LINES));
 
 // ===== each bot's uploads: their own role card in every style from the game =====
@@ -151,7 +165,7 @@ const UPLOADS = [];
 const POSTS = new Map();
 function indexPosts() {
   POSTS.clear();
-  [...REELS, ...(IG_BOTS.length ? [...CARDS, ...CAROUSELS, ...RESULTS] : []), ...YT, ...UPLOADS, ...CLOUD, ...(window.INFO || [])].forEach(x => POSTS.set(x.id, x));
+  [...REELS, ...PHOTOS, ...(IG_BOTS.length ? [...CARDS, ...CAROUSELS, ...RESULTS] : []), ...YT, ...UPLOADS, ...CLOUD, ...(window.INFO || [])].forEach(x => POSTS.set(x.id, x));
 }
 indexPosts();
 
@@ -880,7 +894,7 @@ function tileHTML(p, tall) {
 }
 function buildMosaic() {
   const r = rng("explore");
-  const all = pickN([...(IG_BOTS.length ? [...CARDS, ...RESULTS] : []), ...YT, ...UPLOADS, ...CLOUD.filter(x => !x.hidden)], 40, r);
+  const all = pickN([...(IG_BOTS.length ? [...CARDS, ...RESULTS] : []), ...YT, ...PHOTOS, ...UPLOADS, ...CLOUD.filter(x => !x.hidden)], 40, r);
   // every reel shows up as a tall tile, with the other posts filling the gaps
   const out = []; let oi = 0;
   pickN(REELS, REELS.length, r).forEach(rl => { out.push([rl, true]); for (let k = 0; k < 2 && oi < all.length; k++) out.push([all[oi++], false]); });
@@ -930,7 +944,7 @@ function buildGrid() {
   const pins = [...REELS].sort((a, b) => likeCount(b.id) - likeCount(a.id) || a.ago - b.ago).slice(0, 3);
   // the built-in DREX videos belong to the owner's profile; everyone else sees only their own posts here
   const own = isOwnerMe() || typeof Cloud === "undefined" || !Cloud.user;
-  const list = tab === "all" ? (own ? [...pins, ...CLOUD.filter(x => x.mine), ...UPLOADS, ...REELS.filter(r => !pins.includes(r)), ...YT] : [...CLOUD.filter(x => x.mine), ...UPLOADS])
+  const list = tab === "all" ? (own ? [...pins, ...CLOUD.filter(x => x.mine), ...UPLOADS, ...[...REELS.filter(r => !pins.includes(r)), ...PHOTOS].sort((a, b) => a.ago - b.ago), ...YT] : [...CLOUD.filter(x => x.mine), ...UPLOADS])
     : tab === "reels" ? (own ? REELS : CLOUD.filter(x => x.mine && x.video)) : [...POSTS.values()].filter(r => state.saved.has(r.id));
   const g = $("#grid"); g.innerHTML = "";
   list.forEach(r => {
@@ -952,7 +966,7 @@ function renderMe() {
   $("#meHandle").textContent = m.handle; $("#meName").textContent = m.name;
   $("#mePav").innerHTML = meAv();
   const nav = $("#navAv"); nav.className = "avatar mini" + (m.pic ? " pic" : ""); nav.style.backgroundImage = m.pic ? `url(${m.pic})` : ""; nav.textContent = m.pic ? "" : initials(m.name);
-  const myPosts = REELS.length + YT.length + UPLOADS.length + CLOUD.filter(x => x.mine).length;
+  const myPosts = REELS.length + PHOTOS.length + YT.length + UPLOADS.length + CLOUD.filter(x => x.mine).length;
   const latest = [...CLOUD.filter(x => x.mine), ...UPLOADS][0] || REELS[0];
   const auto = `<div class="autoline">${isFullMoon() ? "🌕 Full moon tonight · " : ""}🏁 ${myPosts} posts · Latest: <button class="alatest">${esc(latest.title || "new post")}</button></div>`;
   $("#meBio").innerHTML = esc(m.bio).replace(/\n/g, "<br>") + auto + `<a href="https://obsa.wuaze.com/" target="_blank" rel="noopener" class="blink"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>obsa.wuaze.com</a>`;
