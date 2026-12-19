@@ -201,10 +201,19 @@ const gate = (cx, cy, side) => 2 + Math.floor(hash(cx, cy, side) * (CT - 4));   
 function getChunk(cx, cy) {
   const key = cx + "," + cy; let m = R.chunks.get(key); if (m) return m;
   const t = new Uint8Array(CT * CT).fill(1), r = rng(hash(cx, cy, 2) * 1e9), rooms = [], kind = kindOf(cx, cy), d = R.depth; m = { cx, cy, kind, t, rooms, spot: null }; R.chunks.set(key, m);
-  for (let i = 0; i < 60 && rooms.length < 3; i++) {
-    const w = 5 + (r() * 5 | 0), h = 4 + (r() * 4 | 0), x = 1 + (r() * (CT - w - 2) | 0), y = 1 + (r() * (CT - h - 2) | 0);
+  for (let i = 0; i < 80 && rooms.length < 4; i++) {
+    const w = 5 + (r() * 6 | 0), h = 4 + (r() * 5 | 0), x = 1 + (r() * (CT - w - 2) | 0), y = 1 + (r() * (CT - h - 2) | 0);
     if (rooms.some(o => x < o.x + o.w + 2 && x + w + 2 > o.x && y < o.y + o.h + 2 && y + h + 2 > o.y)) continue;
     rooms.push({ x, y, w, h }); for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) t[b * CT + a] = 0;
+  }
+  // rooms aren't plain boxes: some get a side chamber stuck on, and most have their corners knocked off or rounded
+  for (const o of rooms) {
+    if (r() < .55) { const w = 2 + (r() * 4 | 0), h = 2 + (r() * 3 | 0), side = r() * 4 | 0;
+      let x = side === 0 ? o.x - w + 1 : side === 1 ? o.x + o.w - 1 : o.x + (r() * Math.max(1, o.w - w) | 0), y = side === 2 ? o.y - h + 1 : side === 3 ? o.y + o.h - 1 : o.y + (r() * Math.max(1, o.h - h) | 0);
+      for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (a > 0 && b > 0 && a < CT - 1 && b < CT - 1) t[b * CT + a] = 0; }
+    const big = o.w >= 7 && o.h >= 6;
+    for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { if (r() < .35) continue; const x = sx ? o.x + o.w - 1 : o.x, y = sy ? o.y + o.h - 1 : o.y, dx = sx ? -1 : 1, dy = sy ? -1 : 1;
+      t[y * CT + x] = 1; if (big && r() < .7) { t[y * CT + x + dx] = 1; t[(y + dy) * CT + x] = 1; } }
   }
   const mid = o => [o.x + (o.w >> 1), o.y + (o.h >> 1)];
   const carve = (x, y, tx, ty) => { const xf = r() < .5; for (let pass = 0; pass < 2; pass++) { if ((pass === 0) === xf) while (x !== tx) { t[y * CT + x] = 0; x += Math.sign(tx - x); } else while (y !== ty) { t[y * CT + x] = 0; y += Math.sign(ty - y); } } t[ty * CT + tx] = 0; };
