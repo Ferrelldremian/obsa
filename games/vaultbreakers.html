@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Vaultbreakers 2D — DREX</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; background:#0b0a12; color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; }
+  canvas { display:block; width:100vw; height:100dvh; }
+  #hud { position:fixed; left:0; right:0; top:0; padding:calc(8px + env(safe-area-inset-top)) 12px 0; display:flex; gap:8px; align-items:center; font-weight:800; font-size:13px; pointer-events:none; }
+  #hp { flex:1; height:16px; border-radius:9px; background:#0008; border:1px solid #ffffff2a; overflow:hidden; position:relative; } #hp i { position:absolute; inset:0; width:100%; background:linear-gradient(#f87171,#b91c1c); transform-origin:left; }
+  #hp span { position:absolute; inset:0; text-align:center; font-size:11px; line-height:15px; }
+  #hud b { padding:4px 9px; border-radius:10px; background:#0008; border:1px solid #ffffff2a; }
+  #dash { position:fixed; right:18px; bottom:calc(26px + env(safe-area-inset-bottom)); width:74px; height:74px; border-radius:50%; border:2px solid #ffffff55; background:#fbbf2433; color:#fff; font:800 14px system-ui; }
+  #dash.cd { opacity:.35; }
+  #msg { position:fixed; left:0; right:0; top:22%; text-align:center; font:800 22px system-ui; text-shadow:0 2px 8px #000; pointer-events:none; opacity:0; transition:opacity .3s; } #msg.on { opacity:1; } #msg small { display:block; font-size:13px; font-weight:600; color:#e5e7eb; margin-top:4px; }
+  #ui { position:fixed; inset:0; background:radial-gradient(circle at 50% 0, #2b1d3f, #0b0a12 70%); display:flex; flex-direction:column; padding:calc(12px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); z-index:10; touch-action:pan-y; }
+  #ui[hidden], #hud[hidden], #dash[hidden] { display:none; }
+  #ui h1 { font-size:24px; color:#fbbf24; letter-spacing:.02em; } #ui h1 small { display:block; font-size:12px; color:#c4b5fd; font-weight:600; letter-spacing:0; }
+  #tabs { display:flex; gap:6px; margin:10px 0; } #tabs button { flex:1; padding:9px 0; border:0; border-radius:12px; background:#221a33; color:#cbd5e1; font:800 13px system-ui; } #tabs button.on { background:#fbbf24; color:#111; }
+  #pane { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .card { background:#191326; border:1px solid #ffffff17; border-radius:16px; padding:12px; margin-bottom:8px; }
+  .card h2 { font-size:15px; margin-bottom:6px; } .card p { font-size:13px; line-height:1.45; color:#cbd5e1; } .card p + p { margin-top:6px; }
+  .big { display:block; width:100%; padding:15px; border:0; border-radius:16px; background:#fbbf24; color:#111; font:800 18px system-ui; box-shadow:inset 0 -4px 0 #0003; margin-bottom:8px; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; font-size:13px; color:#e5e7eb; } .stats b { float:right; color:#fbbf24; }
+  .it { display:flex; gap:10px; align-items:center; padding:9px 10px; border-radius:13px; background:#191326; border:1px solid #ffffff17; margin-bottom:6px; }
+  .it .ic { width:38px; height:38px; flex:none; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:20px; background:#0006; border:2px solid var(--rc); }
+  .it .tx { flex:1; min-width:0; } .it .tx b { display:block; font-size:14px; color:var(--rc); } .it .tx small { display:block; font-size:11.5px; color:#a5a3b8; line-height:1.35; } .it .tx em { font-style:normal; color:#86efac; }
+  .it button { flex:none; border:0; border-radius:10px; padding:8px 10px; font:800 12px system-ui; background:#3b2f57; color:#fff; } .it button.g { background:#22c55e; color:#052e12; } .it button:disabled { opacity:.4; }
+  .slot { font-size:11px; letter-spacing:.08em; color:#a78bfa; font-weight:800; margin:10px 2px 5px; text-transform:uppercase; }
+  .row { display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:14px; margin-bottom:8px; } .row span { color:#fbbf24; }
+</style></head>
+<body><canvas id="c"></canvas>
+<div id="hud" hidden><div id="hp"><i></i><span></span></div><b id="hRoom"></b><b id="hBag"></b></div>
+<button id="dash" hidden>DASH</button><div id="msg"></div>
+<div id="ui"><h1>VAULTBREAKERS 2D<small>Raid the Deepvault. Grab the loot. Get out alive.</small></h1><div id="tabs"></div><div id="pane"></div></div>
+<script>
+"use strict";
+// =====================================================================
+// VAULTBREAKERS 2D: a top-down extraction raid for the DREX arcade.
+// Lore, forges, items and enemies below are original to this game.
+// =====================================================================
+const LORE = [
+  ["The Hollow Crown", "Three hundred years ago the Kingdom of Aurel was the richest land under the sun. Its last ruler, the Ashen King, feared thieves so much that he dug a vault under Mount Emberfell and carried the whole kingdom's gold down into it, room by room."],
+  ["The Seal", "When the gold was inside, the king sealed the doors with a rune that binds the dead to their duty. His guards never left their posts. They are still there, gold fused to their bones. People call them the Gilded."],
+  ["The Vaultbreakers", "Aurel fell to ash. The vault did not. A guild of thieves, smiths and runaways now makes a living on it. They cut rune gates into the rock, drop in, take what they can carry and jump out before the Seal notices. They call themselves Vaultbreakers."],
+  ["The Four Forges", "Gear in the vault comes from four makers. EMBERFORGE smiths worked beside the lava and build for raw damage. TIDEWRIGHT shipbuilders make light, fast gear. GRAVEBLOOM is grown, not forged, by herbalists who feed their work on the dead. AUREL pieces are the king's own, gilded and lucky."],
+  ["Weapons in three parts", "No Vaultbreaker carries a finished weapon. You carry a CORE (the blade, bow or staff), a GRIP (how it handles) and a RUNE (what it does to the thing you hit). Swap any part at camp and the weapon changes."],
+  ["The rule of the gate", "Whatever is in your pack when you die stays in the vault. Whatever you carry through an extraction gate is yours. Gates open every second room. Go deeper for better loot, or leave while you still can."],
+];
+const RAR = [["Common", "#cbd5e1", 1], ["Rare", "#60a5fa", 1.35], ["Epic", "#c084fc", 1.8], ["Relic", "#fbbf24", 2.4]];
+const SLOTS = [["core", "Weapon core"], ["grip", "Grip"], ["rune", "Rune"], ["helm", "Helm"], ["chest", "Armour"], ["boots", "Boots"], ["trinket", "Trinket"]];
+// stats: dmg (base hit), rate (hits a second), range, dmgp %, ratep %, hp, arm %, spd %, crit %, leech %, gold %, regen (hp a room), dashp %
+// rune effects: burn / poison (damage a second), slow, chain, pierce
+const ITEMS = [
+  // --- cores ---
+  { id: "rustfang", s: "core", ic: "🗡️", n: "Rustfang Blade", f: "Guild", l: "Every Vaultbreaker's first blade. Ugly, cheap, loyal.", t: "melee", st: { dmg: 14, rate: 2.2, range: 46 } },
+  { id: "cleaver", s: "core", ic: "🪓", n: "Emberforge Cleaver", f: "Emberforge", l: "Quenched in lava. Slow to swing, hard to stop.", t: "melee", st: { dmg: 34, rate: 1.1, range: 54 } },
+  { id: "tidebow", s: "core", ic: "🏹", n: "Tidewright Shortbow", f: "Tidewright", l: "Strung with ship's rigging. Fires as fast as you can blink.", t: "bow", st: { dmg: 9, rate: 3.2, range: 170 } },
+  { id: "longbow", s: "core", ic: "🏹", n: "Ashwood Longbow", f: "Guild", l: "Cut from the one tree that survived the fall of Aurel.", t: "bow", st: { dmg: 22, rate: 1.4, range: 230 } },
+  { id: "bloomstaff", s: "core", ic: "🪄", n: "Gravebloom Staff", f: "Gravebloom", l: "It was planted on a grave and it remembers.", t: "staff", st: { dmg: 18, rate: 1.3, range: 190 } },
+  { id: "crownwand", s: "core", ic: "✨", n: "Crownshard Wand", f: "Aurel", l: "A splinter of the Hollow Crown, still humming.", t: "staff", st: { dmg: 12, rate: 2.1, range: 160, crit: 6 } },
+  // --- grips ---
+  { id: "leather", s: "grip", ic: "🧵", n: "Leather-wrap Grip", f: "Guild", l: "Does nothing special, and never lets you down.", st: { dmgp: 4 } },
+  { id: "reel", s: "grip", ic: "🎣", n: "Tidewright Reel", f: "Tidewright", l: "A winch from a racing sloop. Everything gets faster.", st: { ratep: 18 } },
+  { id: "counter", s: "grip", ic: "⚖️", n: "Emberforge Counterweight", f: "Emberforge", l: "A lump of cooled lava on the end. Hits like a door.", st: { dmgp: 26, ratep: -8 } },
+  { id: "root", s: "grip", ic: "🌿", n: "Gravebloom Root-Handle", f: "Gravebloom", l: "The roots drink a little of everything you hit.", st: { leech: 5 } },
+  { id: "hilt", s: "grip", ic: "👑", n: "Gilded Hilt of Aurel", f: "Aurel", l: "Made for a king's hand. Finds the weak spot for you.", st: { crit: 12 } },
+  // --- runes ---
+  { id: "ember", s: "rune", ic: "🔥", n: "Ember Rune", f: "Emberforge", l: "Sets the target burning for three seconds.", st: { burn: 7 } },
+  { id: "frost", s: "rune", ic: "❄️", n: "Tidefrost Rune", f: "Tidewright", l: "Cold water from the deep. Slows what it touches.", st: { slow: 1, dmgp: 5 } },
+  { id: "bloom", s: "rune", ic: "☠️", n: "Bloom Rune", f: "Gravebloom", l: "Spores that keep eating for five seconds.", st: { poison: 5 } },
+  { id: "storm", s: "rune", ic: "⚡", n: "Stormcall Rune", f: "Tidewright", l: "The hit jumps to one more enemy nearby.", st: { chain: 1 } },
+  { id: "sigil", s: "rune", ic: "🪙", n: "Sigil of Aurel", f: "Aurel", l: "Gold wants to be found by this rune.", st: { gold: 35, crit: 4 } },
+  { id: "hollow", s: "rune", ic: "🕳️", n: "Hollow Rune", f: "Aurel", l: "Cut from the Seal itself. Shots pass through.", st: { pierce: 1, dmgp: 8 } },
+  // --- helms ---
+  { id: "hood", s: "helm", ic: "🧢", n: "Scrapper's Hood", f: "Guild", l: "Mostly keeps the dust out.", st: { hp: 10 } },
+  { id: "visor", s: "helm", ic: "⛑️", n: "Emberforge Visor", f: "Emberforge", l: "Slit-eyed iron, black from the forge.", st: { hp: 22, arm: 5 } },
+  { id: "tidecap", s: "helm", ic: "🎩", n: "Tidewright Lookout Cap", f: "Tidewright", l: "Worn by the ones who climb the mast.", st: { hp: 8, crit: 6 } },
+  { id: "thorncrown", s: "helm", ic: "🌹", n: "Gravebloom Thorncrown", f: "Gravebloom", l: "It grows a little after every raid.", st: { hp: 14, leech: 2 } },
+  { id: "circlet", s: "helm", ic: "👑", n: "Circlet of the Ashen King", f: "Aurel", l: "He wore it the day he sealed the doors.", st: { hp: 16, gold: 20, crit: 4 } },
+  // --- armour ---
+  { id: "rags", s: "chest", ic: "👕", n: "Breaker's Rags", f: "Guild", l: "Three shirts sewn into one.", st: { hp: 15 } },
+  { id: "plate", s: "chest", ic: "🛡️", n: "Emberforge Plate", f: "Emberforge", l: "Heavy enough to stop a Sentinel. Heavy enough to slow you.", st: { hp: 45, arm: 16, spd: -8 } },
+  { id: "sailcoat", s: "chest", ic: "🧥", n: "Tidewright Sailcoat", f: "Tidewright", l: "Waxed canvas. You barely feel it.", st: { hp: 20, arm: 5, spd: 6 } },
+  { id: "barkmail", s: "chest", ic: "🪵", n: "Gravebloom Barkmail", f: "Gravebloom", l: "Living bark that knits itself shut between rooms.", st: { hp: 28, arm: 8, regen: 12 } },
+  { id: "gildmail", s: "chest", ic: "🥇", n: "Gilded Mail of Aurel", f: "Aurel", l: "Taken off a Gilded guard who no longer needed it.", st: { hp: 32, arm: 12, gold: 15 } },
+  { id: "ashcloak", s: "chest", ic: "🦇", n: "Ashwalker Cloak", f: "Guild", l: "Woven from vault ash. Hard to see, harder to hit.", st: { hp: 12, spd: 10, dashp: 25 } },
+  // --- boots ---
+  { id: "sandals", s: "boots", ic: "🩴", n: "Tunnel Sandals", f: "Guild", l: "Better than bare feet. Just.", st: { spd: 4 } },
+  { id: "greaves", s: "boots", ic: "🥾", n: "Emberforge Greaves", f: "Emberforge", l: "You could kick a door in. Several, in fact.", st: { arm: 7, hp: 12 } },
+  { id: "deckshoes", s: "boots", ic: "👟", n: "Tidewright Deckrunners", f: "Tidewright", l: "Grip on a wet deck, grip on a gold floor.", st: { spd: 14 } },
+  { id: "rootwalk", s: "boots", ic: "🌱", n: "Gravebloom Rootwalkers", f: "Gravebloom", l: "The floor heals you a little as you cross it.", st: { spd: 5, regen: 10 } },
+  { id: "kingstep", s: "boots", ic: "👢", n: "Kingstep Boots", f: "Aurel", l: "The king's own. They have never been caught.", st: { spd: 9, dashp: 30 } },
+  // --- trinkets ---
+  { id: "coin", s: "trinket", ic: "🪙", n: "First Coin", f: "Guild", l: "The first coin you ever lifted. Lucky.", st: { gold: 15 } },
+  { id: "cinder", s: "trinket", ic: "💍", n: "Cinderheart Ring", f: "Emberforge", l: "Warm to the touch, always.", st: { dmgp: 14 } },
+  { id: "compass", s: "trinket", ic: "🧭", n: "Tidewright Compass", f: "Tidewright", l: "Points at the nearest way out.", st: { spd: 6, ratep: 8 } },
+  { id: "seedpod", s: "trinket", ic: "🌰", n: "Gravebloom Seedpod", f: "Gravebloom", l: "Crack it between rooms. Feel better.", st: { regen: 18, hp: 10 } },
+  { id: "sealshard", s: "trinket", ic: "🔶", n: "Shard of the Seal", f: "Aurel", l: "A chip off the rune that binds the dead.", st: { arm: 8, crit: 8 } },
+  { id: "lantern", s: "trinket", ic: "🏮", n: "Deepvault Lantern", f: "Guild", l: "Shows you where the good loot is hiding.", st: { gold: 10, hp: 14 } },
+];
+const BASE = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+const LABEL = { dmg: "damage", rate: "hits/s", range: "range", dmgp: "% damage", ratep: "% attack speed", hp: "health", arm: "% armour", spd: "% speed", crit: "% crit", leech: "% life steal", gold: "% gold", regen: "heal per room", dashp: "% faster dash", burn: "burn/s", poison: "poison/s", slow: "slows", chain: "chains", pierce: "pierces" };
+const FLAG = { slow: 1, chain: 1, pierce: 1, range: 1, rate: 1 };
+function statsOf(it) { const b = BASE[it.b], m = RAR[it.r][2], o = {}; for (const k in b.st) { const v = b.st[k]; o[k] = FLAG[k] || v < 0 ? v : Math.round(v * m * 10) / 10; } return o; }
+const statLine = it => Object.entries(statsOf(it)).map(([k, v]) => FLAG[k] && k !== "range" && k !== "rate" ? LABEL[k] : `${v > 0 && !["dmg", "rate", "range"].includes(k) ? "+" : ""}${v} ${LABEL[k]}`).join(" · ");
+const price = it => 20 * (it.r + 1) * (it.r + 1);
+
+// ---------- save ----------
+const KEY = "drex-vaultbreakers2d";
+let SV; try { SV = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (!SV || !SV.eq) SV = { gold: 60, best: 0, raids: 0, stash: [], eq: { core: { b: "rustfang", r: 0 }, grip: { b: "leather", r: 0 }, rune: null, helm: null, chest: { b: "rags", r: 0 }, boots: null, trinket: null }, shop: null };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(SV)); } catch (e) {} };
+function build() {   // add up everything that's equipped
+  const T = { hp: 100, arm: 0, spd: 0, dmgp: 0, ratep: 0, crit: 5, leech: 0, gold: 0, regen: 10, dashp: 0, burn: 0, poison: 0, slow: 0, chain: 0, pierce: 0 };
+  const core = SV.eq.core || { b: "rustfang", r: 0 }, cs = statsOf(core);
+  for (const [s] of SLOTS) { const it = SV.eq[s]; if (!it) continue; const st = statsOf(it); for (const k in st) if (k in T) T[k] += st[k]; }
+  T.type = BASE[core.b].t; T.range = cs.range; T.dmg = cs.dmg * (1 + T.dmgp / 100); T.rate = cs.rate * (1 + T.ratep / 100); T.arm = Math.min(60, T.arm); T.speed = 150 * (1 + T.spd / 100);
+  return T;
+}
+function rollItem(depth, slot) {
+  const pool = ITEMS.filter(i => !slot || i.s === slot), b = pool[Math.random() * pool.length | 0], x = Math.random(), d = Math.min(depth, 20);
+  const r = x < .015 + d * .008 ? 3 : x < .07 + d * .022 ? 2 : x < .3 + d * .03 ? 1 : 0;
+  return { b: b.id, r };
+}
+
+// ---------- camp screens ----------
+const $ = id => document.getElementById(id), UI = $("ui"), PANE = $("pane");
+let tab = "raid", pick = null;
+function itemRow(it, btns) { const b = BASE[it.b]; return `<div class="it" style="--rc:${RAR[it.r][1]}"><div class="ic">${b.ic}</div><div class="tx"><b>${b.n}</b><small>${RAR[it.r][0]} · ${b.f} · <em>${statLine(it)}</em></small><small>${b.l}</small></div>${btns || ""}</div>`; }
+function camp() {
+  UI.hidden = false; $("hud").hidden = $("dash").hidden = true;
+  $("tabs").innerHTML = [["raid", "Raid"], ["gear", "Gear"], ["shop", "Trader"], ["lore", "Lore"]].map(([k, n]) => `<button data-t="${k}" class="${k === tab ? "on" : ""}">${n}</button>`).join("");
+  $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { tab = b.dataset.t; pick = null; camp(); });
+  const T = build();
+  if (tab === "raid") {
+    PANE.innerHTML = `<button class="big" id="go">ENTER THE VAULT</button>
+      <div class="card"><div class="row">Gold <span>🪙 ${SV.gold}</span></div><div class="row">Deepest room <span>${SV.best}</span></div><div class="row" style="margin:0">Raids <span>${SV.raids}</span></div></div>
+      <div class="card"><h2>Your Vaultbreaker</h2><div class="stats"><div>Health <b>${Math.round(T.hp)}</b></div><div>Armour <b>${Math.round(T.arm)}%</b></div><div>Damage <b>${Math.round(T.dmg)}</b></div><div>Hits/s <b>${T.rate.toFixed(1)}</b></div><div>Crit <b>${Math.round(T.crit)}%</b></div><div>Speed <b>${Math.round(T.speed)}</b></div><div>Life steal <b>${T.leech}%</b></div><div>Gold find <b>+${Math.round(T.gold)}%</b></div></div></div>
+      <div class="card"><h2>How to play</h2><p>Drag anywhere to move. You attack the nearest Gilded by yourself. Tap DASH to dodge through danger. Clear a room, open the chest, then choose: go deeper, or leave through a green gate (every 2nd room).</p><p>If you die, everything in your pack is lost. Gear you have equipped is always safe.</p></div>`;
+    $("go").onclick = startRaid;
+  } else if (tab === "gear") {
+    let h = "";
+    for (const [s, name] of SLOTS) {
+      const it = SV.eq[s], have = SV.stash.map((x, i) => [x, i]).filter(([x]) => BASE[x.b].s === s);
+      h += `<div class="slot">${name}${have.length ? ` · ${have.length} in stash` : ""}</div>` + (it ? itemRow(it, s === "core" ? "" : `<button data-un="${s}">Take off</button>`) : `<div class="it" style="--rc:#3b2f57"><div class="ic">＋</div><div class="tx"><small>Nothing equipped</small></div></div>`);
+      if (pick === s) h += have.map(([x, i]) => itemRow(x, `<button class="g" data-eq="${i}">Equip</button><button data-sell="${i}">Sell ${price(x)}</button>`)).join("") || `<p style="font-size:12px;color:#a5a3b8;margin:0 4px 6px">No spare ${name.toLowerCase()} in your stash yet. Find some in the vault.</p>`;
+      else if (have.length) h += `<button class="it" data-pick="${s}" style="width:100%;--rc:#3b2f57;color:#c4b5fd;font:800 12px system-ui;justify-content:center">Show ${have.length} spare ▾</button>`;
+    }
+    PANE.innerHTML = `<div class="row">Stash ${SV.stash.length}/40 <span>🪙 ${SV.gold}</span></div>` + h;
+    PANE.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { pick = b.dataset.pick; camp(); });
+    PANE.querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { const it = SV.stash.splice(+b.dataset.eq, 1)[0], s = BASE[it.b].s; if (SV.eq[s]) SV.stash.push(SV.eq[s]); SV.eq[s] = it; save(); camp(); });
+    PANE.querySelectorAll("[data-sell]").forEach(b => b.onclick = () => { const it = SV.stash.splice(+b.dataset.sell, 1)[0]; SV.gold += price(it); save(); camp(); });
+    PANE.querySelectorAll("[data-un]").forEach(b => b.onclick = () => { if (SV.stash.length >= 40) return; SV.stash.push(SV.eq[b.dataset.un]); SV.eq[b.dataset.un] = null; save(); camp(); });
+  } else if (tab === "shop") {
+    if (!SV.shop) { SV.shop = Array.from({ length: 5 }, () => rollItem(4 + SV.best / 2)); save(); }
+    PANE.innerHTML = `<div class="row">Old Marrow's cart <span>🪙 ${SV.gold}</span></div><div class="card"><p>"Fresh off the last crew that didn't come back. New stock after every raid."</p></div>` +
+      (SV.shop.map((it, i) => itemRow(it, `<button class="g" data-buy="${i}" ${SV.gold < price(it) * 3 || SV.stash.length >= 40 ? "disabled" : ""}>Buy ${price(it) * 3}</button>`)).join("") || `<div class="card"><p>Sold out. Come back after your next raid.</p></div>`);
+    PANE.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const it = SV.shop.splice(+b.dataset.buy, 1)[0]; SV.gold -= price(it) * 3; SV.stash.push(it); save(); camp(); });
+  } else PANE.innerHTML = LORE.map(([t, d]) => `<div class="card"><h2>${t}</h2><p>${d}</p></div>`).join("") + `<div class="card"><h2>The Gilded</h2>${FOES.map(f => `<p><b style="color:${f.c}">${f.n}.</b> ${f.l}</p>`).join("")}</div>`;
+}
+
+// ---------- the raid ----------
+const FOES = [
+  { k: "husk", n: "Gilded Husk", l: "A guard who never left his post. Slow, and there are a lot of them.", c: "#d4a017", hp: 34, spd: 62, dmg: 9, r: 13 },
+  { k: "mite", n: "Vault Mite", l: "Beetles that grew fat on gold dust. Fast and fragile.", c: "#7dd3fc", hp: 12, spd: 128, dmg: 5, r: 8 },
+  { k: "archer", n: "Ash Archer", l: "Keeps its distance and fires bolts of packed ash.", c: "#a3a3a3", hp: 24, spd: 58, dmg: 11, r: 12, shoot: 1 },
+  { k: "sentinel", n: "Crown Sentinel", l: "The king's own bodyguard in full plate. Hits like a falling wall.", c: "#b45309", hp: 120, spd: 42, dmg: 22, r: 18 },
+  { k: "warden", n: "Warden of the Seal", l: "Guards every fifth room. It charges, then throws a ring of ash.", c: "#e11d48", hp: 420, spd: 70, dmg: 20, r: 26, boss: 1 },
+];
+const cv = $("c"), g = cv.getContext("2d");
+let W = 360, H = 640, K = 1, R = null, keys = {}, joy = null, last = 0;
+function fit() { const dpr = Math.min(devicePixelRatio || 1, 2); K = innerWidth / 360; W = 360; H = innerHeight / K; cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; g.setTransform(K * dpr, 0, 0, K * dpr, 0, 0); }
+addEventListener("resize", fit); fit();
+const AR = () => ({ x0: 14, y0: 64, x1: W - 14, y1: H - 24 });
+function say(t, sub, ms = 1800) { const m = $("msg"); m.innerHTML = t + (sub ? `<small>${sub}</small>` : ""); m.classList.add("on"); clearTimeout(say.t); say.t = setTimeout(() => m.classList.remove("on"), ms); }
+let ac; function snd(f, d = .06, type = "square", v = .04) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), n = ac.createGain(); o.type = type; o.frequency.value = f; n.gain.setValueAtTime(v, ac.currentTime); n.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.connect(n).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+function startRaid() {
+  const T = build(); SV.raids++; SV.shop = null; save();
+  R = { T, room: 0, p: { x: W / 2, y: H - 80, hp: T.hp, fx: 0, fy: -1, cd: 0, dash: 0, dashCd: 0, hurt: 0, swing: 0 }, foes: [], shots: [], bag: [], gold: 0, txt: [], pillars: [], chest: null, doors: [], state: "fight", over: false };
+  UI.hidden = true; $("hud").hidden = $("dash").hidden = false; nextRoom();
+}
+function nextRoom() {
+  const a = AR(); R.room++; R.foes = []; R.shots = []; R.chest = null; R.doors = []; R.state = "fight";
+  R.p.x = W / 2; R.p.y = a.y1 - 40; R.p.hp = Math.min(R.T.hp, R.p.hp + (R.room > 1 ? R.T.regen : 0));
+  R.pillars = Array.from({ length: 2 + (Math.random() * 3 | 0) }, () => { const w = 34 + Math.random() * 40, h = 26 + Math.random() * 30; return { x: a.x0 + 30 + Math.random() * (a.x1 - a.x0 - 60 - w), y: a.y0 + 90 + Math.random() * (a.y1 - a.y0 - 260 - h), w, h }; });
+  const d = R.room, scale = 1 + (d - 1) * .16, boss = d % 5 === 0;
+  const add = k => { const f = FOES.find(x => x.k === k); R.foes.push({ ...f, hp: f.hp * scale * (f.boss ? 1 + d / 10 : 1), max: f.hp * scale * (f.boss ? 1 + d / 10 : 1), dmg: f.dmg * (1 + (d - 1) * .08), x: a.x0 + 30 + Math.random() * (a.x1 - a.x0 - 60), y: a.y0 + 30 + Math.random() * 110, cd: 1 + Math.random(), t: Math.random() * 3, dot: 0, dotT: 0, slowT: 0 }); };
+  if (boss) { add("warden"); for (let i = 0; i < 2 + d / 5; i++) add("mite"); }
+  else { const n = Math.min(11, 3 + Math.floor(d * .8)); for (let i = 0; i < n; i++) { const x = Math.random(); add(d >= 4 && x < .14 ? "sentinel" : d >= 2 && x < .4 ? "archer" : x < .65 ? "mite" : "husk"); } }
+  say(boss ? "WARDEN OF THE SEAL" : "Room " + d, boss ? "Room " + d : R.foes.length + " Gilded");
+}
+function hurtFoe(f, dmg, chained) {
+  const T = R.T, crit = Math.random() * 100 < T.crit; if (crit) dmg *= 2;
+  f.hp -= dmg; R.txt.push({ x: f.x, y: f.y - f.r, s: Math.round(dmg) + (crit ? "!" : ""), c: crit ? "#fde047" : "#fff", t: .6 });
+  if (T.leech) R.p.hp = Math.min(T.hp, R.p.hp + dmg * T.leech / 100);
+  if (T.burn) { f.dot = Math.max(f.dot, T.burn); f.dotT = 3; } if (T.poison) { f.dot = Math.max(f.dot, T.poison); f.dotT = 5; } if (T.slow) f.slowT = 2;
+  if (T.chain && !chained) { const o = R.foes.filter(x => x !== f && x.hp > 0 && Math.hypot(x.x - f.x, x.y - f.y) < 90)[0]; if (o) { R.shots.push({ zap: [f.x, f.y, o.x, o.y], t: .12 }); hurtFoe(o, dmg * .5, true); } }
+}
+function attack() {
+  const p = R.p, T = R.T; let best = null, bd = 1e9;
+  for (const f of R.foes) { const d = Math.hypot(f.x - p.x, f.y - p.y) - f.r; if (d < bd) { bd = d; best = f; } }
+  if (!best || bd > T.range) return;
+  const dx = best.x - p.x, dy = best.y - p.y, L = Math.hypot(dx, dy) || 1; p.fx = dx / L; p.fy = dy / L; p.cd = 1 / T.rate;
+  if (T.type === "melee") { p.swing = .14; snd(240, .05, "sawtooth"); for (const f of [...R.foes]) { const ex = f.x - p.x, ey = f.y - p.y, el = Math.hypot(ex, ey) || 1; if (el - f.r <= T.range && (ex * p.fx + ey * p.fy) / el > .3) hurtFoe(f, T.dmg); } }
+  else { const staff = T.type === "staff"; snd(staff ? 520 : 760, .05, staff ? "sine" : "triangle"); R.shots.push({ x: p.x, y: p.y, vx: p.fx * (staff ? 210 : 380), vy: p.fy * (staff ? 210 : 380), dmg: T.dmg, mine: 1, staff, life: T.range / (staff ? 210 : 380) + .15, hit: new Set(), pierce: T.pierce }); }
+}
+function push(o, r) { const a = AR(); o.x = Math.max(a.x0 + r, Math.min(a.x1 - r, o.x)); o.y = Math.max(a.y0 + r, Math.min(a.y1 - r, o.y));
+  for (const q of R.pillars) { const cx = Math.max(q.x, Math.min(q.x + q.w, o.x)), cy = Math.max(q.y, Math.min(q.y + q.h, o.y)), dx = o.x - cx, dy = o.y - cy, d = Math.hypot(dx, dy); if (d < r && d > 0) { o.x = cx + dx / d * r; o.y = cy + dy / d * r; } else if (d === 0) o.y = q.y - r; } }
+function hitPlayer(dmg) { const p = R.p; if (p.dash > 0 || p.hurt > 0 || R.over) return; p.hp -= dmg * (1 - R.T.arm / 100); p.hurt = .35; snd(130, .12, "sawtooth", .06); if (navigator.vibrate) navigator.vibrate(30); if (p.hp <= 0) endRaid(false); }
+function dash() { const p = R && R.p; if (!p || R.over || p.dashCd > 0) return; p.dash = .18; p.dashCd = 2.4 / (1 + R.T.dashp / 100); snd(900, .08, "sine"); }
+$("dash").addEventListener("pointerdown", e => { e.preventDefault(); dash(); });
+function update(dt) {
+  if (!R || R.over) return; const p = R.p, T = R.T, a = AR();
+  let mx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), my = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+  if (joy) { mx = joy.dx; my = joy.dy; } const ml = Math.hypot(mx, my);
+  if (ml > .15) { const n = Math.min(1, ml); mx /= ml; my /= ml; if (!R.foes.length) { p.fx = mx; p.fy = my; } const v = T.speed * (p.dash > 0 ? 3.2 : 1) * n; p.x += mx * v * dt; p.y += my * v * dt; }
+  push(p, 11); p.cd -= dt; p.dash -= dt; p.dashCd -= dt; p.hurt -= dt; p.swing -= dt; $("dash").classList.toggle("cd", p.dashCd > 0);
+  if (p.cd <= 0 && R.foes.length) attack();
+  for (const f of R.foes) {
+    const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1, sp = f.spd * (f.slowT > 0 ? .55 : 1); f.cd -= dt; f.t += dt; f.slowT -= dt;
+    if (f.dotT > 0) { f.dotT -= dt; f.hp -= f.dot * dt; }
+    let dir = 1; if (f.shoot) dir = d > 170 ? 1 : d < 120 ? -1 : 0;
+    let v = sp; if (f.boss) { const ph = f.t % 4; v = ph < 1 ? sp * 3.2 : sp * .6; if (ph > 2.5 && f.cd <= 0) { f.cd = 4; for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2; R.shots.push({ x: f.x, y: f.y, vx: Math.cos(an) * 130, vy: Math.sin(an) * 130, dmg: f.dmg * .7, life: 3 }); } snd(180, .2, "square", .05); } }
+    const ox = f.x, oy = f.y; f.x += dx / d * v * dir * dt; f.y += dy / d * v * dir * dt; push(f, f.r);
+    if (dir && Math.hypot(f.x - ox, f.y - oy) < v * dt * .35) { f.side = f.side || (Math.random() < .5 ? 1 : -1); f.x = ox - dy / d * v * f.side * dt; f.y = oy + dx / d * v * f.side * dt; push(f, f.r); if (Math.hypot(f.x - ox, f.y - oy) < v * dt * .2) f.side = -f.side; }   // blocked by a pillar: slide round it
+    if (f.shoot && f.cd <= 0 && d < 260) { f.cd = 1.9; R.shots.push({ x: f.x, y: f.y, vx: dx / d * 165, vy: dy / d * 165, dmg: f.dmg, life: 2.4 }); }
+    if (!f.shoot && d < f.r + 12 && f.cd <= 0) { f.cd = .8; hitPlayer(f.dmg); }
+  }
+  for (let i = 0; i < R.foes.length; i++) for (let j = i + 1; j < R.foes.length; j++) { const A = R.foes[i], B = R.foes[j], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, o = A.r + B.r - d; if (o > 0) { A.x -= dx / d * o / 2; A.y -= dy / d * o / 2; B.x += dx / d * o / 2; B.y += dy / d * o / 2; } }
+  for (const s of R.shots) {
+    if (s.zap) { s.t -= dt; continue; } s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+    if (s.x < a.x0 || s.x > a.x1 || s.y < a.y0 || s.y > a.y1 || R.pillars.some(q => s.x > q.x && s.x < q.x + q.w && s.y > q.y && s.y < q.y + q.h)) s.life = 0;
+    if (s.mine) { for (const f of R.foes) if (!s.hit.has(f) && Math.hypot(f.x - s.x, f.y - s.y) < f.r + 5) { s.hit.add(f);
+        if (s.staff) { for (const o of R.foes) if (Math.hypot(o.x - s.x, o.y - s.y) < 38 + o.r) hurtFoe(o, o === f ? s.dmg : s.dmg * .6); R.shots.push({ boom: [s.x, s.y], t: .18, zap: 1 }); s.life = 0; }
+        else { hurtFoe(f, s.dmg); if (!s.pierce) s.life = 0; } if (s.life <= 0) break; } }
+    else if (Math.hypot(p.x - s.x, p.y - s.y) < 13) { hitPlayer(s.dmg); s.life = 0; }
+  }
+  R.shots = R.shots.filter(s => s.zap ? s.t > 0 : s.life > 0);
+  for (const f of R.foes) if (f.hp <= 0) { const gold = Math.round((f.boss ? 60 : 3 + Math.random() * 5) * (1 + R.room * .12) * (1 + T.gold / 100)); R.gold += gold; R.txt.push({ x: f.x, y: f.y, s: "+" + gold + "🪙", c: "#fbbf24", t: .9 }); snd(660, .05, "triangle"); }
+  R.foes = R.foes.filter(f => f.hp > 0);
+  R.txt.forEach(t => { t.t -= dt; t.y -= 28 * dt; }); R.txt = R.txt.filter(t => t.t > 0);
+  if (R.over) return;
+  if (R.state === "fight" && !R.foes.length) { R.state = "chest"; R.chest = { x: W / 2, y: (a.y0 + a.y1) / 2 - 40 }; push(R.chest, 16); SV.best = Math.max(SV.best, R.room); save(); say("Room clear!", "Open the chest"); snd(880, .15, "triangle", .06); }
+  if (R.state === "chest" && Math.hypot(p.x - R.chest.x, p.y - R.chest.y) < 26) {
+    const n = (R.room % 5 === 0 ? 3 : 1) + (Math.random() < .35 ? 1 : 0), got = []; for (let i = 0; i < n; i++) { const it = rollItem(R.room + (R.room % 5 === 0 ? 6 : 0)); R.bag.push(it); got.push(`<span style="color:${RAR[it.r][1]}">${BASE[it.b].ic} ${BASE[it.b].n}</span>`); }
+    R.chest = null; R.state = "choose"; say(got.join("<br>"), R.room % 2 === 0 ? "Green gate: leave with your loot. Red door: go deeper." : "Red door: go deeper. Next gate out is after room " + (R.room + 1), 3200); snd(1040, .2, "sine", .06);
+    R.doors = [{ x: W / 2, y: a.y0 + 14, deep: 1 }]; if (R.room % 2 === 0) R.doors.push({ x: W / 2, y: a.y1 - 14 });
+  }
+  if (R.state === "choose") for (const d of R.doors) if (Math.hypot(p.x - d.x, p.y - d.y) < 24) { if (d.deep) nextRoom(); else endRaid(true); break; }
+  const hp = Math.max(0, p.hp); $("hp").firstChild.style.transform = `scaleX(${hp / T.hp})`; $("hp").lastChild.textContent = Math.ceil(hp) + " / " + Math.round(T.hp); $("hRoom").textContent = "Room " + R.room; $("hBag").textContent = "🎒 " + R.bag.length + " · 🪙 " + R.gold;
+}
+function endRaid(out) {
+  R.over = true; const bag = R.bag, gold = out ? R.gold : Math.floor(R.gold / 4); let kept = [];
+  if (out) { kept = bag.slice(0, Math.max(0, 40 - SV.stash.length)); SV.stash.push(...kept); bag.slice(kept.length).forEach(it => SV.gold += price(it)); }
+  SV.gold += gold; SV.best = Math.max(SV.best, out ? R.room : R.room - 1); save(); snd(out ? 990 : 110, .4, out ? "triangle" : "sawtooth", .07);
+  setTimeout(() => { tab = "raid"; camp(); $("tabs").innerHTML = "";
+    PANE.innerHTML = `<div class="card"><h2 style="font-size:22px;color:${out ? "#86efac" : "#fca5a5"}">${out ? "EXTRACTED!" : "LOST IN THE VAULT"}</h2><p>${out ? `You got out of room ${R.room} with ${kept.length} item${kept.length === 1 ? "" : "s"} and 🪙 ${gold}.${bag.length > kept.length ? " Your stash was full, so the rest was sold." : ""}` : `You fell in room ${R.room}. Your pack of ${bag.length} item${bag.length === 1 ? "" : "s"} stays with the Gilded. You crawled out with 🪙 ${gold}.`}</p></div>` +
+      (out ? kept : bag).map(it => `<div style="${out ? "" : "opacity:.45"}">${itemRow(it)}</div>`).join("") + `<button class="big" id="ok">${out ? "Back to camp" : "Try again"}</button>`;
+    $("ok").onclick = () => { R = null; camp(); }; }, out ? 500 : 1100);
+}
+// ---------- drawing ----------
+function draw() {
+  g.fillStyle = "#0b0a12"; g.fillRect(0, 0, W, H); if (!R) return; const a = AR(), p = R.p, T = R.T;
+  g.fillStyle = "#1c1727"; g.fillRect(a.x0, a.y0, a.x1 - a.x0, a.y1 - a.y0);
+  g.strokeStyle = "#ffffff0a"; g.lineWidth = 1; g.beginPath(); for (let x = a.x0; x < a.x1; x += 36) { g.moveTo(x, a.y0); g.lineTo(x, a.y1); } for (let y = a.y0; y < a.y1; y += 36) { g.moveTo(a.x0, y); g.lineTo(a.x1, y); } g.stroke();
+  g.strokeStyle = "#a16207"; g.lineWidth = 4; g.strokeRect(a.x0 - 2, a.y0 - 2, a.x1 - a.x0 + 4, a.y1 - a.y0 + 4);
+  for (const q of R.pillars) { g.fillStyle = "#3b3350"; g.fillRect(q.x, q.y, q.w, q.h); g.fillStyle = "#544a70"; g.fillRect(q.x, q.y, q.w, 6); g.fillStyle = "#fbbf2455"; g.fillRect(q.x + 4, q.y + q.h - 7, q.w - 8, 3); }
+  for (const d of R.doors) { g.fillStyle = d.deep ? "#dc2626" : "#22c55e"; g.beginPath(); g.arc(d.x, d.y, 20 + Math.sin(last / 200) * 2, 0, 7); g.fill(); g.fillStyle = "#0009"; g.beginPath(); g.arc(d.x, d.y, 12, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "800 10px system-ui"; g.textAlign = "center"; g.fillText(d.deep ? "DEEPER" : "EXTRACT", d.x, d.y + (d.deep ? 36 : -28)); }
+  if (R.chest) { const c = R.chest; g.fillStyle = "#92400e"; g.fillRect(c.x - 14, c.y - 9, 28, 20); g.fillStyle = "#fbbf24"; g.fillRect(c.x - 14, c.y - 2, 28, 4); g.fillRect(c.x - 3, c.y - 5, 6, 9); g.strokeStyle = "#fde04788"; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, 22 + Math.sin(last / 150) * 3, 0, 7); g.stroke(); }
+  for (const f of R.foes) {
+    g.fillStyle = "#0006"; g.beginPath(); g.ellipse(f.x, f.y + f.r * .8, f.r, f.r * .4, 0, 0, 7); g.fill();
+    g.fillStyle = f.slowT > 0 ? "#93c5fd" : f.c; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill(); g.strokeStyle = f.dotT > 0 ? "#f97316" : "#0008"; g.lineWidth = 2; g.stroke();
+    const ex = (p.x - f.x), ey = (p.y - f.y), el = Math.hypot(ex, ey) || 1; g.fillStyle = "#111"; g.beginPath(); g.arc(f.x + ex / el * f.r * .4 - 3, f.y + ey / el * f.r * .4, f.r * .16 + 1, 0, 7); g.arc(f.x + ex / el * f.r * .4 + 3, f.y + ey / el * f.r * .4, f.r * .16 + 1, 0, 7); g.fill();
+    if (f.k === "sentinel" || f.boss) { g.fillStyle = "#fde047"; g.beginPath(); g.moveTo(f.x - f.r * .6, f.y - f.r * .8); g.lineTo(f.x - f.r * .6, f.y - f.r * 1.3); g.lineTo(f.x - f.r * .3, f.y - f.r); g.lineTo(f.x, f.y - f.r * 1.4); g.lineTo(f.x + f.r * .3, f.y - f.r); g.lineTo(f.x + f.r * .6, f.y - f.r * 1.3); g.lineTo(f.x + f.r * .6, f.y - f.r * .8); g.fill(); }
+    if (f.hp < f.max) { g.fillStyle = "#000a"; g.fillRect(f.x - f.r, f.y - f.r - 8, f.r * 2, 4); g.fillStyle = "#ef4444"; g.fillRect(f.x - f.r, f.y - f.r - 8, f.r * 2 * Math.max(0, f.hp / f.max), 4); }
+  }
+  for (const s of R.shots) {
+    if (s.boom) { g.strokeStyle = "#c084fc"; g.lineWidth = 3; g.beginPath(); g.arc(s.boom[0], s.boom[1], 40 * (1 - s.t / .18) + 6, 0, 7); g.stroke(); }
+    else if (s.zap) { g.strokeStyle = "#7dd3fc"; g.lineWidth = 3; g.beginPath(); g.moveTo(s.zap[0], s.zap[1]); g.lineTo((s.zap[0] + s.zap[2]) / 2 + 6, (s.zap[1] + s.zap[3]) / 2 - 6); g.lineTo(s.zap[2], s.zap[3]); g.stroke(); }
+    else if (s.mine && !s.staff) { g.strokeStyle = "#fde68a"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * .03, s.y - s.vy * .03); g.stroke(); }
+    else { g.fillStyle = s.mine ? "#c084fc" : "#e5e5e5"; g.beginPath(); g.arc(s.x, s.y, s.mine ? 6 : 4.5, 0, 7); g.fill(); }
+  }
+  // the Vaultbreaker
+  const an = Math.atan2(p.fy, p.fx), chest = SV.eq.chest, helm = SV.eq.helm;
+  g.fillStyle = "#0006"; g.beginPath(); g.ellipse(p.x, p.y + 9, 11, 5, 0, 0, 7); g.fill();
+  if (p.swing > 0) { g.strokeStyle = "#fff9"; g.lineWidth = 5; g.beginPath(); g.arc(p.x, p.y, T.range - 6, an - 1.1, an + 1.1); g.stroke(); }
+  g.globalAlpha = p.dash > 0 ? .5 : p.hurt > 0 && (last / 60 | 0) % 2 ? .4 : 1;
+  g.fillStyle = chest ? RAR[chest.r][1] : "#8b7355"; g.beginPath(); g.arc(p.x, p.y, 11, 0, 7); g.fill(); g.strokeStyle = "#111"; g.lineWidth = 2; g.stroke();
+  g.fillStyle = "#f5d0a9"; g.beginPath(); g.arc(p.x + p.fx * 3, p.y + p.fy * 3, 6, 0, 7); g.fill();
+  if (helm) { g.fillStyle = RAR[helm.r][1]; g.beginPath(); g.arc(p.x + p.fx * 3, p.y + p.fy * 3, 6.5, an + Math.PI * .5, an + Math.PI * 1.5); g.fill(); }
+  g.strokeStyle = T.type === "melee" ? "#e5e7eb" : T.type === "bow" ? "#b45309" : "#a78bfa"; g.lineWidth = 3; g.beginPath();
+  if (T.type === "bow") g.arc(p.x + p.fx * 10, p.y + p.fy * 10, 8, an - 1.2, an + 1.2); else { g.moveTo(p.x + p.fx * 8 - p.fy * 7, p.y + p.fy * 8 + p.fx * 7); g.lineTo(p.x + p.fx * 24 - p.fy * 7, p.y + p.fy * 24 + p.fx * 7); } g.stroke();
+  g.globalAlpha = 1; g.textAlign = "center";
+  for (const t of R.txt) { g.globalAlpha = Math.min(1, t.t * 2.5); g.fillStyle = t.c; g.font = "800 13px system-ui"; g.fillText(t.s, t.x, t.y); } g.globalAlpha = 1;
+  if (joy) { g.strokeStyle = "#ffffff33"; g.lineWidth = 2; g.beginPath(); g.arc(joy.x0, joy.y0, 34, 0, 7); g.stroke(); g.fillStyle = "#ffffff44"; g.beginPath(); g.arc(joy.x0 + joy.dx * 34, joy.y0 + joy.dy * 34, 14, 0, 7); g.fill(); }
+}
+function loop(t) { const dt = Math.min(.04, (t - last) / 1000 || 0); last = t; update(dt); draw(); requestAnimationFrame(loop); }
+cv.addEventListener("pointerdown", e => { joy = { id: e.pointerId, x0: e.clientX / K, y0: e.clientY / K, dx: 0, dy: 0 }; });
+addEventListener("pointermove", e => { if (!joy || e.pointerId !== joy.id) return; let dx = (e.clientX / K - joy.x0) / 34, dy = (e.clientY / K - joy.y0) / 34; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } joy.dx = dx; joy.dy = dy; });
+const up = e => { if (joy && e.pointerId === joy.id) joy = null; }; addEventListener("pointerup", up); addEventListener("pointercancel", up);
+addEventListener("keydown", e => { keys[e.key] = 1; if (e.key === " ") dash(); }); addEventListener("keyup", e => { keys[e.key] = 0; });
+camp(); requestAnimationFrame(loop);
+</script></body></html>

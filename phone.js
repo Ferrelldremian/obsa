@@ -37,11 +37,9 @@ const Phone = (() => {
   const APPS = [
     { id: "drex", name: "DREX", c: "#ff6fc8", sc: ["#e0559f", "#9c2a66"], go: () => toDrex("home") },
     { id: "wolf", name: "Werewolf", c: "#ff5b4f", sc: ["#d9453b", "#8c1f18"], go: () => frame("Werewolf", "werewolf.html") },
-    { id: "wolfx", name: "Werewolf X", c: "#ef4444", sc: ["#dc2626", "#7f1d1d"], go: () => frame("Werewolf X", "wolfx.html") },
+    { id: "wolfx", name: "Werewolf M", c: "#ef4444", sc: ["#dc2626", "#7f1d1d"], go: () => wolfM() },   // Forge, Werewolf X and Black Market in one app
     { id: "cases", name: "Cases", c: "#a855f7", sc: ["#9333ea", "#581c87"], go: () => frame("Cases", "games/cases.html") },
-    { id: "bmarket", name: "Black Market", c: "#c026d3", sc: ["#7c3aed", "#2e1065"], go: () => frame("Black Market", "web/black-market.html") },
     { id: "custom", name: "Customize", c: "#14b8a6", sc: ["#0d9488", "#134e4a"], go: () => frame("Customize", "games/custom.html") },
-    { id: "forge", name: "Forge", c: "#ea580c", sc: ["#f97316", "#7c2d12"], go: () => frame("Forge", "web/forge.html") },
     { id: "wolfnet", name: "Wolf Online", c: "#b27cff", sc: ["#8a5ad6", "#4f2a91"], go: () => wolfOnline() },
     { id: "web", name: "DrexNet", c: "#4da3ff", sc: ["#3a86d6", "#1d4f8c"], go: () => frame("DrexNet", "web/") },
     { id: "contacts", name: "Contacts", c: "#14f0b0", sc: ["#22b98a", "#0f6e50"], go: () => contacts() },
@@ -253,6 +251,15 @@ const Phone = (() => {
     try { vstate.key = null; } catch (e) {}   // Hashtag locks again whenever you leave it
   }
   function frame(name, src) { screen(name, `<iframe src="${src}" title="${name}" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame"); }
+  // Werewolf M: everything for the Werewolf cards in one app. Forge on the left, Werewolf X in the middle, Black Market on the right.
+  function wolfM(start = "wolfx.html") {
+    const tabs = [["web/forge.html", "Forge", "🔨"], ["wolfx.html", "Werewolf X", "🐺"], ["web/black-market.html", "Black Market", "🕶️"]];
+    const s = screen("Werewolf M", `<div class="wmbar">${tabs.map(([src, n, e]) => `<button data-src="${src}" class="${src === start ? "on" : ""}"><i>${e}</i>${n}</button>`).join("")}</div><iframe src="${start}" title="Werewolf M" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame wm");
+    s.querySelectorAll(".wmbar button").forEach(b => b.onclick = () => {
+      if (b.classList.contains("on")) return; beep && beep(520);
+      s.querySelectorAll(".wmbar button").forEach(x => x.classList.toggle("on", x === b));
+      s.querySelector("iframe").src = b.dataset.src; status(b.dataset.src === "wolfx.html" ? "Playing Werewolf X" : "In " + b.textContent.trim()); });
+  }
   // the multiplayer Werewolf game lives on the old site; some browsers block it inside the phone, so offer a full-screen link too
   function wolfOnline() {
     const url = "https://obsa.wuaze.com/werewolf/";
@@ -1104,12 +1111,13 @@ const Phone = (() => {
     roulette: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4" class="h"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="#000" stroke-opacity=".4" stroke-width="2"/>',
     coin: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" class="h"/>',
     reflex: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
-    paintbombs: '<circle cx="11" cy="14" r="7"/><path d="M15 8l3-3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M19 2l.8 1.7L21.5 4.5l-1.7.8L19 7l-.8-1.7-1.7-.8 1.7-.8z"/>',
     hotline: '<path d="M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zm1 3v12h8V5zm4 13.2a1.1 1.1 0 100 2.2 1.1 1.1 0 000-2.2z" fill-rule="evenodd"/><path d="M10 8h4v2h-4zM10 12h4v2h-4z"/>',
+    vaultbreakers: '<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/><path d="M12 7.5l1.3 2.8 3 .4-2.2 2.1.6 3-2.7-1.5-2.7 1.5.6-3-2.2-2.1 3-.4z" class="h"/>',
     dig: '<path d="M4 3c5-1 11 0 16 4l-2.4 2.4C14.5 7 10 6 5 6.6z"/><path d="M13.2 8.2l2.6 2.6L6 20.6 3.4 18z"/>',
   };
   const gIcon = id => `<svg viewBox="0 0 24 24">${GI[id] || ""}</svg>`;
   const GAMES = [
+    { id: "vaultbreakers", name: "Vaultbreakers 2D", c: "#fbbf24", d: "Raid the vault, loot gear, get out alive" },
     { id: "dig", name: "Vault Digger", c: "#d97706", d: "Dig deep, outrun the lava" },
     { id: "flappy", name: "Flappy", c: "#4ec0ca", d: "Tap to fly through the pipes" },
     { id: "blocks", name: "Blocks", c: "#22d3ee", d: "Fill rows to clear them" },
@@ -1126,7 +1134,6 @@ const Phone = (() => {
     { id: "hangman", name: "Hangman", c: "#fbbf24", d: "Guess your friend's word", tag: "ONLINE" },
     { id: "reversi", name: "Reversi", c: "#4ade80", d: "Trap and flip their discs", tag: "ONLINE" },
     { id: "hotline", name: "Hotline Raid", c: "#34d399", d: "DREX original: one calls, one raids", tag: "ONLINE" },
-    { id: "paintbombs", name: "Paint Bombs", c: "#fde047", d: "DREX original: bomb and paint the board", tag: "ONLINE" },
     { id: "gomoku", name: "Five in a Row", c: "#d9a75f", d: "Get 5 stones in a line", tag: "ONLINE" },
     { id: "reflex", name: "Reflex Duel", c: "#4ade80", d: "Tap first when it goes green", tag: "1 PHONE" },
   ];
@@ -1153,7 +1160,7 @@ const Phone = (() => {
       beep(820, .05);
       if (b.dataset.cas) { const g = CASINO.find(x => x.id === b.dataset.cas); return frame(g.name, g.f); }
       if (b.dataset.go === "roblox") { appColors(APPS.find(a => a.id === "roblox")); return robloxApp(); }
-      if (b.dataset.go === "wolfx") return frame("Werewolf X", "wolfx.html");
+      if (b.dataset.go === "wolfx") return wolfM();
       if (b.dataset.go === "duel") return frame("Skin Duel", "games/duel.html");
       if (b.dataset.go === "flip") return frame("Card Flip", "games/flip.html");
       if (b.dataset.go) return frame("Gap Runner", "game.html");
@@ -1205,7 +1212,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 69;
+  const APP_V = 70;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
