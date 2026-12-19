@@ -8,13 +8,14 @@
   #hp { flex:1; height:16px; border-radius:9px; background:#0008; border:1px solid #ffffff2a; overflow:hidden; position:relative; } #hp i { position:absolute; inset:0; width:100%; background:linear-gradient(#f87171,#b91c1c); transform-origin:left; }
   #hp span { position:absolute; inset:0; text-align:center; font-size:11px; line-height:15px; }
   #hud b { padding:4px 9px; border-radius:10px; background:#0008; border:1px solid #ffffff2a; }
-  #dash { position:fixed; right:18px; bottom:calc(26px + env(safe-area-inset-bottom)); width:74px; height:74px; border-radius:50%; border:2px solid #ffffff55; background:#fbbf2433; color:#fff; font:800 14px system-ui; }
-  #dash.cd, #pot.cd { opacity:.35; }
-  #pot { position:fixed; right:100px; bottom:calc(30px + env(safe-area-inset-bottom)); width:60px; height:60px; border-radius:50%; border:2px solid #ffffff55; background:#ef444433; color:#fff; font:800 14px system-ui; }
+  #pad { position:fixed; right:12px; bottom:calc(20px + env(safe-area-inset-bottom)); display:flex; gap:8px; align-items:flex-end; }
+  #pad button { width:62px; height:62px; border-radius:50%; border:2px solid #ffffff55; background:#28283ccc; color:#fff; font:800 13px system-ui; } #pad #dash { width:74px; height:74px; background:#fbbf2433; } #pad #pot { background:#ef444433; } #pad #use { background:#22c55e33; }
+  #pad button.cd { opacity:.35; }
   #ov { position:fixed; inset:0; z-index:8; background:#000a; display:flex; align-items:center; justify-content:center; padding:16px; touch-action:pan-y; } #ov .card { width:min(380px,100%); max-height:86dvh; overflow-y:auto; margin:0; }
+  .pick { display:flex; gap:6px; margin:6px 0; } .pick button { flex:1; padding:9px 0; border:0; border-radius:11px; background:#2b2440; color:#e5e7eb; font:800 13px system-ui; } .pick button.on { background:#fbbf24; color:#111; }
   #msg { position:fixed; left:0; right:0; top:22%; text-align:center; font:800 22px system-ui; text-shadow:0 2px 8px #000; pointer-events:none; opacity:0; transition:opacity .3s; } #msg.on { opacity:1; } #msg small { display:block; font-size:13px; font-weight:600; color:#e5e7eb; margin-top:4px; }
   #ui { position:fixed; inset:0; background:radial-gradient(circle at 50% 0, #2b1d3f, #0b0a12 70%); display:flex; flex-direction:column; padding:calc(12px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); z-index:10; touch-action:pan-y; }
-  #ui[hidden], #hud[hidden], #dash[hidden], #pot[hidden], #ov[hidden] { display:none; }
+  #ui[hidden], #hud[hidden], #pad[hidden], #ov[hidden] { display:none; }
   #ui h1 { font-size:24px; color:#fbbf24; letter-spacing:.02em; } #ui h1 small { display:block; font-size:12px; color:#c4b5fd; font-weight:600; letter-spacing:0; }
   #tabs { display:flex; gap:6px; margin:10px 0; } #tabs button { flex:1; padding:9px 0; border:0; border-radius:12px; background:#221a33; color:#cbd5e1; font:800 13px system-ui; } #tabs button.on { background:#fbbf24; color:#111; }
   #pane { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
@@ -31,7 +32,7 @@
 </style></head>
 <body><canvas id="c"></canvas>
 <div id="hud" hidden><div id="hp"><i></i><span></span></div><b id="hRoom"></b><b id="hBag"></b></div>
-<button id="dash" hidden>DASH</button><button id="pot" hidden>🧪 1</button><div id="msg"></div><div id="ov" hidden></div>
+<div id="pad" hidden><button id="use">USE</button><button id="pot">🧪 1</button><button id="dash">DASH</button></div><div id="msg"></div><div id="ov" hidden></div>
 <div id="ui"><h1>VAULTBREAKERS 2D<small>Raid the Deepvault. Grab the loot. Get out alive.</small></h1><div id="tabs"></div><div id="pane"></div></div>
 <script>
 "use strict";
@@ -115,7 +116,8 @@ function build() {   // add up everything that's equipped
   const T = { hp: 100, arm: 0, spd: 0, dmgp: 0, ratep: 0, crit: 5, leech: 0, gold: 0, regen: 10, dashp: 0, burn: 0, poison: 0, slow: 0, chain: 0, pierce: 0 };
   const core = SV.eq.core || { b: "rustfang", r: 0 }, cs = statsOf(core);
   for (const [s] of SLOTS) { const it = SV.eq[s]; if (!it) continue; const st = statsOf(it); for (const k in st) if (k in T) T[k] += st[k]; }
-  T.type = BASE[core.b].t; T.range = cs.range; T.dmg = cs.dmg * (1 + T.dmgp / 100); T.rate = cs.rate * (1 + T.ratep / 100); T.arm = Math.min(60, T.arm); T.speed = 150 * (1 + T.spd / 100);
+  const cl = SV.cls || "Knight"; if (cl === "Knight") { T.hp *= 1.35; T.arm += 10; } else if (cl === "Rogue") { T.spd += 15; T.ratep += 20; T.dashp += 40; } else { T.dmgp += 25; T.hp *= .85; }
+  T.type = BASE[core.b].t; T.range = cs.range; T.dmg = cs.dmg * (1 + T.dmgp / 100); T.rate = cs.rate * (1 + T.ratep / 100); T.arm = Math.min(60, T.arm); T.speed = 150 * (1 + T.spd / 100); if (cl === "Mage") T.range += T.type === "melee" ? 8 : 30;
   return T;
 }
 function rollItem(depth, slot) {
@@ -129,16 +131,19 @@ const $ = id => document.getElementById(id), UI = $("ui"), PANE = $("pane");
 let tab = "raid", pick = null;
 function itemRow(it, btns) { const b = BASE[it.b]; return `<div class="it" style="--rc:${RAR[it.r][1]}"><div class="ic">${b.ic}</div><div class="tx"><b>${b.n}</b><small>${RAR[it.r][0]} · ${b.f} · <em>${statLine(it)}</em></small><small>${b.l}</small></div>${btns || ""}</div>`; }
 function camp() {
-  UI.hidden = false; $("hud").hidden = $("dash").hidden = $("pot").hidden = $("ov").hidden = true;
+  UI.hidden = false; $("hud").hidden = $("pad").hidden = $("ov").hidden = true;
   $("tabs").innerHTML = [["raid", "Raid"], ["gear", "Gear"], ["shop", "Trader"], ["lore", "Lore"]].map(([k, n]) => `<button data-t="${k}" class="${k === tab ? "on" : ""}">${n}</button>`).join("");
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { tab = b.dataset.t; pick = null; camp(); });
   const T = build();
   if (tab === "raid") {
     PANE.innerHTML = `<button class="big" id="go">ENTER THE VAULT</button>
       <div class="card"><div class="row">Gold <span>🪙 ${SV.gold}</span></div><div class="row">Deepest depth <span>${SV.best}</span></div><div class="row" style="margin:0">Raids <span>${SV.raids}</span></div></div>
+      <div class="card"><h2>Class</h2><div class="pick">${Object.keys(CLS).map(c => `<button data-cls="${c}" class="${(SV.cls || "Knight") === c ? "on" : ""}">${c}</button>`).join("")}</div><p>${CLS[SV.cls || "Knight"]}</p>
+        <h2 style="margin-top:10px">Mode</h2><div class="pick">${Object.keys(MODES).map(c => `<button data-mode="${c}" class="${(SV.mode || "Normal") === c ? "on" : ""}">${c}</button>`).join("")}</div><p>${MODES[SV.mode || "Normal"].d}</p></div>
       <div class="card"><h2>Your Vaultbreaker</h2><div class="stats"><div>Health <b>${Math.round(T.hp)}</b></div><div>Armour <b>${Math.round(T.arm)}%</b></div><div>Damage <b>${Math.round(T.dmg)}</b></div><div>Hits/s <b>${T.rate.toFixed(1)}</b></div><div>Crit <b>${Math.round(T.crit)}%</b></div><div>Speed <b>${Math.round(T.speed)}</b></div><div>Life steal <b>${T.leech}%</b></div><div>Gold find <b>+${Math.round(T.gold)}%</b></div></div></div>
-      <div class="card"><h2>How to play</h2><p>Drag anywhere to move. You attack any Gilded you can see by yourself. DASH dodges through danger, 🧪 drinks a potion.</p><p>The dungeon goes on forever in every direction. Enemies only come for you once they see you, so use the walls. The arrows around you point to the nearest way out (green), stairs down (red) and shop (yellow).</p><p>If you die, everything in your pack is lost. Gear you have equipped is always safe.</p></div>`;
+      <div class="card"><h2>How to play</h2><p>Drag anywhere to move. You attack any Gilded you can see by yourself. DASH dodges, 🧪 drinks a potion, USE works gates, stairs and shops.</p><p>The dungeon goes on forever in every direction: rooms joined by narrow corridors. Enemies only come for you once they see you. Hold USE for 3 seconds at a green gate to get out; getting hit stops it. The arrows point to the nearest way out (green), stairs (red) and shop (yellow).</p><p>If you die, everything in your pack is lost. Gear you have equipped is always safe.</p></div>`;
     $("go").onclick = startRaid;
+    PANE.querySelectorAll("[data-cls]").forEach(b => b.onclick = () => { SV.cls = b.dataset.cls; save(); camp(); }); PANE.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { SV.mode = b.dataset.mode; save(); camp(); });
   } else if (tab === "gear") {
     let h = "";
     for (const [s, name] of SLOTS) {
@@ -165,10 +170,13 @@ const FOES = [
   { k: "husk", n: "Gilded Husk", l: "A guard who never left his post. Slow, and there are a lot of them.", c: "#d4a017", hp: 34, spd: 62, dmg: 9, r: 12 },
   { k: "mite", n: "Vault Mite", l: "Beetles that grew fat on gold dust. Fast and fragile.", c: "#7dd3fc", hp: 12, spd: 120, dmg: 5, r: 8 },
   { k: "archer", n: "Ash Archer", l: "Keeps its distance and fires bolts of packed ash.", c: "#a3a3a3", hp: 24, spd: 58, dmg: 11, r: 11, shoot: 1 },
-  { k: "sentinel", n: "Crown Sentinel", l: "The king's own bodyguard in full plate. Stands watch over the stairs down.", c: "#b45309", hp: 120, spd: 44, dmg: 22, r: 15 },
-  { k: "warden", n: "Warden of the Seal", l: "Guards the stairs on every third depth. It charges, then throws a ring of ash.", c: "#e11d48", hp: 420, spd: 70, dmg: 20, r: 22, boss: 1 },
+  { k: "sentinel", n: "Crown Sentinel", l: "The king's own bodyguard in full plate. Stands watch over the stairs down.", c: "#b45309", hp: 120, spd: 44, dmg: 22, r: 13 },
+  { k: "warden", n: "Warden of the Seal", l: "Guards the stairs on every third depth. It charges, then throws a ring of ash.", c: "#e11d48", hp: 420, spd: 70, dmg: 20, r: 15, boss: 1 },
 ];
-const TS = 32, RT = 11, RS = TS * RT, SIGHT = 215;
+const TS = 32, CT = 22, CS = TS * CT, SIGHT = 215;
+const MODES = { Normal: { mul: 1, inv: 0, d: "No invaders. Learn the dungeon." }, Hard: { mul: 1.4, inv: 45, d: "Tougher Gilded, richer loot, and a rival Vaultbreaker hunts you on every depth." }, Trials: { mul: 1.2, inv: 22, d: "Invaders arrive much sooner and carry big rewards." } };
+const CLS = { Knight: "Tough. +35% health and +10% armour.", Rogue: "Quick. +15% speed, +20% attack speed, faster dash.", Mage: "Fragile but deadly. +25% damage, longer reach, −15% health." };
+const RIVALS = ["Vex", "Morrow", "Kael", "Sable", "Brynn", "Dren"];
 const cv = $("c"), g = cv.getContext("2d");
 let W = 360, H = 640, K = 1, R = null, keys = {}, joy = null, last = 0;
 function fit() { const dpr = Math.min(devicePixelRatio || 1, 2); K = innerWidth / 360; W = 360; H = innerHeight / K; cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; g.setTransform(K * dpr, 0, 0, K * dpr, 0, 0); }
@@ -178,44 +186,58 @@ let ac; function snd(f, d = .06, type = "square", v = .04) { try { ac = ac || ne
 // every room is worked out from its position and the dungeon's seed, so the dungeon goes on forever and a room is the same when you come back
 function hash(a, b, c) { let x = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c | 0, 83492791) ^ R.seed; x = Math.imul(x ^ x >>> 15, 2246822519); x = Math.imul(x ^ x >>> 13, 3266489917); return ((x ^ x >>> 16) >>> 0) / 4294967296; }
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-// each 3x3 block of rooms holds one way out, one stairway down and one shop
+// the dungeon is cut into big squares; each one grows its own rooms and winding corridors, and joins its four neighbours.
+// every 2x2 group of squares holds one way out, one stairway down and one shop
+const SPC = new Map();
 function specials(bx, by) {
+  const key = bx + "," + by; let s = SPC.get(key); if (s && s.seed === R.seed) return s;
   const r = rng(hash(bx, by, 7) * 1e9), cells = [];
-  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) { const rx = bx * 3 + x, ry = by * 3 + y; if (Math.abs(rx) + Math.abs(ry) > 1) cells.push([rx, ry]); }
+  for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { const cx = bx * 2 + x, cy = by * 2 + y; if (cx || cy) cells.push([cx, cy]); }
   for (let i = cells.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [cells[i], cells[j]] = [cells[j], cells[i]]; }
-  return { extract: cells[0], stairs: cells[1], shop: cells[2] };
+  s = { seed: R.seed, extract: cells[0], stairs: cells[1], shop: cells[2] }; SPC.set(key, s); return s;
 }
-function kindOf(rx, ry) {
-  if (!rx && !ry) return "start";
-  const s = specials(Math.floor(rx / 3), Math.floor(ry / 3)); for (const k in s) if (s[k][0] === rx && s[k][1] === ry) return k;
-  const h = hash(rx, ry, 1); return h < .16 ? "hall" : h < .3 ? "treasure" : "room";
-}
-function getRoom(rx, ry) {
-  const key = rx + "," + ry; let m = R.rooms.get(key); if (m) return m;
-  const kind = kindOf(rx, ry), t = new Uint8Array(RT * RT), r = rng(hash(rx, ry, 2) * 1e9), d = R.depth; m = { rx, ry, kind, t }; R.rooms.set(key, m);
-  for (let y = 0; y < RT; y++) for (let x = 0; x < RT; x++) { const door = (x >= 4 && x <= 6) || (y >= 4 && y <= 6), edge = !x || !y || x === RT - 1 || y === RT - 1; t[y * RT + x] = kind === "hall" ? (door ? 0 : 1) : (edge && !door ? 1 : 0); }
-  const block = (x, y, n) => { for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) t[(y + j) * RT + x + i] = 1; };
-  if (kind === "room") { const spots = [[2, 2], [7, 2], [2, 7], [7, 7]]; for (const [x, y] of spots) { const v = r(); if (v < .3) block(x, y, 2); else if (v < .55) block(x + (r() < .5 ? 0 : 1), y + (r() < .5 ? 0 : 1), 1); } }
-  if (kind === "treasure") for (const [x, y] of [[2, 2], [8, 2], [2, 8], [8, 8]]) block(x, y, 1);
-  const wx = x => (rx * RT + x + .5) * TS, wy = y => (ry * RT + y + .5) * TS;
-  const free = () => { for (let n = 0; n < 40; n++) { const x = 1 + (r() * 9 | 0), y = 1 + (r() * 9 | 0); if (!t[y * RT + x] && !(x >= 4 && x <= 6 && y >= 4 && y <= 6)) return [wx(x) + (r() - .5) * 8, wy(y) + (r() - .5) * 8]; } return [wx(5), wy(3)]; };
-  const scale = 1 + (d - 1) * .3, far = Math.abs(rx) + Math.abs(ry);
-  const add = (k, at) => { const f = FOES.find(x => x.k === k), [x, y] = at || free(), hp = f.hp * scale; R.foes.push({ ...f, hp, max: hp, dmg: f.dmg * (1 + (d - 1) * .15), x, y, hx: x, hy: y, tx: x, ty: y, cd: 1 + r(), t: r() * 3, wt: r() * 2, dot: 0, dotT: 0, slowT: 0, alert: 0 }); };
-  const mix = () => { const x = r(); return d >= 2 && x < .1 ? "sentinel" : x < .36 ? "archer" : x < .62 ? "mite" : "husk"; };
-  if (far > 1) {   // the rooms right next to where you land are always empty
-    if (kind === "room") for (let i = Math.min(7, 2 + Math.floor(d * .6) + (r() * 2 | 0)); i > 0; i--) add(mix());
-    if (kind === "treasure") for (let i = Math.min(8, 3 + Math.floor(d * .7)); i > 0; i--) add(mix());
-    if (kind === "hall" && r() < .5) { add("mite"); add("mite"); }
-    if (kind === "stairs") { if (d % 3 === 0) add("warden", [wx(5), wy(3)]); else add("sentinel", [wx(5), wy(3)]); add(mix()); add(mix()); }
+function kindOf(cx, cy) { if (!cx && !cy) return "start"; const s = specials(Math.floor(cx / 2), Math.floor(cy / 2)); for (const k of ["extract", "stairs", "shop"]) if (s[k][0] === cx && s[k][1] === cy) return k; return "rooms"; }
+const gate = (cx, cy, side) => 2 + Math.floor(hash(cx, cy, side) * (CT - 4));   // where the corridor crosses into the next square
+function getChunk(cx, cy) {
+  const key = cx + "," + cy; let m = R.chunks.get(key); if (m) return m;
+  const t = new Uint8Array(CT * CT).fill(1), r = rng(hash(cx, cy, 2) * 1e9), rooms = [], kind = kindOf(cx, cy), d = R.depth; m = { cx, cy, kind, t, rooms, spot: null }; R.chunks.set(key, m);
+  for (let i = 0; i < 60 && rooms.length < 3; i++) {
+    const w = 5 + (r() * 5 | 0), h = 4 + (r() * 4 | 0), x = 1 + (r() * (CT - w - 2) | 0), y = 1 + (r() * (CT - h - 2) | 0);
+    if (rooms.some(o => x < o.x + o.w + 2 && x + w + 2 > o.x && y < o.y + o.h + 2 && y + h + 2 > o.y)) continue;
+    rooms.push({ x, y, w, h }); for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) t[b * CT + a] = 0;
   }
-  const chest = (x, y) => R.chests.push({ x: wx(x), y: wy(y), open: false });
-  if (kind === "treasure") { chest(5, 5); chest(3, 5); if (r() < .6) chest(7, 5); }
-  else if (kind === "room" && r() < .4) { const [x, y] = [[1, 1], [9, 1], [1, 9], [9, 9]][r() * 4 | 0]; chest(x, y); }
-  else if (kind === "hall" && r() < .15) chest(5, 5);
-  if (kind === "extract" || kind === "stairs" || kind === "shop") R.spots.push({ kind, x: wx(5), y: wy(5), off: false, stock: null });
+  const mid = o => [o.x + (o.w >> 1), o.y + (o.h >> 1)];
+  const carve = (x, y, tx, ty) => { const xf = r() < .5; for (let pass = 0; pass < 2; pass++) { if ((pass === 0) === xf) while (x !== tx) { t[y * CT + x] = 0; x += Math.sign(tx - x); } else while (y !== ty) { t[y * CT + x] = 0; y += Math.sign(ty - y); } } t[ty * CT + tx] = 0; };
+  rooms.forEach((o, i) => { if (i) carve(...mid(rooms[i - 1]), ...mid(o)); });
+  const link = (tx, ty) => { let best = rooms[0], bd = 1e9; for (const o of rooms) { const [a, b] = mid(o), dd = Math.abs(a - tx) + Math.abs(b - ty); if (dd < bd) { bd = dd; best = o; } } carve(...mid(best), tx, ty); };
+  link(CT - 1, gate(cx, cy, 11)); link(0, gate(cx - 1, cy, 11)); link(gate(cx, cy, 12), CT - 1); link(gate(cx, cy - 1, 12), 0);
+  const W = (x, y) => [(cx * CT + x + .5) * TS, (cy * CT + y + .5) * TS], inRoom = o => W(o.x + 1 + (r() * (o.w - 2) | 0), o.y + 1 + (r() * (o.h - 2) | 0));
+  const scale = (1 + (d - 1) * .3) * R.mul;
+  const add = (k, at) => { const f = FOES.find(x => x.k === k), [x, y] = at, hp = f.hp * scale; R.foes.push({ ...f, hp, max: hp, dmg: f.dmg * (1 + (d - 1) * .15) * R.mul, x, y, hx: x, hy: y, tx: x, ty: y, cd: 1 + r(), t: r() * 3, wt: r() * 2, dot: 0, dotT: 0, slowT: 0, alert: 0 }); };
+  const mix = () => { const x = r(); return d >= 2 && x < .12 ? "sentinel" : x < .36 ? "archer" : x < .62 ? "mite" : "husk"; };
+  const special = kind === "extract" || kind === "stairs" || kind === "shop" ? rooms[rooms.length - 1] : null;
+  rooms.forEach(o => {
+    const [a, b] = mid(o);
+    if (o === special) { const [x, y] = W(a, b); m.spot = { kind, x, y, stock: null }; R.spots.push(m.spot); if (kind === "stairs") { add(d % 3 === 0 ? "warden" : "sentinel", W(a, o.y + 1)); add(mix(), inRoom(o)); } return; }
+    if (kind === "start") return;   // the rooms you land in are always empty
+    for (let i = Math.min(6, 1 + (r() * 2 | 0) + (d > 2 ? 1 : 0) + (R.mul > 1 ? 1 : 0) + (o.w * o.h > 40 ? 1 : 0)); i > 0; i--) add(mix(), inRoom(o));
+    if (r() < .65) { const [x, y] = inRoom(o); R.chests.push({ x, y, open: false }); }
+    if (o.w * o.h > 40 && r() < .35) { const [x, y] = inRoom(o); R.chests.push({ x, y, open: false }); }
+  });
   return m;
 }
-const solid = (x, y) => { const tx = Math.floor(x / TS), ty = Math.floor(y / TS), rx = Math.floor(tx / RT), ry = Math.floor(ty / RT); return getRoom(rx, ry).t[(ty - ry * RT) * RT + tx - rx * RT]; };
+const solid = (x, y) => { const tx = Math.floor(x / TS), ty = Math.floor(y / TS), cx = Math.floor(tx / CT), cy = Math.floor(ty / CT); return getChunk(cx, cy).t[(ty - cy * CT) * CT + tx - cx * CT]; };
+function nearestSpot(k) { const p = R.p, bx = Math.floor(Math.floor(p.x / CS) / 2), by = Math.floor(Math.floor(p.y / CS) / 2); let best = null;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const c = specials(bx + i, by + j)[k], s = getChunk(c[0], c[1]).spot; if (!s) continue; const d = Math.hypot(s.x - p.x, s.y - p.y); if (!best || d < best.d) best = { x: s.x, y: s.y, d }; } return best; }
+// invaders know where you are and walk the corridors to reach you
+function route(f, gx, gy) {
+  f.pt = (f.pt || 0) - 1; if (f.pt > 0) return; f.pt = 14;
+  const sx = Math.floor(f.x / TS), sy = Math.floor(f.y / TS), ex = Math.floor(gx / TS), ey = Math.floor(gy / TS), q = [[sx, sy]], from = new Map([[sx + "," + sy, null]]); let n = 0, hit = null;
+  while (q.length && n++ < 5000) { const [x, y] = q[n - 1] || []; if (x === undefined) break; if (x === ex && y === ey) { hit = x + "," + y; break; }
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + a, ny = y + b, k = nx + "," + ny; if (from.has(k) || Math.abs(nx - sx) > 45 || Math.abs(ny - sy) > 45 || solid(nx * TS + 1, ny * TS + 1)) continue; from.set(k, x + "," + y); q.push([nx, ny]); } }
+  if (!hit) { f.nx = null; return; } let k = hit, prev = null; while (from.get(k)) { prev = k; k = from.get(k); }
+  if (prev) { const [x, y] = prev.split(",").map(Number); f.nx = (x + .5) * TS; f.ny = (y + .5) * TS; } else f.nx = null;
+}
 function push(o, r) {   // keep a round thing out of the walls
   const tx = Math.floor(o.x / TS), ty = Math.floor(o.y / TS);
   for (let j = ty - 1; j <= ty + 1; j++) for (let i = tx - 1; i <= tx + 1; i++) { if (!solid(i * TS + 1, j * TS + 1)) continue;
@@ -224,14 +246,15 @@ function push(o, r) {   // keep a round thing out of the walls
 }
 function sees(ax, ay, bx, by) { const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 10); for (let i = 1; i < n; i++) if (solid(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false; return true; }
 function startRaid() {
-  const T = build(); SV.raids++; SV.shop = null; save();
-  R = { T, depth: 0, p: { x: 0, y: 0, hp: T.hp, fx: 0, fy: -1, cd: 0, dash: 0, dashCd: 0, hurt: 0, swing: 0 }, bag: [], gold: 0, potions: 1, txt: [], over: false, pause: false };
-  UI.hidden = true; $("hud").hidden = $("dash").hidden = $("pot").hidden = false; descend();
+  const T = build(), mode = MODES[SV.mode] || MODES.Normal; SV.raids++; SV.shop = null; save();
+  R = { T, mode, mul: mode.mul, depth: 0, p: { x: 0, y: 0, hp: T.hp, fx: 0, fy: -1, cd: 0, dash: 0, dashCd: 0, hurt: 0, swing: 0 }, bag: [], gold: 0, potions: 2, txt: [], over: false, pause: false, ch: 0 };
+  UI.hidden = true; $("hud").hidden = $("pad").hidden = false; descend();
 }
 function descend() {
-  R.depth++; R.seed = Math.random() * 2 ** 31 | 0; R.rooms = new Map(); R.foes = []; R.shots = []; R.chests = []; R.spots = [];
-  R.p.x = R.p.y = RS / 2; R.p.hp = Math.min(R.T.hp, R.p.hp + (R.depth > 1 ? R.T.regen * 2 : 0)); SV.best = Math.max(SV.best, R.depth); save();
-  say("Depth " + R.depth, R.depth === 1 ? "Find chests. Green gate = way out. Stairs = deeper." : "The Gilded are stronger down here", 2600);
+  R.depth++; R.seed = Math.random() * 2 ** 31 | 0; R.chunks = new Map(); R.foes = []; R.shots = []; R.chests = []; R.spots = []; R.ft = 0; R.inv = false; R.ch = 0;
+  const o = getChunk(0, 0).rooms[0]; R.p.x = (o.x + (o.w >> 1) + .5) * TS; R.p.y = (o.y + (o.h >> 1) + .5) * TS;
+  R.p.hp = Math.min(R.T.hp, R.p.hp + (R.depth > 1 ? R.T.regen * 2 : 0)); SV.best = Math.max(SV.best, R.depth); save();
+  say("Depth " + R.depth, R.depth === 1 ? "Find a glowing gate to get out, or stairs to go deeper." : "The Gilded are stronger down here", 2600);
 }
 function hurtFoe(f, dmg, chained) {
   const T = R.T, crit = Math.random() * 100 < T.crit; if (crit) dmg *= 2;
@@ -248,12 +271,13 @@ function attack() {
   if (T.type === "melee") { p.swing = .14; snd(240, .05, "sawtooth"); for (const f of R.near) { const ex = f.x - p.x, ey = f.y - p.y, el = Math.hypot(ex, ey) || 1; if (el - f.r <= T.range && (ex * p.fx + ey * p.fy) / el > .3) hurtFoe(f, T.dmg); } }
   else { const staff = T.type === "staff"; snd(staff ? 520 : 760, .05, staff ? "sine" : "triangle"); R.shots.push({ x: p.x, y: p.y, vx: p.fx * (staff ? 210 : 380), vy: p.fy * (staff ? 210 : 380), dmg: T.dmg, mine: 1, staff, life: T.range / (staff ? 210 : 380) + .15, hit: new Set(), pierce: T.pierce }); }
 }
-function hitPlayer(dmg) { const p = R.p; if (p.dash > 0 || p.hurt > 0 || R.over) return; p.hp -= dmg * (1 - R.T.arm / 100); p.hurt = .35; snd(130, .12, "sawtooth", .06); if (navigator.vibrate) navigator.vibrate(30); if (p.hp <= 0) endRaid(false); }
+function hitPlayer(dmg) { const p = R.p; if (p.dash > 0 || p.hurt > 0 || R.over) return; p.hp -= dmg * (1 - R.T.arm / 100); p.hurt = .35; R.ch = 0; snd(130, .12, "sawtooth", .06); if (navigator.vibrate) navigator.vibrate(30); if (p.hp <= 0) endRaid(false); }
 function dash() { const p = R && R.p; if (!p || R.over || R.pause || p.dashCd > 0) return; p.dash = .18; p.dashCd = 2.4 / (1 + R.T.dashp / 100); snd(900, .08, "sine"); }
 function drink() { if (!R || R.over || R.pause || R.potions < 1 || R.p.hp >= R.T.hp) return; R.potions--; R.p.hp = Math.min(R.T.hp, R.p.hp + R.T.hp * .45); R.txt.push({ x: R.p.x, y: R.p.y - 16, s: "+" + Math.round(R.T.hp * .45), c: "#86efac", t: .9 }); snd(620, .15, "sine", .06); }
 $("dash").addEventListener("pointerdown", e => { e.preventDefault(); dash(); }); $("pot").addEventListener("pointerdown", e => { e.preventDefault(); drink(); });
+$("use").addEventListener("pointerdown", e => { e.preventDefault(); keys.use = 1; }); for (const n of ["pointerup", "pointerleave", "pointercancel"]) $("use").addEventListener(n, () => { keys.use = 0; });
 // a card in the middle of the screen; the dungeon waits while it is open
-function ask(html, wire) { R.pause = true; joy = null; const o = $("ov"); o.innerHTML = `<div class="card">${html}</div>`; o.hidden = false; wire(o); }
+function ask(html, wire) { R.pause = true; joy = null; keys.use = keys.e = 0; const o = $("ov"); o.innerHTML = `<div class="card">${html}</div>`; o.hidden = false; wire(o); }
 function closeAsk() { $("ov").hidden = true; if (R) R.pause = false; }
 const purse = () => SV.gold + R.gold;
 function pay(n) { const a = Math.min(R.gold, n); R.gold -= a; SV.gold -= n - a; save(); }
@@ -272,7 +296,7 @@ function update(dt) {
   if (!R || R.over || R.pause) return; const p = R.p, T = R.T;
   let mx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), my = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
   if (joy) { mx = joy.dx; my = joy.dy; } const ml = Math.hypot(mx, my);
-  R.near = R.foes.filter(f => Math.abs(f.x - p.x) < 480 && Math.abs(f.y - p.y) < 560);
+  R.near = R.foes.filter(f => f.inv || (Math.abs(f.x - p.x) < 480 && Math.abs(f.y - p.y) < 560));
   if (ml > .15) { const n = Math.min(1, ml); mx /= ml; my /= ml; if (!R.near.some(f => f.alert > 0)) { p.fx = mx; p.fy = my; } const v = T.speed * (p.dash > 0 ? 3.2 : 1) * n, st = Math.ceil(v * dt / 8); for (let i = 0; i < st; i++) { p.x += mx * v * dt / st; p.y += my * v * dt / st; push(p, 10); } }
   p.cd -= dt; p.dash -= dt; p.dashCd -= dt; p.hurt -= dt; p.swing -= dt; $("dash").classList.toggle("cd", p.dashCd > 0);
   if (p.cd <= 0) attack();
@@ -281,9 +305,10 @@ function update(dt) {
     if (f.dotT > 0) { f.dotT -= dt; f.hp -= f.dot * dt; }
     const los = d < SIGHT + f.r && sees(f.x, f.y, p.x, p.y);
     if (los) { if (f.alert <= 0) { R.txt.push({ x: f.x, y: f.y - f.r - 6, s: "!", c: "#f87171", t: .8 }); snd(f.boss ? 150 : 330, .08, "square", .03); } f.alert = 3; f.tx = p.x; f.ty = p.y; } else f.alert -= dt;
+    if (f.inv) { f.alert = 9; if (los) f.nx = null; else route(f, p.x, p.y); }
     let gx, gy, v, dir = 1;
     if (f.alert > 0) {   // it has seen you: chase, or go to where it last saw you
-      f.t += dt; gx = f.tx; gy = f.ty; v = sp; if (f.shoot && los) dir = d > 165 ? 1 : d < 115 ? -1 : 0;
+      f.t += dt; gx = f.tx; gy = f.ty; v = sp; if (f.inv && !los) { if (f.nx != null) { gx = f.nx; gy = f.ny; } else dir = 0; } if (f.shoot && los) dir = d > 165 ? 1 : d < 115 ? -1 : 0;
       if (f.boss) { const ph = f.t % 4; v = ph < 1 ? sp * 3 : sp * .6; if (ph > 2.5 && f.cd <= 0 && los) { f.cd = 4; for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2; R.shots.push({ x: f.x, y: f.y, vx: Math.cos(an) * 130, vy: Math.sin(an) * 130, dmg: f.dmg * .7, life: 3 }); } snd(180, .2, "square", .05); } }
       if (f.shoot && los && f.cd <= 0) { f.cd = 1.9; R.shots.push({ x: f.x, y: f.y, vx: dx / d * 165, vy: dy / d * 165, dmg: f.dmg, life: 2.4 }); }
       if (!f.shoot && d < f.r + 12 && f.cd <= 0) { f.cd = .8; hitPlayer(f.dmg); }
@@ -304,21 +329,29 @@ function update(dt) {
     else if (Math.hypot(p.x - s.x, p.y - s.y) < 12) { hitPlayer(s.dmg); s.life = 0; }
   }
   R.shots = R.shots.filter(s => s.zap ? s.t > 0 : s.life > 0);
-  for (const f of R.near) if (f.hp <= 0) { const gold = Math.round((f.boss ? 80 : 3 + Math.random() * 5) * (1 + R.depth * .3) * (1 + T.gold / 100)); R.gold += gold; R.txt.push({ x: f.x, y: f.y, s: "+" + gold + "🪙", c: "#fbbf24", t: .9 }); snd(660, .05, "triangle"); }
+  for (const f of R.near) if (f.hp <= 0) { const gold = f.inv ? Math.round(60 * R.mul + R.gold * .3) : Math.round((f.boss ? 80 : 3 + Math.random() * 5) * (1 + R.depth * .3) * R.mul * (1 + T.gold / 100)); R.gold += gold;
+    if (f.inv) { const it = rollItem(R.depth * 3 + 8); R.bag.push(it); say("Invader defeated!", `+${gold} gold and <span style="color:${RAR[it.r][1]}">${BASE[it.b].ic} ${BASE[it.b].n}</span>`, 3000); } R.txt.push({ x: f.x, y: f.y, s: "+" + gold + "🪙", c: "#fbbf24", t: .9 }); snd(660, .05, "triangle"); }
   R.foes = R.foes.filter(f => f.hp > 0);
   R.txt.forEach(t => { t.t -= dt; t.y -= 28 * dt; }); R.txt = R.txt.filter(t => t.t > 0);
   if (R.over) return;
   for (const c of R.chests) if (!c.open && Math.hypot(p.x - c.x, p.y - c.y) < 24) {
-    c.open = true; const got = [], n = 1 + (Math.random() < .3 ? 1 : 0); for (let i = 0; i < n; i++) { const it = rollItem(R.depth * 3); R.bag.push(it); got.push(`<span style="color:${RAR[it.r][1]}">${BASE[it.b].ic} ${BASE[it.b].n}</span>`); }
-    const gold = Math.round((8 + Math.random() * 14) * (1 + R.depth * .3) * (1 + T.gold / 100)); R.gold += gold; if (Math.random() < .22) { R.potions++; got.push("🧪 Healing potion"); }
+    c.open = true; const got = [], n = 1 + (Math.random() < .3 ? 1 : 0); for (let i = 0; i < n; i++) { const it = rollItem(R.depth * 3 + (R.mul > 1 ? 4 : 0)); R.bag.push(it); got.push(`<span style="color:${RAR[it.r][1]}">${BASE[it.b].ic} ${BASE[it.b].n}</span>`); }
+    const gold = Math.round((8 + Math.random() * 14) * (1 + R.depth * .3) * R.mul * (1 + T.gold / 100)); R.gold += gold; if (Math.random() < .22) { R.potions++; got.push("🧪 Healing potion"); }
     say(got.join("<br>"), "+" + gold + " gold", 2200); snd(1040, .2, "sine", .06);
   }
-  for (const s of R.spots) { const d = Math.hypot(p.x - s.x, p.y - s.y); if (d > 46) s.off = false; if (d > 22 || s.off) continue; s.off = true;
-    if (s.kind === "shop") shop(s);
-    else if (s.kind === "extract") ask(`<h2 style="color:#86efac">Extraction gate</h2><p>Leave now and keep the ${R.bag.length} item${R.bag.length === 1 ? "" : "s"} and 🪙 ${R.gold} in your pack?</p><button class="big" id="y" style="margin-top:10px">Leave the vault</button><button class="big" id="n" style="background:#3b2f57;color:#fff;margin:0">Stay</button>`, o => { o.querySelector("#y").onclick = () => { closeAsk(); endRaid(true); }; o.querySelector("#n").onclick = closeAsk; });
-    else ask(`<h2 style="color:#fca5a5">Stairs down</h2><p>Depth ${R.depth + 1} has stronger Gilded and better loot. You can't come back up, so you'll need to find a new gate down there.</p><button class="big" id="y" style="margin-top:10px">Go deeper</button><button class="big" id="n" style="background:#3b2f57;color:#fff;margin:0">Not yet</button>`, o => { o.querySelector("#y").onclick = () => { closeAsk(); descend(); snd(200, .3, "sine", .06); }; o.querySelector("#n").onclick = closeAsk; });
-    break; }
-  const hp = Math.max(0, p.hp); $("hp").firstChild.style.transform = `scaleX(${hp / T.hp})`; $("hp").lastChild.textContent = Math.ceil(hp) + " / " + Math.round(T.hp); $("hRoom").textContent = "Depth " + R.depth; $("hBag").textContent = "🎒 " + R.bag.length + " · 🪙 " + R.gold; $("pot").textContent = "🧪 " + R.potions; $("pot").classList.toggle("cd", R.potions < 1);
+  // gates, stairs and shops: walk up and use them
+  R.use = null; for (const s of R.spots) if (Math.hypot(p.x - s.x, p.y - s.y) < 36) R.use = s;
+  const u = R.use, held = keys.e || keys.use;
+  if (u && u.kind === "extract" && held) { R.ch += dt; if (R.ch >= 3) { endRaid(true); return; } } else R.ch = 0;
+  if (u && held && !R.pressed && u.kind !== "extract") { R.pressed = true; keys.use = keys.e = 0; if (u.kind === "shop") shop(u); else { descend(); snd(200, .3, "sine", .06); return; } }
+  if (!held) R.pressed = false;
+  // on Hard and Trials a rival Vaultbreaker comes for your loot
+  R.ft += dt;
+  if (R.mode.inv && !R.inv && R.ft > R.mode.inv) { for (let n = 0; n < 60; n++) { const a = Math.random() * 6.283, d = 560 + Math.random() * 200, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d; if (solid(x, y)) continue;
+      const sc = (1 + (R.depth - 1) * .3) * R.mul, nm = RIVALS[Math.random() * RIVALS.length | 0]; R.inv = true;
+      R.foes.push({ k: "inv", n: nm, inv: 1, c: "#d93ea0", hp: 110 * sc, max: 110 * sc, dmg: 11 * sc, spd: 96, r: 10, x, y, hx: x, hy: y, tx: x, ty: y, cd: 1, t: 0, wt: 0, dot: 0, dotT: 0, slowT: 0, alert: 9 });
+      say("INVADER!", nm + " is hunting you for your loot. Beat them to take theirs.", 3600); snd(90, .5, "sawtooth", .07); break; } }
+  const hp = Math.max(0, p.hp); $("hp").firstChild.style.transform = `scaleX(${hp / T.hp})`; $("hp").lastChild.textContent = Math.ceil(hp) + " / " + Math.round(T.hp); $("hRoom").textContent = "Depth " + R.depth + (SV.mode && SV.mode !== "Normal" ? " · " + SV.mode : ""); $("hBag").textContent = "🎒 " + R.bag.length + " · 🪙 " + R.gold; $("pot").textContent = "🧪 " + R.potions; $("use").classList.toggle("cd", !R.use); $("pot").classList.toggle("cd", R.potions < 1);
 }
 function endRaid(out) {
   R.over = true; const bag = R.bag, gold = out ? R.gold : Math.floor(R.gold / 4); let kept = [];
@@ -336,15 +369,15 @@ function draw() {
   g.save(); g.translate(-cx, -cy);
   const x0 = Math.floor(cx / TS), y0 = Math.floor(cy / TS), x1 = Math.floor((cx + W) / TS), y1 = Math.floor((cy + H) / TS), glow = [];
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    const rx = Math.floor(tx / RT), ry = Math.floor(ty / RT), m = getRoom(rx, ry), lx = tx - rx * RT, ly = ty - ry * RT, X = tx * TS, Y = ty * TS, v = ((Math.imul(tx, 374761393) ^ Math.imul(ty, 668265263)) >>> 0) % 97;
-    if (m.t[ly * RT + lx]) {   // wall: dark top, with a brick face where it meets the floor below
-      g.fillStyle = "#161222"; g.fillRect(X, Y, TS, TS);
+    const X = tx * TS, Y = ty * TS, v = ((Math.imul(tx, 374761393) ^ Math.imul(ty, 668265263)) >>> 0) % 97;
+    if (solid(X + 1, Y + 1)) {   // wall: dark top, with a brick face where it meets the floor below
+      g.fillStyle = "#12101b"; g.fillRect(X, Y, TS, TS);
       if (!solid(X + 1, Y + TS + 1)) { g.fillStyle = "#4a3f61"; g.fillRect(X, Y + 12, TS, 20); g.fillStyle = "#32293f"; g.fillRect(X, Y + 21, TS, 2); g.fillRect(X + (v % 2 ? 9 : 20), Y + 12, 2, 9); g.fillRect(X + (v % 2 ? 22 : 7), Y + 23, 2, 9); g.fillStyle = "#6b5d86"; g.fillRect(X, Y + 12, TS, 2);
-        if (ly === 0 && (lx === 2 || lx === 8) && m.kind !== "hall") { const fl = Math.sin(now * 9 + tx) * 1.5; glow.push([X + 16, Y + 20]); g.fillStyle = "#57534e"; g.fillRect(X + 14, Y + 18, 4, 9); g.fillStyle = "#f97316"; g.beginPath(); g.ellipse(X + 16, Y + 15 + fl * .3, 4, 6 + fl, 0, 0, 7); g.fill(); g.fillStyle = "#fde047"; g.beginPath(); g.ellipse(X + 16, Y + 16, 2, 3, 0, 0, 7); g.fill(); } }
+        if (v % 9 === 0) { const fl = Math.sin(now * 9 + tx) * 1.5; glow.push([X + 16, Y + 20]); g.fillStyle = "#57534e"; g.fillRect(X + 14, Y + 18, 4, 9); g.fillStyle = "#f97316"; g.beginPath(); g.ellipse(X + 16, Y + 15 + fl * .3, 4, 6 + fl, 0, 0, 7); g.fill(); g.fillStyle = "#fde047"; g.beginPath(); g.ellipse(X + 16, Y + 16, 2, 3, 0, 0, 7); g.fill(); } }
+      else if (!solid(X + 1, Y - 1) || !solid(X - 1, Y + 1) || !solid(X + TS + 1, Y + 1)) { g.fillStyle = "#2a2438"; g.fillRect(X, Y, TS, TS); g.fillStyle = "#1c1828"; g.fillRect(X + 3, Y + 3, TS - 6, TS - 6); }
     } else {
-      g.fillStyle = TINT[m.kind] || ((tx + ty) % 2 ? "#221d30" : "#262036"); g.fillRect(X, Y, TS, TS); g.strokeStyle = "#00000038"; g.lineWidth = 1; g.strokeRect(X + .5, Y + .5, TS - 1, TS - 1);
-      if (v < 9) { g.strokeStyle = "#00000055"; g.beginPath(); g.moveTo(X + 6, Y + 8 + v); g.lineTo(X + 14, Y + 14); g.lineTo(X + 12 + v, Y + 24); g.stroke(); } else if (v < 15) { g.fillStyle = "#3b3350"; g.fillRect(X + v, Y + 30 - v, 3, 2); } else if (m.kind === "treasure" && v < 30) { g.fillStyle = "#fbbf2466"; g.fillRect(X + v - 8, Y + (v * 7) % 26, 2, 2); }
-      if (!lx || !ly || lx === RT - 1 || ly === RT - 1) { g.fillStyle = "#3a2c1c"; g.fillRect(X, Y, TS, TS); g.fillStyle = "#4d3a24"; for (let i = 0; i < 4; i++) g.fillRect(X + (lx && lx < RT - 1 ? i * 8 + 1 : 2), Y + (lx && lx < RT - 1 ? 2 : i * 8 + 1), lx && lx < RT - 1 ? 6 : TS - 4, lx && lx < RT - 1 ? TS - 4 : 6); }
+      g.fillStyle = (tx + ty) % 2 ? "#282338" : "#2d2740"; g.fillRect(X, Y, TS, TS); g.strokeStyle = "#00000038"; g.lineWidth = 1; g.strokeRect(X + .5, Y + .5, TS - 1, TS - 1);
+      if (v < 9) { g.strokeStyle = "#00000055"; g.beginPath(); g.moveTo(X + 6, Y + 8 + v); g.lineTo(X + 14, Y + 14); g.lineTo(X + 12 + v, Y + 24); g.stroke(); } else if (v < 15) { g.fillStyle = "#3b3350"; g.fillRect(X + v, Y + 30 - v, 3, 2); }
       if (solid(X + 1, Y - 1)) { g.fillStyle = "#00000040"; g.fillRect(X, Y, TS, 7); }
     }
   }
@@ -363,6 +396,7 @@ function draw() {
     const tx = f.alert > 0 ? p.x : f.wx ?? f.x, ty = f.alert > 0 ? p.y : f.wy ?? f.y + 1, ex = tx - f.x, ey = ty - f.y, el = Math.hypot(ex, ey) || 1; g.fillStyle = f.alert > 0 ? "#7f1d1d" : "#111"; g.beginPath(); g.arc(f.x + ex / el * f.r * .4 - 3, f.y + ey / el * f.r * .4, f.r * .16 + 1, 0, 7); g.arc(f.x + ex / el * f.r * .4 + 3, f.y + ey / el * f.r * .4, f.r * .16 + 1, 0, 7); g.fill();
     if (f.k === "sentinel" || f.boss) { g.fillStyle = "#fde047"; g.beginPath(); g.moveTo(f.x - f.r * .6, f.y - f.r * .8); g.lineTo(f.x - f.r * .6, f.y - f.r * 1.3); g.lineTo(f.x - f.r * .3, f.y - f.r); g.lineTo(f.x, f.y - f.r * 1.4); g.lineTo(f.x + f.r * .3, f.y - f.r); g.lineTo(f.x + f.r * .6, f.y - f.r * 1.3); g.lineTo(f.x + f.r * .6, f.y - f.r * .8); g.fill(); }
     if (f.hp < f.max) { g.fillStyle = "#000a"; g.fillRect(f.x - f.r, f.y - f.r - 8, f.r * 2, 4); g.fillStyle = "#ef4444"; g.fillRect(f.x - f.r, f.y - f.r - 8, f.r * 2 * Math.max(0, f.hp / f.max), 4); }
+    if (f.inv) { g.fillStyle = "#ff7ac8"; g.font = "800 10px system-ui"; g.textAlign = "center"; g.fillText(f.n, f.x, f.y - f.r - 12); }
   }
   for (const s of R.shots) {
     if (s.boom) { g.strokeStyle = "#c084fc"; g.lineWidth = 3; g.beginPath(); g.arc(s.boom[0], s.boom[1], 40 * (1 - s.t / .18) + 6, 0, 7); g.stroke(); }
@@ -382,20 +416,21 @@ function draw() {
   if (T.type === "bow") g.arc(p.x + p.fx * 10, p.y + p.fy * 10, 8, an - 1.2, an + 1.2); else { g.moveTo(p.x + p.fx * 8 - p.fy * 7, p.y + p.fy * 8 + p.fx * 7); g.lineTo(p.x + p.fx * 24 - p.fy * 7, p.y + p.fy * 24 + p.fx * 7); } g.stroke();
   g.globalAlpha = 1;
   // darkness, with your lantern and the torches cutting holes in it
-  g.restore(); const dk = g.createRadialGradient(W / 2, H / 2, 70, W / 2, H / 2, 300); dk.addColorStop(0, "rgba(5,4,9,0)"); dk.addColorStop(.6, "rgba(5,4,9,.55)"); dk.addColorStop(1, "rgba(5,4,9,.9)"); g.fillStyle = dk; g.fillRect(0, 0, W, H);
+  g.restore(); const dk = g.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 270); dk.addColorStop(0, "rgba(5,4,9,0)"); dk.addColorStop(.55, "rgba(5,4,9,.6)"); dk.addColorStop(1, "rgba(5,4,9,.97)"); g.fillStyle = dk; g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = "lighter"; for (const [x, y, c, s] of glow) { const X = x - cx, Y = y - cy, r = 60 * (s || 1), gr = g.createRadialGradient(X, Y, 2, X, Y, r); gr.addColorStop(0, (c || "#f97316") + "55"); gr.addColorStop(1, (c || "#f97316") + "00"); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); } g.globalCompositeOperation = "source-over";
   g.save(); g.translate(-cx, -cy); g.textAlign = "center"; for (const t of R.txt) { g.globalAlpha = Math.min(1, t.t * 2.5); g.fillStyle = t.c; g.font = "800 13px system-ui"; g.fillText(t.s, t.x, t.y); } g.restore(); g.globalAlpha = 1;
   // compass: points at the nearest way out, stairs and shop
-  const bx = Math.floor(Math.floor(p.x / RS) / 3), by = Math.floor(Math.floor(p.y / RS) / 3), best = {};
-  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const s = specials(bx + i, by + j); for (const k in s) { const x = (s[k][0] + .5) * RS, y = (s[k][1] + .5) * RS, d = Math.hypot(x - p.x, y - p.y); if (!best[k] || d < best[k].d) best[k] = { x, y, d }; } }
-  for (const [k, col, lab] of [["extract", "#22c55e", "OUT"], ["stairs", "#ef4444", "DOWN"], ["shop", "#fbbf24", "SHOP"]]) { const b = best[k]; if (!b || b.d < 150) continue; const a = Math.atan2(b.y - p.y, b.x - p.x), X = W / 2 + Math.cos(a) * 74, Y = H / 2 + Math.sin(a) * 74;
-    g.save(); g.translate(X, Y); g.rotate(a); g.fillStyle = col; g.globalAlpha = .85; g.beginPath(); g.moveTo(9, 0); g.lineTo(-5, -6); g.lineTo(-5, 6); g.fill(); g.restore(); g.fillStyle = col; g.font = "800 8px system-ui"; g.textAlign = "center"; g.fillText(lab + " " + Math.round(b.d / RS) , X, Y + (Math.sin(a) > 0 ? 16 : -10)); }
+  const marks = [["extract", "#22c55e", "OUT"], ["stairs", "#ef4444", "DOWN"], ["shop", "#fbbf24", "SHOP"]].map(([k, col, lab]) => [nearestSpot(k), col, lab]); const iv = R.foes.find(f => f.inv); if (iv) marks.push([{ x: iv.x, y: iv.y, d: Math.hypot(iv.x - p.x, iv.y - p.y) }, "#ff7ac8", iv.n.toUpperCase()]);
+  for (const [b, col, lab] of marks) { if (!b || b.d < 150) continue; const a = Math.atan2(b.y - p.y, b.x - p.x), X = W / 2 + Math.cos(a) * 74, Y = H / 2 + Math.sin(a) * 74;
+    g.save(); g.translate(X, Y); g.rotate(a); g.fillStyle = col; g.globalAlpha = .85; g.beginPath(); g.moveTo(9, 0); g.lineTo(-5, -6); g.lineTo(-5, 6); g.fill(); g.restore(); g.fillStyle = col; g.font = "800 8px system-ui"; g.textAlign = "center"; g.fillText(lab + " " + Math.round(b.d / TS) + "m", X, Y + (Math.sin(a) > 0 ? 16 : -10)); }
+  if (R.use && !R.pause) { g.fillStyle = "#ffd98a"; g.font = "800 14px system-ui"; g.textAlign = "center"; const k = R.use.kind; g.fillText(k === "extract" ? (R.ch > 0 ? "Extracting… " + (3 - R.ch).toFixed(1) + "s" : "Hold USE to extract") : k === "stairs" ? "Tap USE to go down to depth " + (R.depth + 1) : "Tap USE to shop", W / 2, H / 2 + 60);
+    if (R.ch > 0) { g.fillStyle = "#000a"; g.fillRect(W / 2 - 60, H / 2 + 68, 120, 6); g.fillStyle = "#22c55e"; g.fillRect(W / 2 - 60, H / 2 + 68, 120 * R.ch / 3, 6); } }
   if (joy) { g.strokeStyle = "#ffffff33"; g.lineWidth = 2; g.beginPath(); g.arc(joy.x0, joy.y0, 34, 0, 7); g.stroke(); g.fillStyle = "#ffffff44"; g.beginPath(); g.arc(joy.x0 + joy.dx * 34, joy.y0 + joy.dy * 34, 14, 0, 7); g.fill(); }
 }
 function loop(t) { const dt = Math.min(.04, (t - last) / 1000 || 0); last = t; update(dt); draw(); requestAnimationFrame(loop); }
 cv.addEventListener("pointerdown", e => { if (R && !R.pause) joy = { id: e.pointerId, x0: e.clientX / K, y0: e.clientY / K, dx: 0, dy: 0 }; });
 addEventListener("pointermove", e => { if (!joy || e.pointerId !== joy.id) return; let dx = (e.clientX / K - joy.x0) / 34, dy = (e.clientY / K - joy.y0) / 34; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } joy.dx = dx; joy.dy = dy; });
 const up = e => { if (joy && e.pointerId === joy.id) joy = null; }; addEventListener("pointerup", up); addEventListener("pointercancel", up);
-addEventListener("keydown", e => { keys[e.key] = 1; if (e.key === " ") dash(); if (e.key === "q" || e.key === "e") drink(); }); addEventListener("keyup", e => { keys[e.key] = 0; });
+addEventListener("keydown", e => { keys[e.key] = 1; if (e.key === " ") dash(); if (e.key === "q") drink(); }); addEventListener("keyup", e => { keys[e.key] = 0; });
 camp(); requestAnimationFrame(loop);
 </script></body></html>
