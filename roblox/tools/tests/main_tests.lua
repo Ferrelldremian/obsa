@@ -26,6 +26,11 @@ reset() p.hex.Fighter.own = { second_wind = true, exec = true } a = mob(0, -6, 1
 reset() p.hex.Fighter.own = { second_wind = true, grit = true } myHum.Health = 100 a = mob(0, -6) strike(plr, dir, 1) myHum.Health = 300 check("Grit: +15% while under 40% health", HITS[1] == 23, HITS[1])
 reset() p.hex.Fighter.own = { second_wind = true, concuss = true } a = mob(0, -6) for i = 1, 3 do CLOCK = CLOCK + 0.8 strike(plr, dir, 1) end check("Concussion: the Finisher stuns", Status.stunned(a))
 check("boost totals are cached per class and refreshed when cleared", passives(plr).concuss == 1)
+say("TOMES IN PLAY")
+reset() p.hex = nil p.tomes = { fury = { own = { ["1.1"] = true } }, plate = { own = { ["1.1"] = true } } } WORN = { at = "Leather", k = "a" }
+check("a tome's boosts reach your totals; Plate Mastery is off in leather", passives(plr).dmgp == 3 and passives(plr).arm == nil)
+WORN = { at = "Plate", k = "a" } s.px = nil check("and on in plate", passives(plr).arm == 0.03)
+p.tomes = nil s.px = nil WORN = nil
 say("ATTACKS (ranged)")
 reset() p.cls = "Ranger" p.hex = nil a = mob(0, -30)
 workspace.Raycast = function() return { Position = a.root.Position, Instance = { FindFirstAncestorOfClass = function() return a.model end, IsDescendantOf = function() return false end } } end

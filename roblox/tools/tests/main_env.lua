@@ -1,6 +1,8 @@
 -- everything the extracted functions expect to find around them in Main
 plr = { Name = "Tester", Character = { FindFirstChild = function() return { Position = Vector3.new(0, 4.5, 0) } end } }
-Profiles = { [plr] = { cls = "Fighter", level = 20, load = {} } }
+Profiles = { [plr] = { cls = "Fighter", level = 20, load = {}, eq = { a = 7 } } }
+WORN = nil
+function find() return nil, nil, WORN end
 Session = { [plr] = { inRaid = true, dungeon = "d", buffs = {} } }
 Classes = Items.Classes
 Dungeons = { d = { floor = 3, bracket = 1 } }

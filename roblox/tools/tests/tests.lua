@@ -63,6 +63,27 @@ check("every ability tunes in every version (" .. nTune .. " checks)", #bad == 0
 check("tuning never edits the original", Items.Abilities.fireball.radius == 13 and Items.tune(Items.Abilities.fireball, "g").radius > 17 and Items.tune(Items.Abilities.fireball, "s").mult > 2.9)
 for _, id in ipairs(Items.ComboOrder) do if not (Items.Combos[id] and Items.Combos[id].name) then fails = fails + 1 say("  FAIL combo " .. id) end end
 
+say("TOMES")
+local nT = 0
+for _, tid in ipairs(Items.TomeOrder) do
+	local tome, seen, okT = Items.Tomes[tid], {}, true
+	for _, n in ipairs(tome.nodes) do if seen[n.id] or not n.info or n.info:find("%%s") or n.cost ~= Items.TOME_HEX_GOLD[n.ring] then okT = false end seen[n.id] = true end
+	local r1, r2 = 0, 0 for _, n in ipairs(tome.nodes) do if n.ring == 1 then r1 = r1 + 1 else r2 = r2 + 1 end end
+	check(tome.name .. ": 18 hexes (6 inner, 12 outer), 6 lines x 3 ranks", #tome.nodes == 18 and r1 == 6 and r2 == 12 and okT, tome.nodes[1].info .. " / " .. tome.nodes[18].info)
+	nT = nT + 1
+end
+check("six tomes: 2 passive, 1 perk, 3 armour", nT == 6 and Items.Tomes.plate.armor == "Plate" and Items.Tomes.fortune.group == "Perks")
+local town = {}
+local okb, whyb = Items.tomeCanLearn("vigor", town, 100, "1.1") check("a hex needs enough gold", not okb and whyb == "Needs 150 gold", whyb)
+check("inner hexes can be bought first", Items.tomeCanLearn("vigor", town, 150, "1.1") == true)
+local outer for _, n in ipairs(Items.Tomes.vigor.nodes) do if n.ring == 2 and Items.hexAdjacent(n, Items.Tomes.vigor.byId["1.1"]) then outer = n break end end
+okb, whyb = Items.tomeCanLearn("vigor", town, 9999, outer.id) check("outer hexes need a neighbour", not okb and whyb == "Learn a hex next to it first", whyb)
+town["1.1"] = true check("then they can be bought", Items.tomeCanLearn("vigor", town, 9999, outer.id) == true and select(2, Items.tomeCanLearn("vigor", town, 9999, "1.1")) == "Already learned")
+local tt = Items.tomeTotals({ vigor = { own = { ["1.1"] = true, ["1.3"] = true } }, plate = { own = { ["1.1"] = true } } }, "Leather")
+check("totals add ranks up; an armour tome is ignored in the wrong armour", math.abs(tt.hpx - 0.1) < 1e-9 and tt.arm == nil, tt.hpx)
+tt = Items.tomeTotals({ plate = { own = { ["1.1"] = true } } }, "Plate") check("and counts in the right armour", tt.arm == 0.03)
+check("bad saved data is ignored", next(Items.tomeTotals({ nope = { own = { x = true } }, vigor = 5, fury = { own = { zz = true } } }, nil)) == nil)
+
 ---------------------------------------------------------------- 2. statuses and combos
 say("STATUSES AND COMBOS")
 local plr = { Name = "Tester" }

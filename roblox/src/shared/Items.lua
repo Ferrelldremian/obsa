@@ -573,8 +573,103 @@ Items.Combos = {
 }
 Items.ComboOrder = { "finisher", "dashstrike", "riposte", "crush", "toxic", "shatter", "overload" }
 Items.COMBO_XP = 40
--- the menu remembers which hex you tapped here (client only; the server never reads it)
-Items.HexView = { sel = nil }
+-- the menu remembers which tree is open and which hex you tapped here (client only; the server never reads it)
+Items.HexView = { sel = nil, tree = "class", tsel = nil }
+
+---------------------------------------------------------------- v11: tomes, the extra hex trees you buy or find
+-- The class Spellbook is learned with points. Tomes are six more small trees of boosts: two of passives, one of perks and
+-- three for armour. You get a tome by buying it from the Class & Abilities page, or by finding it: bosses often drop one and
+-- chests sometimes hold one. The hexes inside a tome are bought with gold, working outwards from the middle like the Spellbook.
+-- Every tome has 6 lines of 3 ranks: rank 1 on the inner ring, ranks 2 and 3 on the outer ring.
+-- An armour tome only works while you wear that kind of body armour.
+Items.TOME_PRICE = 600
+Items.TOME_HEX_GOLD = { 150, 400 } -- inner ring, outer ring
+Items.TOME_FIND = { chest = 0.04, boss = 0.3 }
+-- line = { stat, amount per rank, picture, text (the %s is the amount) }
+Items.Tomes = {
+	vigor = { name = "Tome of Vigor", ic = "❤", group = "Passives", info = "Staying alive.", lines = {
+		{ "hpx", 0.04, "❤", "+%s%% health" }, { "arm", 0.03, "🐢", "Take %s%% less damage" }, { "ls", 1, "💉", "+%s%% lifesteal" },
+		{ "pot", 0.1, "⚗", "Potions heal %s%% more" }, { "grit", 0.06, "💪", "+%s%% damage while under 40%% health" }, { "cdr", 3, "⌛", "Abilities recharge %s%% faster" } } },
+	fury = { name = "Tome of Fury", ic = "⚔", group = "Passives", info = "Hitting harder.", lines = {
+		{ "dmgp", 3, "⚔", "+%s%% damage" }, { "crit", 2, "🎯", "+%s%% crit chance" }, { "as", 0.03, "✋", "+%s%% attack speed" },
+		{ "exec", 0.08, "⚰", "+%s%% damage to enemies under 30%% health" }, { "combo", 0.12, "🔮", "Combo reactions hit %s%% harder" }, { "moment", 0.12, "💨", "Dash Strike does +%s%% more" } } },
+	fortune = { name = "Tome of Fortune", ic = "🍀", group = "Perks", info = "Getting richer, faster.", lines = {
+		{ "xpp", 0.05, "📖", "+%s%% experience" }, { "sellp", 0.06, "💰", "Loot sells for %s%% more" }, { "sp", 0.4, "👟", "+%s movement speed" },
+		{ "pot", 0.1, "⚗", "Potions heal %s%% more" }, { "cdr", 3, "⌛", "Abilities recharge %s%% faster" }, { "crit", 2, "🍀", "+%s%% crit chance" } } },
+	plate = { name = "Plate Mastery", ic = "🛡", group = "Armour", armor = "Plate", info = "Works while you wear plate body armour.", lines = {
+		{ "arm", 0.03, "🛡", "Take %s%% less damage" }, { "hpx", 0.04, "❤", "+%s%% health" }, { "def", 3, "🏰", "+%s defense" },
+		{ "grit", 0.05, "💪", "+%s%% damage while under 40%% health" }, { "ls", 1, "💉", "+%s%% lifesteal" }, { "rip", 0.15, "🤺", "Riposte does +%s%% more" } } },
+	leather = { name = "Leather Mastery", ic = "🐆", group = "Armour", armor = "Leather", info = "Works while you wear leather body armour.", lines = {
+		{ "crit", 2, "🎯", "+%s%% crit chance" }, { "as", 0.03, "✋", "+%s%% attack speed" }, { "sp", 0.4, "👟", "+%s movement speed" },
+		{ "dmgp", 3, "⚔", "+%s%% damage" }, { "moment", 0.12, "💨", "Dash Strike does +%s%% more" }, { "exec", 0.08, "⚰", "+%s%% damage to enemies under 30%% health" } } },
+	cloth = { name = "Cloth Mastery", ic = "🔮", group = "Armour", armor = "Cloth", info = "Works while you wear cloth body armour.", lines = {
+		{ "cdr", 3, "⌛", "Abilities recharge %s%% faster" }, { "combo", 0.12, "🔮", "Combo reactions hit %s%% harder" }, { "xpp", 0.04, "📖", "+%s%% experience" },
+		{ "pot", 0.1, "⚗", "Potions heal %s%% more" }, { "dmgp", 3, "⚔", "+%s%% damage" }, { "sp", 0.3, "👟", "+%s movement speed" } } },
+}
+Items.TomeOrder = { "vigor", "fury", "fortune", "plate", "leather", "cloth" }
+local PERCENT = { hpx = true, arm = true, pot = true, grit = true, as = true, exec = true, combo = true, moment = true, xpp = true, sellp = true, rip = true }
+for _, tid in ipairs(Items.TomeOrder) do
+	local tome = Items.Tomes[tid]
+	tome.id, tome.nodes, tome.byId = tid, {}, {}
+	local function add(cell, ring, li, rank)
+		local line = tome.lines[li]
+		local val = line[2] * (rank == 3 and 1.5 or 1)
+		local shown = PERCENT[line[1]] and val * 100 or val
+		local node = { id = li .. "." .. rank, q = cell[1], r = cell[2], ring = ring, line = li, rank = rank, key = line[1], val = val, ic = line[3],
+			info = string.format(line[4], tostring(math.floor(shown * 10 + 0.5) / 10)), cost = Items.TOME_HEX_GOLD[ring] }
+		table.insert(tome.nodes, node)
+		tome.byId[node.id] = node
+	end
+	for i, cell in ipairs(hexRing(1)) do
+		add(cell, 1, i, 1)
+	end
+	for j, cell in ipairs(hexRing(2)) do
+		add(cell, 2, math.ceil(j / 2), j % 2 == 1 and 2 or 3)
+	end
+end
+-- can this hex of a tome be bought? own = the hexes already bought in it
+function Items.tomeCanLearn(tid, own, gold, id)
+	local tome = Items.Tomes[tid]
+	local node = tome and tome.byId[id]
+	if not node then
+		return false, "Not in this tome"
+	end
+	if own[id] then
+		return false, "Already learned"
+	end
+	if node.ring > 1 then
+		local touching = false
+		for _, other in ipairs(tome.nodes) do
+			if own[other.id] and Items.hexAdjacent(other, node) then
+				touching = true
+				break
+			end
+		end
+		if not touching then
+			return false, "Learn a hex next to it first"
+		end
+	end
+	if (gold or 0) < node.cost then
+		return false, "Needs " .. node.cost .. " gold"
+	end
+	return true
+end
+-- adds what the player's tomes give into the totals table t. armorType = the kind of body armour worn (or nil)
+function Items.tomeTotals(tomes, armorType, t)
+	t = t or {}
+	for tid, book in pairs(tomes or {}) do
+		local tome = Items.Tomes[tid]
+		if tome and type(book) == "table" and type(book.own) == "table" and (not tome.armor or tome.armor == armorType) then
+			for id in pairs(book.own) do
+				local node = tome.byId[id]
+				if node then
+					t[node.key] = (t[node.key] or 0) + node.val
+				end
+			end
+		end
+	end
+	return t
+end
 
 -- blacksmith costs
 Items.MAX_UPGRADE = 10

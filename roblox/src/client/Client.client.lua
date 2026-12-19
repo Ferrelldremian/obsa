@@ -679,13 +679,35 @@ local function renderClass()
 	end
 	local pts = state.points or 0
 	local TEAL = Color3.fromRGB(94, 214, 196)
-	section("Hex Spellbook: " .. state.cls .. '  <font size="14" color="' .. hex(pts > 0 and C.green or C.muted) .. '">' .. pts .. (pts == 1 and " point" or " points") .. " to spend</font>")
-	text(body, 'You get 1 point per level. Start from the middle and work outwards: a hex can only be learned next to one you already have. <font color="' .. hex(C.gold) .. '">Gold</font> hexes are abilities, <font color="' .. hex(TEAL) .. '">teal</font> ones are boosts. Ring 1 costs 1 point, ring 2 costs 2 (level ' .. Items.RING_LEVEL[2] .. "), ring 3 costs 3 (level " .. Items.RING_LEVEL[3] .. "). You can't afford everything, so choose. Tap a hex to see it.", 12, C.muted, BODY, { LayoutOrder = o() })
+	-- which tree is open: the class Spellbook (learned with points), or one of the tomes (bought or found, learned with gold)
+	local tomes = state.tomes or {}
+	if hv.tree ~= "class" and not Items.Tomes[hv.tree] then
+		hv.tree = "class"
+	end
+	section("Skill trees")
+	text(body, "The Spellbook is your class tree. Tomes are extra trees of passives, perks and armour skills: buy one here, or find one on a boss or in a chest.", 12, C.muted, BODY, { LayoutOrder = o() })
+	local treeRow = row(body, 6, o())
+	btn(treeRow, "✨ Spellbook", hv.tree == "class" and "primary" or nil, function()
+		hv.tree = "class"
+		render()
+	end, true)
+	for _, tid in ipairs(Items.TomeOrder) do
+		local T = Items.Tomes[tid]
+		btn(treeRow, (tomes[tid] and "" or "🔒 ") .. T.ic .. " " .. T.name, hv.tree == tid and "primary" or nil, function()
+			hv.tree = tid
+			render()
+		end, true)
+	end
+	local tome = Items.Tomes[hv.tree]
 	local R = math.clamp(math.floor((win.Size.X.Offset - sideW - 50) / (0.866 * 14)), 14, 26) -- as big as the window allows
 	local hw = R * 0.866
 	local W, H = math.ceil(hw * 14) + 8, R * 11 + 8
-	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, H), LayoutOrder = o() }, body)
-	local boardF = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(W, H) }, holder)
+	local cx0, cy0 = W / 2, H / 2
+	local boardF
+	local function makeBoard()
+		local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, tome and R * 8 + 8 or H), LayoutOrder = o() }, body)
+		boardF = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(W, H) }, holder)
+	end
 	-- a hexagon built from flat strips (rotated frames would spill out of the scrolling page)
 	local function hexShape(cx, cy, r, color, z)
 		local w0 = r * 0.866
@@ -716,83 +738,132 @@ local function renderClass()
 			new("TextButton", { BackgroundTransparency = 1, Text = "", ZIndex = 5, Position = UDim2.fromOffset(math.floor(cx - hw), math.floor(cy - R * 0.75)), Size = UDim2.fromOffset(math.floor(hw * 2), math.floor(R * 1.5)) }, boardF).Activated:Connect(onTap)
 		end
 	end
-	local cx0, cy0 = W / 2, H / 2
-	cell(cx0, cy0, Color3.fromRGB(60, 46, 16), C.gold, 3, string.sub(state.cls, 1, 2), false, nil, nil)
-	local load = state.loadout or {}
-	for _, node in ipairs(board) do
-		local has = own[node.id] == true
-		local can = not has and Items.canLearn(state.cls, own, state.level, node.id)
-		local accent = node.a and C.gold or TEAL
-		local fill = has and (node.a and Color3.fromRGB(122, 86, 24) or Color3.fromRGB(26, 88, 80)) or (can and C.card2 or C.panel)
-		local edge = hv.sel == node.id and Color3.new(1, 1, 1) or (has and accent or (can and accent:Lerp(C.card2, 0.35) or (node.a and Color3.fromRGB(84, 66, 30) or C.line)))
-		local badge
-		for i = 1, 3 do
-			if has and load[i] == node.id then
-				badge = KEYS[i]
-			end
+	if tome then
+		-- a tome: 6 boosts of 3 ranks, bought with gold
+		local book = tomes[tome.id]
+		local tOwn = type(book) == "table" and book.own or {}
+		section(tome.ic .. " " .. tome.name .. '  <font size="14" color="' .. hex(C.muted) .. '">' .. tome.group .. "  ·  you have " .. state.gold .. " gold</font>")
+		text(body, tome.info .. " Six boosts with three ranks each: rank 1 on the inner ring, ranks 2 and 3 around it. Hexes cost gold (" .. Items.TOME_HEX_GOLD[1] .. " inner, " .. Items.TOME_HEX_GOLD[2] .. " outer) and are learned next to one you already have."
+			.. (tome.armor and (" It only works while you wear " .. tome.armor .. " body armour" .. (state.bodyArmor == tome.armor and " (you do right now)." or " (you don't right now).")) or ""), 12, C.muted, BODY, { LayoutOrder = o() })
+		if not book then
+			local lf, linner = card(body, C.gold)
+			lf.LayoutOrder = o()
+			text(linner, "You don't have this tome yet", 17, C.text, TITLE)
+			text(linner, "Find it in the vault (bosses often drop a tome, chests sometimes hold one) or buy it here. A tome is yours for good.", 13, C.muted)
+			btn(row(linner, 6), "Buy for " .. Items.TOME_PRICE .. " gold", "primary", function()
+				send("tomebuy", tome.id)
+			end, state.gold >= Items.TOME_PRICE)
 		end
-		local id = node.id
-		cell(cx0 + hw * 2 * (node.q + node.r / 2), cy0 + R * 1.5 * node.r, fill, edge, hv.sel == id and 4 or (node.a and 3 or 2),
-			node.a and (Items.Icon[id] or "?") or Items.Passives[id].ic, not has and not can, badge, function()
-				hv.sel = id
+		makeBoard()
+		cell(cx0, cy0, Color3.fromRGB(20, 62, 58), TEAL, 3, tome.ic, book == nil, nil, nil)
+		if not (hv.tsel and tome.byId[hv.tsel]) then
+			hv.tsel = tome.nodes[1].id
+		end
+		for _, node in ipairs(tome.nodes) do
+			local has = tOwn[node.id] == true
+			local can = book ~= nil and not has and Items.tomeCanLearn(tome.id, tOwn, state.gold, node.id)
+			local fill = has and Color3.fromRGB(26, 88, 80) or (can and C.card2 or C.panel)
+			local edge = hv.tsel == node.id and Color3.new(1, 1, 1) or (has and TEAL or (can and TEAL:Lerp(C.card2, 0.35) or C.line))
+			local id = node.id
+			cell(cx0 + hw * 2 * (node.q + node.r / 2), cy0 + R * 1.5 * node.r, fill, edge, hv.tsel == id and 4 or 2, node.ic, not has and not can, tostring(node.rank), function()
+				hv.tsel = id
 				render()
 			end)
-	end
-	-- the hex you tapped
-	local node = byId[hv.sel or ""]
-	if node then
-		local ab, ps = Items.Abilities[node.id], Items.Passives[node.id]
-		local has = own[node.id] == true
-		local okLearn, why = Items.canLearn(state.cls, own, state.level, node.id)
-		local cost = node.ring .. (node.ring == 1 and " point" or " points")
-		local f, inner = card(body, node.a and C.gold or TEAL)
-		f.LayoutOrder = o()
-		text(inner, (ab and (Items.Icon[node.id] or "") or ps.ic) .. "  " .. (ab and ab.name or ps.name) .. '  <font size="13" color="' .. hex(C.muted) .. '">' .. (ab and ("Ability  ·  cooldown " .. ab.cd .. "s") or "Boost") .. "  ·  " .. cost .. "</font>", 19, C.text, TITLE)
-		text(inner, ab and ab.info or (ps.info .. "."), 13, C.muted)
-		if ab then
-			-- every ability comes in three versions
-			local cur = Items.Variants[va[node.id] or ""] and va[node.id] or "s"
-			local vr = row(inner, 6)
-			for _, v in ipairs(Items.VariantOrder) do
-				local V = Items.Variants[v]
-				btn(vr, V.ic .. " " .. V.name, cur == v and "primary" or nil, function()
-					send("hexvar", { id = node.id, v = v })
-				end, true)
-			end
-			text(inner, "<b>" .. Items.Variants[cur].info .. ".</b> " .. Items.variantText(ab, cur), 13, C.text)
 		end
-		local r = row(inner, 6)
-		if has then
-			if ab then
-				for i = 1, 3 do
-					local inSlot = load[i] == node.id
-					btn(r, inSlot and ("In slot " .. KEYS[i]) or (state.level < Items.SLOT_LEVELS[i] and ("Slot " .. KEYS[i] .. " at Lv " .. Items.SLOT_LEVELS[i]) or ("Put in " .. KEYS[i])), inSlot and nil or "primary", function()
-						send("setability", { slot = i, id = node.id })
-					end, not inSlot and state.level >= Items.SLOT_LEVELS[i])
+		local node = tome.byId[hv.tsel]
+		local has = tOwn[node.id] == true
+		local okLearn, why = false, "Get the tome first"
+		if book then
+			okLearn, why = Items.tomeCanLearn(tome.id, tOwn, state.gold, node.id)
+		end
+		local f, inner = card(body, TEAL)
+		f.LayoutOrder = o()
+		text(inner, node.ic .. "  " .. node.info .. '  <font size="13" color="' .. hex(C.muted) .. '">Rank ' .. node.rank .. "  ·  " .. node.cost .. " gold</font>", 18, C.text, TITLE)
+		btn(row(inner, 6), has and "Learned" or (okLearn and ("Learn for " .. node.cost .. " gold") or tostring(why)), (okLearn and not has) and "primary" or nil, function()
+			send("tomelearn", { t = tome.id, n = node.id })
+		end, okLearn == true and not has)
+	else
+		section("Hex Spellbook: " .. state.cls .. '  <font size="14" color="' .. hex(pts > 0 and C.green or C.muted) .. '">' .. pts .. (pts == 1 and " point" or " points") .. " to spend</font>")
+		text(body, 'You get 1 point per level. Start from the middle and work outwards: a hex can only be learned next to one you already have. <font color="' .. hex(C.gold) .. '">Gold</font> hexes are abilities, <font color="' .. hex(TEAL) .. '">teal</font> ones are boosts. Ring 1 costs 1 point, ring 2 costs 2 (level ' .. Items.RING_LEVEL[2] .. "), ring 3 costs 3 (level " .. Items.RING_LEVEL[3] .. "). You can't afford everything, so choose. Tap a hex to see it.", 12, C.muted, BODY, { LayoutOrder = o() })
+		makeBoard()
+		cell(cx0, cy0, Color3.fromRGB(60, 46, 16), C.gold, 3, string.sub(state.cls, 1, 2), false, nil, nil)
+		local load = state.loadout or {}
+		for _, node in ipairs(board) do
+			local has = own[node.id] == true
+			local can = not has and Items.canLearn(state.cls, own, state.level, node.id)
+			local accent = node.a and C.gold or TEAL
+			local fill = has and (node.a and Color3.fromRGB(122, 86, 24) or Color3.fromRGB(26, 88, 80)) or (can and C.card2 or C.panel)
+			local edge = hv.sel == node.id and Color3.new(1, 1, 1) or (has and accent or (can and accent:Lerp(C.card2, 0.35) or (node.a and Color3.fromRGB(84, 66, 30) or C.line)))
+			local badge
+			for i = 1, 3 do
+				if has and load[i] == node.id then
+					badge = KEYS[i]
 				end
 			end
-			local canF = Items.canForget(state.cls, own, node.id)
-			btn(r, canF and ("Forget (get " .. cost .. " back)") or "Other hexes hang off this one", "danger", function()
-				send("hexforget", node.id)
-			end, canF)
-		else
-			btn(r, okLearn and ("Learn for " .. cost) or tostring(why), okLearn and "primary" or nil, function()
-				send("hexlearn", node.id)
-			end, okLearn == true)
+			local id = node.id
+			cell(cx0 + hw * 2 * (node.q + node.r / 2), cy0 + R * 1.5 * node.r, fill, edge, hv.sel == id and 4 or (node.a and 3 or 2),
+				node.a and (Items.Icon[id] or "?") or Items.Passives[id].ic, not has and not can, badge, function()
+					hv.sel = id
+					render()
+				end)
 		end
+		-- the hex you tapped
+		local node = byId[hv.sel or ""]
+		if node then
+			local ab, ps = Items.Abilities[node.id], Items.Passives[node.id]
+			local has = own[node.id] == true
+			local okLearn, why = Items.canLearn(state.cls, own, state.level, node.id)
+			local cost = node.ring .. (node.ring == 1 and " point" or " points")
+			local f, inner = card(body, node.a and C.gold or TEAL)
+			f.LayoutOrder = o()
+			text(inner, (ab and (Items.Icon[node.id] or "") or ps.ic) .. "  " .. (ab and ab.name or ps.name) .. '  <font size="13" color="' .. hex(C.muted) .. '">' .. (ab and ("Ability  ·  cooldown " .. ab.cd .. "s") or "Boost") .. "  ·  " .. cost .. "</font>", 19, C.text, TITLE)
+			text(inner, ab and ab.info or (ps.info .. "."), 13, C.muted)
+			if ab then
+				-- every ability comes in three versions
+				local cur = Items.Variants[va[node.id] or ""] and va[node.id] or "s"
+				local vr = row(inner, 6)
+				for _, v in ipairs(Items.VariantOrder) do
+					local V = Items.Variants[v]
+					btn(vr, V.ic .. " " .. V.name, cur == v and "primary" or nil, function()
+						send("hexvar", { id = node.id, v = v })
+					end, true)
+				end
+				text(inner, "<b>" .. Items.Variants[cur].info .. ".</b> " .. Items.variantText(ab, cur), 13, C.text)
+			end
+			local r = row(inner, 6)
+			if has then
+				if ab then
+					for i = 1, 3 do
+						local inSlot = load[i] == node.id
+						btn(r, inSlot and ("In slot " .. KEYS[i]) or (state.level < Items.SLOT_LEVELS[i] and ("Slot " .. KEYS[i] .. " at Lv " .. Items.SLOT_LEVELS[i]) or ("Put in " .. KEYS[i])), inSlot and nil or "primary", function()
+							send("setability", { slot = i, id = node.id })
+						end, not inSlot and state.level >= Items.SLOT_LEVELS[i])
+					end
+				end
+				local canF = Items.canForget(state.cls, own, node.id)
+				btn(r, canF and ("Forget (get " .. cost .. " back)") or "Other hexes hang off this one", "danger", function()
+					send("hexforget", node.id)
+				end, canF)
+			else
+				btn(r, okLearn and ("Learn for " .. cost) or tostring(why), okLearn and "primary" or nil, function()
+					send("hexlearn", node.id)
+				end, okLearn == true)
+			end
+		end
+		-- the three ability slots
+		local lr = row(body, 8, o())
+		for i = 1, 3 do
+			local ab = Items.Abilities[load[i] or ""]
+			local locked = state.level < Items.SLOT_LEVELS[i]
+			local c = corner(new("TextLabel", { Size = UDim2.fromOffset(170, 32), BackgroundColor3 = C.card2, TextColor3 = locked and C.muted or C.gold, Font = BOLD, TextSize = 13,
+				Text = "[" .. KEYS[i] .. "] " .. (locked and ("locked until Lv " .. Items.SLOT_LEVELS[i]) or (ab and ab.name or "empty")) }, lr), 7)
+			stroke(c, C.line)
+		end
+		btn(lr, "Reset this board", "danger", function()
+			send("hexreset")
+		end, true)
+
 	end
-	-- the three ability slots
-	local lr = row(body, 8, o())
-	for i = 1, 3 do
-		local ab = Items.Abilities[load[i] or ""]
-		local locked = state.level < Items.SLOT_LEVELS[i]
-		local c = corner(new("TextLabel", { Size = UDim2.fromOffset(170, 32), BackgroundColor3 = C.card2, TextColor3 = locked and C.muted or C.gold, Font = BOLD, TextSize = 13,
-			Text = "[" .. KEYS[i] .. "] " .. (locked and ("locked until Lv " .. Items.SLOT_LEVELS[i]) or (ab and ab.name or "empty")) }, lr), 7)
-		stroke(c, C.line)
-	end
-	btn(lr, "Reset this board", "danger", function()
-		send("hexreset")
-	end, true)
 
 	local known, got = state.combos or {}, 0
 	for _, id in ipairs(Items.ComboOrder) do

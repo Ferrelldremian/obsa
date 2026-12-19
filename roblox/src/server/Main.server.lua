@@ -194,6 +194,10 @@ local function passives(plr)
 		return s.px
 	end
 	local px = Items.passiveTotals(p.cls, hexOf(p).own)
+	if type(p.tomes) == "table" then
+		local _, _, body = find(plr, p.eq.a)
+		Items.tomeTotals(p.tomes, body and Items.canEquip(body, p.cls) and (body.at or "Leather") or nil, px)
+	end
 	if s then
 		s.px, s.pxCls = px, p.cls
 	end
@@ -257,6 +261,7 @@ local function stats(plr)
 	st.crit += px.crit or 0
 	st.cdr += px.cdr or 0
 	st.ls += px.ls or 0
+	st.def += px.def or 0
 	-- temporary buffs from abilities
 	local t = os.clock()
 	local dmgB, drB, asB, lsB, spB = 0, 0, 0, 0, 0
@@ -289,6 +294,7 @@ local function stats(plr)
 	st.hp = math.floor(st.hp)
 	st.def = math.floor(st.def)
 	st.gs, st.weapon, st.helmet, st.wt = gs, w, e.h, wt
+	st.bodyArmor = e.a and (e.a.at or "Leather") or nil
 	return st
 end
 
@@ -680,6 +686,28 @@ local function inflict(D, target, def, src)
 	Status.afflict(target, { burn = inf.burn and def.dm * inf.burn, pois = inf.pois and def.dm * inf.pois, slow = inf.slow, stun = inf.stun }, src)
 end
 
+-- a tome found in the vault is yours for good, even if you die on the way out
+local function findTome(plr, chance)
+	local p = Profiles[plr]
+	if not p or math.random() >= chance then
+		return
+	end
+	p.tomes = type(p.tomes) == "table" and p.tomes or {}
+	local missing = {}
+	for _, tid in ipairs(Items.TomeOrder) do
+		if not p.tomes[tid] then
+			table.insert(missing, tid)
+		end
+	end
+	if #missing == 0 then
+		return
+	end
+	local tid = missing[math.random(1, #missing)]
+	p.tomes[tid] = { own = {} }
+	Dirty[plr] = true
+	MsgEvent:FireClient(plr, "YOU FOUND A TOME: " .. Items.Tomes[tid].name .. ". Open it in Class & Abilities back at the lobby.")
+end
+
 local function credit(src, xp)
 	if src and src.kind == "player" and Profiles[src.plr] then
 		local p = Profiles[src.plr]
@@ -888,6 +916,7 @@ function Ctx.onMobDied(m, src, pos)
 	if m.boss and src and src.kind == "player" and Profiles[src.plr] then
 		Profiles[src.plr].bossKills = (Profiles[src.plr].bossKills or 0) + 1
 		quest(src.plr, "boss")
+		findTome(src.plr, Items.TOME_FIND.boss)
 	end
 	if m.boss then
 		-- every adventurer in the dungeon gets boss materials
@@ -1113,7 +1142,7 @@ function sendState(plr, msg)
 		cd = st.cd, rg = st.rg, sp = st.sp, wtModel = st.wt.model, wtScale = st.wt.scale or 1, area = area, openParties = open,
 		crit = st.crit, cdr = st.cdr, ls = math.floor(st.ls * 100 + 0.5), mats = p.mats, runMats = s.mats or {},
 		loadout = (s.hunter and s.inRaid) and Items.Hunters[s.hunter].abilities or loadoutOf(p), bracket = Items.bracketFor(p.level),
-		hex = hexOf(p), points = Items.hexPoints(p.level, p.cls, hexOf(p).own), combos = p.combos or {},
+		hex = hexOf(p), points = Items.hexPoints(p.level, p.cls, hexOf(p).own), combos = p.combos or {}, tomes = p.tomes or {}, bodyArmor = st.bodyArmor,
 		hunter = s.inRaid and s.hunter or nil, huntQueue = s.huntQueue, allowHunters = p.allowHunters ~= false,
 		skins = p.skins, bossKills = p.bossKills or 0, huntKills = p.huntKills or 0, tut = p.tut or 0, quests = p.quests, ach = p.ach, parries = p.parries or 0, uniques = p.uniques or 0, questsDone = p.questsDone or 0, settings = p.settings,
 		runShop = s.shopOpen and D and D.sanctuary or nil,
@@ -2423,6 +2452,7 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(pp, p
 			addMats(plr, drop)
 		end
 		if not c.items then
+			findTome(plr, Items.TOME_FIND.chest) -- the first to open a chest may find a tome in it
 			c.items = {}
 			for i = 1, math.random(1, 3) do
 				c.items[i] = Items.roll(c.rich, 0.3, ilvlOf(c.D))
@@ -2566,6 +2596,28 @@ function onAct(plr, action, arg)
 		local id, v = arg.id, arg.v
 		if type(id) == "string" and type(v) == "string" and Items.Hex[p.cls][id] and Items.Abilities[id] and Items.Variants[v] then
 			hexOf(p).va[id] = v
+		end
+	elseif action == "tomebuy" and type(arg) == "string" and Items.Tomes[arg] and not s.inRaid then
+		p.tomes = type(p.tomes) == "table" and p.tomes or {}
+		if p.tomes[arg] then
+			msg = "You already have that tome."
+		elseif p.gold < Items.TOME_PRICE then
+			msg = "Not enough gold (" .. Items.TOME_PRICE .. " needed)."
+		else
+			p.gold -= Items.TOME_PRICE
+			p.tomes[arg] = { own = {} }
+		end
+	elseif action == "tomelearn" and type(arg) == "table" and not s.inRaid then
+		local book = type(p.tomes) == "table" and type(arg.t) == "string" and p.tomes[arg.t]
+		if type(book) == "table" and type(arg.n) == "string" then
+			book.own = type(book.own) == "table" and book.own or {}
+			local ok, why = Items.tomeCanLearn(arg.t, book.own, p.gold, arg.n)
+			if ok then
+				p.gold -= Items.Tomes[arg.t].byId[arg.n].cost
+				book.own[arg.n] = true
+			else
+				msg = why
+			end
 		end
 	elseif action == "hexreset" and not s.inRaid then
 		p.hex[p.cls] = Items.newHex(p.cls)
@@ -2770,13 +2822,13 @@ function onAct(plr, action, arg)
 	elseif action == "sell" and type(arg) == "number" and not s.inRaid and not isEquipped(p, arg) then
 		local it = removeFromStash(p, arg)
 		if it then
-			p.gold += it.v
+			p.gold += math.floor(it.v * (1 + (passives(plr).sellp or 0)) + 0.5)
 		end
 	elseif action == "sellall" and not s.inRaid then
 		local keep = {}
 		for _, it in ipairs(p.stash) do
 			if it.k == "l" then
-				p.gold += it.v
+				p.gold += math.floor(it.v * (1 + (passives(plr).sellp or 0)) + 0.5)
 			else
 				table.insert(keep, it)
 			end
@@ -2962,6 +3014,7 @@ function onAct(plr, action, arg)
 	else
 		return
 	end
+	s.px = nil -- gear, class or boosts may have changed
 	Dirty[plr] = true
 	updateLeaderstats(plr)
 	if not s.inRaid then
