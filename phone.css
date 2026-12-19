@@ -785,3 +785,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 #phone .wmbar button:nth-child(2) { flex:1.2; }
 #phone .wmbar { gap:5px; } #phone .wmbar button { font-size:11px; white-space:nowrap; }
 #phone .wmbar button.on { background:linear-gradient(180deg,#ef4444,#991b1b); color:#fff; box-shadow:inset 0 -3px 0 #0004; }
+
+/* Werewolf app: seven tabs now, so the bar scrolls sideways */
+#phone .wmbar { overflow-x:auto; scrollbar-width:none; } #phone .wmbar::-webkit-scrollbar { display:none; }
+#phone .wmbar button, #phone .wmbar button:nth-child(2) { flex:0 0 auto; min-width:78px; padding:7px 10px 6px; }

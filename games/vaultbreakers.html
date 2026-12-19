@@ -8,7 +8,7 @@
   #hp { flex:1; height:16px; border-radius:9px; background:#0008; border:1px solid #ffffff2a; overflow:hidden; position:relative; } #hp i { position:absolute; inset:0; width:100%; background:linear-gradient(#f87171,#b91c1c); transform-origin:left; }
   #hp span { position:absolute; inset:0; text-align:center; font-size:11px; line-height:15px; }
   #hud b { padding:4px 9px; border-radius:10px; background:#0008; border:1px solid #ffffff2a; }
-  #pad { position:fixed; right:12px; bottom:calc(20px + env(safe-area-inset-bottom)); display:flex; gap:8px; align-items:flex-end; }
+  #pad { position:fixed; right:12px; bottom:calc(20px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px; align-items:flex-end; } #pad div { display:flex; gap:8px; align-items:flex-end; } #pad .ab { width:54px; height:54px; font-size:22px; background:#0f766e99; border-color:#5eead4aa; } #pad .ab[hidden] { display:none; }
   #pad button { width:62px; height:62px; border-radius:50%; border:2px solid #ffffff55; background:#28283ccc; color:#fff; font:800 13px system-ui; } #pad #dash { width:74px; height:74px; background:#fbbf2433; } #pad #pot { background:#ef444433; } #pad #use { background:#22c55e33; }
   #pad button.cd { opacity:.35; }
   #ov { position:fixed; inset:0; z-index:8; background:#000a; display:flex; align-items:center; justify-content:center; padding:16px; touch-action:pan-y; } #ov .card { width:min(380px,100%); max-height:86dvh; overflow-y:auto; margin:0; }
@@ -17,7 +17,7 @@
   #ui { position:fixed; inset:0; background:radial-gradient(circle at 50% 0, #123a36, #060d0c 70%); display:flex; flex-direction:column; padding:calc(12px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); z-index:10; touch-action:pan-y; }
   #ui[hidden], #hud[hidden], #pad[hidden], #ov[hidden] { display:none; }
   #ui h1 { font-size:24px; color:#5eead4; letter-spacing:.02em; } #ui h1 small { display:block; font-size:12px; color:#99f6e4; font-weight:600; letter-spacing:0; }
-  #tabs { display:flex; gap:6px; margin:10px 0; } #tabs button { flex:1; padding:9px 0; border:0; border-radius:12px; background:#12241f; color:#cbd5e1; font:800 13px system-ui; } #tabs button.on { background:#2dd4bf; color:#04201c; }
+  #tabs { display:flex; gap:6px; margin:10px 0; } #tabs button { flex:1; padding:9px 0; min-width:0; border:0; border-radius:12px; background:#12241f; color:#cbd5e1; font:800 13px system-ui; } #tabs button.on { background:#2dd4bf; color:#04201c; }
   #pane { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
   .card { background:#0f1c1a; border:1px solid #ffffff17; border-radius:16px; padding:12px; margin-bottom:8px; }
   .card h2 { font-size:15px; margin-bottom:6px; } .card p { font-size:13px; line-height:1.45; color:#cbd5e1; } .card p + p { margin-top:6px; }
@@ -32,7 +32,7 @@
 </style></head>
 <body><canvas id="c"></canvas>
 <div id="hud" hidden><div id="hp"><i></i><span></span></div><b id="hRoom"></b><b id="hBag"></b></div>
-<div id="pad" hidden><button id="use">USE</button><button id="pot">🧪 1</button><button id="dash">DASH</button></div><div id="msg"></div><div id="ov" hidden></div>
+<div id="pad" hidden><div><button id="a0" class="ab"></button><button id="a1" class="ab"></button><button id="a2" class="ab"></button></div><div><button id="use">USE</button><button id="pot">🧪 1</button><button id="dash">DASH</button></div></div><div id="msg"></div><div id="ov" hidden></div>
 <div id="ui"><h1>VAULTBREAKERS 2D<small>Raid the Deepvault. Grab the loot. Get out alive.</small></h1><div id="tabs"></div><div id="pane"></div></div>
 <script>
 "use strict";
@@ -45,7 +45,7 @@ const LORE = [
   ["The Seal", "When the gold was inside, the king sealed the doors with a rune that binds the dead to their duty. His guards never left their posts. They are still there, gold fused to their bones. People call them the Gilded."],
   ["The Vaultbreakers", "Aurel fell to ash. The vault did not. A guild of thieves, smiths and runaways now makes a living on it. They cut rune gates into the rock, drop in, take what they can carry and jump out before the Seal notices. They call themselves Vaultbreakers."],
   ["The Four Forges", "Gear in the vault comes from four makers. EMBERFORGE smiths worked beside the lava and build for raw damage. TIDEWRIGHT shipbuilders make light, fast gear. GRAVEBLOOM is grown, not forged, by herbalists who feed their work on the dead. AUREL pieces are the king's own, gilded and lucky."],
-  ["Weapons in three parts", "No Vaultbreaker carries a finished weapon. You carry a CORE (the blade, bow or staff), a GRIP (how it handles) and a RUNE (what it does to the thing you hit). Swap any part at camp and the weapon changes."],
+  ["Weapons in three parts", "New Vaultbreakers go in with plain iron: a sword, a bow, a padded vest. Forge work only turns up deep in the vault. A forged weapon comes apart into a CORE (the blade, bow or staff), a GRIP (how it handles) and a RUNE (what it does to the thing you hit). Veterans mix parts from different forges to make a weapon nobody else carries."],
   ["The rule of the gate", "Whatever is in your pack when you die stays in the vault. Whatever you carry through an extraction gate is yours. The vault has no end: rooms and halls run on in every direction, and stairs lead down to worse places with better loot. Find a gate before the Gilded find you."],
 ];
 const RAR = [["Common", "#cbd5e1", 1], ["Rare", "#60a5fa", 1.35], ["Epic", "#c084fc", 1.8], ["Relic", "#fbbf24", 2.4]];
@@ -53,15 +53,30 @@ const SLOTS = [["core", "Weapon core"], ["grip", "Grip"], ["rune", "Rune"], ["he
 // stats: dmg (base hit), rate (hits a second), range, dmgp %, ratep %, hp, arm %, spd %, crit %, leech %, gold %, regen (hp a room), dashp %
 // rune effects: burn / poison (damage a second), slow, chain, pierce
 const ITEMS = [
+  // --- plain gear: what you find at the start (Common and Rare). One job each, no forge, no story ---
+  { id: "sword", s: "core", ic: "🗡️", n: "Iron Sword", f: "Plain", simple: 1, l: "A plain sword. Quick swings.", t: "melee", st: { dmg: 14, rate: 2.2, range: 46 } },
+  { id: "axe", s: "core", ic: "🪓", n: "Woodcutter's Axe", f: "Plain", simple: 1, l: "Slow, but it hits hard.", t: "melee", st: { dmg: 25, rate: 1.3, range: 48 } },
+  { id: "bow", s: "core", ic: "🏹", n: "Hunting Bow", f: "Plain", simple: 1, l: "Shoots arrows from a distance.", t: "bow", st: { dmg: 11, rate: 2.1, range: 180 } },
+  { id: "staff", s: "core", ic: "🪄", n: "Oak Staff", f: "Plain", simple: 1, l: "Throws bolts that burst on impact.", t: "staff", st: { dmg: 14, rate: 1.5, range: 170 } },
+  { id: "cap", s: "helm", ic: "🧢", n: "Leather Cap", f: "Plain", simple: 1, l: "A bit more health.", st: { hp: 10 } },
+  { id: "ironhelm", s: "helm", ic: "⛑️", n: "Iron Helm", f: "Plain", simple: 1, l: "More health.", st: { hp: 18 } },
+  { id: "vest", s: "chest", ic: "👕", n: "Padded Vest", f: "Plain", simple: 1, l: "A bit more health.", st: { hp: 15 } },
+  { id: "leatherarm", s: "chest", ic: "🦺", n: "Leather Armour", f: "Plain", simple: 1, l: "Blocks some damage.", st: { arm: 8 } },
+  { id: "chain", s: "chest", ic: "🛡️", n: "Chainmail", f: "Plain", simple: 1, l: "Health and armour.", st: { hp: 20, arm: 8 } },
+  { id: "shoes", s: "boots", ic: "🥾", n: "Worn Boots", f: "Plain", simple: 1, l: "Move a little faster.", st: { spd: 5 } },
+  { id: "lboots", s: "boots", ic: "👟", n: "Leather Boots", f: "Plain", simple: 1, l: "Move faster.", st: { spd: 9 } },
+  { id: "ring", s: "trinket", ic: "💍", n: "Copper Ring", f: "Plain", simple: 1, l: "A bit more health.", st: { hp: 10 } },
+  { id: "charm", s: "trinket", ic: "🍀", n: "Lucky Charm", f: "Plain", simple: 1, l: "Find more gold.", st: { gold: 12 } },
+  // --- forge gear: Epic and Relic finds from deep in the vault. This is where the lore and the weapon parts come in ---
   // --- cores ---
-  { id: "rustfang", s: "core", ic: "🗡️", n: "Rustfang Blade", f: "Guild", l: "Every Vaultbreaker's first blade. Ugly, cheap, loyal.", t: "melee", st: { dmg: 14, rate: 2.2, range: 46 } },
+  { id: "rustfang", old: 1, s: "core", ic: "🗡️", n: "Rustfang Blade", f: "Guild", l: "Every Vaultbreaker's first blade. Ugly, cheap, loyal.", t: "melee", st: { dmg: 14, rate: 2.2, range: 46 } },
   { id: "cleaver", s: "core", ic: "🪓", n: "Emberforge Cleaver", f: "Emberforge", l: "Quenched in lava. Slow to swing, hard to stop.", t: "melee", st: { dmg: 34, rate: 1.1, range: 54 } },
   { id: "tidebow", s: "core", ic: "🏹", n: "Tidewright Shortbow", f: "Tidewright", l: "Strung with ship's rigging. Fires as fast as you can blink.", t: "bow", st: { dmg: 9, rate: 3.2, range: 170 } },
   { id: "longbow", s: "core", ic: "🏹", n: "Ashwood Longbow", f: "Guild", l: "Cut from the one tree that survived the fall of Aurel.", t: "bow", st: { dmg: 22, rate: 1.4, range: 230 } },
   { id: "bloomstaff", s: "core", ic: "🪄", n: "Gravebloom Staff", f: "Gravebloom", l: "It was planted on a grave and it remembers.", t: "staff", st: { dmg: 18, rate: 1.3, range: 190 } },
   { id: "crownwand", s: "core", ic: "✨", n: "Crownshard Wand", f: "Aurel", l: "A splinter of the Hollow Crown, still humming.", t: "staff", st: { dmg: 12, rate: 2.1, range: 160, crit: 6 } },
   // --- grips ---
-  { id: "leather", s: "grip", ic: "🧵", n: "Leather-wrap Grip", f: "Guild", l: "Does nothing special, and never lets you down.", st: { dmgp: 4 } },
+  { id: "leather", old: 1, s: "grip", ic: "🧵", n: "Leather-wrap Grip", f: "Guild", l: "Does nothing special, and never lets you down.", st: { dmgp: 4 } },
   { id: "reel", s: "grip", ic: "🎣", n: "Tidewright Reel", f: "Tidewright", l: "A winch from a racing sloop. Everything gets faster.", st: { ratep: 18 } },
   { id: "counter", s: "grip", ic: "⚖️", n: "Emberforge Counterweight", f: "Emberforge", l: "A lump of cooled lava on the end. Hits like a door.", st: { dmgp: 26, ratep: -8 } },
   { id: "root", s: "grip", ic: "🌿", n: "Gravebloom Root-Handle", f: "Gravebloom", l: "The roots drink a little of everything you hit.", st: { leech: 5 } },
@@ -74,20 +89,20 @@ const ITEMS = [
   { id: "sigil", s: "rune", ic: "🪙", n: "Sigil of Aurel", f: "Aurel", l: "Gold wants to be found by this rune.", st: { gold: 35, crit: 4 } },
   { id: "hollow", s: "rune", ic: "🕳️", n: "Hollow Rune", f: "Aurel", l: "Cut from the Seal itself. Shots pass through.", st: { pierce: 1, dmgp: 8 } },
   // --- helms ---
-  { id: "hood", s: "helm", ic: "🧢", n: "Scrapper's Hood", f: "Guild", l: "Mostly keeps the dust out.", st: { hp: 10 } },
+  { id: "hood", old: 1, s: "helm", ic: "🧢", n: "Scrapper's Hood", f: "Guild", l: "Mostly keeps the dust out.", st: { hp: 10 } },
   { id: "visor", s: "helm", ic: "⛑️", n: "Emberforge Visor", f: "Emberforge", l: "Slit-eyed iron, black from the forge.", st: { hp: 22, arm: 5 } },
   { id: "tidecap", s: "helm", ic: "🎩", n: "Tidewright Lookout Cap", f: "Tidewright", l: "Worn by the ones who climb the mast.", st: { hp: 8, crit: 6 } },
   { id: "thorncrown", s: "helm", ic: "🌹", n: "Gravebloom Thorncrown", f: "Gravebloom", l: "It grows a little after every raid.", st: { hp: 14, leech: 2 } },
   { id: "circlet", s: "helm", ic: "👑", n: "Circlet of the Ashen King", f: "Aurel", l: "He wore it the day he sealed the doors.", st: { hp: 16, gold: 20, crit: 4 } },
   // --- armour ---
-  { id: "rags", s: "chest", ic: "👕", n: "Breaker's Rags", f: "Guild", l: "Three shirts sewn into one.", st: { hp: 15 } },
+  { id: "rags", old: 1, s: "chest", ic: "👕", n: "Breaker's Rags", f: "Guild", l: "Three shirts sewn into one.", st: { hp: 15 } },
   { id: "plate", s: "chest", ic: "🛡️", n: "Emberforge Plate", f: "Emberforge", l: "Heavy enough to stop a Sentinel. Heavy enough to slow you.", st: { hp: 45, arm: 16, spd: -8 } },
   { id: "sailcoat", s: "chest", ic: "🧥", n: "Tidewright Sailcoat", f: "Tidewright", l: "Waxed canvas. You barely feel it.", st: { hp: 20, arm: 5, spd: 6 } },
   { id: "barkmail", s: "chest", ic: "🪵", n: "Gravebloom Barkmail", f: "Gravebloom", l: "Living bark that knits itself shut between rooms.", st: { hp: 28, arm: 8, regen: 12 } },
   { id: "gildmail", s: "chest", ic: "🥇", n: "Gilded Mail of Aurel", f: "Aurel", l: "Taken off a Gilded guard who no longer needed it.", st: { hp: 32, arm: 12, gold: 15 } },
   { id: "ashcloak", s: "chest", ic: "🦇", n: "Ashwalker Cloak", f: "Guild", l: "Woven from vault ash. Hard to see, harder to hit.", st: { hp: 12, spd: 10, dashp: 25 } },
   // --- boots ---
-  { id: "sandals", s: "boots", ic: "🩴", n: "Tunnel Sandals", f: "Guild", l: "Better than bare feet. Just.", st: { spd: 4 } },
+  { id: "sandals", old: 1, s: "boots", ic: "🩴", n: "Tunnel Sandals", f: "Guild", l: "Better than bare feet. Just.", st: { spd: 4 } },
   { id: "greaves", s: "boots", ic: "🥾", n: "Emberforge Greaves", f: "Emberforge", l: "You could kick a door in. Several, in fact.", st: { arm: 7, hp: 12 } },
   { id: "deckshoes", s: "boots", ic: "👟", n: "Tidewright Deckrunners", f: "Tidewright", l: "Grip on a wet deck, grip on a gold floor.", st: { spd: 14 } },
   { id: "rootwalk", s: "boots", ic: "🌱", n: "Gravebloom Rootwalkers", f: "Gravebloom", l: "The floor heals you a little as you cross it.", st: { spd: 5, regen: 10 } },
@@ -110,20 +125,102 @@ const price = it => 20 * (it.r + 1) * (it.r + 1);
 // ---------- save ----------
 const KEY = "drex-vaultbreakers2d";
 let SV; try { SV = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-if (!SV || !SV.eq) SV = { gold: 60, best: 0, raids: 0, stash: [], eq: { core: { b: "rustfang", r: 0 }, grip: { b: "leather", r: 0 }, rune: null, helm: null, chest: { b: "rags", r: 0 }, boots: null, trinket: null }, shop: null };
+if (!SV || !SV.eq) SV = { gold: 60, best: 0, raids: 0, stash: [], eq: { core: { b: "sword", r: 0 }, grip: null, rune: null, helm: null, chest: { b: "vest", r: 0 }, boots: null, trinket: null }, shop: null };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(SV)); } catch (e) {} };
+// ---------- builds: class, abilities, perks, level (the same classes and abilities as Vaultbreakers on Roblox) ----------
+const CLASSES = {
+  Fighter: ["🛡️", "Sturdy all-rounder. +30% health, +8% armour.", { hpx: 1.3, arm: 8 }],
+  Rogue: ["🗡️", "Fast and sneaky. +15% speed, +20% attack speed, faster dash.", { spd: 15, ratep: 20, dashp: 40 }],
+  Ranger: ["🏹", "Keeps its distance. Longer reach, +10% attack speed.", { range: 30, ratep: 10 }],
+  Wizard: ["🔮", "Glass cannon. +25% damage, longer reach, −15% health.", { dmgp: 25, hpx: .85, range: 20 }],
+  Cleric: ["✨", "Holy fighter. +15% health, heals more between depths.", { hpx: 1.15, regen: 15, arm: 4 }],
+  Barbarian: ["🪓", "Huge health and damage, slower swings.", { hpx: 1.45, dmgp: 10, ratep: -8 }],
+  Warlock: ["💀", "Dark magic. +15% damage, 4% life steal, −10% health.", { dmgp: 15, leech: 4, hpx: .9 }],
+};
+const SLOT_LEVELS = [1, 5, 15], MAXL = 30;
+const A = (cls, lvl, n, ic, cd, kind, o, i) => Object.assign({ cls, lvl, n, ic, cd, kind, i }, o);
+const ABIL = {
+  second_wind: A("Fighter", 1, "Second Wind", "💨", 30, "heal", { pct: .3 }, "Heal 30% of your health."),
+  shield_wall: A("Fighter", 5, "Shield Wall", "🧱", 24, "buff", { def: .6, dur: 5 }, "Take 60% less damage for 5s."),
+  charge: A("Fighter", 10, "Charge", "🐂", 14, "dash", { dist: 130, mult: 1.4, radius: 40 }, "Rush forward and slam enemies where you land."),
+  whirlwind: A("Fighter", 15, "Whirlwind", "🌀", 12, "aoe_self", { radius: 55, mult: 1.6 }, "Spin and hit everything around you."),
+  war_cry: A("Fighter", 22, "War Cry", "📣", 35, "buff", { dmg: .3, dur: 8 }, "Deal 30% more damage for 8s."),
+  smoke_step: A("Rogue", 1, "Smoke Step", "🌫️", 25, "invis", { dur: 6, sp: 25 }, "Vanish and run faster for 6s. Enemies lose you."),
+  backstab: A("Rogue", 5, "Backstab", "🔪", 10, "nexthit", { mult: 3 }, "Your next hit deals 3x damage."),
+  shadow_dash: A("Rogue", 10, "Shadow Dash", "👤", 8, "dash", { dist: 120 }, "Dash forward in a blink."),
+  poison_blades: A("Rogue", 15, "Poison Blades", "🧫", 25, "buff", { dmg: .4, ls: .1, dur: 8 }, "+40% damage and 10% life steal for 8s."),
+  fan_of_knives: A("Rogue", 22, "Fan of Knives", "🔱", 14, "aoe_self", { radius: 65, mult: 1.3, slow: 1 }, "Hit and slow everything around you."),
+  volley: A("Ranger", 1, "Volley", "🎯", 12, "multishot", { n: 5, mult: .8 }, "Fire 5 arrows in a spread."),
+  disengage: A("Ranger", 5, "Disengage", "↩️", 12, "dash", { dist: 110, back: true }, "Leap backwards out of danger."),
+  snare_trap: A("Ranger", 10, "Snare Trap", "🪤", 16, "aoe_aim", { radius: 50, mult: .6, slow: 1 }, "Snare an area: damage and slow enemies a lot."),
+  hunters_focus: A("Ranger", 15, "Hunter's Focus", "👁️", 26, "buff", { as: .5, dur: 6 }, "Attack 50% faster for 6s."),
+  rain_of_arrows: A("Ranger", 22, "Rain of Arrows", "🌧️", 22, "aoe_aim", { radius: 75, mult: 2.2, delay: .8 }, "Arrows rain down on a big area."),
+  fireball: A("Wizard", 1, "Fireball", "🔥", 10, "aoe_aim", { radius: 65, mult: 2.2 }, "Explodes for big damage in an area."),
+  frost_nova: A("Wizard", 5, "Frost Nova", "❄️", 16, "aoe_self", { radius: 65, mult: .8, slow: 1 }, "Freeze everything around you."),
+  blink: A("Wizard", 10, "Blink", "✴️", 9, "dash", { dist: 150 }, "Teleport forward."),
+  arcane_shield: A("Wizard", 15, "Arcane Shield", "🔵", 28, "shield", { pct: .45, dur: 6 }, "A shield absorbs damage equal to 45% of your health."),
+  meteor: A("Wizard", 22, "Meteor", "☄️", 26, "aoe_aim", { radius: 80, mult: 3.2, delay: 1.2 }, "Call down a meteor for huge damage."),
+  holy_light: A("Cleric", 1, "Holy Light", "🌟", 16, "heal", { pct: .25 }, "Heal 25% of your health."),
+  smite: A("Cleric", 5, "Smite", "⚡", 9, "aoe_aim", { radius: 40, mult: 1.9 }, "Holy blast on the nearest enemy."),
+  blessing: A("Cleric", 10, "Blessing", "🙏", 30, "buff", { def: .35, dur: 8 }, "Take 35% less damage for 8s."),
+  divine_shield: A("Cleric", 15, "Divine Shield", "🟡", 30, "shield", { pct: .35, dur: 6 }, "Shield yourself for 35% of your health."),
+  sanctify: A("Cleric", 22, "Sanctify", "💖", 40, "heal", { pct: .6 }, "A big heal: 60% of your health."),
+  rage: A("Barbarian", 1, "Rage", "😡", 24, "buff", { dmg: .4, sp: 12, dur: 8 }, "+40% damage and faster movement for 8s."),
+  leap: A("Barbarian", 5, "Leap", "🦘", 13, "dash", { dist: 140, mult: 1.3, radius: 50 }, "Jump forward and crash down on enemies."),
+  ground_slam: A("Barbarian", 10, "Ground Slam", "💥", 14, "aoe_self", { radius: 60, mult: 1.6, slow: 1 }, "Smash the ground: damage and slow around you."),
+  bloodlust: A("Barbarian", 15, "Bloodlust", "🩸", 28, "buff", { ls: .25, dur: 8 }, "Heal for 25% of the damage you deal for 8s."),
+  unstoppable: A("Barbarian", 22, "Unstoppable", "🗿", 35, "shield", { pct: .5, dur: 6, sp: 18 }, "Huge shield and extra speed for 6s."),
+  drain_life: A("Warlock", 1, "Drain Life", "🧛", 10, "aoe_aim", { radius: 35, mult: 1.5, drain: .6 }, "Damage enemies and heal for 60% of it."),
+  curse: A("Warlock", 5, "Curse", "👿", 14, "aoe_aim", { radius: 60, mult: .7, slow: 1 }, "Curse an area: damage and slow."),
+  shadow_step: A("Warlock", 10, "Shadow Step", "🌑", 10, "dash", { dist: 130 }, "Step through the shadows."),
+  dark_pact: A("Warlock", 15, "Dark Pact", "📜", 25, "buff", { dmg: .6, dur: 8, cost: .15 }, "Lose 15% health, deal 60% more damage for 8s."),
+  doom: A("Warlock", 22, "Doom", "☠️", 28, "aoe_aim", { radius: 70, mult: 3, delay: 1.5 }, "A dark blast falls after a moment for massive damage."),
+};
+const classAbil = c => Object.keys(ABIL).filter(k => ABIL[k].cls === c).sort((a, b) => ABIL[a].lvl - ABIL[b].lvl);
+const PERKS = [["tough", "Tough", "❤️", "+8% health", 3], ["sharp", "Sharp", "⚔️", "+6% damage", 3], ["swift", "Swift", "👟", "+4% speed", 3], ["quick", "Quick Hands", "✋", "+6% attack speed", 3], ["lucky", "Lucky", "🍀", "+4% crit chance", 3], ["vamp", "Vampire", "🧛", "+2% life steal", 3], ["skin", "Thick Skin", "🪨", "+4% armour", 3],
+  ["hunter", "Treasure Hunter", "🪙", "+12% gold", 3], ["alch", "Alchemist", "🧪", "Potions heal 10% more. Rank 3: start with an extra potion", 3], ["focus", "Focus", "⏱️", "Abilities recharge 6% faster", 3], ["scav", "Scavenger", "🎒", "+12% chance of an extra item in chests", 3], ["quiet", "Quiet Steps", "🤫", "Enemies notice you from 8% closer", 3], ["second", "Second Chance", "💫", "Once per raid, survive a killing blow with 30% health", 1]];
+const SHRINES = [["Might", "💪", { dmg: .3 }, "#ef4444", 45], ["Haste", "👟", { sp: 25 }, "#38bdf8", 45], ["Ward", "🛡️", { def: .3 }, "#a3e635", 45], ["Fortune", "🪙", { gold: .5 }, "#fbbf24", 60], ["Vigor", "💚", { regen: .02 }, "#34d399", 20]];
+const need = l => Math.floor(40 * Math.pow(l, 1.5));
+// three saved builds: each remembers its class, ability slots and perks
+if (!SV.builds) { const c = ({ Knight: "Fighter", Mage: "Wizard", Rogue: "Rogue" })[SV.cls] || "Fighter"; SV.builds = [c, "Rogue", "Wizard"].map(k => ({ cls: k, ab: [classAbil(k)[0], "", ""], perks: {} })); SV.bi = 0; SV.lvl = 1; SV.xp = 0; }
+const BD = () => SV.builds[SV.bi || 0];
+const spent = () => Object.values(BD().perks).reduce((a, b) => a + b, 0), points = () => SV.lvl - 1 - spent();
+function gainXp(x) { if (SV.lvl >= MAXL) return; SV.xp += Math.round(x); let up = false; while (SV.lvl < MAXL && SV.xp >= need(SV.lvl)) { SV.xp -= need(SV.lvl); SV.lvl++; up = true; }
+  if (up) { save(); if (R && !R.over) { say("LEVEL " + SV.lvl + "!", "New perk point" + (classAbil(BD().cls).some(k => ABIL[k].lvl === SV.lvl) ? " and a new ability" : "") + ". Spend it at camp.", 2600); snd(1200, .3, "triangle", .06); } } }
+function buildTab() {
+  const b = BD(), T = build(), pts = points();
+  PANE.innerHTML = `<div class="row">Level ${SV.lvl}${SV.lvl >= MAXL ? " (max)" : ` · ${SV.xp}/${need(SV.lvl)} XP`} <span style="color:#5eead4">${pts} perk point${pts === 1 ? "" : "s"}</span></div>
+    <div class="pick">${SV.builds.map((x, i) => `<button data-bi="${i}" class="${i === (SV.bi || 0) ? "on" : ""}">Build ${i + 1}<br><small>${CLASSES[x.cls][0]} ${x.cls}</small></button>`).join("")}</div>
+    <div class="slot">Class</div><div class="pick" style="flex-wrap:wrap">${Object.keys(CLASSES).map(c => `<button data-cls="${c}" class="${b.cls === c ? "on" : ""}" style="flex:1 0 23%">${CLASSES[c][0]}<br><small>${c}</small></button>`).join("")}</div><p style="font-size:13px;color:#cbd5e1;margin:2px 4px 6px">${CLASSES[b.cls][1]}</p>
+    <div class="slot">Abilities · pick up to 3 (slot 2 at level 5, slot 3 at level 15)</div>` +
+    classAbil(b.cls).map(k => { const a = ABIL[k], open = SV.lvl >= a.lvl, at = b.ab.indexOf(k);
+      return `<div class="it" style="--rc:${at >= 0 ? "#2dd4bf" : "#1f3a35"};${open ? "" : "opacity:.5"}"><div class="ic">${a.ic}</div><div class="tx"><b style="color:#e5e7eb">${a.n}</b><small><em>${a.cd}s cooldown</em> · ${a.i}</small></div>${open ? [0, 1, 2].map(s => `<button data-ab="${k}" data-s="${s}" ${SV.lvl < SLOT_LEVELS[s] ? "disabled" : ""} class="${at === s ? "g" : ""}" style="padding:8px 9px">${s + 1}</button>`).join("") : `<button disabled>Lv ${a.lvl}</button>`}</div>`; }).join("") +
+    `<div class="slot">Perks · 1 point per level</div>` + PERKS.map(([k, n, ic, d, mx]) => { const r = b.perks[k] || 0;
+      return `<div class="it" style="--rc:${r ? "#2dd4bf" : "#1f3a35"}"><div class="ic">${ic}</div><div class="tx"><b style="color:#e5e7eb">${n} ${"●".repeat(r)}${"○".repeat(mx - r)}</b><small>${d}${mx > 1 ? " per rank" : ""}</small></div><button data-pk="${k}" data-d="-1" ${r ? "" : "disabled"}>−</button><button class="g" data-pk="${k}" data-d="1" ${r < mx && pts > 0 ? "" : "disabled"}>+</button></div>`; }).join("") +
+    `<div class="card"><h2>This build</h2><div class="stats"><div>Health <b>${Math.round(T.hp)}</b></div><div>Armour <b>${Math.round(T.arm)}%</b></div><div>Damage <b>${Math.round(T.dmg)}</b></div><div>Hits/s <b>${T.rate.toFixed(1)}</b></div><div>Crit <b>${Math.round(T.crit)}%</b></div><div>Speed <b>${Math.round(T.speed)}</b></div><div>Life steal <b>${T.leech}%</b></div><div>Reach <b>${Math.round(T.range)}</b></div></div></div>`;
+  const q = (s, f) => PANE.querySelectorAll(s).forEach(x => x.onclick = () => { f(x.dataset); save(); camp(); });
+  q("[data-bi]", d => { SV.bi = +d.bi; });
+  q("[data-cls]", d => { if (b.cls !== d.cls) { b.cls = d.cls; b.ab = [classAbil(d.cls)[0], "", ""]; } });
+  q("[data-ab]", d => { const s = +d.s, was = b.ab.indexOf(d.ab); if (was === s) { b.ab[s] = ""; return; } if (was >= 0) b.ab[was] = b.ab[s]; b.ab[s] = d.ab; });
+  q("[data-pk]", d => { const r = (b.perks[d.pk] || 0) + +d.d; if (r <= 0) delete b.perks[d.pk]; else b.perks[d.pk] = r; });
+}
 function build() {   // add up everything that's equipped
   const T = { hp: 100, arm: 0, spd: 0, dmgp: 0, ratep: 0, crit: 5, leech: 0, gold: 0, regen: 10, dashp: 0, burn: 0, poison: 0, slow: 0, chain: 0, pierce: 0 };
   const core = SV.eq.core || { b: "rustfang", r: 0 }, cs = statsOf(core);
   for (const [s] of SLOTS) { const it = SV.eq[s]; if (!it) continue; const st = statsOf(it); for (const k in st) if (k in T) T[k] += st[k]; }
-  const cl = SV.cls || "Knight"; if (cl === "Knight") { T.hp *= 1.35; T.arm += 10; } else if (cl === "Rogue") { T.spd += 15; T.ratep += 20; T.dashp += 40; } else { T.dmgp += 25; T.hp *= .85; }
-  T.type = BASE[core.b].t; T.range = cs.range; T.dmg = cs.dmg * (1 + T.dmgp / 100); T.rate = cs.rate * (1 + T.ratep / 100); T.arm = Math.min(60, T.arm); T.speed = 150 * (1 + T.spd / 100); if (cl === "Mage") T.range += T.type === "melee" ? 8 : 30;
+  const bd = BD(), cm = CLASSES[bd.cls][2], pk = k => bd.perks[k] || 0;
+  for (const k in cm) if (k in T) T[k] += cm[k];
+  T.hp *= (cm.hpx || 1) * (1 + .08 * pk("tough")); T.dmgp += 6 * pk("sharp"); T.spd += 4 * pk("swift"); T.ratep += 6 * pk("quick"); T.crit += 4 * pk("lucky"); T.leech += 2 * pk("vamp"); T.arm += 4 * pk("skin"); T.gold += 12 * pk("hunter");
+  T.cdr = 6 * pk("focus"); T.potion = .1 * pk("alch"); T.extraPot = pk("alch") >= 3 ? 1 : 0; T.scav = .12 * pk("scav"); T.quiet = .08 * pk("quiet"); T.second = pk("second");
+  T.type = BASE[core.b].t; T.range = cs.range; T.dmg = cs.dmg * (1 + T.dmgp / 100); T.rate = cs.rate * (1 + T.ratep / 100); T.arm = Math.min(60, T.arm); T.speed = 150 * (1 + T.spd / 100); if (cm.range) T.range += T.type === "melee" ? cm.range / 4 : cm.range;
   return T;
 }
 function rollItem(depth, slot) {
-  const pool = ITEMS.filter(i => !slot || i.s === slot), b = pool[Math.random() * pool.length | 0], x = Math.random(), d = Math.min(depth, 20);
-  const r = x < .015 + d * .008 ? 3 : x < .07 + d * .022 ? 2 : x < .3 + d * .03 ? 1 : 0;
-  return { b: b.id, r };
+  const x = Math.random(), d = Math.min(depth, 20); let r = x < .015 + d * .008 ? 3 : x < .07 + d * .022 ? 2 : x < .3 + d * .03 ? 1 : 0;
+  // Common and Rare finds are plain gear. Forge gear (and the grips and runes) only comes as Epic or Relic
+  let pool = ITEMS.filter(i => !i.old && (!slot || i.s === slot) && (r >= 2 ? !i.simple : i.simple));
+  if (!pool.length) { r = Math.max(r, 2); pool = ITEMS.filter(i => !i.old && i.s === slot && !i.simple); }
+  return { b: pool[Math.random() * pool.length | 0].id, r };
 }
 
 // ---------- camp screens ----------
@@ -132,21 +229,25 @@ let tab = "raid", pick = null;
 function itemRow(it, btns) { const b = BASE[it.b]; return `<div class="it" style="--rc:${RAR[it.r][1]}"><div class="ic">${b.ic}</div><div class="tx"><b>${b.n}</b><small>${RAR[it.r][0]} · ${b.f} · <em>${statLine(it)}</em></small><small>${b.l}</small></div>${btns || ""}</div>`; }
 function camp() {
   UI.hidden = false; $("hud").hidden = $("pad").hidden = $("ov").hidden = true;
-  $("tabs").innerHTML = [["raid", "Raid"], ["gear", "Gear"], ["shop", "Trader"], ["lore", "Lore"]].map(([k, n]) => `<button data-t="${k}" class="${k === tab ? "on" : ""}">${n}</button>`).join("");
+  $("tabs").innerHTML = [["raid", "Raid"], ["build", "Build"], ["gear", "Gear"], ["shop", "Trader"], ["lore", "Lore"]].map(([k, n]) => `<button data-t="${k}" class="${k === tab ? "on" : ""}">${n}</button>`).join("");
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { tab = b.dataset.t; pick = null; camp(); });
   const T = build();
   if (tab === "raid") {
     PANE.innerHTML = `<button class="big" id="go">ENTER THE VAULT</button>
       <div class="card"><div class="row">Gold <span>🪙 ${SV.gold}</span></div><div class="row">Deepest depth <span>${SV.best}</span></div><div class="row" style="margin:0">Raids <span>${SV.raids}</span></div></div>
-      <div class="card"><h2>Class</h2><div class="pick">${Object.keys(CLS).map(c => `<button data-cls="${c}" class="${(SV.cls || "Knight") === c ? "on" : ""}">${c}</button>`).join("")}</div><p>${CLS[SV.cls || "Knight"]}</p>
+      <div class="card"><div class="row" style="margin-bottom:4px">${CLASSES[BD().cls][0]} ${BD().cls} · Level ${SV.lvl} <span style="color:#5eead4">${points() > 0 ? points() + " perk point" + (points() === 1 ? "" : "s") + " to spend" : "Build " + ((SV.bi || 0) + 1)}</span></div><p>${BD().ab.filter(Boolean).map(k => ABIL[k].ic + " " + ABIL[k].n).join(" · ") || "No abilities picked"}. Change class, abilities and perks in the Build tab.</p>
         <h2 style="margin-top:10px">Mode</h2><div class="pick">${Object.keys(MODES).map(c => `<button data-mode="${c}" class="${(SV.mode || "Normal") === c ? "on" : ""}">${c}</button>`).join("")}</div><p>${MODES[SV.mode || "Normal"].d}</p></div>
       <div class="card"><h2>Your Vaultbreaker</h2><div class="stats"><div>Health <b>${Math.round(T.hp)}</b></div><div>Armour <b>${Math.round(T.arm)}%</b></div><div>Damage <b>${Math.round(T.dmg)}</b></div><div>Hits/s <b>${T.rate.toFixed(1)}</b></div><div>Crit <b>${Math.round(T.crit)}%</b></div><div>Speed <b>${Math.round(T.speed)}</b></div><div>Life steal <b>${T.leech}%</b></div><div>Gold find <b>+${Math.round(T.gold)}%</b></div></div></div>
-      <div class="card"><h2>How to play</h2><p>Drag anywhere to move. You attack any Gilded you can see by yourself. DASH dodges, 🧪 drinks a potion, USE works gates, stairs and shops.</p><p>The dungeon goes on forever in every direction: rooms joined by narrow corridors. Enemies only come for you once they see you. Hold USE for 3 seconds at a green gate to get out; getting hit stops it. The arrows point to the nearest way out (green), stairs (red) and shop (yellow).</p><p>If you die, everything in your pack is lost. Gear you have equipped is always safe.</p></div>`;
+      <div class="card"><h2>How to play</h2><p>Drag anywhere to move. You attack any Gilded you can see by yourself. DASH dodges, 🧪 drinks a potion, USE works gates, stairs and shops. The round buttons above them are your class abilities.</p><p>Kills and extractions give XP. Each level gives a perk point, and new abilities unlock as you level. Glowing shrines in the dungeon give a buff for a short time.</p><p>The dungeon goes on forever in every direction: rooms joined by narrow corridors. Enemies only come for you once they see you. Hold USE for 3 seconds at a green gate to get out; getting hit stops it. The arrows point to the nearest way out (green), stairs (red) and shop (yellow).</p><p>If you die, everything in your pack is lost. Gear you have equipped is always safe.</p></div>`;
     $("go").onclick = startRaid;
-    PANE.querySelectorAll("[data-cls]").forEach(b => b.onclick = () => { SV.cls = b.dataset.cls; save(); camp(); }); PANE.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { SV.mode = b.dataset.mode; save(); camp(); });
+    PANE.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { SV.mode = b.dataset.mode; save(); camp(); });
+  } else if (tab === "build") { buildTab();
   } else if (tab === "gear") {
     let h = "";
+    const parts = ["grip", "rune"].some(s => SV.eq[s] || SV.stash.some(x => BASE[x.b].s === s));
+    if (!parts) h += `<div class="card" style="margin-top:8px"><p>Plain gear is all you need to start. <b style="color:${RAR[2][1]}">Epic</b> and <b style="color:${RAR[3][1]}">Relic</b> finds from deeper down are forge gear: stronger pieces, plus grips and runes that change how your weapon works.</p></div>`;
     for (const [s, name] of SLOTS) {
+      if (!parts && (s === "grip" || s === "rune")) continue;
       const it = SV.eq[s], have = SV.stash.map((x, i) => [x, i]).filter(([x]) => BASE[x.b].s === s);
       h += `<div class="slot">${name}${have.length ? ` · ${have.length} in stash` : ""}</div>` + (it ? itemRow(it, s === "core" ? "" : `<button data-un="${s}">Take off</button>`) : `<div class="it" style="--rc:#1f3a35"><div class="ic">＋</div><div class="tx"><small>Nothing equipped</small></div></div>`);
       if (pick === s) h += have.map(([x, i]) => itemRow(x, `<button class="g" data-eq="${i}">Equip</button><button data-sell="${i}">Sell ${price(x)}</button>`)).join("") || `<p style="font-size:12px;color:#a5a3b8;margin:0 4px 6px">No spare ${name.toLowerCase()} in your stash yet. Find some in the vault.</p>`;
@@ -175,7 +276,6 @@ const FOES = [
 ];
 const TS = 32, CT = 22, CS = TS * CT, SIGHT = 215;
 const MODES = { Normal: { mul: 1, inv: 0, d: "No invaders. Learn the dungeon." }, Hard: { mul: 1.4, inv: 45, d: "Tougher Gilded, richer loot, and a rival Vaultbreaker hunts you on every depth." }, Trials: { mul: 1.2, inv: 22, d: "Invaders arrive much sooner and carry big rewards." } };
-const CLS = { Knight: "Tough. +35% health and +10% armour.", Rogue: "Quick. +15% speed, +20% attack speed, faster dash.", Mage: "Fragile but deadly. +25% damage, longer reach, −15% health." };
 const RIVALS = ["Vex", "Morrow", "Kael", "Sable", "Brynn", "Dren"];
 const cv = $("c"), g = cv.getContext("2d");
 let W = 360, H = 640, K = 1, R = null, keys = {}, joy = null, last = 0;
@@ -232,6 +332,7 @@ function getChunk(cx, cy) {
     for (let i = Math.min(6, 1 + (r() * 2 | 0) + (d > 2 ? 1 : 0) + (R.mul > 1 ? 1 : 0) + (o.w * o.h > 40 ? 1 : 0)); i > 0; i--) add(mix(), inRoom(o));
     if (r() < .65) { const [x, y] = inRoom(o); R.chests.push({ x, y, open: false }); }
     if (o.w * o.h > 40 && r() < .35) { const [x, y] = inRoom(o); R.chests.push({ x, y, open: false }); }
+    if (r() < .16) { const [x, y] = inRoom(o); R.shrines.push({ x, y, k: r() * SHRINES.length | 0, used: false }); }
   });
   return m;
 }
@@ -256,19 +357,57 @@ function push(o, r) {   // keep a round thing out of the walls
 function sees(ax, ay, bx, by) { const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 10); for (let i = 1; i < n; i++) if (solid(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false; return true; }
 function startRaid() {
   const T = build(), mode = MODES[SV.mode] || MODES.Normal; SV.raids++; SV.shop = null; save();
-  R = { T, mode, mul: mode.mul, depth: 0, p: { x: 0, y: 0, hp: T.hp, fx: 0, fy: -1, cd: 0, dash: 0, dashCd: 0, hurt: 0, swing: 0 }, bag: [], gold: 0, potions: 2, txt: [], over: false, pause: false, ch: 0 };
+  R = { T, mode, mul: mode.mul, depth: 0, p: { x: 0, y: 0, hp: T.hp, fx: 0, fy: -1, cd: 0, dash: 0, dashCd: 0, hurt: 0, swing: 0 }, bag: [], gold: 0, potions: 2 + T.extraPot, txt: [], over: false, pause: false, ch: 0, buffs: [], zones: [], rings: [], shrines: [], shield: 0, next: 1, acd: [0, 0, 0], amax: [1, 1, 1], bf: { dmg: 0, def: 0, as: 0, ls: 0, sp: 0, gold: 0, invis: 0 }, second: T.second, sight: SIGHT * (1 - T.quiet),
+    ab: BD().ab.map((k, i) => k && ABIL[k] && ABIL[k].cls === BD().cls && SV.lvl >= ABIL[k].lvl && SV.lvl >= SLOT_LEVELS[i] ? k : "") };
   UI.hidden = true; $("hud").hidden = $("pad").hidden = false; descend();
 }
 function descend() {
-  R.depth++; R.seed = Math.random() * 2 ** 31 | 0; R.chunks = new Map(); R.foes = []; R.shots = []; R.chests = []; R.spots = []; R.ft = 0; R.inv = false; R.ch = 0;
+  R.depth++; R.seed = Math.random() * 2 ** 31 | 0; R.chunks = new Map(); R.foes = []; R.shots = []; R.chests = []; R.spots = []; R.shrines = []; R.zones = []; R.ft = 0; R.inv = false; R.ch = 0;
   const o = getChunk(0, 0).rooms[0]; R.p.x = (o.x + (o.w >> 1) + .5) * TS; R.p.y = (o.y + (o.h >> 1) + .5) * TS;
   R.p.hp = Math.min(R.T.hp, R.p.hp + (R.depth > 1 ? R.T.regen * 2 : 0)); SV.best = Math.max(SV.best, R.depth); save();
   say("Depth " + R.depth, R.depth === 1 ? "Find a glowing gate to get out, or stairs to go deeper." : "The Gilded are stronger down here", 2600);
 }
+// ---------- abilities, buffs and shrines in the raid ----------
+const pdmg = () => R.T.dmg * (1 + R.bf.dmg);
+function ringFx(x, y, r, col, t = .3) { R.rings.push({ x, y, r, col, t, T: t }); }
+function blast(x, y, r, mult, o = {}) {
+  ringFx(x, y, r, o.col || "#fbbf24"); let total = 0; snd(160, .18, "sawtooth", .06);
+  for (const f of R.near) if (f.hp > 0 && Math.hypot(f.x - x, f.y - y) < r + f.r && sees(x, y, f.x, f.y)) { const d = pdmg() * mult; total += d; hurtFoe(f, d); if (o.slow) f.slowT = 3.5; }
+  if (o.drain && total) { const h = total * o.drain; R.p.hp = Math.min(R.T.hp, R.p.hp + h); R.txt.push({ x: R.p.x, y: R.p.y - 16, s: "+" + Math.round(h), c: "#86efac", t: .9 }); }
+}
+function aimPoint() { const p = R.p; let best = null, bd = 290; for (const f of R.near) { const d = Math.hypot(f.x - p.x, f.y - p.y); if (d < bd && sees(p.x, p.y, f.x, f.y)) { bd = d; best = f; } }
+  if (best) return [best.x, best.y]; let x = p.x, y = p.y; for (let i = 0; i < 14 && !solid(x + p.fx * 10, y + p.fy * 10); i++) { x += p.fx * 10; y += p.fy * 10; } return [x, y]; }
+function addBuff(n, ic, t, o) { R.buffs = R.buffs.filter(b => b.n !== n); R.buffs.push(Object.assign({ n, ic, t }, o)); }
+function castAbility(id) {
+  const a = ABIL[id], p = R.p, T = R.T; if (!a) return; snd(540, .12, "triangle", .05); R.txt.push({ x: p.x, y: p.y - 22, s: a.n, c: "#5eead4", t: .9 });
+  if (a.kind === "heal") { const h = T.hp * a.pct; p.hp = Math.min(T.hp, p.hp + h); ringFx(p.x, p.y, 30, "#86efac"); }
+  else if (a.kind === "buff") { if (a.cost) p.hp = Math.max(1, p.hp - T.hp * a.cost); addBuff(a.n, a.ic, a.dur, { dmg: a.dmg || 0, def: a.def || 0, as: a.as || 0, ls: a.ls || 0, sp: a.sp || 0 }); ringFx(p.x, p.y, 26, "#5eead4"); }
+  else if (a.kind === "invis") { addBuff(a.n, a.ic, a.dur, { invis: 1, sp: a.sp || 0 }); for (const f of R.near) if (!f.inv) f.alert = Math.min(f.alert, .4); ringFx(p.x, p.y, 34, "#94a3b8"); }
+  else if (a.kind === "nexthit") { R.next = a.mult; addBuff(a.n, a.ic, 12, {}); }
+  else if (a.kind === "shield") { R.shield = T.hp * a.pct; addBuff(a.n, a.ic, a.dur, { sp: a.sp || 0, shield: 1 }); }
+  else if (a.kind === "dash") { const s = a.back ? -1 : 1; ringFx(p.x, p.y, 16, "#cbd5e1"); for (let i = 0; i < a.dist / 6; i++) { const ox = p.x, oy = p.y; p.x += p.fx * 6 * s; p.y += p.fy * 6 * s; push(p, 10); if (Math.hypot(p.x - ox, p.y - oy) < 2) break; } p.dash = .22; if (a.mult) blast(p.x, p.y, a.radius, a.mult, { col: "#f97316" }); else ringFx(p.x, p.y, 16, "#cbd5e1"); }
+  else if (a.kind === "aoe_self") blast(p.x, p.y, a.radius, a.mult, { slow: a.slow, col: a.slow ? "#7dd3fc" : "#f97316" });
+  else if (a.kind === "aoe_aim") { const [x, y] = aimPoint(); if (a.delay) R.zones.push({ x, y, r: a.radius, t: a.delay, T: a.delay, a }); else blast(x, y, a.radius, a.mult, { slow: a.slow, drain: a.drain, col: a.drain ? "#a78bfa" : "#f97316" }); }
+  else if (a.kind === "multishot") { const [x, y] = aimPoint(), base = Math.atan2(y - p.y, x - p.x); for (let i = 0; i < a.n; i++) { const an = base + (i - (a.n - 1) / 2) * .16; R.shots.push({ x: p.x, y: p.y, vx: Math.cos(an) * 380, vy: Math.sin(an) * 380, dmg: pdmg() * a.mult, mine: 1, staff: false, life: .7, hit: new Set(), pierce: T.pierce }); } }
+}
+function cast(i) { if (!R || R.over || R.pause || !R.ab[i] || R.acd[i] > 0) return; R.acd[i] = R.amax[i] = ABIL[R.ab[i]].cd * (1 - R.T.cdr / 100); castAbility(R.ab[i]); }
+function tickBuffs(dt) {
+  const bf = R.bf = { dmg: 0, def: 0, as: 0, ls: 0, sp: 0, gold: 0, invis: 0 }, p = R.p;
+  for (const b of R.buffs) { b.t -= dt; for (const k in bf) if (b[k]) bf[k] += b[k]; if (b.regen) p.hp = Math.min(R.T.hp, p.hp + R.T.hp * b.regen * dt); }
+  if (R.buffs.some(b => b.shield && b.t <= 0) || !R.buffs.some(b => b.shield)) R.shield = 0;
+  if (R.next === 1 || !R.buffs.some(b => b.n === "Backstab" && b.t > 0)) { if (R.next > 1 && !R.buffs.some(b => b.n === "Backstab")) R.next = 1; }
+  R.buffs = R.buffs.filter(b => b.t > 0 && !(b.shield && R.shield <= 0 && b.t < b.t0)); bf.def = Math.min(.8, bf.def);
+  for (let i = 0; i < 3; i++) R.acd[i] = Math.max(0, R.acd[i] - dt);
+  for (const z of R.zones) { z.t -= dt; if (z.t <= 0) blast(z.x, z.y, z.r, z.a.mult, { slow: z.a.slow, drain: z.a.drain, col: "#f97316" }); } R.zones = R.zones.filter(z => z.t > 0);
+  R.rings.forEach(r => r.t -= dt); R.rings = R.rings.filter(r => r.t > 0);
+  for (const s of R.shrines) if (!s.used && Math.hypot(p.x - s.x, p.y - s.y) < 22) { s.used = true; const [n, ic, o, col, t] = SHRINES[s.k]; addBuff(n, ic, t, o); ringFx(s.x, s.y, 40, col, .5); say(ic + " Shrine of " + n, n === "Might" ? "+30% damage" : n === "Haste" ? "+25% speed" : n === "Ward" ? "30% less damage taken" : n === "Fortune" ? "+50% gold" : "Healing over time", 2200); snd(980, .25, "sine", .06); }
+  for (let i = 0; i < 3; i++) { const b = $("a" + i), id = R.ab[i]; b.hidden = !id; if (id) { b.textContent = R.acd[i] > 0 ? Math.ceil(R.acd[i]) : ABIL[id].ic; b.classList.toggle("cd", R.acd[i] > 0); } }
+}
+[0, 1, 2].forEach(i => $("a" + i).addEventListener("pointerdown", e => { e.preventDefault(); cast(i); }));
 function hurtFoe(f, dmg, chained) {
   const T = R.T, crit = Math.random() * 100 < T.crit; if (crit) dmg *= 2;
   f.hp -= dmg; f.alert = 4; R.txt.push({ x: f.x, y: f.y - f.r, s: Math.round(dmg) + (crit ? "!" : ""), c: crit ? "#fde047" : "#fff", t: .6 });
-  if (T.leech) R.p.hp = Math.min(T.hp, R.p.hp + dmg * T.leech / 100);
+  const ls = T.leech + R.bf.ls * 100; if (ls) R.p.hp = Math.min(T.hp, R.p.hp + dmg * ls / 100);
   if (T.burn) { f.dot = Math.max(f.dot, T.burn); f.dotT = 3; } if (T.poison) { f.dot = Math.max(f.dot, T.poison); f.dotT = 5; } if (T.slow) f.slowT = 2;
   if (T.chain && !chained) { const o = R.near.filter(x => x !== f && x.hp > 0 && Math.hypot(x.x - f.x, x.y - f.y) < 90)[0]; if (o) { R.shots.push({ zap: [f.x, f.y, o.x, o.y], t: .12 }); hurtFoe(o, dmg * .5, true); } }
 }
@@ -276,13 +415,14 @@ function attack() {
   const p = R.p, T = R.T; let best = null, bd = 1e9;
   for (const f of R.near) { const d = Math.hypot(f.x - p.x, f.y - p.y) - f.r; if (d < bd && d <= T.range && sees(p.x, p.y, f.x, f.y)) { bd = d; best = f; } }
   if (!best) return;
-  const dx = best.x - p.x, dy = best.y - p.y, L = Math.hypot(dx, dy) || 1; p.fx = dx / L; p.fy = dy / L; p.cd = 1 / T.rate;
-  if (T.type === "melee") { p.swing = .14; snd(240, .05, "sawtooth"); for (const f of R.near) { const ex = f.x - p.x, ey = f.y - p.y, el = Math.hypot(ex, ey) || 1; if (el - f.r <= T.range && (ex * p.fx + ey * p.fy) / el > .3) hurtFoe(f, T.dmg); } }
-  else { const staff = T.type === "staff"; snd(staff ? 520 : 760, .05, staff ? "sine" : "triangle"); R.shots.push({ x: p.x, y: p.y, vx: p.fx * (staff ? 210 : 380), vy: p.fy * (staff ? 210 : 380), dmg: T.dmg, mine: 1, staff, life: T.range / (staff ? 210 : 380) + .15, hit: new Set(), pierce: T.pierce }); }
+  const dx = best.x - p.x, dy = best.y - p.y, L = Math.hypot(dx, dy) || 1; p.fx = dx / L; p.fy = dy / L; p.cd = 1 / (T.rate * (1 + R.bf.as)); let pd = pdmg(); if (R.next > 1) { pd *= R.next; R.next = 1; R.buffs = R.buffs.filter(b => b.n !== "Backstab"); R.txt.push({ x: best.x, y: best.y - 26, s: "BACKSTAB", c: "#f87171", t: .8 }); } const first = pd; pd = pdmg();
+  if (T.type === "melee") { p.swing = .14; snd(240, .05, "sawtooth"); for (const f of R.near) { const ex = f.x - p.x, ey = f.y - p.y, el = Math.hypot(ex, ey) || 1; if (el - f.r <= T.range && (ex * p.fx + ey * p.fy) / el > .3) hurtFoe(f, f === best ? first : pd); } }
+  else { const staff = T.type === "staff"; snd(staff ? 520 : 760, .05, staff ? "sine" : "triangle"); R.shots.push({ x: p.x, y: p.y, vx: p.fx * (staff ? 210 : 380), vy: p.fy * (staff ? 210 : 380), dmg: first, mine: 1, staff, life: T.range / (staff ? 210 : 380) + .15, hit: new Set(), pierce: T.pierce }); }
 }
-function hitPlayer(dmg) { const p = R.p; if (p.dash > 0 || p.hurt > 0 || R.over) return; p.hp -= dmg * (1 - R.T.arm / 100); p.hurt = .35; R.ch = 0; snd(130, .12, "sawtooth", .06); if (navigator.vibrate) navigator.vibrate(30); if (p.hp <= 0) endRaid(false); }
+function hitPlayer(dmg) { const p = R.p; if (p.dash > 0 || p.hurt > 0 || R.over) return; dmg *= (1 - R.T.arm / 100) * (1 - R.bf.def); if (R.shield > 0) { const ab = Math.min(R.shield, dmg); R.shield -= ab; dmg -= ab; if (R.shield <= 0) R.buffs = R.buffs.filter(b => !b.shield); } p.hp -= dmg; p.hurt = .35; R.ch = 0;
+  if (p.hp <= 0 && R.second) { R.second = 0; p.hp = R.T.hp * .3; p.hurt = 1.2; say("💫 Second Chance!", "You won't get another this raid"); ringFx(p.x, p.y, 60, "#fde047", .6); } snd(130, .12, "sawtooth", .06); if (navigator.vibrate) navigator.vibrate(30); if (p.hp <= 0) endRaid(false); }
 function dash() { const p = R && R.p; if (!p || R.over || R.pause || p.dashCd > 0) return; p.dash = .18; p.dashCd = 2.4 / (1 + R.T.dashp / 100); snd(900, .08, "sine"); }
-function drink() { if (!R || R.over || R.pause || R.potions < 1 || R.p.hp >= R.T.hp) return; R.potions--; R.p.hp = Math.min(R.T.hp, R.p.hp + R.T.hp * .45); R.txt.push({ x: R.p.x, y: R.p.y - 16, s: "+" + Math.round(R.T.hp * .45), c: "#86efac", t: .9 }); snd(620, .15, "sine", .06); }
+function drink() { if (!R || R.over || R.pause || R.potions < 1 || R.p.hp >= R.T.hp) return; R.potions--; const heal = R.T.hp * (.45 + R.T.potion); R.p.hp = Math.min(R.T.hp, R.p.hp + heal); R.txt.push({ x: R.p.x, y: R.p.y - 16, s: "+" + Math.round(heal), c: "#86efac", t: .9 }); snd(620, .15, "sine", .06); }
 $("dash").addEventListener("pointerdown", e => { e.preventDefault(); dash(); }); $("pot").addEventListener("pointerdown", e => { e.preventDefault(); drink(); });
 $("use").addEventListener("pointerdown", e => { e.preventDefault(); keys.use = 1; }); for (const n of ["pointerup", "pointerleave", "pointercancel"]) $("use").addEventListener(n, () => { keys.use = 0; });
 // a card in the middle of the screen; the dungeon waits while it is open
@@ -305,14 +445,16 @@ function update(dt) {
   if (!R || R.over || R.pause) return; const p = R.p, T = R.T;
   let mx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), my = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
   if (joy) { mx = joy.dx; my = joy.dy; } const ml = Math.hypot(mx, my);
+  tickBuffs(dt); if (R.over) return;
   R.near = R.foes.filter(f => f.inv || (Math.abs(f.x - p.x) < 480 && Math.abs(f.y - p.y) < 560));
-  if (ml > .15) { const n = Math.min(1, ml); mx /= ml; my /= ml; if (!R.near.some(f => f.alert > 0)) { p.fx = mx; p.fy = my; } const v = T.speed * (p.dash > 0 ? 3.2 : 1) * n, st = Math.ceil(v * dt / 8); for (let i = 0; i < st; i++) { p.x += mx * v * dt / st; p.y += my * v * dt / st; push(p, 10); } }
+  if (ml > .15) { const n = Math.min(1, ml); mx /= ml; my /= ml; if (!R.near.some(f => f.alert > 0)) { p.fx = mx; p.fy = my; } const v = T.speed * (1 + R.bf.sp / 100) * (p.dash > 0 ? 3.2 : 1) * n, st = Math.ceil(v * dt / 8); for (let i = 0; i < st; i++) { p.x += mx * v * dt / st; p.y += my * v * dt / st; push(p, 10); } }
   p.cd -= dt; p.dash -= dt; p.dashCd -= dt; p.hurt -= dt; p.swing -= dt; $("dash").classList.toggle("cd", p.dashCd > 0);
   if (p.cd <= 0) attack();
+  if (keys["1"]) cast(0); if (keys["2"]) cast(1); if (keys["3"]) cast(2);
   for (const f of R.near) {
     const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1, sp = f.spd * (f.slowT > 0 ? .55 : 1); f.cd -= dt; f.slowT -= dt;
     if (f.dotT > 0) { f.dotT -= dt; f.hp -= f.dot * dt; }
-    const los = d < SIGHT + f.r && sees(f.x, f.y, p.x, p.y);
+    const los = !(R.bf.invis && !f.inv) && d < R.sight + f.r && sees(f.x, f.y, p.x, p.y);
     if (los) { if (f.alert <= 0) { R.txt.push({ x: f.x, y: f.y - f.r - 6, s: "!", c: "#f87171", t: .8 }); snd(f.boss ? 150 : 330, .08, "square", .03); } f.alert = 3; f.tx = p.x; f.ty = p.y; } else f.alert -= dt;
     if (f.inv) { f.alert = 9; if (los) f.nx = null; else route(f, p.x, p.y); }
     let gx, gy, v, dir = 1;
@@ -338,14 +480,14 @@ function update(dt) {
     else if (Math.hypot(p.x - s.x, p.y - s.y) < 12) { hitPlayer(s.dmg); s.life = 0; }
   }
   R.shots = R.shots.filter(s => s.zap ? s.t > 0 : s.life > 0);
-  for (const f of R.near) if (f.hp <= 0) { const gold = f.inv ? Math.round(60 * R.mul + R.gold * .3) : Math.round((f.boss ? 80 : 3 + Math.random() * 5) * (1 + R.depth * .3) * R.mul * (1 + T.gold / 100)); R.gold += gold;
+  for (const f of R.near) if (f.hp <= 0) { const gold = f.inv ? Math.round(60 * R.mul + R.gold * .3) : Math.round((f.boss ? 80 : 3 + Math.random() * 5) * (1 + R.depth * .3) * R.mul * (1 + T.gold / 100) * (1 + R.bf.gold)); R.gold += gold; gainXp((f.boss ? 70 : f.inv ? 50 : f.k === "sentinel" ? 16 : 6) * (1 + (R.depth - 1) * .35) * R.mul);
     if (f.inv) { const it = rollItem(R.depth * 3 + 8); R.bag.push(it); say("Invader defeated!", `+${gold} gold and <span style="color:${RAR[it.r][1]}">${BASE[it.b].ic} ${BASE[it.b].n}</span>`, 3000); } R.txt.push({ x: f.x, y: f.y, s: "+" + gold + "🪙", c: "#fbbf24", t: .9 }); snd(660, .05, "triangle"); }
   R.foes = R.foes.filter(f => f.hp > 0);
   R.txt.forEach(t => { t.t -= dt; t.y -= 28 * dt; }); R.txt = R.txt.filter(t => t.t > 0);
   if (R.over) return;
   for (const c of R.chests) if (!c.open && Math.hypot(p.x - c.x, p.y - c.y) < 24) {
-    c.open = true; const got = [], n = 1 + (Math.random() < .3 ? 1 : 0); for (let i = 0; i < n; i++) { const it = rollItem(R.depth * 3 + (R.mul > 1 ? 4 : 0)); R.bag.push(it); got.push(`<span style="color:${RAR[it.r][1]}">${BASE[it.b].ic} ${BASE[it.b].n}</span>`); }
-    const gold = Math.round((8 + Math.random() * 14) * (1 + R.depth * .3) * R.mul * (1 + T.gold / 100)); R.gold += gold; if (Math.random() < .22) { R.potions++; got.push("🧪 Healing potion"); }
+    c.open = true; const got = [], n = 1 + (Math.random() < .3 + T.scav ? 1 : 0); for (let i = 0; i < n; i++) { const it = rollItem(R.depth * 3 + (R.mul > 1 ? 4 : 0)); R.bag.push(it); got.push(`<span style="color:${RAR[it.r][1]}">${BASE[it.b].ic} ${BASE[it.b].n}</span>`); }
+    const gold = Math.round((8 + Math.random() * 14) * (1 + R.depth * .3) * R.mul * (1 + T.gold / 100) * (1 + R.bf.gold)); R.gold += gold; if (Math.random() < .22) { R.potions++; got.push("🧪 Healing potion"); }
     say(got.join("<br>"), "+" + gold + " gold", 2200); snd(1040, .2, "sine", .06);
   }
   // gates, stairs and shops: walk up and use them
@@ -360,12 +502,12 @@ function update(dt) {
       const sc = (1 + (R.depth - 1) * .3) * R.mul, nm = RIVALS[Math.random() * RIVALS.length | 0]; R.inv = true;
       R.foes.push({ k: "inv", n: nm, inv: 1, c: "#d93ea0", hp: 110 * sc, max: 110 * sc, dmg: 11 * sc, spd: 96, r: 10, x, y, hx: x, hy: y, tx: x, ty: y, cd: 1, t: 0, wt: 0, dot: 0, dotT: 0, slowT: 0, alert: 9 });
       say("INVADER!", nm + " is hunting you for your loot. Beat them to take theirs.", 3600); snd(90, .5, "sawtooth", .07); break; } }
-  const hp = Math.max(0, p.hp); $("hp").firstChild.style.transform = `scaleX(${hp / T.hp})`; $("hp").lastChild.textContent = Math.ceil(hp) + " / " + Math.round(T.hp); $("hRoom").textContent = "Depth " + R.depth + (SV.mode && SV.mode !== "Normal" ? " · " + SV.mode : ""); $("hBag").textContent = "🎒 " + R.bag.length + " · 🪙 " + R.gold; $("pot").textContent = "🧪 " + R.potions; $("use").classList.toggle("cd", !R.use); $("pot").classList.toggle("cd", R.potions < 1);
+  const hp = Math.max(0, p.hp); $("hp").firstChild.style.transform = `scaleX(${hp / T.hp})`; $("hp").lastChild.textContent = Math.ceil(hp) + " / " + Math.round(T.hp); $("hRoom").textContent = "Lv" + SV.lvl + " · Depth " + R.depth + (SV.mode && SV.mode !== "Normal" ? " · " + SV.mode : ""); $("hBag").textContent = "🎒 " + R.bag.length + " · 🪙 " + R.gold; $("pot").textContent = "🧪 " + R.potions; $("use").classList.toggle("cd", !R.use); $("pot").classList.toggle("cd", R.potions < 1);
 }
 function endRaid(out) {
   R.over = true; const bag = R.bag, gold = out ? R.gold : Math.floor(R.gold / 4); let kept = [];
   if (out) { kept = bag.slice(0, Math.max(0, 40 - SV.stash.length)); SV.stash.push(...kept); bag.slice(kept.length).forEach(it => SV.gold += price(it)); }
-  SV.gold += gold; save(); snd(out ? 990 : 110, .4, out ? "triangle" : "sawtooth", .07);
+  SV.gold += gold; if (out) gainXp(25 * R.depth * R.mul); save(); snd(out ? 990 : 110, .4, out ? "triangle" : "sawtooth", .07);
   setTimeout(() => { tab = "raid"; camp(); $("tabs").innerHTML = "";
     PANE.innerHTML = `<div class="card"><h2 style="font-size:22px;color:${out ? "#86efac" : "#fca5a5"}">${out ? "EXTRACTED!" : "LOST IN THE VAULT"}</h2><p>${out ? `You got out from depth ${R.depth} with ${kept.length} item${kept.length === 1 ? "" : "s"} and 🪙 ${gold}.${bag.length > kept.length ? " Your stash was full, so the rest was sold." : ""}` : `You fell on depth ${R.depth}. Your pack of ${bag.length} item${bag.length === 1 ? "" : "s"} stays with the Gilded. You crawled out with 🪙 ${gold}.`}</p></div>` +
       (out ? kept : bag).map(it => `<div style="${out ? "" : "opacity:.45"}">${itemRow(it)}</div>`).join("") + `<button class="big" id="ok">${out ? "Back to camp" : "Try again"}</button>`;
@@ -413,11 +555,16 @@ function draw() {
     else if (s.mine && !s.staff) { g.strokeStyle = "#fde68a"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * .03, s.y - s.vy * .03); g.stroke(); }
     else { g.fillStyle = s.mine ? "#c084fc" : "#e5e5e5"; g.beginPath(); g.arc(s.x, s.y, s.mine ? 6 : 4.5, 0, 7); g.fill(); }
   }
+  for (const s of R.shrines) { if (Math.abs(s.x - p.x) > W || Math.abs(s.y - p.y) > H) continue; const [n, ic, , col] = SHRINES[s.k]; g.fillStyle = "#0006"; g.beginPath(); g.ellipse(s.x, s.y + 10, 13, 4, 0, 0, 7); g.fill(); g.fillStyle = "#57534e"; g.fillRect(s.x - 9, s.y - 2, 18, 12); g.fillStyle = "#78716c"; g.fillRect(s.x - 11, s.y - 5, 22, 5);
+    if (!s.used) { glow.push([s.x, s.y - 10, col, .7]); g.font = "15px system-ui"; g.textAlign = "center"; g.fillText(ic, s.x, s.y - 9 + Math.sin(now * 3 + s.x) * 2); } }
+  for (const z of R.zones) { g.strokeStyle = "#ef4444"; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.arc(z.x, z.y, z.r, 0, 7); g.stroke(); g.setLineDash([]); g.fillStyle = "#ef444433"; g.beginPath(); g.arc(z.x, z.y, z.r * (1 - z.t / z.T), 0, 7); g.fill(); }
+  for (const r of R.rings) { g.globalAlpha = r.t / r.T; g.strokeStyle = r.col; g.lineWidth = 4; g.beginPath(); g.arc(r.x, r.y, r.r * (1.05 - r.t / r.T * .5), 0, 7); g.stroke(); g.fillStyle = r.col + "33"; g.fill(); } g.globalAlpha = 1;
+  if (R.shield > 0) { g.strokeStyle = "#60a5fa"; g.lineWidth = 3; g.globalAlpha = .7; g.beginPath(); g.arc(p.x, p.y, 16 + Math.sin(now * 6), 0, 7); g.stroke(); g.globalAlpha = 1; }
   // the Vaultbreaker
   const an = Math.atan2(p.fy, p.fx), chest = SV.eq.chest, helm = SV.eq.helm;
   g.fillStyle = "#0006"; g.beginPath(); g.ellipse(p.x, p.y + 9, 11, 5, 0, 0, 7); g.fill();
   if (p.swing > 0) { g.strokeStyle = "#fff9"; g.lineWidth = 5; g.beginPath(); g.arc(p.x, p.y, T.range - 6, an - 1.1, an + 1.1); g.stroke(); }
-  g.globalAlpha = p.dash > 0 ? .5 : p.hurt > 0 && (last / 60 | 0) % 2 ? .4 : 1;
+  g.globalAlpha = R.bf.invis ? .3 : p.dash > 0 ? .5 : p.hurt > 0 && (last / 60 | 0) % 2 ? .4 : 1;
   g.fillStyle = chest ? RAR[chest.r][1] : "#8b7355"; g.beginPath(); g.arc(p.x, p.y, 10, 0, 7); g.fill(); g.strokeStyle = "#111"; g.lineWidth = 2; g.stroke();
   g.fillStyle = "#f5d0a9"; g.beginPath(); g.arc(p.x + p.fx * 3, p.y + p.fy * 3, 5.5, 0, 7); g.fill();
   if (helm) { g.fillStyle = RAR[helm.r][1]; g.beginPath(); g.arc(p.x + p.fx * 3, p.y + p.fy * 3, 6, an + Math.PI * .5, an + Math.PI * 1.5); g.fill(); }
@@ -432,6 +579,7 @@ function draw() {
   const marks = [["extract", "#22c55e", "OUT"], ["stairs", "#ef4444", "DOWN"], ["shop", "#fbbf24", "SHOP"]].map(([k, col, lab]) => [nearestSpot(k), col, lab]); const iv = R.foes.find(f => f.inv); if (iv) marks.push([{ x: iv.x, y: iv.y, d: Math.hypot(iv.x - p.x, iv.y - p.y) }, "#ff7ac8", iv.n.toUpperCase()]);
   for (const [b, col, lab] of marks) { if (!b || b.d < 150) continue; const a = Math.atan2(b.y - p.y, b.x - p.x), X = W / 2 + Math.cos(a) * 74, Y = H / 2 + Math.sin(a) * 74;
     g.save(); g.translate(X, Y); g.rotate(a); g.fillStyle = col; g.globalAlpha = .85; g.beginPath(); g.moveTo(9, 0); g.lineTo(-5, -6); g.lineTo(-5, 6); g.fill(); g.restore(); g.fillStyle = col; g.font = "800 8px system-ui"; g.textAlign = "center"; g.fillText(lab + " " + Math.round(b.d / TS) + "m", X, Y + (Math.sin(a) > 0 ? 16 : -10)); }
+  R.buffs.forEach((b, i) => { const X = 14 + i * 44, Y = 44; g.fillStyle = "#000a"; g.beginPath(); g.roundRect ? g.roundRect(X, Y, 40, 22, 8) : g.rect(X, Y, 40, 22); g.fill(); g.font = "12px system-ui"; g.textAlign = "left"; g.fillStyle = "#fff"; g.fillText(b.ic, X + 4, Y + 16); g.font = "800 10px system-ui"; g.fillText(b.shield ? Math.ceil(R.shield) : Math.ceil(b.t) + "s", X + 21, Y + 15); });
   if (R.use && !R.pause) { g.fillStyle = "#ffd98a"; g.font = "800 14px system-ui"; g.textAlign = "center"; const k = R.use.kind; g.fillText(k === "extract" ? (R.ch > 0 ? "Extracting… " + (3 - R.ch).toFixed(1) + "s" : "Hold USE to extract") : k === "stairs" ? "Tap USE to go down to depth " + (R.depth + 1) : "Tap USE to shop", W / 2, H / 2 + 60);
     if (R.ch > 0) { g.fillStyle = "#000a"; g.fillRect(W / 2 - 60, H / 2 + 68, 120, 6); g.fillStyle = "#22c55e"; g.fillRect(W / 2 - 60, H / 2 + 68, 120 * R.ch / 3, 6); } }
   if (joy) { g.strokeStyle = "#ffffff33"; g.lineWidth = 2; g.beginPath(); g.arc(joy.x0, joy.y0, 34, 0, 7); g.stroke(); g.fillStyle = "#ffffff44"; g.beginPath(); g.arc(joy.x0 + joy.dx * 34, joy.y0 + joy.dy * 34, 14, 0, 7); g.fill(); }

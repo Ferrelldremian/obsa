@@ -36,10 +36,7 @@ const Phone = (() => {
   };
   const APPS = [
     { id: "drex", name: "DREX", c: "#ff6fc8", sc: ["#e0559f", "#9c2a66"], go: () => toDrex("home") },
-    { id: "wolf", name: "Werewolf", c: "#ff5b4f", sc: ["#d9453b", "#8c1f18"], go: () => frame("Werewolf", "werewolf.html") },
-    { id: "wolfx", name: "Werewolf M", c: "#ef4444", sc: ["#dc2626", "#7f1d1d"], go: () => wolfM() },   // Forge, Werewolf X and Black Market in one app
-    { id: "cases", name: "Cases", c: "#a855f7", sc: ["#9333ea", "#581c87"], go: () => frame("Cases", "games/cases.html") },
-    { id: "wolfnet", name: "Wolf Online", c: "#b27cff", sc: ["#8a5ad6", "#4f2a91"], go: () => wolfOnline() },
+    { id: "wolfx", name: "Werewolf", c: "#ef4444", sc: ["#dc2626", "#7f1d1d"], go: () => wolfM() },   // every Werewolf game, the cards, cases, forge and market in one app
     { id: "web", name: "DrexNet", c: "#4da3ff", sc: ["#3a86d6", "#1d4f8c"], go: () => frame("DrexNet", "web/") },
     { id: "contacts", name: "Contacts", c: "#14f0b0", sc: ["#22b98a", "#0f6e50"], go: () => contacts() },
     { id: "msg", name: "Messages", c: "#b5ff3a", sc: ["#7cc242", "#2e7d1f"], go: () => messages() },
@@ -252,12 +249,13 @@ const Phone = (() => {
   function frame(name, src) { screen(name, `<iframe src="${src}" title="${name}" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame"); }
   // Werewolf M: everything for the Werewolf cards in one app. Forge on the left, Werewolf X and Customize in the middle, Black Market on the right.
   function wolfM(start = "wolfx.html") {
-    const tabs = [["web/forge.html", "Forge", "🔨"], ["wolfx.html", "Werewolf X", "🐺"], ["games/custom.html", "Customize", "🎨"], ["web/black-market.html", "Black Market", "🕶️"]];
-    const s = screen("Werewolf M", `<div class="wmbar">${tabs.map(([src, n, e]) => `<button data-src="${src}" class="${src === start ? "on" : ""}"><i>${e}</i>${n}</button>`).join("")}</div><iframe src="${start}" title="Werewolf M" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame wm");
+    const tabs = [["web/forge.html", "Forge", "🔨"], ["games/cases.html", "Cases", "📦"], ["games/custom.html", "Customize", "🎨"], ["wolfx.html", "Werewolf X", "🐺"], ["werewolf.html", "Classic", "🌕"], ["https://obsa.wuaze.com/werewolf/", "Online", "🌐"], ["web/black-market.html", "Black Market", "🕶️"]];
+    const s = screen("Werewolf", `<div class="wmbar">${tabs.map(([src, n, e]) => `<button data-src="${src}" class="${src === start ? "on" : ""}"><i>${e}</i>${n}</button>`).join("")}</div><iframe src="${start}" title="Werewolf" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame wm");
     s.querySelectorAll(".wmbar button").forEach(b => b.onclick = () => {
       if (b.classList.contains("on")) return; beep && beep(520);
       s.querySelectorAll(".wmbar button").forEach(x => x.classList.toggle("on", x === b));
-      s.querySelector("iframe").src = b.dataset.src; status(b.dataset.src === "wolfx.html" ? "Playing Werewolf X" : "In " + b.textContent.trim()); });
+      s.querySelector("iframe").src = b.dataset.src; b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); status(/wolf/.test(b.dataset.src) ? "Playing Werewolf" : "In " + b.textContent.trim()); });
+    const on = s.querySelector(".wmbar button.on"); if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
   }
   // the multiplayer Werewolf game lives on the old site; some browsers block it inside the phone, so offer a full-screen link too
   function wolfOnline() {
@@ -1211,7 +1209,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 76;
+  const APP_V = 77;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
