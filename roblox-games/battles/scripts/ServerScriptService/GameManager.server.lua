@@ -18,13 +18,23 @@ local matchEnd = events:WaitForChild("MatchEnd")
 
 -- Main game loop
 while true do
-	displayManager.updateStatus("Waiting for Players")
-	
-	repeat
-		print("Starting intermission")
-		task.wait(gameSettings.intermissionDuration)
-	until #Players:GetPlayers() >= gameSettings.minimumPlayers
-	
+	-- Wait until there are enough players
+	while #Players:GetPlayers() < gameSettings.minimumPlayers do
+		displayManager.updateStatus(("Waiting for players (%d/%d) - invite a friend!"):format(#Players:GetPlayers(), gameSettings.minimumPlayers))
+		task.wait(1)
+	end
+
+	-- Intermission countdown
+	for t = gameSettings.intermissionDuration, 1, -1 do
+		if #Players:GetPlayers() < gameSettings.minimumPlayers then break end
+		displayManager.updateStatus(("Next battle in %d"):format(t))
+		task.wait(1)
+	end
+
+	if #Players:GetPlayers() < gameSettings.minimumPlayers then
+		continue
+	end
+
 	displayManager.updateStatus("Get ready!")
 	print("Intermission over.")
 	task.wait(gameSettings.transitionTime)
