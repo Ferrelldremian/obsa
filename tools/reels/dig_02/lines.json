@@ -1,0 +1,11 @@
+[
+ {"id":"town","text":"In this town, everyone digs for coal.","sfx":[[0.3,"clink",0.6],[0.9,"clink",0.6],[1.5,"clink",0.6]]},
+ {"id":"coal","text":"Coal is worth five gold.","cut":true,"sfx":[[0.5,"hit",0.6],[0.8,"chime",0.4]]},
+ {"id":"kid","text":"But one kid kept digging deeper.","cut":true,"sfx":[[0.2,"clink",0.6],[0.6,"clink",0.6],[1.0,"clink",0.6],[1.4,"clink",0.6]]},
+ {"id":"glow","text":"At three hundred meters, something glowed purple.","quiet":true,"accent":"#c070ff","sfx":[[0.2,"rumble",0.4],[1.8,"zap",0.6]]},
+ {"id":"vaultium","text":"Vaultium. Worth five thousand gold.","cut":true,"accent":"#c070ff","sfx":[[0.4,"boom",0.6],[0.9,"slot",0.8]]},
+ {"id":"drones","text":"He bought drones. Now they dig while he sleeps.","cut":true,"sfx":[[0.6,"zap",0.5],[1.4,"zap",0.5],[2.2,"zap",0.5]]},
+ {"id":"copy","text":"So the whole town copied him.","cut":true,"sfx":[[0.2,"clink",0.6],[0.5,"clink",0.6],[0.8,"clink",0.6]]},
+ {"id":"vault","text":"But nobody has opened the vault.","cut":true,"quiet":true,"sfx":[[0.1,"rumble",0.9],[1.2,"knock",1.0],[1.6,"knock",1.0]]},
+ {"id":"cta","text":"Can you break it first? Dig to the Vault, on Roblox.","cut":true,"sfx":[[0.4,"chime",1.0]]}
+]

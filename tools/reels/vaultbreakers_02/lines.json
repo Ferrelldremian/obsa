@@ -1,0 +1,12 @@
+[
+ {"id":"rule","text":"In this dungeon, there's one rule.","sfx":[[0.2,"rumble",0.4]]},
+ {"id":"never","text":"Never stay longer than five minutes.","cut":true,"sfx":[[0.4,"clink",0.4],[1.0,"clink",0.4],[1.6,"clink",0.4]]},
+ {"id":"why","text":"Because at five minutes, the Hunter wakes up.","cut":true,"quiet":true,"accent":"#ff3030","sfx":[[1.6,"boom",0.9],[1.4,"rumble",0.7]]},
+ {"id":"crew","text":"Three friends got greedy.","cut":true,"sfx":[[0.3,"chime",0.4],[0.8,"clink",0.7],[1.1,"clink",0.7]]},
+ {"id":"one","text":"Just one more chest, they said.","sfx":[[0.3,"knock",0.5],[0.9,"knock",0.5],[1.5,"knock",0.5]]},
+ {"id":"gates","text":"Then the gates slammed shut.","cut":true,"accent":"#ff3030","sfx":[[0.5,"boom",1.0],[0.5,"thud",1.0]]},
+ {"id":"first","text":"The Hunter caught the first one.","cut":true,"quiet":true,"accent":"#ff3030","sfx":[[0.9,"hit",1.0],[0.95,"boom",0.5]]},
+ {"id":"portal","text":"The other two ran for the portal.","cut":true,"sfx":[[0.2,"whoosh",0.8],[1.2,"thud",0.6],[1.6,"thud",0.6]]},
+ {"id":"out","text":"Only one made it out. With one HP.","cut":true,"quiet":true,"sfx":[[0.6,"swoosh_up",0.9],[1.9,"zap",0.7]]},
+ {"id":"cta","text":"Would you stay, or run? Vaultbreakers, on Roblox.","cut":true,"sfx":[[0.4,"chime",1.0]]}
+]
