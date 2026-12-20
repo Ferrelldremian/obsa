@@ -148,7 +148,7 @@ $("call").onclick = () => {
 };
 function meCard() { try { const C = window.parent !== window && window.parent.Cloud; if (C && C.user) return { id: C.user.id, username: (C.me || {}).username || "", name: (C.me || {}).name || (C.me || {}).username || "", pic: (C.me || {}).pic || "" }; } catch (e) {} return null; }
 Room.menu({ id: "hotline", title: "Hotline Raid", color: "#34d399",
-  help: "<b>Heist:</b> a top-down stealth game. Walk through gang buildings room by room, choosing which door to take. Crack safes, take out gang leaders for money, and use phones to buy safe passage, take contracts and check cameras. Stash your cash, then escape on the boat.<br><br><b>Online:</b> 2 players, 1 team. The Caller sees the guards and traps and has to text or call. The Raider moves the pieces but can't see the danger. Land on a guard to take it out. Stop next to one and you're caught. Clear 4 rooms!",
+  help: "<b>The Line:</b> six guests are locked in seven hotel rooms, each with one old phone. Nobody knows who is behind which door. Knock on walls, call people, or pay the Bellhop to look. Send the Cleaner to a room to kill whoever is inside, and take jobs from guests who pay you to do it. Survive the midnight vote and be the last one left.<br><br><b>Online:</b> 2 players, 1 team. The Caller sees the guards and traps and has to text or call. The Raider moves the pieces but can't see the danger. Land on a guard to take it out. Stop next to one and you're caught. Clear 4 rooms!",
   local: () => showMap(),
   online: r => {
     mode = "online"; room = r; swap = false; setRole(); peer = null;
