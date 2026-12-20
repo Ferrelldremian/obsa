@@ -2969,3 +2969,72 @@ RunService.Heartbeat:Connect(function(dt)
 		Lobby.boardLabel.Text = text
 	end
 end)
+
+---------------------------------------------------------------- growth: invite rewards + trips to Dig to the Vault
+do
+	local TeleportService = game:GetService("TeleportService")
+	local DIG_PLACE = 107112033949597 -- Dig to the Vault (same creator)
+	local INVITE_GOLD, VISIT_GOLD = 300, 200
+	local goDig = Instance.new("RemoteEvent")
+	goDig.Name = "GoDigToTheVault"
+	goDig.Parent = game:GetService("ReplicatedStorage")
+
+	local function bonus(plr, gold, msg)
+		local p = Profiles[plr]
+		if not p then
+			return
+		end
+		p.gold += gold
+		Dirty[plr] = true
+		updateLeaderstats(plr)
+		say(plr, msg .. " +" .. gold .. " gold!")
+	end
+
+	Players.PlayerAdded:Connect(function(plr)
+		task.delay(8, function()
+			local p = Profiles[plr]
+			if not p then
+				return
+			end
+			local ok, jd = pcall(function()
+				return plr:GetJoinData()
+			end)
+			if not ok or not jd then
+				return
+			end
+			-- joined from a friend's invite: reward both (once per new player)
+			local ref = jd.ReferredByPlayerId or 0
+			if ref > 0 and ref ~= plr.UserId and not p.invitedBonus then
+				p.invitedBonus = true
+				bonus(plr, INVITE_GOLD, "Thanks for joining from an invite!")
+				local inviter = Players:GetPlayerByUserId(ref)
+				if inviter then
+					bonus(inviter, INVITE_GOLD, plr.DisplayName .. " joined from your invite!")
+				end
+			end
+			-- first visit from Dig to the Vault
+			local td = jd.TeleportData
+			if type(td) == "table" and td.from == "DigToTheVault" and not p.sisterBonus then
+				p.sisterBonus = true
+				bonus(plr, VISIT_GOLD, "Welcome from Dig to the Vault!")
+			end
+		end)
+	end)
+
+	goDig.OnServerEvent:Connect(function(plr)
+		local s = Session[plr]
+		if s and s.inRaid then
+			say(plr, "Finish or leave your raid first, then try Dig to the Vault.")
+			return
+		end
+		local opts = Instance.new("TeleportOptions")
+		opts:SetTeleportData({ from = "Vaultbreakers" })
+		local ok, err = pcall(function()
+			TeleportService:TeleportAsync(DIG_PLACE, { plr }, opts)
+		end)
+		if not ok then
+			warn("Teleport to Dig to the Vault failed:", err)
+			say(plr, "Couldn't open Dig to the Vault right now. Try again soon.")
+		end
+	end)
+end

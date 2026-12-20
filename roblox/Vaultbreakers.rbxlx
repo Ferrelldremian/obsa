@@ -4863,6 +4863,75 @@ RunService.Heartbeat:Connect(function(dt)
 		Lobby.boardLabel.Text = text
 	end
 end)
+
+---------------------------------------------------------------- growth: invite rewards + trips to Dig to the Vault
+do
+	local TeleportService = game:GetService("TeleportService")
+	local DIG_PLACE = 107112033949597 -- Dig to the Vault (same creator)
+	local INVITE_GOLD, VISIT_GOLD = 300, 200
+	local goDig = Instance.new("RemoteEvent")
+	goDig.Name = "GoDigToTheVault"
+	goDig.Parent = game:GetService("ReplicatedStorage")
+
+	local function bonus(plr, gold, msg)
+		local p = Profiles[plr]
+		if not p then
+			return
+		end
+		p.gold += gold
+		Dirty[plr] = true
+		updateLeaderstats(plr)
+		say(plr, msg .. " +" .. gold .. " gold!")
+	end
+
+	Players.PlayerAdded:Connect(function(plr)
+		task.delay(8, function()
+			local p = Profiles[plr]
+			if not p then
+				return
+			end
+			local ok, jd = pcall(function()
+				return plr:GetJoinData()
+			end)
+			if not ok or not jd then
+				return
+			end
+			-- joined from a friend's invite: reward both (once per new player)
+			local ref = jd.ReferredByPlayerId or 0
+			if ref > 0 and ref ~= plr.UserId and not p.invitedBonus then
+				p.invitedBonus = true
+				bonus(plr, INVITE_GOLD, "Thanks for joining from an invite!")
+				local inviter = Players:GetPlayerByUserId(ref)
+				if inviter then
+					bonus(inviter, INVITE_GOLD, plr.DisplayName .. " joined from your invite!")
+				end
+			end
+			-- first visit from Dig to the Vault
+			local td = jd.TeleportData
+			if type(td) == "table" and td.from == "DigToTheVault" and not p.sisterBonus then
+				p.sisterBonus = true
+				bonus(plr, VISIT_GOLD, "Welcome from Dig to the Vault!")
+			end
+		end)
+	end)
+
+	goDig.OnServerEvent:Connect(function(plr)
+		local s = Session[plr]
+		if s and s.inRaid then
+			say(plr, "Finish or leave your raid first, then try Dig to the Vault.")
+			return
+		end
+		local opts = Instance.new("TeleportOptions")
+		opts:SetTeleportData({ from = "Vaultbreakers" })
+		local ok, err = pcall(function()
+			TeleportService:TeleportAsync(DIG_PLACE, { plr }, opts)
+		end)
+		if not ok then
+			warn("Teleport to Dig to the Vault failed:", err)
+			say(plr, "Couldn't open Dig to the Vault right now. Try again soon.")
+		end
+	end)
+end
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">Mobs</string><ProtectedString name="Source"><![CDATA[-- Monsters: building their bodies and running their AI.
 local Mobs = {}
 local Ctx, Items, Visuals
@@ -6229,7 +6298,7 @@ function World.path(D, fromPos, toPos)
 end
 
 return World
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000018"><Properties><string name="Name">StarterPlayer</string><token name="CameraMode">0</token><bool name="EnableMouseLockOption">false</bool></Properties><Item class="StarterPlayerScripts" referent="RBX00000015"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000014"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000013"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - client: menus, HUD, third-person camera, weapon, controls
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000019"><Properties><string name="Name">StarterPlayer</string><token name="CameraMode">0</token><bool name="EnableMouseLockOption">false</bool></Properties><Item class="StarterPlayerScripts" referent="RBX00000016"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000015"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000013"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - client: menus, HUD, third-person camera, weapon, controls
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -8751,6 +8820,140 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 end)
 render()
 send("sync")
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX00000017"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX00000016"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Empty on purpose: replaces Roblox's default "Health" script so players don't regenerate.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000014"><Properties><string name="Name">Growth</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: INVITE button, a button to try Dig to the Vault, and a one-time "favorite" pop-up
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
+local AvatarEditorService = game:GetService("AvatarEditorService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local goDig = ReplicatedStorage:WaitForChild("GoDigToTheVault", 30)
+
+local GOLD = Color3.fromRGB(240, 196, 80)
+local PANEL = Color3.fromRGB(24, 22, 30)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "GrowthUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function make(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do
+		o[k] = v
+	end
+	o.Parent = parent
+	return o
+end
+
+local function corner(o, r)
+	make("UICorner", { CornerRadius = UDim.new(0, r or 8) }, o)
+	return o
+end
+
+local function button(text, y, color)
+	local b = corner(make("TextButton", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, y),
+		Size = UDim2.fromOffset(150, 38),
+		BackgroundColor3 = color or PANEL,
+		TextColor3 = GOLD,
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		Text = text,
+		AutoButtonColor = true,
+	}, gui), 8)
+	make("UIStroke", { Color = GOLD, Thickness = 1, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	return b
+end
+
+local invite = button("INVITE FRIENDS", 268)
+make("TextLabel", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -12, 0, 307),
+	Size = UDim2.fromOffset(150, 14),
+	BackgroundTransparency = 1,
+	TextColor3 = Color3.fromRGB(200, 200, 210),
+	Font = Enum.Font.GothamMedium,
+	TextSize = 11,
+	Text = "Friend joins = +300 gold each",
+}, gui)
+invite.MouseButton1Click:Connect(function()
+	local ok, can = pcall(function()
+		return SocialService:CanSendGameInviteAsync(player)
+	end)
+	if ok and can then
+		pcall(function()
+			SocialService:PromptGameInvite(player)
+		end)
+	end
+end)
+
+local dig = button("PLAY DIG TO THE VAULT", 328, Color3.fromRGB(60, 44, 18))
+dig.TextSize = 12
+local confirmAt = 0
+dig.MouseButton1Click:Connect(function()
+	if not goDig then
+		return
+	end
+	if os.clock() - confirmAt > 4 then
+		confirmAt = os.clock()
+		dig.Text = "TAP AGAIN TO GO"
+		task.delay(4, function()
+			dig.Text = "PLAY DIG TO THE VAULT"
+		end)
+		return
+	end
+	dig.Text = "TELEPORTING..."
+	goDig:FireServer()
+end)
+
+-- one-time favorite pop-up after 8 minutes
+task.delay(8 * 60, function()
+	local pop = corner(make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -120),
+		Size = UDim2.fromOffset(360, 104),
+		BackgroundColor3 = PANEL,
+		BackgroundTransparency = 0.05,
+	}, gui), 12)
+	make("UIStroke", { Color = GOLD, Thickness = 2 }, pop)
+	local sc = make("UIScale", { Scale = 0.5 }, pop)
+	TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	make("TextLabel", {
+		Position = UDim2.fromOffset(12, 8),
+		Size = UDim2.new(1, -24, 0, 38),
+		BackgroundTransparency = 1,
+		TextWrapped = true,
+		TextColor3 = Color3.new(1, 1, 1),
+		Font = Enum.Font.GothamBold,
+		TextSize = 15,
+		Text = "Enjoying Vaultbreakers? Favorite it to see new dungeons!",
+	}, pop)
+	local function small(text, x, color)
+		return corner(make("TextButton", {
+			Position = UDim2.new(x, x == 0 and 12 or 6, 1, -50),
+			Size = UDim2.new(0.5, -18, 0, 40),
+			BackgroundColor3 = color,
+			TextColor3 = Color3.new(1, 1, 1),
+			Font = Enum.Font.GothamBlack,
+			TextSize = 15,
+			Text = text,
+		}, pop), 8)
+	end
+	local fav = small("FAVORITE", 0, Color3.fromRGB(200, 150, 30))
+	local later = small("LATER", 0.5, Color3.fromRGB(70, 70, 80))
+	fav.MouseButton1Click:Connect(function()
+		pcall(function()
+			AvatarEditorService:PromptSetFavorite(game.PlaceId, Enum.AvatarItemType.Asset, true)
+		end)
+		pop:Destroy()
+	end)
+	later.MouseButton1Click:Connect(function()
+		pop:Destroy()
+	end)
+end)
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX00000018"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX00000017"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Empty on purpose: replaces Roblox's default "Health" script so players don't regenerate.
 -- Use potions to heal.
 ]]></ProtectedString></Properties></Item></Item></Item></roblox>
