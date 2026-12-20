@@ -1116,7 +1116,7 @@ const Phone = (() => {
   };
   const gIcon = id => `<svg viewBox="0 0 24 24">${GI[id] || ""}</svg>`;
   const GAMES = [
-    { id: "faces", name: "Happy or Sad", c: "#fde047", d: "Happy goes right, sad goes left. Fast!" },
+    { id: "faces", name: "Happy or Sad", c: "#fde047", d: "3-player card game. Play up to 5 cards, bluff, pick or pass." },
     { id: "vaultbreakers", name: "Vaultbreakers 2D", c: "#fbbf24", d: "Raid the vault, loot gear, get out alive" },
     { id: "dig", name: "Vault Digger", c: "#d97706", d: "Dig deep, outrun the lava" },
     { id: "flappy", name: "Flappy", c: "#4ec0ca", d: "Tap to fly through the pipes" },
@@ -1212,7 +1212,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 79;
+  const APP_V = 80;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

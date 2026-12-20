@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Happy or Sad</title></head>
+<body><script src="arcade.js"></script><script>
+// Happy or Sad: a face pops up, tap the right side if it's happy and the left side if it's sad. It gets faster and sneakier.
+const A = Arcade({ id: "faces-speed", title: "Happy or Sad: Speed", color: "#fde047", bg: "#101425",
+  help: "Tap RIGHT for a happy face, LEFT for a sad one (or swipe, or use the arrow keys). Watch the mouth, not the colour. Upside-down faces count as what you see. When the screen says OPPOSITE, do the reverse. Three misses and it's over.", start: reset });
+const V = A.canvas();
+let face, lives, score, t0, limit, shake = 0, flash = null, parts = [], streak = 0, last = 0;
+function next() {
+  const lvl = score, happy = Math.random() < .5;
+  face = { happy, flip: lvl >= 8 && Math.random() < .28, opp: lvl >= 18 && Math.random() < .22, wink: lvl >= 4 && Math.random() < .3, hue: lvl >= 6 ? (Math.random() < .5 ? "y" : "b") : (happy ? "y" : "b"), small: lvl >= 12 && Math.random() < .35, born: performance.now() / 1000, tilt: (Math.random() - .5) * (lvl >= 10 ? .5 : .15) };
+  limit = Math.max(.6, 1.9 - lvl * .035) + (face.opp ? .35 : 0) + (face.flip ? .2 : 0); t0 = performance.now() / 1000;
+}
+function reset() { lives = 3; score = 0; streak = 0; parts = []; flash = null; A.set(0); next(); }
+// what the player should press: an upside-down smile LOOKS sad, so it counts as sad; OPPOSITE reverses it
+const wantHappy = f => (f.flip ? !f.happy : f.happy) !== f.opp;
+function answer(happySide) {
+  if (!A.playing || !face) return;
+  const ok = happySide === wantHappy(face), cx = V.W / 2, cy = V.H * .44;
+  if (ok) { score++; streak++; A.set(score); A.sound(660 + Math.min(streak, 12) * 45, .07, "triangle", .07); for (let i = 0; i < 14; i++) parts.push({ x: cx, y: cy, vx: (Math.random() - .5) * 520, vy: -Math.random() * 520 - 80, t: .6, c: happySide ? "#fde047" : "#60a5fa" }); flash = { c: "#22c55e", t: .18 }; }
+  else miss();
+  if (A.playing) next();
+}
+function miss() { lives--; streak = 0; shake = .3; flash = { c: "#ef4444", t: .25 }; A.sound(140, .22, "sawtooth", .08); if (navigator.vibrate) navigator.vibrate(60); if (lives <= 0) { face = null; A.over(score >= 40 ? "Face master!" : score >= 20 ? "Sharp eyes!" : "Out of lives"); } }
+function drawFace(x, y, r, f) {
+  const c = V.ctx, see = f.flip ? !f.happy : f.happy; c.save(); c.translate(x, y); c.rotate(f.tilt + (f.flip ? Math.PI : 0));
+  const g = c.createRadialGradient(-r * .3, -r * .35, r * .1, 0, 0, r); if (f.hue === "y") { g.addColorStop(0, "#fff3a3"); g.addColorStop(1, "#f5b914"); } else { g.addColorStop(0, "#bfe3ff"); g.addColorStop(1, "#3b82f6"); }
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.lineWidth = r * .06; c.strokeStyle = "#0008"; c.stroke();
+  c.fillStyle = "#1a1a1a"; const ey = -r * .22, ex = r * .34, er = r * .1;
+  c.beginPath(); c.ellipse(-ex, ey, er, er * 1.35, 0, 0, 7); c.fill();
+  if (f.wink) { c.lineWidth = r * .07; c.lineCap = "round"; c.strokeStyle = "#1a1a1a"; c.beginPath(); c.moveTo(ex - er * 1.3, ey); c.lineTo(ex + er * 1.3, ey); c.stroke(); } else { c.beginPath(); c.ellipse(ex, ey, er, er * 1.35, 0, 0, 7); c.fill(); }
+  const mw = r * (f.small ? .22 : .5), my = r * .3; c.lineWidth = r * .09; c.lineCap = "round"; c.strokeStyle = "#1a1a1a"; c.beginPath();
+  if (f.happy) c.arc(0, my - mw * .55, mw, .15 * Math.PI, .85 * Math.PI); else c.arc(0, my + mw * .9, mw, 1.15 * Math.PI, 1.85 * Math.PI); c.stroke();
+  if (!f.happy && !f.small) { c.lineWidth = r * .06; c.beginPath(); c.moveTo(-ex - er * 1.6, ey - er * 2.6); c.lineTo(-ex + er * 1.4, ey - er * 3.3); c.moveTo(ex + er * 1.6, ey - er * 2.6); c.lineTo(ex - er * 1.4, ey - er * 3.3); c.stroke(); }
+  c.restore();
+}
+function draw(now) {
+  const { ctx: c, W, H } = V, t = now / 1000, dt = Math.min(.05, t - last || 0); last = t;
+  const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, face && face.opp ? "#3b0764" : "#151a33"); bg.addColorStop(1, "#090b16"); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  shake = Math.max(0, shake - dt); c.save(); if (shake) c.translate((Math.random() - .5) * 26 * shake * 3, (Math.random() - .5) * 26 * shake * 3);
+  // the two sides
+  const by = H * .78, bh = Math.min(150, H * .17), opp = face && face.opp;
+  c.fillStyle = "#3b82f633"; c.fillRect(0, by, W / 2 - 3, bh); c.fillStyle = "#fde04733"; c.fillRect(W / 2 + 3, by, W / 2 - 3, bh);
+  c.font = "800 " + Math.min(26, W * .06) + "px system-ui"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#93c5fd"; c.fillText("☹ SAD", W / 4, by + bh / 2); c.fillStyle = "#fde047"; c.fillText("HAPPY ☺", W * 3 / 4, by + bh / 2);
+  if (A.playing && face) {
+    const k = Math.min(1, (t - face.born) / .12), left = Math.max(0, 1 - (t - t0) / limit), r = Math.min(W * .3, H * .17);
+    if (opp) { c.fillStyle = "#e9d5ff"; c.font = "800 " + Math.min(40, W * .1) + "px system-ui"; c.fillText("OPPOSITE!", W / 2, H * .2 + Math.sin(t * 12) * 4); }
+    drawFace(W / 2, H * .44, r * (.6 + .4 * k), face);
+    c.fillStyle = "#ffffff22"; c.fillRect(W * .15, H * .67, W * .7, 12); c.fillStyle = left < .3 ? "#ef4444" : "#22c55e"; c.fillRect(W * .15, H * .67, W * .7 * left, 12);
+    c.font = "26px system-ui"; c.fillText("❤️".repeat(lives) + "🖤".repeat(3 - lives), W / 2, H * .72);
+    if (streak >= 5) { c.fillStyle = "#fde047"; c.font = "800 18px system-ui"; c.fillText(streak + " in a row!", W / 2, H * .27); }
+    if (left <= 0) { miss(); if (A.playing) next(); }
+  }
+  parts.forEach(p => { p.t -= dt; p.vy += 1400 * dt; p.x += p.vx * dt; p.y += p.vy * dt; c.globalAlpha = Math.max(0, p.t / .6); c.fillStyle = p.c; c.fillRect(p.x, p.y, 9, 9); }); c.globalAlpha = 1; parts = parts.filter(p => p.t > 0);
+  c.restore();
+  if (flash) { flash.t -= dt; c.fillStyle = flash.c; c.globalAlpha = Math.max(0, flash.t) * 1.2; c.fillRect(0, 0, W, H); c.globalAlpha = 1; if (flash.t <= 0) flash = null; }
+  requestAnimationFrame(draw);
+}
+let sx = null;
+addEventListener("pointerdown", e => { if (e.target.closest(".apanel")) return; sx = e.clientX; });
+addEventListener("pointerup", e => { if (sx == null) return; const dx = e.clientX - sx; answer(Math.abs(dx) > 30 ? dx > 0 : e.clientX > innerWidth / 2); sx = null; });
+addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "d") answer(true); if (e.key === "ArrowLeft" || e.key === "a") answer(false); });
+requestAnimationFrame(draw);
+</script></body></html>

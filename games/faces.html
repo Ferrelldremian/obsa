@@ -1,64 +1,360 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Happy or Sad</title></head>
-<body><script src="arcade.js"></script><script>
-// Happy or Sad: a face pops up, tap the right side if it's happy and the left side if it's sad. It gets faster and sneakier.
-const A = Arcade({ id: "faces", title: "Happy or Sad", color: "#fde047", bg: "#101425",
-  help: "Tap RIGHT for a happy face, LEFT for a sad one (or swipe, or use the arrow keys). Watch the mouth, not the colour. Upside-down faces count as what you see. When the screen says OPPOSITE, do the reverse. Three misses and it's over.", start: reset });
-const V = A.canvas();
-let face, lives, score, t0, limit, shake = 0, flash = null, parts = [], streak = 0, last = 0;
-function next() {
-  const lvl = score, happy = Math.random() < .5;
-  face = { happy, flip: lvl >= 8 && Math.random() < .28, opp: lvl >= 18 && Math.random() < .22, wink: lvl >= 4 && Math.random() < .3, hue: lvl >= 6 ? (Math.random() < .5 ? "y" : "b") : (happy ? "y" : "b"), small: lvl >= 12 && Math.random() < .35, born: performance.now() / 1000, tilt: (Math.random() - .5) * (lvl >= 10 ? .5 : .15) };
-  limit = Math.max(.6, 1.9 - lvl * .035) + (face.opp ? .35 : 0) + (face.flip ? .2 : 0); t0 = performance.now() / 1000;
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Happy or Sad — DREX</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0d1124;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{background:radial-gradient(ellipse at 50% 42%,#1f5a3a 0,#12351f 46%,#0a1a12 100%)}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom))}
+.foes{display:flex;gap:8px;justify-content:space-between}
+.seat{flex:1;display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:16px;background:#0006;border:2px solid #ffffff14;transition:border-color .2s,box-shadow .2s;min-width:0}
+.seat.on{border-color:#fde047;box-shadow:0 0 16px #fde04766}
+.seat.dec{border-color:#60a5fa;box-shadow:0 0 16px #60a5fa66}
+.av{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:26px;background:#ffffff14}
+.seat .nm{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .info{font-size:12px;color:#cbd5e1;display:flex;gap:8px;align-items:center}
+.seat .pts{margin-left:auto;font:400 26px "Lilita One",system-ui;min-width:34px;text-align:right}
+.mini{display:flex;margin-top:2px}.mini i{width:9px;height:13px;border-radius:2px;background:linear-gradient(135deg,#7c3aed,#4c1d95);border:1px solid #c4b5fd88;margin-right:-3px}
+.talk{position:relative;min-height:22px;font-size:12px;color:#fde68a;margin:4px 6px 0;text-align:center;font-weight:700}
+#table{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+#stack{position:relative;height:150px;width:100%;display:flex;justify-content:center;align-items:center}
+#claim{margin-top:10px;padding:8px 16px;border-radius:999px;background:#000a;border:2px solid #fde04788;font-weight:800;font-size:17px;min-height:42px;display:flex;align-items:center;gap:6px;opacity:0;transform:scale(.8);transition:.25s}
+#claim.show{opacity:1;transform:none}
+#log{margin-top:8px;font-size:14px;color:#e2e8f0;text-align:center;min-height:40px;padding:0 10px;line-height:1.4}
+#log b{color:#fde047}
+.card{position:absolute;width:74px;height:104px;border-radius:10px;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s;transform-style:preserve-3d}
+.card .fr,.card .bk{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 4px 10px #0007}
+.card .bk{background:repeating-linear-gradient(45deg,#6d28d9 0 6px,#5b21b6 6px 12px);border:3px solid #ede9fe;transform:rotateY(180deg)}
+.card .bk::after{content:"😊☹";position:absolute;inset:0;display:grid;place-items:center;font-size:15px;letter-spacing:2px;filter:grayscale(.2)}
+.card.down{transform:rotateY(180deg)}
+.fr{background:#fffdf5;border:3px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
+.fr.h{background:linear-gradient(180deg,#fff9db,#fde68a)}.fr.s{background:linear-gradient(180deg,#e0f2fe,#93c5fd)}
+.fr .v{position:absolute;top:3px;left:6px;font:400 17px "Lilita One",system-ui}.fr.h .v{color:#b45309}.fr.s .v{color:#1d4ed8}
+.fr .v2{position:absolute;bottom:3px;right:6px;font:400 17px "Lilita One",system-ui;transform:rotate(180deg)}.fr.h .v2{color:#b45309}.fr.s .v2{color:#1d4ed8}
+.fr .row{display:flex;gap:2px}
+#me{background:#0007;border-radius:18px;padding:8px 8px 10px;border:2px solid #ffffff14;transition:border-color .2s}
+#me.on{border-color:#fde047;box-shadow:0 0 16px #fde04755}#me.dec{border-color:#60a5fa;box-shadow:0 0 16px #60a5fa55}
+.mebar{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.mebar .nm{font-weight:800}.mebar .pts{margin-left:auto;font:400 28px "Lilita One",system-ui}
+#hand{display:flex;justify-content:center;height:112px;position:relative}
+#hand .card{position:absolute;cursor:pointer}
+#hand .card.sel{transform:translateY(-16px)}
+#hand .card.sel .fr{box-shadow:0 0 0 3px #22c55e,0 8px 18px #000a}
+.ctrl{display:flex;gap:8px;align-items:center;margin-top:8px;min-height:50px}
+.ctrl[hidden]{display:none}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;padding:12px 14px;cursor:pointer;color:#111;background:#fde047;box-shadow:inset 0 -4px 0 #0003;font-size:16px}
+button:disabled{opacity:.4}
+button.blue{background:#60a5fa}button.grey{background:#e2e8f0}button.green{background:#4ade80}
+.step{display:flex;align-items:center;background:#000a;border-radius:14px;border:2px solid #ffffff22;flex:1;justify-content:space-between}
+.step button{background:transparent;color:#fff;font-size:24px;padding:6px 14px;box-shadow:none}
+.step span{font-weight:800;font-size:16px;text-align:center;line-height:1.1}
+.step small{display:block;font-size:10px;color:#94a3b8;font-weight:600}
+.big{flex:1}
+.pop{position:absolute;font:400 30px "Lilita One",system-ui;pointer-events:none;animation:pop 1.3s forwards;text-shadow:0 3px 8px #000;z-index:9}
+@keyframes pop{0%{transform:translateY(10px) scale(.6);opacity:0}20%{transform:none;opacity:1}75%{opacity:1}100%{transform:translateY(-40px);opacity:0}}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:#000a;backdrop-filter:blur(4px);z-index:20}
+.panel[hidden]{display:none}
+.box{width:min(380px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#1a1f3a,#0f1226);border:1px solid #ffffff1f;border-radius:24px;padding:22px 18px 18px;text-align:center;box-shadow:0 24px 70px #000a}
+.box h1{font:400 38px "Lilita One",system-ui;color:#fde047}
+.box h2{font:400 26px "Lilita One",system-ui;color:#fde047;margin-bottom:6px}
+.box ol{text-align:left;color:#cbd5e1;font-size:14px;line-height:1.45;margin:10px 0 14px 20px}
+.box ol li{margin-bottom:6px}.box ol b{color:#fff}
+.box button{display:block;width:100%;margin-top:8px}
+.box .demo{display:flex;justify-content:center;gap:10px;margin:8px 0;height:104px;position:relative}
+.box .demo .card{position:relative}
+.rank{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#ffffff0d;margin:6px 0;text-align:left}
+.rank b{margin-left:auto;font:400 24px "Lilita One",system-ui}
+.best{color:#94a3b8;font-size:13px;margin-top:6px}
+</style></head><body>
+<div id="app">
+  <div class="foes" id="foes"></div>
+  <div id="table"><div id="stack"></div><div id="claim"></div><div id="log">Shuffling…</div></div>
+  <div id="me">
+    <div class="mebar"><div class="av" id="meAv">😎</div><div><div class="nm">You</div><div class="info" style="font-size:12px;color:#cbd5e1" id="meInfo"></div></div><div class="pts" id="mePts">0</div></div>
+    <div id="hand"></div>
+    <div class="ctrl" id="playCtrl" hidden>
+      <div class="step"><button id="dn">−</button><span id="clv">Say: +0<small>tap − / + to change</small></span><button id="up">+</button></div>
+      <button id="play" class="green" disabled>Play</button>
+    </div>
+    <div class="ctrl" id="decCtrl" hidden>
+      <button id="pick" class="big">😊 Pick it up</button><button id="pass" class="big grey">Pass</button>
+    </div>
+  </div>
+</div>
+<div class="panel" id="panel"></div>
+<script>
+// Happy or Sad: a 3-player card game. Happy cards are worth points, sad cards cost points.
+// On your turn put 1 to 5 cards face down in a stack and say what it's worth (you can lie).
+// The next player, then the one after, can pick the stack up or pass. If both pass, you take it back yourself.
+// The stack is then shown to everyone: whoever took it scores it, and a lie that someone picked up costs the liar 2.
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const LIE = 2, HAND = 10, BEST = "drex-faces-cards-best";
+const P = [
+  { name: "You", av: "😎", bot: false },
+  { name: "Sunny", av: "🌞", bot: true, honest: .72, bold: .45, line: { pick: ["Mine!", "I'll take that.", "Ooh, yes please."], pass: ["No thanks.", "Hmm… pass.", "Not today."], lie: ["Busted!", "Oops."] } },
+  { name: "Gloom", av: "🌧️", bot: true, honest: .3, bold: .65, line: { pick: ["Gimme.", "Risky… taking it.", "Fine, I'll have it."], pass: ["Nope.", "I don't trust you.", "Pass. Obviously."], lie: ["Worth a try.", "Heh."] } },
+];
+let deck, aside, turn, seen, busy = false;
+// ---------------------------------------------------------------- cards
+function newDeck() {
+  const d = []; let id = 0;
+  for (const happy of [true, false]) for (let n = 1; n <= 3; n++) for (let k = 0; k < 6; k++) d.push({ id: id++, happy, n, v: happy ? n : -n });
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  return d;
 }
-function reset() { lives = 3; score = 0; streak = 0; parts = []; flash = null; A.set(0); next(); }
-// what the player should press: an upside-down smile LOOKS sad, so it counts as sad; OPPOSITE reverses it
-const wantHappy = f => (f.flip ? !f.happy : f.happy) !== f.opp;
-function answer(happySide) {
-  if (!A.playing || !face) return;
-  const ok = happySide === wantHappy(face), cx = V.W / 2, cy = V.H * .44;
-  if (ok) { score++; streak++; A.set(score); A.sound(660 + Math.min(streak, 12) * 45, .07, "triangle", .07); for (let i = 0; i < 14; i++) parts.push({ x: cx, y: cy, vx: (Math.random() - .5) * 520, vy: -Math.random() * 520 - 80, t: .6, c: happySide ? "#fde047" : "#60a5fa" }); flash = { c: "#22c55e", t: .18 }; }
-  else miss();
-  if (A.playing) next();
+function faceSVG(happy, s) {
+  const m = happy ? `<path d="M7 13.5c2.6 3 7.4 3 10 0" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round"/>`
+    : `<path d="M7 16.5c2.6-3 7.4-3 10 0" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round"/><path d="M6.5 6.5l3 1.2M17.5 6.5l-3 1.2" stroke="#1a1a1a" stroke-width="1.4" stroke-linecap="round"/>`;
+  const fill = happy ? "#fbbf24" : "#60a5fa", tear = happy ? "" : `<path d="M16.6 11.2c-.8 1.2-.8 2 0 2.3.8-.3.8-1.1 0-2.3z" fill="#e0f2fe"/>`;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${fill}" stroke="#0005" stroke-width="1"/><circle cx="8.5" cy="9.5" r="1.4" fill="#1a1a1a"/><circle cx="15.5" cy="9.5" r="1.4" fill="#1a1a1a"/>${m}${tear}</svg>`;
 }
-function miss() { lives--; streak = 0; shake = .3; flash = { c: "#ef4444", t: .25 }; A.sound(140, .22, "sawtooth", .08); if (navigator.vibrate) navigator.vibrate(60); if (lives <= 0) { face = null; A.over(score >= 40 ? "Face master!" : score >= 20 ? "Sharp eyes!" : "Out of lives"); } }
-function drawFace(x, y, r, f) {
-  const c = V.ctx, see = f.flip ? !f.happy : f.happy; c.save(); c.translate(x, y); c.rotate(f.tilt + (f.flip ? Math.PI : 0));
-  const g = c.createRadialGradient(-r * .3, -r * .35, r * .1, 0, 0, r); if (f.hue === "y") { g.addColorStop(0, "#fff3a3"); g.addColorStop(1, "#f5b914"); } else { g.addColorStop(0, "#bfe3ff"); g.addColorStop(1, "#3b82f6"); }
-  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.lineWidth = r * .06; c.strokeStyle = "#0008"; c.stroke();
-  c.fillStyle = "#1a1a1a"; const ey = -r * .22, ex = r * .34, er = r * .1;
-  c.beginPath(); c.ellipse(-ex, ey, er, er * 1.35, 0, 0, 7); c.fill();
-  if (f.wink) { c.lineWidth = r * .07; c.lineCap = "round"; c.strokeStyle = "#1a1a1a"; c.beginPath(); c.moveTo(ex - er * 1.3, ey); c.lineTo(ex + er * 1.3, ey); c.stroke(); } else { c.beginPath(); c.ellipse(ex, ey, er, er * 1.35, 0, 0, 7); c.fill(); }
-  const mw = r * (f.small ? .22 : .5), my = r * .3; c.lineWidth = r * .09; c.lineCap = "round"; c.strokeStyle = "#1a1a1a"; c.beginPath();
-  if (f.happy) c.arc(0, my - mw * .55, mw, .15 * Math.PI, .85 * Math.PI); else c.arc(0, my + mw * .9, mw, 1.15 * Math.PI, 1.85 * Math.PI); c.stroke();
-  if (!f.happy && !f.small) { c.lineWidth = r * .06; c.beginPath(); c.moveTo(-ex - er * 1.6, ey - er * 2.6); c.lineTo(-ex + er * 1.4, ey - er * 3.3); c.moveTo(ex + er * 1.6, ey - er * 2.6); c.lineTo(ex - er * 1.4, ey - er * 3.3); c.stroke(); }
-  c.restore();
+function cardEl(c, down) {
+  const e = document.createElement("div");
+  e.className = "card" + (down ? " down" : "");
+  const sz = c.n === 1 ? 46 : c.n === 2 ? 34 : 27, faces = Array.from({ length: c.n }, () => faceSVG(c.happy, sz)).join("");
+  const rows = c.n === 3 ? `<div class="row">${faceSVG(c.happy, sz)}</div><div class="row">${faceSVG(c.happy, sz)}${faceSVG(c.happy, sz)}</div>` : `<div class="row" style="flex-direction:column;gap:2px">${faces}</div>`;
+  const v = (c.v > 0 ? "+" : "−") + c.n;
+  e.innerHTML = `<div class="fr ${c.happy ? "h" : "s"}"><span class="v">${v}</span>${rows}<span class="v2">${v}</span></div><div class="bk"></div>`;
+  e.card = c;
+  return e;
 }
-function draw(now) {
-  const { ctx: c, W, H } = V, t = now / 1000, dt = Math.min(.05, t - last || 0); last = t;
-  const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, face && face.opp ? "#3b0764" : "#151a33"); bg.addColorStop(1, "#090b16"); c.fillStyle = bg; c.fillRect(0, 0, W, H);
-  shake = Math.max(0, shake - dt); c.save(); if (shake) c.translate((Math.random() - .5) * 26 * shake * 3, (Math.random() - .5) * 26 * shake * 3);
-  // the two sides
-  const by = H * .78, bh = Math.min(150, H * .17), opp = face && face.opp;
-  c.fillStyle = "#3b82f633"; c.fillRect(0, by, W / 2 - 3, bh); c.fillStyle = "#fde04733"; c.fillRect(W / 2 + 3, by, W / 2 - 3, bh);
-  c.font = "800 " + Math.min(26, W * .06) + "px system-ui"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#93c5fd"; c.fillText("☹ SAD", W / 4, by + bh / 2); c.fillStyle = "#fde047"; c.fillText("HAPPY ☺", W * 3 / 4, by + bh / 2);
-  if (A.playing && face) {
-    const k = Math.min(1, (t - face.born) / .12), left = Math.max(0, 1 - (t - t0) / limit), r = Math.min(W * .3, H * .17);
-    if (opp) { c.fillStyle = "#e9d5ff"; c.font = "800 " + Math.min(40, W * .1) + "px system-ui"; c.fillText("OPPOSITE!", W / 2, H * .2 + Math.sin(t * 12) * 4); }
-    drawFace(W / 2, H * .44, r * (.6 + .4 * k), face);
-    c.fillStyle = "#ffffff22"; c.fillRect(W * .15, H * .67, W * .7, 12); c.fillStyle = left < .3 ? "#ef4444" : "#22c55e"; c.fillRect(W * .15, H * .67, W * .7 * left, 12);
-    c.font = "26px system-ui"; c.fillText("❤️".repeat(lives) + "🖤".repeat(3 - lives), W / 2, H * .72);
-    if (streak >= 5) { c.fillStyle = "#fde047"; c.font = "800 18px system-ui"; c.fillText(streak + " in a row!", W / 2, H * .27); }
-    if (left <= 0) { miss(); if (A.playing) next(); }
+const sign = n => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n);
+const sum = cs => cs.reduce((a, c) => a + c.v, 0);
+// ---------------------------------------------------------------- sound
+let ac;
+function tone(f, d = .08, type = "triangle", vol = .05) {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {}
+}
+const flick = () => tone(900 + Math.random() * 200, .04, "square", .025);
+// ---------------------------------------------------------------- drawing
+function drawSeats() {
+  $("foes").innerHTML = P.slice(1).map((p, i) => `<div class="seat" id="seat${i + 1}"><div class="av">${p.av}</div><div style="min-width:0"><div class="nm">${p.name}</div><div class="info"><span>${p.hand.length} cards</span></div><div class="mini">${"<i></i>".repeat(Math.min(10, p.hand.length))}</div></div><div class="pts">${sign(p.score) || 0}</div></div>`).join("")
+    + "";
+  P.slice(1).forEach((p, i) => { const t = document.createElement("div"); t.className = "talk"; t.id = "talk" + (i + 1); t.textContent = p.say || ""; $("seat" + (i + 1)).after(t); });
+  // keep the talk lines under the seats
+  const f = $("foes"); f.style.flexWrap = "wrap";
+  const kids = [...f.children]; f.innerHTML = "";
+  for (let i = 1; i <= 2; i++) { const col = document.createElement("div"); col.style.cssText = "flex:1;min-width:0"; col.append(kids.find(k => k.id === "seat" + i), kids.find(k => k.id === "talk" + i)); f.append(col); }
+  $("mePts").textContent = sign(P[0].score) || 0;
+  $("meInfo").textContent = P[0].hand.length + " cards in hand";
+}
+function mark(i, cls) {
+  for (let k = 0; k < 3; k++) { const el = k === 0 ? $("me") : $("seat" + k); if (el) el.classList.remove("on", "dec"); }
+  if (i != null) { const el = i === 0 ? $("me") : $("seat" + i); if (el) el.classList.add(cls); }
+}
+function say(i, text) { if (i === 0) return; P[i].say = text; const t = $("talk" + i); if (t) t.textContent = text; }
+function log(html) { $("log").innerHTML = html; }
+function pop(text, color, x, y) {
+  const e = document.createElement("div"); e.className = "pop"; e.textContent = text; e.style.color = color;
+  e.style.left = x + "px"; e.style.top = y + "px"; e.style.transform = "translateX(-50%)"; document.body.append(e); setTimeout(() => e.remove(), 1400);
+}
+function seatPos(i) {
+  const el = i === 0 ? $("me") : $("seat" + i), r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+// the cards in the middle of the table, as a fanned face-down stack
+function showStack(cards, fromSeat) {
+  const st = $("stack"); st.innerHTML = "";
+  const box = st.getBoundingClientRect(), from = fromSeat != null ? seatPos(fromSeat) : null;
+  cards.forEach((c, k) => {
+    const e = cardEl(c, true), off = (k - (cards.length - 1) / 2) * 20, rot = (k - (cards.length - 1) / 2) * 5;
+    e.dataset.goal = `translateX(${off}px) rotate(${rot}deg) rotateY(180deg)`;
+    if (from) e.style.transform = `translate(${from.x - box.left - box.width / 2}px,${from.y - box.top - box.height / 2}px) rotateY(180deg) scale(.6)`;
+    else e.style.transform = e.dataset.goal;
+    st.append(e);
+    if (from) setTimeout(() => { e.style.transform = e.dataset.goal; flick(); }, 60 + k * 110);
+  });
+}
+async function flipStack() {
+  const cs = [...$("stack").children];
+  for (const [k, e] of cs.entries()) { e.style.transform = e.dataset.goal.replace(" rotateY(180deg)", ""); tone(520 + e.card.v * 70, .09, "triangle", .05); await sleep(170); }
+}
+async function sendStack(to) {
+  const st = $("stack"), box = st.getBoundingClientRect(), p = seatPos(to);
+  [...st.children].forEach((e, k) => setTimeout(() => { e.style.transform = `translate(${p.x - box.left - box.width / 2}px,${p.y - box.top - box.height / 2}px) scale(.4)`; e.style.opacity = "0"; }, k * 70));
+  await sleep(600); st.innerHTML = "";
+}
+function setClaim(i, claim, k) {
+  const c = $("claim");
+  c.innerHTML = claim == null ? "" : `${P[i].av} ${P[i].name === "You" ? "You say" : P[i].name + " says"}: <span style="color:${claim > 0 ? "#fde047" : claim < 0 ? "#93c5fd" : "#fff"}">${sign(claim) || "0"}</span> <small style="color:#94a3b8;font-weight:600">(${k} card${k > 1 ? "s" : ""})</small>`;
+  c.classList.toggle("show", claim != null);
+}
+// ---------------------------------------------------------------- your hand
+let sel = new Set(), myClaim = 0;
+function drawHand() {
+  const h = $("hand"), cs = P[0].hand.slice().sort((a, b) => a.v - b.v), w = h.clientWidth || 340;
+  h.innerHTML = "";
+  const gap = Math.min(60, (w - 78) / Math.max(1, cs.length - 1)), start = (w - (gap * (cs.length - 1) + 74)) / 2;
+  cs.forEach((c, k) => {
+    const e = cardEl(c, false); e.style.left = start + k * gap + "px"; e.style.top = "6px";
+    if (sel.has(c.id)) e.classList.add("sel");
+    e.onclick = () => {
+      if ($("playCtrl").hidden) return;
+      if (sel.has(c.id)) sel.delete(c.id); else if (sel.size < 5) sel.add(c.id); else { tone(160, .1, "sawtooth", .04); return; }
+      flick(); myClaim = sum(P[0].hand.filter(x => sel.has(x.id))); drawHand(); drawClaimCtl();
+    };
+    h.append(e);
+  });
+}
+function drawClaimCtl() {
+  const k = sel.size, real = sum(P[0].hand.filter(x => sel.has(x.id)));
+  myClaim = Math.max(-3 * k, Math.min(3 * k, myClaim));
+  $("clv").innerHTML = k ? `Say: ${sign(myClaim) || "0"}<small>${myClaim === real ? "the truth" : "a lie (really " + (sign(real) || "0") + ")"}</small>` : `Pick 1–5 cards<small>then say what they're worth</small>`;
+  $("play").disabled = !k; $("dn").disabled = !k; $("up").disabled = !k;
+}
+$("dn").onclick = () => { myClaim--; drawClaimCtl(); flick(); };
+$("up").onclick = () => { myClaim++; drawClaimCtl(); flick(); };
+function humanPlay() {
+  return new Promise(res => {
+    sel = new Set(); myClaim = 0; drawHand(); drawClaimCtl(); $("playCtrl").hidden = false;
+    log("<b>Your turn.</b> Tap 1–5 cards, say what the stack is worth, then Play.");
+    $("play").onclick = () => {
+      if (!sel.size) return;
+      const cards = P[0].hand.filter(x => sel.has(x.id)); $("playCtrl").hidden = true; res({ cards, claim: myClaim });
+    };
+  });
+}
+function humanDecide(from, claim, k) {
+  return new Promise(res => {
+    $("decCtrl").hidden = false;
+    log(`${P[from].name} played <b>${k}</b> card${k > 1 ? "s" : ""} and says it's worth <b>${sign(claim) || "0"}</b>. Pick it up or pass?`);
+    $("pick").onclick = () => { $("decCtrl").hidden = true; res(true); };
+    $("pass").onclick = () => { $("decCtrl").hidden = true; res(false); };
+  });
+}
+// ---------------------------------------------------------------- the bots
+const trust = p => (p.truths + 1) / (p.truths + p.lies + 2);
+function unseenMean(bot) {
+  // what an average card I haven't seen is worth: the deck minus my hand and every card shown so far
+  const known = new Set([...bot.hand.map(c => c.id), ...seen]);
+  const rest = deck.filter(c => !known.has(c.id));
+  return rest.length ? sum(rest) / rest.length : 0;
+}
+function botPlay(p) {
+  const h = p.hand.slice().sort((a, b) => a.v - b.v), neg = h.filter(c => c.v < 0), pos = h.filter(c => c.v > 0), r = Math.random();
+  let cards, claim;
+  if (neg.length && r > p.honest * .8) {
+    // dump sad cards and say they're happy
+    cards = neg.slice(0, Math.min(neg.length, 2 + Math.floor(Math.random() * 3)));
+    if (pos.length && cards.length < 5 && Math.random() < .35) cards.push(pos[0]);
+    claim = 1 + Math.floor(Math.random() * (cards.length + 2));
+  } else if (pos.length && (r < .5 || !neg.length)) {
+    // keep happy cards: say they're bad so nobody wants them
+    cards = pos.slice(-Math.min(pos.length, 1 + Math.floor(Math.random() * 3)));
+    claim = Math.random() < p.honest ? sum(cards) : -(1 + Math.floor(Math.random() * cards.length * 2));
+  } else {
+    // just tell the truth this time
+    cards = h.slice(0, Math.min(h.length, 1 + Math.floor(Math.random() * 3)));
+    claim = sum(cards);
   }
-  parts.forEach(p => { p.t -= dt; p.vy += 1400 * dt; p.x += p.vx * dt; p.y += p.vy * dt; c.globalAlpha = Math.max(0, p.t / .6); c.fillStyle = p.c; c.fillRect(p.x, p.y, 9, 9); }); c.globalAlpha = 1; parts = parts.filter(p => p.t > 0);
-  c.restore();
-  if (flash) { flash.t -= dt; c.fillStyle = flash.c; c.globalAlpha = Math.max(0, flash.t) * 1.2; c.fillRect(0, 0, W, H); c.globalAlpha = 1; if (flash.t <= 0) flash = null; }
-  requestAnimationFrame(draw);
+  claim = Math.max(-3 * cards.length, Math.min(3 * cards.length, claim));
+  return { cards, claim };
 }
-let sx = null;
-addEventListener("pointerdown", e => { if (e.target.closest(".apanel")) return; sx = e.clientX; });
-addEventListener("pointerup", e => { if (sx == null) return; const dx = e.clientX - sx; answer(Math.abs(dx) > 30 ? dx > 0 : e.clientX > innerWidth / 2); sx = null; });
-addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "d") answer(true); if (e.key === "ArrowLeft" || e.key === "a") answer(false); });
-requestAnimationFrame(draw);
+function botDecide(q, from, claim, k) {
+  const t = trust(P[from]), prior = k * unseenMean(q), est = t * claim + (1 - t) * prior;
+  // a bold bot gambles more; nobody wants a stack that probably costs points
+  return est + (q.bold - .5) * 2 + (Math.random() - .5) * 1.6 > .6;
+}
+// ---------------------------------------------------------------- a game
+async function game() {
+  deck = newDeck(); seen = new Set();
+  const d = deck.slice();
+  P.forEach(p => { p.hand = d.splice(0, HAND); p.score = 0; p.lies = 0; p.truths = 0; p.say = ""; });
+  aside = d; turn = Math.floor(Math.random() * 3);
+  drawSeats(); drawHand(); setClaim(null); $("stack").innerHTML = "";
+  log("Dealing… <b>" + P[turn].name + "</b> go" + (turn ? "es" : "") + " first.");
+  await sleep(900);
+  while (P.some(p => p.hand.length)) {
+    const p = P[turn];
+    if (p.hand.length) await round(turn);
+    turn = (turn + 1) % 3;
+  }
+  end();
+}
+async function round(i) {
+  const p = P[i];
+  mark(i, "on");
+  let play;
+  if (p.bot) { log(`<b>${p.name}</b> is choosing cards…`); await sleep(900 + Math.random() * 700); play = botPlay(p); }
+  else play = await humanPlay();
+  const { cards, claim } = play, k = cards.length;
+  p.hand = p.hand.filter(c => !cards.includes(c));
+  drawSeats(); drawHand(); mark(i, "on");
+  showStack(cards, i); setClaim(i, claim, k);
+  log(`<b>${p.name}</b> play${i ? "s" : ""} ${k} card${k > 1 ? "s" : ""}: “It's worth ${sign(claim) || "0"}!”`);
+  await sleep(700 + k * 110);
+  // the next player, then the one after, may pick the stack up
+  let taker = null;
+  for (let j = 1; j <= 2 && taker == null; j++) {
+    const q = (i + j) % 3;
+    mark(q, "dec");
+    let yes;
+    if (P[q].bot) {
+      log(`<b>${P[q].name}</b> is thinking…`); await sleep(900 + Math.random() * 900);
+      yes = botDecide(P[q], i, claim, k);
+      say(q, (yes ? P[q].line.pick : P[q].line.pass)[Math.floor(Math.random() * 3)]);
+    } else yes = await humanDecide(i, claim, k);
+    if (yes) taker = q;
+    else if (!P[q].bot) log("You pass.");
+    await sleep(350);
+  }
+  const back = taker == null;
+  if (back) { taker = i; log(`Nobody wanted it, so <b>${p.name === "You" ? "you take" : p.name + " takes"}</b> it back.`); await sleep(700); }
+  mark(taker, "on");
+  // show everyone what was really in there
+  await flipStack();
+  cards.forEach(c => seen.add(c.id));
+  const real = sum(cards), lied = real !== claim;
+  if (lied) p.lies++; else p.truths++;
+  P[taker].score += real;
+  let msg = `It was really <b>${sign(real) || "0"}</b>` + (lied ? " — a lie!" : " — the truth.");
+  const tp = seatPos(taker);
+  pop(sign(real) || "0", real >= 0 ? "#fde047" : "#93c5fd", tp.x, tp.y - 30);
+  tone(real >= 0 ? 760 : 200, .25, real >= 0 ? "triangle" : "sawtooth", .06);
+  if (lied && !back) {
+    p.score -= LIE; msg += ` <b>${p.name === "You" ? "You lose" : p.name + " loses"} ${LIE}</b> for lying.`;
+    const lp = seatPos(i); setTimeout(() => pop("−" + LIE + " liar", "#f87171", lp.x, lp.y - 30), 350);
+    if (p.bot) say(i, p.line.lie[Math.floor(Math.random() * 2)]);
+  }
+  log(`${P[taker].name === "You" ? "You get" : P[taker].name + " gets"} it. ` + msg);
+  drawSeats(); mark(taker, "on");
+  await sleep(1700);
+  await sendStack(taker); setClaim(null);
+  P.forEach(q => q.say = ""); drawSeats(); mark(null);
+}
+// ---------------------------------------------------------------- start and end
+function demoCards() {
+  return [{ happy: true, n: 2, v: 2 }, { happy: false, n: 3, v: -3 }, { happy: true, n: 1, v: 1 }].map(c => { const e = cardEl(c, false); return e.outerHTML; }).join("");
+}
+function intro() {
+  const best = +(localStorage.getItem(BEST) || 0);
+  $("panel").innerHTML = `<div class="box"><h1>Happy or Sad</h1><div class="demo">${demoCards()}</div>
+  <ol><li><b>Happy cards</b> add points, <b>sad cards</b> take them away. You and two bots get ${HAND} cards each.</li>
+  <li>On your turn put <b>1–5 cards</b> face down and <b>say what they're worth</b>. You can lie.</li>
+  <li>The next player, then the one after, can <b>pick the stack up</b> or <b>pass</b>. If both pass, it goes back to you.</li>
+  <li>The stack is shown to everyone. Whoever took it scores it. If someone picked up your lie, <b>you lose ${LIE}</b>.</li>
+  <li>When every hand is empty, the most points wins.</li></ol>
+  <button id="go">Play</button><button id="speed" class="grey">Speed mode (the old reflex game)</button>${best ? `<div class="best">Best score: ${best}</div>` : ""}</div>`;
+  $("panel").hidden = false;
+  $("go").onclick = () => { $("panel").hidden = true; tone(520, .06); game(); };
+  $("speed").onclick = () => { location.href = "faces-speed.html"; };
+}
+function end() {
+  const order = P.slice().sort((a, b) => b.score - a.score), win = order[0] === P[0] && order[1].score < P[0].score;
+  const pts = Math.max(0, P[0].score + (win ? 10 : 0)), best = +(localStorage.getItem(BEST) || 0);
+  if (pts > best) try { localStorage.setItem(BEST, pts); } catch (e) {}
+  try { const C = window.parent !== window && window.parent.Cloud; if (C && C.sb && C.user && pts > 0) C.sb.rpc("submit_score", { g: "faces", s: pts }).then(() => {}, () => {}); } catch (e) {}
+  tone(win ? 880 : 180, .4, win ? "triangle" : "sawtooth", .06);
+  $("panel").innerHTML = `<div class="box"><h2>${win ? "You win! 😊" : order[0].score === P[0].score ? "A tie 😐" : order[0].name + " wins ☹"}</h2>
+  ${order.map((p, k) => `<div class="rank"><span style="font-size:24px">${p.av}</span><span>${k + 1}. ${p.name}<br><small style="color:#94a3b8">${p.lies} lie${p.lies === 1 ? "" : "s"}, ${p.truths} truth${p.truths === 1 ? "" : "s"}</small></span><b>${sign(p.score) || 0}</b></div>`).join("")}
+  <div class="best">Score ${pts}${win ? " (includes +10 for winning)" : ""}${pts > best ? " — new best!" : best ? " · best " + best : ""}</div>
+  <button id="again">Play again</button><button id="rules" class="grey">How to play</button></div>`;
+  $("panel").hidden = false;
+  $("again").onclick = () => { $("panel").hidden = true; game(); };
+  $("rules").onclick = intro;
+}
+addEventListener("resize", () => { if (P[0].hand) drawHand(); });
+P.forEach(p => { p.hand = []; p.score = 0; p.lies = 0; p.truths = 0; });
+drawSeats(); intro();
 </script></body></html>
