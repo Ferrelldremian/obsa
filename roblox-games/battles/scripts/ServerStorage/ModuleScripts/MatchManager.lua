@@ -22,27 +22,32 @@ local timeLeft = displayValues:WaitForChild("TimeLeft")
 
 -- Creates a new timer object to be used to keep track of match time
 local myTimer = timer.new()
+local matchOver = false
 
 -- Local functions
 local function stopTimer()
+	matchOver = true
 	myTimer:stop()
 end
 
-local function timeUp()
-   matchEnd:Fire(gameSettings.endStates.TimerUp)
+local function timeUp(completed)
+	-- completed is false when the timer was stopped early (someone already won)
+	if completed and not matchOver then
+		matchEnd:Fire(gameSettings.endStates.TimerUp)
+	end
 end
+-- Connect once (connecting every match made the old version fire several times)
+myTimer.finished:Connect(timeUp)
 
 local function startTimer()
 	print("Timer started")
+	matchOver = false
 	myTimer:start(gameSettings.matchDuration)
-	myTimer.finished:Connect(timeUp)
-	
-	while myTimer:isRunning()do
+
+	while myTimer:isRunning() do
 		-- Adding +1 makes sure the timer display ends at 1 instead of 0
-		time()timeLeft.Value = (math.floor(myTimer:getTimeLeft() + 1))
-		
-		-- By bot setting the time for wait, it offers more accurate looping
-		task.wait()
+		timeLeft.Value = math.floor((myTimer:getTimeLeft() or 0) + 1)
+		task.wait(0.2)
 	end
 end
 
@@ -57,9 +62,13 @@ function MatchManager.getEndStatus(endState)
 	
 	if endState == gameSettings.endStates.FoundWinner then
 		local winnerName = playerManager.getWinnerName()
-		statusToReturn = "Winner is:"..winnerName
+		statusToReturn = "Winner: " .. winnerName .. "!"
 	elseif endState == gameSettings.endStates.TimerUp then
-		statusToReturn = "Time ran out!"
+		local winnerName = playerManager.timeUp()
+		statusToReturn = winnerName and ("Time's up! " .. winnerName .. " wins on kills") or "Time ran out!"
+	elseif endState == gameSettings.endStates.NoPlayers then
+		playerManager.stopMatch()
+		statusToReturn = "Everyone left the arena"
 	else 
 	    statusToReturn = "Error found"
 	end
