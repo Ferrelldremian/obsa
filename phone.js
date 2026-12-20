@@ -1117,7 +1117,7 @@ const Phone = (() => {
   };
   const gIcon = id => `<svg viewBox="0 0 24 24">${GI[id] || ""}</svg>`;
   const GAMES = [
-    { id: "faces", name: "Happy or Sad", c: "#fde047", d: "3-player card game. Play up to 5 cards, bluff, pick or pass." },
+    { id: "faces", name: "Good Face Bad Face", c: "#fde047", d: "Build a stack of good and bad faces. Turn over or pass. First to 4 good faces wins." },
     { id: "dice", name: "Bluff Dice", c: "#f59e0b", d: "Bet on hidden dice, call out liars. Every bot has a tell." },
     { id: "vaultbreakers", name: "Vaultbreakers 2D", c: "#fbbf24", d: "Raid the vault, loot gear, get out alive" },
     { id: "dig", name: "Vault Digger", c: "#d97706", d: "Dig deep, outrun the lava" },
