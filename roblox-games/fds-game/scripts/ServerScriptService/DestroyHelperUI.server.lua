@@ -1319,6 +1319,7 @@ task.spawn(function()
 		["Hunter Rifle"] = { damage = 34, cooldown = 0.6, color = Color3.fromRGB(255, 60, 60) },
 		["Prop Gun"] = { damage = 25, cooldown = 0.45, color = Color3.fromRGB(255, 200, 60), missPenalty = 4 },
 		["Zombie Blaster"] = { damage = 25, cooldown = 0.4, color = Color3.fromRGB(120, 255, 120) },
+		["Sheriff Revolver"] = { damage = 100, cooldown = 1.4, color = Color3.fromRGB(255, 215, 80) },
 	}
 	FDShared.GUNS = GUNS
 
@@ -1424,6 +1425,7 @@ task.spawn(function()
 		{ name = "Zombie Infection", icon = "🧟", time = 180, hide = 8, desc = "Zombies infect by touch. Humans have blasters. Survive!" },
 		{ name = "Floor is Lava", icon = "🌋", time = 150, hide = 0, desc = "The lava rises. Climb buildings or build up to survive." },
 		{ name = "Tag", icon = "🏃", time = 120, hide = 3, desc = "Don't be IT. Whoever was IT the least time wins." },
+		{ name = "Murder Mystery", icon = "🔪", time = 180, hide = 6, desc = "One secret Murderer, one secret Sheriff. Act innocent, read people, don't shoot the wrong one." },
 	}
 	local byName = {}
 	local menu = {}
@@ -1651,12 +1653,25 @@ task.spawn(function()
 		if round.mode == "Prop Hunt" then return a == "Hunter" and v == "Prop" end
 		if round.mode == "Hunter" then return a == "Hunter" and v == "Runner" end
 		if round.mode == "Zombie Infection" then return a == "Human" and v == "Zombie" end
+		if round.mode == "Murder Mystery" and gunName == "Sheriff Revolver" then
+			local secret = round.data.secret or {}
+			if secret[victim] ~= "Murderer" then
+				-- shot an innocent: the shooter goes down too
+				task.defer(function()
+					local h = humOf(attacker)
+					if h then h.Health = 0 end
+					tell(attacker, "You shot an innocent! You're out.", Color3.fromRGB(255, 90, 90))
+				end)
+			end
+			return true
+		end
 		return false
 	end
 
 	-- what each mode does: setup(players), onTick() -> result text or nil, onCharacter(p)
 	local LOGIC = {}
 
+	local armMurderMystery -- Murder Mystery: gives the knife / revolver (defined below)
 	local function applyRole(p)
 		local r = role(p)
 		if r == "Seeker" then
@@ -1681,6 +1696,7 @@ task.spawn(function()
 			highlight(p, Color3.fromRGB(255, 120, 0)); setSpeed(p, 20)
 		elseif r == "Player" then
 			highlight(p, nil); setSpeed(p, 16)
+			if round and round.mode == "Murder Mystery" then armMurderMystery(p) end
 		end
 		if r == "Human" then
 			local bp = p:FindFirstChild("Backpack")
@@ -1875,6 +1891,132 @@ task.spawn(function()
 		end,
 	}
 
+	-- Murder Mystery -----------------------------------------------------
+	-- Everyone looks the same and is a "Player". Only the server (and each player
+	-- for themselves) knows who the Murderer and the Sheriff are.
+	local function makeKnife()
+		local tool = Instance.new("Tool")
+		tool.Name = "Knife"
+		tool.CanBeDropped = false
+		tool.ToolTip = "Get close and click"
+		local handle = Instance.new("Part")
+		handle.Name = "Handle"
+		handle.Size = Vector3.new(0.3, 0.3, 2.2)
+		handle.Color = Color3.fromRGB(200, 205, 215)
+		handle.Material = Enum.Material.Metal
+		handle.CanCollide = false
+		handle.Parent = tool
+		tool.GripForward = Vector3.new(0, -1, 0)
+		tool.GripUp = Vector3.new(0, 0, 1)
+		tool.GripPos = Vector3.new(0, 0, -0.6)
+		local lastStab = 0
+		tool.Activated:Connect(function()
+			if not round or round.mode ~= "Murder Mystery" or os.clock() < (round.hideUntil or 0) then return end
+			if os.clock() - lastStab < 0.8 then return end
+			lastStab = os.clock()
+			local owner = Players:GetPlayerFromCharacter(tool.Parent)
+			local secret = round.data.secret or {}
+			if not owner or secret[owner] ~= "Murderer" then return end
+			local best, bestD = nil, 7
+			for _, p in ipairs(withRole("Player")) do
+				if p ~= owner then
+					local ra, rb = rootOf(owner), rootOf(p)
+					local d = ra and rb and (ra.Position - rb.Position).Magnitude
+					if d and d < bestD then best, bestD = p, d end
+				end
+			end
+			if best then
+				local h = humOf(best)
+				if h then
+					local tag = Instance.new("ObjectValue")
+					tag.Name = "creator"
+					tag.Value = owner
+					tag.Parent = h
+					h.Health = 0
+				end
+			end
+		end)
+		return tool
+	end
+	local function hasTool(p, name)
+		local bp = p:FindFirstChild("Backpack")
+		return (bp and bp:FindFirstChild(name)) or (p.Character and p.Character:FindFirstChild(name))
+	end
+	armMurderMystery = function(p)
+		local secret = round and round.data.secret
+		if not secret then return end
+		local bp = p:FindFirstChild("Backpack")
+		if not bp then return end
+		if secret[p] == "Murderer" and not hasTool(p, "Knife") then
+			makeKnife().Parent = bp
+		elseif secret[p] == "Sheriff" and not hasTool(p, "Sheriff Revolver") then
+			giveGun(p, "Sheriff Revolver")
+		end
+	end
+	local function murdererOf()
+		for p, r in pairs(round.data.secret or {}) do
+			if r == "Murderer" then return p end
+		end
+		return nil
+	end
+
+	LOGIC["Murder Mystery"] = {
+		setup = function(list)
+			local s = shuffled(list)
+			round.data.secret = {}
+			for i, p in ipairs(s) do
+				round.data.secret[p] = (i == 1 and "Murderer") or (i == 2 and "Sheriff") or "Innocent"
+				setRole(p, "Player")
+			end
+		end,
+		reveal = function(p)
+			local r = round.data.secret[p]
+			if r == "Murderer" then
+				tell(p, "🔪 You are the MURDERER. Act normal. Get close and stab.", Color3.fromRGB(255, 70, 70))
+			elseif r == "Sheriff" then
+				tell(p, "🔫 You are the SHERIFF. One shot - make sure it's the Murderer.", Color3.fromRGB(90, 170, 255))
+			else
+				tell(p, "🙂 You are INNOCENT. Watch everyone. Who's acting weird?", Color3.fromRGB(150, 255, 150))
+			end
+		end,
+		tick = function()
+			local m = murdererOf()
+			if not m or m.Parent ~= Players or role(m) ~= "Player" or not alive(m) then
+				return "The Murderer (" .. (m and m.DisplayName or "?") .. ") was stopped! Innocents win", "Player"
+			end
+			local others = 0
+			for _, p in ipairs(withRole("Player")) do
+				if p ~= m then others += 1 end
+			end
+			if others == 0 then return "🔪 " .. m.DisplayName .. " the Murderer got everyone!", "Player" end
+			return nil
+		end,
+		timeUp = function()
+			local m = murdererOf()
+			if m then setRole(m, "Out") end
+			return "⏰ Innocents survived! The Murderer was " .. (m and m.DisplayName or "?"), "Player"
+		end,
+		died = function(p)
+			local secret = round.data.secret
+			if secret[p] == "Sheriff" then
+				-- someone innocent secretly picks the revolver up
+				local candidates = {}
+				for _, q in ipairs(withRole("Player")) do
+					if q ~= p and secret[q] == "Innocent" then table.insert(candidates, q) end
+				end
+				if #candidates > 0 then
+					local heir = candidates[math.random(1, #candidates)]
+					secret[heir] = "Sheriff"
+					secret[p] = "Innocent"
+					armMurderMystery(heir)
+					tell(heir, "🔫 You picked up the Sheriff's revolver! You're the Sheriff now.", Color3.fromRGB(90, 170, 255))
+					announce("🔫 The Sheriff is down... someone picked up the revolver", Color3.fromRGB(255, 215, 80))
+				end
+			end
+			return "You were taken out! Watch from the box."
+		end,
+	}
+
 	------------------------------------------------------------ running a round
 	local function respawnAll()
 		for _, p in ipairs(Players:GetPlayers()) do
@@ -1946,7 +2088,11 @@ task.spawn(function()
 		for _, p in ipairs(list) do
 			applyRole(p)
 			if p.Character then watchDeath(p, p.Character) end
-			tell(p, mode.icon .. " " .. modeName:upper() .. " - you are " .. (role(p) == "Player" and "playing" or ("a " .. role(p))), Color3.fromRGB(255, 215, 70))
+			if logic.reveal then
+				logic.reveal(p)
+			else
+				tell(p, mode.icon .. " " .. modeName:upper() .. " - you are " .. (role(p) == "Player" and "playing" or ("a " .. role(p))), Color3.fromRGB(255, 215, 70))
+			end
 		end
 		-- seekers / hunters / zombies wait with their eyes closed
 		if mode.hide > 0 then

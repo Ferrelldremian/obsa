@@ -439,3 +439,134 @@ vbBtn.MouseButton1Click:Connect(function()
 	vbBtn.Text = "Teleporting..."
 	goVB:FireServer()
 end)
+
+
+--------------------------------------------------------------------------
+-- Locked safe: crack the code. Pick a digit for each dial, then TRY.
+-- 🟢 = right digit, right spot. 🟡 = right digit, wrong spot.
+--------------------------------------------------------------------------
+local SafeRE = Remotes:WaitForChild("Safe", 30)
+if SafeRE then
+	local safeGui = new("Frame", gui, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(330, 380),
+		BackgroundColor3 = Color3.fromRGB(28, 32, 44),
+		Visible = false,
+		ZIndex = 20,
+	})
+	corner(safeGui, 16)
+	local title = new("TextLabel", safeGui, {
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 34),
+		Text = "🔒 LOCKED SAFE", TextColor3 = Color3.fromRGB(120, 200, 255), ZIndex = 21,
+	})
+	local info = new("TextLabel", safeGui, {
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 42), Size = UDim2.new(1, -24, 0, 34),
+		Text = "", TextColor3 = WHITE, ZIndex = 21,
+	})
+	local history = new("Frame", safeGui, {
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 82), Size = UDim2.new(1, -24, 0, 170), ZIndex = 21,
+	})
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 3)
+	list.Parent = history
+	local dialsRow = new("Frame", safeGui, {
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 258), Size = UDim2.new(1, -24, 0, 56), ZIndex = 21,
+	})
+	local tryBtn = button(safeGui, "TRY", Color3.fromRGB(60, 170, 90), {
+		Position = UDim2.new(0, 12, 1, -56), Size = UDim2.new(0.62, -12, 0, 44), ZIndex = 21,
+	})
+	local quitBtn = button(safeGui, "GIVE UP", Color3.fromRGB(150, 60, 60), {
+		Position = UDim2.new(0.62, 6, 1, -56), Size = UDim2.new(0.38, -18, 0, 44), ZIndex = 21,
+	})
+
+	local dials, values = {}, {}
+	local maxDigit, triesLeft, deadline = 6, 0, 0
+	local busy = false
+
+	local function addLine(text, color)
+		new("TextLabel", history, {
+			BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), Text = text,
+			TextColor3 = color or WHITE, ZIndex = 21,
+		})
+	end
+	local function clearHistory()
+		for _, c in ipairs(history:GetChildren()) do
+			if c:IsA("TextLabel") then c:Destroy() end
+		end
+	end
+	local function buildDials(n)
+		for _, dl in ipairs(dials) do dl:Destroy() end
+		dials, values = {}, {}
+		for i = 1, n do
+			values[i] = 1
+			local w = 1 / n
+			local b = button(dialsRow, "1", Color3.fromRGB(70, 80, 110), {
+				Position = UDim2.new(w * (i - 1), 4, 0, 0), Size = UDim2.new(w, -8, 1, 0), ZIndex = 22,
+			})
+			b.MouseButton1Click:Connect(function()
+				values[i] = values[i] % maxDigit + 1
+				b.Text = tostring(values[i])
+				sfx("Dig", 0.4)
+			end)
+			dials[i] = b
+		end
+	end
+	local function refreshInfo()
+		local left = math.max(0, math.ceil(deadline - os.clock()))
+		info.Text = ("Tries left: %d   ·   %ds\nTap a dial to change it (1-%d)"):format(triesLeft, left, maxDigit)
+	end
+	local function close(delay)
+		task.delay(delay or 0, function()
+			safeGui.Visible = false
+		end)
+	end
+
+	tryBtn.MouseButton1Click:Connect(function()
+		if busy or not safeGui.Visible or triesLeft <= 0 then return end
+		busy = true
+		SafeRE:FireServer("guess", table.clone(values))
+		task.delay(0.4, function() busy = false end)
+	end)
+	quitBtn.MouseButton1Click:Connect(function()
+		SafeRE:FireServer("giveup")
+	end)
+
+	SafeRE.OnClientEvent:Connect(function(kind, a, b, c, dd, e)
+		if kind == "open" then
+			clearHistory()
+			maxDigit, triesLeft, deadline = c, dd, os.clock() + e
+			buildDials(b)
+			title.Text = "🔒 LOCKED SAFE  ·  worth " .. tostring(a) .. "+"
+			addLine("Find the " .. b .. "-digit code. 🟢 right spot  🟡 wrong spot", Color3.fromRGB(200, 200, 220))
+			refreshInfo()
+			safeGui.Visible = true
+			sfx("Rare", 0.8)
+			task.spawn(function()
+				while safeGui.Visible and triesLeft > 0 do
+					refreshInfo()
+					task.wait(1)
+				end
+			end)
+		elseif kind == "result" then
+			local pegs = string.rep("🟢", b) .. string.rep("🟡", c)
+			if pegs == "" then pegs = "⚫ none" end
+			addLine(tostring(a):gsub(".", "%0 ") .. "  →  " .. pegs)
+			triesLeft = dd
+			refreshInfo()
+			sfx("Zap", 0.5)
+		elseif kind == "win" then
+			addLine(tostring(a):gsub(".", "%0 ") .. "  →  " .. string.rep("🟢", #tostring(a)), Color3.fromRGB(120, 255, 140))
+			title.Text = "🔓 CRACKED in " .. tostring(c) .. "!  +" .. tostring(b)
+			triesLeft = 0
+			sfx("Fanfare", 1)
+			close(2.5)
+		elseif kind == "fail" then
+			title.Text = "💥 Locked out! Code was " .. tostring(a)
+			addLine("Scraps inside: +" .. tostring(b), Color3.fromRGB(255, 180, 120))
+			triesLeft = 0
+			sfx("Boom", 0.6)
+			close(2.5)
+		end
+	end)
+end

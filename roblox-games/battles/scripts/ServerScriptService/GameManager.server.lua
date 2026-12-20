@@ -30,6 +30,9 @@ do
 		local victim = Players:GetPlayerFromCharacter(humanoid.Parent)
 		local myTeam = attacker:GetAttribute("BTeam")
 		if victim and myTeam and victim:GetAttribute("BTeam") == myTeam then return end
+		-- Traitor mode: traitors can't hurt each other (the list lives in ServerStorage, hidden from players)
+		local traitorSet = ServerStorage:FindFirstChild("TraitorSet")
+		if victim and traitorSet and traitorSet:FindFirstChild(tostring(attacker.UserId)) and traitorSet:FindFirstChild(tostring(victim.UserId)) then return end
 		for _, v in ipairs(humanoid:GetChildren()) do
 			if v.Name == "creator" then v:Destroy() end
 		end
@@ -465,7 +468,11 @@ Players.PlayerRemoving:Connect(function(p)
 end)
 
 local function openVote()
-	local pool = table.clone(gameSettings.modes)
+	local pool = {}
+	local n = #Players:GetPlayers()
+	for _, m in ipairs(gameSettings.modes) do
+		if n >= (m.minPlayers or 0) then table.insert(pool, m) end
+	end
 	for i = #pool, 2, -1 do
 		local j = math.random(1, i)
 		pool[i], pool[j] = pool[j], pool[i]

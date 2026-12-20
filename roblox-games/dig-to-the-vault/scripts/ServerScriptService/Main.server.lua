@@ -45,6 +45,7 @@ local ThrowRE = makeRemote("ThrowTNT")
 local RedeemRF = makeRemote("Redeem", "RemoteFunction")
 local PrestigeRE = makeRemote("Prestige")
 local PerkRE = makeRemote("BuyPerk")
+local SafeRE = makeRemote("Safe")
 Remotes.Parent = ReplicatedStorage
 
 --------------------------------------------------------------------------
@@ -296,6 +297,9 @@ end
 
 local function roll(depth)
 	local L = luck()
+	if depth >= Config.SAFE_MIN_DEPTH and rng:NextNumber() < Config.SAFE_CHANCE * L then
+		return "safe", nil
+	end
 	for _, t in ipairs(Config.Treasures) do
 		if depth >= t.minDepth and depth <= t.maxDepth and rng:NextNumber() < t.chance * L then
 			return "treasure", t
@@ -338,6 +342,26 @@ local function spawnBlock(x, y, z)
 			p.Color = layer.color
 			p.Material = layer.material
 		end
+	elseif kind == "safe" then
+		name, hp, value = "Locked Safe", layer.hp * 2, Config.safeValue(y)
+		p.Color = Color3.fromRGB(55, 60, 72)
+		p.Material = Enum.Material.DiamondPlate
+		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Top }) do
+			local sg = Instance.new("SurfaceGui")
+			sg.Face = face
+			sg.CanvasSize = Vector2.new(100, 100)
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1
+			t.Size = UDim2.fromScale(1, 1)
+			t.Text = "🔒"
+			t.TextScaled = true
+			t.Parent = sg
+			sg.Parent = p
+		end
+		local light = Instance.new("PointLight")
+		light.Range = 12
+		light.Color = Color3.fromRGB(120, 200, 255)
+		light.Parent = p
 	elseif kind == "ore" then
 		name, hp, value = info.name, math.ceil(layer.hp * 1.5), info.value
 		p.Color = info.color
@@ -850,9 +874,98 @@ local function luckyChance(d)
 	return 0.005 * ((d.Prestige or 0) + perk(d, "LuckyFinds"))
 end
 
+-- Locked safes: a code-cracking puzzle (see Config.SAFE_*)
+local safes = {} -- [player] = { code = {..}, tries = n, value = gold, expires = t }
+local function newCode()
+	local c = {}
+	for i = 1, Config.SAFE_LENGTH do
+		c[i] = rng:NextInteger(1, Config.SAFE_DIGITS)
+	end
+	return c
+end
+local function scoreGuess(code, guess)
+	local exact, near = 0, 0
+	local codeLeft, guessLeft = {}, {}
+	for i = 1, #code do
+		if guess[i] == code[i] then
+			exact += 1
+		else
+			codeLeft[code[i]] = (codeLeft[code[i]] or 0) + 1
+			guessLeft[guess[i]] = (guessLeft[guess[i]] or 0) + 1
+		end
+	end
+	for digit, n in pairs(guessLeft) do
+		near += math.min(n, codeLeft[digit] or 0)
+	end
+	return exact, near
+end
+local function openSafe(player, d, value, pos)
+	local s = safes[player]
+	if s and os.clock() < s.expires then
+		-- already cracking one: this one just pays out its gold
+		local gold = math.floor(value * 0.5 * multiplier(player, d))
+		d.Gold += gold
+		queueFX(player, pos, "🔓 +" .. Config.fmt(gold), Color3.fromRGB(120, 200, 255), true)
+		return
+	end
+	safes[player] = { code = newCode(), tries = Config.SAFE_TRIES, value = value, expires = os.clock() + Config.SAFE_SECONDS }
+	SafeRE:FireClient(player, "open", Config.fmt(value), Config.SAFE_LENGTH, Config.SAFE_DIGITS, Config.SAFE_TRIES, Config.SAFE_SECONDS)
+	notify(player, "🔒 You found a LOCKED SAFE! Crack the code for gold.", "treasure")
+end
+SafeRE.OnServerEvent:Connect(function(player, cmd, guess)
+	local s = safes[player]
+	local d = data[player]
+	if not s or not d then
+		return
+	end
+	if cmd == "giveup" or os.clock() > s.expires then
+		safes[player] = nil
+		local gold = math.floor(s.value * 0.1 * multiplier(player, d))
+		d.Gold += gold
+		markDirty(player)
+		SafeRE:FireClient(player, "fail", table.concat(s.code, ""), Config.fmt(gold))
+		return
+	end
+	if cmd ~= "guess" or type(guess) ~= "table" or #guess ~= Config.SAFE_LENGTH then
+		return
+	end
+	local clean = {}
+	for i = 1, Config.SAFE_LENGTH do
+		local g = tonumber(guess[i])
+		if not g or g < 1 or g > Config.SAFE_DIGITS or g % 1 ~= 0 then
+			return
+		end
+		clean[i] = g
+	end
+	s.tries -= 1
+	local exact, near = scoreGuess(s.code, clean)
+	if exact == Config.SAFE_LENGTH then
+		safes[player] = nil
+		-- every try you had left adds 40%
+		local gold = math.floor(s.value * (1 + 0.4 * s.tries) * multiplier(player, d))
+		d.Gold += gold
+		markDirty(player)
+		SafeRE:FireClient(player, "win", table.concat(clean, ""), Config.fmt(gold), Config.SAFE_TRIES - s.tries)
+		BannerRE:FireAllClients("🔓 " .. player.DisplayName .. " cracked a safe in " .. (Config.SAFE_TRIES - s.tries) .. " tries! +" .. Config.fmt(gold), GOLD_COLOR, "treasure")
+	elseif s.tries <= 0 then
+		safes[player] = nil
+		local gold = math.floor(s.value * 0.1 * multiplier(player, d))
+		d.Gold += gold
+		markDirty(player)
+		SafeRE:FireClient(player, "fail", table.concat(s.code, ""), Config.fmt(gold))
+	else
+		SafeRE:FireClient(player, "result", table.concat(clean, ""), exact, near, s.tries)
+	end
+end)
+Players.PlayerRemoving:Connect(function(player)
+	safes[player] = nil
+end)
+
 -- direct = loot goes straight to gold (nuke); fromPick = charges Super Dig
 local function collect(player, d, kind, value, item, y, pos, color, direct, fromPick)
-	if kind == "treasure" then
+	if kind == "safe" then
+		openSafe(player, d, value, pos)
+	elseif kind == "treasure" then
 		local gold = math.floor(value * multiplier(player, d))
 		d.Gold += gold
 		local isNew = not d.Treasures[item]
@@ -888,7 +1001,7 @@ local function collect(player, d, kind, value, item, y, pos, color, direct, from
 			end
 		end
 	end
-	if kind ~= "treasure" and not direct and rng:NextNumber() < luckyChance(d) then
+	if kind ~= "treasure" and kind ~= "safe" and not direct and rng:NextNumber() < luckyChance(d) then
 		local gold = math.floor(math.max(value * 25, (y + 1) * 10) * multiplier(player, d))
 		d.Gold += gold
 		queueFX(player, pos, "🍀 LUCKY +" .. Config.fmt(gold), Color3.fromRGB(120, 255, 120), true)

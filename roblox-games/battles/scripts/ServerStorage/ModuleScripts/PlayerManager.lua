@@ -60,6 +60,15 @@ local gunLevel = {}        -- Gun Game: [player] = ladder index
 local result = nil         -- { text = "...", winners = { players } } once someone has won
 local hill = nil           -- King of the Hill zone part
 local juggernaut = nil
+local secret = {}          -- Traitor mode: [player] = "Traitor" | "Innocent" | "Detective" (server only)
+
+-- Traitor list the weapon code can read; ServerStorage never reaches players
+local traitorSet = ServerStorage:FindFirstChild("TraitorSet")
+if not traitorSet then
+	traitorSet = Instance.new("Folder")
+	traitorSet.Name = "TraitorSet"
+	traitorSet.Parent = ServerStorage
+end
 
 -- All weapons from ServerStorage
 local allWeapons = {
@@ -130,6 +139,7 @@ local TEAM_COLORS = {
 	Blue = Color3.fromRGB(70, 140, 255),
 	Zombie = Color3.fromRGB(90, 230, 90),
 	Juggernaut = Color3.fromRGB(255, 170, 30),
+	Detective = Color3.fromRGB(80, 170, 255),
 }
 
 local function isActive(player)
@@ -201,6 +211,36 @@ local function playersOnTeam(team)
 	return t
 end
 
+local function secretCount(wantTraitor)
+	local n = 0
+	for _, p in ipairs(activePlayers) do
+		if (secret[p] == "Traitor") == wantTraitor then n += 1 end
+	end
+	return n
+end
+
+local function traitorsInGame()
+	local t = {}
+	for p, r in pairs(secret) do
+		if r == "Traitor" and p.Parent == Players then table.insert(t, p) end
+	end
+	return t
+end
+
+local function traitorNames()
+	local names = {}
+	for _, p in ipairs(traitorsInGame()) do table.insert(names, p.DisplayName) end
+	return table.concat(names, ", ")
+end
+
+local function innocentsLeft()
+	local t = {}
+	for _, p in ipairs(activePlayers) do
+		if secret[p] ~= "Traitor" then table.insert(t, p) end
+	end
+	return t
+end
+
 local function refreshInfo()
 	if not matchRunning then return end
 	local m = mode.name
@@ -222,6 +262,8 @@ local function refreshInfo()
 		modeInfo.Value = juggernaut and ("🛡 Juggernaut: %s - take them down!"):format(juggernaut.DisplayName) or ""
 	elseif m == "Infection" then
 		modeInfo.Value = ("🧟 Zombies %d  vs  %d Survivors"):format(countTeam("Zombie"), countTeam("Survivor"))
+	elseif m == "Traitor" then
+		modeInfo.Value = ("🕵 %d alive  ·  trust nobody"):format(#activePlayers)
 	else
 		modeInfo.Value = ("⚔ %d fighters left"):format(#activePlayers)
 	end
@@ -245,6 +287,12 @@ local function checkPlayerCount()
 	elseif m == "Infection" then
 		if countTeam("Survivor") == 0 then finish("The zombies took over!", playersOnTeam("Zombie"))
 		elseif countTeam("Zombie") == 0 then finish("The survivors cured everyone!", playersOnTeam("Survivor")) end
+	elseif m == "Traitor" then
+		if secretCount(true) == 0 then
+			finish("🕵 Every Traitor is out - the innocents win!", innocentsLeft())
+		elseif secretCount(false) == 0 then
+			finish("🔪 The Traitors win! (" .. traitorNames() .. ")", traitorsInGame())
+		end
 	elseif m == "Juggernaut" then
 		if juggernaut and not isActive(juggernaut) then
 			finish("The Juggernaut left - nobody wins", {})
@@ -294,6 +342,10 @@ local function loadoutOptions(player)
 		return { weapon = "Knockback Hammer", extra = "Shotgun", noClassic = true, ability = "Ground Slam" }
 	elseif m == "Infection" and team == "Zombie" then
 		return { weapon = "Knockback Hammer", noClassic = true, ability = "Dash" }
+	elseif m == "Traitor" then
+		-- everyone gets the same kind of kit so weapons give nobody away
+		if secret[player] == "Detective" then return { weapon = "Sniper", noClassic = true } end
+		return { noClassic = true }
 	end
 	return {}
 end
@@ -311,6 +363,23 @@ local function onDeath(player, humanoid)
 		battleFeed:FireAllClients("kill", killer.DisplayName, player.DisplayName)
 	else
 		battleFeed:FireAllClients("kill", nil, player.DisplayName)
+	end
+
+	if m == "Traitor" then
+		local wasTraitor = secret[player] == "Traitor"
+		battleFeed:FireAllClients("note", wasTraitor and ("🔪 " .. player.DisplayName .. " was a TRAITOR!") or ("🙂 " .. player.DisplayName .. " was innocent" .. (secret[player] == "Detective" and " (the Detective)" or "")))
+		-- killing an innocent as an innocent costs you health
+		if killer and secret[killer] ~= "Traitor" and not wasTraitor then
+			local kh = killer.Character and killer.Character:FindFirstChildOfClass("Humanoid")
+			if kh and kh.Health > 0 then
+				kh:TakeDamage(gameSettings.traitorKarma)
+				battleFeed:FireClient(killer, "note", "💔 That was an innocent! -" .. gameSettings.traitorKarma .. " HP")
+			end
+		end
+		removeActivePlayer(player)
+		task.wait(2)
+		respawnPlayerInLobby(player)
+		return
 	end
 
 	if m == "Free For All" then
@@ -527,6 +596,8 @@ function PlayerManager.sendPlayersToMatch()
 	gunLevel = {}
 	result = nil
 	juggernaut = nil
+	secret = {}
+	traitorSet:ClearAllChildren()
 	matchRunning = true
 
 	local everyone = Players:GetPlayers()
@@ -555,6 +626,24 @@ function PlayerManager.sendPlayersToMatch()
 
 	if m == "King of the Hill" then hill = makeHill() end
 
+	if m == "Traitor" then
+		local traitors = math.max(1, math.floor(#everyone / 4))
+		for i, player in ipairs(everyone) do
+			if i <= traitors then
+				secret[player] = "Traitor"
+				local tag = Instance.new("ObjectValue")
+				tag.Name = tostring(player.UserId)
+				tag.Value = player
+				tag.Parent = traitorSet
+			elseif i == traitors + 1 and #everyone >= 4 then
+				secret[player] = "Detective"
+				setTeam(player, "Detective")
+			else
+				secret[player] = "Innocent"
+			end
+		end
+	end
+
 	battleFeed:FireAllClients("start", mode.icon .. " " .. m:upper() .. "  ·  " .. randomArena.Name, mode.desc)
 
 	local availableSpawns = table.clone(allSpawns)
@@ -572,6 +661,20 @@ function PlayerManager.sendPlayersToMatch()
 
 	playersLeft.Value = #activePlayers
 	refreshInfo()
+
+	-- tell each player their secret role (only they see it)
+	if m == "Traitor" then
+		for _, player in ipairs(everyone) do
+			local r = secret[player]
+			local partners = {}
+			if r == "Traitor" then
+				for _, other in ipairs(everyone) do
+					if other ~= player and secret[other] == "Traitor" then table.insert(partners, other.Name) end
+				end
+			end
+			battleFeed:FireClient(player, "role", r, table.concat(partners, ","))
+		end
+	end
 
 	task.spawn(function()
 		while matchRunning do
@@ -620,6 +723,9 @@ function PlayerManager.timeUp()
 		else
 			text = "It's a draw!"
 		end
+	elseif m == "Traitor" then
+		winners = innocentsLeft()
+		text = "⏰ Time's up - the Traitors failed! (" .. traitorNames() .. ")"
 	elseif m == "Juggernaut" then
 		if juggernaut and isActive(juggernaut) then
 			winners = { juggernaut }
@@ -678,6 +784,8 @@ end
 function PlayerManager.resetPlayers()
 	matchRunning = false
 	if hill then hill:Destroy(); hill = nil end
+	secret = {}
+	traitorSet:ClearAllChildren()
 	modeInfo.Value = ""
 	for _, player in ipairs(Players:GetPlayers()) do
 		player:SetAttribute("InMatch", false)

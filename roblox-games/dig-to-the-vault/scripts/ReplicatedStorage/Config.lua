@@ -157,6 +157,20 @@ function Config.milestoneReward(depth)
 	return math.floor(2 * depth ^ 1.6)
 end
 
+-- Locked safes: rare blocks below SAFE_MIN_DEPTH. Breaking one starts a code-cracking puzzle:
+-- guess the SAFE_LENGTH-digit code (digits 1..SAFE_DIGITS) in SAFE_TRIES tries.
+-- After each guess you're told how many digits are right and in the right spot,
+-- and how many are right but in the wrong spot. Fewer tries = more gold.
+Config.SAFE_CHANCE = 0.0035
+Config.SAFE_MIN_DEPTH = 5
+Config.SAFE_LENGTH = 3
+Config.SAFE_DIGITS = 6
+Config.SAFE_TRIES = 6
+Config.SAFE_SECONDS = 120
+function Config.safeValue(depth)
+	return math.floor(math.max(600, 80 * (depth + 1) ^ 1.25))
+end
+
 function Config.fmt(n)
 	n = math.floor(n or 0)
 	local suffixes = { "", "K", "M", "B", "T", "Qa" }

@@ -35,7 +35,12 @@ GameSettings.modes = {
 	{ name = "Gun Game", icon = "🔫", time = 210, desc = "Every kill gives you the next weapon. Finish the list to win." },
 	{ name = "Juggernaut", icon = "🛡", time = 120, desc = "One huge-health Juggernaut vs everyone. Take it down!" },
 	{ name = "Infection", icon = "🧟", time = 150, desc = "Zombies with hammers. Anyone they kill turns. Survive!" },
+	-- minPlayers = only offered in the vote when this many are in the server
+	{ name = "Traitor", icon = "🕵", time = 210, minPlayers = 3, desc = "Someone here is a secret Traitor. Bluff, accuse, find them. One life." },
 }
+
+-- Traitor mode: damage you take for killing someone who was innocent
+GameSettings.traitorKarma = 50
 
 -- Gun Game weapon order (names from the ARSENAL in GameManager)
 GameSettings.gunLadder = { "Blaster", "Shotgun", "Flamethrower", "Freeze Ray", "Grenade Launcher", "Sniper", "Knockback Hammer" }

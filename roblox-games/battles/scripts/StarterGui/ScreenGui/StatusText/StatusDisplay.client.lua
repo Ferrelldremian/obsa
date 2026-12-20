@@ -109,6 +109,39 @@ end
 ---------------------------------------------------------------------
 -- Messages from the server
 ---------------------------------------------------------------------
+-- Traitor mode: your secret role (only you see it) + glow on your partners
+local secretLabel = Instance.new("TextLabel")
+secretLabel.Name = "SecretRole"
+secretLabel.AnchorPoint = Vector2.new(0.5, 0)
+secretLabel.Position = UDim2.new(0.5, 0, 0, 118)
+secretLabel.Size = UDim2.new(0, 420, 0, 24)
+secretLabel.BackgroundTransparency = 1
+secretLabel.Font = Enum.Font.GothamBlack
+secretLabel.TextSize = 17
+secretLabel.TextStrokeTransparency = 0.3
+secretLabel.Text = ""
+secretLabel.Parent = screenGui
+local partnerConns, partnerGlows = {}, {}
+local function clearSecret()
+	secretLabel.Text = ""
+	for _, c in ipairs(partnerConns) do c:Disconnect() end
+	for _, g in ipairs(partnerGlows) do g:Destroy() end
+	partnerConns, partnerGlows = {}, {}
+end
+local function glowPartner(char)
+	local h = Instance.new("Highlight")
+	h.FillColor = Color3.fromRGB(255, 40, 40)
+	h.OutlineColor = Color3.fromRGB(255, 40, 40)
+	h.FillTransparency = 0.75
+	h.Parent = char
+	table.insert(partnerGlows, h)
+end
+local SECRET_TEXT = {
+	Traitor = { "🔪 YOU ARE A TRAITOR", "🔪 Traitor - blend in, take them out one by one", Color3.fromRGB(255, 70, 70) },
+	Innocent = { "🙂 YOU ARE INNOCENT", "🙂 Innocent - find the Traitor (killing an innocent hurts you)", Color3.fromRGB(150, 255, 150) },
+	Detective = { "🔍 YOU ARE THE DETECTIVE", "🔍 Detective - everyone knows you're innocent. Lead the hunt", Color3.fromRGB(80, 170, 255) },
+}
+
 local feed = ReplicatedStorage:WaitForChild("BattleFeed", 30)
 if feed then
 	feed.OnClientEvent:Connect(function(kind, a, b, c)
@@ -120,17 +153,42 @@ if feed then
 			else
 				addFeedLine(b .. " was eliminated", color)
 			end
+		elseif kind == "role" then
+			clearSecret()
+			local t = SECRET_TEXT[a]
+			if t then
+				showBanner(t[1], t[3])
+				secretLabel.Text = t[2]
+				secretLabel.TextColor3 = t[3]
+			end
+			if a == "Traitor" then
+				local names = {}
+				for name in string.gmatch(tostring(b or ""), "[^,]+") do
+					table.insert(names, name)
+					local pl = Players:FindFirstChild(name)
+					if pl then
+						if pl.Character then glowPartner(pl.Character) end
+						table.insert(partnerConns, pl.CharacterAdded:Connect(glowPartner))
+						local dn = pl.DisplayName
+						names[#names] = dn
+					end
+				end
+				addFeedLine(#names > 0 and ("🔪 Your partner(s): " .. table.concat(names, ", ")) or "🔪 You're the only Traitor. Good luck.", Color3.fromRGB(255, 110, 110))
+			end
 		elseif kind == "start" then
+			clearSecret()
 			showBanner("FIGHT!  " .. tostring(a), Color3.fromRGB(255, 120, 70))
 			if b then addFeedLine(tostring(b), Color3.fromRGB(255, 215, 120)) end
 		elseif kind == "note" then
 			addFeedLine(tostring(a), Color3.fromRGB(200, 220, 255))
 		elseif kind == "winner" and c == true then
+			clearSecret()
 			showBanner("🏆 " .. tostring(a))
 		elseif kind == "winner" then
 			local suffix = (b and b > 0) and ("  (" .. b .. " kills)") or ""
 			showBanner("🏆 " .. a .. " WINS!" .. suffix)
 		elseif kind == "timeup" then
+			clearSecret()
 			showBanner("TIME'S UP", Color3.fromRGB(200, 200, 255))
 		end
 	end)
@@ -320,6 +378,7 @@ do
 		Red = { "🔴 RED TEAM", Color3.fromRGB(235, 70, 70) }, Blue = { "🔵 BLUE TEAM", Color3.fromRGB(70, 140, 255) },
 		Zombie = { "🧟 ZOMBIE - get them!", Color3.fromRGB(90, 230, 90) }, Survivor = { "🙂 SURVIVOR - stay alive", Color3.fromRGB(255, 255, 255) },
 		Juggernaut = { "🛡 YOU ARE THE JUGGERNAUT", Color3.fromRGB(255, 170, 30) }, Hunters = { "🎯 Take down the Juggernaut", Color3.fromRGB(255, 220, 120) },
+		Detective = { "🔍 DETECTIVE - everyone can see you", Color3.fromRGB(80, 170, 255) },
 	}
 	local badge = Instance.new("TextLabel")
 	badge.AnchorPoint = Vector2.new(0.5, 0)
