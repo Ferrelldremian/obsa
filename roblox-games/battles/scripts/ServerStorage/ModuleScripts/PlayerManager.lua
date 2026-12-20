@@ -122,6 +122,7 @@ local function checkPlayerCount()
 end
 
 local function removeActivePlayer(player)
+	player:SetAttribute("InMatch", false)
 	local i = table.find(activePlayers, player)
 	if i then
 		table.remove(activePlayers, i)
@@ -167,10 +168,17 @@ local function preparePlayer(player, whichSpawn)
 		if shield.Parent then shield:Destroy() end
 	end)
 
-	-- Give all weapons
-	for _, weaponTemplate in ipairs(allWeapons) do
-		local weapon = weaponTemplate:Clone()
-		weapon.Parent = character
+	-- Random weapon + ability for this player (see the ARSENAL in GameManager)
+	local giveLoadout = events:FindFirstChild("GiveLoadout")
+	if giveLoadout then
+		local ok, err = pcall(function()
+			giveLoadout:Invoke(player, character)
+		end)
+		if not ok then warn("Loadout failed: " .. tostring(err)) end
+	else
+		for _, weaponTemplate in ipairs(allWeapons) do
+			weaponTemplate:Clone().Parent = character
+		end
 	end
 
 	local humanoid = character:WaitForChild("Humanoid")
@@ -290,6 +298,9 @@ function PlayerManager.removeAllWeapons()
 end
 
 function PlayerManager.resetPlayers()
+	for _, player in ipairs(Players:GetPlayers()) do
+		player:SetAttribute("InMatch", false)
+	end
 	for _, player in ipairs(activePlayers) do
 		respawnPlayerInLobby(player)
 	end
