@@ -130,3 +130,150 @@ if feed then
 		end
 	end)
 end
+
+---------------------------------------------------------------------
+-- Weapons + abilities (player side)
+---------------------------------------------------------------------
+local UserInputService = game:GetService("UserInputService")
+local mouse = localPlayer:GetMouse()
+local action = ReplicatedStorage:WaitForChild("BattleAction", 30)
+
+local function aimPoint()
+	return mouse.Hit and mouse.Hit.Position or Vector3.zero
+end
+
+-- Loadout card (bottom left)
+local card = Instance.new("Frame")
+card.Name = "Loadout"
+card.AnchorPoint = Vector2.new(0, 1)
+card.Position = UDim2.new(0, 12, 1, -12)
+card.Size = UDim2.new(0, 250, 0, 86)
+card.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
+card.BackgroundTransparency = 0.25
+card.Visible = false
+Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
+card.Parent = screenGui
+
+local function cardLine(y, size, color)
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Position = UDim2.new(0, 10, 0, y)
+	t.Size = UDim2.new(1, -20, 0, size + 4)
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.Font = Enum.Font.GothamBold
+	t.TextSize = size
+	t.TextColor3 = color
+	t.TextWrapped = true
+	t.Parent = card
+	return t
+end
+local weaponLine = cardLine(6, 17, Color3.fromRGB(255, 220, 120))
+local weaponDesc = cardLine(26, 12, Color3.fromRGB(200, 200, 210))
+local abilityLine = cardLine(44, 17, Color3.fromRGB(120, 220, 255))
+local abilityDesc = cardLine(64, 12, Color3.fromRGB(200, 200, 210))
+
+-- Ability button (bottom right, also works on phones). Key: Q
+local abilityBtn = Instance.new("TextButton")
+abilityBtn.Name = "Ability"
+abilityBtn.AnchorPoint = Vector2.new(1, 1)
+abilityBtn.Position = UDim2.new(1, -24, 1, -150)
+abilityBtn.Size = UDim2.new(0, 96, 0, 96)
+abilityBtn.BackgroundColor3 = Color3.fromRGB(40, 140, 230)
+abilityBtn.TextColor3 = Color3.new(1, 1, 1)
+abilityBtn.Font = Enum.Font.GothamBlack
+abilityBtn.TextScaled = true
+abilityBtn.Visible = false
+Instance.new("UICorner", abilityBtn).CornerRadius = UDim.new(1, 0)
+local pad = Instance.new("UIPadding", abilityBtn)
+pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+abilityBtn.Parent = screenGui
+
+local readyAt = 0
+local function refreshLoadout()
+	local inMatch = localPlayer:GetAttribute("InMatch") == true
+	card.Visible = inMatch
+	abilityBtn.Visible = inMatch
+	weaponLine.Text = "🔫 " .. tostring(localPlayer:GetAttribute("WeaponName") or "")
+	weaponDesc.Text = tostring(localPlayer:GetAttribute("WeaponDesc") or "")
+	abilityLine.Text = "✨ " .. tostring(localPlayer:GetAttribute("Ability") or "") .. "  [Q]"
+	abilityDesc.Text = tostring(localPlayer:GetAttribute("AbilityDesc") or "")
+end
+for _, attr in ipairs({ "InMatch", "WeaponName", "Ability" }) do
+	localPlayer:GetAttributeChangedSignal(attr):Connect(function()
+		if attr == "Ability" then readyAt = 0 end
+		refreshLoadout()
+	end)
+end
+refreshLoadout()
+
+task.spawn(function()
+	while abilityBtn.Parent do
+		local left = readyAt - os.clock()
+		if left > 0 then
+			abilityBtn.Text = tostring(math.ceil(left))
+			abilityBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 80)
+		else
+			abilityBtn.Text = tostring(localPlayer:GetAttribute("Ability") or "")
+			abilityBtn.BackgroundColor3 = Color3.fromRGB(40, 140, 230)
+		end
+		task.wait(0.1)
+	end
+end)
+
+local function useAbility()
+	if action and os.clock() >= readyAt and localPlayer:GetAttribute("InMatch") then
+		action:FireServer("ability", aimPoint())
+	end
+end
+abilityBtn.Activated:Connect(useAbility)
+UserInputService.InputBegan:Connect(function(input, gp)
+	if not gp and input.KeyCode == Enum.KeyCode.Q then useAbility() end
+end)
+
+-- Fire the new weapons (they have no scripts of their own)
+local function watchTool(tool)
+	if not tool:IsA("Tool") or not tool:GetAttribute("BWeapon") or tool:GetAttribute("Hooked") then return end
+	tool:SetAttribute("Hooked", true)
+	local holding = false
+	tool.Activated:Connect(function()
+		holding = true
+		-- hold to keep firing (the server limits the fire rate)
+		while holding and tool.Parent == localPlayer.Character do
+			if action then action:FireServer("fire", aimPoint()) end
+			task.wait(0.12)
+		end
+	end)
+	tool.Deactivated:Connect(function() holding = false end)
+	tool.Unequipped:Connect(function() holding = false end)
+end
+local function watchContainer(c)
+	for _, t in ipairs(c:GetChildren()) do watchTool(t) end
+	c.ChildAdded:Connect(watchTool)
+end
+watchContainer(localPlayer:WaitForChild("Backpack"))
+if localPlayer.Character then watchContainer(localPlayer.Character) end
+localPlayer.CharacterAdded:Connect(watchContainer)
+
+-- Movement effects the server asks for (your own character moves on your device)
+if action then
+	action.OnClientEvent:Connect(function(kind, a)
+		local char = localPlayer.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if kind == "abilityUsed" then
+			readyAt = os.clock() + (tonumber(a) or 5)
+		elseif not root then
+			return
+		elseif kind == "knock" and typeof(a) == "Vector3" then
+			if hum then hum:ChangeState(Enum.HumanoidStateType.Freefall) end
+			root.AssemblyLinearVelocity += a
+		elseif kind == "dash" then
+			local look = workspace.CurrentCamera.CFrame.LookVector
+			local flat = Vector3.new(look.X, 0, look.Z).Unit
+			root.AssemblyLinearVelocity = flat * 110 + Vector3.new(0, 12, 0)
+		elseif kind == "superjump" then
+			if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+			root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, 120, root.AssemblyLinearVelocity.Z)
+		end
+	end)
+end
