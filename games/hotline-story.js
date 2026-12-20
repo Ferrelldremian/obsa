@@ -7,10 +7,12 @@
 // Loaded after hotline.html's own script, so it shares its globals ($, Room, esc, mode, over, ...).
 const GANGS = {
   you: { n: "You", c: "#22c55e" },
-  rats: { n: "Dock Rats", boss: "Rat King", av: "🐀", c: "#3b82f6", t: 0, pitch: .7, lts: ["Eel", "Barnacle Bill"] },
-  chop: { n: "Chop Kings", boss: "Big Wrench", av: "🔧", c: "#f97316", t: 1, pitch: .6, lts: ["Lugnut", "Sparks"] },
-  lucky: { n: "Lucky Seven", boss: "Madame Seven", av: "🎰", c: "#a855f7", t: 2, pitch: 1.3, lts: ["Dice", "Velvet Joe"] },
-  synd: { n: "The Syndicate", boss: "Mr. Grey", av: "🏢", c: "#ef4444", t: 3, pitch: .9, lts: ["Agent Blue", "The Accountant"] },
+  // each gang plays differently: greed (bribes work better), lies (how often the boss lies to you),
+  // temper (how easily a lie starts a war), para (how quickly they notice your hacks and taps)
+  rats: { n: "Dock Rats", boss: "Rat King", av: "🐀", c: "#3b82f6", t: 0, pitch: .7, lts: ["Eel", "Barnacle Bill"], trait: "💰 Greedy: loves a bribe, sells out anyone", greed: 1.6, lies: .15, temper: 1, para: 1 },
+  chop: { n: "Chop Kings", boss: "Big Wrench", av: "🔧", c: "#f97316", t: 1, pitch: .6, lts: ["Lugnut", "Sparks"], trait: "😡 Hot-headed: easy to fool into a war", greed: 1, lies: .1, temper: 1.6, para: .9 },
+  lucky: { n: "Lucky Seven", boss: "Madame Seven", av: "🎰", c: "#a855f7", t: 2, pitch: 1.3, lts: ["Dice", "Velvet Joe"], trait: "🃏 Gambler: makes deals, lies a lot", greed: 1.2, lies: .45, temper: 1.1, para: 1 },
+  synd: { n: "The Syndicate", boss: "Mr. Grey", av: "🏢", c: "#ef4444", t: 3, pitch: .9, lts: ["Agent Blue", "The Accountant"], trait: "🧐 Paranoid: spots your hacks and taps fast", greed: .8, lies: .2, temper: .9, para: 1.8 },
   vault: { n: "The Vault", c: "#eab308", t: 4 },
 };
 const GKEYS = ["rats", "chop", "lucky", "synd"];
@@ -42,6 +44,11 @@ const SHOP = [
 ];
 const CREW = { mika: ["💻", "Mika", 1.1], dee: ["👀", "Dee", 1.35], jax: ["🕶️", "Jax", .75], fixer: ["🎩", "The Fixer", .85] };
 const SKEY = "drex-hotline-kingpin";
+const gn = g => `<b style="color:${GANGS[g].c}">${GANGS[g].av} ${GANGS[g].n}</b>`;
+const she = g => bossOf(g) === "Madame Seven";
+const he = (g, cap) => { const w = she(g) ? "she" : "he"; return cap ? w[0].toUpperCase() + w.slice(1) : w; };
+const him = g => she(g) ? "her" : "him";
+const bossOf = g => (G.vips.find(v => v.g === g && v.boss && v.alive && !v.flipped) || { n: GANGS[g].boss }).n;
 const pick1 = a => a[Math.random() * a.length | 0];
 const rnd = (a, b) => a + (Math.random() * (b - a + 1) | 0);
 const money = n => "$" + Math.round(n).toLocaleString();
@@ -81,16 +88,24 @@ function freshGame() {
   });
   const rel = {}; GKEYS.forEach(a => { rel[a] = {}; GKEYS.forEach(b => { if (a !== b) rel[a][b] = rnd(10, 30); }); });
   return { night: 1, cash: 400, ap: 3, apMax: 3, homes: 3, own, str, vips, known: {}, intel: {}, cams: {}, heat: { rats: 0, chop: 0, lucky: 0, synd: 0 }, rel,
-    truce: {}, contracts: [], kit: {}, hits: [], leaks: [], wars: [], fallen: {}, arrows: [], intro: false, won: false, lost: false, warned: {} };
+    truce: {}, contracts: [], kit: {}, hits: [], leaks: [], wars: [], fallen: {}, arrows: [], intro: false, won: false, lost: false, warned: {},
+    trust: { rats: 25, chop: 25, lucky: 25, synd: 25 }, allies: {}, pacts: [], tapped: {} };
 }
 function loadCity() { try { const v = JSON.parse(localStorage.getItem(SKEY)); if (v && v.own && v.own.length === TERR.length && v.vips) return Object.assign(freshGame(), v); } catch (e) {} return freshGame(); }
 function saveCity() { try { localStorage.setItem(SKEY, JSON.stringify(G)); } catch (e) {} }
 G = loadCity();
 const vip = id => G.vips.find(v => v.id === id);
 const gangAlive = g => !G.fallen[g];
+const current = id => { const k = G.known[id], v = vip(id); return !!(k && v && v.alive && !v.flipped && k.night >= G.night); };
 const fresh = id => { const k = G.known[id], v = vip(id); return !!(k && v && v.alive && !v.flipped && k.at === v.at); };
 const seesStrength = i => G.cams[i] || G.intel[i] === G.night;
 const landOf = g => G.own.map((o, i) => o === g ? i : -1).filter(i => i >= 0);
+function whereNote(v) {
+  const k = G.known[v.id];
+  if (k.src) return `<span style='color:#fde047'>📞 ${GANGS[k.src].boss} says ${v.n.startsWith("Madame") ? "she" : "he"}'s here${k.night < G.night ? " (old tip)" : ""}</span>`;
+  return current(v.id) ? "<span style='color:#86efac'>here now</span>" : `<span style='color:#94a3b8'>seen night ${k.night}, may have moved</span>`;
+}
+const pactOf = (a, b) => (G.pacts || []).find(p => (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a));
 const topEnemy = g => GKEYS.filter(x => x !== g && gangAlive(x)).sort((a, b) => G.rel[g][b] - G.rel[g][a])[0];
 
 // ---------------------------------------------------------------- styles and overlays
@@ -101,6 +116,10 @@ css.textContent = `
 #mapTop{display:flex;gap:6px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 8px 6px;background:#06131fee;z-index:2;font-weight:800}
 #mapTop .t{flex:1;color:#34d399;font-size:16px;white-space:nowrap}#mapTop b{background:#0008;border:1px solid #ffffff22;border-radius:12px;padding:4px 7px;font-size:13px;white-space:nowrap}
 #mapTop button,#brief button,.mbtn{border:0;border-radius:12px;padding:7px 11px;background:#ffffff1a;color:#fff;font-weight:800;font-size:13px;cursor:pointer}
+#gbar{display:flex;gap:5px;padding:0 6px 6px;background:#06131fee}
+.gchip{flex:1;min-width:0;border:0;border-radius:12px;padding:5px 4px;color:#fff;font:800 11px system-ui;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;border-bottom:3px solid #0006;line-height:1.15}
+.gchip span{font-size:17px}.gchip i{font-style:normal;font-weight:700;font-size:10px;opacity:.95;white-space:nowrap}.gchip.dead{opacity:.35;filter:grayscale(1)}
+.gchip.ally{box-shadow:0 0 0 2px #fde047 inset}
 #scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;min-height:0}
 #scroll svg{display:block}
 .terr{cursor:pointer}.terr.sel{filter:brightness(1.4)}
@@ -140,8 +159,9 @@ document.head.appendChild(css);
 const el = id => { const d = document.createElement("div"); d.id = id; d.hidden = true; document.body.appendChild(d); return d; };
 const mapEl = el("map"), callEl = el("callUI"), shopEl = el("shop"), toastEl = el("toast"); toastEl.hidden = false;
 function toast(who, text) {
-  const c = CREW[who] || [who, ""], d = document.createElement("div");
-  d.innerHTML = `<b>${c[0]} ${c[1]} · now</b>${esc(text)}`; toastEl.append(d); while (toastEl.children.length > 2) toastEl.firstChild.remove();
+  const c = (CREW[who] || [who, ""]).slice(), d = document.createElement("div");
+  if (GANGS[who] && GANGS[who].lts) { c[0] = GANGS[who].av; c[1] = GANGS[who].boss; d.style.borderLeft = `6px solid ${GANGS[who].c}`; }
+  d.innerHTML = `<b>${c[0]} ${c[1]} · now</b>${text}`; toastEl.append(d); while (toastEl.children.length > 2) toastEl.firstChild.remove();
   setTimeout(() => d.remove(), 4500); Room.sound(880, .07, "sine", .04); if (navigator.vibrate) navigator.vibrate(25);
 }
 
@@ -150,7 +170,7 @@ let mapSel = null;
 function mapSVG() {
   const terr = TERR.map((t, i) => {
     const c = GANGS[G.own[i]].c, pts = CELLS[i].map(p => p.map(v => v.toFixed(1)).join(",")).join(" ");
-    return `<polygon class="terr${i === mapSel ? " sel" : ""}" data-i="${i}" points="${pts}" fill="${c}" fill-opacity="${G.own[i] === "you" ? .8 : .55}" stroke="#06131f" stroke-width="2.2" stroke-linejoin="round"/>`;
+    return `<polygon class="terr${i === mapSel ? " sel" : ""}" data-i="${i}" points="${pts}" fill="${c}" fill-opacity="${G.own[i] === "you" ? .85 : .74}" stroke="#06131f" stroke-width="2.6" stroke-linejoin="round"/>`;
   }).join("");
   // last night's attacks, like Risk arrows (yellow: the territory changed hands)
   const arrows = (G.arrows || []).map(([a, b, won]) => {
@@ -160,29 +180,33 @@ function mapSVG() {
     return `<path d="M${A.x},${A.y} Q${mx + ox},${my} ${Bt.x},${Bt.y}" fill="none" stroke="#7dd3fc" stroke-width="1.4" stroke-dasharray="3 3" opacity=".7"/><text x="${mx + ox * .62}" y="${my}" font-size="8" text-anchor="middle">⛴️</text>`; }).join("");
   const labels = TERR.map((t, i) => {
     const g = GANGS[G.own[i]], gang = !!g.lts, sees = seesStrength(i), army = i === HOME ? "🏠" : i === VAULT ? "💰" : sees ? G.str[i] : "?";
-    const icons = G.vips.filter(v => v.alive && !v.flipped && G.known[v.id] && G.known[v.id].at === i).map(v => `<tspan opacity="${fresh(v.id) ? 1 : .4}">${v.boss ? "👑" : "⭐"}</tspan>`).join("");
-    return `<g pointer-events="none"><circle cx="${t.x}" cy="${t.y}" r="8.5" fill="#06131f" stroke="${g.c}" stroke-width="1.4"/>
+    const icons = G.vips.filter(v => v.alive && !v.flipped && G.known[v.id] && G.known[v.id].at === i).map(v => `<tspan opacity="${current(v.id) ? 1 : .4}">${v.boss ? "👑" : "⭐"}${G.known[v.id].src ? "?" : ""}</tspan>`).join("");
+    return `<g pointer-events="none"><circle cx="${t.x}" cy="${t.y}" r="9" fill="${gang ? shade(g.c, -.55) : "#06131f"}" stroke="#fff" stroke-width="${gang ? 1.2 : .6}" stroke-opacity=".8"/>
       <text x="${t.x}" y="${t.y + 3.4}" font-size="${sees ? 10 : 9}" font-weight="900" text-anchor="middle" fill="${sees || !gang ? "#fff" : "#94a3b8"}">${army}</text>
-      <text x="${t.x}" y="${t.y + 19}" font-size="7" font-weight="800" text-anchor="middle" fill="#fff" stroke="#06131f" stroke-width="2.2" paint-order="stroke">${t.n}</text>
+      <text x="${t.x}" y="${t.y + 19}" font-size="7" font-weight="800" text-anchor="middle" fill="#fff" stroke="#06131f" stroke-width="2.2" paint-order="stroke">${gang ? g.av + " " : ""}${t.n}</text>
       ${icons ? `<text x="${t.x}" y="${t.y - 11}" font-size="8" text-anchor="middle">${icons}</text>` : ""}
       ${G.cams[i] ? `<text x="${t.x + 12}" y="${t.y + 3}" font-size="7">📹</text>` : ""}
       ${G.hits.some(h => h.at === i) || G.leaks.some(l => l.at === i) ? `<text x="${t.x - 13}" y="${t.y + 3}" font-size="7">🎯</text>` : ""}</g>`;
   }).join("");
   const coast = LAND.map(p => p.join(",")).join(" ");
+  const pacts = (G.pacts || []).filter(([a, b]) => G.allies[a] || G.allies[b] || G.tapped[a] >= G.night - 1 || G.tapped[b] >= G.night - 1).map(([a, b]) => {
+    const ca = landOf(a), cb = landOf(b); if (!ca.length || !cb.length) return "";
+    const mid = l => [l.reduce((s, i) => s + TERR[i].x, 0) / l.length, l.reduce((s, i) => s + TERR[i].y, 0) / l.length], A = mid(ca), B = mid(cb);
+    return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 3" opacity=".7"/><text x="${(A[0] + B[0]) / 2}" y="${(A[1] + B[1]) / 2}" font-size="9" text-anchor="middle">🤝</text>`; }).join("");
   return `<svg viewBox="-28 -24 356 470" width="100%" height="100%">
     <defs><filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="11"/></filter>
     <pattern id="wave" width="22" height="12" patternUnits="userSpaceOnUse"><path d="M0 8q5.5-5 11 0t11 0" fill="none" stroke="#1e3a5f" stroke-width="1"/></pattern>
     <marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5 0 10z" fill="#fff"/></marker></defs>
     <rect x="-28" y="-24" width="356" height="470" fill="#0b2239"/><rect x="-28" y="-24" width="356" height="470" fill="url(#wave)"/>
     <g filter="url(#wob)"><polygon points="${coast}" fill="#d6c7a1" stroke="#d6c7a1" stroke-width="10" stroke-linejoin="round"/><polygon points="${coast}" fill="#2a2f25"/>${terr}</g>
-    ${ferries}${arrows}${labels}
+    ${ferries}${pacts}${arrows}${labels}
     <text x="150" y="438" font-size="9" text-anchor="middle" fill="#7dd3fc" opacity=".8" font-weight="800">THE HARBOUR</text></svg>`;
 }
 function showMap(keepScroll) {
   mode = "story"; ST = null; over = true; Room.hide();
   const sc = $("scroll"), keep = keepScroll && sc ? [sc.scrollLeft, sc.scrollTop] : null;
   mapEl.innerHTML = `<div id="mapTop"><span class="t">🎩 Kingpin</span><b>🌙${G.night}</b><b>⚡${G.ap}/${G.apMax}</b><b>💵${money(G.cash).slice(1)}</b><b>${"🏠".repeat(Math.max(0, G.homes))}</b><button id="mBack">✕</button></div>
-    <div id="scroll"><div id="world">${mapSVG()}</div></div><div id="brief"></div>
+    <div id="gbar">${gangBar()}</div><div id="scroll"><div id="world">${mapSVG()}</div></div><div id="brief"></div>
     <div id="bar"><button id="bFile">📁 Dossier</button><button id="bShop">🛒 Market</button><button id="endN">🌙 End night</button></div>`;
   mapEl.hidden = false;
   const w = $("world"), W = Math.max(innerWidth * 1.7, 600); w.style.width = W + "px"; w.style.height = W * 470 / 356 + "px";
@@ -191,12 +215,14 @@ function showMap(keepScroll) {
   else { const f = TERR[mapSel != null ? mapSel : 9]; s2.scrollLeft = (f.x + 28) / 356 * W - s2.clientWidth / 2; s2.scrollTop = (f.y + 24) / 470 * (W * 470 / 356) - s2.clientHeight / 2; }
   mapEl.querySelectorAll(".terr").forEach(p => p.onclick = () => { mapSel = +p.dataset.i; Room.sound(520, .04); showMap(true); });
   $("mBack").onclick = () => location.reload();
+  mapEl.querySelectorAll(".gchip").forEach(c => c.onclick = () => gangPanel(c.dataset.g));
   $("bShop").onclick = openShop; $("bFile").onclick = dossier; $("endN").onclick = endNight;
   $("endN").disabled = G.won || G.lost;
   brief();
   if (!G.intro) { G.intro = true; saveCity(); setTimeout(() => incoming(introCall()), 500); }
   else if (pendingCalls.length && callEl.hidden && shopEl.hidden) setTimeout(() => callEl.hidden && shopEl.hidden && incoming(pendingCalls.shift()), 700);
 }
+function shade(hex, k) { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 + k)))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
 const act = (id, av, title, sub, cost, ok = true) => `<button class="act mbtn" data-a="${id}" ${ok ? "" : "disabled"}><span>${av}</span><span>${title}<small>${sub}</small></span><em>${cost}</em></button>`;
 function brief() {
   const b = $("brief");
@@ -214,13 +240,14 @@ function brief() {
   let h = `<h3>${TERR[i].n} <small style="color:${gd.c};font-size:12px">${gd.av} ${gd.n}</small></h3>
     Guards: <b style="color:#fff">${sees ? G.str[i] : "unknown"}</b>${G.cams[i] ? " · 📹 your camera" : ""}${truce ? ` · <b style="color:#fde047">🤝 deal (${G.truce[g]} nights) – moves against them break it</b>` : ""}
     <div>${gd.n} suspect you 🔥 ${Math.round(G.heat[g])}%<div class="heat"><i style="width:${Math.min(100, G.heat[g])}%"></i></div></div>`;
-  if (here.length) h += `<div class="vipl">${here.map(v => `<b>${v.boss ? "👑" : "⭐"} ${v.n} ${fresh(v.id) ? "<span style='color:#86efac'>here now</span>" : `<span style='color:#94a3b8'>seen night ${G.known[v.id].night}, may have moved</span>`}</b>`).join("")}</div>`;
+  if (here.length) h += `<div class="vipl">${here.map(v => `<b>${v.boss ? "👑" : "⭐"} ${v.n} ${whereNote(v)}</b>`).join("")}</div>`;
   h += `<div class="acts">`;
+  h += act("call", "📞", `Call ${bossOf(g)}`, "Ask, lie, ally or bribe. Everyone's on the phone", "⚡1", true);
   h += act("hack", "💻", "Hack the cameras", `Mika shows the guards here${G.kit.zero ? " and next door 🧬" : ""} and who's hiding`, "⚡1", ap);
   h += act("tap", "📞", `Tap ${gd.n}' phones`, "Jax listens in: a hideout, or their plans", "⚡1", ap);
   if (!G.cams[i]) h += act("cam", "📹", "Plant a camera", "Dee watches this place every night", "⚡1 · $100", ap && G.cash >= 100);
   h += act("frame", "🎭", `Frame a rival for hitting ${gd.n}`, G.kit.evidence ? "🗂️ with fake evidence: war tonight, guaranteed" : "They'll want revenge on whoever you frame", "⚡1 · $50", ap && G.cash >= 50);
-  here.filter(v => fresh(v.id)).forEach(v => {
+  here.filter(v => current(v.id)).forEach(v => {
     h += act("hit:" + v.id, "🎯", `Send a hitman after ${v.n}`, "Pick who goes. It happens tonight", "⚡1 · $$", ap);
     h += act("leak:" + v.id, "🗣️", `Leak ${v.n}'s hideout`, "Tip off a rival gang and let them do it", "⚡1", ap);
     if (!v.boss) h += act("flip:" + v.id, "🤝", `Flip ${v.n}`, "Pay him to be your informant", "⚡1 · $300", ap && G.cash >= 300);
@@ -230,6 +257,10 @@ function brief() {
   b.innerHTML = h;
   b.querySelectorAll(".act").forEach(x => x.onclick = () => doAct(x.dataset.a, i));
 }
+function gangBar() {
+  return GKEYS.map(g => { const gd = GANGS[g], land = landOf(g).length;
+    return `<button class="gchip${G.fallen[g] ? " dead" : ""}${G.allies[g] ? " ally" : ""}" data-g="${g}" style="background:linear-gradient(180deg,${gd.c},${shade(gd.c, -.45)})"><span>${gd.av}</span>${gd.n.replace("The ", "")}<i>${G.fallen[g] ? "💀 finished" : `🏴${land} 🔥${Math.round(G.heat[g])} ${G.allies[g] ? "🤝" : `💬${Math.round(G.trust[g])}`}`}</i></button>`; }).join("");
+}
 function newCity() { G = freshGame(); G.intro = true; mapSel = null; pendingCalls.length = 0; saveCity(); showMap(); }
 
 // ---------------------------------------------------------------- your moves
@@ -237,19 +268,23 @@ function spend(cost) { if (G.ap < 1 || G.cash < (cost || 0)) return false; G.ap-
 // a move against a gang raises its suspicion of you; sometimes they notice a lot more. Breaking a deal makes them furious.
 function noticed(g, add, chance) {
   if (!g || !GANGS[g].lts) return false;
-  const caught = Math.random() < (chance || 0);
+  const caught = Math.random() < (chance || 0) * (GANGS[g].para || 1);
   G.heat[g] = Math.min(100, G.heat[g] + add + (caught ? 20 : 0));
+  if (G.allies[g]) { delete G.allies[g]; G.trust[g] = 0; G.heat[g] = Math.min(100, G.heat[g] + 50); pendingCalls.push({ g, kind: "betray" }); return caught; }
+  if (caught) G.trust[g] = Math.max(0, G.trust[g] - 10);
   if (G.truce[g] > 0) { G.truce[g] = 0; G.heat[g] = Math.min(100, G.heat[g] + 35); pendingCalls.push({ g, kind: "betray" }); }
   return caught;
 }
 function reveal(i) {
   G.intel[i] = G.night;
+  G.vips.forEach(v => { const k = G.known[v.id]; if (k && k.src && k.at === i && v.at !== i) { delete G.known[v.id]; toast(k.src, `${v.n} isn't here. ${GANGS[k.src].boss} lied to you.`); G.trust[k.src] = Math.max(0, G.trust[k.src] - 10); } });
   const found = G.vips.filter(v => v.alive && !v.flipped && v.at === i);
   found.forEach(v => { G.known[v.id] = { at: i, night: G.night }; });
   return found;
 }
 function doAct(a, i) {
   const g = G.own[i], gd = GANGS[g], [kind, id] = a.split(":");
+  if (kind === "call") return gangPanel(g);
   if (kind === "hack") {
     if (!spend()) return;
     const zone = G.kit.zero ? [i, ...[...ADJ[i]].filter(j => GANGS[G.own[j]].lts)] : [i]; if (G.kit.zero) G.kit.zero--;
@@ -259,10 +294,11 @@ function doAct(a, i) {
   }
   if (kind === "tap") {
     if (!spend()) return;
+    G.tapped[g] = G.night;
     const caught = noticed(g, 4, .15);
     const hidden = G.vips.filter(v => v.g === g && v.alive && !v.flipped && !fresh(v.id)), foe = topEnemy(g);
     if (hidden.length && Math.random() < .7) { const v = pick1(hidden); G.known[v.id] = { at: v.at, night: G.night }; toast("jax", `Heard them on the phone. ${v.n}${v.boss ? " 👑" : ""} is holed up in ${TERR[v.at].n}.` + (caught ? " Line went quiet after 🔥" : "")); }
-    else if (foe) toast("jax", `${gd.n} are angry at ${GANGS[foe].n} (${Math.round(G.rel[g][foe])}%). ${G.rel[g][foe] >= 50 ? "They're planning a hit." : "Not angry enough to start anything yet."}`);
+    else if (foe) toast("jax", `${gd.n} are angry at ${gn(foe)} (${Math.round(G.rel[g][foe])}%). ${G.rel[g][foe] >= 50 ? "They're planning a hit." : "Not angry enough to start anything yet."}`);
     else toast("jax", "Nothing useful on the line tonight.");
   }
   if (kind === "cam") {
@@ -279,7 +315,7 @@ function doAct(a, i) {
       if (sure) G.wars.push([g, x]);
       const caught = noticed(g, 3, sure ? 0 : .12);
       if (caught) { G.rel[g][x] -= 40; toast("fixer", `${gd.n} saw through it. They know someone's playing them 🔥`); }
-      else toast("fixer", `Done. ${gd.n} think ${GANGS[x].n} hit them.${sure ? " With that evidence it's war tonight." : ""}`);
+      else toast("fixer", `Done. ${gd.n} think ${gn(x)} hit them.${sure ? " With that evidence it's war tonight." : ""}`);
       saveCity(); showMap(true);
     });
   }
@@ -300,14 +336,14 @@ function doAct(a, i) {
       if (!spend()) return;
       G.leaks.push({ vip: v.id, to: x, at: v.at }); G.rel[x][v.g] = Math.min(150, G.rel[x][v.g] + 25);
       noticed(v.g, 2, .1);
-      toast("jax", `Word's out. ${GANGS[x].n} know where ${v.n} sleeps.`);
+      toast("jax", `Word's out. ${gn(x)} know where ${v.n} sleeps.`);
       saveCity(); showMap(true);
     });
   }
   if (kind === "flip") {
     const v = vip(id);
     if (!spend(300)) return;
-    if (Math.random() * 100 < 45 + (G.heat[v.g] < 30 ? 20 : 0)) { v.flipped = true; delete G.known[v.id]; toast("fixer", `${v.n} took the money. He's your informant now: he'll feed you ${GANGS[v.g].n} secrets every night.`); }
+    if (Math.random() * 100 < 45 + (G.heat[v.g] < 30 ? 20 : 0)) { v.flipped = true; delete G.known[v.id]; toast("fixer", `${v.n} took the money. He's your informant now: he'll feed you ${gn(v.g)} secrets every night.`); }
     else { noticed(v.g, 25, 0); toast("fixer", `${v.n} said no, and went straight to his boss 🔥`); }
   }
   saveCity(); showMap(true);
@@ -319,6 +355,85 @@ function choose(title, opts, then) {
   shopEl.hidden = false;
   shopEl.querySelectorAll(".it").forEach(b => b.onclick = () => { shopEl.hidden = true; then(b.dataset.k); });
   $("shX").onclick = () => { shopEl.hidden = true; };
+}
+
+// ---------------------------------------------------------------- the bosses: each one is locked in a room with a phone, like you
+function gangPanel(g) {
+  const gd = GANGS[g];
+  if (G.fallen[g]) return choose(`${gd.av} ${gd.n}`, [], () => {});
+  const vl = G.vips.filter(v => v.g === g).map(v => `${v.boss ? "👑" : "⭐"} ${v.n}: ${!v.alive ? "💀 dead" : v.flipped ? "🤝 your informant" : G.known[v.id] ? `${TERR[G.known[v.id].at].n} · ${whereNote(v)}` : "❓ unknown"}`).join("<br>");
+  const pact = GKEYS.filter(x => x !== g && pactOf(g, x) && (G.tapped[g] >= G.night - 1 || G.tapped[x] >= G.night - 1 || G.allies[g])).map(x => gn(x)).join(", ");
+  const foe = topEnemy(g), ap = G.ap > 0, t = G.trust[g];
+  const opts = [
+    ["ask", "🕵️", `Ask ${bossOf(g)} what ${he(g)} knows`, t >= 30 ? `Trust ${Math.round(t)}: ${he(g)}'ll name a rival's hideout${gd.lies > .3 ? `. ${he(g, 1)} lies a lot` : ""}` : `Trust ${Math.round(t)}: too low, ${he(g)} won't say much`, !ap],
+    ["lie", "🗣️", "Whisper a lie", `Tell ${him(g)} a rival is coming for ${him(g)}. Works best on hot heads${gd.temper > 1.3 ? ` like ${him(g)}` : ""}`, !ap],
+    ["ally", "🤝", "Offer an alliance", G.allies[g] ? "You're already allies" : t >= 60 ? `${he(g, 1)} trusts you enough to say yes` : `Needs trust 60 (now ${Math.round(t)})`, !ap || !!G.allies[g]],
+    ["bribe", "💵", `Bribe ${him(g)} · ${money(bribeCost(g))}`, `${gd.greed > 1.3 ? `${he(g, 1)} loves money: ` : ""}more trust, less suspicion`, !ap || G.cash < bribeCost(g)],
+  ];
+  shopEl.innerHTML = `<div class="bx" style="border-top:6px solid ${gd.c}"><h3 style="color:${gd.c}">${gd.av} ${gd.n}</h3>
+    <div style="font-size:13px">Boss: <b style="color:#fff">${bossOf(g)}</b> · ${gd.trait}</div>
+    <div style="font-size:13px;margin-top:4px">${landOf(g).length} territories · hate ${foe ? gn(foe) + " " + Math.round(G.rel[g][foe]) + "%" : "nobody"}${pact ? ` · 🤝 pact with ${pact}` : ""}${G.allies[g] ? ` · <b style="color:#fde047">your ally</b>` : ""}</div>
+    <div style="font-size:12px;margin-top:6px">💬 Trusts you ${Math.round(t)}%</div><div class="heat"><i style="width:${t}%;background:linear-gradient(90deg,#60a5fa,#22c55e)"></i></div>
+    <div style="font-size:12px;margin-top:4px">🔥 Suspects you ${Math.round(G.heat[g])}%</div><div class="heat"><i style="width:${Math.min(100, G.heat[g])}%"></i></div>
+    <div class="gcard"><div class="vl">${vl}</div></div>
+    <h4>📞 Call ${bossOf(g)} (⚡1)</h4>
+    ${opts.map(o => `<button class="it" data-k="${o[0]}" ${o[4] ? "disabled" : ""}><span style="font-size:24px">${o[1]}</span><span style="flex:1">${o[2]}<small>${o[3]}</small></span></button>`).join("")}
+    <button class="x" id="shX">Close</button></div>`;
+  shopEl.hidden = false;
+  shopEl.querySelectorAll(".it").forEach(b => b.onclick = () => { shopEl.hidden = true; callBoss(g, b.dataset.k); });
+  $("shX").onclick = () => { shopEl.hidden = true; };
+}
+const bribeCost = g => Math.round((150 + GANGS[g].t * 50) / Math.sqrt(GANGS[g].greed));
+function callBoss(g, what) {
+  const gd = GANGS[g], t = G.trust[g];
+  if (what === "lie") {
+    const rivals = GKEYS.filter(x => x !== g && gangAlive(x));
+    return choose(`🗣️ Who do you say is coming for ${bossOf(g)}?`, rivals.map(x => [x, GANGS[x].av, GANGS[x].n, `${pactOf(g, x) ? "🤝 they have a pact: a lie could break it. " : ""}${gd.n} hate them ${Math.round(G.rel[g][x])}%`]), x => {
+      if (!spend()) return;
+      const chance = Math.min(.9, (.25 + t / 160) * gd.temper);
+      if (Math.random() < chance) {
+        G.rel[g][x] = Math.min(150, G.rel[g][x] + 55); G.trust[g] = Math.max(0, G.trust[g] - 3);
+        talk(g, [`${GANGS[x].n}? Coming for me?`, pick1(["I knew it. I always knew it.", "Then I'll hit them first.", "They'll regret that."])], `${gd.n} believed you. They're turning on ${GANGS[x].n}.`);
+      } else {
+        G.trust[g] = Math.max(0, G.trust[g] - 20); G.heat[g] = Math.min(100, G.heat[g] + 6);
+        talk(g, ["You think I'm stupid?", "I'll remember this call."], `${bossOf(g)} didn't buy it. Trust down, suspicion up.`);
+      }
+      saveCity();
+    });
+  }
+  if (!spend(what === "bribe" ? bribeCost(g) : 0)) return;
+  if (what === "ask") {
+    if (t < 30) { G.trust[g] += 5; talk(g, ["Why would I tell you anything?", "Call me when you've done something for me."], `${bossOf(g)} won't talk yet. Do him a favour or bribe him.`); }
+    else {
+      const rivals = G.vips.filter(v => v.g !== g && v.alive && !v.flipped && gangAlive(v.g));
+      if (!rivals.length) talk(g, ["There's nobody left worth talking about."], "");
+      else { const v = pick1(rivals), lie = Math.random() < gd.lies * (t >= 60 ? .5 : 1), at = lie ? pick1(landOf(v.g)) : v.at;
+        G.known[v.id] = { at, night: G.night, src: g };
+        talk(g, [pick1(["Alright. Since it's you.", "This one's free.", "You didn't hear it from me."]), `${v.n}${v.boss ? ", who runs " + GANGS[v.g].n + "," : " from " + GANGS[v.g].n} is hiding in ${TERR[at].n}.`], `Tip from ${bossOf(g)}: ${v.n} in ${TERR[at].n}. Could be true. Could be a lie.`); }
+    }
+  }
+  if (what === "ally") {
+    if (t >= 60 && Math.random() < .85) { G.allies[g] = true; G.heat[g] = 0; delete G.truce[g]; talk(g, ["Partners, then.", "I'll send you what my people hear. Cross me and you're done."], `${gd.n} are your allies. They won't hunt you and they'll send you tips every night.`); }
+    else { G.trust[g] = Math.max(0, G.trust[g] - 5); talk(g, ["Partners? With you?", "Prove yourself first."], `${bossOf(g)} said no. Build trust first.`); }
+  }
+  if (what === "bribe") { G.trust[g] = Math.min(100, G.trust[g] + 22 * gd.greed); G.heat[g] = Math.max(0, G.heat[g] - 30 * gd.greed); talk(g, [gd.greed > 1.3 ? "Now you're speaking my language." : "Money talks.", "Fine. I'll keep my people off your back. For now."], `${bossOf(g)} took the money.`); }
+  saveCity();
+}
+// an outgoing call: dial, they pick up, they talk, you hang up
+function talk(g, lines, summary) {
+  const gd = GANGS[g]; let on = true;
+  callEl.style.background = `linear-gradient(180deg,${shade(gd.c, -.55)},#04070c)`;
+  callEl.innerHTML = `<div class="cav ring" style="box-shadow:0 0 0 4px ${gd.c}">${gd.av}</div><h3>${bossOf(g)}</h3><div class="cst" id="cSt">${gd.n} · calling…</div><div class="clines" id="cL"></div>
+    <div class="cbtns" id="cB"><button class="round" style="background:#ef4444" id="cNo">📞</button></div>`;
+  callEl.hidden = false;
+  const close = () => { on = false; hush(); callEl.hidden = true; callEl.style.background = ""; if (summary) toast(g, summary); showMap(true); };
+  $("cNo").onclick = close;
+  [0, 500].forEach(d => setTimeout(() => on && Room.sound(440, .25, "sine", .05), d));
+  setTimeout(() => {
+    if (!on) return; callEl.querySelector(".cav").classList.remove("ring"); $("cSt").textContent = gd.n + " · on the line";
+    lines.forEach((l, k) => setTimeout(() => { if (!on) return; const p = document.createElement("p"); p.textContent = l; $("cL").append(p); speak(l, gd.pitch); }, 200 + k * 1700));
+    setTimeout(() => { if (on) $("cB").innerHTML = `<button class="deal" id="cOk" style="background:${gd.c};color:#fff">Hang up</button>`; if (on) $("cOk").onclick = close; }, 200 + lines.length * 1700 - 400);
+  }, 1100);
 }
 
 // ---------------------------------------------------------------- the market and the dossier
@@ -342,7 +457,7 @@ function dossier() {
     const gd = GANGS[g], land = landOf(g), foe = topEnemy(g);
     if (G.fallen[g]) return `<div class="gcard" style="opacity:.5"><b style="color:${gd.c}">${gd.av} ${gd.n}</b> · finished 💀</div>`;
     const vl = G.vips.filter(v => v.g === g).map(v => `${v.boss ? "👑" : "⭐"} ${v.n}: ${!v.alive ? "💀 dead" : v.flipped ? "🤝 your informant" : G.known[v.id] ? (fresh(v.id) ? `in <b style="color:#86efac">${TERR[v.at].n}</b>` : `last seen ${TERR[G.known[v.id].at].n} (night ${G.known[v.id].night})`) : "❓ unknown"}`).join("<br>");
-    return `<div class="gcard"><b style="color:${gd.c}">${gd.av} ${gd.n}</b> · ${land.length} territories${G.truce[g] > 0 ? ` · 🤝 deal ${G.truce[g]} nights` : ""}
+    return `<div class="gcard" style="border-left:6px solid ${gd.c}"><b style="color:${gd.c}">${gd.av} ${gd.n}</b> · ${land.length} territories${G.allies[g] ? " · 🤝 ally" : ""}<div style="font-size:12px">${gd.trait} · 💬 trusts you ${Math.round(G.trust[g])}%</div>${G.truce[g] > 0 ? ` · 🤝 deal ${G.truce[g]} nights` : ""}
       <div class="vl">${vl}</div><div style="font-size:12px;margin-top:4px">Hate most: ${foe ? GANGS[foe].n + " " + Math.round(G.rel[g][foe]) + "%" : "nobody"}</div>
       <div style="font-size:12px">Suspect you 🔥 ${Math.round(G.heat[g])}%</div><div class="heat"><i style="width:${Math.min(100, G.heat[g])}%"></i></div></div>`;
   }).join("");
@@ -354,7 +469,7 @@ function dossier() {
 
 // ---------------------------------------------------------------- the night plays out
 function payContracts(v, report) {
-  G.contracts.filter(c => c.vip === v.id).forEach(c => { G.cash += c.pay; report.push(["💵", `${GANGS[c.from].n} paid you ${money(c.pay)} for ${v.n}.`]); pendingCalls.push({ g: c.from, kind: "paid", amt: c.pay }); });
+  G.contracts.filter(c => c.vip === v.id).forEach(c => { G.cash += c.pay; G.trust[c.from] = Math.min(100, G.trust[c.from] + 15); report.push(["💵", `${gn(c.from)} paid you ${money(c.pay)} for ${v.n}.`]); pendingCalls.push({ g: c.from, kind: "paid", amt: c.pay }); });
   G.contracts = G.contracts.filter(c => c.vip !== v.id);
 }
 function battle(from, to, report) {
@@ -366,15 +481,15 @@ function battle(from, to, report) {
   if (d <= 0) {
     const move = Math.max(1, Math.ceil(a / 2));
     G.str[from] = 1 + a - move; G.str[to] = move; G.own[to] = att;
-    report.push(["⚔️", `<b style="color:${GANGS[att].c}">${GANGS[att].n}</b> took <b>${TERR[to].n}</b> from ${GANGS[def].n}.`]);
+    report.push(["⚔️", `<b style="color:${GANGS[att].c}">${gn(att)}</b> took <b>${TERR[to].n}</b> from ${gn(def)}.`]);
     G.vips.filter(v => v.alive && !v.flipped && v.at === to).forEach(v => {
-      if (Math.random() < .55) { v.alive = false; report.push(["💀", `${v.n}${v.boss ? " 👑" : ""} of ${GANGS[v.g].n} died in the fighting.`]); payContracts(v, report); }
+      if (Math.random() < .55) { v.alive = false; report.push(["💀", `${v.n}${v.boss ? " 👑" : ""} of ${gn(v.g)} died in the fighting.`]); payContracts(v, report); }
       else { const land = landOf(v.g); if (land.length) { v.at = pick1(land); report.push(["🏃", `${v.n} escaped from ${TERR[to].n}.`]); } else v.alive = false; }
     });
     delete G.intel[to];
   } else {
     G.str[from] = 1 + a; G.str[to] = d;
-    report.push(["🛡️", `${GANGS[att].n} attacked ${TERR[to].n}, but ${GANGS[def].n} held it.`]);
+    report.push(["🛡️", `${gn(att)} attacked ${TERR[to].n}, but ${gn(def)} held it.`]);
   }
   G.rel[def][att] = Math.min(150, G.rel[def][att] + 30); G.rel[att][def] = Math.max(0, G.rel[att][def] - 15);
 }
@@ -386,12 +501,12 @@ function endNight() {
   G.hits.forEach(h => {
     const v = vip(h.vip), m = HITMEN.find(x => x.id === h.man);
     if (!v.alive) { report.push([m.av, `${m.n} reached ${TERR[h.at].n}, but ${v.n} was already dead.`]); return; }
-    if (v.at !== h.at) { report.push([m.av, `${m.n} found ${TERR[h.at].n} empty. ${v.n} had moved on.`]); return; }
+    if (v.at !== h.at) { const k = G.known[v.id], liar = k && k.src && k.at === h.at ? k.src : null; report.push([m.av, `${m.n} found ${TERR[h.at].n} empty. ${liar ? `${gn(liar)} lied to you about ${v.n}.` : `${v.n} had moved on.`}`]); if (liar) G.trust[liar] = Math.max(0, G.trust[liar] - 15); return; }
     const chance = hitChance(m, v);
     if (m.id === "rosa") G.str[v.at] = Math.max(1, G.str[v.at] - 2);
     if (Math.random() * 100 < chance) {
       v.alive = false; noticed(v.g, m.heat, 0); G.str[v.at] = Math.max(1, G.str[v.at] - 1);
-      report.push(["🎯", `<b>${m.n} got ${v.n}${v.boss ? " 👑" : ""}.</b> ${GANGS[v.g].n} are reeling.`]); payContracts(v, report);
+      report.push(["🎯", `<b>${m.n} got ${v.n}${v.boss ? " 👑" : ""}.</b> ${gn(v.g)} are reeling.`]); payContracts(v, report);
     } else {
       noticed(v.g, m.heat + 10, 0);
       const talked = m.id === "vince" && Math.random() < .5; if (talked) G.heat[v.g] = Math.min(100, G.heat[v.g] + 25);
@@ -402,9 +517,9 @@ function endNight() {
   // 2. hideouts you leaked: the rival sends people
   G.leaks.forEach(l => {
     const v = vip(l.vip); if (!v.alive || !gangAlive(l.to)) return;
-    if (v.at !== l.at) { report.push(["🗣️", `${GANGS[l.to].n} went looking for ${v.n}, but he'd moved.`]); return; }
-    if (Math.random() * 100 < leakChance(l.to, v)) { v.alive = false; report.push(["💀", `<b>${GANGS[l.to].n} got ${v.n}${v.boss ? " 👑" : ""}</b> after your tip.`]); payContracts(v, report); }
-    else report.push(["🛡️", `${GANGS[l.to].n} went after ${v.n} and were driven off.`]);
+    if (v.at !== l.at) { report.push(["🗣️", `${gn(l.to)} went looking for ${v.n}, but he'd moved.`]); return; }
+    if (Math.random() * 100 < leakChance(l.to, v)) { v.alive = false; report.push(["💀", `<b>${gn(l.to)} got ${v.n}${v.boss ? " 👑" : ""}</b> after your tip.`]); payContracts(v, report); }
+    else report.push(["🛡️", `${gn(l.to)} went after ${v.n} and were driven off.`]);
     G.rel[v.g][l.to] = Math.min(150, G.rel[v.g][l.to] + 40);
   });
   G.leaks = [];
@@ -412,7 +527,7 @@ function endNight() {
   GKEYS.filter(gangAlive).forEach(g => {
     if (!G.vips.some(v => v.g === g && v.boss && v.alive && !v.flipped)) {
       const heir = G.vips.find(v => v.g === g && v.alive && !v.flipped);
-      if (heir) { heir.boss = true; report.push(["👑", `${heir.n} takes over ${GANGS[g].n}.`]); }
+      if (heir) { heir.boss = true; report.push(["👑", `${heir.n} takes over ${gn(g)}.`]); }
     }
   });
   // 4. the gangs move: reinforce, then attack whoever they hate most
@@ -422,15 +537,24 @@ function endNight() {
     let add = Math.max(1, Math.floor(land.length / 2)) + (G.vips.some(v => v.g === g && v.boss && v.alive) ? 1 : 0);
     while (add-- > 0) G.str[pick1(border.length ? border : land)]++;
   });
+  G.pacts = (G.pacts || []).filter(([a, b]) => gangAlive(a) && gangAlive(b) && G.rel[a][b] < 50 && G.rel[b][a] < 50);
+  const alive4 = GKEYS.filter(gangAlive);
+  if (alive4.length > 2 && Math.random() < .4) {
+    const pairs = []; alive4.forEach(a => alive4.forEach(b => { if (a < b && !pactOf(a, b) && G.rel[a][b] < 35 && G.rel[b][a] < 35) pairs.push([a, b]); }));
+    if (pairs.length) { const [a, b] = pick1(pairs); G.pacts.push([a, b, 3]);
+      const heard = G.tapped[a] === G.night || G.tapped[b] === G.night || G.allies[a] || G.allies[b];
+      report.push(["📞", heard ? `${gn(a)} and ${gn(b)} made a pact on the phone tonight. They won't fight each other for 3 nights. Break it with a lie.` : "Two bosses talked on the phone tonight. Tap their lines to find out who."]); }
+  }
   GKEYS.filter(gangAlive).sort(() => Math.random() - .5).forEach(g => {
     const war = G.wars.find(w => w[0] === g), targets = [];
-    landOf(g).forEach(i => ADJ[i].forEach(j => { const o = G.own[j]; if (GANGS[o].lts && o !== g && !G.fallen[o]) targets.push([i, j, o]); }));
+    landOf(g).forEach(i => ADJ[i].forEach(j => { const o = G.own[j]; if (GANGS[o].lts && o !== g && !G.fallen[o] && (!pactOf(g, o) || (war && war[1] === o))) targets.push([i, j, o]); }));
     if (!targets.length) return;
     const score = ([i, j, o]) => G.rel[g][o] * 1.5 + (G.str[i] - G.str[j]) * 8 + (war && war[1] === o ? 500 : 0);
     const [i, j, o] = targets.sort((x, y) => score(y) - score(x))[0];
     if (((war && war[1] === o) || G.rel[g][o] >= 50 || (G.str[i] >= G.str[j] + 3 && Math.random() < .35)) && G.str[i] >= 2) battle(i, j, report);
   });
   G.wars = [];
+  G.pacts.forEach(p => p[2]--); G.pacts = G.pacts.filter(p => p[2] > 0);
   GKEYS.forEach(g => GKEYS.forEach(x => { if (x !== g) G.rel[g][x] = Math.max(0, G.rel[g][x] - 4); }));
   // a gang with no land, or nobody left to lead it, is finished; its land goes to neighbours
   GKEYS.forEach(g => {
@@ -438,12 +562,15 @@ function endNight() {
     const land = landOf(g);
     if (!land.length || !G.vips.some(v => v.g === g && v.alive && !v.flipped)) {
       G.fallen[g] = true; G.vips.filter(v => v.g === g).forEach(v => { v.alive = false; });
-      report.push(["🏴", `<b>${GANGS[g].n} are finished.</b>`]);
+      report.push(["🏴", `<b>${gn(g)} are finished.</b>`]);
       land.forEach(i => { const nb = [...ADJ[i]].map(j => G.own[j]).filter(o => GANGS[o].lts && !G.fallen[o]); if (nb.length) { G.own[i] = pick1(nb); G.str[i] = Math.max(1, G.str[i] - 1); } });
     }
   });
   // leftover land of a finished gang with no live neighbours goes to whoever is still standing
   G.own.forEach((o, i) => { if (GANGS[o].lts && G.fallen[o]) { const alive = GKEYS.filter(gangAlive); if (alive.length) G.own[i] = pick1(alive); } });
+  // only one walks out with the Vault: the last gang standing ends any alliance with you
+  const left = GKEYS.filter(gangAlive);
+  if (left.length === 1 && !G.lastCall) { const g = left[0]; G.lastCall = true; if (G.allies[g]) { delete G.allies[g]; G.heat[g] = 45; } delete G.truce[g]; pendingCalls.push({ g, kind: "last" }); }
   // 5. bosses and lieutenants move between hideouts; your cameras see who comes and goes
   G.vips.filter(v => v.alive && !v.flipped).forEach(v => {
     const land = landOf(v.g); if (!land.length) return;
@@ -458,18 +585,24 @@ function endNight() {
     const tell = G.vips.filter(x => x.g === v.g && x.alive && !x.flipped);
     if (tell.length) { const x = pick1(tell); G.known[x.id] = { at: x.at, night: G.night + 1 }; report.push(["🤝", `${v.n}, your informant: ${x.n}${x.boss ? " 👑" : ""} is in ${TERR[x.at].n}.`]); }
   });
+  Object.keys(G.allies).filter(gangAlive).forEach(g => {
+    const rivals = G.vips.filter(x => x.g !== g && x.alive && !x.flipped && gangAlive(x.g)); if (!rivals.length) return;
+    const x = pick1(rivals), lie = Math.random() < GANGS[g].lies * .6, at = lie ? pick1(landOf(x.g)) : x.at;
+    G.known[x.id] = { at, night: G.night + 1, src: g };
+    report.push(["🤝", `Your ally ${gn(g)}: "${x.n}${x.boss ? " 👑" : ""} is in ${TERR[at].n}."`]);
+  });
   // 7. suspicion: angry gangs look for your safehouse
   GKEYS.filter(gangAlive).forEach(g => {
-    if (G.truce[g] > 0) { G.heat[g] = Math.max(0, G.heat[g] - 15); return; }
+    if (G.truce[g] > 0 || G.allies[g]) { G.heat[g] = Math.max(0, G.heat[g] - 15); return; }
     if (G.heat[g] >= 50 && !G.warned[g]) { G.warned[g] = true; pendingCalls.push({ g, kind: "threat" }); }
     if (G.heat[g] < 40) G.warned[g] = false;
     if (G.heat[g] >= 55 && Math.random() < (G.heat[g] - 45) / 110) {
       const mole = G.vips.find(v => v.flipped && v.alive && v.g === g);
-      if (mole) { report.push(["🤝", `${mole.n} warned you ${GANGS[g].n} were coming. You slipped out in time.`]); G.heat[g] -= 25; return; }
-      if (G.kit.decoy) { G.kit.decoy--; report.push(["🏚️", `${GANGS[g].n} kicked in your decoy flat. Empty. They think you ran.`]); G.heat[g] = 30; return; }
+      if (mole) { report.push(["🤝", `${mole.n} warned you ${gn(g)} were coming. You slipped out in time.`]); G.heat[g] -= 25; return; }
+      if (G.kit.decoy) { G.kit.decoy--; report.push(["🏚️", `${gn(g)} kicked in your decoy flat. Empty. They think you ran.`]); G.heat[g] = 30; return; }
       G.homes--; G.cash = Math.floor(G.cash / 2); G.heat[g] = 30;
       Object.keys(G.cams).forEach(i => { if (Math.random() < .5) delete G.cams[i]; });
-      report.push(["🚨", `<b>${GANGS[g].n} raided your safehouse!</b> You got out, but lost half your cash and some cameras. ${G.homes} safehouse${G.homes === 1 ? "" : "s"} left.`]);
+      report.push(["🚨", `<b>${gn(g)} raided your safehouse!</b> You got out, but lost half your cash and some cameras. ${G.homes} safehouse${G.homes === 1 ? "" : "s"} left.`]);
     }
   });
   GKEYS.forEach(g => { G.heat[g] = Math.max(0, G.heat[g] - 4); if (G.truce[g] > 0) G.truce[g]--; });
@@ -499,7 +632,7 @@ function speak(text, pitch) { try { if (!window.speechSynthesis) return; const u
 const hush = () => { try { speechSynthesis.cancel(); } catch (e) {} };
 const pendingCalls = [];
 function introCall() {
-  return { who: { n: "The Fixer", av: "🎩", pitch: .85 }, lines: ["Welcome to the city.", "Four gangs run it. You can't beat them in a fight, so don't fight.", "Hack their cameras. Tap their phones. Find out where their bosses sleep.", "Then make them destroy each other. Frame one for hitting another. Leak a hideout. Send a hitman when the odds are good.", "Every move makes them more suspicious. Get them too angry and they'll come looking for you.", "Bring down all four, and the Vault is yours."], btns: [["Let's begin", "#22c55e"]] };
+  return { who: { n: "The Fixer", av: "🎩", pitch: .85 }, lines: ["Welcome to the city.", "Four gangs run it, each boss locked away in his own room with nothing but a phone. Just like you.", "You can't beat them in a fight, so don't fight. Talk. Lie. Make deals you don't mean.", "Call the bosses from the coloured bar at the top. Hack their cameras. Tap their phones. Find out where they sleep.", "Then make them destroy each other. Frame one for hitting another. Leak a hideout. Send a hitman when the odds are good.", "Every move makes them more suspicious. Get them too angry and they'll come looking for you.", "Bring down all four, and the Vault is yours."], btns: [["Let's begin", "#22c55e"]] };
 }
 function makeCall() {
   const gangs = GKEYS.filter(gangAlive), opts = [];
@@ -518,6 +651,7 @@ function callScript(ev) {
     return { who, lines: ["You've cost me a lot.", `But war is bad for business. Pay me ${money(amt)} and we forget your name.`], btns: [[`Pay ${money(amt)}`, "#22c55e", "yes"], ["Hang up", "#ef4444"]] }; }
   if (ev.kind === "threat") return { who, lines: [pick1(["We know someone's been listening to our calls.", "Funny thing. Our cameras keep glitching.", "You think we don't notice?"]), "We're getting close. When we find you, it won't be a phone call."], btns: [["Hang up", "#ef4444"]] };
   if (ev.kind === "betray") return { who, lines: ["We had a deal.", "And you went after us anyway.", "Every one of my people is looking for you now."], btns: [["Hang up", "#ef4444"]] };
+  if (ev.kind === "last") return { who, lines: ["It's just you and me now.", "We both know only one of us walks out of this city with the Vault.", "Our deal is over. Good luck finding me."], btns: [["Game on", "#ef4444"]] };
   if (ev.kind === "paid") return { who, lines: ["Nice work.", `${money(ev.amt)}, as promised. Pleasure doing business.`], btns: [["Thanks", "#22c55e"]] };
   return null;
 }
@@ -526,11 +660,12 @@ function incoming(ev) {
   if (ev.g && !ev.lines && !gangAlive(ev.g)) return pendingCalls.length && incoming(pendingCalls.shift());
   const sc = ev.lines ? ev : callScript(ev); if (!sc) return;
   const w = sc.who; let on = true;
+  callEl.style.background = ev.g ? `linear-gradient(180deg,${shade(GANGS[ev.g].c, -.55)},#04070c)` : "";
   callEl.innerHTML = `<div class="cav ring">${w.av}</div><h3>${w.n}</h3><div class="cst" id="cSt">${w.sub ? w.sub + " · " : ""}incoming call…</div><div class="clines" id="cL"></div>
     <div class="cbtns" id="cB"><button class="round" style="background:#ef4444" id="cNo">📞</button><button class="round" style="background:#22c55e" id="cYes">📞</button></div>`;
   callEl.hidden = false;
   const ringT = setInterval(() => on && Room.sound(520, .18, "sine", .06), 900); Room.sound(520, .18, "sine", .06); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-  const close = yes => { on = false; clearInterval(ringT); hush(); callEl.hidden = true; settle(ev, yes); showMap(true); };
+  const close = yes => { on = false; clearInterval(ringT); hush(); callEl.hidden = true; callEl.style.background = ""; if (!yes && ev.g && G.trust[ev.g] != null) G.trust[ev.g] = Math.max(0, G.trust[ev.g] - 3); settle(ev, yes); showMap(true); };
   $("cNo").onclick = () => close(false);
   $("cYes").onclick = () => {
     clearInterval(ringT); callEl.querySelector(".cav").classList.remove("ring"); $("cSt").textContent = (w.sub ? w.sub + " · " : "") + "on the line";
@@ -544,7 +679,7 @@ function incoming(ev) {
 }
 function settle(ev, yes) {
   if (!yes || !ev.kind) return;
-  if (ev.kind === "truce") { G.cash += ev.amt; G.truce[ev.g] = 3; G.heat[ev.g] = 0; }
+  if (ev.kind === "truce") { G.cash += ev.amt; G.truce[ev.g] = 3; G.heat[ev.g] = 0; G.trust[ev.g] = Math.min(100, G.trust[ev.g] + 20); }
   if (ev.kind === "contract") { const v = vip(ev.vip); G.contracts.push({ from: ev.g, vip: ev.vip, pay: ev.amt }); G.known[v.id] = { at: v.at, night: G.night }; }
   if (ev.kind === "peace") { if (G.cash < ev.amt) { toast("fixer", "You can't afford that."); return; } G.cash -= ev.amt; G.heat[ev.g] = 0; }
   saveCity(); Room.sound(880, .1, "triangle");
