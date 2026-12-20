@@ -1133,7 +1133,7 @@ const Phone = (() => {
     { id: "bikes", name: "Light Bikes", c: "#22d3ee", d: "Make them crash into your trail", tag: "ONLINE" },
     { id: "hangman", name: "Hangman", c: "#fbbf24", d: "Guess your friend's word", tag: "ONLINE" },
     { id: "reversi", name: "Reversi", c: "#4ade80", d: "Trap and flip their discs", tag: "ONLINE" },
-    { id: "hotline", name: "Hotline Raid", c: "#34d399", d: "Story: raid a map of rooms, text and call your crew. Or co-op online.", tag: "STORY" },
+    { id: "hotline", name: "Hotline Raid", c: "#34d399", d: "Take the city from 4 gangs: run the streets, raid blind, take their calls.", tag: "STORY" },
     { id: "gomoku", name: "Five in a Row", c: "#d9a75f", d: "Get 5 stones in a line", tag: "ONLINE" },
     { id: "reflex", name: "Reflex Duel", c: "#4ade80", d: "Tap first when it goes green", tag: "1 PHONE" },
   ];
@@ -1212,7 +1212,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 81;
+  const APP_V = 82;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
