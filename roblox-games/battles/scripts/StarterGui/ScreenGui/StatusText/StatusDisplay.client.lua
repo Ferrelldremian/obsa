@@ -111,7 +111,7 @@ end
 ---------------------------------------------------------------------
 local feed = ReplicatedStorage:WaitForChild("BattleFeed", 30)
 if feed then
-	feed.OnClientEvent:Connect(function(kind, a, b)
+	feed.OnClientEvent:Connect(function(kind, a, b, c)
 		if kind == "kill" then
 			local me = localPlayer.DisplayName
 			local color = (a == me) and Color3.fromRGB(120, 255, 120) or ((b == me) and Color3.fromRGB(255, 110, 110) or nil)
@@ -122,6 +122,11 @@ if feed then
 			end
 		elseif kind == "start" then
 			showBanner("FIGHT!  " .. tostring(a), Color3.fromRGB(255, 120, 70))
+			if b then addFeedLine(tostring(b), Color3.fromRGB(255, 215, 120)) end
+		elseif kind == "note" then
+			addFeedLine(tostring(a), Color3.fromRGB(200, 220, 255))
+		elseif kind == "winner" and c == true then
+			showBanner("🏆 " .. tostring(a))
 		elseif kind == "winner" then
 			local suffix = (b and b > 0) and ("  (" .. b .. " kills)") or ""
 			showBanner("🏆 " .. a .. " WINS!" .. suffix)
@@ -276,4 +281,148 @@ if action then
 			root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, 120, root.AssemblyLinearVelocity.Z)
 		end
 	end)
+end
+
+---------------------------------------------------------------------
+-- Game modes: vote cards during intermission, live score line, team badge
+---------------------------------------------------------------------
+do
+	local voteOptions = ReplicatedStorage:WaitForChild("BattleVoteOptions", 30)
+	local voteCounts = ReplicatedStorage:WaitForChild("BattleVoteCounts", 30)
+	local voteRemote = ReplicatedStorage:WaitForChild("BattleVote", 30)
+	local modeInfo = ReplicatedStorage:WaitForChild("BattleModeInfo", 30)
+
+	-- score line
+	local info = Instance.new("TextLabel")
+	info.Name = "ModeInfo"
+	info.AnchorPoint = Vector2.new(0.5, 0)
+	info.Position = UDim2.new(0.5, 0, 0, 58)
+	info.Size = UDim2.new(0, 460, 0, 28)
+	info.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
+	info.BackgroundTransparency = 0.3
+	info.TextColor3 = Color3.new(1, 1, 1)
+	info.Font = Enum.Font.GothamBold
+	info.TextSize = 17
+	info.Visible = false
+	Instance.new("UICorner", info).CornerRadius = UDim.new(0, 8)
+	info.Parent = screenGui
+	if modeInfo then
+		local function refresh()
+			info.Text = modeInfo.Value
+			info.Visible = modeInfo.Value ~= ""
+		end
+		modeInfo.Changed:Connect(refresh)
+		refresh()
+	end
+
+	-- team badge
+	local TEAM_TEXT = {
+		Red = { "🔴 RED TEAM", Color3.fromRGB(235, 70, 70) }, Blue = { "🔵 BLUE TEAM", Color3.fromRGB(70, 140, 255) },
+		Zombie = { "🧟 ZOMBIE - get them!", Color3.fromRGB(90, 230, 90) }, Survivor = { "🙂 SURVIVOR - stay alive", Color3.fromRGB(255, 255, 255) },
+		Juggernaut = { "🛡 YOU ARE THE JUGGERNAUT", Color3.fromRGB(255, 170, 30) }, Hunters = { "🎯 Take down the Juggernaut", Color3.fromRGB(255, 220, 120) },
+	}
+	local badge = Instance.new("TextLabel")
+	badge.AnchorPoint = Vector2.new(0.5, 0)
+	badge.Position = UDim2.new(0.5, 0, 0, 90)
+	badge.Size = UDim2.new(0, 360, 0, 26)
+	badge.BackgroundTransparency = 1
+	badge.Font = Enum.Font.GothamBlack
+	badge.TextSize = 18
+	badge.TextStrokeTransparency = 0.3
+	badge.Text = ""
+	badge.Parent = screenGui
+	local function refreshBadge()
+		local t = TEAM_TEXT[localPlayer:GetAttribute("BTeam") or ""]
+		badge.Text = t and t[1] or ""
+		badge.TextColor3 = t and t[2] or Color3.new(1, 1, 1)
+	end
+	localPlayer:GetAttributeChangedSignal("BTeam"):Connect(refreshBadge)
+	refreshBadge()
+
+	-- vote cards
+	if voteOptions and voteCounts and voteRemote then
+		local panel = Instance.new("Frame")
+		panel.Name = "ModeVote"
+		panel.AnchorPoint = Vector2.new(0.5, 1)
+		panel.Position = UDim2.new(0.5, 0, 1, -110)
+		panel.Size = UDim2.new(0, 600, 0, 150)
+		panel.BackgroundTransparency = 1
+		panel.Visible = false
+		panel.Parent = screenGui
+		local sc = Instance.new("UIScale", panel)
+		local function fit()
+			sc.Scale = math.min(1, (workspace.CurrentCamera.ViewportSize.X - 20) / 600)
+		end
+		fit()
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+		local title = Instance.new("TextLabel")
+		title.BackgroundTransparency = 1
+		title.Size = UDim2.new(1, 0, 0, 26)
+		title.Font = Enum.Font.GothamBlack
+		title.TextSize = 20
+		title.TextColor3 = Color3.fromRGB(255, 215, 70)
+		title.TextStrokeTransparency = 0.3
+		title.Text = "VOTE FOR THE NEXT MODE"
+		title.Parent = panel
+
+		local cards = {}
+		local myVote = nil
+		local function paint()
+			local c = string.split(voteCounts.Value, ",")
+			for i, card in ipairs(cards) do
+				card.btn.BackgroundColor3 = (myVote == i) and Color3.fromRGB(55, 120, 230) or Color3.fromRGB(28, 28, 38)
+				card.count.Text = (c[i] or "0") .. " votes"
+			end
+		end
+		local function build()
+			for _, card in ipairs(cards) do card.btn:Destroy() end
+			cards = {}
+			myVote = nil
+			if voteOptions.Value == "" then
+				panel.Visible = false
+				return
+			end
+			panel.Visible = not localPlayer:GetAttribute("InMatch")
+			for i, line in ipairs(string.split(voteOptions.Value, "\n")) do
+				local bits = string.split(line, "|")
+				local btn = Instance.new("TextButton")
+				btn.Text = ""
+				btn.Size = UDim2.new(0, 192, 0, 116)
+				btn.Position = UDim2.new(0, (i - 1) * 204, 0, 32)
+				btn.BackgroundColor3 = Color3.fromRGB(28, 28, 38)
+				btn.BackgroundTransparency = 0.1
+				Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+				btn.Parent = panel
+				local function text(t, y, h, size, color, font)
+					local l = Instance.new("TextLabel")
+					l.BackgroundTransparency = 1
+					l.Position = UDim2.new(0, 6, 0, y)
+					l.Size = UDim2.new(1, -12, 0, h)
+					l.Text = t
+					l.TextSize = size
+					l.TextWrapped = true
+					l.TextColor3 = color or Color3.new(1, 1, 1)
+					l.Font = font or Enum.Font.GothamBold
+					l.Parent = btn
+					return l
+				end
+				text((bits[2] or "") .. " " .. (bits[1] or ""), 6, 22, 16, Color3.fromRGB(255, 220, 120), Enum.Font.GothamBlack)
+				text(bits[3] or "", 30, 54, 12, Color3.fromRGB(200, 200, 210), Enum.Font.Gotham)
+				local count = text("0 votes", 88, 22, 15, Color3.fromRGB(120, 220, 255))
+				btn.Activated:Connect(function()
+					myVote = i
+					voteRemote:FireServer(i)
+					paint()
+				end)
+				cards[i] = { btn = btn, count = count }
+			end
+			paint()
+		end
+		voteOptions.Changed:Connect(build)
+		voteCounts.Changed:Connect(paint)
+		localPlayer:GetAttributeChangedSignal("InMatch"):Connect(function()
+			if localPlayer:GetAttribute("InMatch") then panel.Visible = false end
+		end)
+		build()
+	end
 end

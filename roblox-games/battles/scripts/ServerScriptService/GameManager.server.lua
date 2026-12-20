@@ -26,6 +26,10 @@ do
 		if not humanoid or humanoid.Health <= 0 then return end
 		if humanoid.Parent == attacker.Character then return end
 		if humanoid.Parent:FindFirstChildOfClass("ForceField") then return end
+		-- no friendly fire in team modes
+		local victim = Players:GetPlayerFromCharacter(humanoid.Parent)
+		local myTeam = attacker:GetAttribute("BTeam")
+		if victim and myTeam and victim:GetAttribute("BTeam") == myTeam then return end
 		for _, v in ipairs(humanoid:GetChildren()) do
 			if v.Name == "creator" then v:Destroy() end
 		end
@@ -341,17 +345,26 @@ do
 
 	local state = {} -- [player] = { weapon, ability, lastFire, lastAbility }
 
-	giveLoadout.OnInvoke = function(player, character)
-		local weaponName = draw(weaponBag, WEAPON_NAMES)
-		local abilityName = draw(abilityBag, ABILITY_NAMES)
+	-- opts (from the game mode): weapon = fixed weapon, extra = a second weapon,
+	-- noClassic = skip the classic Roblox weapon, ability = fixed ability
+	giveLoadout.OnInvoke = function(player, character, opts)
+		opts = type(opts) == "table" and opts or {}
+		local weaponName = (opts.weapon and WEAPONS[opts.weapon]) and opts.weapon or draw(weaponBag, WEAPON_NAMES)
+		local abilityName = (opts.ability and ABILITIES[opts.ability]) and opts.ability or draw(abilityBag, ABILITY_NAMES)
 		local tool = makeTool(weaponName)
 		tool.Parent = player:FindFirstChild("Backpack") or character
+		if opts.extra and WEAPONS[opts.extra] then
+			local second = makeTool(opts.extra)
+			second.Parent = player:FindFirstChild("Backpack") or character
+		end
 
-		local classicName = CLASSICS[math.random(1, #CLASSICS)]
-		local classic = ServerStorage:FindFirstChild(classicName)
-		if classic then classic:Clone().Parent = player:FindFirstChild("Backpack") or character end
+		if not opts.noClassic then
+			local classicName = CLASSICS[math.random(1, #CLASSICS)]
+			local classic = ServerStorage:FindFirstChild(classicName)
+			if classic then classic:Clone().Parent = player:FindFirstChild("Backpack") or character end
+		end
 
-		state[player] = { weapon = weaponName, ability = abilityName, lastFire = 0, lastAbility = -100 }
+		state[player] = { weapon = weaponName, extra = opts.extra, ability = abilityName, lastFire = 0, lastAbility = -100 }
 		player:SetAttribute("WeaponName", weaponName)
 		player:SetAttribute("WeaponDesc", WEAPONS[weaponName].desc)
 		player:SetAttribute("Ability", abilityName)
@@ -375,8 +388,9 @@ do
 
 		if kind == "fire" then
 			local tool = char:FindFirstChildOfClass("Tool")
-			if not tool or tool:GetAttribute("BWeapon") ~= s.weapon then return end
-			local def = WEAPONS[s.weapon]
+			local held = tool and tool:GetAttribute("BWeapon")
+			if not held or (held ~= s.weapon and held ~= s.extra) then return end
+			local def = WEAPONS[held]
 			local now = os.clock()
 			if now - s.lastFire < def.cooldown * 0.9 then return end
 			s.lastFire = now
@@ -413,6 +427,72 @@ local events = ServerStorage:WaitForChild("Events")
 local matchEnd = events:WaitForChild("MatchEnd")
 
 
+-- Mode voting: 3 random modes are offered during every intermission
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local playerManager = require(moduleScripts:WaitForChild("PlayerManager"))
+
+local voteOptions = Instance.new("StringValue")
+voteOptions.Name = "BattleVoteOptions" -- "name|icon|desc" lines, empty when no vote is open
+voteOptions.Parent = ReplicatedStorage
+local voteCounts = Instance.new("StringValue")
+voteCounts.Name = "BattleVoteCounts" -- "2,0,1"
+voteCounts.Parent = ReplicatedStorage
+local voteRemote = Instance.new("RemoteEvent")
+voteRemote.Name = "BattleVote"
+voteRemote.Parent = ReplicatedStorage
+
+local currentOptions = {}
+local votes = {} -- [player] = option index
+
+local function refreshCounts()
+	local c = {}
+	for i = 1, #currentOptions do c[i] = 0 end
+	for p, i in pairs(votes) do
+		if p.Parent == Players and c[i] then c[i] += 1 end
+	end
+	voteCounts.Value = table.concat(c, ",")
+	return c
+end
+
+voteRemote.OnServerEvent:Connect(function(player, index)
+	if type(index) ~= "number" or not currentOptions[index] then return end
+	votes[player] = index
+	refreshCounts()
+end)
+Players.PlayerRemoving:Connect(function(p)
+	votes[p] = nil
+	refreshCounts()
+end)
+
+local function openVote()
+	local pool = table.clone(gameSettings.modes)
+	for i = #pool, 2, -1 do
+		local j = math.random(1, i)
+		pool[i], pool[j] = pool[j], pool[i]
+	end
+	currentOptions = { pool[1], pool[2], pool[3] }
+	votes = {}
+	local lines = {}
+	for _, m in ipairs(currentOptions) do
+		table.insert(lines, m.name .. "|" .. m.icon .. "|" .. m.desc)
+	end
+	voteOptions.Value = table.concat(lines, "\n")
+	refreshCounts()
+end
+
+local function closeVote()
+	local c = refreshCounts()
+	local best, bestN = {}, -1
+	for i, n in ipairs(c) do
+		if n > bestN then best, bestN = { i }, n elseif n == bestN then table.insert(best, i) end
+	end
+	local chosen = currentOptions[best[math.random(1, #best)]] or gameSettings.modes[1]
+	voteOptions.Value = ""
+	currentOptions = {}
+	votes = {}
+	return chosen
+end
+
 -- Main game loop
 while true do
 	-- Wait until there are enough players
@@ -421,29 +501,32 @@ while true do
 		task.wait(1)
 	end
 
-	-- Intermission countdown
+	-- Intermission countdown + vote for the next mode
+	openVote()
 	for t = gameSettings.intermissionDuration, 1, -1 do
 		if #Players:GetPlayers() < gameSettings.minimumPlayers then break end
-		displayManager.updateStatus(("Next battle in %d"):format(t))
+		displayManager.updateStatus(("Vote for the next mode!  Battle in %d"):format(t))
 		task.wait(1)
 	end
+	local chosen = closeVote()
 
 	if #Players:GetPlayers() < gameSettings.minimumPlayers then
 		continue
 	end
 
-	displayManager.updateStatus("Get ready!")
-	print("Intermission over.")
+	playerManager.setMode(chosen)
+	displayManager.updateStatus(chosen.icon .. " " .. chosen.name .. " - get ready!")
+	print("Intermission over. Mode: " .. chosen.name)
 	task.wait(gameSettings.transitionTime)
 	matchManager.prepareGame()
-	
+
 	-- wait for the match to end
 	local endState = matchEnd.Event:Wait()
 	local endStatus = matchManager.getEndStatus(endState)
 	displayManager.updateStatus(endStatus)
-	
+
 	matchManager.cleanupMatch()
 	task.wait(gameSettings.transitionTime)
-	
+
 	matchManager.resetMatch()
 end

@@ -325,6 +325,403 @@ task.spawn(function()
 	end)
 end)
 
+-- FD's Game: SPAWN MENU (G) + tools + GAME MODES (votes, status, roles)
+task.spawn(function()
+	local Players = game:GetService("Players")
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local UserInputService = game:GetService("UserInputService")
+	local TweenService = game:GetService("TweenService")
+	local player = Players.LocalPlayer
+	local mouse = player:GetMouse()
+
+	local spawnRemote = ReplicatedStorage:WaitForChild("FDSpawn", 30)
+	local catalogValue = ReplicatedStorage:WaitForChild("FDSpawnCatalog", 30)
+	local modeRemote = ReplicatedStorage:WaitForChild("FDMode", 30)
+	local modeList = ReplicatedStorage:WaitForChild("FDModeList", 30)
+	local modeStatus = ReplicatedStorage:WaitForChild("FDModeStatus", 30)
+	local gunRemote = ReplicatedStorage:WaitForChild("FDGunFire", 30)
+	local buildRemote = ReplicatedStorage:FindFirstChild("BrickBuild")
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "FDSpawnAndModes"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = false
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	local DARK, BLUE = Color3.fromRGB(22, 22, 30), Color3.fromRGB(55, 120, 230)
+	local function corner(o, r) Instance.new("UICorner", o).CornerRadius = UDim.new(0, r or 8) end
+	local function label(parent, text, size, pos, textSize, color, font)
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = size
+		t.Position = pos or UDim2.new()
+		t.Text = text
+		t.TextSize = textSize or 16
+		t.TextColor3 = color or Color3.new(1, 1, 1)
+		t.Font = font or Enum.Font.GothamBold
+		t.TextWrapped = true
+		t.Parent = parent
+		return t
+	end
+	local function button(parent, text, size, pos, bg)
+		local b = Instance.new("TextButton")
+		b.Size = size
+		b.Position = pos or UDim2.new()
+		b.BackgroundColor3 = bg or Color3.fromRGB(40, 40, 52)
+		b.TextColor3 = Color3.new(1, 1, 1)
+		b.Font = Enum.Font.GothamBold
+		b.TextSize = 15
+		b.Text = text
+		b.AutoButtonColor = true
+		corner(b)
+		b.Parent = parent
+		return b
+	end
+	local function fitScale(frame, w, h)
+		local sc = Instance.new("UIScale", frame)
+		local function fit()
+			local v = workspace.CurrentCamera.ViewportSize
+			sc.Scale = math.min(1, (v.X - 20) / w, (v.Y - 60) / h)
+		end
+		fit()
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	end
+
+	-- toast messages
+	local toast = label(gui, "", UDim2.new(0, 480, 0, 28), UDim2.new(0.5, -240, 1, -175), 18)
+	toast.TextStrokeTransparency = 0.3
+	local function say(t)
+		toast.Text = t
+		task.delay(3, function() if toast.Text == t then toast.Text = "" end end)
+	end
+
+	------------------------------------------------------------ SPAWN MENU
+	if spawnRemote and catalogValue then
+		local openBtn = button(gui, "🧰 Spawn [G]", UDim2.new(0, 110, 0, 36), UDim2.new(0, 12, 0.35, -132), Color3.fromRGB(70, 170, 90))
+
+		local panel = Instance.new("Frame")
+		panel.AnchorPoint = Vector2.new(0.5, 0.5)
+		panel.Position = UDim2.new(0.5, 0, 0.5, 0)
+		panel.Size = UDim2.new(0, 580, 0, 400)
+		panel.BackgroundColor3 = DARK
+		panel.BackgroundTransparency = 0.08
+		panel.Visible = false
+		corner(panel, 14)
+		panel.Parent = gui
+		fitScale(panel, 580, 400)
+
+		label(panel, "SPAWN", UDim2.new(0, 200, 0, 34), UDim2.new(0, 14, 0, 6), 24, Color3.fromRGB(255, 215, 70), Enum.Font.GothamBlack).TextXAlignment = Enum.TextXAlignment.Left
+		local closeBtn = button(panel, "✖", UDim2.new(0, 34, 0, 34), UDim2.new(1, -44, 0, 8), Color3.fromRGB(180, 50, 50))
+
+		local tabs = Instance.new("Frame")
+		tabs.BackgroundTransparency = 1
+		tabs.Position = UDim2.new(0, 12, 0, 46)
+		tabs.Size = UDim2.new(1, -24, 0, 32)
+		tabs.Parent = panel
+		local tl = Instance.new("UIListLayout", tabs)
+		tl.FillDirection = Enum.FillDirection.Horizontal
+		tl.Padding = UDim.new(0, 6)
+
+		local note = label(panel, "", UDim2.new(1, -24, 0, 18), UDim2.new(0, 12, 0, 82), 13, Color3.fromRGB(190, 190, 200), Enum.Font.Gotham)
+		note.TextXAlignment = Enum.TextXAlignment.Left
+
+		local grid = Instance.new("ScrollingFrame")
+		grid.Position = UDim2.new(0, 12, 0, 104)
+		grid.Size = UDim2.new(1, -24, 1, -152)
+		grid.BackgroundTransparency = 1
+		grid.ScrollBarThickness = 6
+		grid.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		grid.CanvasSize = UDim2.new()
+		grid.Parent = panel
+		local gl = Instance.new("UIGridLayout", grid)
+		gl.CellSize = UDim2.new(0, 102, 0, 84)
+		gl.CellPadding = UDim2.new(0, 8, 0, 8)
+		gl.SortOrder = Enum.SortOrder.LayoutOrder
+
+		local undoBtn = button(panel, "↩ Undo", UDim2.new(0, 100, 0, 34), UDim2.new(0, 12, 1, -42))
+		local clearBtn = button(panel, "🗑 Clear mine", UDim2.new(0, 130, 0, 34), UDim2.new(0, 120, 1, -42))
+		label(panel, "Max 3 vehicles + 30 props each", UDim2.new(0, 260, 0, 34), UDim2.new(1, -272, 1, -42), 13, Color3.fromRGB(170, 170, 180), Enum.Font.Gotham)
+
+		local items = {} -- category -> list of {name, icon}
+		local order = {}
+		for _, line in ipairs(string.split(catalogValue.Value, "\n")) do
+			local bits = string.split(line, "|")
+			if #bits >= 3 then
+				if not items[bits[1]] then items[bits[1]] = {}; table.insert(order, bits[1]) end
+				table.insert(items[bits[1]], { bits[2], bits[3] })
+			end
+		end
+		local NOTES = {
+			Vehicles = "Spawns in front of you. Hop in the driver's seat.",
+			Aircraft = "Give it room! Sit in the seat to fly.",
+			Creations = "Builder vehicles - this replaces your current build. Press B to edit it.",
+			Props = "Ramps, pads and toys. Shoot or crash into barrels...",
+			Tools = "Goes in your backpack. Delete Tool removes things you spawned.",
+		}
+
+		local tabButtons = {}
+		local function show(cat)
+			for c, b in pairs(tabButtons) do b.BackgroundColor3 = (c == cat) and BLUE or Color3.fromRGB(40, 40, 52) end
+			for _, c in ipairs(grid:GetChildren()) do
+				if c:IsA("GuiObject") then c:Destroy() end
+			end
+			note.Text = NOTES[cat] or ""
+			for i, it in ipairs(items[cat] or {}) do
+				local b = button(grid, "", UDim2.new(), nil, Color3.fromRGB(36, 36, 48))
+				b.LayoutOrder = i
+				label(b, it[2], UDim2.new(1, 0, 0, 40), UDim2.new(0, 0, 0, 4), 30)
+				local n = label(b, it[1], UDim2.new(1, -8, 0, 34), UDim2.new(0, 4, 0, 46), 13)
+				n.TextScaled = false
+				b.Activated:Connect(function()
+					spawnRemote:FireServer("spawn", it[1])
+				end)
+			end
+		end
+		for _, cat in ipairs(order) do
+			local b = button(tabs, cat, UDim2.new(0, 98, 1, 0))
+			tabButtons[cat] = b
+			b.Activated:Connect(function() show(cat) end)
+		end
+		if order[1] then show(order[1]) end
+
+		local function toggle(on)
+			if on == nil then on = not panel.Visible end
+			panel.Visible = on
+		end
+		openBtn.Activated:Connect(function() toggle() end)
+		closeBtn.Activated:Connect(function() toggle(false) end)
+		undoBtn.Activated:Connect(function() spawnRemote:FireServer("undo") end)
+		clearBtn.Activated:Connect(function() spawnRemote:FireServer("clear") end)
+		UserInputService.InputBegan:Connect(function(input, gp)
+			if gp then return end
+			if input.KeyCode == Enum.KeyCode.G then toggle() end
+		end)
+		spawnRemote.OnClientEvent:Connect(function(kind, text)
+			if kind == "msg" then say(text) end
+		end)
+	end
+
+	------------------------------------------------------------ TOOLS (guns + delete)
+	local function watchTool(tool)
+		if not tool:IsA("Tool") or tool:GetAttribute("FDHooked") then return end
+		if tool:GetAttribute("FDGun") then
+			tool:SetAttribute("FDHooked", true)
+			local holding = false
+			tool.Activated:Connect(function()
+				holding = true
+				while holding and tool.Parent == player.Character do
+					if gunRemote and mouse.Hit then gunRemote:FireServer(mouse.Hit.Position) end
+					task.wait(0.2)
+				end
+			end)
+			tool.Deactivated:Connect(function() holding = false end)
+			tool.Unequipped:Connect(function() holding = false end)
+		elseif tool:GetAttribute("FDDelete") then
+			tool:SetAttribute("FDHooked", true)
+			tool.Activated:Connect(function()
+				local target = mouse.Target
+				if not target then return end
+				local stuff = workspace:FindFirstChild("SpawnedStuff")
+				local builds = workspace:FindFirstChild("PlayerBuilds")
+				local myBuild = builds and builds:FindFirstChild(player.Name .. "'s build")
+				if stuff and target:IsDescendantOf(stuff) and spawnRemote then
+					spawnRemote:FireServer("delete", target)
+				elseif myBuild and target.Parent == myBuild and buildRemote then
+					buildRemote:FireServer("delete", target)
+				end
+			end)
+		end
+	end
+	local function watchContainer(c)
+		for _, t in ipairs(c:GetChildren()) do watchTool(t) end
+		c.ChildAdded:Connect(watchTool)
+	end
+	task.spawn(function()
+		watchContainer(player:WaitForChild("Backpack"))
+	end)
+	if player.Character then watchContainer(player.Character) end
+	player.CharacterAdded:Connect(function(char)
+		watchContainer(char)
+		task.spawn(function() watchContainer(player:WaitForChild("Backpack")) end)
+	end)
+
+	------------------------------------------------------------ GAME MODES
+	if not (modeRemote and modeList and modeStatus) then return end
+
+	local modesBtn = button(gui, "🎮 Modes", UDim2.new(0, 110, 0, 36), UDim2.new(0, 12, 0.35, -176), Color3.fromRGB(150, 80, 220))
+
+	local mpanel = Instance.new("Frame")
+	mpanel.AnchorPoint = Vector2.new(0.5, 0.5)
+	mpanel.Position = UDim2.new(0.5, 0, 0.5, 0)
+	mpanel.Size = UDim2.new(0, 460, 0, 420)
+	mpanel.BackgroundColor3 = DARK
+	mpanel.BackgroundTransparency = 0.08
+	mpanel.Visible = false
+	corner(mpanel, 14)
+	mpanel.Parent = gui
+	fitScale(mpanel, 460, 420)
+	label(mpanel, "GAME MODES", UDim2.new(0, 260, 0, 34), UDim2.new(0, 14, 0, 6), 24, Color3.fromRGB(200, 150, 255), Enum.Font.GothamBlack).TextXAlignment = Enum.TextXAlignment.Left
+	label(mpanel, "Pick one - everyone votes. Needs 2+ players.", UDim2.new(1, -28, 0, 18), UDim2.new(0, 14, 0, 40), 13, Color3.fromRGB(190, 190, 200), Enum.Font.Gotham).TextXAlignment = Enum.TextXAlignment.Left
+	local mclose = button(mpanel, "✖", UDim2.new(0, 34, 0, 34), UDim2.new(1, -44, 0, 8), Color3.fromRGB(180, 50, 50))
+	mclose.Activated:Connect(function() mpanel.Visible = false end)
+	modesBtn.Activated:Connect(function() mpanel.Visible = not mpanel.Visible end)
+
+	local mlist = Instance.new("ScrollingFrame")
+	mlist.Position = UDim2.new(0, 12, 0, 64)
+	mlist.Size = UDim2.new(1, -24, 1, -76)
+	mlist.BackgroundTransparency = 1
+	mlist.ScrollBarThickness = 6
+	mlist.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	mlist.CanvasSize = UDim2.new()
+	mlist.Parent = mpanel
+	local ml = Instance.new("UIListLayout", mlist)
+	ml.Padding = UDim.new(0, 6)
+	for i, line in ipairs(string.split(modeList.Value, "\n")) do
+		local bits = string.split(line, "|")
+		if #bits >= 3 then
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, -8, 0, 58)
+			row.BackgroundColor3 = Color3.fromRGB(36, 36, 48)
+			row.LayoutOrder = i
+			corner(row)
+			row.Parent = mlist
+			label(row, bits[2], UDim2.new(0, 44, 1, 0), UDim2.new(0, 4, 0, 0), 28)
+			local n = label(row, bits[1], UDim2.new(1, -150, 0, 22), UDim2.new(0, 50, 0, 4), 17)
+			n.TextXAlignment = Enum.TextXAlignment.Left
+			local d = label(row, bits[3], UDim2.new(1, -150, 0, 30), UDim2.new(0, 50, 0, 25), 12, Color3.fromRGB(190, 190, 200), Enum.Font.Gotham)
+			d.TextXAlignment = Enum.TextXAlignment.Left
+			d.TextYAlignment = Enum.TextYAlignment.Top
+			local go = button(row, "Vote", UDim2.new(0, 80, 0, 36), UDim2.new(1, -90, 0.5, -18), BLUE)
+			go.Activated:Connect(function()
+				modeRemote:FireServer("propose", bits[1])
+				mpanel.Visible = false
+			end)
+		end
+	end
+
+	-- status bar (top middle)
+	local status = label(gui, "", UDim2.new(0, 620, 0, 30), UDim2.new(0.5, -310, 0, 6), 17)
+	status.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
+	status.BackgroundTransparency = 0.25
+	status.Visible = false
+	corner(status)
+	fitScale(status, 620, 30)
+	local function refreshStatus()
+		status.Text = modeStatus.Value
+		status.Visible = modeStatus.Value ~= ""
+	end
+	modeStatus.Changed:Connect(refreshStatus)
+	refreshStatus()
+
+	-- role chip under the status bar
+	local roleChip = label(gui, "", UDim2.new(0, 260, 0, 26), UDim2.new(0.5, -130, 0, 40), 16, Color3.fromRGB(255, 215, 70))
+	roleChip.TextStrokeTransparency = 0.4
+	local ROLE_TEXT = {
+		Seeker = "You are a SEEKER - find the hiders", Hider = "You are HIDING - don't get found",
+		Prop = "You are a PROP - blend in!", Hunter = "You are the HUNTER", Runner = "RUN - the hunter is after you",
+		Zombie = "You are a ZOMBIE - infect them", Human = "You are HUMAN - survive", It = "You're IT! Tag someone",
+		Player = "", Out = "You're out - watching",
+	}
+	local propBtn = button(gui, "🔄 Change prop [E]", UDim2.new(0, 170, 0, 40), UDim2.new(0.5, -85, 1, -120), Color3.fromRGB(240, 150, 40))
+	propBtn.Visible = false
+	local function refreshRole()
+		local r = player:GetAttribute("FDRole")
+		roleChip.Text = r and (ROLE_TEXT[r] or r) or ""
+		propBtn.Visible = r == "Prop"
+	end
+	player:GetAttributeChangedSignal("FDRole"):Connect(refreshRole)
+	refreshRole()
+	propBtn.Activated:Connect(function() modeRemote:FireServer("changeProp") end)
+	UserInputService.InputBegan:Connect(function(input, gp)
+		if not gp and input.KeyCode == Enum.KeyCode.E and player:GetAttribute("FDRole") == "Prop" then
+			modeRemote:FireServer("changeProp")
+		end
+	end)
+
+	-- blindfold for seekers / hunters while the others hide
+	local blind = Instance.new("Frame")
+	blind.Size = UDim2.new(1, 0, 1, 60)
+	blind.Position = UDim2.new(0, 0, 0, -60)
+	blind.BackgroundColor3 = Color3.new(0, 0, 0)
+	blind.Visible = false
+	blind.ZIndex = 50
+	blind.Parent = gui
+	local blindText = label(blind, "Eyes closed!\nThe others are hiding...", UDim2.new(1, 0, 0, 100), UDim2.new(0, 0, 0.45, 0), 32)
+	blindText.ZIndex = 51
+	local function refreshBlind()
+		blind.Visible = player:GetAttribute("FDBlind") == true
+	end
+	player:GetAttributeChangedSignal("FDBlind"):Connect(refreshBlind)
+	refreshBlind()
+
+	-- big banner
+	local banner = label(gui, "", UDim2.new(0.8, 0, 0, 60), UDim2.new(0.1, 0, 0.22, 0), 34, Color3.fromRGB(255, 215, 70), Enum.Font.GothamBlack)
+	banner.TextScaled = true
+	banner.TextStrokeTransparency = 0.2
+	banner.ZIndex = 60
+	local bannerToken = 0
+	local function showBanner(text, color)
+		bannerToken += 1
+		local my = bannerToken
+		banner.Text = text
+		banner.TextColor3 = color or Color3.fromRGB(255, 215, 70)
+		banner.TextTransparency = 0
+		banner.TextStrokeTransparency = 0.2
+		task.delay(3.5, function()
+			if my == bannerToken then
+				TweenService:Create(banner, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			end
+		end)
+	end
+
+	-- vote popup
+	local vpanel = Instance.new("Frame")
+	vpanel.AnchorPoint = Vector2.new(0.5, 0)
+	vpanel.Position = UDim2.new(0.5, 0, 0, 80)
+	vpanel.Size = UDim2.new(0, 380, 0, 150)
+	vpanel.BackgroundColor3 = DARK
+	vpanel.BackgroundTransparency = 0.05
+	vpanel.Visible = false
+	vpanel.ZIndex = 40
+	corner(vpanel, 14)
+	vpanel.Parent = gui
+	fitScale(vpanel, 380, 150)
+	local vtitle = label(vpanel, "", UDim2.new(1, -20, 0, 26), UDim2.new(0, 10, 0, 8), 19, Color3.fromRGB(200, 150, 255), Enum.Font.GothamBlack)
+	local vdesc = label(vpanel, "", UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 0, 36), 13, Color3.fromRGB(200, 200, 210), Enum.Font.Gotham)
+	local yesBtn = button(vpanel, "✔ Yes", UDim2.new(0.5, -15, 0, 40), UDim2.new(0, 10, 1, -50), Color3.fromRGB(50, 170, 80))
+	local noBtn = button(vpanel, "✖ No", UDim2.new(0.5, -15, 0, 40), UDim2.new(0.5, 5, 1, -50), Color3.fromRGB(180, 60, 60))
+	local voteToken = 0
+	local function castVote(v)
+		modeRemote:FireServer("vote", v)
+		yesBtn.BackgroundTransparency = v and 0 or 0.6
+		noBtn.BackgroundTransparency = v and 0.6 or 0
+	end
+	yesBtn.Activated:Connect(function() castVote(true) end)
+	noBtn.Activated:Connect(function() castVote(false) end)
+
+	modeRemote.OnClientEvent:Connect(function(kind, a, b, c, d)
+		if kind == "banner" then
+			showBanner(a, b)
+		elseif kind == "vote" then
+			voteToken += 1
+			local my = voteToken
+			vpanel.Visible = true
+			yesBtn.BackgroundTransparency, noBtn.BackgroundTransparency = 0, 0
+			if b == player.DisplayName then yesBtn.BackgroundTransparency = 0; noBtn.BackgroundTransparency = 0.6 end
+			vdesc.Text = tostring(d or "")
+			task.spawn(function()
+				for t = tonumber(c) or 15, 1, -1 do
+					if my ~= voteToken or not vpanel.Visible then return end
+					vtitle.Text = ("%s wants %s  (%d)"):format(tostring(b), tostring(a), t)
+					task.wait(1)
+				end
+			end)
+		elseif kind == "voteEnd" then
+			vpanel.Visible = false
+		end
+	end)
+end)
+
 local SoundPlayer = require(script.SoundPlayer)
 local rng = Random.new()
 

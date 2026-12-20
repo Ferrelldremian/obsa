@@ -42,7 +42,8 @@ myTimer.finished:Connect(timeUp)
 local function startTimer()
 	print("Timer started")
 	matchOver = false
-	myTimer:start(gameSettings.matchDuration)
+	local m = playerManager.getMode()
+	myTimer:start((m and m.time) or gameSettings.matchDuration)
 
 	while myTimer:isRunning() do
 		-- Adding +1 makes sure the timer display ends at 1 instead of 0
@@ -64,8 +65,10 @@ function MatchManager.getEndStatus(endState)
 		local winnerName = playerManager.getWinnerName()
 		statusToReturn = "Winner: " .. winnerName .. "!"
 	elseif endState == gameSettings.endStates.TimerUp then
-		local winnerName = playerManager.timeUp()
-		statusToReturn = winnerName and ("Time's up! " .. winnerName .. " wins on kills") or "Time ran out!"
+		local text = playerManager.timeUp()
+		statusToReturn = text and ("Time's up! " .. text) or "Time ran out!"
+	elseif endState == gameSettings.endStates.ModeWin then
+		statusToReturn = playerManager.getModeResult()
 	elseif endState == gameSettings.endStates.NoPlayers then
 		playerManager.stopMatch()
 		statusToReturn = "Everyone left the arena"

@@ -3,6 +3,86 @@ pcall(function()
 	workspace.TempStorage.HelperGUI:Destroy()
 end)
 
+-- Shared between the sections below (spawn menu, game modes, builder, world)
+local FDShared = { roundActive = false, roundMode = nil }
+
+---------------------------------------------------------------------
+-- SPAWN MENU TEMPLATES: copy every vehicle on the map now, before anyone drives them,
+-- so spawned copies start fresh. Runs first thing so the copies are clean.
+---------------------------------------------------------------------
+do
+	local ServerStorage = game:GetService("ServerStorage")
+	local folder = Instance.new("Folder")
+	folder.Name = "FDSpawnTemplates"
+	folder.Parent = ServerStorage
+	FDShared.templates = folder
+
+	-- { name in the map, name in the menu, category }
+	local WANTED = {
+		{ "Car", "Car", "Vehicles" },
+		{ "2017 Dodge Charger 3.6L", "Dodge Charger", "Vehicles" },
+		{ "C8", "Corvette C8", "Vehicles" },
+		{ "lsnov camaro", "Camaro", "Vehicles" },
+		{ "Victoria5", "Police Victoria", "Vehicles" },
+		{ "Tahoe", "Tahoe", "Vehicles" },
+		{ "Jeep", "Jeep", "Vehicles" },
+		{ "DA Ferra F8 [AC6.42]", "Ferrari F8", "Vehicles" },
+		{ "Lamborghini by Shov_blaze", "Lamborghini", "Vehicles" },
+		{ "Sedan", "Sedan", "Vehicles" },
+		{ "CarRed", "Red Hatchback", "Vehicles" },
+		{ "CarBlack", "Black Hatchback", "Vehicles" },
+		{ "CarWhite", "White Hatchback", "Vehicles" },
+		{ "Helicopter", "Helicopter", "Aircraft" },
+		{ "F-14/Plane", "F-14 Jet", "Aircraft" },
+		{ "Plane", "Small Plane", "Aircraft" },
+		{ "Bus_Stop_01_A", "Bus Stop", "Props" },
+		{ "parkBench_A", "Bench", "Props" },
+		{ "trashCan_a", "Trash Can", "Props" },
+		{ "hydrant", "Hydrant", "Props" },
+		{ "mailBox", "Mailbox", "Props" },
+		{ "newPaperStand", "Newspaper Stand", "Props" },
+		{ "StreetLamp_A", "Street Lamp", "Props" },
+		{ "Kiosk", "Kiosk", "Props" },
+		{ "BeechwoodTree_Var02", "Tree", "Props" },
+		{ "DogwoodTree_Var01", "Pink Tree", "Props" },
+		{ "MediumMossBoulder01", "Boulder", "Props" },
+	}
+	local skip = { GeneratedWorld = true, PlayerBuilds = true, Camera = true, Terrain = true }
+
+	local function findModel(name)
+		if name:find("/") then -- exact path, e.g. "F-14/Plane"
+			local obj = workspace
+			for _, piece in ipairs(string.split(name, "/")) do
+				obj = obj and obj:FindFirstChild(piece)
+			end
+			return (obj and obj:IsA("Model")) and obj or nil
+		end
+		-- prefer a top-level copy, then search inside folders/spawners
+		local top = workspace:FindFirstChild(name)
+		if top and top:IsA("Model") then return top end
+		for _, child in ipairs(workspace:GetChildren()) do
+			if not skip[child.Name] then
+				local found = child:FindFirstChild(name, true)
+				if found and found:IsA("Model") then return found end
+			end
+		end
+		return nil
+	end
+
+	for i, w in ipairs(WANTED) do
+		local ok, err = pcall(function()
+			local m = findModel(w[1])
+			if not m then return end
+			local copy = m:Clone()
+			copy.Name = w[2]
+			copy:SetAttribute("Category", w[3])
+			copy:SetAttribute("Order", i)
+			copy.Parent = folder
+		end)
+		if not ok then warn("Spawn template failed for " .. w[1] .. ": " .. tostring(err)) end
+	end
+end
+
 ---------------------------------------------------------------------
 -- FD's Game upgrade (server side)
 --   * day / night cycle
@@ -38,6 +118,9 @@ local function onJoin(player)
 	local minutes = Instance.new("IntValue")
 	minutes.Name = "Minutes"
 	minutes.Parent = ls
+	local wins = Instance.new("IntValue")
+	wins.Name = "Wins"
+	wins.Parent = ls
 	ls.Parent = player
 	joinedAt[player] = os.clock()
 
@@ -47,6 +130,7 @@ local function onJoin(player)
 		end)
 		if ok and type(saved) == "table" then
 			minutes.Value = tonumber(saved.Minutes) or 0
+			wins.Value = tonumber(saved.Wins) or 0
 		end
 	end
 	player:SetAttribute("FDLoaded", true)
@@ -57,7 +141,7 @@ local function save(player)
 	local ls = player:FindFirstChild("leaderstats")
 	if not ls then return end
 	pcall(function()
-		store:SetAsync("p_" .. player.UserId, { Minutes = ls.Minutes.Value })
+		store:SetAsync("p_" .. player.UserId, { Minutes = ls.Minutes.Value, Wins = ls:FindFirstChild("Wins") and ls.Wins.Value or 0 })
 	end)
 end
 
@@ -140,6 +224,7 @@ labels.Parent = ReplicatedStorage
 local lastUse = {}
 teleportEvent.OnServerEvent:Connect(function(player, label)
 	if type(label) ~= "string" then return end
+	if FDShared.roundActive then return end -- no teleporting away during a game mode
 	if lastUse[player] and os.clock() - lastUse[player] < 2 then return end
 	lastUse[player] = os.clock()
 
@@ -411,6 +496,10 @@ do
 
 	------------------------------------------------------------ requests
 	remote.OnServerEvent:Connect(function(player, cmd, a, b2, c)
+		if FDShared.roundActive and (cmd == "drive" or cmd == "detonate" or (cmd == "place" and not FDShared.allowBuild)) then
+			remote:FireClient(player, "msg", "Building is off during " .. tostring(FDShared.roundMode))
+			return
+		end
 		local b = getBuild(player)
 		if cmd == "place" then
 			local kind, cf, color = a, b2, c
@@ -460,6 +549,60 @@ do
 		if b then b.model:Destroy() end
 		builds[player] = nil
 	end)
+
+	------------------------------------------------------------ ready-made creations (spawn menu)
+	-- Parts are { kind, x, y, z } with y measured from the ground; the seat faces -Z (forward).
+	local function kart(extra)
+		local parts = {
+			{ "Plate", 0, 1.5, 0 }, { "Seat", 0, 2.2, 0.8 }, { "Block", 0, 2.2, -3.5 },
+			{ "Wheel", -4.6, 1.5, -3 }, { "Wheel", 4.6, 1.5, -3 }, { "Wheel", -4.6, 1.5, 3 }, { "Wheel", 4.6, 1.5, 3 },
+		}
+		for _, e in ipairs(extra or {}) do table.insert(parts, e) end
+		return parts
+	end
+	local CREATIONS = {
+		["Go-Kart"] = { color = Color3.fromRGB(60, 140, 240), parts = kart() },
+		["Rocket Kart"] = { color = Color3.fromRGB(240, 70, 60), parts = kart({ { "Thruster", -2, 2.45, 3.5 }, { "Thruster", 2, 2.45, 3.5 } }) },
+		["Bomb Buggy"] = { color = Color3.fromRGB(250, 200, 50), parts = kart({ { "Bomb", -2.5, 2.7, -1.8 }, { "Bomb", 2.5, 2.7, -1.8 } }) },
+		["Monster Truck"] = { color = Color3.fromRGB(70, 190, 90), parts = {
+			{ "Plate", 0, 3, 0 }, { "BigBlock", 0, 5.2, 1.5 }, { "Seat", 0, 3.7, -2.5 },
+			{ "BigWheel", -5, 3, -3 }, { "BigWheel", 5, 3, -3 }, { "BigWheel", -5, 3, 3 }, { "BigWheel", 5, 3, 3 },
+		} },
+		["Long Bus"] = { color = Color3.fromRGB(255, 170, 40), parts = {
+			{ "Plate", 0, 1.5, -4 }, { "Plate", 0, 1.5, 4 }, { "Seat", 0, 2.2, -5.5 },
+			{ "BigBlock", -2, 3.7, 0 }, { "BigBlock", 2, 3.7, 0 }, { "BigBlock", -2, 3.7, 4 }, { "BigBlock", 2, 3.7, 4 },
+			{ "Wheel", -4.6, 1.5, -6.5 }, { "Wheel", 4.6, 1.5, -6.5 }, { "Wheel", -4.6, 1.5, 0 }, { "Wheel", 4.6, 1.5, 0 },
+			{ "Wheel", -4.6, 1.5, 6.5 }, { "Wheel", 4.6, 1.5, 6.5 },
+		} },
+		["Rocket Sled"] = { color = Color3.fromRGB(150, 90, 220), parts = {
+			{ "Plate", 0, 0.8, 0 }, { "Seat", 0, 1.5, 0 },
+			{ "Thruster", -3, 1.75, 3 }, { "Thruster", 0, 1.75, 3.5 }, { "Thruster", 3, 1.75, 3 },
+		} },
+	}
+	local names = {}
+	for n in pairs(CREATIONS) do table.insert(names, n) end
+	table.sort(names)
+	FDShared.creationNames = names
+
+	-- Replaces the player's current build with a ready-made creation and starts it driving.
+	FDShared.spawnCreation = function(player, name, baseCF)
+		local def = CREATIONS[name]
+		if not def then return false end
+		local old = builds[player]
+		if old then
+			if old.driving then freeze(old) end
+			old.model:Destroy()
+			builds[player] = nil
+		end
+		local b = getBuild(player)
+		for _, p in ipairs(def.parts) do
+			local part = makePart(p[1], baseCF * CFrame.new(p[2], p[3], p[4]), def.color)
+			part.Parent = b.model
+		end
+		drive(b)
+		remote:FireClient(player, "mode", true)
+		return true
+	end
 
 	------------------------------------------------------------ driving loop
 	local SPEED = 25 -- wheel spin (radians per second) at full throttle
@@ -558,6 +701,7 @@ do
 	if minV.X == math.huge then minV, maxV = Vector3.zero, Vector3.zero end
 	-- grid lined up with the original map so the new land fits around it
 	local originX, originZ = minV.X, minV.Z
+	FDShared.mapMin, FDShared.mapMax, FDShared.groundY = minV, maxV, groundY
 
 	local function chunkOverlapsOriginal(cx, cz)
 		local x0, z0 = originX + cx * CHUNK, originZ + cz * CHUNK
@@ -808,7 +952,7 @@ do
 	if list and tpEvent then
 		list.Value = list.Value .. "|Explore"
 		tpEvent.OnServerEvent:Connect(function(player, label)
-			if label ~= "Explore" then return end
+			if label ~= "Explore" or FDShared.roundActive then return end
 			local char = player.Character
 			if char then
 				local dest = Vector3.new(maxV.X + CHUNK * 0.6, groundY + 6, (minV.Z + maxV.Z) / 2)
@@ -819,3 +963,1142 @@ do
 		end)
 	end
 end
+
+---------------------------------------------------------------------
+-- SPAWN MENU (Brick Rigs style)  -- press G or tap "Spawn"
+--   Vehicles / Aircraft : working copies of the cars, helicopter and jets on this map
+--   Creations           : ready-made builder vehicles (drive straight away)
+--   Props               : ramps, crates, barrels, trampolines, speed pads + street props from the map
+--   Tools               : Ray Gun, Delete Tool
+-- Limits: 3 vehicles and 30 props per player. Your stuff is removed when you leave.
+---------------------------------------------------------------------
+task.spawn(function()
+	local Players = game:GetService("Players")
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local Debris = game:GetService("Debris")
+	local templates = FDShared.templates
+
+	local MAX_VEHICLES, MAX_PROPS, MAX_TOTAL = 3, 30, 150
+
+	local spawned = Instance.new("Folder")
+	spawned.Name = "SpawnedStuff"
+	spawned.Parent = workspace
+
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = "FDSpawn"
+	remote.Parent = ReplicatedStorage
+
+	------------------------------------------------------------ helpers
+	local function launch(part, velocity, duration)
+		local root = part.AssemblyRootPart or part
+		if root.Anchored then return end
+		local a = Instance.new("Attachment")
+		a.Parent = root
+		local lv = Instance.new("LinearVelocity")
+		lv.Attachment0 = a
+		lv.RelativeTo = Enum.ActuatorRelativeTo.World
+		lv.MaxForce = math.huge
+		lv.VectorVelocity = velocity
+		lv.Parent = root
+		Debris:AddItem(lv, duration or 0.15)
+		Debris:AddItem(a, duration or 0.15)
+	end
+	FDShared.launch = launch
+
+	local function newPart(parent, size, cf, color, material, shape, anchored)
+		local p = Instance.new(shape == "Wedge" and "WedgePart" or "Part")
+		if shape and shape ~= "Wedge" then p.Shape = shape end
+		p.Size = size
+		p.CFrame = cf
+		p.Color = color
+		p.Material = material or Enum.Material.SmoothPlastic
+		p.Anchored = anchored ~= false
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Parent = parent
+		return p
+	end
+
+	local function makeBarrel(parent, cf)
+		local b = newPart(parent, Vector3.new(4, 3, 3), cf * CFrame.new(0, 2, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(200, 40, 30), Enum.Material.Metal, Enum.PartType.Cylinder, false)
+		b.Name = "ExplosiveBarrel"
+		local armed = false
+		task.delay(1, function() armed = true end) -- don't blow up while landing
+		b.Touched:Connect(function(other)
+			if not armed or not b.Parent then return end
+			local speed = (b.AssemblyLinearVelocity - other.AssemblyLinearVelocity).Magnitude
+			if speed > 40 or other.Name == "Paintball" or other.Name == "RayBolt" then
+				local e = Instance.new("Explosion")
+				e.Position = b.Position
+				e.BlastRadius = 14
+				e.Parent = workspace
+				b:Destroy()
+			end
+		end)
+		return b
+	end
+
+	-- Props made from parts. build(model, cf) where cf = ground spot facing away from the player.
+	local GENERATED = {
+		{ name = "Ramp", icon = "📐", build = function(m, cf)
+			newPart(m, Vector3.new(12, 5, 18), cf * CFrame.new(0, 2.5, 0) * CFrame.Angles(0, math.pi, 0), Color3.fromRGB(255, 170, 40), nil, "Wedge")
+		end },
+		{ name = "Big Ramp", icon = "⛰", build = function(m, cf)
+			newPart(m, Vector3.new(18, 14, 44), cf * CFrame.new(0, 7, 10) * CFrame.Angles(0, math.pi, 0), Color3.fromRGB(60, 160, 255), nil, "Wedge")
+		end },
+		{ name = "Crate", icon = "📦", build = function(m, cf)
+			newPart(m, Vector3.new(5, 5, 5), cf * CFrame.new(0, 2.5, 0), Color3.fromRGB(150, 105, 60), Enum.Material.WoodPlanks, nil, false)
+		end },
+		{ name = "Crate Stack", icon = "🏗", build = function(m, cf)
+			local rows = { { -5.2, 0, 5.2 }, { -2.6, 2.6 }, { 0 } }
+			for level, xs in ipairs(rows) do
+				for _, x in ipairs(xs) do
+					newPart(m, Vector3.new(5, 5, 5), cf * CFrame.new(x, 2.5 + (level - 1) * 5.05, 0), Color3.fromRGB(150, 105, 60), Enum.Material.WoodPlanks, nil, false)
+				end
+			end
+		end },
+		{ name = "Explosive Barrel", icon = "🛢", build = function(m, cf) makeBarrel(m, cf) end },
+		{ name = "Trampoline", icon = "🤸", build = function(m, cf)
+			newPart(m, Vector3.new(10, 1, 10), cf * CFrame.new(0, 0.5, 0), Color3.fromRGB(30, 30, 35), Enum.Material.Metal)
+			local pad = newPart(m, Vector3.new(9, 0.4, 9), cf * CFrame.new(0, 1.2, 0), Color3.fromRGB(60, 200, 255), Enum.Material.Neon)
+			local last = {}
+			pad.Touched:Connect(function(hit)
+				local root = hit.AssemblyRootPart
+				if not root or root.Anchored then return end
+				if last[root] and os.clock() - last[root] < 0.4 then return end
+				last[root] = os.clock()
+				launch(root, Vector3.new(root.AssemblyLinearVelocity.X, 120, root.AssemblyLinearVelocity.Z), 0.12)
+			end)
+		end },
+		{ name = "Speed Pad", icon = "⚡", build = function(m, cf)
+			local pad = newPart(m, Vector3.new(10, 0.4, 14), cf * CFrame.new(0, 0.2, 0), Color3.fromRGB(255, 230, 60), Enum.Material.Neon)
+			local dir = cf.LookVector
+			local last = {}
+			pad.Touched:Connect(function(hit)
+				local root = hit.AssemblyRootPart
+				if not root or root.Anchored then return end
+				if last[root] and os.clock() - last[root] < 0.6 then return end
+				last[root] = os.clock()
+				launch(root, dir * 160 + Vector3.new(0, 10, 0), 0.2)
+			end)
+		end },
+		{ name = "Brick Wall", icon = "🧱", build = function(m, cf)
+			for y = 0, 3 do
+				for x = -3, 3 do
+					newPart(m, Vector3.new(4, 2, 2), cf * CFrame.new(x * 4 + (y % 2) * 2, 1 + y * 2, 0), Color3.fromRGB(170, 75, 55), Enum.Material.Brick, nil, false)
+				end
+			end
+		end },
+		{ name = "Bowling Pins", icon = "🎳", build = function(m, cf)
+			local n = 0
+			for row = 0, 3 do
+				for i = 0, row do
+					n += 1
+					local p = newPart(m, Vector3.new(4, 1.4, 1.4), cf * CFrame.new((i - row / 2) * 3, 2, -row * 2.6) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(245, 245, 245), nil, Enum.PartType.Cylinder, false)
+					p.Name = "Pin"
+				end
+			end
+			newPart(m, Vector3.new(4, 4, 4), cf * CFrame.new(0, 2, 22), Color3.fromRGB(40, 40, 120), Enum.Material.Glass, Enum.PartType.Ball, false)
+		end },
+		{ name = "Traffic Cones", icon = "🚧", build = function(m, cf)
+			for i = -2, 2 do
+				newPart(m, Vector3.new(2.4, 1.6, 1.6), cf * CFrame.new(i * 5, 1.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 120, 20), nil, Enum.PartType.Cylinder, false)
+			end
+		end },
+		{ name = "Platform", icon = "⬜", build = function(m, cf)
+			newPart(m, Vector3.new(30, 1, 30), cf * CFrame.new(0, 12, 0), Color3.fromRGB(200, 200, 210), Enum.Material.DiamondPlate)
+			local t = Instance.new("TrussPart")
+			t.Anchored = true
+			t.Size = Vector3.new(2, 12, 2)
+			t.CFrame = cf * CFrame.new(0, 6, 16)
+			t.Parent = m
+		end },
+	}
+	local generatedByName = {}
+	for _, g in ipairs(GENERATED) do generatedByName[g.name] = g end
+
+	-- Tools
+	local TOOLS = { ["Ray Gun"] = "🔫", ["Delete Tool"] = "🧽" }
+	local function makeTool(name)
+		local tool = Instance.new("Tool")
+		tool.Name = name
+		tool.CanBeDropped = false
+		local handle = Instance.new("Part")
+		handle.Name = "Handle"
+		handle.Size = Vector3.new(0.6, 0.8, 2.4)
+		handle.Color = name == "Ray Gun" and Color3.fromRGB(80, 200, 255) or Color3.fromRGB(240, 80, 80)
+		handle.Material = Enum.Material.Neon
+		handle.CanCollide = false
+		handle.Massless = true
+		handle.Parent = tool
+		if name == "Ray Gun" then
+			tool:SetAttribute("FDGun", "Ray Gun")
+			tool.ToolTip = "Click to shoot"
+		else
+			tool:SetAttribute("FDDelete", true)
+			tool.ToolTip = "Click things you spawned to remove them"
+		end
+		return tool
+	end
+	FDShared.makeTool = makeTool
+
+	------------------------------------------------------------ catalog for the menu
+	local ICONS = {
+		Car = "🚗", ["Dodge Charger"] = "🚘", ["Corvette C8"] = "🏎", Camaro = "🏎", ["Police Victoria"] = "🚓", Tahoe = "🚙",
+		Jeep = "🚙", ["Ferrari F8"] = "🏎", Lamborghini = "🏎", Sedan = "🚗", ["Red Hatchback"] = "🚗", ["Black Hatchback"] = "🚗",
+		["White Hatchback"] = "🚗", Helicopter = "🚁", ["F-14 Jet"] = "✈", ["Small Plane"] = "🛩", ["Bus Stop"] = "🚏", Bench = "🪑",
+		["Trash Can"] = "🗑", Hydrant = "🚒", Mailbox = "📫", ["Newspaper Stand"] = "📰", ["Street Lamp"] = "💡", Kiosk = "🏪",
+		Tree = "🌳", ["Pink Tree"] = "🌸", Boulder = "🪨",
+		["Go-Kart"] = "🏁", ["Rocket Kart"] = "🚀", ["Bomb Buggy"] = "💣", ["Monster Truck"] = "🛻", ["Long Bus"] = "🚌", ["Rocket Sled"] = "🛷",
+	}
+	local lines = {}
+	local list = {}
+	for _, t in ipairs(templates:GetChildren()) do table.insert(list, t) end
+	table.sort(list, function(a, b) return (a:GetAttribute("Order") or 0) < (b:GetAttribute("Order") or 0) end)
+	for _, t in ipairs(list) do
+		table.insert(lines, t:GetAttribute("Category") .. "|" .. t.Name .. "|" .. (ICONS[t.Name] or "📦"))
+	end
+	for _, n in ipairs(FDShared.creationNames or {}) do
+		table.insert(lines, "Creations|" .. n .. "|" .. (ICONS[n] or "🔧"))
+	end
+	for _, g in ipairs(GENERATED) do
+		table.insert(lines, "Props|" .. g.name .. "|" .. g.icon)
+	end
+	for _, n in ipairs({ "Ray Gun", "Delete Tool" }) do
+		table.insert(lines, "Tools|" .. n .. "|" .. TOOLS[n])
+	end
+	local catalog = Instance.new("StringValue")
+	catalog.Name = "FDSpawnCatalog"
+	catalog.Value = table.concat(lines, "\n")
+	catalog.Parent = ReplicatedStorage
+
+	------------------------------------------------------------ placing things
+	local function groundSpot(player, distance)
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if not root then return nil end
+		local look = root.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		flat = flat.Magnitude > 0.1 and flat.Unit or Vector3.new(0, 0, -1)
+		local pos = root.Position + flat * distance
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { char, spawned }
+		local hit = workspace:Raycast(pos + Vector3.new(0, 40, 0), Vector3.new(0, -200, 0), params)
+		local y = hit and hit.Position.Y or (root.Position.Y - 3)
+		local at = Vector3.new(pos.X, y, pos.Z)
+		return CFrame.lookAt(at, at + flat)
+	end
+
+	local function owned(player, kind)
+		local n = {}
+		for _, m in ipairs(spawned:GetChildren()) do
+			if m:GetAttribute("Owner") == player.UserId and (not kind or m:GetAttribute("Kind") == kind) then
+				table.insert(n, m)
+			end
+		end
+		table.sort(n, function(a, b) return (a:GetAttribute("At") or 0) < (b:GetAttribute("At") or 0) end)
+		return n
+	end
+
+	local function tag(m, player, kind)
+		m:SetAttribute("Owner", player.UserId)
+		m:SetAttribute("OwnerName", player.DisplayName)
+		m:SetAttribute("Kind", kind)
+		m:SetAttribute("At", os.clock())
+	end
+
+	local function placeTemplate(t, player)
+		local copy = t:Clone()
+		local bbCF, size = copy:GetBoundingBox()
+		local dist = math.max(size.X, size.Z) / 2 + 6
+		local spot = groundSpot(player, dist)
+		if not spot then copy:Destroy() return nil end
+		local pivotOffset = bbCF:ToObjectSpace(copy:GetPivot())
+		-- the model's bounding box ends up standing on the ground, facing where the player looks
+		local target = spot * CFrame.new(0, size.Y / 2 + 0.6, 0)
+		copy:PivotTo(target * pivotOffset)
+		return copy
+	end
+
+	local function say(player, text) remote:FireClient(player, "msg", text) end
+
+	local lastUse = {}
+	remote.OnServerEvent:Connect(function(player, cmd, a)
+		if lastUse[player] and os.clock() - lastUse[player] < 0.4 then return end
+		lastUse[player] = os.clock()
+
+		if cmd == "spawn" and type(a) == "string" then
+			if FDShared.roundActive then say(player, "Spawning is off during " .. tostring(FDShared.roundMode)) return end
+			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if not hum or hum.Health <= 0 then return end
+
+			-- tools
+			if TOOLS[a] then
+				local backpack = player:FindFirstChild("Backpack")
+				if backpack and not backpack:FindFirstChild(a) and not player.Character:FindFirstChild(a) then
+					makeTool(a).Parent = backpack
+					say(player, a .. " added to your backpack")
+				end
+				return
+			end
+
+			-- builder creations
+			if table.find(FDShared.creationNames or {}, a) and FDShared.spawnCreation then
+				local spot = groundSpot(player, 14)
+				if spot and FDShared.spawnCreation(player, a, spot) then
+					say(player, a .. " spawned - sit in the seat to drive (W/S, A/D)")
+				end
+				return
+			end
+
+			if #spawned:GetChildren() >= MAX_TOTAL then say(player, "The server is full of stuff - clear some first") return end
+
+			local template = templates:FindFirstChild(a)
+			local gen = generatedByName[a]
+			if not template and not gen then return end
+			local kind = (template and (template:GetAttribute("Category") == "Vehicles" or template:GetAttribute("Category") == "Aircraft")) and "vehicle" or "prop"
+
+			-- over the limit: remove your oldest one
+			local mine = owned(player, kind)
+			local limit = kind == "vehicle" and MAX_VEHICLES or MAX_PROPS
+			if #mine >= limit then mine[1]:Destroy() end
+
+			local model
+			if template then
+				model = placeTemplate(template, player)
+			else
+				local spot = groundSpot(player, 12)
+				if spot then
+					model = Instance.new("Model")
+					model.Name = gen.name
+					local ok, err = pcall(gen.build, model, spot)
+					if not ok then warn("Prop failed: " .. tostring(err)) model:Destroy() model = nil end
+				end
+			end
+			if model then
+				model.Name = player.Name .. " - " .. a
+				tag(model, player, kind)
+				model.Parent = spawned
+			end
+		elseif cmd == "undo" then
+			local mine = owned(player)
+			if #mine > 0 then mine[#mine]:Destroy() end
+		elseif cmd == "clear" then
+			for _, m in ipairs(owned(player)) do m:Destroy() end
+		elseif cmd == "delete" and typeof(a) == "Instance" then
+			-- remove one of your own things (or a build part, handled by the builder)
+			local m = a
+			while m and m.Parent ~= spawned do m = m.Parent end
+			if m and m:GetAttribute("Owner") == player.UserId then m:Destroy() end
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(player)
+		for _, m in ipairs(owned(player)) do m:Destroy() end
+		lastUse[player] = nil
+	end)
+
+	-- Anything that falls out of the world is cleaned up
+	task.spawn(function()
+		while true do
+			task.wait(10)
+			for _, m in ipairs(spawned:GetChildren()) do
+				local ok, pivot = pcall(function() return m:GetPivot() end)
+				if ok and pivot.Position.Y < (FDShared.groundY or 0) - 300 then m:Destroy() end
+			end
+		end
+	end)
+
+	------------------------------------------------------------ guns (Ray Gun, and the game-mode guns)
+	local gunRemote = Instance.new("RemoteEvent")
+	gunRemote.Name = "FDGunFire"
+	gunRemote.Parent = ReplicatedStorage
+
+	local GUNS = {
+		["Ray Gun"] = { damage = 20, cooldown = 0.35, color = Color3.fromRGB(80, 200, 255) },
+		["Hunter Rifle"] = { damage = 34, cooldown = 0.6, color = Color3.fromRGB(255, 60, 60) },
+		["Prop Gun"] = { damage = 25, cooldown = 0.45, color = Color3.fromRGB(255, 200, 60), missPenalty = 4 },
+		["Zombie Blaster"] = { damage = 25, cooldown = 0.4, color = Color3.fromRGB(120, 255, 120) },
+	}
+	FDShared.GUNS = GUNS
+
+	local function humanoidOf(inst)
+		local m = inst
+		while m and m ~= workspace do
+			if m:IsA("Model") then
+				local h = m:FindFirstChildOfClass("Humanoid")
+				if h then return h end
+			end
+			m = m.Parent
+		end
+		return nil
+	end
+	FDShared.humanoidOf = humanoidOf
+
+	local lastShot = {}
+	gunRemote.OnServerEvent:Connect(function(player, aim)
+		if typeof(aim) ~= "Vector3" then return end
+		local char = player.Character
+		local tool = char and char:FindFirstChildOfClass("Tool")
+		local gunName = tool and tool:GetAttribute("FDGun")
+		local gun = gunName and GUNS[gunName]
+		local head = char and char:FindFirstChild("Head")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not gun or not head or not hum or hum.Health <= 0 then return end
+		if lastShot[player] and os.clock() - lastShot[player] < gun.cooldown * 0.9 then return end
+		lastShot[player] = os.clock()
+
+		local origin = head.Position
+		local dir = aim - origin
+		if dir.Magnitude < 0.5 then return end
+		dir = dir.Unit * 500
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { char }
+		local r = workspace:Raycast(origin, dir, params)
+		local hitPos = r and r.Position or origin + dir
+
+		local bolt = Instance.new("Part")
+		bolt.Name = "RayBolt"
+		bolt.Anchored, bolt.CanCollide, bolt.CanQuery = true, false, false
+		bolt.Material = Enum.Material.Neon
+		bolt.Color = gun.color
+		local len = (hitPos - origin).Magnitude
+		bolt.Size = Vector3.new(0.25, 0.25, len)
+		bolt.CFrame = CFrame.lookAt(origin, hitPos) * CFrame.new(0, 0, -len / 2)
+		bolt.Parent = workspace
+		Debris:AddItem(bolt, 0.08)
+
+		if not r then return end
+		-- barrels go off when shot
+		if r.Instance.Name == "ExplosiveBarrel" then
+			local e = Instance.new("Explosion")
+			e.Position = r.Instance.Position
+			e.BlastRadius = 14
+			e.Parent = workspace
+			r.Instance:Destroy()
+			return
+		end
+		local victim = humanoidOf(r.Instance)
+		if victim and victim ~= hum and victim.Health > 0 then
+			local allowed = true
+			if FDShared.canDamage then allowed = FDShared.canDamage(player, victim, gunName) end
+			if allowed then
+				local tagValue = Instance.new("ObjectValue")
+				tagValue.Name = "creator"
+				tagValue.Value = player
+				tagValue.Parent = victim
+				Debris:AddItem(tagValue, 3)
+				victim:TakeDamage(gun.damage)
+			end
+		elseif gun.missPenalty then
+			hum:TakeDamage(gun.missPenalty) -- Prop Hunt: shooting the wrong thing hurts
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(p) lastShot[p] = nil end)
+end)
+
+---------------------------------------------------------------------
+-- GAME MODES  -- tap "Modes", pick one, everyone votes. Needs 2+ players.
+--   Hide and Seek, Prop Hunt, Hunter, Zombie Infection, Floor is Lava, Tag
+-- During a mode: no teleports, no spawning, builder only in Floor is Lava.
+-- Rounds are played on the original map (the endless world is off limits).
+---------------------------------------------------------------------
+task.spawn(function()
+	local Players = game:GetService("Players")
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local RunService = game:GetService("RunService")
+
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = "FDMode"
+	remote.Parent = ReplicatedStorage
+
+	local statusValue = Instance.new("StringValue")
+	statusValue.Name = "FDModeStatus"
+	statusValue.Parent = ReplicatedStorage
+
+	local MODES = {
+		{ name = "Hide and Seek", icon = "🙈", time = 180, hide = 30, desc = "Seekers count to 30, then find everyone. Found hiders join the seekers." },
+		{ name = "Prop Hunt", icon = "🗑", time = 180, hide = 30, desc = "Hiders turn into props. Hunters shoot props - but missing hurts." },
+		{ name = "Hunter", icon = "🎯", time = 150, hide = 10, desc = "One hunter with a rifle. Everyone else runs and hides." },
+		{ name = "Zombie Infection", icon = "🧟", time = 180, hide = 8, desc = "Zombies infect by touch. Humans have blasters. Survive!" },
+		{ name = "Floor is Lava", icon = "🌋", time = 150, hide = 0, desc = "The lava rises. Climb buildings or build up to survive." },
+		{ name = "Tag", icon = "🏃", time = 120, hide = 3, desc = "Don't be IT. Whoever was IT the least time wins." },
+	}
+	local byName = {}
+	local menu = {}
+	for _, m in ipairs(MODES) do
+		byName[m.name] = m
+		table.insert(menu, m.name .. "|" .. m.icon .. "|" .. m.desc)
+	end
+	local menuValue = Instance.new("StringValue")
+	menuValue.Name = "FDModeList"
+	menuValue.Value = table.concat(menu, "\n")
+	menuValue.Parent = ReplicatedStorage
+
+	------------------------------------------------------------ helpers
+	local function rootOf(p)
+		return p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+	end
+	local function humOf(p)
+		return p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+	end
+	local function alive(p)
+		local h = humOf(p)
+		return h and h.Health > 0 and rootOf(p) ~= nil
+	end
+	local function setRole(p, role)
+		p:SetAttribute("FDRole", role)
+	end
+	local function role(p)
+		return p:GetAttribute("FDRole")
+	end
+	local function announce(text, color)
+		remote:FireAllClients("banner", text, color)
+	end
+	local function tell(p, text, color)
+		remote:FireClient(p, "banner", text, color)
+	end
+	local function shuffled(list)
+		local t = table.clone(list)
+		for i = #t, 2, -1 do
+			local j = math.random(1, i)
+			t[i], t[j] = t[j], t[i]
+		end
+		return t
+	end
+	local function highlight(p, color)
+		local char = p.Character
+		if not char then return end
+		local old = char:FindFirstChild("FDHighlight")
+		if old then old:Destroy() end
+		if not color then return end
+		local h = Instance.new("Highlight")
+		h.Name = "FDHighlight"
+		h.FillColor = color
+		h.OutlineColor = color
+		h.FillTransparency = 0.6
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Parent = char
+	end
+	local function setSpeed(p, speed)
+		local h = humOf(p)
+		if h then h.WalkSpeed = speed end
+	end
+	local function freeze(p, on)
+		local r = rootOf(p)
+		if r then r.Anchored = on end
+		p:SetAttribute("FDBlind", on or nil)
+	end
+	local function giveGun(p, name)
+		if not FDShared.makeTool then return end
+		local tool = FDShared.makeTool("Ray Gun")
+		tool.Name = name
+		tool:SetAttribute("FDGun", name)
+		tool.Parent = p:FindFirstChild("Backpack")
+	end
+	local function addWin(p)
+		local ls = p:FindFirstChild("leaderstats")
+		if ls and ls:FindFirstChild("Wins") then ls.Wins.Value += 1 end
+	end
+
+	-- the play area is the original map
+	local function inArea(pos)
+		local mn, mx = FDShared.mapMin, FDShared.mapMax
+		if not mn then return true end
+		return pos.X > mn.X - 40 and pos.X < mx.X + 40 and pos.Z > mn.Z - 40 and pos.Z < mx.Z + 40
+	end
+	local function spawnSpot()
+		local s = workspace:FindFirstChild("SpawnLocation", true)
+		if s and s:IsA("BasePart") then return s.CFrame + Vector3.new(0, 5, 0) end
+		return CFrame.new(0, (FDShared.groundY or 0) + 6, 0)
+	end
+
+	-- spectator box above the map for players who are out
+	local box
+	local function makeBox()
+		local mn, mx = FDShared.mapMin or Vector3.zero, FDShared.mapMax or Vector3.zero
+		local c = Vector3.new((mn.X + mx.X) / 2, mx.Y + 80, (mn.Z + mx.Z) / 2)
+		box = Instance.new("Model")
+		box.Name = "SpectatorBox"
+		local function wall(size, off, transparent)
+			local p = Instance.new("Part")
+			p.Anchored = true
+			p.Size = size
+			p.CFrame = CFrame.new(c + off)
+			p.Material = transparent and Enum.Material.Glass or Enum.Material.SmoothPlastic
+			p.Transparency = transparent and 0.7 or 0
+			p.Color = Color3.fromRGB(40, 40, 50)
+			p.Parent = box
+		end
+		wall(Vector3.new(40, 1, 40), Vector3.zero)
+		wall(Vector3.new(40, 10, 1), Vector3.new(0, 5, 20), true)
+		wall(Vector3.new(40, 10, 1), Vector3.new(0, 5, -20), true)
+		wall(Vector3.new(1, 10, 40), Vector3.new(20, 5, 0), true)
+		wall(Vector3.new(1, 10, 40), Vector3.new(-20, 5, 0), true)
+		box.Parent = workspace
+		return CFrame.new(c + Vector3.new(0, 4, 0))
+	end
+	local boxSpot
+	local function sendOut(p, why)
+		setRole(p, "Out")
+		freeze(p, false)
+		highlight(p, nil)
+		if why then tell(p, why, Color3.fromRGB(255, 120, 120)) end
+		local char = p.Character
+		if char and boxSpot then char:PivotTo(boxSpot) end
+	end
+
+	------------------------------------------------------------ prop hunt disguises
+	local propChoices = {}
+	local function buildPropChoices()
+		propChoices = {}
+		local t = FDShared.templates
+		if t then
+			for _, m in ipairs(t:GetChildren()) do
+				if m:GetAttribute("Category") == "Props" then
+					local ok, size = pcall(function() return m:GetExtentsSize() end)
+					if ok and size.Magnitude < 16 then table.insert(propChoices, m) end
+				end
+			end
+		end
+		-- simple made-up props so there are always some
+		local function simple(name, size, color, material, shape)
+			local m = Instance.new("Model")
+			m.Name = name
+			local p = Instance.new("Part")
+			p.Size = size
+			p.Color = color
+			p.Material = material
+			if shape then p.Shape = shape end
+			p.Parent = m
+			m.PrimaryPart = p
+			table.insert(propChoices, m)
+		end
+		simple("Crate", Vector3.new(4, 4, 4), Color3.fromRGB(150, 105, 60), Enum.Material.WoodPlanks)
+		simple("Barrel", Vector3.new(3, 4, 3), Color3.fromRGB(200, 40, 30), Enum.Material.Metal)
+		simple("Ball", Vector3.new(4, 4, 4), Color3.fromRGB(240, 200, 60), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		simple("Rock", Vector3.new(5, 3, 4), Color3.fromRGB(110, 110, 110), Enum.Material.Slate)
+	end
+
+	local function disguise(p)
+		local char = p.Character
+		local root = rootOf(p)
+		local hum = humOf(p)
+		if not char or not root or not hum or #propChoices == 0 then return end
+		local old = char:FindFirstChild("FDDisguise")
+		if old then old:Destroy() end
+		for _, d in ipairs(char:GetDescendants()) do
+			if d:IsA("BasePart") and d ~= root then
+				d.Transparency = 1
+			elseif d:IsA("Decal") then
+				d.Transparency = 1
+			end
+		end
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		local template = propChoices[math.random(1, #propChoices)]
+		local prop = template:Clone()
+		prop.Name = "FDDisguise"
+		for _, d in ipairs(prop:GetDescendants()) do
+			if d:IsA("BaseScript") then d:Destroy() end
+		end
+		local bbCF, size = prop:GetBoundingBox()
+		local groundOffset = hum.HipHeight + root.Size.Y / 2
+		local yaw = CFrame.new(root.Position) * CFrame.Angles(0, select(2, root.CFrame:ToEulerAnglesYXZ()), 0)
+		local target = yaw * CFrame.new(0, -groundOffset + size.Y / 2, 0)
+		prop:PivotTo(target * bbCF:ToObjectSpace(prop:GetPivot()))
+		for _, d in ipairs(prop:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = false
+				d.CanCollide = false
+				d.Massless = true
+				d.CanQuery = true
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1 = root, d
+				w.Parent = d
+			end
+		end
+		prop.Parent = char
+		p:SetAttribute("FDProp", template.Name)
+	end
+
+	------------------------------------------------------------ round state
+	local round = nil -- { mode, endsAt, hideUntil, started, data }
+	local watchDeath -- set below
+	local vote = nil  -- { mode, yes = {}, no = {}, endsAt }
+
+	local function participants()
+		local t = {}
+		for _, p in ipairs(Players:GetPlayers()) do
+			if role(p) and role(p) ~= "Out" then table.insert(t, p) end
+		end
+		return t
+	end
+	local function withRole(r)
+		local t = {}
+		for _, p in ipairs(Players:GetPlayers()) do
+			if role(p) == r and alive(p) then table.insert(t, p) end
+		end
+		return t
+	end
+
+	-- who can shoot whom with the mode guns
+	FDShared.canDamage = function(attacker, victimHum, gunName)
+		if not round then return true end
+		local victim = Players:GetPlayerFromCharacter(victimHum.Parent)
+		if not victim then return true end
+		local a, v = role(attacker), role(victim)
+		if round.mode == "Prop Hunt" then return a == "Hunter" and v == "Prop" end
+		if round.mode == "Hunter" then return a == "Hunter" and v == "Runner" end
+		if round.mode == "Zombie Infection" then return a == "Human" and v == "Zombie" end
+		return false
+	end
+
+	-- what each mode does: setup(players), onTick() -> result text or nil, onCharacter(p)
+	local LOGIC = {}
+
+	local function applyRole(p)
+		local r = role(p)
+		if r == "Seeker" then
+			highlight(p, Color3.fromRGB(255, 80, 80)); setSpeed(p, 20)
+		elseif r == "Hider" or r == "Runner" or r == "Human" then
+			highlight(p, nil); setSpeed(p, r == "Runner" and 18 or 16)
+		elseif r == "Hunter" then
+			highlight(p, Color3.fromRGB(255, 60, 60)); setSpeed(p, 20)
+			local gunName = round and round.mode == "Prop Hunt" and "Prop Gun" or "Hunter Rifle"
+			local bp = p:FindFirstChild("Backpack")
+			if bp and not bp:FindFirstChild(gunName) and not (p.Character and p.Character:FindFirstChild(gunName)) then giveGun(p, gunName) end
+		elseif r == "Prop" then
+			setSpeed(p, 16); disguise(p)
+		elseif r == "Zombie" then
+			highlight(p, Color3.fromRGB(90, 255, 90)); setSpeed(p, 21)
+			local h = humOf(p)
+			if h then h.MaxHealth = 200; h.Health = 200 end
+			for _, d in ipairs(p.Character and p.Character:GetChildren() or {}) do
+				if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then d.Color = Color3.fromRGB(110, 170, 90) end
+			end
+		elseif r == "It" then
+			highlight(p, Color3.fromRGB(255, 120, 0)); setSpeed(p, 20)
+		elseif r == "Player" then
+			highlight(p, nil); setSpeed(p, 16)
+		end
+		if r == "Human" then
+			local bp = p:FindFirstChild("Backpack")
+			if bp and not bp:FindFirstChild("Zombie Blaster") and not (p.Character and p.Character:FindFirstChild("Zombie Blaster")) then giveGun(p, "Zombie Blaster") end
+		end
+	end
+
+	local function pickSome(list, ratio)
+		local n = math.max(1, math.floor(#list / ratio))
+		local s = shuffled(list)
+		local chosen = {}
+		for i = 1, n do chosen[s[i]] = true end
+		return chosen
+	end
+
+	local function nearby(a, b, dist)
+		local ra, rb = rootOf(a), rootOf(b)
+		return ra and rb and (ra.Position - rb.Position).Magnitude <= dist
+	end
+
+	-- Hide and Seek -----------------------------------------------------
+	LOGIC["Hide and Seek"] = {
+		setup = function(list)
+			local seekers = pickSome(list, 5)
+			for _, p in ipairs(list) do setRole(p, seekers[p] and "Seeker" or "Hider") end
+		end,
+		tick = function()
+			if os.clock() < round.hideUntil then return nil end
+			for _, s in ipairs(withRole("Seeker")) do
+				for _, h in ipairs(withRole("Hider")) do
+					if nearby(s, h, 6) then
+						setRole(h, "Seeker")
+						applyRole(h)
+						announce(h.DisplayName .. " was found by " .. s.DisplayName, Color3.fromRGB(255, 200, 80))
+					end
+				end
+			end
+			if #withRole("Hider") == 0 then return "Seekers found everyone!", "Seeker" end
+			return nil
+		end,
+		timeUp = function() return "Hiders win!", "Hider" end,
+	}
+
+	-- Prop Hunt ----------------------------------------------------------
+	LOGIC["Prop Hunt"] = {
+		setup = function(list)
+			buildPropChoices()
+			local hunters = pickSome(list, 4)
+			for _, p in ipairs(list) do setRole(p, hunters[p] and "Hunter" or "Prop") end
+		end,
+		tick = function()
+			if #withRole("Prop") == 0 then return "Hunters found every prop!", "Hunter" end
+			if #withRole("Hunter") == 0 then return "The hunters are gone - props win!", "Prop" end
+			return nil
+		end,
+		timeUp = function() return "Props win!", "Prop" end,
+		died = function(p)
+			if role(p) == "Prop" then return "You were found!" end
+			return nil -- hunters respawn
+		end,
+	}
+
+	-- Hunter -------------------------------------------------------------
+	LOGIC["Hunter"] = {
+		setup = function(list)
+			local hunters = pickSome(list, 6)
+			for _, p in ipairs(list) do setRole(p, hunters[p] and "Hunter" or "Runner") end
+		end,
+		tick = function()
+			if #withRole("Runner") == 0 then return "The hunter got everyone!", "Hunter" end
+			return nil
+		end,
+		timeUp = function() return "Runners survived!", "Runner" end,
+		died = function(p)
+			if role(p) == "Runner" then return "The hunter got you!" end
+			return nil
+		end,
+	}
+
+	-- Zombie Infection ---------------------------------------------------
+	LOGIC["Zombie Infection"] = {
+		setup = function(list)
+			local zombies = pickSome(list, 6)
+			for _, p in ipairs(list) do setRole(p, zombies[p] and "Zombie" or "Human") end
+		end,
+		tick = function()
+			if os.clock() < round.hideUntil then return nil end
+			for _, z in ipairs(withRole("Zombie")) do
+				for _, h in ipairs(withRole("Human")) do
+					if nearby(z, h, 5) then
+						setRole(h, "Zombie")
+						local bp = h:FindFirstChild("Backpack")
+						for _, c in ipairs({ bp, h.Character }) do
+							local g = c and c:FindFirstChild("Zombie Blaster")
+							if g then g:Destroy() end
+						end
+						applyRole(h)
+						announce("🧟 " .. h.DisplayName .. " was infected!", Color3.fromRGB(120, 255, 120))
+					end
+				end
+			end
+			if #withRole("Human") == 0 and #withRole("Zombie") > 0 then return "Everyone is a zombie!", "Zombie" end
+			return nil
+		end,
+		timeUp = function() return "Humans survived!", "Human" end,
+		died = function() return nil end, -- zombies and humans both respawn as what they were
+	}
+
+	-- Floor is Lava ------------------------------------------------------
+	LOGIC["Floor is Lava"] = {
+		setup = function(list)
+			for _, p in ipairs(list) do setRole(p, "Player") end
+			local mn, mx = FDShared.mapMin or Vector3.new(-500, 0, -500), FDShared.mapMax or Vector3.new(500, 0, 500)
+			local lava = Instance.new("Part")
+			lava.Name = "Lava"
+			lava.Anchored = true
+			lava.CanCollide = false
+			lava.Material = Enum.Material.Neon
+			lava.Color = Color3.fromRGB(255, 90, 20)
+			lava.Transparency = 0.15
+			lava.Parent = workspace
+			round.data.lava = lava
+			round.data.base = (FDShared.groundY or 0) - 30
+			round.data.sizeXZ = Vector3.new(mx.X - mn.X + 400, 0, mx.Z - mn.Z + 400)
+			round.data.center = Vector3.new((mn.X + mx.X) / 2, 0, (mn.Z + mx.Z) / 2)
+			FDShared.allowBuild = true
+		end,
+		tick = function()
+			local d = round.data
+			local t = os.clock() - round.started
+			local top = (FDShared.groundY or 0) - 2 + math.max(0, t - 10) * 0.75 -- starts after 10s, then rises
+			local h = top - d.base
+			d.lava.Size = Vector3.new(d.sizeXZ.X, math.max(1, h), d.sizeXZ.Z)
+			d.lava.CFrame = CFrame.new(d.center.X, d.base + h / 2, d.center.Z)
+			for _, p in ipairs(withRole("Player")) do
+				local r = rootOf(p)
+				if r and r.Position.Y - 2.5 < top and inArea(r.Position) then
+					local hum = humOf(p)
+					if hum then hum.Health = 0 end
+				end
+			end
+			local left = withRole("Player")
+			if #left == 1 and round.count > 1 then return left[1].DisplayName .. " is the last one standing!", "Player" end
+			if #left == 0 then return "The lava got everyone!", nil end
+			return nil
+		end,
+		timeUp = function() return "Survivors win!", "Player" end,
+		died = function() return "You fell in the lava!" end,
+		cleanup = function()
+			if round.data.lava then round.data.lava:Destroy() end
+			FDShared.allowBuild = false
+		end,
+	}
+
+	-- Tag ----------------------------------------------------------------
+	LOGIC["Tag"] = {
+		setup = function(list)
+			round.data.itTime = {}
+			round.data.safeUntil = {}
+			local first = list[math.random(1, #list)]
+			for _, p in ipairs(list) do setRole(p, p == first and "It" or "Player") end
+		end,
+		tick = function(dt)
+			local d = round.data
+			for _, it in ipairs(withRole("It")) do
+				d.itTime[it] = (d.itTime[it] or 0) + dt
+				if os.clock() > round.hideUntil and (d.safeUntil[it] or 0) < os.clock() then
+					for _, p in ipairs(withRole("Player")) do
+						if nearby(it, p, 5) then
+							setRole(it, "Player"); applyRole(it)
+							setRole(p, "It"); applyRole(p)
+							d.safeUntil[p] = os.clock() + 3 -- no tag-backs for 3 seconds
+							announce(p.DisplayName .. " is IT!", Color3.fromRGB(255, 150, 40))
+							break
+						end
+					end
+				end
+			end
+			return nil
+		end,
+		timeUp = function()
+			local best, bestT = nil, math.huge
+			for _, p in ipairs(participants()) do
+				local t = round.data.itTime[p] or 0
+				if t < bestT then best, bestT = p, t end
+			end
+			if best then
+				addWin(best)
+				return best.DisplayName .. " wins - only " .. math.floor(bestT) .. "s as IT!", nil
+			end
+			return "Time's up!", nil
+		end,
+	}
+
+	------------------------------------------------------------ running a round
+	local function respawnAll()
+		for _, p in ipairs(Players:GetPlayers()) do
+			task.spawn(function()
+				pcall(function() p:LoadCharacter() end)
+			end)
+		end
+		task.wait(1.5)
+	end
+
+	local function endRound(text, winnerRole)
+		if not round then return end
+		local logic = LOGIC[round.mode]
+		if winnerRole then
+			for _, p in ipairs(Players:GetPlayers()) do
+				if role(p) == winnerRole then addWin(p) end
+			end
+		end
+		announce("🏁 " .. text, Color3.fromRGB(255, 215, 70))
+		statusValue.Value = round.mode:upper() .. "  ·  " .. text
+		if logic.cleanup then pcall(logic.cleanup) end
+		task.wait(5)
+		round = nil
+		FDShared.roundActive, FDShared.roundMode = false, nil
+		FDShared.allowBuild = false
+		for _, p in ipairs(Players:GetPlayers()) do
+			p:SetAttribute("FDRole", nil)
+			p:SetAttribute("FDBlind", nil)
+			p:SetAttribute("FDProp", nil)
+		end
+		if box then box:Destroy(); box = nil end
+		statusValue.Value = ""
+		respawnAll()
+		announce("Back to free play!", Color3.fromRGB(150, 220, 255))
+	end
+
+	local function startRound(modeName)
+		local mode = byName[modeName]
+		if not mode or round then return end
+		FDShared.roundActive, FDShared.roundMode = true, modeName
+		round = { mode = modeName, data = {}, started = os.clock() }
+		boxSpot = makeBox()
+		respawnAll()
+
+		local list = {}
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p.Character then table.insert(list, p) end
+		end
+		round.count = #list
+		if #list < 2 then
+			announce("Not enough players for " .. modeName, Color3.fromRGB(255, 120, 120))
+			round = nil
+			FDShared.roundActive, FDShared.roundMode = false, nil
+			if box then box:Destroy(); box = nil end
+			return
+		end
+
+		local logic = LOGIC[modeName]
+		local ok, err = pcall(logic.setup, list)
+		if not ok then
+			warn("Mode setup failed: " .. tostring(err))
+			endRound("Something went wrong - mode cancelled", nil)
+			return
+		end
+		round.ready = true
+		round.started = os.clock()
+		round.hideUntil = os.clock() + mode.hide
+		round.endsAt = round.hideUntil + mode.time
+		for _, p in ipairs(list) do
+			applyRole(p)
+			if p.Character then watchDeath(p, p.Character) end
+			tell(p, mode.icon .. " " .. modeName:upper() .. " - you are " .. (role(p) == "Player" and "playing" or ("a " .. role(p))), Color3.fromRGB(255, 215, 70))
+		end
+		-- seekers / hunters / zombies wait with their eyes closed
+		if mode.hide > 0 then
+			for _, p in ipairs(list) do
+				local r = role(p)
+				if r == "Seeker" or r == "Hunter" or r == "Zombie" or r == "It" then freeze(p, true) end
+			end
+			task.delay(mode.hide, function()
+				for _, p in ipairs(Players:GetPlayers()) do
+					if p:GetAttribute("FDBlind") then freeze(p, false) end
+				end
+				if round then announce("Ready or not, here they come!", Color3.fromRGB(255, 100, 100)) end
+			end)
+		end
+
+		-- main loop
+		local last = os.clock()
+		while round and round.mode == modeName do
+			task.wait(0.2)
+			local now = os.clock()
+			local dt = now - last
+			last = now
+			-- keep everyone on the map
+			for _, p in ipairs(participants()) do
+				local r = rootOf(p)
+				if r and not inArea(r.Position) then
+					p.Character:PivotTo(spawnSpot())
+					tell(p, "Stay on the map during " .. modeName)
+				end
+			end
+			local okTick, result, winnerRole = pcall(logic.tick, dt)
+			if not okTick then warn("Mode tick failed: " .. tostring(result)) end
+			-- status line
+			local hiding = now < round.hideUntil
+			local left = math.max(0, math.ceil((hiding and round.hideUntil or round.endsAt) - now))
+			local counts = {}
+			local seen = {}
+			for _, p in ipairs(participants()) do
+				local r = role(p)
+				if r and not seen[r] then seen[r] = 0; table.insert(counts, r) end
+				if r then seen[r] += 1 end
+			end
+			local parts = {}
+			for _, r in ipairs(counts) do table.insert(parts, r .. "s: " .. seen[r]) end
+			statusValue.Value = ("%s %s  ·  %s %d:%02d  ·  %s"):format(mode.icon, modeName:upper(), hiding and "Hiding" or "Time", left // 60, left % 60, table.concat(parts, "  "))
+
+			if okTick and result then
+				endRound(result, winnerRole)
+				return
+			end
+			if now >= round.endsAt then
+				local text, wr = logic.timeUp()
+				endRound(text, wr)
+				return
+			end
+			if #participants() < 1 then
+				endRound("Everyone left", nil)
+				return
+			end
+		end
+	end
+
+	-- deaths and respawns during a round
+	local function onCharacter(p, char)
+		if not round or not round.ready then return end
+		local hum = char:WaitForChild("Humanoid", 5)
+		task.wait(0.2)
+		local r = role(p)
+		if r == nil then
+			-- joined during the round: watch from the box
+			sendOut(p, "A " .. round.mode .. " round is on - you'll join the next one")
+		elseif r == "Out" then
+			if boxSpot then char:PivotTo(boxSpot) end
+		else
+			applyRole(p)
+		end
+		watchDeath(p, char)
+	end
+	watchDeath = function(p, char)
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if not hum or hum:GetAttribute("FDWatched") then return end
+		hum:SetAttribute("FDWatched", true)
+		hum.Died:Connect(function()
+			if not round or role(p) == "Out" or role(p) == nil then return end
+			local logic = LOGIC[round.mode]
+			local why = logic.died and logic.died(p)
+			if why then
+				setRole(p, "Out")
+				tell(p, why, Color3.fromRGB(255, 120, 120))
+			end
+			task.wait(3)
+			if p.Parent == Players and round then pcall(function() p:LoadCharacter() end) end
+		end)
+	end
+	local function hook(p)
+		p.CharacterAdded:Connect(function(char) onCharacter(p, char) end)
+	end
+	Players.PlayerAdded:Connect(hook)
+	for _, p in ipairs(Players:GetPlayers()) do hook(p) end
+
+	------------------------------------------------------------ voting
+	local lastProposal = {}
+	local function finishVote()
+		if not vote then return end
+		local v = vote
+		vote = nil
+		local yes, no = 0, 0
+		for _ in pairs(v.yes) do yes += 1 end
+		for _ in pairs(v.no) do no += 1 end
+		remote:FireAllClients("voteEnd")
+		if yes > no then
+			announce(v.mode .. " starts now! (" .. yes .. " yes, " .. no .. " no)", Color3.fromRGB(120, 255, 120))
+			task.wait(2)
+			startRound(v.mode)
+		else
+			announce("Vote failed for " .. v.mode .. " (" .. yes .. " yes, " .. no .. " no)", Color3.fromRGB(255, 120, 120))
+		end
+	end
+
+	remote.OnServerEvent:Connect(function(player, cmd, a)
+		if cmd == "propose" and type(a) == "string" and byName[a] then
+			if round then tell(player, "A round is already running") return end
+			if vote then tell(player, "A vote is already happening") return end
+			if #Players:GetPlayers() < 2 then tell(player, "Game modes need at least 2 players - invite a friend!") return end
+			if lastProposal[player] and os.clock() - lastProposal[player] < 45 then tell(player, "Wait a bit before starting another vote") return end
+			lastProposal[player] = os.clock()
+			vote = { mode = a, yes = { [player] = true }, no = {}, endsAt = os.clock() + 15 }
+			remote:FireAllClients("vote", a, player.DisplayName, 15, byName[a].desc)
+			local myVote = vote
+			task.spawn(function()
+				while vote == myVote and os.clock() < myVote.endsAt do
+					local total = 0
+					for _ in pairs(myVote.yes) do total += 1 end
+					for _ in pairs(myVote.no) do total += 1 end
+					if total >= #Players:GetPlayers() then break end
+					task.wait(0.25)
+				end
+				if vote == myVote then finishVote() end
+			end)
+		elseif cmd == "vote" and vote then
+			vote.yes[player], vote.no[player] = nil, nil
+			if a == true then vote.yes[player] = true else vote.no[player] = true end
+		elseif cmd == "changeProp" and round and round.mode == "Prop Hunt" and role(player) == "Prop" then
+			local last = player:GetAttribute("FDPropChanged") or 0
+			if os.clock() - last >= 4 then
+				player:SetAttribute("FDPropChanged", os.clock())
+				disguise(player)
+			end
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(p)
+		lastProposal[p] = nil
+		if vote then vote.yes[p], vote.no[p] = nil, nil end
+	end)
+end)
