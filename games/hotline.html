@@ -78,8 +78,9 @@ function doMove(pi, to) {
     if (g != null) { p.alive = false; S.seen.add(g); fx.add(to); fx.add(g); line = `${nm} stopped next to a guard at ${cellName(g)} and was caught.`; }
     else line = `${nm} moved to ${cellName(to)}.`; }
   sel = -1;
-  if (!S.pieces.some(x => x.alive)) { over = true; end(false); }
-  else if (!S.guards.size) { if (S.room + 1 >= ROOMS) { over = true; end(true); } else { loadRoom(S.room + 1); line += ` Room clear! Room ${S.room + 1} of ${ROOMS}.`; } }
+  if (!S.pieces.some(x => x.alive)) { over = true; mode === "story" ? storyEnd(false) : end(false); }
+  else if (mode === "story" && /lost|trap|caught/.test(line) && Math.random() < .6) setTimeout(() => ST && msg(pick1(ST.crew.filter(k => k !== "fixer")), pick1(["Ouch.", "That one hurt.", "Ask me first next time!", "Careful!"])), 900);
+  else if (!S.guards.size) { if (mode === "story") { over = true; storyEnd(true); } else if (S.room + 1 >= ROOMS) { over = true; end(true); } else { loadRoom(S.room + 1); line += ` Room clear! Room ${S.room + 1} of ${ROOMS}.`; } }
   return line;
 }
 function end(win) {
@@ -95,11 +96,12 @@ function tryRematch() { if (ready.size < 2) return; ready.clear(); swap = !swap;
 function setRole() { role = (room.host !== swap) ? "caller" : "raider"; }
 function start() { seed = Math.random() * 1e9 | 0; room.send({ t: "seed", seed, swap, who: meCard() }); begin(); }
 function begin() { newGame(); msgs = []; Room.hide(); sys(role === "caller" ? "You are the Caller. You can see the guards 👹 and traps 💣. Text or call your friend and tell them where to go. Tap a square to ping it." : "You are the Raider. You can't see the guards or traps. Read your phone, then tap a piece and a green square."); draw(); }
-function sys(text) { msgs.push({ sys: true, text }); }
+function sys(text) { if (mode === "story" && ST) { ST.th[ST.cur].push({ sys: true, text }); return; } msgs.push({ sys: true, text }); }
 function say(text, mine) { msgs.push({ me: mine, text }); if (msgs.length > 60) msgs.shift(); }
 function note(text) { const n = $("note"); n.innerHTML = `<b>${role === "caller" ? "Raider" : "Caller"} · now</b>${esc(text)}`; n.classList.add("on"); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove("on"), 3200); Room.sound(880, .09, "sine", .06); if (navigator.vibrate) navigator.vibrate(40); }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function draw() {
+  if (mode === "story") { if (ST && S) drawStory(); return; }
   const all = role === "caller" || mode === "local", canMove = role === "raider" || mode === "local";
   const go = sel >= 0 && canMove ? paths(S.pieces[sel]) : new Map();
   B.innerHTML = Array.from({ length: N * N }, (_, c) => {
@@ -121,6 +123,7 @@ function draw() {
 }
 function tap(c) {
   if (over || !S) return;
+  if (mode === "story" && storyTap(c) !== false) return;
   if (mode === "online" && role === "caller") {   // the Caller can't move, only point
     if (S.pings < 1) return sysNow("No pings left in this room. Text or call instead.");
     S.pings--; pingAt = c; room.send({ t: "ping", c }); say("📍 Pinged " + cellName(c), true); Room.sound(700, .05); return draw();
@@ -134,9 +137,10 @@ function tap(c) {
 }
 function sysNow(t) { sys(t); draw(); }
 function send(text) { text = String(text).trim().slice(0, 80); if (!text || mode !== "online") return; room.send({ t: "msg", text }); say(text, true); draw(); }
-$("say").onsubmit = e => { e.preventDefault(); send($("txt").value); $("txt").value = ""; };
+$("say").onsubmit = e => { e.preventDefault(); if (mode === "story") { storyText($("txt").value); $("txt").value = ""; return; } send($("txt").value); $("txt").value = ""; };
 // the green button rings your friend with a real DREX voice call (both of you need to be signed in on DREX)
 $("call").onclick = () => {
+  if (mode === "story") return ST && phone(ST.cur);
   let P = null; try { P = window.parent !== window ? window.parent : null; } catch (e) {}
   if (!P || !P.Live || !P.Cloud || !P.Cloud.user) return sysNow("To call, open this game inside the DREX phone and log in.");
   if (!peer || !peer.id) return sysNow("Your friend isn't logged in on DREX, so you can't call them. Text instead.");
@@ -144,8 +148,8 @@ $("call").onclick = () => {
 };
 function meCard() { try { const C = window.parent !== window && window.parent.Cloud; if (C && C.user) return { id: C.user.id, username: (C.me || {}).username || "", name: (C.me || {}).name || (C.me || {}).username || "", pic: (C.me || {}).pic || "" }; } catch (e) {} return null; }
 Room.menu({ id: "hotline", title: "Hotline Raid", color: "#34d399",
-  help: "2 players, 1 team. The Caller sees the guards and traps and has to text or call. The Raider moves the pieces but can't see the danger. Land on a guard to take it out. Stop next to one and you're caught. Clear 4 rooms!",
-  local: () => { mode = "local"; role = "raider"; seed = Math.random() * 1e9 | 0; newGame(); msgs = []; sys("Practice: land on every 👹. Don't stop right next to one, and don't land on 💣."); draw(); },
+  help: "<b>Story:</b> raid a map of rooms all the way to the Vault. You can't see the guards, so text and call your crew for help.<br><br><b>Online:</b> 2 players, 1 team. The Caller sees the guards and traps and has to text or call. The Raider moves the pieces but can't see the danger. Land on a guard to take it out. Stop next to one and you're caught. Clear 4 rooms!",
+  local: () => showMap(),
   online: r => {
     mode = "online"; room = r; swap = false; setRole(); peer = null;
     r.on(m => {
@@ -160,4 +164,252 @@ Room.menu({ id: "hotline", title: "Hotline Raid", color: "#34d399",
     if (r.host) setTimeout(() => { if (!S) start(); }, 250);
   } });
 function draw0() { if (S) draw(); }
+// ================================================================ STORY: single player
+// A map of rooms linked like a Risk board. Clear a room to open the rooms next to it, all the way to the Vault.
+// You're the Raider and can't see the guards. Text and call your contacts: each one helps in their own way.
+const REG = [{ n: "The Docks", c: "#38bdf8" }, { n: "Warehouse Row", c: "#f59e0b" }, { n: "Lucky Star Casino", c: "#e879f9" }, { n: "Skyline Tower", c: "#f87171" }, { n: "The Vault", c: "#fde047" }];
+const NODES = [
+  { n: "Pier 9", r: 0, x: 50, y: 140 }, { n: "Fish Market", r: 0, x: 22, y: 126 }, { n: "Crane Yard", r: 0, x: 78, y: 126 }, { n: "Customs Shed", r: 0, x: 50, y: 112, m: "jam" },
+  { n: "Loading Bay", r: 1, x: 18, y: 97 }, { n: "Cold Storage", r: 1, x: 82, y: 97, m: "traps" }, { n: "Chop Shop", r: 1, x: 36, y: 82 }, { n: "Pallet Maze", r: 1, x: 66, y: 80, m: "lock" },
+  { n: "Back Alley", r: 2, x: 15, y: 64 }, { n: "Kitchen", r: 2, x: 48, y: 63 }, { n: "Card Room", r: 2, x: 84, y: 62, m: "jam" }, { n: "Security Office", r: 2, x: 30, y: 47, m: "bat" }, { n: "High Rollers", r: 2, x: 70, y: 46, m: "lock" },
+  { n: "Tower Lobby", r: 3, x: 50, y: 33 }, { n: "Server Floor", r: 3, x: 22, y: 21, m: "traps" }, { n: "Penthouse", r: 3, x: 78, y: 20, m: "jam" },
+  { n: "The Vault", r: 4, x: 50, y: 7, m: "lock" },
+];
+const LINKS = [[0, 1], [0, 2], [1, 3], [2, 3], [1, 4], [2, 5], [3, 6], [3, 7], [4, 6], [5, 7], [6, 7], [4, 8], [6, 9], [7, 10], [5, 10], [8, 11], [9, 11], [9, 12], [10, 12], [11, 13], [12, 13], [13, 14], [13, 15], [14, 16], [15, 16]];
+const MODS = { jam: ["📵 Jammed", "Calls don't work in here. Texts only."], traps: ["💣 Booby-trapped", "Two extra traps."], lock: ["🚨 Lockdown", "One extra guard."], bat: ["🪫 Low battery", "Every contact has one less use."] };
+const CONTACTS = {
+  fixer: { n: "The Fixer", av: "🎩", job: "Runs the job", kind: "none", uses: 0, from: 0 },
+  dee: { n: "Dee", av: "👀", job: "Lookout on the roof · text her", kind: "text", uses: 3, from: 0, act: "📍 Is this square safe?", pitch: 1.35 },
+  mika: { n: "Mika", av: "💻", job: "Hacker in the cameras · call her", kind: "call", uses: 1, from: 0, act: "📞 Count the guards", pitch: 1.1 },
+  jax: { n: "Jax", av: "🕶️", job: "Inside man · text him", kind: "text", uses: 2, from: 1, act: "🕶️ Where's a guard?", pitch: .75 },
+  nova: { n: "Nova", av: "🛰️", job: "Drone pilot · call her", kind: "call", uses: 1, from: 2, act: "📞 Drone scan", pitch: 1.2 },
+};
+const FIXER = [
+  "Docks job. Take out every guard so my crew can move the crates. Dee is on the roof: text her before you step anywhere. Mika is in their cameras: call her once a room.",
+  "Warehouse Row. Jax works the night shift here. Text him and he'll tell you exactly where a guard is standing.",
+  "The Lucky Star. Nova has a drone over the roof. Call her, pick a spot and she'll scan all around it.",
+  "Skyline Tower. One floor from the Vault. Make every message count.",
+  "This is it. The Vault. Everything we've worked for. Don't lose a single piece."];
+const HELLO = { dee: ["I'm in position. Ask me about any square.", "Eyes on. Which square?", "Roof's cold. Hurry up and ask."], mika: ["Cameras are mine. Call when you want the count.", "I'm in. One call per room, they'll trace me after that."],
+  jax: ["Hey, it's Jax. I know where they stand. Text me.", "Shift just started. I can point out guards."], nova: ["Drone is up. Call me and pick a spot.", "Battery's full. One scan, make it good."] };
+const SKEY = "drex-hotline-story";
+let ST = null, best = {};
+try { best = JSON.parse(localStorage.getItem(SKEY) || "{}").best || {}; } catch (e) {}
+const saveStory = () => { try { localStorage.setItem(SKEY, JSON.stringify({ best })); } catch (e) {} };
+const open_ = i => i === 0 || LINKS.some(([a, b]) => (a === i && best[b]) || (b === i && best[a]));
+const pick1 = a => a[Math.random() * a.length | 0];
+const css = document.createElement("style");
+css.textContent = `
+#map{position:fixed;inset:0;z-index:8;background:radial-gradient(circle at 50% 30%,#10283a,#04070c);display:flex;flex-direction:column;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+#map[hidden]{display:none}
+#map h2{font:800 20px system-ui;color:#34d399;display:flex;gap:10px;align-items:center;width:min(100%,430px)}#map h2 span{flex:1}#map h2 small{color:#fde047;font-size:15px}
+#map h2 button{border:0;border-radius:12px;padding:6px 10px;background:#ffffff1a;color:#fff;font-weight:800}
+#mapBox{position:relative;flex:none;width:min(100%,430px,(100dvh - 210px)*.6667);aspect-ratio:100/150;margin-top:6px}
+#mapBox svg{position:absolute;inset:0;width:100%;height:100%}
+.nd{position:absolute;transform:translate(-50%,-50%);width:15%;aspect-ratio:1;border-radius:50%;border:3px solid var(--c);background:#0b1220;display:grid;place-items:center;font-size:min(5vw,22px);box-shadow:0 0 14px #0009;cursor:pointer;transition:transform .15s}
+.nd.lock{border-color:#334155;filter:grayscale(1) brightness(.6)}.nd.open{animation:ndp 1.2s infinite alternate}@keyframes ndp{to{box-shadow:0 0 22px var(--c)}}
+.nd.done{background:var(--c)}.nd.sel{transform:translate(-50%,-50%) scale(1.18)}
+.nd i{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 10px system-ui;color:#cbd5e1;font-style:normal;margin-top:2px;text-shadow:0 1px 3px #000}
+.nd b{position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);font-size:9px;color:#fde047;white-space:nowrap}
+#brief{width:min(100%,430px);margin-top:auto;background:#0b1220;border:1px solid #ffffff22;border-radius:16px;padding:10px 12px;font-size:13px;color:#cbd5e1;min-height:96px}
+#brief h3{color:#fff;font-size:17px;margin-bottom:3px}#brief button{border:0;border-radius:12px;padding:10px 16px;background:#34d399;color:#04111a;font-weight:800;font-size:15px;margin-top:6px;cursor:pointer}
+#ctabs{display:flex;gap:6px;padding:6px 8px 4px;overflow-x:auto;scrollbar-width:none}#ctabs::-webkit-scrollbar{display:none}
+.ct{flex:none;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:#16203a;color:#cbd5e1;border-radius:12px;padding:4px 8px;font:700 10px system-ui;cursor:pointer;min-width:50px}
+.ct span{font-size:19px}.ct.on{background:#2563eb;color:#fff}.ct em{position:absolute;top:-3px;right:-3px;background:#ef4444;color:#fff;border-radius:9px;font:800 10px system-ui;padding:1px 5px;font-style:normal}
+.ct small{font-size:9px;color:#fde047}
+#th p.typing{color:#8aa0b8;font-style:italic}
+#b div.pk{box-shadow:inset 0 0 0 3px #60a5fa;animation:pkk .6s infinite alternate}@keyframes pkk{to{box-shadow:inset 0 0 0 3px #60a5fa55}}
+#b .kn{position:absolute;inset:0;display:grid;place-items:center;border-radius:9px;font-size:.6em;pointer-events:none}
+#b .kn.safe{background:#22c55e33;color:#86efac}#b .kn.near{background:#f59e0b33;color:#fcd34d}#b .kn.guard{background:#ef444433}#b .kn.trap{background:#ef444433}
+#rows span em,#cols span em{display:inline-block;min-width:14px;border-radius:7px;background:#ef4444;color:#fff;font-style:normal;font-size:10px;margin-left:1px}
+#rows span em.z,#cols span em.z{background:#22c55e}
+#callUI{position:fixed;inset:0;z-index:12;background:linear-gradient(180deg,#0f2a22,#04070c);display:flex;flex-direction:column;align-items:center;padding:calc(40px + env(safe-area-inset-top)) 20px calc(30px + env(safe-area-inset-bottom));color:#fff}
+#callUI[hidden]{display:none}#callUI .cav{font-size:70px;width:120px;height:120px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;margin-top:20px}
+#callUI .cav.ring{animation:ring .5s infinite alternate}@keyframes ring{to{box-shadow:0 0 0 18px #34d39922}}
+#callUI h3{font:800 26px system-ui;margin-top:14px}#callUI .cst{color:#8aa0b8;margin-top:4px}
+#callUI .clines{flex:1;width:min(100%,380px);margin-top:20px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+#callUI .clines p{background:#ffffff12;border-radius:14px;padding:9px 12px;font-size:15px;line-height:1.35;animation:cl .3s}@keyframes cl{from{opacity:0;transform:translateY(8px)}}
+#callUI button{border:0;width:70px;height:70px;border-radius:50%;background:#ef4444;color:#fff;font-size:28px;cursor:pointer;box-shadow:0 8px 20px #0008}`;
+document.head.appendChild(css);
+const mapEl = document.createElement("div"); mapEl.id = "map"; mapEl.hidden = true; document.body.appendChild(mapEl);
+const callEl = document.createElement("div"); callEl.id = "callUI"; callEl.hidden = true; document.body.appendChild(callEl);
+const ctabs = document.createElement("div"); ctabs.id = "ctabs"; ctabs.hidden = true; $("ph").after(ctabs);
+let mapSel = null;
+function showMap() {
+  mode = "story"; ST = null; over = true; Room.hide(); callEl.hidden = true;
+  const stars = Object.values(best).reduce((a, b) => a + b, 0);
+  if (mapSel == null || !open_(mapSel)) mapSel = NODES.findIndex((_, i) => open_(i) && !best[i]); if (mapSel < 0) mapSel = 16;
+  const lines = LINKS.map(([a, b]) => { const A = NODES[a], Bn = NODES[b], on = best[a] || best[b];
+    return `<line x1="${A.x}" y1="${A.y}" x2="${Bn.x}" y2="${Bn.y}" stroke="${on ? "#34d399" : "#334155"}" stroke-width="${on ? 1.1 : .8}" stroke-dasharray="${on ? "" : "2 1.5"}"/>`; }).join("");
+  const blobs = NODES.map(nd => `<circle cx="${nd.x}" cy="${nd.y}" r="14" fill="${REG[nd.r].c}" opacity=".07"/>`).join("");
+  const labels = [[0, 128], [1, 90], [2, 56], [3, 24]].map(([r, y]) => `<text x="2.6" y="${y}" transform="rotate(-90 2.6 ${y})" text-anchor="middle" font-size="3.2" font-weight="800" fill="${REG[r].c}" opacity=".85">${REG[r].n.toUpperCase()}</text>`).join("");
+  mapEl.innerHTML = `<h2><span>📱 Hotline: The Job</span><small>★ ${stars}/${NODES.length * 3}</small><button id="mBack">Menu</button></h2>
+    <div id="mapBox"><svg viewBox="0 0 100 150">${blobs}${lines}${labels}</svg>${NODES.map((nd, i) => {
+      const st = best[i] ? "done" : open_(i) ? "open" : "lock";
+      return `<div class="nd ${st}${i === mapSel ? " sel" : ""}" data-i="${i}" style="--c:${REG[nd.r].c};left:${nd.x}%;top:${nd.y / 1.5}%">${st === "lock" ? "🔒" : i === 16 ? "💰" : best[i] ? "✓" : "♞"}<i>${nd.n}</i>${best[i] ? `<b>${"★".repeat(best[i])}</b>` : ""}</div>`; }).join("")}</div>
+    <div id="brief"></div>`;
+  mapEl.hidden = false;
+  mapEl.querySelectorAll(".nd").forEach(d => d.onclick = () => { mapSel = +d.dataset.i; Room.sound(520, .04); showMap(); });
+  $("mBack").onclick = () => location.reload();
+  const nd = NODES[mapSel], g = 3 + nd.r + (nd.m === "lock" ? 1 : 0), t = [2, 2, 3, 3, 4][nd.r] + (nd.m === "traps" ? 2 : 0);
+  const crew = Object.keys(CONTACTS).filter(k => k !== "fixer" && CONTACTS[k].from <= nd.r).map(k => CONTACTS[k].av + " " + CONTACTS[k].n).join(" · ");
+  $("brief").innerHTML = `<h3>${nd.n} <small style="color:${REG[nd.r].c};font-size:12px">${REG[nd.r].n}</small></h3>
+    👹 ${g} guards · 💣 ${t} traps${nd.m ? ` · <b style="color:#fca5a5">${MODS[nd.m][0]}</b> ${MODS[nd.m][1]}` : ""}<br>Your crew: ${crew}${best[mapSel] ? `<br>Best: <b style="color:#fde047">${"★".repeat(best[mapSel])}</b>` : ""}<br>
+    ${open_(mapSel) ? `<button id="mGo">${best[mapSel] ? "Raid again" : "Start the raid"}</button>` : `<span style="color:#64748b">🔒 Clear a room linked to this one first.</span>`}`;
+  const go = $("mGo"); if (go) go.onclick = () => startRoom(mapSel);
+}
+function startRoom(i) {
+  const nd = NODES[i], r = rng(Math.random() * 1e9 | 0), cells = Array.from({ length: 24 }, (_, k) => k);
+  for (let k = cells.length - 1; k > 0; k--) { const j = r() * (k + 1) | 0; [cells[k], cells[j]] = [cells[j], cells[k]]; }
+  const g = 3 + nd.r + (nd.m === "lock" ? 1 : 0), t = [2, 2, 3, 3, 4][nd.r] + (nd.m === "traps" ? 2 : 0);
+  S = { pieces: KINDS.map((_, k) => ({ k, c: START[k], alive: true })), room: 0, guards: new Set(cells.slice(0, g)), traps: new Set(cells.slice(g, g + t)), seen: new Set(), pings: 0 };
+  over = false; fx = new Set(); sel = -1; pingAt = -1; mode = "story";
+  const crew = Object.keys(CONTACTS).filter(k => CONTACTS[k].from <= nd.r);
+  ST = { node: i, crew, uses: {}, th: {}, unread: {}, typing: {}, cur: "fixer", pick: null, known: new Map(), counts: false };
+  crew.forEach(k => { ST.uses[k] = Math.max(0, CONTACTS[k].uses - (nd.m === "bat" ? 1 : 0)); ST.th[k] = []; ST.unread[k] = 0; });
+  ST.th.fixer.push({ text: FIXER[nd.r] }, { text: `Tonight: ${nd.n}. ${g} guards. Land on a guard to take it out. Don't pass through one, don't stop right next to one, and stay off the traps.` });
+  if (nd.m) ST.th.fixer.push({ text: `Heads up: ${MODS[nd.m][0]}. ${MODS[nd.m][1]}` });
+  ST.th.fixer.push({ sys: true, text: "Tap a contact above to text or call them. Tap a piece, then a green square, to move." });
+  crew.filter(k => k !== "fixer").forEach((k, n) => setTimeout(() => { if (ST && ST.node === i) msg(k, pick1(HELLO[k])); }, 900 + n * 900));
+  mapEl.hidden = true; Room.sound(660, .1, "triangle", .06); draw();
+}
+// ---------------------------------------------------------------- texts
+function msg(who, text, mine) {
+  if (!ST) return; ST.th[who].push({ me: mine, text });
+  if (!mine && who !== ST.cur) { ST.unread[who]++; const c = CONTACTS[who]; const n = $("note"); n.innerHTML = `<b>${c.av} ${c.n} · now</b>${esc(text)}`; n.classList.add("on"); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove("on"), 2800); }
+  if (!mine) { Room.sound(880, .08, "sine", .05); if (navigator.vibrate) navigator.vibrate(30); }
+  draw();
+}
+function reply(who, text, after) { ST.typing[who] = true; draw(); const node = ST.node; setTimeout(() => { if (!ST || ST.node !== node) return; ST.typing[who] = false; if (after) after(); msg(who, text); }, 800 + Math.random() * 900); }
+const near = c => orth(c).some(x => S.guards.has(x));
+function deeSays(c) {
+  const n = cellName(c);
+  if (S.guards.has(c)) return ["guard", pick1([`Guard on ${n}. Land right on him and he's done. Don't run through him.`, `${n} has a guard. Hit him straight on.`])];
+  if (S.traps.has(c)) return ["trap", pick1([`Trap on ${n}! Stay off it.`, `${n} is rigged. Don't step there.`])];
+  if (near(c)) return ["near", pick1([`${n} is clear, but a guard can see it. Don't stop there.`, `Nothing on ${n}, but there's a guard right beside it.`])];
+  return ["safe", pick1([`${n} is clear. Safe to stop.`, `All quiet on ${n}.`, `${n}? Clean.`])];
+}
+function ask(who, c) {
+  if (ST.uses[who] < 1) return reply(who, who === "dee" ? "My phone's about dead. You're on your own in this room." : "Can't help more this room.");
+  ST.uses[who]--;
+  if (who === "dee") { msg("dee", `Is ${cellName(c)} safe?`, true); const [k, t] = deeSays(c); reply("dee", t, () => ST.known.set(c, k)); }
+}
+function jax() {
+  if (ST.uses.jax < 1) return reply("jax", "I've said too much already. They're watching me.");
+  ST.uses.jax--; msg("jax", "Where's a guard?", true);
+  const known = [...S.guards].filter(g => ST.known.get(g) !== "guard" && !S.seen.has(g));
+  if (!known.length) return reply("jax", "You already know where all of them are.");
+  const dist = g => Math.min(...S.pieces.filter(p => p.alive).map(p => Math.abs((p.c / N | 0) - (g / N | 0)) + Math.abs(p.c % N - g % N)));
+  const g = known.sort((a, b) => dist(a) - dist(b))[0];
+  reply("jax", pick1([`There's one on ${cellName(g)}.`, `${cellName(g)}. He's half asleep.`, `Check ${cellName(g)}, that's a guard.`]), () => ST.known.set(g, "guard"));
+}
+function act(who) {
+  const c = CONTACTS[who];
+  if (who === "dee") { ST.pick = ST.pick && ST.pick.who === "dee" ? null : { who: "dee" }; return draw(); }
+  if (who === "jax") return jax();
+  if (who === "mika") return phone("mika");
+  if (who === "nova") { if (NODES[ST.node].m === "jam") return phone("nova"); if (ST.uses.nova < 1) return reply("nova", "Drone's out of battery for this room."); ST.pick = ST.pick && ST.pick.who === "nova" ? null : { who: "nova" }; return draw(); }
+}
+function storyText(text) {
+  text = String(text).trim().slice(0, 80); if (!text || !ST) return;
+  const who = ST.cur, m = text.match(/\b([a-f])\s*([1-6])\b/i), cell = m ? (+m[2] - 1) * N + "abcdef".indexOf(m[1].toLowerCase()) : null;
+  if (who === "dee" && cell != null) return ask("dee", cell);
+  msg(who, text, true);
+  if (who === "jax" && /where|guard|who|any/i.test(text)) { ST.th.jax.pop(); return jax(); }
+  const r = { fixer: ["Less talking, more raiding.", "I don't pay you to chat.", "Get it done."], dee: ["Tell me a square, like C4.", "Which square? Say something like B3."], mika: ["Not over text. Call me. 📞"], jax: ["Just ask me where a guard is."], nova: ["Call me for the drone. 📞"] }[who];
+  reply(who, pick1(r));
+}
+// ---------------------------------------------------------------- calls
+let speaking = false;
+function speak(text, pitch) { try { if (!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(text); u.pitch = pitch; u.rate = 1.08; speechSynthesis.speak(u); } catch (e) {} }
+function phone(who, cell) {
+  const c = CONTACTS[who];
+  if (NODES[ST.node].m === "jam" && c.kind !== "none") { msg(who, "📵 Call failed: no signal in here.", true); return; }
+  if (c.kind !== "call") { const t = who === "fixer" ? "The Fixer doesn't take calls. He texts." : `${c.n} won't pick up. Text instead.`; ST.th[who].push({ sys: true, text: "📞 " + t }); return draw(); }
+  if (ST.uses[who] < 1) { ST.th[who].push({ sys: true, text: `📞 ${c.n} isn't answering again this room.` }); return draw(); }
+  ST.uses[who]--; ST.pick = null;
+  let lines, effect;
+  if (who === "mika") {
+    const rows = Array(N).fill(0); S.guards.forEach(g => rows[g / N | 0]++); const top = rows.indexOf(Math.max(...rows));
+    lines = ["I'm in their cameras.", "Putting the guard count on your screen, row by row and column by column.", `Most of them are in row ${top + 1}. Go.`]; effect = () => { ST.counts = true; };
+  } else {
+    const area = [cell, ...[-N - 1, -N, -N + 1, -1, 1, N - 1, N, N + 1].map(d => cell + d).filter(x => x >= 0 && x < N * N && Math.abs(x % N - cell % N) <= 1)];
+    const g = area.filter(x => S.guards.has(x)).length, t = area.filter(x => S.traps.has(x)).length;
+    lines = ["Drone's up.", `Sweeping around ${cellName(cell)}.`, `I see ${g || "no"} guard${g === 1 ? "" : "s"} and ${t || "no"} trap${t === 1 ? "" : "s"} there. Marked it for you.`];
+    effect = () => area.forEach(x => { if (pieceAt(x)) return; ST.known.set(x, S.guards.has(x) ? "guard" : S.traps.has(x) ? "trap" : near(x) ? "near" : "safe"); });
+  }
+  callEl.innerHTML = `<div class="cav ring">${c.av}</div><h3>${c.n}</h3><div class="cst" id="cSt">Calling…</div><div class="clines" id="cL"></div><button id="cEnd">📞</button>`;
+  callEl.hidden = false; let on = true, t0 = 0, done = false;
+  const finish = () => { if (done) return; done = true; on = false; try { speechSynthesis.cancel(); } catch (e) {} callEl.hidden = true; if (effect) { effect(); effect = null; } ST.th[who].push({ sys: true, text: `📞 Call with ${c.n} · ${Math.max(1, t0)}s` }); draw(); };
+  $("cEnd").onclick = finish;
+  [0, 500, 1000].forEach(d => setTimeout(() => on && !t0 && Room.sound(440, .25, "sine", .05), d));
+  setTimeout(() => {
+    if (!on) return; callEl.querySelector(".cav").classList.remove("ring"); t0 = 1;
+    const tick = setInterval(() => { if (!on) return clearInterval(tick); $("cSt").textContent = "0:" + String(t0++).padStart(2, "0"); }, 1000);
+    if (effect) { effect(); effect = null; }
+    lines.forEach((l, k) => setTimeout(() => { if (!on) return; const p = document.createElement("p"); p.textContent = l; $("cL").append(p); speak(l, c.pitch); }, 300 + k * 1900));
+    setTimeout(() => on && finish(), 300 + lines.length * 1900 + 900);
+  }, 1500);
+}
+// ---------------------------------------------------------------- the board and phone in story mode
+function storyTap(c) {
+  if (ST.pick) {
+    const who = ST.pick.who; ST.pick = null;
+    if (who === "dee") return ask("dee", c);
+    if (who === "nova") return phone("nova", c);
+  }
+  return false;
+}
+function drawStory() {
+  const go = sel >= 0 ? paths(S.pieces[sel]) : new Map();
+  const sym = { safe: "✓", near: "⚠", guard: "👹", trap: "💣" };
+  B.innerHTML = Array.from({ length: N * N }, (_, c) => {
+    const p = pieceAt(c); let inner = "";
+    if (p) inner = `<span class="pc">${KINDS[p.k][0]}</span>`;
+    else if (S.guards.has(c) && S.seen.has(c)) inner = `<span class="gd">👹</span>`;
+    else { const k = ST.known.get(c); if (k && !(k === "guard" && !S.guards.has(c)) && !(k === "trap" && !S.traps.has(c))) inner = `<span class="kn ${k}">${sym[k === "near" && !near(c) ? "safe" : k]}</span>`; }
+    return `<div data-c="${c}" class="${go.has(c) ? "go" : ""}${p && S.pieces.indexOf(p) === sel ? " sel" : ""}${ST.pick && !p ? " pk" : ""}${fx.has(c) ? " fx" : ""}">${inner}</div>`; }).join("");
+  fx = new Set();
+  B.querySelectorAll("div").forEach(d => d.onclick = () => tap(+d.dataset.c));
+  const rc = Array(N).fill(0), cc = Array(N).fill(0); S.guards.forEach(g => { rc[g / N | 0]++; cc[g % N]++; });
+  const badge = n => ST.counts ? `<em class="${n ? "" : "z"}">${n}</em>` : "";
+  $("rows").innerHTML = [0, 1, 2, 3, 4, 5].map(k => `<span>${k + 1}${badge(rc[k])}</span>`).join("");
+  $("cols").innerHTML = "ABCDEF".split("").map((n, k) => `<span>${n}${badge(cc[k])}</span>`).join("");
+  const nd = NODES[ST.node];
+  $("role").textContent = "♞ " + nd.n;
+  $("stat").textContent = `${S.guards.size} 👹 left · ${S.pieces.filter(p => p.alive).map(p => KINDS[p.k][0]).join("")}`;
+  const c = CONTACTS[ST.cur];
+  $("phT").innerHTML = `${c.av} ${c.n}<small>${c.job}${c.kind !== "none" ? ` · ${ST.uses[ST.cur]} left` : ""}</small>`;
+  ctabs.hidden = false;
+  ctabs.innerHTML = ST.crew.map(k => `<button class="ct${k === ST.cur ? " on" : ""}" data-k="${k}"><span>${CONTACTS[k].av}</span>${CONTACTS[k].n.replace("The ", "")}${k !== "fixer" ? `<small>${CONTACTS[k].kind === "call" ? "📞" : "💬"}${ST.uses[k]}</small>` : ""}${ST.unread[k] ? `<em>${ST.unread[k]}</em>` : ""}</button>`).join("");
+  ctabs.querySelectorAll(".ct").forEach(b => b.onclick = () => { ST.cur = b.dataset.k; ST.unread[ST.cur] = 0; ST.pick = null; Room.sound(600, .03); draw(); });
+  $("th").innerHTML = ST.th[ST.cur].map(m => `<p class="${m.sys ? "sys" : m.me ? "me" : ""}">${esc(m.text)}</p>`).join("") + (ST.typing[ST.cur] ? `<p class="typing">${c.n} is typing…</p>` : "") +
+    (ST.pick ? `<p class="sys" style="color:#93c5fd">Tap a square on the board${ST.pick.who === "nova" ? " for the drone" : " to ask Dee"}.</p>` : "");
+  $("th").scrollTop = 1e6;
+  const chips = c.act ? [`<button data-a="1">${c.act} (${ST.uses[ST.cur]})</button>`] : [];
+  if (ST.cur === "dee") chips.push(...["Thanks", "Where should I go?"].map(t => `<button data-t="${t}">${t}</button>`));
+  $("chips").innerHTML = chips.join("");
+  $("chips").querySelectorAll("button").forEach(b => b.onclick = () => b.dataset.a ? act(ST.cur) : (b.dataset.t === "Where should I go?" ? (msg("dee", b.dataset.t, true), reply("dee", "Pick a square and ask me. I can only see what you point at.")) : (msg("dee", b.dataset.t, true), reply("dee", pick1(["👍", "Anytime.", "Just don't get caught."])))));
+  $("call").hidden = false; $("say").hidden = false;
+  $("call").style.opacity = c.kind === "call" && nd.m !== "jam" ? 1 : .4;
+  $("txt").placeholder = `Text ${c.n}…`;
+}
+function storyEnd(win) {
+  const left = S.pieces.filter(p => p.alive).length, nd = NODES[ST.node], i = ST.node, stars = win ? left : 0, isNew = win && stars > (best[i] || 0);
+  if (isNew) { best[i] = stars; saveStory(); }
+  const unlocked = win ? NODES.map((_, k) => k).filter(k => !best[k] && open_(k) && LINKS.some(([a, b]) => (a === i && b === k) || (b === i && a === k))) : [];
+  try { const C = window.parent !== window && window.parent.Cloud; if (C && C.sb && C.user) C.sb.rpc("log_play", { g: "hotline", did_win: win }).then(() => {}, () => {}); } catch (e) {}
+  Room.sound(win ? 900 : 200, .35, "triangle", .07);
+  setTimeout(() => {
+    const c = Room.card(`<h1>${win ? (i === 16 ? "VAULT CRACKED! 💰" : "Room clear!") : "Raid failed"}</h1>
+      <p>${win ? `<span style="font-size:30px;color:#fde047">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span><br>${nd.n}, ${left} piece${left === 1 ? "" : "s"} left.${unlocked.length ? `<br>Now open: <b>${unlocked.map(k => NODES[k].n).join(", ")}</b>` : ""}${i === 16 ? "<br>The Fixer: \"Pleasure doing business.\"" : ""}` : `All your pieces were lost in ${nd.n}.`}</p>
+      <button id="sMap">${win ? "Back to the map" : "Map"}</button><button class="sec" id="sAgain">${win ? "Raid again for more ★" : "Try again"}</button>`);
+    c.querySelector("#sMap").onclick = () => { Room.hide(); if (unlocked.length) mapSel = unlocked[0]; showMap(); };
+    c.querySelector("#sAgain").onclick = () => { Room.hide(); startRoom(i); };
+  }, 1100);
+}
+
+// the menu's first button starts the story
+{ const b = document.querySelector("#rLocal"); if (b) b.textContent = "Story (single player)"; }
+new MutationObserver(() => { const b = document.querySelector("#rLocal"); if (b && b.textContent !== "Story (single player)") b.textContent = "Story (single player)"; }).observe(document.body, { childList: true, subtree: true });
 </script></body></html>
