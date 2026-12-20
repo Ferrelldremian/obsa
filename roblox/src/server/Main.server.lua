@@ -460,7 +460,7 @@ local function quest(plr, id, amt)
 		if q.id == id and q.have < q.need then
 			q.have = math.min(q.need, q.have + (amt or 1))
 			if q.have >= q.need then
-				FeedEvent:FireClient(plr, "Quest complete: " .. string.format(Items.Quests[id].text, q.need) .. "  (claim it in the menu)")
+				FeedEvent:FireClient(plr, "Quest complete: " .. string.format(Items.Quests[id].text, q.need) .. "  (claim it at the Quest Board)")
 			end
 		end
 	end
@@ -798,6 +798,8 @@ function Ctx.onBotDied(b, src, items, pos)
 end
 Mobs.init(Ctx)
 Bots.init(Ctx)
+-- the people who work in the hall take their places
+task.spawn(Bots.spawnStaff, Lobby, LOBBY_FOLDER)
 
 local function clearDungeon(old)
 	for part, c in pairs(Containers) do
@@ -2090,7 +2092,12 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(pp, p
 	if s.hunter and s.inRaid then
 		return
 	end
-	if pp.Name == "Gate" then
+	if Items.Stations[pp.Name] then
+		-- the menus themselves open on the player's screen; here the person who runs the place greets them
+		if not s.inRaid then
+			Bots.greet(pp.Name, plr)
+		end
+	elseif pp.Name == "Gate" then
 		enterDungeon(plr, pp:GetAttribute("Dungeon"))
 	elseif pp.Name == "Extract" and s.inRaid and near(plr, obj, 14) then
 		beginExtract(plr, obj)
@@ -2947,8 +2954,8 @@ RunService.Heartbeat:Connect(function(dt)
 				task.spawn(Bots.spawnDungeon, D, D.roomCenter(e[1], e[2]))
 			end
 		end
-		-- a few NPCs in the lobby when it's quiet
-		local lobbyWant = math.clamp(5 - #Players:GetPlayers(), 0, 4)
+		-- adventurers in the hall: always a few, more when it's quiet
+		local lobbyWant = math.clamp(7 - #Players:GetPlayers(), 3, 6)
 		if Bots.lobbyCount() < lobbyWant then
 			task.spawn(Bots.spawnLobby, Lobby.walkPoints, LOBBY_FOLDER)
 		elseif Bots.lobbyCount() > lobbyWant then
