@@ -1,0 +1,12 @@
+[
+ {"id":"arena","text":"In this arena, nobody picks their own weapon.","sfx":[[0.1,"whoosh",0.5]]},
+ {"id":"random","text":"Everyone gets one at random.","cut":true,"sfx":[[0.0,"slot",0.9]]},
+ {"id":"sniper","text":"He got a sniper.","cut":true,"sfx":[[0.7,"zap",0.8]]},
+ {"id":"flame","text":"She got a flamethrower.","cut":true,"sfx":[[0.5,"whoosh",0.9]]},
+ {"id":"hammer","text":"And this kid got, a hammer.","cut":true,"quiet":true,"gap":0.5},
+ {"id":"laugh","text":"Everyone laughed.","cut":true,"sfx":[[0.0,"laugh",0.9]]},
+ {"id":"jump","text":"Then he found his ability. Super jump.","cut":true,"sfx":[[1.6,"swoosh_up",1.0]]},
+ {"id":"smash","text":"Three hits. Three knockouts.","cut":true,"sfx":[[0.05,"boom",0.7],[0.6,"hit",0.9],[1.1,"hit",0.9],[1.6,"hit",0.9]]},
+ {"id":"now","text":"Now everyone wants the hammer.","cut":true},
+ {"id":"cta","text":"What would you get? Battles, on Roblox.","cut":true,"sfx":[[0.3,"chime",1.0]]}
+]

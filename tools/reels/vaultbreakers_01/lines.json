@@ -1,0 +1,12 @@
+[
+ {"id":"town","text":"In this town, nobody goes near the old vault.","sfx":[[0.2,"rumble",0.4]]},
+ {"id":"night","text":"Because every night, the skeletons come out.","cut":true,"sfx":[[0.6,"thud",0.6],[1.1,"thud",0.6],[1.6,"thud",0.6]]},
+ {"id":"lich","text":"And the Lich King sits on all the gold.","cut":true,"quiet":true,"accent":"#c080ff","sfx":[[0.1,"boom",0.5]]},
+ {"id":"plan","text":"But four kids made a plan.","cut":true},
+ {"id":"crew","text":"A fighter. A rogue. A ranger. And a wizard.","sfx":[[0.0,"hit",0.5],[0.75,"hit",0.5],[1.5,"hit",0.5],[2.3,"zap",0.6]]},
+ {"id":"loot","text":"They grabbed every chest they could find.","cut":true,"sfx":[[0.3,"chime",0.4],[1.2,"clink",0.7],[1.6,"clink",0.7]]},
+ {"id":"wake","text":"Then the Lich King woke up.","cut":true,"quiet":true,"accent":"#c080ff","sfx":[[0.4,"boom",0.9],[0.2,"rumble",0.8]]},
+ {"id":"portal","text":"And the exit portal started closing.","cut":true,"sfx":[[0.2,"swoosh_up",0.7]]},
+ {"id":"one","text":"Only one of them made it out.","quiet":true,"sfx":[[1.0,"zap",0.7]]},
+ {"id":"cta","text":"Who would you pick? Vaultbreakers, on Roblox.","cut":true,"sfx":[[0.3,"chime",1.0]]}
+]

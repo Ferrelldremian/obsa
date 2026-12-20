@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="out" width="720" height="1280"></canvas>
+<script src="node_modules/three/build/three.min.js"></script>
+<script>
+const W = 720, H = 1280;
+const TL = window.TIMELINE; // [{id,text,start,dur}]
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.setPixelRatio(1);
+const out = document.getElementById('out');
+const ctx = out.getContext('2d');
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 2000);
+scene.add(new THREE.HemisphereLight(0xdff2ff, 0x6b5030, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+sun.position.set(30, 60, 50);
+scene.add(sun);
+
+// ---------- helpers ----------
+let seed = 7;
+function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+function mat(c, opts = {}) { return new THREE.MeshLambertMaterial(Object.assign({ color: c }, opts)); }
+function box(w, h, d, m, x = 0, y = 0, z = 0, parent = scene) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  b.position.set(x, y, z); parent.add(b); return b;
+}
+function pixelTex(base, vary, px = 16, extra) {
+  const c = document.createElement('canvas'); c.width = c.height = px;
+  const g = c.getContext('2d');
+  const col = new THREE.Color(base);
+  for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+    const k = 1 + (rnd() - 0.5) * vary;
+    g.fillStyle = `rgb(${Math.min(255, col.r * 255 * k) | 0},${Math.min(255, col.g * 255 * k) | 0},${Math.min(255, col.b * 255 * k) | 0})`;
+    g.fillRect(x, y, 1, 1);
+  }
+  if (extra) extra(g, px);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+function texMat(base, vary, rx, ry, extra) {
+  const t = pixelTex(base, vary, 16, extra); t.repeat.set(rx, ry);
+  return new THREE.MeshLambertMaterial({ map: t });
+}
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+const lerpV = (a, b, t) => new THREE.Vector3(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
+
+// depth: 500 m -> 160 world units
+const DEPTH = 160;
+const m2y = m => -m / 500 * DEPTH;
+
+// ---------- ground cross-section ----------
+const layers = [
+  { top: 0, bot: -1.5, c: 0x58a83a, v: 0.25 },     // grass
+  { top: -1.5, bot: -40, c: 0x8a5a2b, v: 0.3 },    // dirt
+  { top: -40, bot: -95, c: 0x7d7d84, v: 0.3 },     // stone
+  { top: -95, bot: -135, c: 0x4a4a55, v: 0.35 },   // deep stone
+  { top: -135, bot: -175, c: 0x5a2a22, v: 0.4 },
+  { top: -175, bot: -280, c: 0x3a1a16, v: 0.4 },   // hot rock
+];
+for (const L of layers) {
+  const h = L.top - L.bot;
+  box(160, h, 40, texMat(L.c, L.v, 40, h / 4), 0, (L.top + L.bot) / 2, -20);
+}
+// ores on the cut face
+function ore(color, yMin, yMax, n, glow) {
+  const m = new THREE.MeshLambertMaterial({ color, emissive: glow ? color : 0x000000, emissiveIntensity: glow ? 0.35 : 0 });
+  for (let i = 0; i < n; i++) box(2, 2, 0.4, m, (rnd() - 0.5) * 150, lerp(yMin, yMax, rnd()), 0.15);
+}
+ore(0x333333, -5, -40, 40);        // coal
+ore(0xd8a060, -35, -90, 35);       // copper/iron
+ore(0x5ef0ff, -60, -100, 45, true);// diamonds
+for (let i = 0; i < 18; i++) box(2, 2, 0.4, new THREE.MeshLambertMaterial({ color: 0x5ef0ff, emissive: 0x5ef0ff, emissiveIntensity: 0.4 }), (rnd() < 0.5 ? -1 : 1) * (3.5 + rnd() * 10), lerp(-58, -78, rnd()), 0.15);
+ore(0xff6020, -135, -170, 40, true);// lava bits
+
+// the vault at the bottom
+const vault = new THREE.Group(); scene.add(vault);
+box(26, 18, 1, mat(0x6a5a2a), 0, 0, 0, vault);
+const door = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 1.2, 24),
+  new THREE.MeshLambertMaterial({ color: 0xf2c230, emissive: 0x7a5000, emissiveIntensity: 0.5 }));
+door.rotation.x = Math.PI / 2;
+const doorSpin = new THREE.Group(); doorSpin.position.z = 0.6; doorSpin.add(door); vault.add(doorSpin);
+for (let i = 0; i < 6; i++) {
+  const a = i / 6 * Math.PI * 2;
+  box(1, 3, 0.6, mat(0xb08a20), Math.cos(a) * 4.2, Math.sin(a) * 4.2, 0.7, doorSpin).rotation.z = a + Math.PI / 2;
+}
+box(3, 3, 0.8, mat(0x8a6a10), 0, 0, 0.8, doorSpin);
+const vaultLight = new THREE.PointLight(0xffcc33, 0, 60);
+vaultLight.position.set(0, 0, 8); vault.add(vaultLight);
+vault.position.set(0, m2y(500) - 8, 0.2);
+
+// ---------- town on the surface ----------
+const townColors = [0xe05050, 0x4d8fe0, 0xf0c040, 0x7ac060, 0xd080e0, 0xf09040];
+for (let i = 0; i < 14; i++) {
+  const x = -70 + i * 10 + (rnd() - 0.5) * 3, z = -8 - rnd() * 25;
+  const w = 6 + rnd() * 3, h = 5 + rnd() * 6;
+  box(w, h, 6, mat(townColors[i % 6]), x, h / 2, z);
+  const roof = box(w + 1, 1.2, 7, mat(0x553322), x, h + 0.6, z);
+  box(1.6, 2.6, 0.2, mat(0x4a2f1a), x, 1.3, z + 3.05);
+  box(1.4, 1.4, 0.2, mat(0xbfe6ff), x + 1.8, h * 0.6, z + 3.05);
+}
+// street lamps / trees
+for (let i = 0; i < 10; i++) {
+  const x = -65 + i * 14, z = -2 - rnd() * 3;
+  box(0.8, 3, 0.8, mat(0x6b4a2b), x, 1.5, z);
+  box(3, 3, 3, mat(0x3f8f3a), x, 4, z);
+}
+
+// ---------- blocky characters ----------
+const SKIN = 0xf5d34a;
+function faceTex(kind) {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f5d34a'; g.fillRect(0, 0, 32, 32);
+  g.fillStyle = '#111';
+  if (kind === 'shock') { g.fillRect(9, 10, 4, 6); g.fillRect(19, 10, 4, 6); g.fillRect(13, 21, 6, 6); }
+  else { g.fillRect(9, 11, 4, 5); g.fillRect(19, 11, 4, 5); g.fillRect(10, 21, 12, 2); g.fillRect(8, 19, 2, 2); g.fillRect(22, 19, 2, 2); }
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; return t;
+}
+const FACE = { happy: faceTex('happy'), shock: faceTex('shock') };
+function makeChar(o) {
+  const g = new THREE.Group();
+  const shirt = mat(o.shirt), pants = mat(o.pants), skin = mat(o.skin || SKIN);
+  const legL = new THREE.Group(), legR = new THREE.Group(), armL = new THREE.Group(), armR = new THREE.Group();
+  box(1, 2, 1, pants, 0, -1, 0, legL); box(1, 2, 1, pants, 0, -1, 0, legR);
+  legL.position.set(-0.5, 2, 0); legR.position.set(0.5, 2, 0); g.add(legL, legR);
+  box(2, 2, 1, shirt, 0, 3, 0, g);
+  box(1, 2, 1, o.skinArms ? skin : shirt, 0, -0.9, 0, armL); box(1, 2, 1, o.skinArms ? skin : shirt, 0, -0.9, 0, armR);
+  armL.position.set(-1.5, 3.9, 0); armR.position.set(1.5, 3.9, 0); g.add(armL, armR);
+  const headMats = [skin, skin, skin, skin, new THREE.MeshLambertMaterial({ map: FACE.happy }), skin];
+  const head = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 1.25), headMats);
+  head.position.set(0, 4.65, 0); g.add(head);
+  if (o.hair) box(1.35, 0.4, 1.35, mat(o.hair), 0, 5.35, -0.05, g);
+  if (o.topHat) { box(1.5, 0.15, 1.5, mat(0x111111), 0, 5.35, 0, g); box(1, 1.2, 1, mat(0x111111), 0, 6, 0, g); }
+  if (o.sash) box(2.05, 0.4, 1.05, mat(0xd02030), 0, 3.3, 0, g).rotation.z = 0.5;
+  // tool in right hand
+  const tool = new THREE.Group(); armR.add(tool); tool.position.set(0, -1.8, 0.3);
+  if (o.tool === 'dynamite') {
+    box(0.5, 1.4, 0.5, new THREE.MeshLambertMaterial({ color: 0xd02020, emissive: 0x400000 }), 0, 0, 0.3, tool);
+    box(0.1, 0.5, 0.1, mat(0xeeeeee), 0, 0.9, 0.3, tool);
+  } else if (o.tool !== 'none') {
+    box(0.25, 2.6, 0.25, mat(0x7a5230), 0, 0, 0.6, tool).rotation.x = Math.PI / 2;
+    const ph = box(0.3, 0.3, 2.2, mat(o.pickColor || 0x9aa0aa), 0, 0, 1.9, tool);
+    ph.rotation.x = 0;
+    tool.rotation.x = 0;
+  }
+  g.userData = { legL, legR, armL, armR, head, headMats, tool };
+  scene.add(g);
+  return g;
+}
+function animChar(c, t, mode, phase = 0) {
+  const u = c.userData;
+  if (mode === 'dig') {
+    const s = Math.sin(t * 9 + phase);
+    u.armR.rotation.x = -1.2 + s * 1.1; u.armL.rotation.x = -0.6 + s * 0.6;
+    u.legL.rotation.x = 0; u.legR.rotation.x = 0;
+  } else if (mode === 'walk') {
+    const s = Math.sin(t * 8 + phase);
+    u.legL.rotation.x = s * 0.6; u.legR.rotation.x = -s * 0.6; u.armL.rotation.x = -s * 0.5; u.armR.rotation.x = s * 0.5;
+  } else if (mode === 'cheer') {
+    const s = Math.sin(t * 10 + phase);
+    u.armL.rotation.x = Math.PI + s * 0.2; u.armR.rotation.x = Math.PI - s * 0.2; u.armL.rotation.z = -0.3; u.armR.rotation.z = 0.3;
+  } else {
+    u.legL.rotation.x = u.legR.rotation.x = 0; u.armL.rotation.x = u.armR.rotation.x = 0; u.armL.rotation.z = u.armR.rotation.z = 0;
+  }
+}
+function setFace(c, kind) { c.userData.headMats[4].map = FACE[kind]; c.userData.headMats[4].needsUpdate = true; }
+
+// townsfolk digging on the surface
+const shirts = [0x2f6fd0, 0xd03a3a, 0x3aa050, 0xe0a020, 0x8a50c0, 0x30b0b0, 0xe06090];
+const folk = [];
+for (let i = 0; i < 12; i++) {
+  const c = makeChar({ shirt: shirts[i % 7], pants: 0x2a2a3a, tool: 'pick' });
+  c.position.set(-55 + i * 10, 0, 2 + (i % 2) * 2.5);
+  c.rotation.y = (rnd() - 0.5) * 1.2;
+  folk.push(c);
+}
+const kidC = makeChar({ shirt: 0x2f6fd0, pants: 0x1d3a7a, tool: 'pick', hair: 0x4a2a12, pickColor: 0x5ef0ff });
+const grandma = makeChar({ shirt: 0xc070b0, pants: 0x6a3a6a, tool: 'pick', hair: 0xdddddd, skinArms: true });
+const mayor = makeChar({ shirt: 0x222233, pants: 0x222233, tool: 'pick', topHat: true, sash: true, pickColor: 0xf2c230 });
+grandma.position.set(40, 0, 25); mayor.position.set(-40, 0, 25);
+// quitters (shallow holes) + many diggers at the end
+const quitters = [];
+for (let i = 0; i < 5; i++) {
+  const c = makeChar({ shirt: shirts[(i + 2) % 7], pants: 0x333344, tool: 'pick' });
+  quitters.push(c);
+}
+const crowd = [];
+for (let i = 0; i < 9; i++) crowd.push(makeChar({ shirt: shirts[i % 7], pants: 0x2a2a3a, tool: 'pick' }));
+
+// shafts (dark tunnels painted on the cut face)
+const shaftMat = new THREE.MeshLambertMaterial({ color: 0x24170c });
+function shaft(x) { const s = box(4, 1, 0.3, shaftMat, x, 0, 0.2); s.visible = false; return s; }
+function setShaft(s, x, depthY) { s.visible = depthY < -0.3; s.scale.y = Math.max(0.01, -depthY); s.position.set(x, depthY / 2, 0.2); }
+const kidShaft = shaft(0);
+const qShafts = quitters.map((_, i) => shaft(-40 + i * 18));
+const crowdShafts = crowd.map((_, i) => shaft((i - 4) * 8 + (i >= 4 ? 8 : 0)));
+
+// particles (dirt, sparks)
+const parts = [];
+for (let i = 0; i < 80; i++) {
+  const p = box(0.6, 0.6, 0.6, mat(0x6b4423)); p.visible = false; parts.push(p);
+}
+function burst(t, t0, x, y, color, count, speed, life) {
+  const dt = t - t0;
+  for (let i = 0; i < count && i < parts.length; i++) {
+    const p = parts[i];
+    if (dt < 0 || dt > life) { continue; }
+    p.visible = true; p.material.color.setHex(color);
+    const a = (i / count) * Math.PI * 2 + i, v = speed * (0.4 + ((i * 37) % 10) / 10);
+    p.position.set(x + Math.cos(a) * v * dt, y + Math.sin(a) * v * dt - 20 * dt * dt + 1, 1.5);
+    p.rotation.set(dt * 5 + i, dt * 3, 0);
+  }
+}
+
+// flash plane for explosions
+const flash = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0 }));
+scene.add(flash);
+
+// sky
+scene.background = new THREE.Color(0x8fd0ff);
+
+// ---------- timeline ----------
+const T = {}; TL.forEach(l => T[l.id] = l);
+const S = id => T[id].start, E = id => T[id].start + T[id].dur + 0.35;
+
+function hideAll() {
+  [kidC, grandma, mayor, ...quitters, ...crowd].forEach(c => c.visible = false);
+  folk.forEach(c => c.visible = false);
+  [kidShaft, ...qShafts, ...crowdShafts].forEach(s => s.visible = false);
+  parts.forEach(p => p.visible = false);
+  flash.material.opacity = 0;
+  vaultLight.intensity = 0;
+  doorSpin.rotation.z = 0; vault.position.x = 0;
+  [kidC, grandma, mayor, ...quitters, ...crowd, ...folk].forEach(c => { setFace(c, 'happy'); c.userData.tool.visible = true; });
+  if (kidC.userData.dyn) { kidC.userData.tool.children.forEach(m => m.visible = true); kidC.userData.dyn.visible = false; }
+}
+
+let depthLabel = null; // metres shown top of screen
+let titleCard = 0;
+
+function cam(pos, look, shake = 0, t = 0) {
+  camera.position.set(pos.x + Math.sin(t * 53) * shake, pos.y + Math.cos(t * 47) * shake, pos.z);
+  camera.lookAt(look);
+  flash.position.set(camera.position.x, camera.position.y, camera.position.z - 6);
+  flash.lookAt(camera.position);
+}
+
+function renderAt(t) {
+  window.__knock = 0;
+  hideAll(); depthLabel = null; titleCard = 0;
+  const kidDepth = (m) => { setShaft(kidShaft, 0, m2y(m)); kidC.visible = true; kidC.position.set(0, m2y(m), 0.9); kidC.rotation.y = 0; };
+
+  if (t < S('all')) { // town wide
+    const k = ease((t) / (S('all')));
+    folk.forEach((c, i) => { c.visible = true; animChar(c, t, 'dig', i); });
+    cam(lerpV([0, 30, 75], [0, 18, 50], k), new THREE.Vector3(0, 2, 0));
+  } else if (t < S('why')) { // kids, grandma, mayor close-ups
+    const seg = (t - S('all')) / (S('why') - S('all'));
+    const who = seg < 0.3 ? kidC : seg < 0.62 ? grandma : mayor;
+    const base = who === kidC ? [0, 0, 25] : who === grandma ? [40, 0, 25] : [-40, 0, 25];
+    who.visible = true; who.position.set(base[0], 0, base[2]); who.rotation.y = 0.35;
+    if (who === kidC) who.userData.tool.visible = true;
+    animChar(who, t, 'dig', 0);
+    folk.forEach((c, i) => { c.visible = true; animChar(c, t, 'dig', i); });
+    const local = (seg % 0.33) / 0.33;
+    cam(new THREE.Vector3(base[0] + 2 + local * 1.5, 5, base[2] + 9 - local * 1.5), new THREE.Vector3(base[0], 3.6, base[2]));
+    burst(t, Math.floor(t * 1.5) / 1.5, base[0] + 1, 0.2, 0x6b4423, 10, 6, 0.6);
+  } else if (t < S('never')) { // dive down to the vault
+    const k = ease((t - S('why')) / (S('never') - S('why') - 0.2));
+    const y = lerp(8, m2y(500) - 6, k);
+    cam(new THREE.Vector3(0, y + 4, 60 - k * 20), new THREE.Vector3(0, y, 0));
+    vaultLight.intensity = 2 * k;
+    depthLabel = Math.round(Math.max(0, -(y) / DEPTH * 500));
+    folk.forEach((c, i) => { c.visible = true; animChar(c, t, 'dig', i); });
+  } else if (t < S('quit')) { // the closed vault
+    const k = (t - S('never')) / (S('quit') - S('never'));
+    cam(new THREE.Vector3(0, m2y(500) - 7, 48 - k * 8), new THREE.Vector3(0, m2y(500) - 8, 0));
+    vaultLight.intensity = 0.6;
+    depthLabel = 500;
+  } else if (t < S('kid')) { // quitters at 50 m
+    const k = (t - S('quit')) / (S('kid') - S('quit'));
+    quitters.forEach((c, i) => {
+      const x = -40 + i * 18, d = m2y(30 + i * 5);
+      setShaft(qShafts[i], x, d);
+      c.visible = true; c.rotation.y = 0;
+      const leave = ease(k * 1.6 - 0.4 - i * 0.08);
+      c.position.set(x + leave * 14, lerp(d, 0, Math.min(1, leave * 2)), 0.9);
+      c.userData.tool.visible = leave < 0.05;
+      animChar(c, t, leave > 0.02 ? 'walk' : 'dig', i);
+      if (leave > 0.02) c.rotation.y = Math.PI / 2;
+    });
+    cam(new THREE.Vector3(0, -8, 70), new THREE.Vector3(0, -8, 0));
+    depthLabel = 50;
+  } else if (t < S('d200')) { // the kid buys dynamite, boom
+    const k = (t - S('kid')) / (S('d200') - S('kid'));
+    const boomT = S('kid') + 1.3;
+    const depth = t < boomT ? 50 : lerp(50, 150, ease((t - boomT) / 1.2));
+    kidDepth(depth);
+    kidC.userData.tool.visible = true;
+    if (t < boomT) {
+      // swap tool look: show dynamite
+      kidC.userData.tool.children.forEach(m => m.visible = false);
+      if (!kidC.userData.dyn) { const d = box(0.6, 1.5, 0.6, new THREE.MeshLambertMaterial({ color: 0xd02020, emissive: 0x500000 }), 0, 0, 0.4, kidC.userData.tool); kidC.userData.dyn = d; }
+      kidC.userData.dyn.visible = true;
+      kidC.userData.armR.rotation.x = -2.6 + Math.sin(t * 6) * 0.2;
+    } else {
+      kidC.userData.tool.children.forEach(m => m.visible = true);
+      if (kidC.userData.dyn) kidC.userData.dyn.visible = false;
+      animChar(kidC, t, 'dig');
+    }
+    burst(t, boomT, 0, m2y(50) - 2, 0xff8020, 60, 26, 0.9);
+    flash.material.opacity = Math.max(0, 1 - (t - boomT) * 3) * (t > boomT ? 1 : 0);
+    const shake = t > boomT && t < boomT + 0.6 ? 1.2 : 0;
+    cam(new THREE.Vector3(0, m2y(depth) + 4, 28), new THREE.Vector3(0, m2y(depth) + 2, 0), shake, t);
+    depthLabel = Math.round(depth);
+  } else if (t < S('d400')) { // diamonds
+    const k = (t - S('d200')) / (S('d400') - S('d200'));
+    const depth = lerp(190, 230, k);
+    kidDepth(depth); animChar(kidC, t, 'dig');
+    burst(t, Math.floor(t * 2) / 2, 0, m2y(depth) + 0.5, 0x5ef0ff, 14, 9, 0.5);
+    cam(new THREE.Vector3(6 - k * 4, m2y(depth) + 5, 22), new THREE.Vector3(0, m2y(depth) + 2, 0));
+    depthLabel = Math.round(depth);
+  } else if (t < S('d499')) { // shaking
+    const k = (t - S('d400')) / (S('d499') - S('d400'));
+    const depth = lerp(400, 470, k);
+    kidDepth(depth); animChar(kidC, t, 'dig'); setFace(kidC, k > 0.3 ? 'shock' : 'happy');
+    burst(t, Math.floor(t * 3) / 3, (Math.sin(t * 7)) * 3, m2y(depth) + 8, 0x777777, 12, 4, 0.33);
+    cam(new THREE.Vector3(0, m2y(depth) + 4, 26), new THREE.Vector3(0, m2y(depth) + 2, 0), 0.5 + k * 0.6, t);
+    depthLabel = Math.round(depth);
+  } else if (t < S('now')) { // knock knock
+    const k = (t - S('d499')) / (S('now') - S('d499'));
+    kidDepth(486); setFace(kidC, 'shock');
+    setShaft(kidShaft, 0, m2y(500) + 1);
+    kidC.position.y = m2y(500) + 1; // standing on the vault
+    window.__knock = (t > S('d499') + 1.4 && t < S('d499') + 2.4) ? 1 : 0;
+    animChar(kidC, t, 'idle');
+    const knock = (t > S('d499') + 1.4 && t < S('d499') + 1.55) || (t > S('d499') + 1.8 && t < S('d499') + 1.95);
+    vault.position.x = knock ? 0.4 : 0;
+    vaultLight.intensity = knock ? 4 : 1;
+    kidC.position.y += knock ? 0.5 : 0;
+    cam(new THREE.Vector3(5, m2y(500) + 1, 40 - k * 8), new THREE.Vector3(0, m2y(500) - 2, 0), knock ? 0.6 : 0, t);
+    depthLabel = 499;
+  } else if (t < S('cta')) { // whole town digging next to him
+    const k = (t - S('now')) / (S('cta') - S('now'));
+    kidDepth(480); animChar(kidC, t, 'dig');
+    crowd.forEach((c, i) => {
+      const x = (i - 4) * 8 + (i >= 4 ? 8 : 0);
+      const d = m2y(lerp(60 + i * 30, 200 + i * 35, k));
+      setShaft(crowdShafts[i], x, d);
+      c.visible = true; c.position.set(x, d, 0.9); c.rotation.y = 0; animChar(c, t, 'dig', i);
+    });
+    vaultLight.intensity = 1.5;
+    cam(lerpV([0, -60, 125], [0, -95, 150], k), new THREE.Vector3(0, -88, 0));
+  } else { // title
+    const k = ease((t - S('cta')) / 1.2);
+    kidC.visible = true; kidC.position.set(0, m2y(500) + 1, 0.9); animChar(kidC, t, 'cheer');
+    setShaft(kidShaft, 0, m2y(500) + 1);
+    doorSpin.rotation.z = k * 2.5;
+    vaultLight.intensity = 2 + k * 6;
+    burst(t, S('cta') + 0.3, 0, m2y(500) - 6, 0xf2c230, 70, 22, 2.5);
+    cam(new THREE.Vector3(0, m2y(500) - 4, 46), new THREE.Vector3(0, m2y(500) - 6, 0));
+    titleCard = k;
+  }
+
+  renderer.render(scene, camera);
+  ctx.drawImage(renderer.domElement, 0, 0);
+  drawOverlay(t);
+}
+
+// ---------- captions / HUD ----------
+function chunksOf(text) {
+  const words = text.split(' ');
+  const out = []; let cur = [];
+  for (const w of words) { cur.push(w); if (cur.length >= 3 || /[.,?!]$/.test(w)) { out.push(cur.join(' ')); cur = []; } }
+  if (cur.length) out.push(cur.join(' '));
+  return out;
+}
+function drawText(txt, x, y, size, fill, stroke = 10) {
+  ctx.font = `${size}px Anton`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = stroke; ctx.strokeStyle = '#000';
+  ctx.strokeText(txt, x, y); ctx.fillStyle = fill; ctx.fillText(txt, x, y);
+}
+function drawOverlay(t) {
+  // caption: active chunk of the active line
+  const line = TL.find(l => t >= l.start && t < l.start + l.dur + 0.3);
+  if (line && titleCard < 0.5) {
+    const ch = chunksOf(line.text);
+    const lens = ch.map(c => c.length + 4); const tot = lens.reduce((a, b) => a + b, 0);
+    let acc = line.start, idx = 0;
+    for (let i = 0; i < ch.length; i++) { const d = line.dur * lens[i] / tot; if (t >= acc) idx = i; acc += d; }
+    const txt = ch[idx].toUpperCase().replace(/[.,]$/, '');
+    // pop-in
+    let st = line.start; for (let i = 0; i < idx; i++) st += line.dur * lens[i] / tot;
+    const pop = 1 + Math.max(0, 0.18 - (t - st)) * 1.4;
+    ctx.save(); ctx.translate(W / 2, H * 0.68); ctx.scale(pop, pop);
+    const size = txt.length > 16 ? 64 : 80;
+    const words = txt.split(' ');
+    // last word yellow
+    ctx.font = `${size}px Anton`;
+    const full = ctx.measureText(txt).width;
+    let x = -full / 2;
+    words.forEach((w, i) => {
+      const ww = ctx.measureText(w + (i < words.length - 1 ? ' ' : '')).width;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#000';
+      ctx.strokeText(w, x, 0); ctx.fillStyle = i === words.length - 1 ? '#ffd400' : '#fff'; ctx.fillText(w, x, 0);
+      x += ww;
+    });
+    ctx.restore();
+  }
+  if (depthLabel !== null) {
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.roundRect(W / 2 - 110, 70, 220, 74, 18); ctx.fill();
+    drawText('⛏ ' + depthLabel + 'm', W / 2, 108, 52, '#fff', 6);
+  }
+  if (window.__knock) {
+    const k1 = t > S('d499') + 1.4, k2 = t > S('d499') + 1.8;
+    ctx.save(); ctx.globalAlpha = 0.95;
+    if (k1) drawText('*KNOCK*', W * 0.28, H * 0.47, 58, '#ffd400', 9);
+    if (k2) drawText('*KNOCK*', W * 0.72, H * 0.52, 58, '#ffd400', 9);
+    ctx.restore();
+  }
+  if (titleCard > 0) {
+    ctx.save(); ctx.globalAlpha = titleCard;
+    const s = 0.7 + titleCard * 0.3;
+    ctx.translate(W / 2, H * 0.24); ctx.scale(s, s);
+    drawText('DIG TO', 0, -60, 110, '#fff', 14);
+    drawText('THE VAULT', 0, 60, 130, '#ffd400', 16);
+    ctx.restore();
+    ctx.globalAlpha = Math.max(0, Math.min(1, (titleCard - 0.4) * 2));
+    ctx.fillStyle = '#00b06b';
+    ctx.beginPath(); ctx.roundRect(W / 2 - 170, H * 0.80 - 46, 340, 92, 24); ctx.fill();
+    drawText('PLAY ON ROBLOX', W / 2, H * 0.80, 52, '#fff', 6);
+    ctx.globalAlpha = 1;
+  }
+}
+window.renderAt = renderAt;
+window.frameJPEG = () => out.toDataURL('image/jpeg', 0.9);
+window.READY = true;
+</script>
+</body></html>
