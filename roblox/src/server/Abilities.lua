@@ -1,10 +1,10 @@
--- Runs the 35 class abilities. Each ability in Items.Abilities has a "kind"; this module
+-- Runs the class abilities. Each ability in Items.Abilities has a "kind"; this module
 -- knows how to do each kind (heal, buff, dash, area blast, shield...).
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 
 local Abilities = {}
-local A -- context from Main: Session, stats, root, targetsFor, damage, rollDamage, Dungeons, strike, allies
+local A -- context from Main: Session, stats, root, targetsFor, damage, rollDamage, Dungeons, strike, allies, Status, lineClear, bolt
 
 function Abilities.init(ctx)
 	A = ctx
@@ -62,39 +62,36 @@ local function boom(pos)
 	e.Parent = workspace
 end
 
--- slow a monster/NPC (or briefly a player) for a few seconds
-local function slow(target, amount)
-	if target.kind == "player" then
-		local s = A.Session[target.plr]
-		if s then
-			s.buffs = s.buffs or {}
-			table.insert(s.buffs, { sp = -6 * amount, untilT = os.clock() + 3 })
-			target.hum.WalkSpeed = A.stats(target.plr).sp
-			task.delay(3.05, function()
-				if target.hum.Parent and A.Session[target.plr] and A.Session[target.plr].inRaid then
-					target.hum.WalkSpeed = A.stats(target.plr).sp
-				end
-			end)
-		end
-		return
+-- the effects an ability leaves on what it hits (see Status)
+local function effects(ab)
+	if ab.burn or ab.pois or ab.slow or ab.stun or ab.shock then
+		return { burn = ab.burn, pois = ab.pois, slow = ab.slow, stun = ab.stun, shock = ab.shock }
 	end
-	target.baseSpeed = target.baseSpeed or target.hum.WalkSpeed
-	target.hum.WalkSpeed = target.baseSpeed * (1 - amount)
-	task.delay(3.5, function()
-		if target.hum and target.hum.Parent and target.baseSpeed then
-			target.hum.WalkSpeed = target.baseSpeed
-		end
-	end)
+	return nil
+end
+
+local function effectColor(ab)
+	return ab.drain and Color3.fromRGB(150, 60, 200) or (ab.stun and Color3.fromRGB(255, 225, 90)) or (ab.burn and Color3.fromRGB(255, 130, 40))
+		or (ab.pois and Color3.fromRGB(150, 230, 60)) or ((ab.slow or ab.shock) and Color3.fromRGB(120, 200, 255)) or Color3.fromRGB(255, 150, 60)
 end
 
 local function hitArea(plr, D, center, radius, mult, ab, st)
 	local total = 0
+	local src = { kind = "player", plr = plr, name = plr.Name }
+	local fx = effects(ab)
 	for _, t in ipairs(A.targetsFor(plr, D)) do
 		if (t.root.Position - center).Magnitude <= radius then
-			local dmg, crit = A.rollDamage(st.dm * mult, st.crit)
-			total += A.damage(t, dmg, { kind = "player", plr = plr, name = plr.Name }, crit)
-			if ab.slow then
-				slow(t, ab.slow)
+			local big = A.Status.big(t)
+			local dmg, crit = A.rollDamage(st.dm * mult * (big and (ab.em or 1) or (ab.nm or 1)), st.crit)
+			local dealt = A.damage(t, dmg, src, crit)
+			total += dealt
+			if dealt > 0 then
+				if fx then
+					A.Status.apply(t, fx, src, st.dm)
+				end
+				if ab.mark and big then
+					A.xray(plr, ab.mark)
+				end
 			end
 		end
 	end
@@ -119,7 +116,7 @@ local function addBuff(plr, ab)
 		return
 	end
 	s.buffs = s.buffs or {}
-	table.insert(s.buffs, { dmg = ab.dmg, def = ab.def, sp = ab.sp, as = ab.as, ls = ab.ls, untilT = os.clock() + ab.dur })
+	table.insert(s.buffs, { dmg = ab.dmg, def = ab.def, sp = ab.sp, as = ab.as, ls = ab.ls, ign = ab.ign, ven = ab.ven, untilT = os.clock() + ab.dur })
 	hum.WalkSpeed = A.stats(plr).sp
 	task.delay(ab.dur + 0.05, function()
 		if hum.Parent and A.Session[plr] then
@@ -128,7 +125,7 @@ local function addBuff(plr, ab)
 	end)
 	local hrp = A.root(plr)
 	if hrp then
-		sparkle(hrp, ab.def and Color3.fromRGB(120, 180, 255) or Color3.fromRGB(255, 120, 60), ab.dur)
+		sparkle(hrp, ab.def and Color3.fromRGB(120, 180, 255) or (ab.ven and Color3.fromRGB(150, 230, 60)) or Color3.fromRGB(255, 120, 60), ab.dur)
 	end
 end
 
@@ -144,15 +141,88 @@ function Abilities.use(plr, ab, dir)
 	local cls = s.hunter and A.Items.Hunters[s.hunter] or A.Items.Classes[A.Profiles[plr].cls]
 	local range = cls.melee and 45 or math.min(cls.rg, 90)
 
-	if kind == "heal_self" then
-		hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * ab.pct)
-		sparkle(hrp, Color3.fromRGB(120, 255, 140))
+	-- heals also wash burn, poison and slow off. The Group version heals less at once, then keeps healing for 5 seconds.
+	local function mend(m, mh, mhum)
+		mhum.Health = math.min(mhum.MaxHealth, mhum.Health + mhum.MaxHealth * ab.pct)
+		A.Status.cleanse(m)
+		if ab.hot then
+			for i = 1, 5 do
+				task.delay(i, function()
+					local ms = A.Session[m]
+					if mhum.Parent and mhum.Health > 0 and ms and ms.inRaid then
+						mhum.Health = math.min(mhum.MaxHealth, mhum.Health + mhum.MaxHealth * ab.hot / 5)
+					end
+				end)
+			end
+		end
+		sparkle(mh, kind == "heal_self" and Color3.fromRGB(120, 255, 140) or Color3.fromRGB(255, 240, 150), ab.hot and 5 or nil)
+	end
+	if kind == "chain" then
+		-- lightning: a full hit on the nearest enemy you are facing, then it splits between the ones near it
+		local list = A.targetsFor(plr, D)
+		local origin = hrp.Position
+		local flat = Vector3.new(dir.X, 0, dir.Z)
+		flat = flat.Magnitude > 0.01 and flat.Unit or hrp.CFrame.LookVector
+		local first, firstD
+		for _, t in ipairs(list) do
+			local off = t.root.Position - origin
+			local d = off.Magnitude
+			if d <= 60 and t.hum.Health > 0 and (not firstD or d < firstD) then
+				local side = Vector3.new(off.X, 0, off.Z)
+				if (d < 6 or (side.Magnitude > 0.01 and side.Unit:Dot(flat) > 0.3)) and A.lineClear(origin, t.root.Position, { plr.Character, t.model }) then
+					first, firstD = t, d
+				end
+			end
+		end
+		if not first then
+			return false
+		end
+		local hit = { first }
+		while #hit < ab.n do
+			local cur = hit[#hit]
+			local nx, nd
+			for _, t in ipairs(list) do
+				if t.hum.Health > 0 and not table.find(hit, t) then
+					local d = (t.root.Position - cur.root.Position).Magnitude
+					if d <= 26 and (not nd or d < nd) then
+						nx, nd = t, d
+					end
+				end
+			end
+			if not nx then
+				break
+			end
+			table.insert(hit, nx)
+		end
+		local src = { kind = "player", plr = plr, name = plr.Name }
+		local fx = effects(ab) or {}
+		fx.shock = true
+		local prev, total = origin, 0
+		for i, t in ipairs(hit) do
+			local to = t.root.Position
+			A.bolt(prev, to, Color3.fromRGB(130, 205, 255), 0.45)
+			prev = to
+			local big = A.Status.big(t)
+			local dmg, crit = A.rollDamage(st.dm * ab.mult * (i > 1 and 0.6 or 1) * (big and (ab.em or 1) or (ab.nm or 1)), st.crit)
+			local dealt = A.damage(t, dmg, src, crit)
+			total += dealt
+			if dealt > 0 then
+				A.Status.apply(t, fx, src, st.dm)
+				if ab.mark and big then
+					A.xray(plr, ab.mark)
+				end
+			end
+		end
+		if ab.drain and hum.Parent then
+			hum.Health = math.min(hum.MaxHealth, hum.Health + total * ab.drain)
+		end
+	elseif kind == "heal_self" then
+		mend(plr, hrp, hum)
 	elseif kind == "heal_team" then
 		for _, m in ipairs(A.allies(plr, ab.radius)) do
 			local mh, mhum = A.root(m)
 			if mhum and mhum.Health > 0 then
-				mhum.Health = math.min(mhum.MaxHealth, mhum.Health + mhum.MaxHealth * ab.pct)
-				sparkle(mh, Color3.fromRGB(255, 240, 150))
+				mend(m, mh, mhum)
 			end
 		end
 		ring(hrp.Position - Vector3.new(0, 3, 0), ab.radius, Color3.fromRGB(255, 230, 140), 0.6)
@@ -194,16 +264,16 @@ function Abilities.use(plr, ab, dir)
 	elseif kind == "disguise" then
 		A.disguise(plr, ab.dur)
 	elseif kind == "nexthit" then
-		s.nextHit = ab.mult
+		s.nextHit, s.nextSt, s.nextAll, s.nextEm = ab.mult, effects(ab), ab.all, ab.em ~= nil
 		sparkle(hrp, Color3.fromRGB(255, 60, 60), 2)
 	elseif kind == "multishot" then
 		local half = (ab.n - 1) / 2
 		for i = 0, ab.n - 1 do
-			A.strike(plr, CFrame.fromAxisAngle(Vector3.yAxis, math.rad((i - half) * ab.spread)) * dir, ab.mult)
+			A.strike(plr, CFrame.fromAxisAngle(Vector3.yAxis, math.rad((i - half) * (ab.spread or 0))) * dir, ab.mult, { ability = true, st = effects(ab), em = ab.em, nm = ab.nm, mark = ab.mark })
 		end
 	elseif kind == "aoe_aim" then
 		local at = aimPoint(plr, dir, range)
-		local color = ab.drain and Color3.fromRGB(150, 60, 200) or (ab.slow and Color3.fromRGB(120, 200, 255) or Color3.fromRGB(255, 130, 40))
+		local color = effectColor(ab)
 		local function go()
 			if not (A.Session[plr] and A.Session[plr].inRaid) then
 				return
@@ -223,7 +293,7 @@ function Abilities.use(plr, ab, dir)
 		end
 	elseif kind == "aoe_self" then
 		local at = hrp.Position - Vector3.new(0, 2.5, 0)
-		ring(at, ab.radius, ab.slow and Color3.fromRGB(140, 210, 255) or Color3.fromRGB(255, 170, 80))
+		ring(at, ab.radius, effectColor(ab))
 		hitArea(plr, D, hrp.Position, ab.radius, ab.mult, ab, st)
 	elseif kind == "dash" then
 		local flat = Vector3.new(dir.X, 0, dir.Z)
@@ -235,6 +305,15 @@ function Abilities.use(plr, ab, dir)
 		local res = workspace:Raycast(hrp.Position, flat * ab.dist, rayParams)
 		local dist = res and math.max(0, (res.Position - hrp.Position).Magnitude - 3) or ab.dist
 		local dest = hrp.Position + flat * dist
+		s.dashAt = os.clock() -- an attack straight out of a dash is a Dash Strike
+		if ab.twin and ab.mult then
+			-- Group version: also blasts the spot you left
+			ring(hrp.Position - Vector3.new(0, 2.5, 0), ab.radius, Color3.fromRGB(255, 170, 80))
+			hitArea(plr, D, hrp.Position, ab.radius, ab.mult * 0.8, ab, st)
+		elseif ab.twin then
+			ring(hrp.Position - Vector3.new(0, 2.5, 0), 8, Color3.fromRGB(180, 180, 255))
+			hitArea(plr, D, hrp.Position, 8, 0.8, ab, st)
+		end
 		hrp.CFrame = CFrame.lookAt(dest, dest + (ab.back and -flat or flat))
 		sparkle(hrp, Color3.fromRGB(180, 180, 255), 0.6)
 		if ab.mult then
@@ -258,6 +337,9 @@ function Abilities.use(plr, ab, dir)
 		if ab.sp then
 			addBuff(plr, { sp = ab.sp, dur = ab.dur })
 		end
+	end
+	if ab.haste then
+		addBuff(plr, { sp = 3, dur = ab.haste }) -- Hunt version of an ability that does no damage: a short burst of speed
 	end
 end
 

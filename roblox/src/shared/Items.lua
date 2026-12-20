@@ -1,7 +1,20 @@
 -- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v10.2"
+Items.VERSION = "v11.0"
+
+-- the places in the hall. Walking up to one opens only its own pages; Tab opens the journal.
+Items.Stations = {
+	Play = { title = "Adventure Table", tabs = { "play" } },
+	Merchant = { title = "Mara's Stall", tabs = { "shop" } },
+	Blacksmith = { title = "Bram's Forge", tabs = { "forge" } },
+	Stash = { title = "Armoury", tabs = { "gear" } },
+	Mirror = { title = "The Mirror", tabs = { "cls", "ward" } },
+	Quests = { title = "Quest Board", tabs = { "quests" } },
+	Party = { title = "Tavern", tabs = { "party" } },
+	Guide = { title = "Library", tabs = { "guide" } },
+}
+Items.MenuTabs = { "guide", "settings" }
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -116,7 +129,8 @@ function Items.bracketFor(level)
 	return #Items.Brackets
 end
 
--- abilities: unlocked by level, 3 loadout slots (F, G, V). Slot 2 opens at level 5, slot 3 at level 15.
+-- abilities: learned on the hex spellbook (further down), 3 loadout slots (F, G, V). Slot 2 opens at level 5, slot 3 at level 15.
+-- lvl decides the ring an ability sits on: under 5 is ring 1, under 15 is ring 2, the rest ring 3.
 Items.SLOT_LEVELS = { 1, 5, 15 }
 Items.Abilities = {
 	-- Fighter
@@ -194,6 +208,62 @@ for id, a in pairs({
 	Items.Abilities[id] = a
 end
 
+-- v11: abilities that stun, burn, poison, and lightning that splits between nearby targets
+for id, a in pairs({
+	shield_bash = { cls = "Fighter", lvl = 1, name = "Shield Bash", cd = 11, kind = "aoe_self", radius = 9, mult = 0.9, stun = 1.6, info = "Bash everything close to you and stun it for 1.6s." },
+	flame_brand = { cls = "Fighter", lvl = 1, name = "Flame Brand", cd = 22, kind = "buff", ign = 1, dur = 8, info = "For 8s every hit sets the enemy burning." },
+	hamstring = { cls = "Fighter", lvl = 5, name = "Hamstring", cd = 10, kind = "nexthit", mult = 1.6, pois = 1, slow = 0.4, info = "Your next hit deals 1.6x, poisons and slows." },
+	thunder_cleave = { cls = "Fighter", lvl = 5, name = "Thunder Cleave", cd = 15, kind = "chain", mult = 2, n = 4, info = "Lightning hits the nearest enemy, then splits between up to 3 more." },
+	venom_strike = { cls = "Rogue", lvl = 1, name = "Venom Strike", cd = 9, kind = "nexthit", mult = 1.5, pois = 2, info = "Your next hit deals 1.5x and poisons twice as hard." },
+	flashbang = { cls = "Rogue", lvl = 1, name = "Flashbang", cd = 15, kind = "aoe_self", radius = 12, mult = 0.3, stun = 1.4, info = "Blind everything around you. Stunned for 1.4s." },
+	fire_flask = { cls = "Rogue", lvl = 5, name = "Fire Flask", cd = 12, kind = "aoe_aim", radius = 10, mult = 1.1, burn = 1, info = "Throw a flask that sets an area on fire." },
+	shock_dart = { cls = "Rogue", lvl = 5, name = "Shock Dart", cd = 13, kind = "chain", mult = 1.5, n = 3, info = "A charged dart. Its lightning splits to 2 more targets." },
+	poison_arrow = { cls = "Ranger", lvl = 1, name = "Poison Arrow", cd = 8, kind = "multishot", n = 1, spread = 0, mult = 1.5, pois = 2, info = "One heavy arrow that poisons hard." },
+	concussive_shot = { cls = "Ranger", lvl = 1, name = "Concussive Shot", cd = 12, kind = "multishot", n = 1, spread = 0, mult = 1.2, stun = 1.4, info = "A blunt arrow that stuns for 1.4s." },
+	fire_arrows = { cls = "Ranger", lvl = 5, name = "Fire Arrows", cd = 22, kind = "buff", ign = 1, dur = 8, info = "For 8s every arrow sets its target burning." },
+	storm_arrow = { cls = "Ranger", lvl = 5, name = "Storm Arrow", cd = 14, kind = "chain", mult = 1.7, n = 4, info = "Lightning hits the nearest enemy and splits between up to 3 more." },
+	chain_lightning = { cls = "Wizard", lvl = 1, name = "Chain Lightning", cd = 9, kind = "chain", mult = 2.2, n = 5, info = "Lightning hits the nearest enemy, then splits between up to 4 more nearby." },
+	ignite = { cls = "Wizard", lvl = 1, name = "Ignite", cd = 8, kind = "aoe_aim", radius = 8.5, mult = 0.7, burn = 2, info = "Set a small area burning hard." },
+	petrify = { cls = "Wizard", lvl = 5, name = "Petrify", cd = 16, kind = "aoe_aim", radius = 8.5, mult = 0.5, stun = 2, info = "Turn enemies to stone for 2s." },
+	toxic_cloud = { cls = "Wizard", lvl = 5, name = "Toxic Cloud", cd = 13, kind = "aoe_aim", radius = 12.5, mult = 0.4, pois = 1.5, info = "A wide cloud of poison." },
+	judgement = { cls = "Cleric", lvl = 1, name = "Judgement", cd = 12, kind = "aoe_aim", radius = 8, mult = 1.1, stun = 1.5, info = "A holy hammer blow that stuns for 1.5s." },
+	holy_fire = { cls = "Cleric", lvl = 1, name = "Holy Fire", cd = 12, kind = "aoe_self", radius = 11, mult = 1, burn = 1, info = "Burn everything around you." },
+	purify = { cls = "Cleric", lvl = 5, name = "Purify", cd = 14, kind = "heal_team", pct = 0.15, radius = 35, info = "Heal 15% and wash burn, poison and slow off you and nearby allies." },
+	thunder_hymn = { cls = "Cleric", lvl = 5, name = "Thunder Hymn", cd = 14, kind = "chain", mult = 1.7, n = 4, info = "Lightning hits the nearest enemy and splits between up to 3 more." },
+	headbutt = { cls = "Barbarian", lvl = 1, name = "Headbutt", cd = 11, kind = "nexthit", mult = 1.8, stun = 1.5, info = "Your next hit deals 1.8x and stuns for 1.5s." },
+	burning_blood = { cls = "Barbarian", lvl = 1, name = "Burning Blood", cd = 24, kind = "buff", ign = 1, dmg = 0.15, dur = 8, info = "+15% damage and your hits burn for 8s." },
+	quake = { cls = "Barbarian", lvl = 5, name = "Quake", cd = 18, kind = "aoe_self", radius = 15.5, mult = 1.1, stun = 1, info = "Shake the whole room. Everything near is stunned for 1s." },
+	storm_axe = { cls = "Barbarian", lvl = 5, name = "Storm Axe", cd = 14, kind = "chain", mult = 2.1, n = 3, info = "A lightning swing that splits to 2 more targets." },
+	hellfire = { cls = "Warlock", lvl = 1, name = "Hellfire", cd = 11, kind = "aoe_aim", radius = 10.5, mult = 1.2, burn = 1, info = "Dark flames burn an area." },
+	plague = { cls = "Warlock", lvl = 1, name = "Plague", cd = 12, kind = "aoe_aim", radius = 12, mult = 0.5, pois = 2, info = "A wide, heavy poison." },
+	paralyse = { cls = "Warlock", lvl = 5, name = "Paralyse", cd = 16, kind = "aoe_aim", radius = 8, mult = 0.4, stun = 1.8, info = "Freeze enemies in place for 1.8s." },
+	soul_arc = { cls = "Warlock", lvl = 5, name = "Soul Arc", cd = 13, kind = "chain", mult = 1.8, n = 4, drain = 0.3, info = "Lightning that splits between up to 4 targets and heals you for 30% of it." },
+}) do
+	a.added = 1
+	Items.Abilities[id] = a
+end
+-- older abilities pick up the new effects
+Items.Abilities.fireball.burn = 1
+Items.Abilities.fireball.info = "Explodes for big damage in an area and leaves it burning."
+Items.Abilities.meteor.burn = 1
+Items.Abilities.smite.shock = 1
+Items.Abilities.smite.info = "A bolt of holy lightning where you aim."
+Items.Abilities.poison_blades.ven = 1
+Items.Abilities.poison_blades.info = "+40% damage, 10% lifesteal and poison on every hit for 8s."
+Items.Abilities.fan_of_knives.pois = 1
+Items.Abilities.fan_of_knives.info = "Hit, slow and poison everything around you."
+Items.Abilities.doom.pois = 1
+-- a small picture for each ability on the hex board
+Items.Icon = {
+	second_wind = "💨", shield_wall = "🏰", charge = "🐂", whirlwind = "🌀", war_cry = "📣", shield_bash = "🛡", flame_brand = "🔥", hamstring = "🔪", thunder_cleave = "⚡",
+	smoke_step = "🌫", backstab = "🔪", shadow_dash = "👤", poison_blades = "💉", fan_of_knives = "🔱", venom_strike = "🐍", flashbang = "💥", fire_flask = "🔥", shock_dart = "⚡",
+	volley = "🎯", disengage = "🔙", snare_trap = "🕸", hunters_focus = "👁", rain_of_arrows = "🌧", poison_arrow = "☠", concussive_shot = "🔨", fire_arrows = "🔥", storm_arrow = "⚡",
+	fireball = "🔥", frost_nova = "❄", blink = "✨", arcane_shield = "🔵", meteor = "☄", chain_lightning = "⚡", ignite = "🌋", petrify = "🗿", toxic_cloud = "☁",
+	holy_light = "🌟", smite = "🔆", blessing = "🙏", divine_shield = "🔰", sanctify = "💖", judgement = "⚖", holy_fire = "🔥", purify = "💧", thunder_hymn = "⚡",
+	rage = "😡", leap = "🐆", ground_slam = "💥", bloodlust = "❤", unstoppable = "🗿", headbutt = "🐏", burning_blood = "🌋", quake = "💢", storm_axe = "⚡",
+	drain_life = "🦇", curse = "👿", shadow_step = "🌑", dark_pact = "📜", doom = "☠", hellfire = "🔥", plague = "🐀", paralyse = "🕸", soul_arc = "⚡",
+}
+
 Items.ClassAbilities = {}
 for id, a in pairs(Items.Abilities) do
 	a.id = id
@@ -202,11 +272,416 @@ for id, a in pairs(Items.Abilities) do
 end
 for _, list in pairs(Items.ClassAbilities) do
 	table.sort(list, function(a, b)
-		return a.lvl < b.lvl
+		if a.lvl ~= b.lvl then
+			return a.lvl < b.lvl
+		end
+		if (a.added or 0) ~= (b.added or 0) then
+			return (a.added or 0) < (b.added or 0) -- the original abilities come first, so the starting ability never changes
+		end
+		return a.id < b.id
 	end)
 end
 function Items.defaultLoadout(cls)
 	return { Items.ClassAbilities[cls][1].id, "", "" }
+end
+
+---------------------------------------------------------------- v11: the hex spellbook
+-- Abilities and boosts are learned on a honeycomb board, one board per class. You get 1 point per level (plus 2 to start).
+-- A hex can only be learned next to one you already own, working outwards from the middle.
+-- Ring 1 costs 1 point, ring 2 costs 2 (level 5), ring 3 costs 3 (level 12). The whole board costs 84, so you have to choose.
+Items.RING_LEVEL = { 1, 5, 12 }
+Items.START_POINTS = 2
+-- boosts: fx is added into your stats on the server
+Items.Passives = {
+	tough1 = { name = "Tough", ic = "❤", tier = 1, info = "+12% health", fx = { hpx = 0.12 } },
+	sharp1 = { name = "Sharp", ic = "⚔", tier = 1, info = "+8% damage", fx = { dmgp = 8 } },
+	swift1 = { name = "Swift", ic = "👟", tier = 1, info = "+1 movement speed", fx = { sp = 1 } },
+	quick1 = { name = "Quick Hands", ic = "✋", tier = 1, info = "+8% attack speed", fx = { as = 0.08 } },
+	lucky1 = { name = "Lucky", ic = "🍀", tier = 1, info = "+6% crit chance", fx = { crit = 6 } },
+	skin1 = { name = "Thick Skin", ic = "🐢", tier = 1, info = "Take 6% less damage", fx = { arm = 0.06 } },
+	scholar = { name = "Scholar", ic = "📖", tier = 1, info = "+15% experience", fx = { xpp = 0.15 } },
+	alch = { name = "Alchemist", ic = "⚗", tier = 1, info = "Potions heal 25% more", fx = { pot = 0.25 } },
+	focus = { name = "Focus", ic = "⌛", tier = 1, info = "Abilities recharge 12% faster", fx = { cdr = 12 } },
+	leech1 = { name = "Leech", ic = "💉", tier = 1, info = "+2% lifesteal", fx = { ls = 2 } },
+	grit = { name = "Grit", ic = "💪", tier = 1, info = "+15% damage while you are under 40% health", fx = { grit = 0.15 } },
+	tough2 = { name = "Iron Body", ic = "💗", tier = 2, info = "+15% health", fx = { hpx = 0.15 } },
+	sharp2 = { name = "Razor Edge", ic = "🗡", tier = 2, info = "+10% damage", fx = { dmgp = 10 } },
+	swift2 = { name = "Fleet", ic = "🐆", tier = 2, info = "+1.5 movement speed", fx = { sp = 1.5 } },
+	quick2 = { name = "Blur", ic = "💫", tier = 2, info = "+10% attack speed", fx = { as = 0.1 } },
+	lucky2 = { name = "Sharp Eye", ic = "🎯", tier = 2, info = "+8% crit chance", fx = { crit = 8 } },
+	skin2 = { name = "Stoneskin", ic = "🏰", tier = 2, info = "Take 8% less damage", fx = { arm = 0.08 } },
+	vamp = { name = "Vampire", ic = "🦇", tier = 2, info = "+4% lifesteal", fx = { ls = 4 } },
+	second = { name = "Second Chance", ic = "✨", tier = 2, info = "Once per run, survive a killing blow with 30% health", fx = { second = 1 } },
+	ignite_p = { name = "Kindling", ic = "🔥", tier = 2, info = "Every hit sets the enemy burning", fx = { ign = 1 } },
+	venom_p = { name = "Venom", ic = "☠", tier = 2, info = "Every hit poisons", fx = { ven = 1 } },
+	static_p = { name = "Static", ic = "⚡", tier = 2, info = "Hits arc lightning to one more enemy nearby", fx = { static = 1 } },
+	concuss = { name = "Concussion", ic = "🔨", tier = 2, info = "Your Finisher stuns for 1s", fx = { concuss = 1 } },
+	exec = { name = "Executioner", ic = "⚰", tier = 2, info = "+30% damage to enemies under 30% health", fx = { exec = 0.3 } },
+	catalyst = { name = "Catalyst", ic = "🔮", tier = 2, info = "Combo reactions (Toxic Blast, Shatter, Overload) hit 50% harder", fx = { combo = 0.5 } },
+	moment = { name = "Momentum", ic = "💨", tier = 2, info = "Dash Strike does 2x instead of 1.5x", fx = { moment = 0.5 } },
+	duelist = { name = "Duelist", ic = "🤺", tier = 2, info = "Parrying is 30% easier and Riposte does 2.5x", fx = { parry = 0.3, rip = 0.5 } },
+}
+Items.PassiveTier1 = { "tough1", "sharp1", "swift1", "quick1", "lucky1", "skin1", "scholar", "alch", "focus", "leech1", "grit" }
+Items.PassiveTier2 = { "tough2", "sharp2", "swift2", "quick2", "lucky2", "skin2", "vamp", "second", "ignite_p", "venom_p", "static_p", "concuss", "exec", "catalyst", "moment", "duelist" }
+Items.RingOne = {
+	Fighter = { "tough1", "skin1", "sharp1" }, Rogue = { "swift1", "quick1", "lucky1" }, Ranger = { "quick1", "scholar", "sharp1" }, Wizard = { "focus", "sharp1", "lucky1" },
+	Cleric = { "tough1", "alch", "focus" }, Barbarian = { "tough1", "sharp1", "grit" }, Warlock = { "sharp1", "leech1", "focus" },
+}
+local HEX_DIR = { { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, 0 }, { -1, 1 }, { 0, 1 } }
+local function hexRing(k)
+	local out = {}
+	local q, r = HEX_DIR[5][1] * k, HEX_DIR[5][2] * k
+	for i = 1, 6 do
+		for _ = 1, k do
+			table.insert(out, { q, r })
+			q, r = q + HEX_DIR[i][1], r + HEX_DIR[i][2]
+		end
+	end
+	return out
+end
+local function rotated(list, by)
+	local out = {}
+	for i = 1, #list do
+		out[i] = list[(i - 1 + by) % #list + 1]
+	end
+	return out
+end
+-- Items.Boards[class] = list of hexes { id, q, r, ring, a = true for an ability }; Items.Hex[class][id] = the same hex by id
+Items.Boards, Items.Hex = {}, {}
+for ci, cls in ipairs(Items.ClassOrder) do
+	local acts = { {}, {}, {} }
+	for _, a in ipairs(Items.ClassAbilities[cls]) do
+		table.insert(acts[a.lvl < 5 and 1 or (a.lvl < 15 and 2 or 3)], a.id)
+	end
+	local p1, rest = {}, {}
+	for _, id in ipairs(Items.RingOne[cls]) do
+		table.insert(p1, id)
+	end
+	for _, id in ipairs(Items.PassiveTier1) do
+		if not table.find(p1, id) then
+			table.insert(rest, id)
+		end
+	end
+	local pas = { p1, rotated(rest, (ci - 1) * 3), rotated(Items.PassiveTier2, (ci - 1) * 5) }
+	local every = { 2, 3, 9 }
+	local nodes, byId = {}, {}
+	for k = 1, 3 do
+		for i, cell in ipairs(hexRing(k)) do
+			local isA = (i - 1) % every[k] == 0 and #acts[k] > 0
+			local id = table.remove(isA and acts[k] or pas[k], 1)
+			local node = { id = id, q = cell[1], r = cell[2], ring = k, a = isA }
+			table.insert(nodes, node)
+			byId[id] = node
+		end
+	end
+	Items.Boards[cls], Items.Hex[cls] = nodes, byId
+end
+function Items.hexAdjacent(a, b)
+	for _, d in ipairs(HEX_DIR) do
+		if a.q + d[1] == b.q and a.r + d[2] == b.r then
+			return true
+		end
+	end
+	return false
+end
+function Items.hexSpent(cls, own)
+	local n = 0
+	for _, node in ipairs(Items.Boards[cls] or {}) do
+		if own[node.id] then
+			n = n + node.ring
+		end
+	end
+	return n
+end
+function Items.hexPoints(level, cls, own)
+	return (level or 1) + Items.START_POINTS - Items.hexSpent(cls, own)
+end
+-- can this hex be learned? returns true, or false and the reason
+function Items.canLearn(cls, own, level, id)
+	local node = Items.Hex[cls] and Items.Hex[cls][id]
+	if not node then
+		return false, "Not on this board"
+	end
+	if own[id] then
+		return false, "Already learned"
+	end
+	if level < Items.RING_LEVEL[node.ring] then
+		return false, "Ring " .. node.ring .. " opens at level " .. Items.RING_LEVEL[node.ring]
+	end
+	local pts = Items.hexPoints(level, cls, own)
+	if pts < node.ring then
+		return false, "Needs " .. node.ring .. (node.ring == 1 and " point" or " points") .. " (you have " .. math.max(0, pts) .. ")"
+	end
+	if node.ring > 1 then
+		local touching = false
+		for _, other in ipairs(Items.Boards[cls]) do
+			if own[other.id] and Items.hexAdjacent(other, node) then
+				touching = true
+				break
+			end
+		end
+		if not touching then
+			return false, "Learn a hex next to it first"
+		end
+	end
+	return true
+end
+-- a hex can be forgotten if everything else you own still joins up with the middle
+function Items.canForget(cls, own, id)
+	local node = Items.Hex[cls] and Items.Hex[cls][id]
+	if not (node and own[id]) then
+		return false
+	end
+	local mine, seen, count = {}, {}, 0
+	for _, other in ipairs(Items.Boards[cls]) do
+		if own[other.id] and other ~= node then
+			table.insert(mine, other)
+			if other.ring == 1 then
+				seen[other] = true
+				count = count + 1
+			end
+		end
+	end
+	local grew = true
+	while grew do
+		grew = false
+		for _, m in ipairs(mine) do
+			if not seen[m] then
+				for s in pairs(seen) do
+					if Items.hexAdjacent(s, m) then
+						seen[m] = true
+						count = count + 1
+						grew = true
+						break
+					end
+				end
+			end
+		end
+	end
+	return count == #mine
+end
+-- everything your boosts add up to
+function Items.passiveTotals(cls, own)
+	local t = {}
+	for _, node in ipairs(Items.Boards[cls] or {}) do
+		local p = own[node.id] and Items.Passives[node.id]
+		if p then
+			for k, v in pairs(p.fx) do
+				t[k] = (t[k] or 0) + v
+			end
+		end
+	end
+	return t
+end
+function Items.newHex(cls)
+	return { own = { [Items.ClassAbilities[cls][1].id] = true }, va = {} }
+end
+-- each ability comes in three versions; you pick one per ability
+Items.Variants = {
+	s = { name = "Solo", ic = "🎯", info = "Best against one enemy" },
+	g = { name = "Group", ic = "👥", info = "Best against a crowd, or with a party" },
+	h = { name = "Hunt", ic = "💀", info = "Best against Hunters, other players, rivals and bosses" },
+}
+Items.VariantOrder = { "s", "g", "h" }
+function Items.tune(ab, v)
+	local a = table.clone(ab)
+	local k = a.kind
+	local aoe = k == "aoe_self" or k == "aoe_aim"
+	local heal = k == "heal_self" or k == "heal_team"
+	local hits = (a.mult or 0) > 0
+	if not Items.Variants[v or ""] or a.hunter then
+		return a
+	end
+	a.v = v
+	if v == "h" then
+		if hits then
+			a.em, a.nm, a.mark = 1.5, 0.9, 5
+		else
+			a.cdm, a.haste = 0.75, 3
+		end
+	elseif v == "g" then
+		if aoe then
+			a.radius, a.mult = a.radius * 1.35, a.mult * 0.9
+		elseif k == "multishot" or k == "chain" then
+			a.n = a.n + 3
+			a.spread = math.max(a.spread or 0, 5)
+		elseif k == "nexthit" then
+			a.all = true
+		elseif k == "dash" then
+			a.twin = true
+		elseif heal then
+			a.hot, a.pct = a.pct * 0.5, a.pct * 0.75
+			if a.radius then
+				a.radius = a.radius * 1.4
+			end
+		elseif a.dur then
+			a.dur = a.dur * 1.4
+		end
+	else
+		if aoe then
+			a.radius, a.mult = a.radius * 0.75, a.mult * 1.35
+		elseif k == "multishot" then
+			a.n, a.mult = math.max(1, a.n - 2), a.mult * 1.5
+		elseif k == "chain" then
+			a.n, a.mult = math.max(2, a.n - 2), a.mult * 1.3
+		elseif k == "nexthit" then
+			a.mult = a.mult * 1.25
+		elseif k == "dash" then
+			a.dist = a.dist * 1.25
+			if a.mult then
+				a.mult = a.mult * 1.25
+			end
+		elseif heal or k == "shield" then
+			a.pct = a.pct * 1.25
+		elseif k == "buff" then
+			for _, s in ipairs({ "dmg", "def", "as", "ls", "sp" }) do
+				if a[s] then
+					a[s] = a[s] * 1.25
+				end
+			end
+			if a.def then
+				a.def = math.min(0.8, a.def)
+			end
+		elseif a.dur then
+			a.dur = a.dur * 1.25
+		end
+	end
+	return a
+end
+function Items.variantText(ab, v)
+	local k = ab.kind
+	local aoe = k == "aoe_self" or k == "aoe_aim"
+	local heal = k == "heal_self" or k == "heal_team"
+	local hits = (ab.mult or 0) > 0
+	if v == "h" then
+		return hits and "1.5x damage to Hunters, other players, rivals and bosses, and you see players through walls for 5s after it lands. 10% less to everything else."
+			or "Recharges 25% faster, and you move faster for 3s after using it."
+	elseif v == "g" then
+		return aoe and "35% bigger area, 10% less damage."
+			or (k == "multishot" and "3 more shots in a wider fan.")
+			or (k == "chain" and "The lightning splits to 3 more targets.")
+			or (k == "nexthit" and "The big hit lands on everything in reach, not just the first enemy.")
+			or (k == "dash" and "Also blasts the spot you left.")
+			or (heal and "Heals less at once, then keeps healing for 5s (more in total).")
+			or (ab.dur and "Lasts 40% longer.")
+			or "No change."
+	end
+	return aoe and "35% more damage in a smaller area."
+		or (k == "multishot" and ((ab.n or 1) > 2 and "2 fewer shots, each hits 50% harder." or "Hits 50% harder."))
+		or (k == "chain" and "Fewer splits, 30% more damage to each target.")
+		or (k == "nexthit" and "25% more damage on the big hit.")
+		or (k == "dash" and "Goes 25% further.")
+		or ((heal or k == "shield" or k == "buff") and "25% stronger.")
+		or "Lasts 25% longer."
+end
+-- combos: you learn each one the first time you pull it off in a run
+Items.Combos = {
+	finisher = { name = "Finisher", ic = "👊", info = "Land 3 attacks in a row without stopping. The third hits 1.7x." },
+	dashstrike = { name = "Dash Strike", ic = "💨", info = "Attack straight out of a dodge roll or a dash for 1.5x damage." },
+	riposte = { name = "Riposte", ic = "🤺", info = "Parry an attack, then hit back. That hit does double." },
+	crush = { name = "Crush", ic = "🔨", info = "Hit a stunned enemy. The first hit on it does 1.5x." },
+	toxic = { name = "Toxic Blast", ic = "☣", info = "Put burn and poison on the same enemy. It explodes and hurts everything near it." },
+	shatter = { name = "Shatter", ic = "❄", info = "Hit a slowed or frozen enemy with lightning. Big damage and a 1.5s stun." },
+	overload = { name = "Overload", ic = "🌩", info = "Hit a burning enemy with lightning. The bolt splits to 3 more enemies and spreads the fire." },
+}
+Items.ComboOrder = { "finisher", "dashstrike", "riposte", "crush", "toxic", "shatter", "overload" }
+Items.COMBO_XP = 40
+-- the menu remembers which tree is open and which hex you tapped here (client only; the server never reads it)
+Items.HexView = { sel = nil, tree = "class", tsel = nil }
+
+---------------------------------------------------------------- v11: tomes, the extra hex trees you buy or find
+-- The class Spellbook is learned with points. Tomes are six more small trees of boosts: two of passives, one of perks and
+-- three for armour. You get a tome by buying it from the Class & Abilities page, or by finding it: bosses often drop one and
+-- chests sometimes hold one. The hexes inside a tome are bought with gold, working outwards from the middle like the Spellbook.
+-- Every tome has 6 lines of 3 ranks: rank 1 on the inner ring, ranks 2 and 3 on the outer ring.
+-- An armour tome only works while you wear that kind of body armour.
+Items.TOME_PRICE = 600
+Items.TOME_HEX_GOLD = { 150, 400 } -- inner ring, outer ring
+Items.TOME_FIND = { chest = 0.04, boss = 0.3 }
+-- line = { stat, amount per rank, picture, text (the %s is the amount) }
+Items.Tomes = {
+	vigor = { name = "Tome of Vigor", ic = "❤", group = "Passives", info = "Staying alive.", lines = {
+		{ "hpx", 0.04, "❤", "+%s%% health" }, { "arm", 0.03, "🐢", "Take %s%% less damage" }, { "ls", 1, "💉", "+%s%% lifesteal" },
+		{ "pot", 0.1, "⚗", "Potions heal %s%% more" }, { "grit", 0.06, "💪", "+%s%% damage while under 40%% health" }, { "cdr", 3, "⌛", "Abilities recharge %s%% faster" } } },
+	fury = { name = "Tome of Fury", ic = "⚔", group = "Passives", info = "Hitting harder.", lines = {
+		{ "dmgp", 3, "⚔", "+%s%% damage" }, { "crit", 2, "🎯", "+%s%% crit chance" }, { "as", 0.03, "✋", "+%s%% attack speed" },
+		{ "exec", 0.08, "⚰", "+%s%% damage to enemies under 30%% health" }, { "combo", 0.12, "🔮", "Combo reactions hit %s%% harder" }, { "moment", 0.12, "💨", "Dash Strike does +%s%% more" } } },
+	fortune = { name = "Tome of Fortune", ic = "🍀", group = "Perks", info = "Getting richer, faster.", lines = {
+		{ "xpp", 0.05, "📖", "+%s%% experience" }, { "sellp", 0.06, "💰", "Loot sells for %s%% more" }, { "sp", 0.4, "👟", "+%s movement speed" },
+		{ "pot", 0.1, "⚗", "Potions heal %s%% more" }, { "cdr", 3, "⌛", "Abilities recharge %s%% faster" }, { "crit", 2, "🍀", "+%s%% crit chance" } } },
+	plate = { name = "Plate Mastery", ic = "🛡", group = "Armour", armor = "Plate", info = "Works while you wear plate body armour.", lines = {
+		{ "arm", 0.03, "🛡", "Take %s%% less damage" }, { "hpx", 0.04, "❤", "+%s%% health" }, { "def", 3, "🏰", "+%s defense" },
+		{ "grit", 0.05, "💪", "+%s%% damage while under 40%% health" }, { "ls", 1, "💉", "+%s%% lifesteal" }, { "rip", 0.15, "🤺", "Riposte does +%s%% more" } } },
+	leather = { name = "Leather Mastery", ic = "🐆", group = "Armour", armor = "Leather", info = "Works while you wear leather body armour.", lines = {
+		{ "crit", 2, "🎯", "+%s%% crit chance" }, { "as", 0.03, "✋", "+%s%% attack speed" }, { "sp", 0.4, "👟", "+%s movement speed" },
+		{ "dmgp", 3, "⚔", "+%s%% damage" }, { "moment", 0.12, "💨", "Dash Strike does +%s%% more" }, { "exec", 0.08, "⚰", "+%s%% damage to enemies under 30%% health" } } },
+	cloth = { name = "Cloth Mastery", ic = "🔮", group = "Armour", armor = "Cloth", info = "Works while you wear cloth body armour.", lines = {
+		{ "cdr", 3, "⌛", "Abilities recharge %s%% faster" }, { "combo", 0.12, "🔮", "Combo reactions hit %s%% harder" }, { "xpp", 0.04, "📖", "+%s%% experience" },
+		{ "pot", 0.1, "⚗", "Potions heal %s%% more" }, { "dmgp", 3, "⚔", "+%s%% damage" }, { "sp", 0.3, "👟", "+%s movement speed" } } },
+}
+Items.TomeOrder = { "vigor", "fury", "fortune", "plate", "leather", "cloth" }
+local PERCENT = { hpx = true, arm = true, pot = true, grit = true, as = true, exec = true, combo = true, moment = true, xpp = true, sellp = true, rip = true }
+for _, tid in ipairs(Items.TomeOrder) do
+	local tome = Items.Tomes[tid]
+	tome.id, tome.nodes, tome.byId = tid, {}, {}
+	local function add(cell, ring, li, rank)
+		local line = tome.lines[li]
+		local val = line[2] * (rank == 3 and 1.5 or 1)
+		local shown = PERCENT[line[1]] and val * 100 or val
+		local node = { id = li .. "." .. rank, q = cell[1], r = cell[2], ring = ring, line = li, rank = rank, key = line[1], val = val, ic = line[3],
+			info = string.format(line[4], tostring(math.floor(shown * 10 + 0.5) / 10)), cost = Items.TOME_HEX_GOLD[ring] }
+		table.insert(tome.nodes, node)
+		tome.byId[node.id] = node
+	end
+	for i, cell in ipairs(hexRing(1)) do
+		add(cell, 1, i, 1)
+	end
+	for j, cell in ipairs(hexRing(2)) do
+		add(cell, 2, math.ceil(j / 2), j % 2 == 1 and 2 or 3)
+	end
+end
+-- can this hex of a tome be bought? own = the hexes already bought in it
+function Items.tomeCanLearn(tid, own, gold, id)
+	local tome = Items.Tomes[tid]
+	local node = tome and tome.byId[id]
+	if not node then
+		return false, "Not in this tome"
+	end
+	if own[id] then
+		return false, "Already learned"
+	end
+	if node.ring > 1 then
+		local touching = false
+		for _, other in ipairs(tome.nodes) do
+			if own[other.id] and Items.hexAdjacent(other, node) then
+				touching = true
+				break
+			end
+		end
+		if not touching then
+			return false, "Learn a hex next to it first"
+		end
+	end
+	if (gold or 0) < node.cost then
+		return false, "Needs " .. node.cost .. " gold"
+	end
+	return true
+end
+-- adds what the player's tomes give into the totals table t. armorType = the kind of body armour worn (or nil)
+function Items.tomeTotals(tomes, armorType, t)
+	t = t or {}
+	for tid, book in pairs(tomes or {}) do
+		local tome = Items.Tomes[tid]
+		if tome and type(book) == "table" and type(book.own) == "table" and (not tome.armor or tome.armor == armorType) then
+			for id in pairs(book.own) do
+				local node = tome.byId[id]
+				if node then
+					t[node.key] = (t[node.key] or 0) + node.val
+				end
+			end
+		end
+	end
+	return t
 end
 
 -- blacksmith costs
@@ -353,6 +828,11 @@ Items.Enemies = {
 	["Cave Troll"] = { hp = 2000, dm = 38, sp = 8, scale = 2.4, color = Color3.fromRGB(110, 120, 96), eye = Color3.fromRGB(255, 120, 0), boss = true, weapon = "club" },
 	["Ash Lord"] = { hp = 2200, dm = 34, sp = 9, scale = 2.2, color = Color3.fromRGB(60, 30, 26), eye = Color3.fromRGB(255, 120, 0), boss = true, ranged = 80, fire = true, weapon = "axe" },
 }
+
+-- what a monster's hit leaves on you past the first floor: burn and pois are a share of its damage every second, slow is a fraction, stun is seconds
+for name, inf in pairs({ ["Spider"] = { pois = 0.14 }, ["Imp"] = { burn = 0.2 }, ["Ash Lord"] = { burn = 0.2 }, ["Zombie"] = { slow = 0.3 }, ["Wraith"] = { slow = 0.35 }, ["Demon"] = { stun = 0.6 }, ["Cave Troll"] = { stun = 0.8 } }) do
+	Items.Enemies[name].inflict = inf
+end
 
 local rng = Random.new()
 

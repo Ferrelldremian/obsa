@@ -16,6 +16,7 @@ local World = require(script.Parent:WaitForChild("World"))
 local Mobs = require(script.Parent:WaitForChild("Mobs"))
 local Bots = require(script.Parent:WaitForChild("Bots"))
 local AbilitiesMod = require(script.Parent:WaitForChild("Abilities"))
+local Status = require(script.Parent:WaitForChild("Status"))
 local Classes = Items.Classes
 
 ---------------------------------------------------------------- remotes
@@ -67,6 +68,9 @@ local function loadProfile(plr)
 	if data then
 		for k, v in pairs(data) do
 			p[k] = v
+		end
+		if type(data.hex) ~= "table" then
+			p.hexNew = true -- a returning player who has not seen the hex spellbook yet
 		end
 	end
 	if not Classes[p.cls] then
@@ -165,6 +169,41 @@ local function hunterStats(plr, s)
 	return st
 end
 
+-- the hex spellbook: the hexes this player has learned for their current class, and what their boosts add up to
+local NO_PX = {}
+local function hexOf(p)
+	if type(p.hex) ~= "table" then
+		p.hex = {}
+	end
+	local h = p.hex[p.cls]
+	if type(h) ~= "table" or type(h.own) ~= "table" then
+		h = Items.newHex(p.cls)
+		p.hex[p.cls] = h
+	end
+	if type(h.va) ~= "table" then
+		h.va = {}
+	end
+	return h
+end
+local function passives(plr)
+	local p, s = Profiles[plr], Session[plr]
+	if not p or (s and s.hunter and s.inRaid) then
+		return NO_PX
+	end
+	if s and s.px and s.pxCls == p.cls then
+		return s.px
+	end
+	local px = Items.passiveTotals(p.cls, hexOf(p).own)
+	if type(p.tomes) == "table" then
+		local _, _, body = find(plr, p.eq.a)
+		Items.tomeTotals(p.tomes, body and Items.canEquip(body, p.cls) and (body.at or "Leather") or nil, px)
+	end
+	if s then
+		s.px, s.pxCls = px, p.cls
+	end
+	return px
+end
+
 local function stats(plr)
 	local p, s = Profiles[plr], Session[plr]
 	if s and s.hunter and s.inRaid then
@@ -214,9 +253,19 @@ local function stats(plr)
 			end
 		end
 	end
+	-- boosts learned on the hex board
+	local px = passives(plr)
+	st.hp = st.hp * (1 + (px.hpx or 0))
+	st.dmgp += px.dmgp or 0
+	st.sp += px.sp or 0
+	st.crit += px.crit or 0
+	st.cdr += px.cdr or 0
+	st.ls += px.ls or 0
+	st.def += px.def or 0
 	-- temporary buffs from abilities
 	local t = os.clock()
 	local dmgB, drB, asB, lsB, spB = 0, 0, 0, 0, 0
+	local ignB, venB = px.ign ~= nil, px.ven ~= nil
 	if s and s.buffs then
 		for i = #s.buffs, 1, -1 do
 			local b = s.buffs[i]
@@ -228,20 +277,24 @@ local function stats(plr)
 				asB += b.as or 0
 				lsB += b.ls or 0
 				spB += b.sp or 0
+				ignB = ignB or b.ign ~= nil
+				venB = venB or b.ven ~= nil
 			end
 		end
 	end
 	st.dm = math.floor(st.dm * wt.dm * (1 + st.dmgp / 100 + dmgB) + 0.5)
-	st.cd = c.cd * wt.cd * 1.3 / (1 + asB) -- weighty: slower, more deliberate swings
+	st.cd = c.cd * wt.cd * 1.3 / (1 + asB + (px.as or 0)) -- weighty: slower, more deliberate swings
 	st.rg = c.rg * wt.rg
 	st.sp = math.max(8, (st.sp + spB) * 0.84) -- heavier movement
-	st.cdr = math.min(40, st.cdr)
+	st.cdr = math.min(45, st.cdr)
 	st.crit = math.min(60, st.crit)
 	st.ls = st.ls / 100 + lsB
-	st.dr = math.min(0.8, drB)
+	st.dr = math.min(0.8, 1 - (1 - drB) * (1 - (px.arm or 0)))
+	st.ign, st.ven, st.px = ignB, venB, px
 	st.hp = math.floor(st.hp)
 	st.def = math.floor(st.def)
 	st.gs, st.weapon, st.helmet, st.wt = gs, w, e.h, wt
+	st.bodyArmor = e.a and (e.a.at or "Leather") or nil
 	return st
 end
 
@@ -275,7 +328,7 @@ local function addXP(plr, amount)
 	if not p or amount <= 0 then
 		return
 	end
-	p.xp += math.floor(amount)
+	p.xp += math.floor(amount * (1 + (passives(plr).xpp or 0)))
 	local leveled = false
 	while p.level < Items.MAX_LEVEL and p.xp >= Items.xpFor(p.level) do
 		p.xp -= Items.xpFor(p.level)
@@ -283,7 +336,7 @@ local function addXP(plr, amount)
 		leveled = true
 	end
 	if leveled then
-		MsgEventRef:FireClient(plr, "LEVEL UP! You are now level " .. p.level .. ". More health and damage.")
+		MsgEventRef:FireClient(plr, "LEVEL UP! You are now level " .. p.level .. ". More health and damage, and a point for your Hex Spellbook.")
 		local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 		if hrp then
 			local sp = Instance.new("Sparkles")
@@ -460,7 +513,7 @@ local function quest(plr, id, amt)
 		if q.id == id and q.have < q.need then
 			q.have = math.min(q.need, q.have + (amt or 1))
 			if q.have >= q.need then
-				FeedEvent:FireClient(plr, "Quest complete: " .. string.format(Items.Quests[id].text, q.need) .. "  (claim it in the menu)")
+				FeedEvent:FireClient(plr, "Quest complete: " .. string.format(Items.Quests[id].text, q.need) .. "  (claim it at the Quest Board)")
 			end
 		end
 	end
@@ -481,8 +534,9 @@ local function damage(target, amount, src, crit)
 		local ss = Session[src.plr]
 		if ss and (ss.riposteUntil or 0) > now then
 			ss.riposteUntil = 0
-			amount *= 2
+			amount *= 2 + (passives(src.plr).rip or 0)
 			crit = true
+			Status.combo(src.plr, "riposte")
 		end
 	end
 	local applied = math.floor(amount + 0.5)
@@ -516,7 +570,7 @@ local function damage(target, amount, src, crit)
 			return 0
 		end
 		-- parry only: the guard is up for half a second after you press it. Holding it does nothing.
-		if s.blockSince and now - s.blockSince < 0.5 and src and src.root and src.root.Parent then
+		if s.blockSince and now - s.blockSince < 0.5 * (1 + (passives(target.plr).parry or 0)) and src and src.root and src.root.Parent then
 			local to = src.root.Position - target.root.Position
 			to = Vector3.new(to.X, 0, to.Z)
 			if to.Magnitude < 0.5 or target.root.CFrame.LookVector:Dot(to.Unit) > 0.2 then
@@ -524,6 +578,9 @@ local function damage(target, amount, src, crit)
 					s.riposteUntil = now + 2.5
 					if src.kind ~= "player" then
 						src.stunUntil = now + 1.4
+						if src.fx then
+							src.fx.crushed = nil -- a parried enemy can be Crushed
+						end
 						if src.model then
 							src.model:SetAttribute("Stun", now + 1.4)
 						end
@@ -542,6 +599,14 @@ local function damage(target, amount, src, crit)
 			s.shield -= absorb
 			applied -= absorb
 		end
+		if applied >= target.hum.Health and not s.secondUsed and passives(target.plr).second then
+			-- Second Chance: once per run a killing blow leaves you standing
+			s.secondUsed = true
+			s.protectUntil = os.clock() + 1.5
+			target.hum.Health = math.max(target.hum.Health, target.hum.MaxHealth * 0.3)
+			MsgEvent:FireClient(target.plr, "SECOND CHANCE! You survive with 30% health. It won't save you again this run.")
+			return 0
+		end
 		s.lastSrc = src
 		target.hum.Health -= applied
 	end
@@ -556,6 +621,91 @@ local function damage(target, amount, src, crit)
 		end
 	end
 	return applied
+end
+
+-- damage that skips dodging, parrying and armour: burn, poison and combo blasts
+local function rawDamage(target, amount, src)
+	if not target or not target.hum or not target.hum.Parent or target.hum.Health <= 0 or amount <= 0 then
+		return 0
+	end
+	local applied = math.max(1, math.floor(amount + 0.5))
+	if target.kind == "mob" then
+		if target.dead then
+			return 0
+		end
+		target.hum.Health -= applied
+		if target.hum.Health <= 0 then
+			Mobs.kill(target, src)
+		end
+	elseif target.kind == "bot" then
+		target.lastSrc = src
+		if src and src.kind == "player" then
+			target.aggro[src.plr] = true
+		end
+		target.hum.Health -= applied
+	elseif target.kind == "player" then
+		if src and src.kind == "player" and samePartyOrSelf(src.plr, target.plr) then
+			return 0
+		end
+		local s = Session[target.plr]
+		if not (s and s.inRaid) or (s.protectUntil or 0) > os.clock() then
+			return 0
+		end
+		if s.shield and s.shield > 0 and (s.shieldUntil or 0) > os.clock() then
+			local absorb = math.min(s.shield, applied)
+			s.shield -= absorb
+			applied -= absorb
+		end
+		if applied >= target.hum.Health and not s.secondUsed and passives(target.plr).second then
+			-- Second Chance: once per run a killing blow leaves you standing
+			s.secondUsed = true
+			s.protectUntil = os.clock() + 1.5
+			target.hum.Health = math.max(target.hum.Health, target.hum.MaxHealth * 0.3)
+			MsgEvent:FireClient(target.plr, "SECOND CHANCE! You survive with 30% health. It won't save you again this run.")
+			return 0
+		end
+		s.lastSrc = src
+		target.hum.Health -= applied
+	end
+	if applied > 0 and src and src.kind == "player" and target.root and target.root.Parent then
+		HitEvent:FireClient(src.plr, target.root.Position + Vector3.new(0, 3, 0), applied, false)
+	end
+	return applied
+end
+
+-- deeper in, a monster's hit does more than damage: spiders poison, imps burn, zombies and wraiths slow, demons and trolls stagger.
+-- Floor 1 of the campaign and Novice vaults stay simple.
+local function inflict(D, target, def, src)
+	local inf = def and def.inflict
+	if not inf or target.kind ~= "player" or not D then
+		return
+	end
+	if not ((D.floor or 1) >= 2 or (D.bracket or 1) >= 2 or D.depths or D.trial) then
+		return
+	end
+	Status.afflict(target, { burn = inf.burn and def.dm * inf.burn, pois = inf.pois and def.dm * inf.pois, slow = inf.slow, stun = inf.stun }, src)
+end
+
+-- a tome found in the vault is yours for good, even if you die on the way out
+local function findTome(plr, chance)
+	local p = Profiles[plr]
+	if not p or math.random() >= chance then
+		return
+	end
+	p.tomes = type(p.tomes) == "table" and p.tomes or {}
+	local missing = {}
+	for _, tid in ipairs(Items.TomeOrder) do
+		if not p.tomes[tid] then
+			table.insert(missing, tid)
+		end
+	end
+	if #missing == 0 then
+		return
+	end
+	local tid = missing[math.random(1, #missing)]
+	p.tomes[tid] = { own = {} }
+	Dirty[plr] = true
+	MsgEvent:FireClient(plr, "YOU FOUND A TOME: " .. Items.Tomes[tid].name .. ". Open it at the Mirror back in the hall.")
 end
 
 local function credit(src, xp)
@@ -685,7 +835,10 @@ local function projectile(D, from, target, opts)
 			ball:Destroy()
 		end
 		if target.root.Parent and (target.root.Position - aim).Magnitude < 4.5 then
-			damage(target, opts.damage, opts.src)
+			local dealt = damage(target, opts.damage, opts.src)
+			if dealt > 0 and opts.src and opts.src.def then
+				inflict(D, target, opts.src.def, opts.src)
+			end
 		end
 	end)
 end
@@ -694,8 +847,26 @@ end
 local Ctx = {
 	Items = Items, Visuals = Visuals, World = World, Mobs = Mobs,
 	adventurers = adventurers, damage = damage, lineClear = lineClear, projectile = projectile,
-	bolt = bolt, feed = feed, containerOf = containerOf, ilvlOf = ilvlOf, arrowFx = arrowFx,
+	bolt = bolt, feed = feed, containerOf = containerOf, ilvlOf = ilvlOf, arrowFx = arrowFx, inflict = inflict,
 }
+-- NPC adventurers fight by class too: rogues and rangers poison, wizards chill, warlocks and clerics burn,
+-- and a fighter or barbarian who catches you chilled shatters you (a short stun)
+local BOT_FX = { Rogue = { pois = 0.12 }, Ranger = { pois = 0.1 }, Wizard = { slow = 0.4 }, Warlock = { burn = 0.14 }, Cleric = { burn = 0.14 } }
+function Ctx.botHit(b, target)
+	if target.kind ~= "player" then
+		return
+	end
+	local f = BOT_FX[b.cls]
+	if f then
+		Status.afflict(target, { burn = f.burn and b.dm * f.burn, pois = f.pois and b.dm * f.pois, slow = f.slow }, b)
+	else
+		local fx = Status.fx(target)
+		if fx and (fx.slowUntil or 0) > os.clock() then
+			fx.slowUntil = 0
+			Status.stun(target, 0.7)
+		end
+	end
+end
 function Ctx.timeLeft(D)
 	return D.raidEnd - now()
 end
@@ -745,6 +916,7 @@ function Ctx.onMobDied(m, src, pos)
 	if m.boss and src and src.kind == "player" and Profiles[src.plr] then
 		Profiles[src.plr].bossKills = (Profiles[src.plr].bossKills or 0) + 1
 		quest(src.plr, "boss")
+		findTome(src.plr, Items.TOME_FIND.boss)
 	end
 	if m.boss then
 		-- every adventurer in the dungeon gets boss materials
@@ -798,6 +970,8 @@ function Ctx.onBotDied(b, src, items, pos)
 end
 Mobs.init(Ctx)
 Bots.init(Ctx)
+-- the people who work in the hall take their places
+task.spawn(Bots.spawnStaff, Lobby, LOBBY_FOLDER)
 
 local function clearDungeon(old)
 	for part, c in pairs(Containers) do
@@ -904,6 +1078,13 @@ local function loadoutOf(p)
 		l = Items.defaultLoadout(p.cls)
 		p.load[p.cls] = l
 	end
+	-- only abilities learned on the hex board can sit in a slot
+	local own = hexOf(p).own
+	for i = 1, 3 do
+		if l[i] == nil or (l[i] ~= "" and not own[l[i]]) then
+			l[i] = ""
+		end
+	end
 	return l
 end
 
@@ -953,12 +1134,17 @@ function sendState(plr, msg)
 	if D then
 		area = { name = D.def.name, theme = D.def.theme or D.def.id, story = D.story == true, trial = D.trial == true, sanctuary = D.sanctuary == true, depths = D.depths == true, floor = D.floor, endKey = D.base and ("End_" .. D.base.id) or nil }
 	end
+	if p.hexNew and not msg then
+		p.hexNew = nil
+		msg = "NEW: the Hex Spellbook. Abilities and boosts are now learned with points at the Mirror in the hall. You have " .. math.max(0, Items.hexPoints(p.level, p.cls, hexOf(p).own)) .. " points to spend."
+	end
 	local st = stats(plr)
 	StateEvent:FireClient(plr, {
 		level = p.level, xp = p.xp, xpNext = Items.xpFor(p.level), storyFloor = p.storyFloor or 1,
 		cd = st.cd, rg = st.rg, sp = st.sp, wtModel = st.wt.model, wtScale = st.wt.scale or 1, area = area, openParties = open,
 		crit = st.crit, cdr = st.cdr, ls = math.floor(st.ls * 100 + 0.5), mats = p.mats, runMats = s.mats or {},
 		loadout = (s.hunter and s.inRaid) and Items.Hunters[s.hunter].abilities or loadoutOf(p), bracket = Items.bracketFor(p.level),
+		hex = hexOf(p), points = Items.hexPoints(p.level, p.cls, hexOf(p).own), combos = p.combos or {}, tomes = p.tomes or {}, bodyArmor = st.bodyArmor,
 		hunter = s.inRaid and s.hunter or nil, huntQueue = s.huntQueue, allowHunters = p.allowHunters ~= false,
 		skins = p.skins, bossKills = p.bossKills or 0, huntKills = p.huntKills or 0, tut = p.tut or 0, quests = p.quests, ach = p.ach, parries = p.parries or 0, uniques = p.uniques or 0, questsDone = p.questsDone or 0, settings = p.settings,
 		runShop = s.shopOpen and D and D.sanctuary or nil,
@@ -1047,6 +1233,8 @@ local function enterOne(plr, D, spawnPos)
 		return false
 	end
 	s.blockSince = nil
+	s.secondUsed, s.chain, s.chainT, s.dashAt, s.nextHit, s.nextSt, s.nextAll, s.nextEm = nil, 0, 0, 0, nil, nil, nil, nil
+	Status.reset(plr)
 	s.bag = {}
 	local _, _, weapon = find(plr, p.eq.w)
 	if not weapon then
@@ -1774,6 +1962,7 @@ end
 function die(plr, why)
 	if Session[plr] then
 		Session[plr].blockSince = nil
+		Status.reset(plr)
 	end
 	local p, s = Profiles[plr], Session[plr]
 	if not (s and s.inRaid) then
@@ -1910,8 +2099,10 @@ local function shotFx(plr, from, to)
 	end
 end
 
--- one shot or swing. mult = damage multiplier, spreadDir = override direction
-local function strike(plr, dir, mult)
+-- one shot or swing. mult = damage multiplier. o is set when an ability fires the shot: { ability = true, st = effects, em, nm, mark }
+-- Plain attacks build combos: the third hit in a row is a Finisher, a hit straight out of a roll or dash is a Dash Strike,
+-- the first hit on a stunned enemy is a Crush.
+local function strike(plr, dir, mult, o)
 	local p, s = Profiles[plr], Session[plr]
 	local c = (s.hunter and s.inRaid) and Items.Hunters[s.hunter] or Classes[p.cls]
 	if s.disguised and Ctx.undisguise then
@@ -1922,12 +2113,15 @@ local function strike(plr, dir, mult)
 	if not head then
 		return
 	end
+	o = o or {}
 	local origin = head.Position
 	local st = stats(plr)
+	local px = st.px or NO_PX
 	local srcInfo = { kind = "player", plr = plr, name = plr.Name }
+	local bonus, nextSt, nextAll, nextEm
 	if s.nextHit and s.inRaid then
-		mult *= s.nextHit
-		s.nextHit = nil
+		bonus, nextSt, nextAll, nextEm = s.nextHit, s.nextSt, s.nextAll, s.nextEm
+		s.nextHit, s.nextSt, s.nextAll, s.nextEm = nil, nil, nil, nil
 	end
 
 	if not s.inRaid then
@@ -1944,7 +2138,7 @@ local function strike(plr, dir, mult)
 			shotFx(plr, origin + Vector3.new(0, -0.6, 0), res and res.Position or origin + dir * st.rg)
 		end
 		if ok then
-			local dmg, crit = rollDamage(st.dm * mult, st.crit)
+			local dmg, crit = rollDamage(st.dm * mult * (bonus or 1), st.crit)
 			HitEvent:FireClient(plr, dummy.Position + Vector3.new(0, 4, 0), dmg, crit)
 		end
 		return
@@ -1955,18 +2149,94 @@ local function strike(plr, dir, mult)
 		return
 	end
 	revealRogue(plr)
+	local now = os.clock()
+	local basic = not o.ability
+	local chainN, fin, ds = 1, false, false
+	local cmult = 1
+	if basic then
+		chainN = (now - (s.chainT or 0) < st.cd + 0.8) and (s.chain or 0) + 1 or 1
+		fin = chainN >= 3
+		ds = now - (s.dashAt or 0) < 0.95
+		cmult = (fin and 1.7 or 1) * (ds and (1.5 + (px.moment or 0)) or 1)
+	end
+	local _, myHum = root(plr)
+	if px.grit and myHum and myHum.Health < myHum.MaxHealth * 0.4 then
+		cmult *= 1 + px.grit
+	end
 	local list = targetsFor(plr, D)
+	local hitAny = false
+	local function land(t)
+		local m = mult * cmult
+		local full = not hitAny or nextAll -- the big-hit bonus lands on the first enemy only, unless it is the Group version
+		if bonus and full then
+			m *= bonus
+			if nextEm then
+				m *= Status.big(t) and 1.5 or 0.9
+			end
+		end
+		if o.em then
+			m *= Status.big(t) and o.em or (o.nm or 1)
+		end
+		if px.exec and t.hum.Health < t.hum.MaxHealth * 0.3 then
+			m *= 1 + px.exec
+		end
+		local tfx = Status.fx(t)
+		if tfx and not tfx.crushed and Status.stunned(t) then
+			tfx.crushed = true
+			m *= 1.5
+			Status.combo(plr, "crush")
+		end
+		local dmg, crit = rollDamage(st.dm * m, st.crit)
+		local dealt = damage(t, dmg, srcInfo, crit)
+		if dealt > 0 then
+			-- effects riding on this hit: from the ability, the big-hit buff, and your boosts
+			local on = {}
+			for _, src in ipairs({ o.st or false, (bonus and full and nextSt) or false }) do
+				if src then
+					on.burn = math.max(on.burn or 0, src.burn or 0)
+					on.pois = math.max(on.pois or 0, src.pois or 0)
+					on.slow = math.max(on.slow or 0, src.slow or 0)
+					on.stun = math.max(on.stun or 0, src.stun or 0)
+					on.shock = on.shock or src.shock
+				end
+			end
+			if st.ign then
+				on.burn = math.max(on.burn or 0, 0.85)
+			end
+			if st.ven then
+				on.pois = math.max(on.pois or 0, 0.9)
+			end
+			if fin and px.concuss then
+				on.stun = math.max(on.stun or 0, 1)
+			end
+			if px.static then
+				on.shock = true
+				for _, other in ipairs(list) do
+					if other.root ~= t.root and other.hum.Health > 0 and (other.root.Position - t.root.Position).Magnitude <= 18 then
+						bolt(t.root.Position, other.root.Position, Color3.fromRGB(120, 200, 255), 0.3)
+						rawDamage(other, dealt * 0.5, srcInfo)
+						Status.apply(other, { shock = true }, srcInfo, st.dm)
+						break
+					end
+				end
+			end
+			Status.apply(t, on, srcInfo, st.dm)
+			if (o.mark or (bonus and full and nextEm)) and Status.big(t) then
+				XrayEvent:FireClient(plr, 5)
+			end
+			hitAny = true
+		end
+	end
 	if c.melee then
-		local cosCone = math.cos(0.7)
+		local cosCone = math.cos(fin and 1.0 or 0.7)
 		local flatDir = Vector3.new(dir.X, 0, dir.Z)
 		flatDir = flatDir.Magnitude > 0.01 and flatDir.Unit or Vector3.new(0, 0, -1)
 		for _, t in ipairs(list) do
 			local off = t.root.Position - origin
 			local flat = Vector3.new(off.X, 0, off.Z)
-			local reach = st.rg + (t.boss and 4 or 1.5)
+			local reach = st.rg + (t.boss and 4 or 1.5) + (fin and 1.5 or 0)
 			if off.Magnitude <= reach and (flat.Magnitude < 3 or flat.Unit:Dot(flatDir) > cosCone) and lineClear(origin, t.root.Position, { ch, t.model }) then
-				local dmg, crit = rollDamage(st.dm * mult, st.crit)
-				damage(t, dmg, srcInfo, crit)
+				land(t)
 			end
 		end
 	else
@@ -1981,9 +2251,22 @@ local function strike(plr, dir, mult)
 			end
 			local t = model and targetByModel(list, model)
 			if t then
-				local dmg, crit = rollDamage(st.dm * mult, st.crit)
-				damage(t, dmg, srcInfo, crit)
+				land(t)
 			end
+		end
+	end
+	if bonus and not hitAny then
+		-- a big hit that missed is not wasted: it stays ready
+		s.nextHit, s.nextSt, s.nextAll, s.nextEm = bonus, nextSt, nextAll, nextEm
+	end
+	if basic and hitAny then
+		s.chain, s.chainT = fin and 0 or chainN, now
+		if fin then
+			Status.combo(plr, "finisher")
+		end
+		if ds then
+			s.dashAt = 0
+			Status.combo(plr, "dashstrike")
 		end
 	end
 end
@@ -1999,6 +2282,9 @@ AttackEvent.OnServerEvent:Connect(function(plr, dir)
 	end
 	if s.blockSince and t - s.blockSince < 0.5 then
 		return
+	end
+	if (s.stunUntil or 0) > t then
+		return -- stunned
 	end
 	lastAttack[plr] = t
 	local _, hum = root(plr)
@@ -2027,11 +2313,27 @@ end
 AbilitiesMod.init({
 	Items = Items, Session = Session, Profiles = Profiles, Dungeons = Dungeons, stats = stats, root = root,
 	targetsFor = targetsFor, damage = damage, rollDamage = rollDamage, strike = strike, allies = allies,
+	Status = Status, lineClear = lineClear, bolt = bolt,
 	xray = function(plr, dur)
 		XrayEvent:FireClient(plr, dur)
 	end,
 	disguise = disguise,
 })
+
+Status.init({
+	Items = Items, Session = Session, Profiles = Profiles, Dungeons = Dungeons, stats = stats, passives = passives,
+	targetsFor = targetsFor, raw = rawDamage, bolt = bolt, addXP = addXP,
+	combat = function(plr, kind, what)
+		CombatEvent:FireClient(plr, kind, what)
+	end,
+	msg = function(plr, text)
+		MsgEvent:FireClient(plr, text)
+	end,
+	dirty = function(plr)
+		Dirty[plr] = true
+	end,
+})
+RunService.Heartbeat:Connect(Status.step)
 
 AbilityEvent.OnServerEvent:Connect(function(plr, slot, dir)
 	local p, s = Profiles[plr], Session[plr]
@@ -2050,29 +2352,35 @@ AbilityEvent.OnServerEvent:Connect(function(plr, slot, dir)
 			return
 		end
 		ab = Items.Abilities[loadoutOf(p)[slot] or ""]
-		if not ab or ab.cls ~= p.cls or p.level < ab.lvl or s.extracting then
+		local h = hexOf(p)
+		if not ab or ab.cls ~= p.cls or not h.own[ab.id] or s.extracting then
 			return
 		end
+		ab = Items.tune(ab, h.va[ab.id] or "s") -- the Solo, Group or Hunt version this player picked
 	end
 	if not ab then
 		return
 	end
 	local t = os.clock()
 	s.cds = s.cds or {}
-	if (s.cds[ab.id] or 0) > t then
+	if (s.cds[ab.id] or 0) > t or (s.stunUntil or 0) > t then
 		return
 	end
 	local _, hum = root(plr)
 	if not (hum and hum.Health > 0) then
 		return
 	end
-	local cd = ab.cd * (1 - stats(plr).cdr / 100)
+	local cd = ab.cd * (ab.cdm or 1) * (1 - stats(plr).cdr / 100)
 	s.cds[ab.id] = t + cd
 	AbilityEvent:FireClient(plr, slot, cd)
 	if ab.kind ~= "invis" and ab.kind ~= "heal_self" and ab.kind ~= "shield" then
 		revealRogue(plr)
 	end
-	AbilitiesMod.use(plr, ab, dir.Unit)
+	if AbilitiesMod.use(plr, ab, dir.Unit) == false then
+		-- nothing to aim at: give the ability straight back
+		s.cds[ab.id] = t + 1
+		AbilityEvent:FireClient(plr, slot, 1)
+	end
 end)
 
 ---------------------------------------------------------------- prompts
@@ -2090,7 +2398,12 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(pp, p
 	if s.hunter and s.inRaid then
 		return
 	end
-	if pp.Name == "Gate" then
+	if Items.Stations[pp.Name] then
+		-- the menus themselves open on the player's screen; here the person who runs the place greets them
+		if not s.inRaid then
+			Bots.greet(pp.Name, plr)
+		end
+	elseif pp.Name == "Gate" then
 		enterDungeon(plr, pp:GetAttribute("Dungeon"))
 	elseif pp.Name == "Extract" and s.inRaid and near(plr, obj, 14) then
 		beginExtract(plr, obj)
@@ -2146,6 +2459,7 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(pp, p
 			addMats(plr, drop)
 		end
 		if not c.items then
+			findTome(plr, Items.TOME_FIND.chest) -- the first to open a chest may find a tome in it
 			c.items = {}
 			for i = 1, math.random(1, 3) do
 				c.items[i] = Items.roll(c.rich, 0.3, ilvlOf(c.D))
@@ -2249,7 +2563,7 @@ function onAct(plr, action, arg)
 	elseif action == "setability" and type(arg) == "table" and not s.inRaid then
 		local slot, id = tonumber(arg.slot), arg.id
 		local ab = Items.Abilities[id or ""]
-		if slot and slot >= 1 and slot <= 3 and p.level >= Items.SLOT_LEVELS[slot] and ab and ab.cls == p.cls and p.level >= ab.lvl then
+		if slot and slot >= 1 and slot <= 3 and p.level >= Items.SLOT_LEVELS[slot] and ab and ab.cls == p.cls and hexOf(p).own[id] then
 			local l = loadoutOf(p)
 			for i = 1, 3 do
 				if l[i] == id then
@@ -2258,6 +2572,64 @@ function onAct(plr, action, arg)
 			end
 			l[slot] = id
 		end
+	elseif action == "hexlearn" and type(arg) == "string" and not s.inRaid then
+		local h = hexOf(p)
+		local ok, why = Items.canLearn(p.cls, h.own, p.level, arg)
+		if ok then
+			h.own[arg] = true
+			s.px = nil
+			if Items.Abilities[arg] then
+				-- a new ability drops into the first free slot
+				local l = loadoutOf(p)
+				for i = 1, 3 do
+					if l[i] == "" and p.level >= Items.SLOT_LEVELS[i] then
+						l[i] = arg
+						break
+					end
+				end
+			end
+		else
+			msg = why
+		end
+	elseif action == "hexforget" and type(arg) == "string" and not s.inRaid then
+		local h = hexOf(p)
+		if Items.canForget(p.cls, h.own, arg) then
+			h.own[arg] = nil
+			s.px = nil
+		else
+			msg = "Other hexes hang off that one. Forget those first."
+		end
+	elseif action == "hexvar" and type(arg) == "table" and not s.inRaid then
+		local id, v = arg.id, arg.v
+		if type(id) == "string" and type(v) == "string" and Items.Hex[p.cls][id] and Items.Abilities[id] and Items.Variants[v] then
+			hexOf(p).va[id] = v
+		end
+	elseif action == "tomebuy" and type(arg) == "string" and Items.Tomes[arg] and not s.inRaid then
+		p.tomes = type(p.tomes) == "table" and p.tomes or {}
+		if p.tomes[arg] then
+			msg = "You already have that tome."
+		elseif p.gold < Items.TOME_PRICE then
+			msg = "Not enough gold (" .. Items.TOME_PRICE .. " needed)."
+		else
+			p.gold -= Items.TOME_PRICE
+			p.tomes[arg] = { own = {} }
+		end
+	elseif action == "tomelearn" and type(arg) == "table" and not s.inRaid then
+		local book = type(p.tomes) == "table" and type(arg.t) == "string" and p.tomes[arg.t]
+		if type(book) == "table" and type(arg.n) == "string" then
+			book.own = type(book.own) == "table" and book.own or {}
+			local ok, why = Items.tomeCanLearn(arg.t, book.own, p.gold, arg.n)
+			if ok then
+				p.gold -= Items.Tomes[arg.t].byId[arg.n].cost
+				book.own[arg.n] = true
+			else
+				msg = why
+			end
+		end
+	elseif action == "hexreset" and not s.inRaid then
+		p.hex[p.cls] = Items.newHex(p.cls)
+		p.load[p.cls] = Items.defaultLoadout(p.cls)
+		s.px = nil
 	elseif (action == "upgrade" or action == "ascend" or action == "reforge" or action == "salvage") and type(arg) == "number" and not s.inRaid then
 		local it
 		for _, x in ipairs(p.stash) do
@@ -2457,13 +2829,13 @@ function onAct(plr, action, arg)
 	elseif action == "sell" and type(arg) == "number" and not s.inRaid and not isEquipped(p, arg) then
 		local it = removeFromStash(p, arg)
 		if it then
-			p.gold += it.v
+			p.gold += math.floor(it.v * (1 + (passives(plr).sellp or 0)) + 0.5)
 		end
 	elseif action == "sellall" and not s.inRaid then
 		local keep = {}
 		for _, it in ipairs(p.stash) do
 			if it.k == "l" then
-				p.gold += it.v
+				p.gold += math.floor(it.v * (1 + (passives(plr).sellp or 0)) + 0.5)
 			else
 				table.insert(keep, it)
 			end
@@ -2521,6 +2893,7 @@ function onAct(plr, action, arg)
 		if os.clock() - (s.lastDodge or 0) >= 1.0 then
 			s.lastDodge = os.clock()
 			s.dodgeUntil = os.clock() + 0.45 -- nothing can hurt you for the whole roll
+			s.dashAt = os.clock() -- an attack straight out of the roll is a Dash Strike
 			s.blockSince = nil
 			for _, other in ipairs(Players:GetPlayers()) do
 				if other ~= plr then
@@ -2551,7 +2924,8 @@ function onAct(plr, action, arg)
 		local _, hum = root(plr)
 		if s.inRaid and hum and p.pot > 0 and hum.Health < hum.MaxHealth and hum.Health > 0 then
 			p.pot -= 1
-			hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * 0.5)
+			hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * 0.5 * (1 + (passives(plr).pot or 0)))
+			Status.cleanse(plr) -- a potion washes burn, poison and slow off
 		end
 	elseif action == "buypot" and p.gold >= Items.POTION_PRICE and p.pot < 9 then
 		p.gold -= Items.POTION_PRICE
@@ -2647,6 +3021,7 @@ function onAct(plr, action, arg)
 	else
 		return
 	end
+	s.px = nil -- gear, class or boosts may have changed
 	Dirty[plr] = true
 	updateLeaderstats(plr)
 	if not s.inRaid then
@@ -2947,8 +3322,8 @@ RunService.Heartbeat:Connect(function(dt)
 				task.spawn(Bots.spawnDungeon, D, D.roomCenter(e[1], e[2]))
 			end
 		end
-		-- a few NPCs in the lobby when it's quiet
-		local lobbyWant = math.clamp(5 - #Players:GetPlayers(), 0, 4)
+		-- adventurers in the hall: always a few, more when it's quiet
+		local lobbyWant = math.clamp(7 - #Players:GetPlayers(), 3, 6)
 		if Bots.lobbyCount() < lobbyWant then
 			task.spawn(Bots.spawnLobby, Lobby.walkPoints, LOBBY_FOLDER)
 		elseif Bots.lobbyCount() > lobbyWant then

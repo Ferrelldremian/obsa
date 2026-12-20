@@ -213,7 +213,20 @@ task.delay(20, close) -- never trap anyone on the title screen
 ]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000A"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000009"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Items</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: shared data (classes, dungeons, enemies, loot) used by server and client
 local Items = {}
 
-Items.VERSION = "v10.2"
+Items.VERSION = "v11.0"
+
+-- the places in the hall. Walking up to one opens only its own pages; Tab opens the journal.
+Items.Stations = {
+	Play = { title = "Adventure Table", tabs = { "play" } },
+	Merchant = { title = "Mara's Stall", tabs = { "shop" } },
+	Blacksmith = { title = "Bram's Forge", tabs = { "forge" } },
+	Stash = { title = "Armoury", tabs = { "gear" } },
+	Mirror = { title = "The Mirror", tabs = { "cls", "ward" } },
+	Quests = { title = "Quest Board", tabs = { "quests" } },
+	Party = { title = "Tavern", tabs = { "party" } },
+	Guide = { title = "Library", tabs = { "guide" } },
+}
+Items.MenuTabs = { "guide", "settings" }
 
 Items.Classes = {
 	Fighter = { hp = 160, dm = 16, rg = 11, cd = 0.55, sp = 16, melee = true, info = "Sturdy melee warrior. Hits everything in front." },
@@ -328,7 +341,8 @@ function Items.bracketFor(level)
 	return #Items.Brackets
 end
 
--- abilities: unlocked by level, 3 loadout slots (F, G, V). Slot 2 opens at level 5, slot 3 at level 15.
+-- abilities: learned on the hex spellbook (further down), 3 loadout slots (F, G, V). Slot 2 opens at level 5, slot 3 at level 15.
+-- lvl decides the ring an ability sits on: under 5 is ring 1, under 15 is ring 2, the rest ring 3.
 Items.SLOT_LEVELS = { 1, 5, 15 }
 Items.Abilities = {
 	-- Fighter
@@ -406,6 +420,62 @@ for id, a in pairs({
 	Items.Abilities[id] = a
 end
 
+-- v11: abilities that stun, burn, poison, and lightning that splits between nearby targets
+for id, a in pairs({
+	shield_bash = { cls = "Fighter", lvl = 1, name = "Shield Bash", cd = 11, kind = "aoe_self", radius = 9, mult = 0.9, stun = 1.6, info = "Bash everything close to you and stun it for 1.6s." },
+	flame_brand = { cls = "Fighter", lvl = 1, name = "Flame Brand", cd = 22, kind = "buff", ign = 1, dur = 8, info = "For 8s every hit sets the enemy burning." },
+	hamstring = { cls = "Fighter", lvl = 5, name = "Hamstring", cd = 10, kind = "nexthit", mult = 1.6, pois = 1, slow = 0.4, info = "Your next hit deals 1.6x, poisons and slows." },
+	thunder_cleave = { cls = "Fighter", lvl = 5, name = "Thunder Cleave", cd = 15, kind = "chain", mult = 2, n = 4, info = "Lightning hits the nearest enemy, then splits between up to 3 more." },
+	venom_strike = { cls = "Rogue", lvl = 1, name = "Venom Strike", cd = 9, kind = "nexthit", mult = 1.5, pois = 2, info = "Your next hit deals 1.5x and poisons twice as hard." },
+	flashbang = { cls = "Rogue", lvl = 1, name = "Flashbang", cd = 15, kind = "aoe_self", radius = 12, mult = 0.3, stun = 1.4, info = "Blind everything around you. Stunned for 1.4s." },
+	fire_flask = { cls = "Rogue", lvl = 5, name = "Fire Flask", cd = 12, kind = "aoe_aim", radius = 10, mult = 1.1, burn = 1, info = "Throw a flask that sets an area on fire." },
+	shock_dart = { cls = "Rogue", lvl = 5, name = "Shock Dart", cd = 13, kind = "chain", mult = 1.5, n = 3, info = "A charged dart. Its lightning splits to 2 more targets." },
+	poison_arrow = { cls = "Ranger", lvl = 1, name = "Poison Arrow", cd = 8, kind = "multishot", n = 1, spread = 0, mult = 1.5, pois = 2, info = "One heavy arrow that poisons hard." },
+	concussive_shot = { cls = "Ranger", lvl = 1, name = "Concussive Shot", cd = 12, kind = "multishot", n = 1, spread = 0, mult = 1.2, stun = 1.4, info = "A blunt arrow that stuns for 1.4s." },
+	fire_arrows = { cls = "Ranger", lvl = 5, name = "Fire Arrows", cd = 22, kind = "buff", ign = 1, dur = 8, info = "For 8s every arrow sets its target burning." },
+	storm_arrow = { cls = "Ranger", lvl = 5, name = "Storm Arrow", cd = 14, kind = "chain", mult = 1.7, n = 4, info = "Lightning hits the nearest enemy and splits between up to 3 more." },
+	chain_lightning = { cls = "Wizard", lvl = 1, name = "Chain Lightning", cd = 9, kind = "chain", mult = 2.2, n = 5, info = "Lightning hits the nearest enemy, then splits between up to 4 more nearby." },
+	ignite = { cls = "Wizard", lvl = 1, name = "Ignite", cd = 8, kind = "aoe_aim", radius = 8.5, mult = 0.7, burn = 2, info = "Set a small area burning hard." },
+	petrify = { cls = "Wizard", lvl = 5, name = "Petrify", cd = 16, kind = "aoe_aim", radius = 8.5, mult = 0.5, stun = 2, info = "Turn enemies to stone for 2s." },
+	toxic_cloud = { cls = "Wizard", lvl = 5, name = "Toxic Cloud", cd = 13, kind = "aoe_aim", radius = 12.5, mult = 0.4, pois = 1.5, info = "A wide cloud of poison." },
+	judgement = { cls = "Cleric", lvl = 1, name = "Judgement", cd = 12, kind = "aoe_aim", radius = 8, mult = 1.1, stun = 1.5, info = "A holy hammer blow that stuns for 1.5s." },
+	holy_fire = { cls = "Cleric", lvl = 1, name = "Holy Fire", cd = 12, kind = "aoe_self", radius = 11, mult = 1, burn = 1, info = "Burn everything around you." },
+	purify = { cls = "Cleric", lvl = 5, name = "Purify", cd = 14, kind = "heal_team", pct = 0.15, radius = 35, info = "Heal 15% and wash burn, poison and slow off you and nearby allies." },
+	thunder_hymn = { cls = "Cleric", lvl = 5, name = "Thunder Hymn", cd = 14, kind = "chain", mult = 1.7, n = 4, info = "Lightning hits the nearest enemy and splits between up to 3 more." },
+	headbutt = { cls = "Barbarian", lvl = 1, name = "Headbutt", cd = 11, kind = "nexthit", mult = 1.8, stun = 1.5, info = "Your next hit deals 1.8x and stuns for 1.5s." },
+	burning_blood = { cls = "Barbarian", lvl = 1, name = "Burning Blood", cd = 24, kind = "buff", ign = 1, dmg = 0.15, dur = 8, info = "+15% damage and your hits burn for 8s." },
+	quake = { cls = "Barbarian", lvl = 5, name = "Quake", cd = 18, kind = "aoe_self", radius = 15.5, mult = 1.1, stun = 1, info = "Shake the whole room. Everything near is stunned for 1s." },
+	storm_axe = { cls = "Barbarian", lvl = 5, name = "Storm Axe", cd = 14, kind = "chain", mult = 2.1, n = 3, info = "A lightning swing that splits to 2 more targets." },
+	hellfire = { cls = "Warlock", lvl = 1, name = "Hellfire", cd = 11, kind = "aoe_aim", radius = 10.5, mult = 1.2, burn = 1, info = "Dark flames burn an area." },
+	plague = { cls = "Warlock", lvl = 1, name = "Plague", cd = 12, kind = "aoe_aim", radius = 12, mult = 0.5, pois = 2, info = "A wide, heavy poison." },
+	paralyse = { cls = "Warlock", lvl = 5, name = "Paralyse", cd = 16, kind = "aoe_aim", radius = 8, mult = 0.4, stun = 1.8, info = "Freeze enemies in place for 1.8s." },
+	soul_arc = { cls = "Warlock", lvl = 5, name = "Soul Arc", cd = 13, kind = "chain", mult = 1.8, n = 4, drain = 0.3, info = "Lightning that splits between up to 4 targets and heals you for 30% of it." },
+}) do
+	a.added = 1
+	Items.Abilities[id] = a
+end
+-- older abilities pick up the new effects
+Items.Abilities.fireball.burn = 1
+Items.Abilities.fireball.info = "Explodes for big damage in an area and leaves it burning."
+Items.Abilities.meteor.burn = 1
+Items.Abilities.smite.shock = 1
+Items.Abilities.smite.info = "A bolt of holy lightning where you aim."
+Items.Abilities.poison_blades.ven = 1
+Items.Abilities.poison_blades.info = "+40% damage, 10% lifesteal and poison on every hit for 8s."
+Items.Abilities.fan_of_knives.pois = 1
+Items.Abilities.fan_of_knives.info = "Hit, slow and poison everything around you."
+Items.Abilities.doom.pois = 1
+-- a small picture for each ability on the hex board
+Items.Icon = {
+	second_wind = "💨", shield_wall = "🏰", charge = "🐂", whirlwind = "🌀", war_cry = "📣", shield_bash = "🛡", flame_brand = "🔥", hamstring = "🔪", thunder_cleave = "⚡",
+	smoke_step = "🌫", backstab = "🔪", shadow_dash = "👤", poison_blades = "💉", fan_of_knives = "🔱", venom_strike = "🐍", flashbang = "💥", fire_flask = "🔥", shock_dart = "⚡",
+	volley = "🎯", disengage = "🔙", snare_trap = "🕸", hunters_focus = "👁", rain_of_arrows = "🌧", poison_arrow = "☠", concussive_shot = "🔨", fire_arrows = "🔥", storm_arrow = "⚡",
+	fireball = "🔥", frost_nova = "❄", blink = "✨", arcane_shield = "🔵", meteor = "☄", chain_lightning = "⚡", ignite = "🌋", petrify = "🗿", toxic_cloud = "☁",
+	holy_light = "🌟", smite = "🔆", blessing = "🙏", divine_shield = "🔰", sanctify = "💖", judgement = "⚖", holy_fire = "🔥", purify = "💧", thunder_hymn = "⚡",
+	rage = "😡", leap = "🐆", ground_slam = "💥", bloodlust = "❤", unstoppable = "🗿", headbutt = "🐏", burning_blood = "🌋", quake = "💢", storm_axe = "⚡",
+	drain_life = "🦇", curse = "👿", shadow_step = "🌑", dark_pact = "📜", doom = "☠", hellfire = "🔥", plague = "🐀", paralyse = "🕸", soul_arc = "⚡",
+}
+
 Items.ClassAbilities = {}
 for id, a in pairs(Items.Abilities) do
 	a.id = id
@@ -414,11 +484,416 @@ for id, a in pairs(Items.Abilities) do
 end
 for _, list in pairs(Items.ClassAbilities) do
 	table.sort(list, function(a, b)
-		return a.lvl < b.lvl
+		if a.lvl ~= b.lvl then
+			return a.lvl < b.lvl
+		end
+		if (a.added or 0) ~= (b.added or 0) then
+			return (a.added or 0) < (b.added or 0) -- the original abilities come first, so the starting ability never changes
+		end
+		return a.id < b.id
 	end)
 end
 function Items.defaultLoadout(cls)
 	return { Items.ClassAbilities[cls][1].id, "", "" }
+end
+
+---------------------------------------------------------------- v11: the hex spellbook
+-- Abilities and boosts are learned on a honeycomb board, one board per class. You get 1 point per level (plus 2 to start).
+-- A hex can only be learned next to one you already own, working outwards from the middle.
+-- Ring 1 costs 1 point, ring 2 costs 2 (level 5), ring 3 costs 3 (level 12). The whole board costs 84, so you have to choose.
+Items.RING_LEVEL = { 1, 5, 12 }
+Items.START_POINTS = 2
+-- boosts: fx is added into your stats on the server
+Items.Passives = {
+	tough1 = { name = "Tough", ic = "❤", tier = 1, info = "+12% health", fx = { hpx = 0.12 } },
+	sharp1 = { name = "Sharp", ic = "⚔", tier = 1, info = "+8% damage", fx = { dmgp = 8 } },
+	swift1 = { name = "Swift", ic = "👟", tier = 1, info = "+1 movement speed", fx = { sp = 1 } },
+	quick1 = { name = "Quick Hands", ic = "✋", tier = 1, info = "+8% attack speed", fx = { as = 0.08 } },
+	lucky1 = { name = "Lucky", ic = "🍀", tier = 1, info = "+6% crit chance", fx = { crit = 6 } },
+	skin1 = { name = "Thick Skin", ic = "🐢", tier = 1, info = "Take 6% less damage", fx = { arm = 0.06 } },
+	scholar = { name = "Scholar", ic = "📖", tier = 1, info = "+15% experience", fx = { xpp = 0.15 } },
+	alch = { name = "Alchemist", ic = "⚗", tier = 1, info = "Potions heal 25% more", fx = { pot = 0.25 } },
+	focus = { name = "Focus", ic = "⌛", tier = 1, info = "Abilities recharge 12% faster", fx = { cdr = 12 } },
+	leech1 = { name = "Leech", ic = "💉", tier = 1, info = "+2% lifesteal", fx = { ls = 2 } },
+	grit = { name = "Grit", ic = "💪", tier = 1, info = "+15% damage while you are under 40% health", fx = { grit = 0.15 } },
+	tough2 = { name = "Iron Body", ic = "💗", tier = 2, info = "+15% health", fx = { hpx = 0.15 } },
+	sharp2 = { name = "Razor Edge", ic = "🗡", tier = 2, info = "+10% damage", fx = { dmgp = 10 } },
+	swift2 = { name = "Fleet", ic = "🐆", tier = 2, info = "+1.5 movement speed", fx = { sp = 1.5 } },
+	quick2 = { name = "Blur", ic = "💫", tier = 2, info = "+10% attack speed", fx = { as = 0.1 } },
+	lucky2 = { name = "Sharp Eye", ic = "🎯", tier = 2, info = "+8% crit chance", fx = { crit = 8 } },
+	skin2 = { name = "Stoneskin", ic = "🏰", tier = 2, info = "Take 8% less damage", fx = { arm = 0.08 } },
+	vamp = { name = "Vampire", ic = "🦇", tier = 2, info = "+4% lifesteal", fx = { ls = 4 } },
+	second = { name = "Second Chance", ic = "✨", tier = 2, info = "Once per run, survive a killing blow with 30% health", fx = { second = 1 } },
+	ignite_p = { name = "Kindling", ic = "🔥", tier = 2, info = "Every hit sets the enemy burning", fx = { ign = 1 } },
+	venom_p = { name = "Venom", ic = "☠", tier = 2, info = "Every hit poisons", fx = { ven = 1 } },
+	static_p = { name = "Static", ic = "⚡", tier = 2, info = "Hits arc lightning to one more enemy nearby", fx = { static = 1 } },
+	concuss = { name = "Concussion", ic = "🔨", tier = 2, info = "Your Finisher stuns for 1s", fx = { concuss = 1 } },
+	exec = { name = "Executioner", ic = "⚰", tier = 2, info = "+30% damage to enemies under 30% health", fx = { exec = 0.3 } },
+	catalyst = { name = "Catalyst", ic = "🔮", tier = 2, info = "Combo reactions (Toxic Blast, Shatter, Overload) hit 50% harder", fx = { combo = 0.5 } },
+	moment = { name = "Momentum", ic = "💨", tier = 2, info = "Dash Strike does 2x instead of 1.5x", fx = { moment = 0.5 } },
+	duelist = { name = "Duelist", ic = "🤺", tier = 2, info = "Parrying is 30% easier and Riposte does 2.5x", fx = { parry = 0.3, rip = 0.5 } },
+}
+Items.PassiveTier1 = { "tough1", "sharp1", "swift1", "quick1", "lucky1", "skin1", "scholar", "alch", "focus", "leech1", "grit" }
+Items.PassiveTier2 = { "tough2", "sharp2", "swift2", "quick2", "lucky2", "skin2", "vamp", "second", "ignite_p", "venom_p", "static_p", "concuss", "exec", "catalyst", "moment", "duelist" }
+Items.RingOne = {
+	Fighter = { "tough1", "skin1", "sharp1" }, Rogue = { "swift1", "quick1", "lucky1" }, Ranger = { "quick1", "scholar", "sharp1" }, Wizard = { "focus", "sharp1", "lucky1" },
+	Cleric = { "tough1", "alch", "focus" }, Barbarian = { "tough1", "sharp1", "grit" }, Warlock = { "sharp1", "leech1", "focus" },
+}
+local HEX_DIR = { { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, 0 }, { -1, 1 }, { 0, 1 } }
+local function hexRing(k)
+	local out = {}
+	local q, r = HEX_DIR[5][1] * k, HEX_DIR[5][2] * k
+	for i = 1, 6 do
+		for _ = 1, k do
+			table.insert(out, { q, r })
+			q, r = q + HEX_DIR[i][1], r + HEX_DIR[i][2]
+		end
+	end
+	return out
+end
+local function rotated(list, by)
+	local out = {}
+	for i = 1, #list do
+		out[i] = list[(i - 1 + by) % #list + 1]
+	end
+	return out
+end
+-- Items.Boards[class] = list of hexes { id, q, r, ring, a = true for an ability }; Items.Hex[class][id] = the same hex by id
+Items.Boards, Items.Hex = {}, {}
+for ci, cls in ipairs(Items.ClassOrder) do
+	local acts = { {}, {}, {} }
+	for _, a in ipairs(Items.ClassAbilities[cls]) do
+		table.insert(acts[a.lvl < 5 and 1 or (a.lvl < 15 and 2 or 3)], a.id)
+	end
+	local p1, rest = {}, {}
+	for _, id in ipairs(Items.RingOne[cls]) do
+		table.insert(p1, id)
+	end
+	for _, id in ipairs(Items.PassiveTier1) do
+		if not table.find(p1, id) then
+			table.insert(rest, id)
+		end
+	end
+	local pas = { p1, rotated(rest, (ci - 1) * 3), rotated(Items.PassiveTier2, (ci - 1) * 5) }
+	local every = { 2, 3, 9 }
+	local nodes, byId = {}, {}
+	for k = 1, 3 do
+		for i, cell in ipairs(hexRing(k)) do
+			local isA = (i - 1) % every[k] == 0 and #acts[k] > 0
+			local id = table.remove(isA and acts[k] or pas[k], 1)
+			local node = { id = id, q = cell[1], r = cell[2], ring = k, a = isA }
+			table.insert(nodes, node)
+			byId[id] = node
+		end
+	end
+	Items.Boards[cls], Items.Hex[cls] = nodes, byId
+end
+function Items.hexAdjacent(a, b)
+	for _, d in ipairs(HEX_DIR) do
+		if a.q + d[1] == b.q and a.r + d[2] == b.r then
+			return true
+		end
+	end
+	return false
+end
+function Items.hexSpent(cls, own)
+	local n = 0
+	for _, node in ipairs(Items.Boards[cls] or {}) do
+		if own[node.id] then
+			n = n + node.ring
+		end
+	end
+	return n
+end
+function Items.hexPoints(level, cls, own)
+	return (level or 1) + Items.START_POINTS - Items.hexSpent(cls, own)
+end
+-- can this hex be learned? returns true, or false and the reason
+function Items.canLearn(cls, own, level, id)
+	local node = Items.Hex[cls] and Items.Hex[cls][id]
+	if not node then
+		return false, "Not on this board"
+	end
+	if own[id] then
+		return false, "Already learned"
+	end
+	if level < Items.RING_LEVEL[node.ring] then
+		return false, "Ring " .. node.ring .. " opens at level " .. Items.RING_LEVEL[node.ring]
+	end
+	local pts = Items.hexPoints(level, cls, own)
+	if pts < node.ring then
+		return false, "Needs " .. node.ring .. (node.ring == 1 and " point" or " points") .. " (you have " .. math.max(0, pts) .. ")"
+	end
+	if node.ring > 1 then
+		local touching = false
+		for _, other in ipairs(Items.Boards[cls]) do
+			if own[other.id] and Items.hexAdjacent(other, node) then
+				touching = true
+				break
+			end
+		end
+		if not touching then
+			return false, "Learn a hex next to it first"
+		end
+	end
+	return true
+end
+-- a hex can be forgotten if everything else you own still joins up with the middle
+function Items.canForget(cls, own, id)
+	local node = Items.Hex[cls] and Items.Hex[cls][id]
+	if not (node and own[id]) then
+		return false
+	end
+	local mine, seen, count = {}, {}, 0
+	for _, other in ipairs(Items.Boards[cls]) do
+		if own[other.id] and other ~= node then
+			table.insert(mine, other)
+			if other.ring == 1 then
+				seen[other] = true
+				count = count + 1
+			end
+		end
+	end
+	local grew = true
+	while grew do
+		grew = false
+		for _, m in ipairs(mine) do
+			if not seen[m] then
+				for s in pairs(seen) do
+					if Items.hexAdjacent(s, m) then
+						seen[m] = true
+						count = count + 1
+						grew = true
+						break
+					end
+				end
+			end
+		end
+	end
+	return count == #mine
+end
+-- everything your boosts add up to
+function Items.passiveTotals(cls, own)
+	local t = {}
+	for _, node in ipairs(Items.Boards[cls] or {}) do
+		local p = own[node.id] and Items.Passives[node.id]
+		if p then
+			for k, v in pairs(p.fx) do
+				t[k] = (t[k] or 0) + v
+			end
+		end
+	end
+	return t
+end
+function Items.newHex(cls)
+	return { own = { [Items.ClassAbilities[cls][1].id] = true }, va = {} }
+end
+-- each ability comes in three versions; you pick one per ability
+Items.Variants = {
+	s = { name = "Solo", ic = "🎯", info = "Best against one enemy" },
+	g = { name = "Group", ic = "👥", info = "Best against a crowd, or with a party" },
+	h = { name = "Hunt", ic = "💀", info = "Best against Hunters, other players, rivals and bosses" },
+}
+Items.VariantOrder = { "s", "g", "h" }
+function Items.tune(ab, v)
+	local a = table.clone(ab)
+	local k = a.kind
+	local aoe = k == "aoe_self" or k == "aoe_aim"
+	local heal = k == "heal_self" or k == "heal_team"
+	local hits = (a.mult or 0) > 0
+	if not Items.Variants[v or ""] or a.hunter then
+		return a
+	end
+	a.v = v
+	if v == "h" then
+		if hits then
+			a.em, a.nm, a.mark = 1.5, 0.9, 5
+		else
+			a.cdm, a.haste = 0.75, 3
+		end
+	elseif v == "g" then
+		if aoe then
+			a.radius, a.mult = a.radius * 1.35, a.mult * 0.9
+		elseif k == "multishot" or k == "chain" then
+			a.n = a.n + 3
+			a.spread = math.max(a.spread or 0, 5)
+		elseif k == "nexthit" then
+			a.all = true
+		elseif k == "dash" then
+			a.twin = true
+		elseif heal then
+			a.hot, a.pct = a.pct * 0.5, a.pct * 0.75
+			if a.radius then
+				a.radius = a.radius * 1.4
+			end
+		elseif a.dur then
+			a.dur = a.dur * 1.4
+		end
+	else
+		if aoe then
+			a.radius, a.mult = a.radius * 0.75, a.mult * 1.35
+		elseif k == "multishot" then
+			a.n, a.mult = math.max(1, a.n - 2), a.mult * 1.5
+		elseif k == "chain" then
+			a.n, a.mult = math.max(2, a.n - 2), a.mult * 1.3
+		elseif k == "nexthit" then
+			a.mult = a.mult * 1.25
+		elseif k == "dash" then
+			a.dist = a.dist * 1.25
+			if a.mult then
+				a.mult = a.mult * 1.25
+			end
+		elseif heal or k == "shield" then
+			a.pct = a.pct * 1.25
+		elseif k == "buff" then
+			for _, s in ipairs({ "dmg", "def", "as", "ls", "sp" }) do
+				if a[s] then
+					a[s] = a[s] * 1.25
+				end
+			end
+			if a.def then
+				a.def = math.min(0.8, a.def)
+			end
+		elseif a.dur then
+			a.dur = a.dur * 1.25
+		end
+	end
+	return a
+end
+function Items.variantText(ab, v)
+	local k = ab.kind
+	local aoe = k == "aoe_self" or k == "aoe_aim"
+	local heal = k == "heal_self" or k == "heal_team"
+	local hits = (ab.mult or 0) > 0
+	if v == "h" then
+		return hits and "1.5x damage to Hunters, other players, rivals and bosses, and you see players through walls for 5s after it lands. 10% less to everything else."
+			or "Recharges 25% faster, and you move faster for 3s after using it."
+	elseif v == "g" then
+		return aoe and "35% bigger area, 10% less damage."
+			or (k == "multishot" and "3 more shots in a wider fan.")
+			or (k == "chain" and "The lightning splits to 3 more targets.")
+			or (k == "nexthit" and "The big hit lands on everything in reach, not just the first enemy.")
+			or (k == "dash" and "Also blasts the spot you left.")
+			or (heal and "Heals less at once, then keeps healing for 5s (more in total).")
+			or (ab.dur and "Lasts 40% longer.")
+			or "No change."
+	end
+	return aoe and "35% more damage in a smaller area."
+		or (k == "multishot" and ((ab.n or 1) > 2 and "2 fewer shots, each hits 50% harder." or "Hits 50% harder."))
+		or (k == "chain" and "Fewer splits, 30% more damage to each target.")
+		or (k == "nexthit" and "25% more damage on the big hit.")
+		or (k == "dash" and "Goes 25% further.")
+		or ((heal or k == "shield" or k == "buff") and "25% stronger.")
+		or "Lasts 25% longer."
+end
+-- combos: you learn each one the first time you pull it off in a run
+Items.Combos = {
+	finisher = { name = "Finisher", ic = "👊", info = "Land 3 attacks in a row without stopping. The third hits 1.7x." },
+	dashstrike = { name = "Dash Strike", ic = "💨", info = "Attack straight out of a dodge roll or a dash for 1.5x damage." },
+	riposte = { name = "Riposte", ic = "🤺", info = "Parry an attack, then hit back. That hit does double." },
+	crush = { name = "Crush", ic = "🔨", info = "Hit a stunned enemy. The first hit on it does 1.5x." },
+	toxic = { name = "Toxic Blast", ic = "☣", info = "Put burn and poison on the same enemy. It explodes and hurts everything near it." },
+	shatter = { name = "Shatter", ic = "❄", info = "Hit a slowed or frozen enemy with lightning. Big damage and a 1.5s stun." },
+	overload = { name = "Overload", ic = "🌩", info = "Hit a burning enemy with lightning. The bolt splits to 3 more enemies and spreads the fire." },
+}
+Items.ComboOrder = { "finisher", "dashstrike", "riposte", "crush", "toxic", "shatter", "overload" }
+Items.COMBO_XP = 40
+-- the menu remembers which tree is open and which hex you tapped here (client only; the server never reads it)
+Items.HexView = { sel = nil, tree = "class", tsel = nil }
+
+---------------------------------------------------------------- v11: tomes, the extra hex trees you buy or find
+-- The class Spellbook is learned with points. Tomes are six more small trees of boosts: two of passives, one of perks and
+-- three for armour. You get a tome by buying it from the Class & Abilities page, or by finding it: bosses often drop one and
+-- chests sometimes hold one. The hexes inside a tome are bought with gold, working outwards from the middle like the Spellbook.
+-- Every tome has 6 lines of 3 ranks: rank 1 on the inner ring, ranks 2 and 3 on the outer ring.
+-- An armour tome only works while you wear that kind of body armour.
+Items.TOME_PRICE = 600
+Items.TOME_HEX_GOLD = { 150, 400 } -- inner ring, outer ring
+Items.TOME_FIND = { chest = 0.04, boss = 0.3 }
+-- line = { stat, amount per rank, picture, text (the %s is the amount) }
+Items.Tomes = {
+	vigor = { name = "Tome of Vigor", ic = "❤", group = "Passives", info = "Staying alive.", lines = {
+		{ "hpx", 0.04, "❤", "+%s%% health" }, { "arm", 0.03, "🐢", "Take %s%% less damage" }, { "ls", 1, "💉", "+%s%% lifesteal" },
+		{ "pot", 0.1, "⚗", "Potions heal %s%% more" }, { "grit", 0.06, "💪", "+%s%% damage while under 40%% health" }, { "cdr", 3, "⌛", "Abilities recharge %s%% faster" } } },
+	fury = { name = "Tome of Fury", ic = "⚔", group = "Passives", info = "Hitting harder.", lines = {
+		{ "dmgp", 3, "⚔", "+%s%% damage" }, { "crit", 2, "🎯", "+%s%% crit chance" }, { "as", 0.03, "✋", "+%s%% attack speed" },
+		{ "exec", 0.08, "⚰", "+%s%% damage to enemies under 30%% health" }, { "combo", 0.12, "🔮", "Combo reactions hit %s%% harder" }, { "moment", 0.12, "💨", "Dash Strike does +%s%% more" } } },
+	fortune = { name = "Tome of Fortune", ic = "🍀", group = "Perks", info = "Getting richer, faster.", lines = {
+		{ "xpp", 0.05, "📖", "+%s%% experience" }, { "sellp", 0.06, "💰", "Loot sells for %s%% more" }, { "sp", 0.4, "👟", "+%s movement speed" },
+		{ "pot", 0.1, "⚗", "Potions heal %s%% more" }, { "cdr", 3, "⌛", "Abilities recharge %s%% faster" }, { "crit", 2, "🍀", "+%s%% crit chance" } } },
+	plate = { name = "Plate Mastery", ic = "🛡", group = "Armour", armor = "Plate", info = "Works while you wear plate body armour.", lines = {
+		{ "arm", 0.03, "🛡", "Take %s%% less damage" }, { "hpx", 0.04, "❤", "+%s%% health" }, { "def", 3, "🏰", "+%s defense" },
+		{ "grit", 0.05, "💪", "+%s%% damage while under 40%% health" }, { "ls", 1, "💉", "+%s%% lifesteal" }, { "rip", 0.15, "🤺", "Riposte does +%s%% more" } } },
+	leather = { name = "Leather Mastery", ic = "🐆", group = "Armour", armor = "Leather", info = "Works while you wear leather body armour.", lines = {
+		{ "crit", 2, "🎯", "+%s%% crit chance" }, { "as", 0.03, "✋", "+%s%% attack speed" }, { "sp", 0.4, "👟", "+%s movement speed" },
+		{ "dmgp", 3, "⚔", "+%s%% damage" }, { "moment", 0.12, "💨", "Dash Strike does +%s%% more" }, { "exec", 0.08, "⚰", "+%s%% damage to enemies under 30%% health" } } },
+	cloth = { name = "Cloth Mastery", ic = "🔮", group = "Armour", armor = "Cloth", info = "Works while you wear cloth body armour.", lines = {
+		{ "cdr", 3, "⌛", "Abilities recharge %s%% faster" }, { "combo", 0.12, "🔮", "Combo reactions hit %s%% harder" }, { "xpp", 0.04, "📖", "+%s%% experience" },
+		{ "pot", 0.1, "⚗", "Potions heal %s%% more" }, { "dmgp", 3, "⚔", "+%s%% damage" }, { "sp", 0.3, "👟", "+%s movement speed" } } },
+}
+Items.TomeOrder = { "vigor", "fury", "fortune", "plate", "leather", "cloth" }
+local PERCENT = { hpx = true, arm = true, pot = true, grit = true, as = true, exec = true, combo = true, moment = true, xpp = true, sellp = true, rip = true }
+for _, tid in ipairs(Items.TomeOrder) do
+	local tome = Items.Tomes[tid]
+	tome.id, tome.nodes, tome.byId = tid, {}, {}
+	local function add(cell, ring, li, rank)
+		local line = tome.lines[li]
+		local val = line[2] * (rank == 3 and 1.5 or 1)
+		local shown = PERCENT[line[1]] and val * 100 or val
+		local node = { id = li .. "." .. rank, q = cell[1], r = cell[2], ring = ring, line = li, rank = rank, key = line[1], val = val, ic = line[3],
+			info = string.format(line[4], tostring(math.floor(shown * 10 + 0.5) / 10)), cost = Items.TOME_HEX_GOLD[ring] }
+		table.insert(tome.nodes, node)
+		tome.byId[node.id] = node
+	end
+	for i, cell in ipairs(hexRing(1)) do
+		add(cell, 1, i, 1)
+	end
+	for j, cell in ipairs(hexRing(2)) do
+		add(cell, 2, math.ceil(j / 2), j % 2 == 1 and 2 or 3)
+	end
+end
+-- can this hex of a tome be bought? own = the hexes already bought in it
+function Items.tomeCanLearn(tid, own, gold, id)
+	local tome = Items.Tomes[tid]
+	local node = tome and tome.byId[id]
+	if not node then
+		return false, "Not in this tome"
+	end
+	if own[id] then
+		return false, "Already learned"
+	end
+	if node.ring > 1 then
+		local touching = false
+		for _, other in ipairs(tome.nodes) do
+			if own[other.id] and Items.hexAdjacent(other, node) then
+				touching = true
+				break
+			end
+		end
+		if not touching then
+			return false, "Learn a hex next to it first"
+		end
+	end
+	if (gold or 0) < node.cost then
+		return false, "Needs " .. node.cost .. " gold"
+	end
+	return true
+end
+-- adds what the player's tomes give into the totals table t. armorType = the kind of body armour worn (or nil)
+function Items.tomeTotals(tomes, armorType, t)
+	t = t or {}
+	for tid, book in pairs(tomes or {}) do
+		local tome = Items.Tomes[tid]
+		if tome and type(book) == "table" and type(book.own) == "table" and (not tome.armor or tome.armor == armorType) then
+			for id in pairs(book.own) do
+				local node = tome.byId[id]
+				if node then
+					t[node.key] = (t[node.key] or 0) + node.val
+				end
+			end
+		end
+	end
+	return t
 end
 
 -- blacksmith costs
@@ -565,6 +1040,11 @@ Items.Enemies = {
 	["Cave Troll"] = { hp = 2000, dm = 38, sp = 8, scale = 2.4, color = Color3.fromRGB(110, 120, 96), eye = Color3.fromRGB(255, 120, 0), boss = true, weapon = "club" },
 	["Ash Lord"] = { hp = 2200, dm = 34, sp = 9, scale = 2.2, color = Color3.fromRGB(60, 30, 26), eye = Color3.fromRGB(255, 120, 0), boss = true, ranged = 80, fire = true, weapon = "axe" },
 }
+
+-- what a monster's hit leaves on you past the first floor: burn and pois are a share of its damage every second, slow is a fraction, stun is seconds
+for name, inf in pairs({ ["Spider"] = { pois = 0.14 }, ["Imp"] = { burn = 0.2 }, ["Ash Lord"] = { burn = 0.2 }, ["Zombie"] = { slow = 0.3 }, ["Wraith"] = { slow = 0.35 }, ["Demon"] = { stun = 0.6 }, ["Cave Troll"] = { stun = 0.8 } }) do
+	Items.Enemies[name].inflict = inf
+end
 
 local rng = Random.new()
 
@@ -1155,13 +1635,13 @@ function Visuals.attach(weaponModel, part, gripOffset)
 end
 
 return Visuals
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000012"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000011"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">Abilities</string><ProtectedString name="Source"><![CDATA[-- Runs the 35 class abilities. Each ability in Items.Abilities has a "kind"; this module
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000014"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000013"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">Abilities</string><ProtectedString name="Source"><![CDATA[-- Runs the class abilities. Each ability in Items.Abilities has a "kind"; this module
 -- knows how to do each kind (heal, buff, dash, area blast, shield...).
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 
 local Abilities = {}
-local A -- context from Main: Session, stats, root, targetsFor, damage, rollDamage, Dungeons, strike, allies
+local A -- context from Main: Session, stats, root, targetsFor, damage, rollDamage, Dungeons, strike, allies, Status, lineClear, bolt
 
 function Abilities.init(ctx)
 	A = ctx
@@ -1219,39 +1699,36 @@ local function boom(pos)
 	e.Parent = workspace
 end
 
--- slow a monster/NPC (or briefly a player) for a few seconds
-local function slow(target, amount)
-	if target.kind == "player" then
-		local s = A.Session[target.plr]
-		if s then
-			s.buffs = s.buffs or {}
-			table.insert(s.buffs, { sp = -6 * amount, untilT = os.clock() + 3 })
-			target.hum.WalkSpeed = A.stats(target.plr).sp
-			task.delay(3.05, function()
-				if target.hum.Parent and A.Session[target.plr] and A.Session[target.plr].inRaid then
-					target.hum.WalkSpeed = A.stats(target.plr).sp
-				end
-			end)
-		end
-		return
+-- the effects an ability leaves on what it hits (see Status)
+local function effects(ab)
+	if ab.burn or ab.pois or ab.slow or ab.stun or ab.shock then
+		return { burn = ab.burn, pois = ab.pois, slow = ab.slow, stun = ab.stun, shock = ab.shock }
 	end
-	target.baseSpeed = target.baseSpeed or target.hum.WalkSpeed
-	target.hum.WalkSpeed = target.baseSpeed * (1 - amount)
-	task.delay(3.5, function()
-		if target.hum and target.hum.Parent and target.baseSpeed then
-			target.hum.WalkSpeed = target.baseSpeed
-		end
-	end)
+	return nil
+end
+
+local function effectColor(ab)
+	return ab.drain and Color3.fromRGB(150, 60, 200) or (ab.stun and Color3.fromRGB(255, 225, 90)) or (ab.burn and Color3.fromRGB(255, 130, 40))
+		or (ab.pois and Color3.fromRGB(150, 230, 60)) or ((ab.slow or ab.shock) and Color3.fromRGB(120, 200, 255)) or Color3.fromRGB(255, 150, 60)
 end
 
 local function hitArea(plr, D, center, radius, mult, ab, st)
 	local total = 0
+	local src = { kind = "player", plr = plr, name = plr.Name }
+	local fx = effects(ab)
 	for _, t in ipairs(A.targetsFor(plr, D)) do
 		if (t.root.Position - center).Magnitude <= radius then
-			local dmg, crit = A.rollDamage(st.dm * mult, st.crit)
-			total += A.damage(t, dmg, { kind = "player", plr = plr, name = plr.Name }, crit)
-			if ab.slow then
-				slow(t, ab.slow)
+			local big = A.Status.big(t)
+			local dmg, crit = A.rollDamage(st.dm * mult * (big and (ab.em or 1) or (ab.nm or 1)), st.crit)
+			local dealt = A.damage(t, dmg, src, crit)
+			total += dealt
+			if dealt > 0 then
+				if fx then
+					A.Status.apply(t, fx, src, st.dm)
+				end
+				if ab.mark and big then
+					A.xray(plr, ab.mark)
+				end
 			end
 		end
 	end
@@ -1276,7 +1753,7 @@ local function addBuff(plr, ab)
 		return
 	end
 	s.buffs = s.buffs or {}
-	table.insert(s.buffs, { dmg = ab.dmg, def = ab.def, sp = ab.sp, as = ab.as, ls = ab.ls, untilT = os.clock() + ab.dur })
+	table.insert(s.buffs, { dmg = ab.dmg, def = ab.def, sp = ab.sp, as = ab.as, ls = ab.ls, ign = ab.ign, ven = ab.ven, untilT = os.clock() + ab.dur })
 	hum.WalkSpeed = A.stats(plr).sp
 	task.delay(ab.dur + 0.05, function()
 		if hum.Parent and A.Session[plr] then
@@ -1285,7 +1762,7 @@ local function addBuff(plr, ab)
 	end)
 	local hrp = A.root(plr)
 	if hrp then
-		sparkle(hrp, ab.def and Color3.fromRGB(120, 180, 255) or Color3.fromRGB(255, 120, 60), ab.dur)
+		sparkle(hrp, ab.def and Color3.fromRGB(120, 180, 255) or (ab.ven and Color3.fromRGB(150, 230, 60)) or Color3.fromRGB(255, 120, 60), ab.dur)
 	end
 end
 
@@ -1301,15 +1778,88 @@ function Abilities.use(plr, ab, dir)
 	local cls = s.hunter and A.Items.Hunters[s.hunter] or A.Items.Classes[A.Profiles[plr].cls]
 	local range = cls.melee and 45 or math.min(cls.rg, 90)
 
-	if kind == "heal_self" then
-		hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * ab.pct)
-		sparkle(hrp, Color3.fromRGB(120, 255, 140))
+	-- heals also wash burn, poison and slow off. The Group version heals less at once, then keeps healing for 5 seconds.
+	local function mend(m, mh, mhum)
+		mhum.Health = math.min(mhum.MaxHealth, mhum.Health + mhum.MaxHealth * ab.pct)
+		A.Status.cleanse(m)
+		if ab.hot then
+			for i = 1, 5 do
+				task.delay(i, function()
+					local ms = A.Session[m]
+					if mhum.Parent and mhum.Health > 0 and ms and ms.inRaid then
+						mhum.Health = math.min(mhum.MaxHealth, mhum.Health + mhum.MaxHealth * ab.hot / 5)
+					end
+				end)
+			end
+		end
+		sparkle(mh, kind == "heal_self" and Color3.fromRGB(120, 255, 140) or Color3.fromRGB(255, 240, 150), ab.hot and 5 or nil)
+	end
+	if kind == "chain" then
+		-- lightning: a full hit on the nearest enemy you are facing, then it splits between the ones near it
+		local list = A.targetsFor(plr, D)
+		local origin = hrp.Position
+		local flat = Vector3.new(dir.X, 0, dir.Z)
+		flat = flat.Magnitude > 0.01 and flat.Unit or hrp.CFrame.LookVector
+		local first, firstD
+		for _, t in ipairs(list) do
+			local off = t.root.Position - origin
+			local d = off.Magnitude
+			if d <= 60 and t.hum.Health > 0 and (not firstD or d < firstD) then
+				local side = Vector3.new(off.X, 0, off.Z)
+				if (d < 6 or (side.Magnitude > 0.01 and side.Unit:Dot(flat) > 0.3)) and A.lineClear(origin, t.root.Position, { plr.Character, t.model }) then
+					first, firstD = t, d
+				end
+			end
+		end
+		if not first then
+			return false
+		end
+		local hit = { first }
+		while #hit < ab.n do
+			local cur = hit[#hit]
+			local nx, nd
+			for _, t in ipairs(list) do
+				if t.hum.Health > 0 and not table.find(hit, t) then
+					local d = (t.root.Position - cur.root.Position).Magnitude
+					if d <= 26 and (not nd or d < nd) then
+						nx, nd = t, d
+					end
+				end
+			end
+			if not nx then
+				break
+			end
+			table.insert(hit, nx)
+		end
+		local src = { kind = "player", plr = plr, name = plr.Name }
+		local fx = effects(ab) or {}
+		fx.shock = true
+		local prev, total = origin, 0
+		for i, t in ipairs(hit) do
+			local to = t.root.Position
+			A.bolt(prev, to, Color3.fromRGB(130, 205, 255), 0.45)
+			prev = to
+			local big = A.Status.big(t)
+			local dmg, crit = A.rollDamage(st.dm * ab.mult * (i > 1 and 0.6 or 1) * (big and (ab.em or 1) or (ab.nm or 1)), st.crit)
+			local dealt = A.damage(t, dmg, src, crit)
+			total += dealt
+			if dealt > 0 then
+				A.Status.apply(t, fx, src, st.dm)
+				if ab.mark and big then
+					A.xray(plr, ab.mark)
+				end
+			end
+		end
+		if ab.drain and hum.Parent then
+			hum.Health = math.min(hum.MaxHealth, hum.Health + total * ab.drain)
+		end
+	elseif kind == "heal_self" then
+		mend(plr, hrp, hum)
 	elseif kind == "heal_team" then
 		for _, m in ipairs(A.allies(plr, ab.radius)) do
 			local mh, mhum = A.root(m)
 			if mhum and mhum.Health > 0 then
-				mhum.Health = math.min(mhum.MaxHealth, mhum.Health + mhum.MaxHealth * ab.pct)
-				sparkle(mh, Color3.fromRGB(255, 240, 150))
+				mend(m, mh, mhum)
 			end
 		end
 		ring(hrp.Position - Vector3.new(0, 3, 0), ab.radius, Color3.fromRGB(255, 230, 140), 0.6)
@@ -1351,16 +1901,16 @@ function Abilities.use(plr, ab, dir)
 	elseif kind == "disguise" then
 		A.disguise(plr, ab.dur)
 	elseif kind == "nexthit" then
-		s.nextHit = ab.mult
+		s.nextHit, s.nextSt, s.nextAll, s.nextEm = ab.mult, effects(ab), ab.all, ab.em ~= nil
 		sparkle(hrp, Color3.fromRGB(255, 60, 60), 2)
 	elseif kind == "multishot" then
 		local half = (ab.n - 1) / 2
 		for i = 0, ab.n - 1 do
-			A.strike(plr, CFrame.fromAxisAngle(Vector3.yAxis, math.rad((i - half) * ab.spread)) * dir, ab.mult)
+			A.strike(plr, CFrame.fromAxisAngle(Vector3.yAxis, math.rad((i - half) * (ab.spread or 0))) * dir, ab.mult, { ability = true, st = effects(ab), em = ab.em, nm = ab.nm, mark = ab.mark })
 		end
 	elseif kind == "aoe_aim" then
 		local at = aimPoint(plr, dir, range)
-		local color = ab.drain and Color3.fromRGB(150, 60, 200) or (ab.slow and Color3.fromRGB(120, 200, 255) or Color3.fromRGB(255, 130, 40))
+		local color = effectColor(ab)
 		local function go()
 			if not (A.Session[plr] and A.Session[plr].inRaid) then
 				return
@@ -1380,7 +1930,7 @@ function Abilities.use(plr, ab, dir)
 		end
 	elseif kind == "aoe_self" then
 		local at = hrp.Position - Vector3.new(0, 2.5, 0)
-		ring(at, ab.radius, ab.slow and Color3.fromRGB(140, 210, 255) or Color3.fromRGB(255, 170, 80))
+		ring(at, ab.radius, effectColor(ab))
 		hitArea(plr, D, hrp.Position, ab.radius, ab.mult, ab, st)
 	elseif kind == "dash" then
 		local flat = Vector3.new(dir.X, 0, dir.Z)
@@ -1392,6 +1942,15 @@ function Abilities.use(plr, ab, dir)
 		local res = workspace:Raycast(hrp.Position, flat * ab.dist, rayParams)
 		local dist = res and math.max(0, (res.Position - hrp.Position).Magnitude - 3) or ab.dist
 		local dest = hrp.Position + flat * dist
+		s.dashAt = os.clock() -- an attack straight out of a dash is a Dash Strike
+		if ab.twin and ab.mult then
+			-- Group version: also blasts the spot you left
+			ring(hrp.Position - Vector3.new(0, 2.5, 0), ab.radius, Color3.fromRGB(255, 170, 80))
+			hitArea(plr, D, hrp.Position, ab.radius, ab.mult * 0.8, ab, st)
+		elseif ab.twin then
+			ring(hrp.Position - Vector3.new(0, 2.5, 0), 8, Color3.fromRGB(180, 180, 255))
+			hitArea(plr, D, hrp.Position, 8, 0.8, ab, st)
+		end
 		hrp.CFrame = CFrame.lookAt(dest, dest + (ab.back and -flat or flat))
 		sparkle(hrp, Color3.fromRGB(180, 180, 255), 0.6)
 		if ab.mult then
@@ -1416,12 +1975,19 @@ function Abilities.use(plr, ab, dir)
 			addBuff(plr, { sp = ab.sp, dur = ab.dur })
 		end
 	end
+	if ab.haste then
+		addBuff(plr, { sp = 3, dur = ab.haste }) -- Hunt version of an ability that does no damage: a short burst of speed
+	end
 end
 
 return Abilities
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">Bots</string><ProtectedString name="Source"><![CDATA[-- NPC adventurers. In dungeons they explore, loot chests, fight monsters, sometimes fight
--- players, and leave through portals. In the lobby they just wander around.
+-- players, and leave through portals. In the lobby they wander, talk to each other and to the
+-- people who work there, and greet players (see 'lobby life' at the end).
 local Players = game:GetService("Players")
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
+local Talk = require(script.Parent:WaitForChild("Talk"))
 
 local Bots = {}
 local Ctx, Items, Visuals, World, Mobs
@@ -1697,7 +2263,9 @@ local function attack(b, target, dist)
 			if b.tracks.slash then
 				b.tracks.slash:Play(0.05)
 			end
-			Ctx.damage(target, b.dm * (0.9 + math.random() * 0.2), b)
+			if Ctx.damage(target, b.dm * (0.9 + math.random() * 0.2), b) > 0 then
+				Ctx.botHit(b, target)
+			end
 		end
 	else
 		local pos = b.root.Position
@@ -1724,8 +2292,8 @@ local function attack(b, target, dist)
 			else
 				Ctx.arrowFx(from, to, 320, workspace) -- rangers shoot arrows
 			end
-			if hit then
-				Ctx.damage(target, b.dm * (0.9 + math.random() * 0.2), b)
+			if hit and Ctx.damage(target, b.dm * (0.9 + math.random() * 0.2), b) > 0 then
+				Ctx.botHit(b, target)
 			end
 		end
 	end
@@ -1737,6 +2305,10 @@ function Bots.step(D, dt)
 		local b = D.bots[i]
 		if b and not b.dead and b.root.Parent and b.hum.Health > 0 then
 			local pos = b.root.Position
+			if (b.stunUntil or 0) > os.clock() then
+				b.hum:MoveTo(pos) -- stunned: stands still and cannot hit
+				continue
+			end
 			local vel = b.root.AssemblyLinearVelocity
 			setAnim(b, Vector3.new(vel.X, 0, vel.Z).Magnitude > 1.5)
 			if b.hum.Health < b.hum.MaxHealth * 0.35 and b.potions > 0 then
@@ -1847,16 +2419,430 @@ function Bots.removeLobby()
 	end
 end
 
+---------------------------------------------------------------- lobby life
+-- The people who work in the hall stand at their stations; adventurers wander between them, stop to talk to each
+-- other and to the staff, and greet players who pass. Speech shows as a bubble over the speaker's head.
+local staff = {}
+local convos = {}
+local lifeT = { talk = 4, greet = 1 }
+local saidTo = setmetatable({}, { __mode = "k" })
+local lastLine = {}
+local hall = {}
+
+local function pick(list, key)
+	if not list or #list == 0 then
+		return nil
+	end
+	local i = math.random(1, #list)
+	if #list > 1 and lastLine[key or list] == i then
+		i = i % #list + 1
+	end
+	lastLine[key or list] = i
+	return list[i]
+end
+
+local function named(line, plr)
+	local name = plr and plr.DisplayName or "friend"
+	return (string.gsub(line, "{name}", function()
+		return name
+	end))
+end
+
+local function lineTime(line)
+	return math.clamp(2 + #line * 0.05, 2.4, 4.8)
+end
+
+local function say(b, line, dur)
+	local head = b.model:FindFirstChild("Head") or b.root
+	if not head or not head.Parent then
+		return
+	end
+	local old = head:FindFirstChild("Say")
+	if old then
+		old:Destroy()
+	end
+	local long = #line > 30
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Say"
+	bb.Size = UDim2.fromScale(math.clamp(#line * 0.24 + 1.8, 4.5, long and 9 or 10), long and 2.7 or 1.5)
+	bb.StudsOffset = Vector3.new(0, long and 4.2 or 3.6, 0)
+	bb.MaxDistance = 64
+	bb.LightInfluence = 0
+	local tl = Instance.new("TextLabel")
+	tl.Size = UDim2.fromScale(1, 1)
+	tl.BackgroundColor3 = Color3.fromRGB(246, 238, 216)
+	tl.BackgroundTransparency = 0.06
+	tl.BorderSizePixel = 0
+	tl.TextColor3 = Color3.fromRGB(46, 34, 24)
+	tl.Font = Enum.Font.GothamMedium
+	tl.TextScaled = true
+	tl.TextWrapped = true
+	tl.Text = line
+	local cr = Instance.new("UICorner")
+	cr.CornerRadius = UDim.new(0.28, 0)
+	cr.Parent = tl
+	local pd = Instance.new("UIPadding")
+	pd.PaddingLeft = UDim.new(0.05, 0)
+	pd.PaddingRight = UDim.new(0.05, 0)
+	pd.PaddingTop = UDim.new(0.1, 0)
+	pd.PaddingBottom = UDim.new(0.1, 0)
+	pd.Parent = tl
+	local st = Instance.new("UIStroke")
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Color = Color3.fromRGB(96, 70, 44)
+	st.Thickness = 1.5
+	st.Parent = tl
+	tl.Parent = bb
+	bb.Parent = head
+	Debris:AddItem(bb, (dur or lineTime(line)) + 0.3)
+end
+
+local function flat(a, b)
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+
+-- turn to look at a point
+local function face(b, pos)
+	local p = b.root.Position
+	local at = Vector3.new(pos.X, p.Y, pos.Z)
+	if (at - p).Magnitude < 0.6 then
+		return
+	end
+	local goal = CFrame.lookAt(p, at)
+	if b.staff then
+		TweenService:Create(b.root, TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { CFrame = goal }):Play()
+	else
+		b.root.CFrame = goal
+	end
+end
+
+local function attachKit(model, kit, shirt)
+	local head = model:FindFirstChild("Head")
+	local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
+	local hand = model:FindFirstChild("RightHand") or model:FindFirstChild("RightArm")
+	local function piece(base, size, offset, color, material)
+		if not base then
+			return
+		end
+		local p = Instance.new("Part")
+		p.Size = size
+		p.Color = color
+		p.Material = material or Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		weldTo(base, p, offset)
+		return p
+	end
+	local steel, leather, wood = Color3.fromRGB(160, 164, 174), Color3.fromRGB(92, 62, 40), Color3.fromRGB(96, 66, 40)
+	if kit == "hammer" then
+		piece(torso, Vector3.new(2.1, 2.2, 0.25), CFrame.new(0, -0.3, -0.6), leather, Enum.Material.Fabric)
+		piece(hand, Vector3.new(0.25, 0.25, 2.2), CFrame.new(0, -0.2, -0.9), wood, Enum.Material.Wood)
+		piece(hand, Vector3.new(0.7, 0.9, 0.7), CFrame.new(0, -0.2, -2), Color3.fromRGB(70, 70, 80), Enum.Material.Metal)
+		piece(head, Vector3.new(1.3, 0.35, 1.3), CFrame.new(0, 0.45, 0), Color3.fromRGB(140, 40, 40), Enum.Material.Fabric)
+	elseif kit == "turban" then
+		piece(head, Vector3.new(1.5, 0.8, 1.5), CFrame.new(0, 0.6, 0), Color3.fromRGB(70, 30, 90), Enum.Material.Fabric)
+		piece(head, Vector3.new(0.4, 0.4, 0.2), CFrame.new(0, 0.6, -0.76), Color3.fromRGB(217, 164, 65), Enum.Material.Metal)
+		piece(torso, Vector3.new(2.3, 0.4, 1.3), CFrame.new(0, 0.7, 0), Color3.fromRGB(217, 164, 65), Enum.Material.Fabric)
+	elseif kit == "helm" then
+		piece(head, Vector3.new(1.35, 1, 1.35), CFrame.new(0, 0.3, 0), steel, Enum.Material.Metal)
+		piece(torso, Vector3.new(2.9, 0.7, 1.4), CFrame.new(0, 0.75, 0), steel, Enum.Material.Metal)
+		piece(torso, Vector3.new(2.1, 1.5, 0.25), CFrame.new(0, -0.1, -0.6), steel, Enum.Material.Metal)
+	elseif kit == "beret" then
+		piece(head, Vector3.new(1.5, 0.35, 1.5), CFrame.new(0.15, 0.62, 0), Color3.fromRGB(150, 40, 90), Enum.Material.Fabric)
+		piece(torso, Vector3.new(0.3, 2.2, 0.2), CFrame.new(-0.4, 0, -0.56) * CFrame.Angles(0, 0, math.rad(20)), Color3.fromRGB(240, 220, 120), Enum.Material.Fabric)
+	elseif kit == "cape" then
+		piece(head, Vector3.new(1.35, 1, 1.35), CFrame.new(0, 0.3, 0), steel, Enum.Material.Metal)
+		piece(head, Vector3.new(0.25, 0.9, 1.5), CFrame.new(0, 1, 0), Color3.fromRGB(170, 40, 45), Enum.Material.Fabric)
+		piece(torso, Vector3.new(2.2, 3.4, 0.2), CFrame.new(0, -0.8, 0.62), Color3.fromRGB(150, 34, 40), Enum.Material.Fabric)
+		piece(torso, Vector3.new(2.9, 0.7, 1.4), CFrame.new(0, 0.75, 0), Color3.fromRGB(217, 164, 65), Enum.Material.Metal)
+	elseif kit == "apron" then
+		piece(torso, Vector3.new(2.1, 2.3, 0.25), CFrame.new(0, -0.4, -0.6), Color3.fromRGB(232, 222, 200), Enum.Material.Fabric)
+		piece(hand, Vector3.new(0.7, 0.9, 0.7), CFrame.new(0, -0.4, -0.3), Color3.fromRGB(150, 120, 80), Enum.Material.Metal)
+	elseif kit == "sage" then
+		piece(head, Vector3.new(1.1, 1.8, 1.1), CFrame.new(0, 1.1, 0), shirt, Enum.Material.Fabric)
+		piece(head, Vector3.new(2, 0.15, 2), CFrame.new(0, 0.45, 0), shirt, Enum.Material.Fabric)
+		piece(head, Vector3.new(0.9, 1.1, 0.3), CFrame.new(0, -0.85, -0.5), Color3.fromRGB(236, 236, 236), Enum.Material.Fabric)
+	elseif kit == "scroll" then
+		piece(head, Vector3.new(1.4, 0.5, 1.4), CFrame.new(0, 0.5, 0), Color3.fromRGB(92, 62, 40), Enum.Material.Fabric)
+		piece(head, Vector3.new(1.9, 0.12, 1.9), CFrame.new(0, 0.3, 0), Color3.fromRGB(92, 62, 40), Enum.Material.Fabric)
+		piece(hand, Vector3.new(0.5, 0.5, 2.2), CFrame.new(0, -0.3, -0.2), Color3.fromRGB(235, 220, 190))
+	elseif kit == "spear" then
+		piece(head, Vector3.new(1.4, 1.3, 1.4), CFrame.new(0, 0.15, 0), steel, Enum.Material.Metal)
+		piece(head, Vector3.new(0.9, 0.2, 0.2), CFrame.new(0, 0.2, -0.66), Color3.fromRGB(20, 20, 24))
+		piece(torso, Vector3.new(2.2, 1.6, 1.25), CFrame.new(0, 0, 0), steel, Enum.Material.Metal)
+		piece(hand, Vector3.new(0.25, 8, 0.25), CFrame.new(0, 2.2, -0.4), wood, Enum.Material.Wood)
+		piece(hand, Vector3.new(0.4, 1.1, 0.15), CFrame.new(0, 6.6, -0.4), steel, Enum.Material.Metal)
+	end
+end
+
+local function makeStaff(def, i)
+	local skin = SKIN[(i - 1) % #SKIN + 1]
+	local model
+	local ok = pcall(function()
+		local desc = Instance.new("HumanoidDescription")
+		desc.HeadColor = skin
+		desc.LeftArmColor = skin
+		desc.RightArmColor = skin
+		desc.TorsoColor = def.shirt
+		desc.LeftLegColor = def.pants
+		desc.RightLegColor = def.pants
+		desc.HeightScale = def.tall or 1
+		model = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	end)
+	if not ok or not model then
+		model = Mobs.buildBody({ hp = 100, sp = 16, scale = 1, color = def.shirt, eye = Color3.new(1, 1, 1) }, def.name, Vector3.new(0, 0, 0))
+	end
+	model.Name = def.name
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if not hum or not root then
+		model:Destroy()
+		return nil
+	end
+	hum.DisplayName = def.name
+	hum.NameDisplayDistance = 46
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	local animate = model:FindFirstChild("Animate")
+	if animate then
+		animate:Destroy()
+	end
+	if not hum:FindFirstChildOfClass("Animator") then
+		Instance.new("Animator").Parent = hum
+	end
+	return model, hum, root
+end
+
+-- stand a model on the floor at pos, facing look, and hold it there
+local function plant(model, root, pos, look, folder)
+	local dir = Vector3.new(look.X - pos.X, 0, look.Z - pos.Z)
+	if dir.Magnitude < 0.1 then
+		dir = Vector3.new(0, 0, 1)
+	end
+	model:PivotTo(CFrame.lookAt(Vector3.new(pos.X, 6, pos.Z), Vector3.new(pos.X, 6, pos.Z) + dir))
+	model.Parent = folder
+	local box, size = model:GetBoundingBox()
+	local feet = box.Position.Y - size.Y / 2
+	model:PivotTo(model:GetPivot() + Vector3.new(0, pos.Y - feet, 0))
+	root.Anchored = true
+end
+
+function Bots.spawnStaff(lobby, folder)
+	hall = lobby
+	for i, def in ipairs(lobby.staff or {}) do
+		local model, hum, root = makeStaff(def, i)
+		if model then
+			plant(model, root, def.pos, def.look, folder)
+			pcall(attachKit, model, def.kit, def.shirt)
+			local b = { name = def.name, model = model, hum = hum, root = root, tracks = loadTracks(hum), staff = true, role = def.role, def = def, home = root.CFrame }
+			setAnim(b, false)
+			table.insert(staff, b)
+		end
+	end
+end
+
+-- a player used a station: the person who runs it looks up and says something
+function Bots.greet(station, plr)
+	for _, s in ipairs(staff) do
+		if s.def.station == station and s.root.Parent then
+			local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			local now = os.clock()
+			if hrp and not s.talk and now > (s.greetAt or 0) then
+				s.greetAt = now + 8
+				s.barkAt = now + 20
+				if not s.def.fixed then
+					face(s, hrp.Position)
+				end
+				local line = pick(Talk.greet[s.role], "g" .. s.role)
+				if line then
+					say(s, named(line, plr))
+				end
+			end
+			return
+		end
+	end
+end
+
+local function endTalk(c)
+	local a, b = c.a, c.b
+	a.talk, b.talk = nil, nil
+	a.wait = 1 + math.random() * 2
+	if b.staff then
+		if b.root.Parent and not b.def.fixed then
+			TweenService:Create(b.root, TweenInfo.new(0.6), { CFrame = b.home }):Play()
+		end
+	else
+		b.wait = 2.5 + math.random() * 3
+	end
+end
+
+local function lobbyLife(dt)
+	local now = os.clock()
+	-- conversations already under way
+	for i = #convos, 1, -1 do
+		local c = convos[i]
+		local a, b = c.a, c.b
+		local over = not (a.root.Parent and b.root.Parent)
+		if not over then
+			if c.i == 0 then
+				-- still walking over
+				if flat(a.root.Position, c.spot) < 3.5 or now > c.meet then
+					if flat(a.root.Position, b.root.Position) > 15 then
+						over = true
+					else
+						a.hum:MoveTo(a.root.Position)
+						face(a, b.root.Position)
+						if not (b.staff and b.def.fixed) then
+							face(b, a.root.Position)
+						end
+						c.i = 1
+						c.next = now + lineTime(c.lines[1])
+						say(a, c.lines[1])
+					end
+				end
+			elseif now >= c.next then
+				c.i += 1
+				local line = c.lines[c.i]
+				if not line then
+					over = true
+				else
+					c.next = now + lineTime(line)
+					say(c.i % 2 == 1 and a or b, line)
+				end
+			end
+		end
+		if over then
+			endTalk(c)
+			table.remove(convos, i)
+		end
+	end
+	-- now and then an adventurer walks over to someone and starts talking
+	lifeT.talk -= dt
+	if lifeT.talk <= 0 then
+		lifeT.talk = 3 + math.random() * 5
+		local free = {}
+		for _, b in ipairs(lobbyBots) do
+			if not b.talk and b.root.Parent then
+				table.insert(free, b)
+			end
+		end
+		if #convos < 2 and #free > 0 then
+			local a = free[math.random(1, #free)]
+			local best, bestD
+			for _, list in ipairs({ lobbyBots, staff }) do
+				for _, o in ipairs(list) do
+					if o ~= a and not o.talk and o.root.Parent then
+						local d = flat(o.root.Position, a.root.Position) * (0.6 + math.random() * 0.8)
+						if d < 70 and (not bestD or d < bestD) then
+							best, bestD = o, d
+						end
+					end
+				end
+			end
+			local lines = best and (best.staff and pick(Talk.staff[best.role], "s" .. best.role) or pick(Talk.patrons, "p"))
+			if lines then
+				local spot
+				if best.staff then
+					spot = best.def.stand + Vector3.new(math.random(-10, 10) / 10, 0, math.random(-10, 10) / 10)
+				else
+					local away = a.root.Position - best.root.Position
+					away = Vector3.new(away.X, 0, away.Z)
+					spot = best.root.Position + (away.Magnitude > 0.5 and away.Unit or Vector3.new(1, 0, 0)) * 4
+					best.hum:MoveTo(best.root.Position)
+				end
+				local c = { a = a, b = best, lines = lines, i = 0, spot = spot, meet = now + 10 }
+				a.talk, best.talk = c, c
+				a.hum:MoveTo(Vector3.new(spot.X, a.root.Position.Y, spot.Z))
+				table.insert(convos, c)
+			end
+		end
+	end
+	-- the smith works the anvil
+	for _, s in ipairs(staff) do
+		if s.def.kit == "hammer" and s.root.Parent and now > (s.hamAt or 0) then
+			s.hamAt = now + (s.talk and 4 or 2.2 + math.random() * 1.6)
+			if not s.talk then
+				local tr = s.tracks.slash
+				if tr then
+					tr:Play(0.1)
+				end
+				task.delay(0.3, function()
+					if hall.sparks and hall.sparks.Parent then
+						hall.sparks:Emit(12)
+					end
+					if hall.clang and hall.clang.Parent then
+						hall.clang:Play()
+					end
+				end)
+			end
+		end
+	end
+	-- people notice players who come close
+	lifeT.greet -= dt
+	if lifeT.greet <= 0 then
+		lifeT.greet = 1
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			local p = hrp and hrp.Position
+			if p and math.abs(p.X) < 72 and math.abs(p.Z) < 72 and p.Y < 40 and p.Y > -6 then
+				for _, s in ipairs(staff) do
+					if not s.talk and s.root.Parent then
+						local d = flat(s.root.Position, p)
+						if d < 15 and not s.def.fixed then
+							face(s, p)
+							s.turned = true
+						elseif s.turned and d > 22 then
+							s.turned = nil
+							TweenService:Create(s.root, TweenInfo.new(0.6), { CFrame = s.home }):Play()
+						end
+						if d < 12 and now > (s.barkAt or 0) and now > (saidTo[plr] or 0) then
+							s.barkAt = now + 24 + math.random() * 16
+							saidTo[plr] = now + 6
+							local line = pick(Talk.bark[s.role], "b" .. s.role)
+							if line then
+								say(s, named(line, plr))
+							end
+						end
+					end
+				end
+				for _, b in ipairs(lobbyBots) do
+					if not b.talk and b.root.Parent and now > (b.hiAt or 0) and flat(b.root.Position, p) < 8 then
+						b.hiAt = now + 45 + math.random() * 30
+						if now > (saidTo[plr] or 0) and math.random() < 0.6 then
+							saidTo[plr] = now + 8
+							b.hum:MoveTo(b.root.Position)
+							b.wait = math.max(b.wait, 2.5)
+							face(b, p)
+							say(b, named(pick(Talk.toPlayer, "tp"), plr))
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
 function Bots.stepLobby(points, dt)
 	for _, b in ipairs(lobbyBots) do
 		if b.root.Parent then
 			local vel = b.root.AssemblyLinearVelocity
 			setAnim(b, Vector3.new(vel.X, 0, vel.Z).Magnitude > 1)
-			b.wait -= dt
-			if b.wait <= 0 then
-				b.wait = 4 + math.random() * 8
-				b.hum:MoveTo(points[math.random(1, #points)] + Vector3.new(math.random(-4, 4), 0, math.random(-4, 4)))
+			if not b.talk then
+				b.wait -= dt
+				if b.wait <= 0 then
+					b.wait = 5 + math.random() * 9
+					b.hum:MoveTo(points[math.random(1, #points)] + Vector3.new(math.random(-3, 3), 0, math.random(-3, 3)))
+				end
 			end
+		end
+	end
+	-- the talking and greeting never gets to stop the rest of the game: a failure is reported once and switched off
+	if not lifeT.broken then
+		local ok, err = pcall(lobbyLife, dt)
+		if not ok then
+			lifeT.broken = true
+			task.spawn(function()
+				error("Lobby life: " .. tostring(err), 0)
+			end)
 		end
 	end
 end
@@ -1910,6 +2896,7 @@ local World = require(script.Parent:WaitForChild("World"))
 local Mobs = require(script.Parent:WaitForChild("Mobs"))
 local Bots = require(script.Parent:WaitForChild("Bots"))
 local AbilitiesMod = require(script.Parent:WaitForChild("Abilities"))
+local Status = require(script.Parent:WaitForChild("Status"))
 local Classes = Items.Classes
 
 ---------------------------------------------------------------- remotes
@@ -1961,6 +2948,9 @@ local function loadProfile(plr)
 	if data then
 		for k, v in pairs(data) do
 			p[k] = v
+		end
+		if type(data.hex) ~= "table" then
+			p.hexNew = true -- a returning player who has not seen the hex spellbook yet
 		end
 	end
 	if not Classes[p.cls] then
@@ -2059,6 +3049,41 @@ local function hunterStats(plr, s)
 	return st
 end
 
+-- the hex spellbook: the hexes this player has learned for their current class, and what their boosts add up to
+local NO_PX = {}
+local function hexOf(p)
+	if type(p.hex) ~= "table" then
+		p.hex = {}
+	end
+	local h = p.hex[p.cls]
+	if type(h) ~= "table" or type(h.own) ~= "table" then
+		h = Items.newHex(p.cls)
+		p.hex[p.cls] = h
+	end
+	if type(h.va) ~= "table" then
+		h.va = {}
+	end
+	return h
+end
+local function passives(plr)
+	local p, s = Profiles[plr], Session[plr]
+	if not p or (s and s.hunter and s.inRaid) then
+		return NO_PX
+	end
+	if s and s.px and s.pxCls == p.cls then
+		return s.px
+	end
+	local px = Items.passiveTotals(p.cls, hexOf(p).own)
+	if type(p.tomes) == "table" then
+		local _, _, body = find(plr, p.eq.a)
+		Items.tomeTotals(p.tomes, body and Items.canEquip(body, p.cls) and (body.at or "Leather") or nil, px)
+	end
+	if s then
+		s.px, s.pxCls = px, p.cls
+	end
+	return px
+end
+
 local function stats(plr)
 	local p, s = Profiles[plr], Session[plr]
 	if s and s.hunter and s.inRaid then
@@ -2108,9 +3133,19 @@ local function stats(plr)
 			end
 		end
 	end
+	-- boosts learned on the hex board
+	local px = passives(plr)
+	st.hp = st.hp * (1 + (px.hpx or 0))
+	st.dmgp += px.dmgp or 0
+	st.sp += px.sp or 0
+	st.crit += px.crit or 0
+	st.cdr += px.cdr or 0
+	st.ls += px.ls or 0
+	st.def += px.def or 0
 	-- temporary buffs from abilities
 	local t = os.clock()
 	local dmgB, drB, asB, lsB, spB = 0, 0, 0, 0, 0
+	local ignB, venB = px.ign ~= nil, px.ven ~= nil
 	if s and s.buffs then
 		for i = #s.buffs, 1, -1 do
 			local b = s.buffs[i]
@@ -2122,20 +3157,24 @@ local function stats(plr)
 				asB += b.as or 0
 				lsB += b.ls or 0
 				spB += b.sp or 0
+				ignB = ignB or b.ign ~= nil
+				venB = venB or b.ven ~= nil
 			end
 		end
 	end
 	st.dm = math.floor(st.dm * wt.dm * (1 + st.dmgp / 100 + dmgB) + 0.5)
-	st.cd = c.cd * wt.cd * 1.3 / (1 + asB) -- weighty: slower, more deliberate swings
+	st.cd = c.cd * wt.cd * 1.3 / (1 + asB + (px.as or 0)) -- weighty: slower, more deliberate swings
 	st.rg = c.rg * wt.rg
 	st.sp = math.max(8, (st.sp + spB) * 0.84) -- heavier movement
-	st.cdr = math.min(40, st.cdr)
+	st.cdr = math.min(45, st.cdr)
 	st.crit = math.min(60, st.crit)
 	st.ls = st.ls / 100 + lsB
-	st.dr = math.min(0.8, drB)
+	st.dr = math.min(0.8, 1 - (1 - drB) * (1 - (px.arm or 0)))
+	st.ign, st.ven, st.px = ignB, venB, px
 	st.hp = math.floor(st.hp)
 	st.def = math.floor(st.def)
 	st.gs, st.weapon, st.helmet, st.wt = gs, w, e.h, wt
+	st.bodyArmor = e.a and (e.a.at or "Leather") or nil
 	return st
 end
 
@@ -2169,7 +3208,7 @@ local function addXP(plr, amount)
 	if not p or amount <= 0 then
 		return
 	end
-	p.xp += math.floor(amount)
+	p.xp += math.floor(amount * (1 + (passives(plr).xpp or 0)))
 	local leveled = false
 	while p.level < Items.MAX_LEVEL and p.xp >= Items.xpFor(p.level) do
 		p.xp -= Items.xpFor(p.level)
@@ -2177,7 +3216,7 @@ local function addXP(plr, amount)
 		leveled = true
 	end
 	if leveled then
-		MsgEventRef:FireClient(plr, "LEVEL UP! You are now level " .. p.level .. ". More health and damage.")
+		MsgEventRef:FireClient(plr, "LEVEL UP! You are now level " .. p.level .. ". More health and damage, and a point for your Hex Spellbook.")
 		local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 		if hrp then
 			local sp = Instance.new("Sparkles")
@@ -2354,7 +3393,7 @@ local function quest(plr, id, amt)
 		if q.id == id and q.have < q.need then
 			q.have = math.min(q.need, q.have + (amt or 1))
 			if q.have >= q.need then
-				FeedEvent:FireClient(plr, "Quest complete: " .. string.format(Items.Quests[id].text, q.need) .. "  (claim it in the menu)")
+				FeedEvent:FireClient(plr, "Quest complete: " .. string.format(Items.Quests[id].text, q.need) .. "  (claim it at the Quest Board)")
 			end
 		end
 	end
@@ -2375,8 +3414,9 @@ local function damage(target, amount, src, crit)
 		local ss = Session[src.plr]
 		if ss and (ss.riposteUntil or 0) > now then
 			ss.riposteUntil = 0
-			amount *= 2
+			amount *= 2 + (passives(src.plr).rip or 0)
 			crit = true
+			Status.combo(src.plr, "riposte")
 		end
 	end
 	local applied = math.floor(amount + 0.5)
@@ -2410,7 +3450,7 @@ local function damage(target, amount, src, crit)
 			return 0
 		end
 		-- parry only: the guard is up for half a second after you press it. Holding it does nothing.
-		if s.blockSince and now - s.blockSince < 0.5 and src and src.root and src.root.Parent then
+		if s.blockSince and now - s.blockSince < 0.5 * (1 + (passives(target.plr).parry or 0)) and src and src.root and src.root.Parent then
 			local to = src.root.Position - target.root.Position
 			to = Vector3.new(to.X, 0, to.Z)
 			if to.Magnitude < 0.5 or target.root.CFrame.LookVector:Dot(to.Unit) > 0.2 then
@@ -2418,6 +3458,9 @@ local function damage(target, amount, src, crit)
 					s.riposteUntil = now + 2.5
 					if src.kind ~= "player" then
 						src.stunUntil = now + 1.4
+						if src.fx then
+							src.fx.crushed = nil -- a parried enemy can be Crushed
+						end
 						if src.model then
 							src.model:SetAttribute("Stun", now + 1.4)
 						end
@@ -2436,6 +3479,14 @@ local function damage(target, amount, src, crit)
 			s.shield -= absorb
 			applied -= absorb
 		end
+		if applied >= target.hum.Health and not s.secondUsed and passives(target.plr).second then
+			-- Second Chance: once per run a killing blow leaves you standing
+			s.secondUsed = true
+			s.protectUntil = os.clock() + 1.5
+			target.hum.Health = math.max(target.hum.Health, target.hum.MaxHealth * 0.3)
+			MsgEvent:FireClient(target.plr, "SECOND CHANCE! You survive with 30% health. It won't save you again this run.")
+			return 0
+		end
 		s.lastSrc = src
 		target.hum.Health -= applied
 	end
@@ -2450,6 +3501,91 @@ local function damage(target, amount, src, crit)
 		end
 	end
 	return applied
+end
+
+-- damage that skips dodging, parrying and armour: burn, poison and combo blasts
+local function rawDamage(target, amount, src)
+	if not target or not target.hum or not target.hum.Parent or target.hum.Health <= 0 or amount <= 0 then
+		return 0
+	end
+	local applied = math.max(1, math.floor(amount + 0.5))
+	if target.kind == "mob" then
+		if target.dead then
+			return 0
+		end
+		target.hum.Health -= applied
+		if target.hum.Health <= 0 then
+			Mobs.kill(target, src)
+		end
+	elseif target.kind == "bot" then
+		target.lastSrc = src
+		if src and src.kind == "player" then
+			target.aggro[src.plr] = true
+		end
+		target.hum.Health -= applied
+	elseif target.kind == "player" then
+		if src and src.kind == "player" and samePartyOrSelf(src.plr, target.plr) then
+			return 0
+		end
+		local s = Session[target.plr]
+		if not (s and s.inRaid) or (s.protectUntil or 0) > os.clock() then
+			return 0
+		end
+		if s.shield and s.shield > 0 and (s.shieldUntil or 0) > os.clock() then
+			local absorb = math.min(s.shield, applied)
+			s.shield -= absorb
+			applied -= absorb
+		end
+		if applied >= target.hum.Health and not s.secondUsed and passives(target.plr).second then
+			-- Second Chance: once per run a killing blow leaves you standing
+			s.secondUsed = true
+			s.protectUntil = os.clock() + 1.5
+			target.hum.Health = math.max(target.hum.Health, target.hum.MaxHealth * 0.3)
+			MsgEvent:FireClient(target.plr, "SECOND CHANCE! You survive with 30% health. It won't save you again this run.")
+			return 0
+		end
+		s.lastSrc = src
+		target.hum.Health -= applied
+	end
+	if applied > 0 and src and src.kind == "player" and target.root and target.root.Parent then
+		HitEvent:FireClient(src.plr, target.root.Position + Vector3.new(0, 3, 0), applied, false)
+	end
+	return applied
+end
+
+-- deeper in, a monster's hit does more than damage: spiders poison, imps burn, zombies and wraiths slow, demons and trolls stagger.
+-- Floor 1 of the campaign and Novice vaults stay simple.
+local function inflict(D, target, def, src)
+	local inf = def and def.inflict
+	if not inf or target.kind ~= "player" or not D then
+		return
+	end
+	if not ((D.floor or 1) >= 2 or (D.bracket or 1) >= 2 or D.depths or D.trial) then
+		return
+	end
+	Status.afflict(target, { burn = inf.burn and def.dm * inf.burn, pois = inf.pois and def.dm * inf.pois, slow = inf.slow, stun = inf.stun }, src)
+end
+
+-- a tome found in the vault is yours for good, even if you die on the way out
+local function findTome(plr, chance)
+	local p = Profiles[plr]
+	if not p or math.random() >= chance then
+		return
+	end
+	p.tomes = type(p.tomes) == "table" and p.tomes or {}
+	local missing = {}
+	for _, tid in ipairs(Items.TomeOrder) do
+		if not p.tomes[tid] then
+			table.insert(missing, tid)
+		end
+	end
+	if #missing == 0 then
+		return
+	end
+	local tid = missing[math.random(1, #missing)]
+	p.tomes[tid] = { own = {} }
+	Dirty[plr] = true
+	MsgEvent:FireClient(plr, "YOU FOUND A TOME: " .. Items.Tomes[tid].name .. ". Open it at the Mirror back in the hall.")
 end
 
 local function credit(src, xp)
@@ -2579,7 +3715,10 @@ local function projectile(D, from, target, opts)
 			ball:Destroy()
 		end
 		if target.root.Parent and (target.root.Position - aim).Magnitude < 4.5 then
-			damage(target, opts.damage, opts.src)
+			local dealt = damage(target, opts.damage, opts.src)
+			if dealt > 0 and opts.src and opts.src.def then
+				inflict(D, target, opts.src.def, opts.src)
+			end
 		end
 	end)
 end
@@ -2588,8 +3727,26 @@ end
 local Ctx = {
 	Items = Items, Visuals = Visuals, World = World, Mobs = Mobs,
 	adventurers = adventurers, damage = damage, lineClear = lineClear, projectile = projectile,
-	bolt = bolt, feed = feed, containerOf = containerOf, ilvlOf = ilvlOf, arrowFx = arrowFx,
+	bolt = bolt, feed = feed, containerOf = containerOf, ilvlOf = ilvlOf, arrowFx = arrowFx, inflict = inflict,
 }
+-- NPC adventurers fight by class too: rogues and rangers poison, wizards chill, warlocks and clerics burn,
+-- and a fighter or barbarian who catches you chilled shatters you (a short stun)
+local BOT_FX = { Rogue = { pois = 0.12 }, Ranger = { pois = 0.1 }, Wizard = { slow = 0.4 }, Warlock = { burn = 0.14 }, Cleric = { burn = 0.14 } }
+function Ctx.botHit(b, target)
+	if target.kind ~= "player" then
+		return
+	end
+	local f = BOT_FX[b.cls]
+	if f then
+		Status.afflict(target, { burn = f.burn and b.dm * f.burn, pois = f.pois and b.dm * f.pois, slow = f.slow }, b)
+	else
+		local fx = Status.fx(target)
+		if fx and (fx.slowUntil or 0) > os.clock() then
+			fx.slowUntil = 0
+			Status.stun(target, 0.7)
+		end
+	end
+end
 function Ctx.timeLeft(D)
 	return D.raidEnd - now()
 end
@@ -2639,6 +3796,7 @@ function Ctx.onMobDied(m, src, pos)
 	if m.boss and src and src.kind == "player" and Profiles[src.plr] then
 		Profiles[src.plr].bossKills = (Profiles[src.plr].bossKills or 0) + 1
 		quest(src.plr, "boss")
+		findTome(src.plr, Items.TOME_FIND.boss)
 	end
 	if m.boss then
 		-- every adventurer in the dungeon gets boss materials
@@ -2692,6 +3850,8 @@ function Ctx.onBotDied(b, src, items, pos)
 end
 Mobs.init(Ctx)
 Bots.init(Ctx)
+-- the people who work in the hall take their places
+task.spawn(Bots.spawnStaff, Lobby, LOBBY_FOLDER)
 
 local function clearDungeon(old)
 	for part, c in pairs(Containers) do
@@ -2798,6 +3958,13 @@ local function loadoutOf(p)
 		l = Items.defaultLoadout(p.cls)
 		p.load[p.cls] = l
 	end
+	-- only abilities learned on the hex board can sit in a slot
+	local own = hexOf(p).own
+	for i = 1, 3 do
+		if l[i] == nil or (l[i] ~= "" and not own[l[i]]) then
+			l[i] = ""
+		end
+	end
 	return l
 end
 
@@ -2847,12 +4014,17 @@ function sendState(plr, msg)
 	if D then
 		area = { name = D.def.name, theme = D.def.theme or D.def.id, story = D.story == true, trial = D.trial == true, sanctuary = D.sanctuary == true, depths = D.depths == true, floor = D.floor, endKey = D.base and ("End_" .. D.base.id) or nil }
 	end
+	if p.hexNew and not msg then
+		p.hexNew = nil
+		msg = "NEW: the Hex Spellbook. Abilities and boosts are now learned with points at the Mirror in the hall. You have " .. math.max(0, Items.hexPoints(p.level, p.cls, hexOf(p).own)) .. " points to spend."
+	end
 	local st = stats(plr)
 	StateEvent:FireClient(plr, {
 		level = p.level, xp = p.xp, xpNext = Items.xpFor(p.level), storyFloor = p.storyFloor or 1,
 		cd = st.cd, rg = st.rg, sp = st.sp, wtModel = st.wt.model, wtScale = st.wt.scale or 1, area = area, openParties = open,
 		crit = st.crit, cdr = st.cdr, ls = math.floor(st.ls * 100 + 0.5), mats = p.mats, runMats = s.mats or {},
 		loadout = (s.hunter and s.inRaid) and Items.Hunters[s.hunter].abilities or loadoutOf(p), bracket = Items.bracketFor(p.level),
+		hex = hexOf(p), points = Items.hexPoints(p.level, p.cls, hexOf(p).own), combos = p.combos or {}, tomes = p.tomes or {}, bodyArmor = st.bodyArmor,
 		hunter = s.inRaid and s.hunter or nil, huntQueue = s.huntQueue, allowHunters = p.allowHunters ~= false,
 		skins = p.skins, bossKills = p.bossKills or 0, huntKills = p.huntKills or 0, tut = p.tut or 0, quests = p.quests, ach = p.ach, parries = p.parries or 0, uniques = p.uniques or 0, questsDone = p.questsDone or 0, settings = p.settings,
 		runShop = s.shopOpen and D and D.sanctuary or nil,
@@ -2941,6 +4113,8 @@ local function enterOne(plr, D, spawnPos)
 		return false
 	end
 	s.blockSince = nil
+	s.secondUsed, s.chain, s.chainT, s.dashAt, s.nextHit, s.nextSt, s.nextAll, s.nextEm = nil, 0, 0, 0, nil, nil, nil, nil
+	Status.reset(plr)
 	s.bag = {}
 	local _, _, weapon = find(plr, p.eq.w)
 	if not weapon then
@@ -3668,6 +4842,7 @@ end
 function die(plr, why)
 	if Session[plr] then
 		Session[plr].blockSince = nil
+		Status.reset(plr)
 	end
 	local p, s = Profiles[plr], Session[plr]
 	if not (s and s.inRaid) then
@@ -3804,8 +4979,10 @@ local function shotFx(plr, from, to)
 	end
 end
 
--- one shot or swing. mult = damage multiplier, spreadDir = override direction
-local function strike(plr, dir, mult)
+-- one shot or swing. mult = damage multiplier. o is set when an ability fires the shot: { ability = true, st = effects, em, nm, mark }
+-- Plain attacks build combos: the third hit in a row is a Finisher, a hit straight out of a roll or dash is a Dash Strike,
+-- the first hit on a stunned enemy is a Crush.
+local function strike(plr, dir, mult, o)
 	local p, s = Profiles[plr], Session[plr]
 	local c = (s.hunter and s.inRaid) and Items.Hunters[s.hunter] or Classes[p.cls]
 	if s.disguised and Ctx.undisguise then
@@ -3816,12 +4993,15 @@ local function strike(plr, dir, mult)
 	if not head then
 		return
 	end
+	o = o or {}
 	local origin = head.Position
 	local st = stats(plr)
+	local px = st.px or NO_PX
 	local srcInfo = { kind = "player", plr = plr, name = plr.Name }
+	local bonus, nextSt, nextAll, nextEm
 	if s.nextHit and s.inRaid then
-		mult *= s.nextHit
-		s.nextHit = nil
+		bonus, nextSt, nextAll, nextEm = s.nextHit, s.nextSt, s.nextAll, s.nextEm
+		s.nextHit, s.nextSt, s.nextAll, s.nextEm = nil, nil, nil, nil
 	end
 
 	if not s.inRaid then
@@ -3838,7 +5018,7 @@ local function strike(plr, dir, mult)
 			shotFx(plr, origin + Vector3.new(0, -0.6, 0), res and res.Position or origin + dir * st.rg)
 		end
 		if ok then
-			local dmg, crit = rollDamage(st.dm * mult, st.crit)
+			local dmg, crit = rollDamage(st.dm * mult * (bonus or 1), st.crit)
 			HitEvent:FireClient(plr, dummy.Position + Vector3.new(0, 4, 0), dmg, crit)
 		end
 		return
@@ -3849,18 +5029,94 @@ local function strike(plr, dir, mult)
 		return
 	end
 	revealRogue(plr)
+	local now = os.clock()
+	local basic = not o.ability
+	local chainN, fin, ds = 1, false, false
+	local cmult = 1
+	if basic then
+		chainN = (now - (s.chainT or 0) < st.cd + 0.8) and (s.chain or 0) + 1 or 1
+		fin = chainN >= 3
+		ds = now - (s.dashAt or 0) < 0.95
+		cmult = (fin and 1.7 or 1) * (ds and (1.5 + (px.moment or 0)) or 1)
+	end
+	local _, myHum = root(plr)
+	if px.grit and myHum and myHum.Health < myHum.MaxHealth * 0.4 then
+		cmult *= 1 + px.grit
+	end
 	local list = targetsFor(plr, D)
+	local hitAny = false
+	local function land(t)
+		local m = mult * cmult
+		local full = not hitAny or nextAll -- the big-hit bonus lands on the first enemy only, unless it is the Group version
+		if bonus and full then
+			m *= bonus
+			if nextEm then
+				m *= Status.big(t) and 1.5 or 0.9
+			end
+		end
+		if o.em then
+			m *= Status.big(t) and o.em or (o.nm or 1)
+		end
+		if px.exec and t.hum.Health < t.hum.MaxHealth * 0.3 then
+			m *= 1 + px.exec
+		end
+		local tfx = Status.fx(t)
+		if tfx and not tfx.crushed and Status.stunned(t) then
+			tfx.crushed = true
+			m *= 1.5
+			Status.combo(plr, "crush")
+		end
+		local dmg, crit = rollDamage(st.dm * m, st.crit)
+		local dealt = damage(t, dmg, srcInfo, crit)
+		if dealt > 0 then
+			-- effects riding on this hit: from the ability, the big-hit buff, and your boosts
+			local on = {}
+			for _, src in ipairs({ o.st or false, (bonus and full and nextSt) or false }) do
+				if src then
+					on.burn = math.max(on.burn or 0, src.burn or 0)
+					on.pois = math.max(on.pois or 0, src.pois or 0)
+					on.slow = math.max(on.slow or 0, src.slow or 0)
+					on.stun = math.max(on.stun or 0, src.stun or 0)
+					on.shock = on.shock or src.shock
+				end
+			end
+			if st.ign then
+				on.burn = math.max(on.burn or 0, 0.85)
+			end
+			if st.ven then
+				on.pois = math.max(on.pois or 0, 0.9)
+			end
+			if fin and px.concuss then
+				on.stun = math.max(on.stun or 0, 1)
+			end
+			if px.static then
+				on.shock = true
+				for _, other in ipairs(list) do
+					if other.root ~= t.root and other.hum.Health > 0 and (other.root.Position - t.root.Position).Magnitude <= 18 then
+						bolt(t.root.Position, other.root.Position, Color3.fromRGB(120, 200, 255), 0.3)
+						rawDamage(other, dealt * 0.5, srcInfo)
+						Status.apply(other, { shock = true }, srcInfo, st.dm)
+						break
+					end
+				end
+			end
+			Status.apply(t, on, srcInfo, st.dm)
+			if (o.mark or (bonus and full and nextEm)) and Status.big(t) then
+				XrayEvent:FireClient(plr, 5)
+			end
+			hitAny = true
+		end
+	end
 	if c.melee then
-		local cosCone = math.cos(0.7)
+		local cosCone = math.cos(fin and 1.0 or 0.7)
 		local flatDir = Vector3.new(dir.X, 0, dir.Z)
 		flatDir = flatDir.Magnitude > 0.01 and flatDir.Unit or Vector3.new(0, 0, -1)
 		for _, t in ipairs(list) do
 			local off = t.root.Position - origin
 			local flat = Vector3.new(off.X, 0, off.Z)
-			local reach = st.rg + (t.boss and 4 or 1.5)
+			local reach = st.rg + (t.boss and 4 or 1.5) + (fin and 1.5 or 0)
 			if off.Magnitude <= reach and (flat.Magnitude < 3 or flat.Unit:Dot(flatDir) > cosCone) and lineClear(origin, t.root.Position, { ch, t.model }) then
-				local dmg, crit = rollDamage(st.dm * mult, st.crit)
-				damage(t, dmg, srcInfo, crit)
+				land(t)
 			end
 		end
 	else
@@ -3875,9 +5131,22 @@ local function strike(plr, dir, mult)
 			end
 			local t = model and targetByModel(list, model)
 			if t then
-				local dmg, crit = rollDamage(st.dm * mult, st.crit)
-				damage(t, dmg, srcInfo, crit)
+				land(t)
 			end
+		end
+	end
+	if bonus and not hitAny then
+		-- a big hit that missed is not wasted: it stays ready
+		s.nextHit, s.nextSt, s.nextAll, s.nextEm = bonus, nextSt, nextAll, nextEm
+	end
+	if basic and hitAny then
+		s.chain, s.chainT = fin and 0 or chainN, now
+		if fin then
+			Status.combo(plr, "finisher")
+		end
+		if ds then
+			s.dashAt = 0
+			Status.combo(plr, "dashstrike")
 		end
 	end
 end
@@ -3893,6 +5162,9 @@ AttackEvent.OnServerEvent:Connect(function(plr, dir)
 	end
 	if s.blockSince and t - s.blockSince < 0.5 then
 		return
+	end
+	if (s.stunUntil or 0) > t then
+		return -- stunned
 	end
 	lastAttack[plr] = t
 	local _, hum = root(plr)
@@ -3921,11 +5193,27 @@ end
 AbilitiesMod.init({
 	Items = Items, Session = Session, Profiles = Profiles, Dungeons = Dungeons, stats = stats, root = root,
 	targetsFor = targetsFor, damage = damage, rollDamage = rollDamage, strike = strike, allies = allies,
+	Status = Status, lineClear = lineClear, bolt = bolt,
 	xray = function(plr, dur)
 		XrayEvent:FireClient(plr, dur)
 	end,
 	disguise = disguise,
 })
+
+Status.init({
+	Items = Items, Session = Session, Profiles = Profiles, Dungeons = Dungeons, stats = stats, passives = passives,
+	targetsFor = targetsFor, raw = rawDamage, bolt = bolt, addXP = addXP,
+	combat = function(plr, kind, what)
+		CombatEvent:FireClient(plr, kind, what)
+	end,
+	msg = function(plr, text)
+		MsgEvent:FireClient(plr, text)
+	end,
+	dirty = function(plr)
+		Dirty[plr] = true
+	end,
+})
+RunService.Heartbeat:Connect(Status.step)
 
 AbilityEvent.OnServerEvent:Connect(function(plr, slot, dir)
 	local p, s = Profiles[plr], Session[plr]
@@ -3944,29 +5232,35 @@ AbilityEvent.OnServerEvent:Connect(function(plr, slot, dir)
 			return
 		end
 		ab = Items.Abilities[loadoutOf(p)[slot] or ""]
-		if not ab or ab.cls ~= p.cls or p.level < ab.lvl or s.extracting then
+		local h = hexOf(p)
+		if not ab or ab.cls ~= p.cls or not h.own[ab.id] or s.extracting then
 			return
 		end
+		ab = Items.tune(ab, h.va[ab.id] or "s") -- the Solo, Group or Hunt version this player picked
 	end
 	if not ab then
 		return
 	end
 	local t = os.clock()
 	s.cds = s.cds or {}
-	if (s.cds[ab.id] or 0) > t then
+	if (s.cds[ab.id] or 0) > t or (s.stunUntil or 0) > t then
 		return
 	end
 	local _, hum = root(plr)
 	if not (hum and hum.Health > 0) then
 		return
 	end
-	local cd = ab.cd * (1 - stats(plr).cdr / 100)
+	local cd = ab.cd * (ab.cdm or 1) * (1 - stats(plr).cdr / 100)
 	s.cds[ab.id] = t + cd
 	AbilityEvent:FireClient(plr, slot, cd)
 	if ab.kind ~= "invis" and ab.kind ~= "heal_self" and ab.kind ~= "shield" then
 		revealRogue(plr)
 	end
-	AbilitiesMod.use(plr, ab, dir.Unit)
+	if AbilitiesMod.use(plr, ab, dir.Unit) == false then
+		-- nothing to aim at: give the ability straight back
+		s.cds[ab.id] = t + 1
+		AbilityEvent:FireClient(plr, slot, 1)
+	end
 end)
 
 ---------------------------------------------------------------- prompts
@@ -3984,7 +5278,12 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(pp, p
 	if s.hunter and s.inRaid then
 		return
 	end
-	if pp.Name == "Gate" then
+	if Items.Stations[pp.Name] then
+		-- the menus themselves open on the player's screen; here the person who runs the place greets them
+		if not s.inRaid then
+			Bots.greet(pp.Name, plr)
+		end
+	elseif pp.Name == "Gate" then
 		enterDungeon(plr, pp:GetAttribute("Dungeon"))
 	elseif pp.Name == "Extract" and s.inRaid and near(plr, obj, 14) then
 		beginExtract(plr, obj)
@@ -4040,6 +5339,7 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(pp, p
 			addMats(plr, drop)
 		end
 		if not c.items then
+			findTome(plr, Items.TOME_FIND.chest) -- the first to open a chest may find a tome in it
 			c.items = {}
 			for i = 1, math.random(1, 3) do
 				c.items[i] = Items.roll(c.rich, 0.3, ilvlOf(c.D))
@@ -4143,7 +5443,7 @@ function onAct(plr, action, arg)
 	elseif action == "setability" and type(arg) == "table" and not s.inRaid then
 		local slot, id = tonumber(arg.slot), arg.id
 		local ab = Items.Abilities[id or ""]
-		if slot and slot >= 1 and slot <= 3 and p.level >= Items.SLOT_LEVELS[slot] and ab and ab.cls == p.cls and p.level >= ab.lvl then
+		if slot and slot >= 1 and slot <= 3 and p.level >= Items.SLOT_LEVELS[slot] and ab and ab.cls == p.cls and hexOf(p).own[id] then
 			local l = loadoutOf(p)
 			for i = 1, 3 do
 				if l[i] == id then
@@ -4152,6 +5452,64 @@ function onAct(plr, action, arg)
 			end
 			l[slot] = id
 		end
+	elseif action == "hexlearn" and type(arg) == "string" and not s.inRaid then
+		local h = hexOf(p)
+		local ok, why = Items.canLearn(p.cls, h.own, p.level, arg)
+		if ok then
+			h.own[arg] = true
+			s.px = nil
+			if Items.Abilities[arg] then
+				-- a new ability drops into the first free slot
+				local l = loadoutOf(p)
+				for i = 1, 3 do
+					if l[i] == "" and p.level >= Items.SLOT_LEVELS[i] then
+						l[i] = arg
+						break
+					end
+				end
+			end
+		else
+			msg = why
+		end
+	elseif action == "hexforget" and type(arg) == "string" and not s.inRaid then
+		local h = hexOf(p)
+		if Items.canForget(p.cls, h.own, arg) then
+			h.own[arg] = nil
+			s.px = nil
+		else
+			msg = "Other hexes hang off that one. Forget those first."
+		end
+	elseif action == "hexvar" and type(arg) == "table" and not s.inRaid then
+		local id, v = arg.id, arg.v
+		if type(id) == "string" and type(v) == "string" and Items.Hex[p.cls][id] and Items.Abilities[id] and Items.Variants[v] then
+			hexOf(p).va[id] = v
+		end
+	elseif action == "tomebuy" and type(arg) == "string" and Items.Tomes[arg] and not s.inRaid then
+		p.tomes = type(p.tomes) == "table" and p.tomes or {}
+		if p.tomes[arg] then
+			msg = "You already have that tome."
+		elseif p.gold < Items.TOME_PRICE then
+			msg = "Not enough gold (" .. Items.TOME_PRICE .. " needed)."
+		else
+			p.gold -= Items.TOME_PRICE
+			p.tomes[arg] = { own = {} }
+		end
+	elseif action == "tomelearn" and type(arg) == "table" and not s.inRaid then
+		local book = type(p.tomes) == "table" and type(arg.t) == "string" and p.tomes[arg.t]
+		if type(book) == "table" and type(arg.n) == "string" then
+			book.own = type(book.own) == "table" and book.own or {}
+			local ok, why = Items.tomeCanLearn(arg.t, book.own, p.gold, arg.n)
+			if ok then
+				p.gold -= Items.Tomes[arg.t].byId[arg.n].cost
+				book.own[arg.n] = true
+			else
+				msg = why
+			end
+		end
+	elseif action == "hexreset" and not s.inRaid then
+		p.hex[p.cls] = Items.newHex(p.cls)
+		p.load[p.cls] = Items.defaultLoadout(p.cls)
+		s.px = nil
 	elseif (action == "upgrade" or action == "ascend" or action == "reforge" or action == "salvage") and type(arg) == "number" and not s.inRaid then
 		local it
 		for _, x in ipairs(p.stash) do
@@ -4351,13 +5709,13 @@ function onAct(plr, action, arg)
 	elseif action == "sell" and type(arg) == "number" and not s.inRaid and not isEquipped(p, arg) then
 		local it = removeFromStash(p, arg)
 		if it then
-			p.gold += it.v
+			p.gold += math.floor(it.v * (1 + (passives(plr).sellp or 0)) + 0.5)
 		end
 	elseif action == "sellall" and not s.inRaid then
 		local keep = {}
 		for _, it in ipairs(p.stash) do
 			if it.k == "l" then
-				p.gold += it.v
+				p.gold += math.floor(it.v * (1 + (passives(plr).sellp or 0)) + 0.5)
 			else
 				table.insert(keep, it)
 			end
@@ -4415,6 +5773,7 @@ function onAct(plr, action, arg)
 		if os.clock() - (s.lastDodge or 0) >= 1.0 then
 			s.lastDodge = os.clock()
 			s.dodgeUntil = os.clock() + 0.45 -- nothing can hurt you for the whole roll
+			s.dashAt = os.clock() -- an attack straight out of the roll is a Dash Strike
 			s.blockSince = nil
 			for _, other in ipairs(Players:GetPlayers()) do
 				if other ~= plr then
@@ -4445,7 +5804,8 @@ function onAct(plr, action, arg)
 		local _, hum = root(plr)
 		if s.inRaid and hum and p.pot > 0 and hum.Health < hum.MaxHealth and hum.Health > 0 then
 			p.pot -= 1
-			hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * 0.5)
+			hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * 0.5 * (1 + (passives(plr).pot or 0)))
+			Status.cleanse(plr) -- a potion washes burn, poison and slow off
 		end
 	elseif action == "buypot" and p.gold >= Items.POTION_PRICE and p.pot < 9 then
 		p.gold -= Items.POTION_PRICE
@@ -4541,6 +5901,7 @@ function onAct(plr, action, arg)
 	else
 		return
 	end
+	s.px = nil -- gear, class or boosts may have changed
 	Dirty[plr] = true
 	updateLeaderstats(plr)
 	if not s.inRaid then
@@ -4841,8 +6202,8 @@ RunService.Heartbeat:Connect(function(dt)
 				task.spawn(Bots.spawnDungeon, D, D.roomCenter(e[1], e[2]))
 			end
 		end
-		-- a few NPCs in the lobby when it's quiet
-		local lobbyWant = math.clamp(5 - #Players:GetPlayers(), 0, 4)
+		-- adventurers in the hall: always a few, more when it's quiet
+		local lobbyWant = math.clamp(7 - #Players:GetPlayers(), 3, 6)
 		if Bots.lobbyCount() < lobbyWant then
 			task.spawn(Bots.spawnLobby, Lobby.walkPoints, LOBBY_FOLDER)
 		elseif Bots.lobbyCount() > lobbyWant then
@@ -5369,7 +6730,9 @@ function Mobs.step(D, dt)
 						local target = best
 						task.delay(def.boss and 0.75 or 0.55, function()
 							if not m.dead and m.root.Parent and target.hum.Health > 0 and (target.root.Position - m.root.Position).Magnitude <= reach + 2.5 then
-								Ctx.damage(target, def.dm, m)
+								if Ctx.damage(target, def.dm, m) > 0 then
+									Ctx.inflict(D, target, def, m)
+								end
 							end
 						end)
 					end
@@ -5401,7 +6764,446 @@ function Mobs.step(D, dt)
 end
 
 return Mobs
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000010"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[-- Builds the lobby and the dungeon mazes.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000010"><Properties><string name="Name">Status</string><ProtectedString name="Source"><![CDATA[-- Burn, poison, slow, stun and shock on monsters, NPC adventurers and players, and the combos they set off.
+--   burn    damage every half second for 3s
+--   poison  damage every half second for 5s
+--   slow    walks slower for about 3s
+--   stun    can't move or hit for a moment (then immune to stuns for a couple of seconds)
+--   shock   lightning: does nothing alone, but reacts with slow (Shatter) and burn (Overload)
+-- Burn + poison on the same target sets off a Toxic Blast.
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
+
+local Status = {}
+local S -- context from Main: Items, Session, Profiles, Dungeons, stats, passives, targetsFor, raw, bolt, combat, msg, addXP, dirty
+local active = {} -- targets that are burning or poisoned right now: [mob/bot table or Player] = target
+
+function Status.init(ctx)
+	S = ctx
+end
+
+local function alive(t)
+	return t and t.hum and t.hum.Parent and t.hum.Health > 0 and t.root and t.root.Parent and not t.dead
+end
+
+-- players, NPC adventurers and bosses count as "big" targets for the Hunt version of an ability
+function Status.big(t)
+	return t.kind == "player" or t.kind == "bot" or t.boss == true
+end
+
+-- where a target keeps its effects: monsters and NPCs on their own table, players in their session
+local function fxOf(t)
+	if t.kind == "player" then
+		local s = S.Session[t.plr]
+		if not s then
+			return nil
+		end
+		s.fx = s.fx or {}
+		return s.fx, t.plr
+	end
+	t.fx = t.fx or {}
+	return t.fx, t
+end
+Status.fx = fxOf
+
+local function ring(pos, radius, color, life)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Shape = Enum.PartType.Cylinder
+	p.Material = Enum.Material.Neon
+	p.Color = color
+	p.Transparency = 0.4
+	p.Size = Vector3.new(0.3, 2, 2)
+	p.CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	p.Parent = workspace
+	TweenService:Create(p, TweenInfo.new(life or 0.35), { Size = Vector3.new(0.3, radius * 2, radius * 2), Transparency = 1 }):Play()
+	Debris:AddItem(p, (life or 0.35) + 0.1)
+end
+
+-- a little fire or green smoke on the target so everyone can see what it is suffering from
+local function mark(t, name, color, life)
+	if not (t.root and t.root.Parent) or t.root:FindFirstChild(name) then
+		return
+	end
+	local e
+	if name == "VBBurn" then
+		e = Instance.new("Fire")
+		e.Heat = 6
+		e.Size = 4
+		e.Color = color
+		e.SecondaryColor = Color3.fromRGB(255, 220, 120)
+	else
+		e = Instance.new("Sparkles")
+		e.SparkleColor = color
+	end
+	e.Name = name
+	e.Parent = t.root
+	Debris:AddItem(e, life)
+end
+
+function Status.stunned(t)
+	if t.kind == "player" then
+		local s = S.Session[t.plr]
+		return s ~= nil and (s.stunUntil or 0) > os.clock()
+	end
+	return (t.stunUntil or 0) > os.clock()
+end
+
+function Status.slow(t, amount)
+	local fx = fxOf(t)
+	if not fx or not alive(t) then
+		return
+	end
+	local now = os.clock()
+	if t.kind == "player" then
+		local plr = t.plr
+		local s = S.Session[plr]
+		s.buffs = s.buffs or {}
+		table.insert(s.buffs, { sp = -6 * amount, untilT = now + 3 })
+		fx.slowUntil = now + 3
+		if (s.stunUntil or 0) <= now then
+			t.hum.WalkSpeed = S.stats(plr).sp
+		end
+		task.delay(3.05, function()
+			local s2 = S.Session[plr]
+			if t.hum.Parent and s2 and s2.inRaid and (s2.stunUntil or 0) <= os.clock() then
+				t.hum.WalkSpeed = S.stats(plr).sp
+			end
+		end)
+		return
+	end
+	t.baseSpeed = t.baseSpeed or t.hum.WalkSpeed
+	t.hum.WalkSpeed = t.baseSpeed * (1 - amount)
+	fx.slowUntil = now + 3.5
+	task.delay(3.5, function()
+		if t.hum and t.hum.Parent and t.baseSpeed and (fx.slowUntil or 0) <= os.clock() + 0.1 then
+			t.hum.WalkSpeed = t.baseSpeed
+		end
+	end)
+end
+
+-- returns how long the stun lasts (0 if the target shrugged it off)
+function Status.stun(t, dur, force)
+	local fx = fxOf(t)
+	if not fx or not alive(t) then
+		return 0
+	end
+	local now = os.clock()
+	if not force and (fx.immUntil or 0) > now then
+		return 0
+	end
+	if t.boss then
+		dur = dur * 0.5
+	end
+	if t.kind == "player" then
+		local plr = t.plr
+		local s = S.Session[plr]
+		dur = math.min(dur, 1.2)
+		s.stunUntil = now + dur
+		t.hum.WalkSpeed = 0
+		S.combat(plr, "stun")
+		task.delay(dur + 0.03, function()
+			local s2 = S.Session[plr]
+			if t.hum.Parent and s2 and (s2.stunUntil or 0) <= os.clock() then
+				t.hum.WalkSpeed = S.stats(plr).sp
+			end
+		end)
+	else
+		t.stunUntil = math.max(t.stunUntil or 0, now + dur)
+		if t.model then
+			t.model:SetAttribute("Stun", now + dur)
+		end
+		if t.kind == "bot" then
+			t.hum:MoveTo(t.root.Position)
+		end
+	end
+	fx.immUntil = now + dur + 2.5
+	fx.crushed = nil
+	return dur
+end
+
+-- a combo landed: tell the player, and the first time ever it is learned for good and pays experience
+function Status.combo(plr, id)
+	local p = S.Profiles[plr]
+	local c = S.Items.Combos[id]
+	if not (p and c) then
+		return
+	end
+	S.combat(plr, "combo", c.name)
+	p.combos = p.combos or {}
+	if not p.combos[id] then
+		p.combos[id] = true
+		S.dirty(plr)
+		S.msg(plr, "COMBO LEARNED: " .. c.name .. ". " .. c.info .. " (+" .. S.Items.COMBO_XP .. " XP)")
+		S.addXP(plr, S.Items.COMBO_XP)
+	end
+end
+
+local function setDot(t, fx, key, kind, dps, dur, src)
+	local now = os.clock()
+	local dpsKey, untilKey = kind .. "Dps", kind .. "Until"
+	local fresh = (fx[untilKey] or 0) <= now
+	fx[dpsKey] = math.max(fresh and 0 or (fx[dpsKey] or 0), dps)
+	fx[untilKey] = now + dur
+	fx[kind .. "Src"] = src
+	active[key] = t
+	if kind == "burn" then
+		mark(t, "VBBurn", Color3.fromRGB(255, 120, 30), dur)
+	else
+		mark(t, "VBPoison", Color3.fromRGB(140, 230, 60), dur)
+	end
+	if fresh and t.kind == "player" then
+		S.combat(t.plr, kind)
+	end
+end
+
+-- st = { burn = n, pois = n, slow = fraction, stun = seconds, shock = true, flat = true }
+-- burn and pois are multiples of the attacker's damage per second, unless flat is set (then they are damage per second).
+-- src = { kind = "player", plr = ... } when a player did it (combos then count for that player), or a monster / NPC.
+function Status.apply(t, st, src, power)
+	if not st or not alive(t) then
+		return
+	end
+	local fx, key = fxOf(t)
+	if not fx then
+		return
+	end
+	power = power or 0
+	local now = os.clock()
+	local plr = (src and src.kind == "player") and src.plr or nil
+	local cp = 1
+	if plr and S.Profiles[plr] then
+		cp = 1 + (S.passives(plr).combo or 0)
+	end
+	if (st.burn or 0) > 0 then
+		setDot(t, fx, key, "burn", st.flat and st.burn or power * 0.35 * st.burn, 3, src)
+	end
+	if (st.pois or 0) > 0 then
+		setDot(t, fx, key, "pois", st.flat and st.pois or power * 0.22 * st.pois, 5, src)
+	end
+	if (st.slow or 0) > 0 then
+		Status.slow(t, st.slow)
+	end
+	if (st.stun or 0) > 0 then
+		Status.stun(t, st.stun)
+	end
+	-- Toxic Blast: burn and poison together
+	if (fx.burnUntil or 0) > now and (fx.poisUntil or 0) > now and (fx.toxicT or 0) < now then
+		fx.toxicT = now + 3
+		local left = fx.burnDps * (fx.burnUntil - now) + fx.poisDps * (fx.poisUntil - now)
+		fx.burnUntil, fx.poisUntil = 0, 0
+		ring(t.root.Position - Vector3.new(0, 2.5, 0), 11, Color3.fromRGB(160, 230, 50), 0.45)
+		if plr and S.Session[plr] then
+			local d = (left * 0.6 + power * 0.9) * cp
+			local D = S.Dungeons[S.Session[plr].dungeon]
+			Status.combo(plr, "toxic")
+			if D then
+				local centre = t.root.Position
+				for _, o in ipairs(S.targetsFor(plr, D)) do
+					if alive(o) and (o.root.Position - centre).Magnitude <= 11 then
+						S.raw(o, o.root == t.root and d or d * 0.6, src)
+					end
+				end
+			end
+		elseif t.kind == "player" then
+			S.combat(t.plr, "toxic")
+			S.raw(t, t.hum.MaxHealth * 0.12, src)
+		end
+	end
+	if st.shock and alive(t) then
+		if (fx.slowUntil or 0) > now and (fx.shatterT or 0) < now and plr then
+			-- Shatter: lightning on something slowed
+			fx.shatterT, fx.slowUntil = now + 4, 0
+			Status.stun(t, 1.5, true)
+			Status.combo(plr, "shatter")
+			ring(t.root.Position - Vector3.new(0, 2.5, 0), 7, Color3.fromRGB(180, 230, 255), 0.4)
+			S.raw(t, power * cp, src)
+		elseif (fx.burnUntil or 0) > now and (fx.overT or 0) < now and plr and S.Session[plr] then
+			-- Overload: lightning on something burning jumps to three more and spreads the fire
+			fx.overT = now + 1.5
+			Status.combo(plr, "overload")
+			local D = S.Dungeons[S.Session[plr].dungeon]
+			local n = 0
+			if D then
+				local from = t.root.Position
+				for _, o in ipairs(S.targetsFor(plr, D)) do
+					if n < 3 and o.root ~= t.root and alive(o) and (o.root.Position - from).Magnitude <= 24 then
+						n = n + 1
+						S.bolt(from, o.root.Position, Color3.fromRGB(120, 200, 255), 0.35)
+						local ofx, okey = fxOf(o)
+						if ofx then
+							setDot(o, ofx, okey, "burn", fx.burnDps, 3, src)
+						end
+						S.raw(o, power * 0.6 * cp, src)
+					end
+				end
+			end
+			if n == 0 then
+				S.raw(t, power * 0.5 * cp, src)
+			end
+		end
+	end
+end
+
+-- a monster or NPC hit a player: values are damage per second, seconds and fractions as given
+function Status.afflict(t, st, src)
+	st.flat = true
+	Status.apply(t, st, src, 0)
+end
+
+-- healing and potions wash burn, poison and slow off a player
+function Status.cleanse(plr)
+	local s = S.Session[plr]
+	if s and s.fx then
+		s.fx.burnUntil, s.fx.poisUntil, s.fx.slowUntil = 0, 0, 0
+	end
+end
+
+-- entering or leaving a run starts you clean
+function Status.reset(plr)
+	local s = S.Session[plr]
+	if s then
+		s.fx, s.stunUntil = {}, 0
+	end
+	active[plr] = nil
+end
+
+-- burn and poison tick twice a second
+local acc = 0
+function Status.step(dt)
+	acc = acc + dt
+	if acc < 0.5 then
+		return
+	end
+	local span = acc
+	acc = 0
+	local now = os.clock()
+	for key, t in pairs(active) do
+		local fx
+		if t.kind == "player" then
+			fx = S.Session[t.plr] and S.Session[t.plr].fx
+		else
+			fx = t.fx
+		end
+		local on = false
+		if fx and alive(t) then
+			if (fx.burnUntil or 0) > now then
+				on = true
+				S.raw(t, fx.burnDps * span, fx.burnSrc)
+			end
+			if alive(t) and (fx.poisUntil or 0) > now then
+				on = true
+				S.raw(t, fx.poisDps * span, fx.poisSrc)
+			end
+		end
+		if not on then
+			active[key] = nil
+		end
+	end
+end
+
+return Status
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000011"><Properties><string name="Name">Talk</string><ProtectedString name="Source"><![CDATA[-- What the people of the hall say. Plain data: Bots.lua picks from these.
+-- {name} is replaced with the player's display name.
+local Talk = {}
+
+-- two adventurers chatting: the lines alternate, the one who walked over speaks first
+Talk.patrons = {
+	{ "Heard the Lich King fell again last night.", "He never stays down. Bring potions.", "And a friend." },
+	{ "Lost my whole kit on floor six.", "Should have taken the blue portal.", "One more chest, I said." },
+	{ "What's the trick with the red flash?", "Tap Shift just before it lands.", "Too early and it still hurts.", "Then practise on the dummy." },
+	{ "Someone was hunting raiders in the Crypt.", "A Hunter? Did they get you?", "Nearly. I rolled and ran for the portal." },
+	{ "Are the Depths worth it?", "Better loot. Meaner monsters.", "So yes, then." },
+	{ "Gold's safe when you die, right?", "Gold and stash, always.", "Good. I'm carrying everything.", "...Bad idea." },
+	{ "The Ash Lord cooked my boots off.", "Stay out of the lava, then.", "Great advice. Truly." },
+	{ "Bram put an edge on my sword.", "Costs like a new one, though.", "Worth every coin." },
+	{ "You run with a party?", "Tavern table. Old Tolly keeps the list.", "Maybe tonight, then." },
+	{ "Third floor, there's a Sanctuary.", "Every third floor. Safe, with a portal out.", "Best door in the whole Vault." },
+	{ "I saw the board. You're climbing.", "Top raider or bust.", "Bust is more likely." },
+	{ "The Cave Troll hits like a falling wall.", "Roll through it. Don't block it.", "I blocked it.", "I can tell." },
+	{ "Ever seen the bottom of the Vault?", "Nobody has. That's the point.", "Somebody will." },
+	{ "Mara says potions are cheap today.", "She says that every day.", "And every day I buy them." },
+	{ "Survival Waves. How far did you get?", "Far enough to regret it.", "That's the spirit." },
+	{ "Why do skeletons carry bows?", "Why do you carry three swords?", "...Fair." },
+	{ "I only take what I can afford to lose.", "Smart. I take everything.", "And how is that going?", "I'm here borrowing a sword." },
+	{ "What class are you trying next?", "Whatever the mirror shows me.", "It showed me a Rogue. I'm keeping it." },
+}
+
+-- an adventurer walks up to someone who works here: the adventurer speaks first
+Talk.staff = {
+	Merchant = {
+		{ "Any potions left?", "For you? Always. For a price.", "There it is." },
+		{ "What'll you give me for this ring?", "Less than you hope. More than Bram would.", "Deal." },
+		{ "Prices went up.", "So did the monsters." },
+	},
+	Blacksmith = {
+		{ "Can you fix this?", "I can fix anything but your aim." },
+		{ "Make it sharper.", "Bring me the parts and the gold.", "Always the gold." },
+		{ "What's the best steel?", "The kind you bring back alive." },
+	},
+	Stash = {
+		{ "Hold my spare armour?", "The stash is safe. Nothing leaves without you." },
+		{ "Which helm should I take?", "The one you can afford to lose." },
+	},
+	Mirror = {
+		{ "Does this cloak suit me?", "Better than the last one.", "The last one was on fire." },
+		{ "I want to walk a different path.", "Then look in the mirror and choose." },
+	},
+	Quests = {
+		{ "Any work, Captain?", "The board is full. Pick one and get moving." },
+		{ "I finished that job.", "Then claim it at the board. Well fought." },
+	},
+	Party = {
+		{ "Anyone looking for a group?", "Check the table. Folk sign up all night." },
+		{ "The usual, Tolly.", "The usual is water. You owe me gold.", "Water, then." },
+	},
+	Guide = {
+		{ "How do I get out alive?", "The blue portal takes you home.", "And the others?", "Deeper." },
+		{ "What's down there, really?", "Read the handbook. Then you tell me." },
+	},
+	Play = {
+		{ "Where should a beginner start?", "The campaign. Floor one. Don't skip it." },
+		{ "Is this map right?", "It was when I drew it. The Vault moves." },
+	},
+	Warden = {
+		{ "Gates are quiet today.", "Quiet is when I worry." },
+		{ "Anyone come back from the Inferno?", "Some. Warmer than they left." },
+	},
+}
+
+-- said to a player who walks close
+Talk.bark = {
+	Merchant = { "Potions, gear, fair prices!", "Sell me your loot, {name}.", "Don't go down there empty-handed." },
+	Blacksmith = { "Bring me parts and I'll make it worth carrying.", "That blade could use some work.", "Mind the sparks, {name}." },
+	Stash = { "Your gear is all here, {name}.", "Check your kit before you leave.", "Take only what you can afford to lose." },
+	Mirror = { "Have a look at yourself, {name}.", "New class? New look? The mirror is free." },
+	Quests = { "New notices on the board.", "Work for those who want it, {name}." },
+	Party = { "Looking for a party? Pull up a chair.", "Friends make the Vault shorter." },
+	Guide = { "New here? The handbook has everything.", "Knowledge weighs nothing, {name}." },
+	Play = { "Ready when you are, {name}.", "Pick a road. They all go down." },
+	Warden = { "The gates are open. Come back alive.", "Blue portal home. Remember it, {name}." },
+}
+
+-- said when a player uses that person's station
+Talk.greet = {
+	Merchant = { "Let's trade.", "What'll it be, {name}?" },
+	Blacksmith = { "Let's see what you've got.", "The forge is hot." },
+	Stash = { "Here's your kit.", "All accounted for." },
+	Mirror = { "Take your time.", "Who will you be today?" },
+	Quests = { "Pick your work." },
+	Party = { "Who's joining you tonight?" },
+	Guide = { "Read well. It'll keep you alive." },
+	Play = { "Where to, {name}?" },
+}
+
+-- an adventurer to a player passing by
+Talk.toPlayer = { "Good luck down there.", "Careful in the Crypt, {name}.", "Watch for the red flash.", "See you at the portal.", "Evening, {name}.", "Bring back something shiny." }
+
+return Talk
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000012"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[-- Builds the lobby and the dungeon mazes.
 local World = {}
 
 local GN, TS, T = 6, 6, 8 -- rooms per side, tiles per room, studs per tile
@@ -5576,16 +7378,14 @@ function World.buildLobby(Items)
 	local out = { gates = {} }
 	-- merchant stall
 	local counter = part({ Name = "Counter", Size = Vector3.new(12, 3.5, 3), Position = Vector3.new(-45, 1.75, 0), Color = Color3.fromRGB(92, 62, 36), Material = Enum.Material.Wood, Parent = f })
-	local merchant = part({ Name = "Merchant", Size = Vector3.new(3, 6, 2), Position = Vector3.new(-48, 3, 0), Color = Color3.fromRGB(120, 70, 150), Parent = f })
-	part({ Size = Vector3.new(2.2, 2.2, 2.2), Position = Vector3.new(-48, 7.2, 0), Color = Color3.fromRGB(230, 190, 150), Parent = f })
-	part({ Size = Vector3.new(3, 1.6, 3), Position = Vector3.new(-48, 8.8, 0), Color = Color3.fromRGB(70, 30, 90), Parent = f })
+	local merchant = part({ Name = "MerchantSign", Size = Vector3.new(6, 1.6, 0.4), Position = Vector3.new(-45, 8.6, 2.9), Color = Color3.fromRGB(66, 42, 26), Material = Enum.Material.Wood, CanCollide = false, Parent = f })
 	for i = 0, 5 do
 		part({ Size = Vector3.new(2, 0.4, 6), Position = Vector3.new(-50 + i * 2, 10.5, 0), Color = i % 2 == 0 and Color3.fromRGB(170, 40, 45) or Color3.fromRGB(235, 220, 190), Material = Enum.Material.SmoothPlastic, Parent = f })
 	end
 	for _, z in ipairs({ -2.6, 2.6 }) do
 		part({ Size = Vector3.new(0.5, 10.5, 0.5), Position = Vector3.new(-39.5, 5.25, z), Color = Color3.fromRGB(66, 42, 26), Material = Enum.Material.Wood, Parent = f })
 	end
-	World.sign(merchant, "Merchant", Color3.fromRGB(255, 210, 120), 7)
+	World.sign(merchant, "Merchant  ·  Buy & Sell", Color3.fromRGB(255, 210, 120), 2.2)
 	World.prompt(counter, "Merchant", "Trade", "Merchant", 0, 12)
 	light(merchant, Color3.fromRGB(255, 200, 140), 20, 1)
 	-- blacksmith and anvil
@@ -5598,16 +7398,13 @@ function World.buildLobby(Items)
 	ff.Heat = 6
 	ff.Parent = coals
 	light(coals, Color3.fromRGB(255, 140, 60), 30, 2)
-	local smith = part({ Size = Vector3.new(3, 6, 2), Position = Vector3.new(-49, 3, -26), Color = Color3.fromRGB(90, 60, 40), Parent = f })
-	part({ Size = Vector3.new(2.2, 2.2, 2.2), Position = Vector3.new(-49, 7.2, -26), Color = Color3.fromRGB(210, 160, 120), Parent = f })
-	World.sign(smith, "Blacksmith", Color3.fromRGB(255, 170, 90), 5)
+	World.sign(forge, "Blacksmith  ·  Craft & Upgrade", Color3.fromRGB(255, 170, 90), 8)
 	World.prompt(anvil, "Blacksmith", "Craft & upgrade", "Blacksmith", 0, 12)
-	_ = forge
 	-- stash
 	local stash = part({ Name = "Stash", Size = Vector3.new(6, 3.5, 3.5), Position = Vector3.new(-45, 1.75, 24), Color = Color3.fromRGB(150, 105, 45), Material = Enum.Material.Wood, Parent = f })
 	part({ Size = Vector3.new(6.2, 0.6, 3.7), Position = Vector3.new(-45, 3.3, 24), Color = Color3.fromRGB(217, 164, 65), Material = Enum.Material.Metal, Parent = f })
-	World.sign(stash, "Stash & Gear")
-	World.prompt(stash, "Stash", "Open", "Stash", 0, 12)
+	World.sign(stash, "Armoury  ·  Stash & Equipment", Color3.fromRGB(217, 164, 65), 9.5)
+	World.prompt(stash, "Stash", "Open your gear", "Armoury", 0, 12)
 	-- training dummy
 	local dummy = part({ Name = "Dummy", Size = Vector3.new(2.5, 6, 2.5), Position = Vector3.new(45, 3, 20), Color = Color3.fromRGB(180, 150, 100), Material = Enum.Material.SmoothPlastic, Parent = f })
 	part({ Size = Vector3.new(6, 0.8, 0.8), Position = Vector3.new(45, 4.6, 20), Color = Color3.fromRGB(150, 120, 80), Material = Enum.Material.Wood, Parent = f })
@@ -5694,7 +7491,465 @@ function World.buildLobby(Items)
 	for _, xz in ipairs({ { -35, -40 }, { -30, 10 }, { -38, 30 }, { 30, 35 }, { 35, 0 }, { 0, -45 }, { 10, 20 }, { -10, -20 }, { 30, -45 }, { -40, -10 } }) do
 		table.insert(out.walkPoints, Vector3.new(xz[1], 3, xz[2]))
 	end
+	out.staff = {}
+	-- furnish the hall. If anything in there fails the hall still stands, and the error is reported
+	local ok, err = pcall(World.dressLobby, f, out, Items)
+	if not ok then
+		task.spawn(function()
+			error("Lobby dressing: " .. tostring(err), 0)
+		end)
+	end
 	return out
+end
+
+---------------------------------------------------------------- lobby dressing
+-- Everything that makes the hall feel lived in: the tavern, the library nook, the armoury, the mirror, the quest
+-- board, clutter, hanging lanterns, and the posts where the people who work here stand.
+function World.dressLobby(f, out, Items)
+	local WOOD, PLANK, SP, METAL, FABRIC, NEON = Enum.Material.Wood, Enum.Material.WoodPlanks, Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.Fabric, Enum.Material.Neon
+	local dark, mid, pale = Color3.fromRGB(66, 42, 26), Color3.fromRGB(104, 70, 40), Color3.fromRGB(150, 104, 62)
+	local stone, iron, gold = Color3.fromRGB(104, 100, 98), Color3.fromRGB(52, 50, 54), Color3.fromRGB(217, 164, 65)
+	local cream = Color3.fromRGB(235, 220, 190)
+	local rng = Random.new(11)
+	local nc = { CanCollide = false, CanQuery = false, CanTouch = false }
+
+	-- who works where. pos = where they stand, look = what they face, stand = where a visitor stands
+	out.staff = {
+		{ role = "Play", station = "Play", name = "Finn the Cartographer", pos = Vector3.new(0, 0, -39.6), look = Vector3.new(0, 0, -20), stand = Vector3.new(0, 0, -28.5), shirt = Color3.fromRGB(60, 92, 120), pants = Color3.fromRGB(58, 46, 36), kit = "scroll" },
+		{ role = "Merchant", station = "Merchant", name = "Mara the Merchant", pos = Vector3.new(-45, 0, -3.8), look = Vector3.new(-45, 0, 8), stand = Vector3.new(-45, 0, 5.5), shirt = Color3.fromRGB(120, 70, 150), pants = Color3.fromRGB(60, 34, 80), kit = "turban" },
+		{ role = "Blacksmith", station = "Blacksmith", name = "Bram the Blacksmith", pos = Vector3.new(-49.4, 0, -26), look = Vector3.new(-45, 0, -26), stand = Vector3.new(-40, 0, -26), shirt = Color3.fromRGB(96, 62, 40), pants = Color3.fromRGB(48, 40, 36), kit = "hammer", fixed = true, tall = 1.05 },
+		{ role = "Stash", station = "Stash", name = "Hilde the Quartermaster", pos = Vector3.new(-50.6, 0, 24), look = Vector3.new(-40, 0, 24), stand = Vector3.new(-39.5, 0, 24), shirt = Color3.fromRGB(112, 116, 126), pants = Color3.fromRGB(60, 56, 52), kit = "helm" },
+		{ role = "Mirror", station = "Mirror", name = "Pip the Tailor", pos = Vector3.new(58, 0, 8.5), look = Vector3.new(50, 0, 0), stand = Vector3.new(51.5, 0, 0), shirt = Color3.fromRGB(40, 130, 130), pants = Color3.fromRGB(70, 50, 90), kit = "beret" },
+		{ role = "Quests", station = "Quests", name = "Captain Serah", pos = Vector3.new(42.5, 0, -34.5), look = Vector3.new(34, 0, -40), stand = Vector3.new(38.5, 0, -44), shirt = Color3.fromRGB(140, 34, 40), pants = Color3.fromRGB(44, 44, 52), kit = "cape" },
+		{ role = "Party", station = "Party", name = "Old Tolly", pos = Vector3.new(64.3, 0, 54), look = Vector3.new(50, 0, 54), stand = Vector3.new(56, 0, 54), shirt = Color3.fromRGB(150, 112, 60), pants = Color3.fromRGB(70, 52, 38), kit = "apron", tall = 0.94 },
+		{ role = "Guide", station = "Guide", name = "Elowen the Loremaster", pos = Vector3.new(-52, 0, 52), look = Vector3.new(-40, 0, 52), stand = Vector3.new(-41.5, 0, 52), shirt = Color3.fromRGB(58, 52, 120), pants = Color3.fromRGB(40, 36, 80), kit = "sage", tall = 0.96 },
+		{ role = "Warden", name = "Warden Kol", pos = Vector3.new(-15, 0, -58), look = Vector3.new(-15, 0, -30), stand = Vector3.new(-15, 0, -52.5), shirt = Color3.fromRGB(92, 96, 104), pants = Color3.fromRGB(50, 50, 58), kit = "spear", tall = 1.05 },
+	}
+	-- where wandering adventurers like to go: in front of each station, and the open floor
+	out.walkPoints = {}
+	for _, xz in ipairs({ { -39, -22 }, { -44, 7 }, { -38, 26 }, { 47, -3 }, { 38, -20 }, { 37, -41 }, { 31, 40 }, { 54, 52 }, { 43, 55 }, { -38, 46 }, { -44, 58 },
+		{ 0, -46 }, { 10, 20 }, { -10, -20 }, { 12, -10 }, { -12, 34 }, { 30, -55 }, { -28, -54 }, { 0, 30 }, { 14, -26 }, { -14, 8 } }) do
+		table.insert(out.walkPoints, Vector3.new(xz[1], 3, xz[2]))
+	end
+
+	local function box(sx, sy, sz, x, y, z, color, mat, extra)
+		local props = { Size = Vector3.new(sx, sy, sz), Position = Vector3.new(x, y, z), Color = color, Material = mat or WOOD, Parent = f }
+		if extra then
+			for k, v in pairs(extra) do
+				props[k] = v
+			end
+		end
+		return part(props)
+	end
+	-- an upright cylinder d wide and h tall
+	local function cyl(d, h, x, y, z, color, mat, extra)
+		local props = { Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, d, d), Position = Vector3.new(x, y, z), Orientation = Vector3.new(0, 0, 90), Color = color, Material = mat or WOOD, Parent = f }
+		if extra then
+			for k, v in pairs(extra) do
+				props[k] = v
+			end
+		end
+		return part(props)
+	end
+	local function ball(d, x, y, z, color, mat, extra)
+		local props = { Shape = Enum.PartType.Ball, Size = Vector3.new(d, d, d), Position = Vector3.new(x, y, z), Color = color, Material = mat or SP, Parent = f }
+		if extra then
+			for k, v in pairs(extra) do
+				props[k] = v
+			end
+		end
+		return part(props)
+	end
+	local function lantern(x, y, z, range)
+		box(0.2, 36.8 - y, 0.2, x, (38.2 + y) / 2, z, iron, METAL, nc)
+		box(1.3, 0.3, 1.3, x, y + 0.75, z, iron, METAL, nc)
+		local glass = box(1, 1.2, 1, x, y, z, Color3.fromRGB(255, 196, 120), NEON, nc)
+		box(1.3, 0.2, 1.3, x, y - 0.7, z, iron, METAL, nc)
+		light(glass, Color3.fromRGB(255, 190, 120), range or 24, 1.3)
+	end
+	local function candle(x, y, z)
+		cyl(0.3, 0.8, x, y + 0.4, z, cream, SP, nc)
+		local flame = box(0.22, 0.35, 0.22, x, y + 0.95, z, Color3.fromRGB(255, 200, 110), NEON, nc)
+		light(flame, Color3.fromRGB(255, 180, 100), 12, 0.9)
+	end
+	local function mug(x, y, z)
+		cyl(0.6, 0.8, x, y + 0.4, z, Color3.fromRGB(150, 120, 80), METAL, nc)
+	end
+	local function tableSet(x, z, d, stools)
+		cyl(1, 2.6, x, 1.3, z, dark)
+		cyl(d, 0.5, x, 2.85, z, mid, PLANK)
+		for i = 1, stools do
+			local a = math.rad(i * 360 / stools + 20)
+			cyl(1.8, 1.7, x + math.cos(a) * (d / 2 + 1.6), 0.85, z + math.sin(a) * (d / 2 + 1.6), pale)
+		end
+		candle(x, 3.1, z)
+		for i = 1, 3 do
+			local a = math.rad(i * 120 + rng:NextInteger(0, 60))
+			mug(x + math.cos(a) * d * 0.3, 3.1, z + math.sin(a) * d * 0.3)
+		end
+	end
+	local function barrel(x, z, y)
+		y = y or 0
+		cyl(3, 3.6, x, y + 1.8, z, mid, PLANK)
+		cyl(3.15, 0.3, x, y + 0.7, z, iron, METAL, nc)
+		cyl(3.15, 0.3, x, y + 2.9, z, iron, METAL, nc)
+	end
+	local function crate(x, z, s, y)
+		y = y or 0
+		box(s, s, s, x, y + s / 2, z, pale, PLANK)
+		box(s + 0.12, 0.4, s + 0.12, x, y + s / 2, z, dark, WOOD, nc)
+	end
+	local function sack(x, z)
+		ball(2.4, x, 1, z, Color3.fromRGB(176, 150, 104), FABRIC)
+	end
+	local function rug(x, z, sx, sz, color)
+		box(sx, 0.12, sz, x, 0.06, z, gold, FABRIC, nc)
+		box(sx - 1.2, 0.14, sz - 1.2, x, 0.08, z, color, FABRIC, nc)
+	end
+	-- a soft glowing disc on the floor that shows where to stand to use a station
+	local function marker(pos, rise)
+		cyl(5, 0.1, pos.X, 0.27 + (rise or 0), pos.Z, gold, NEON, { CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 0.72, CastShadow = false })
+	end
+	local function bench(x, z, alongZ)
+		box(alongZ and 2 or 7, 0.5, alongZ and 7 or 2, x, 1.65, z, mid, PLANK)
+		for _, k in ipairs({ -2.8, 2.8 }) do
+			box(alongZ and 1.6 or 0.5, 1.4, alongZ and 0.5 or 1.6, x + (alongZ and 0 or k), 0.7, z + (alongZ and k or 0), dark)
+		end
+	end
+	-- a shelf of books: w wide along the wall, facing away from it
+	local function bookshelf(x, z, w, alongZ)
+		box(alongZ and 2.4 or w, 13, alongZ and w or 2.4, x, 6.5, z, dark)
+		local colors = { Color3.fromRGB(128, 34, 40), Color3.fromRGB(40, 74, 120), Color3.fromRGB(46, 100, 60), Color3.fromRGB(150, 110, 40), Color3.fromRGB(96, 50, 110), Color3.fromRGB(180, 160, 130) }
+		local face = (alongZ and (x < 0 and 1 or -1)) or (z > 0 and -1 or 1)
+		for level = 0, 3 do
+			local at = -w / 2 + 0.6
+			while at < w / 2 - 1 do
+				local bw = math.min(rng:NextInteger(8, 20) / 10, w / 2 - 0.5 - at)
+				local bh = rng:NextInteger(18, 24) / 10
+				local c = colors[rng:NextInteger(1, #colors)]
+				local y = 1.6 + level * 3 + bh / 2
+				if alongZ then
+					box(0.5, bh, bw, x + face * 1.1, y, z + at + bw / 2, c, SP, nc)
+				else
+					box(bw, bh, 0.5, x + at + bw / 2, y, z + face * 1.1, c, SP, nc)
+				end
+				at += bw + 0.15
+			end
+			if alongZ then
+				box(2.6, 0.3, w, x, 1.4 + level * 3, z, mid)
+			else
+				box(w, 0.3, 2.6, x, 1.4 + level * 3, z, mid)
+			end
+		end
+	end
+	-- a wooden stand wearing armour
+	local function armourStand(x, z, color, trim)
+		cyl(2.4, 0.4, x, 0.2, z, dark)
+		box(0.5, 5, 0.5, x, 2.7, z, dark)
+		box(2.8, 3, 1.5, x, 4.6, z, color, METAL)
+		box(4.2, 0.9, 1.8, x, 6.3, z, trim, METAL)
+		box(1.7, 1.8, 1.7, x, 7.7, z, color, METAL)
+		box(1.2, 0.3, 0.2, x + 0.86, 7.8, z, Color3.fromRGB(20, 20, 24), SP, nc)
+		box(2, 2.2, 1.2, x, 2.2, z, color:Lerp(Color3.new(0, 0, 0), 0.25), METAL, nc)
+	end
+
+	---------------- the entrance: great doors on the south wall
+	box(15, 21, 0.8, 0, 10.5, 68.5, dark, PLANK)
+	box(0.4, 21, 1, 0, 10.5, 68.2, iron, METAL, nc)
+	for _, y in ipairs({ 4, 10, 16 }) do
+		box(15, 0.8, 1, 0, y, 68.2, iron, METAL, nc)
+	end
+	box(18, 1.6, 1.6, 0, 21.8, 68.2, gold, METAL, nc)
+	for _, x in ipairs({ -8.6, 8.6 }) do
+		box(2.2, 22, 2, x, 11, 68, stone, SP)
+	end
+	for _, x in ipairs({ -1.4, 1.4 }) do
+		cyl(1.1, 0.5, x, 9, 67.9, gold, METAL, { CanCollide = false, Orientation = Vector3.new(0, 90, 0) })
+	end
+	rug(0, 58, 12, 14, Color3.fromRGB(128, 28, 36))
+	lantern(0, 15, 58, 26)
+
+	---------------- tavern (south-east): hearth, bar, tables
+	rug(46, 53, 34, 26, Color3.fromRGB(44, 86, 58))
+	-- hearth
+	box(16, 14, 2, 48, 7, 68.2, stone, SP)
+	for _, x in ipairs({ 41.5, 54.5 }) do
+		box(2.6, 10, 3.4, x, 5, 66.4, stone, SP)
+	end
+	box(17, 1.4, 4.2, 48, 10.7, 66.3, dark)
+	box(10.4, 8, 0.4, 48, 5, 67, Color3.fromRGB(24, 20, 20), SP, nc)
+	box(9, 26, 3, 48, 24.4, 67.4, stone, SP)
+	box(11, 0.6, 3, 48, 0.3, 65.6, stone, SP)
+	for i = -1, 1 do
+		part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(4.4, 0.9, 0.9), Position = Vector3.new(48 + i * 0.4, 1.1 + math.abs(i) * 0.1, 66 + i * 0.7), Orientation = Vector3.new(0, i * 18, 0), Color = Color3.fromRGB(70, 44, 26), Material = WOOD, CanCollide = false, Parent = f })
+	end
+	local hearth = box(4.4, 1.6, 1.4, 48, 2, 66.1, Color3.fromRGB(255, 140, 50), NEON, { CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 0.25 })
+	local hf = Instance.new("Fire")
+	hf.Size = 7
+	hf.Heat = 9
+	hf.Parent = hearth
+	light(hearth, Color3.fromRGB(255, 160, 80), 46, 2.4)
+	local embers = Instance.new("ParticleEmitter")
+	embers.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	embers.Rate = 6
+	embers.Lifetime = NumberRange.new(1.5, 3)
+	embers.Speed = NumberRange.new(2, 5)
+	embers.SpreadAngle = Vector2.new(25, 25)
+	embers.Size = NumberSequence.new(0.18)
+	embers.Color = ColorSequence.new(Color3.fromRGB(255, 170, 70))
+	embers.LightEmission = 1
+	embers.EmissionDirection = Enum.NormalId.Top
+	embers.Parent = hearth
+	candle(42.5, 11.4, 66.2)
+	candle(53.5, 11.4, 66.2)
+	-- bar along the east wall
+	box(3, 3.8, 22, 60, 1.9, 54, mid, PLANK)
+	box(3.8, 0.4, 22.6, 60, 4, 54, dark)
+	for _, y in ipairs({ 7, 10 }) do
+		box(1.4, 0.4, 20, 67.9, y, 54, dark)
+	end
+	local glassC = { Color3.fromRGB(70, 130, 80), Color3.fromRGB(150, 90, 50), Color3.fromRGB(80, 100, 150), Color3.fromRGB(170, 60, 60) }
+	for i = 0, 11 do
+		cyl(0.6, 1.4, 67.9, (i % 2 == 0 and 7 or 10) + 0.9, 45.5 + i * 1.5, glassC[i % 4 + 1], Enum.Material.Glass, nc)
+	end
+	for _, z in ipairs({ 46, 50, 58, 62 }) do
+		cyl(1.7, 2.4, 57, 1.2, z, pale)
+		mug(59.6, 4.2, z + 0.6)
+	end
+	barrel(65.5, 44.5)
+	barrel(65.5, 63.5)
+	barrel(62.2, 65.6)
+	barrel(65.4, 64.6, 3.6)
+	-- the party ledger: an open book on the bar
+	box(2.6, 0.3, 2, 59.8, 4.35, 54, Color3.fromRGB(110, 40, 44), SP, nc)
+	local ledger = box(2.3, 0.12, 1.7, 59.8, 4.55, 54, cream, SP, nc)
+	light(ledger, Color3.fromRGB(255, 215, 150), 10, 0.8)
+	World.sign(ledger, "Tavern  ·  Find a Party", Color3.fromRGB(150, 220, 160), 6.2)
+	World.prompt(ledger, "Party", "Open the party ledger", "Tavern", 0, 11)
+	tableSet(40, 47, 9, 5)
+	tableSet(35, 60, 6, 4)
+	tableSet(50, 58.5, 6, 4)
+	lantern(44, 15, 50, 28)
+
+	---------------- library nook (south-west): shelves and the handbook
+	rug(-49, 53, 30, 24, Color3.fromRGB(52, 48, 110))
+	for _, z in ipairs({ 44.5, 53, 61.5 }) do
+		bookshelf(-67.2, z, 8, true)
+	end
+	bookshelf(-60, 67.2, 8, false)
+	bookshelf(-51, 67.2, 8, false)
+	-- lectern with the handbook
+	cyl(2.2, 0.5, -46.5, 0.25, 52, dark)
+	box(0.9, 4, 0.9, -46.5, 2.2, 52, dark)
+	part({ Size = Vector3.new(2.6, 0.35, 3.4), CFrame = CFrame.new(-46.3, 4.4, 52) * CFrame.Angles(0, 0, math.rad(-24)), Color = mid, Material = WOOD, Parent = f })
+	local book = part({ Size = Vector3.new(2, 0.3, 2.8), CFrame = CFrame.new(-46.2, 4.72, 52) * CFrame.Angles(0, 0, math.rad(-24)), Color = Color3.fromRGB(250, 236, 190), Material = NEON, CanCollide = false, Parent = f })
+	light(book, Color3.fromRGB(255, 225, 150), 16, 1.2)
+	local glint = Instance.new("ParticleEmitter")
+	glint.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	glint.Rate = 3
+	glint.Lifetime = NumberRange.new(1.5, 2.5)
+	glint.Speed = NumberRange.new(0.6, 1.4)
+	glint.SpreadAngle = Vector2.new(40, 40)
+	glint.Size = NumberSequence.new(0.22)
+	glint.Color = ColorSequence.new(Color3.fromRGB(255, 225, 150))
+	glint.LightEmission = 1
+	glint.Parent = book
+	World.sign(book, "Handbook  ·  How to Play", Color3.fromRGB(255, 225, 150), 5.6)
+	World.prompt(book, "Guide", "Read", "Adventurer's Handbook", 0, 11)
+	-- reading desk
+	box(6, 0.5, 3.4, -58, 3, 45, mid, PLANK)
+	for _, dx in ipairs({ -2.6, 2.6 }) do
+		for _, dz in ipairs({ -1.3, 1.3 }) do
+			box(0.5, 2.8, 0.5, -58 + dx, 1.4, 45 + dz, dark)
+		end
+	end
+	candle(-60, 3.25, 45.6)
+	box(1.8, 0.3, 1.3, -57.4, 3.4, 44.8, Color3.fromRGB(40, 74, 120), SP, nc)
+	box(1.6, 0.3, 1.2, -57.3, 3.7, 44.9, Color3.fromRGB(128, 34, 40), SP, nc)
+	box(0.3, 1, 0.3, -55.8, 3.75, 45.4, dark, WOOD, nc)
+	ball(1.6, -55.8, 4.9, 45.4, Color3.fromRGB(60, 110, 150), SP, nc)
+	cyl(1.8, 1.7, -58, 0.85, 48.6, pale)
+	for i = 0, 3 do
+		box(1.9, 0.35, 1.4, -39.5 + (i % 2) * 0.2, 0.2 + i * 0.36, 62, ({ Color3.fromRGB(128, 34, 40), Color3.fromRGB(46, 100, 60), Color3.fromRGB(150, 110, 40), Color3.fromRGB(40, 74, 120) })[i + 1], SP, nc)
+	end
+	lantern(-48, 15, 54, 28)
+
+	---------------- armoury (west): weapon rack, shields, armour on stands
+	rug(-49, 24, 22, 14, Color3.fromRGB(110, 44, 40))
+	box(1, 7.5, 11, -67.6, 3.75, 24, dark)
+	box(1.6, 0.5, 11.4, -67.3, 1.2, 24, mid)
+	box(1.6, 0.5, 11.4, -67.3, 5.6, 24, mid)
+	for i = 0, 4 do
+		local z = 20 + i * 2
+		box(0.25, 5.4, 0.6, -66.4, 4.1, z, Color3.fromRGB(190, 194, 204), METAL, nc)
+		box(0.35, 0.35, 1.6, -66.4, 1.8, z, gold, METAL, nc)
+		box(0.3, 1, 0.3, -66.4, 1.1, z, dark, WOOD, nc)
+	end
+	for i, z in ipairs({ 16.5, 31.5 }) do
+		part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, 4.4, 4.4), Position = Vector3.new(-68.2, 10.2, z), Color = i == 1 and Color3.fromRGB(140, 34, 40) or Color3.fromRGB(40, 74, 130), Material = METAL, CanCollide = false, Parent = f })
+		part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.7, 1.4, 1.4), Position = Vector3.new(-68.1, 10.2, z), Color = gold, Material = METAL, CanCollide = false, Parent = f })
+	end
+	armourStand(-59, 18.5, Color3.fromRGB(150, 154, 164), gold)
+	armourStand(-59, 29.5, Color3.fromRGB(70, 74, 96), Color3.fromRGB(150, 110, 200))
+	crate(-41, 30.5, 3)
+	lantern(-47, 14, 24, 24)
+
+	---------------- forge (west): hood and flue, water trough, grindstone, tools
+	box(7.4, 1.6, 6.4, -56, 9.4, -26, iron, METAL)
+	box(3, 27, 3, -56, 23.8, -26, iron, METAL)
+	local smokeP = box(2, 1, 2, -56, 7.6, -26, iron, METAL, { CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1 })
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	smoke.Rate = 4
+	smoke.Lifetime = NumberRange.new(1.2, 2)
+	smoke.Speed = NumberRange.new(1, 2)
+	smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 3) })
+	smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 1) })
+	smoke.Color = ColorSequence.new(Color3.fromRGB(90, 84, 80))
+	smoke.EmissionDirection = Enum.NormalId.Top
+	smoke.Parent = smokeP
+	box(5.4, 2, 2.6, -50, 1, -33, mid, PLANK)
+	box(4.8, 0.3, 2, -50, 1.95, -33, Color3.fromRGB(70, 120, 160), Enum.Material.Glass, nc)
+	box(1.4, 3, 0.6, -41, 1.5, -33.6, dark)
+	part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 3.6, 3.6), Position = Vector3.new(-41, 3.4, -33), Orientation = Vector3.new(0, 90, 0), Color = stone, Material = SP, Parent = f })
+	for i = 0, 2 do
+		box(2.2, 0.5, 1, -51.5, 0.25 + i * 0.5, -20.6 + (i % 2) * 0.3, Color3.fromRGB(150, 150, 160), METAL, nc)
+	end
+	for i = 1, 6 do
+		ball(1, -60.5 + rng:NextInteger(-10, 10) / 10, 0.5, -21.4 + rng:NextInteger(-8, 8) / 10, Color3.fromRGB(26, 24, 24), SP, nc)
+	end
+	box(0.6, 0.6, 7, -68.2, 9, -26, dark)
+	for i = 0, 2 do
+		box(0.3, 3.4, 0.3, -67.8, 7.2, -28.4 + i * 2.4, iron, METAL, nc)
+		box(0.5, 0.8, 0.9, -67.8, 5.4, -28.4 + i * 2.4, Color3.fromRGB(90, 90, 100), METAL, nc)
+	end
+	-- sparks fly off the anvil when the smith strikes it
+	local strike = box(1, 0.2, 1, -45, 3.4, -26, iron, METAL, { CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1 })
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Rate = 0
+	sparks.Lifetime = NumberRange.new(0.3, 0.7)
+	sparks.Speed = NumberRange.new(8, 16)
+	sparks.SpreadAngle = Vector2.new(70, 70)
+	sparks.Acceleration = Vector3.new(0, -40, 0)
+	sparks.Size = NumberSequence.new(0.2)
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 190, 90))
+	sparks.LightEmission = 1
+	sparks.EmissionDirection = Enum.NormalId.Top
+	sparks.Parent = strike
+	local clang = Instance.new("Sound")
+	clang.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+	clang.Volume = 0.22
+	clang.PlaybackSpeed = 0.55
+	clang.RollOffMaxDistance = 70
+	clang.Parent = strike
+	out.sparks, out.clang = sparks, clang
+
+	---------------- merchant (west): stock behind the stall, goods on the counter
+	crate(-49.5, -8, 3)
+	crate(-46.2, -8.4, 2.4)
+	crate(-49.3, -8.1, 2.2, 3)
+	sack(-42.5, -8)
+	sack(-40.6, -6.6)
+	barrel(-52.5, -4)
+	for i, c in ipairs({ Color3.fromRGB(220, 60, 70), Color3.fromRGB(70, 130, 230), Color3.fromRGB(90, 200, 110) }) do
+		cyl(0.6, 1, -48.5 + i * 1.1, 4, 0.6, c, NEON, nc)
+		cyl(0.3, 0.3, -48.5 + i * 1.1, 4.65, 0.6, dark, WOOD, nc)
+	end
+	for i = 0, 2 do
+		cyl(0.9, 0.12, -42.2 + i * 0.3, 3.56 + i * 0.12, 0.3 + i * 0.2, gold, METAL, nc)
+	end
+
+	---------------- the mirror (east): choose who you are
+	cyl(15, 0.3, 55, 0.15, 0, stone, SP)
+	cyl(12, 0.12, 55, 0.36, 0, Color3.fromRGB(128, 28, 36), FABRIC, nc)
+	box(1, 13.4, 8.6, 62.6, 7, 0, gold, METAL)
+	box(1.6, 1.2, 9.6, 62.6, 0.6, 0, dark)
+	box(1.2, 1.6, 4, 62.6, 14.4, 0, gold, METAL, nc)
+	local glass = box(0.4, 11.6, 6.8, 62, 7, 0, Color3.fromRGB(196, 222, 240), Enum.Material.Glass, { Reflectance = 0.55, CanCollide = false })
+	light(glass, Color3.fromRGB(190, 220, 255), 18, 1.1)
+	World.sign(glass, "The Mirror  ·  Class & Look", Color3.fromRGB(190, 225, 255), 7.6)
+	World.prompt(glass, "Mirror", "Look in the mirror", "Class, abilities & wardrobe", 0, 14)
+	for _, z in ipairs({ -5.6, 5.6 }) do
+		box(0.5, 6, 0.5, 62.4, 3, z, iron, METAL, nc)
+		candle(62.4, 6, z)
+	end
+	-- outfits on display, a wardrobe and a dressing screen
+	for i, z in ipairs({ -10.5, 12.5 }) do
+		local c = i == 1 and Color3.fromRGB(110, 60, 150) or Color3.fromRGB(40, 130, 130)
+		cyl(2.2, 0.4, 64, 0.2, z, dark)
+		box(0.4, 3.2, 0.4, 64, 1.8, z, dark)
+		box(2.4, 3.2, 1.3, 64, 5, z, c, FABRIC)
+		box(3.4, 1, 1.4, 64, 6.2, z, c:Lerp(Color3.new(1, 1, 1), 0.25), FABRIC, nc)
+		ball(1.5, 64, 7.6, z, cream, SP, nc)
+	end
+	box(4, 9.5, 6, 65.5, 4.75, 20.5, mid, PLANK)
+	box(0.3, 8.6, 0.3, 63.4, 4.75, 20.5, dark, WOOD, nc)
+	for _, z in ipairs({ 19.6, 21.4 }) do
+		ball(0.5, 63.3, 4.8, z, gold, METAL, nc)
+	end
+	for i = 0, 2 do
+		part({ Size = Vector3.new(0.3, 8, 3.2), CFrame = CFrame.new(64.5, 4, -17 - i * 2.9) * CFrame.Angles(0, math.rad(i % 2 == 0 and 22 or -22), 0), Color = Color3.fromRGB(196, 170, 130), Material = FABRIC, Parent = f })
+	end
+	lantern(54, 16, 0, 26)
+
+	---------------- quest board (east)
+	for _, z in ipairs({ -49.4, -38.6 }) do
+		box(0.9, 12, 0.9, 45, 6, z, dark)
+	end
+	local qboard = box(0.6, 8.4, 11.4, 45, 7, -44, mid, PLANK)
+	box(1.4, 1, 13, 45, 12, -44, dark)
+	local noteC = { cream, Color3.fromRGB(240, 226, 170), Color3.fromRGB(226, 208, 176) }
+	for i = 0, 8 do
+		local y = 9.2 - (i % 3) * 2.3 + rng:NextInteger(-3, 3) / 10
+		local z = -48.2 + math.floor(i / 3) * 3.9 + rng:NextInteger(-4, 4) / 10
+		part({ Size = Vector3.new(0.1, 1.8, 2.3), CFrame = CFrame.new(44.64, y, z) * CFrame.Angles(math.rad(rng:NextInteger(-7, 7)), 0, 0), Color = noteC[i % 3 + 1], Material = SP, CanCollide = false, Parent = f })
+		ball(0.28, 44.56, y + 0.7, z, i % 2 == 0 and Color3.fromRGB(200, 50, 50) or gold, METAL, nc)
+	end
+	World.sign(qboard, "Quest Board", Color3.fromRGB(255, 205, 120), 6.4)
+	World.prompt(qboard, "Quests", "Read the notices", "Quest Board", 0, 13)
+	lantern(40, 15, -44, 24)
+
+	---------------- around the hall: benches, barrels, crates, weapon barrels by the gates
+	for _, x in ipairs({ -27, 27 }) do
+		bench(x, -20, true)
+		bench(x, 10, true)
+	end
+	barrel(-27, -50)
+	crate(-27, -46.2, 2.6)
+	barrel(27, -50)
+	barrel(27.4, -46.6)
+	crate(26.4, 43, 3)
+	sack(-26.4, 43.4)
+	for _, x in ipairs({ -15, 15 }) do
+		cyl(2.6, 3, x, 1.5, -66.4, mid, PLANK)
+		for i = 0, 3 do
+			part({ Size = Vector3.new(0.25, 6, 0.4), CFrame = CFrame.new(x - 0.75 + i * 0.5, 4.2, -66.4) * CFrame.Angles(0, 0, math.rad(-12 + i * 8)), Color = i % 2 == 0 and Color3.fromRGB(190, 194, 204) or dark, Material = i % 2 == 0 and METAL or WOOD, CanCollide = false, Parent = f })
+		end
+		lantern(x, 15, -56, 24)
+	end
+
+	---------------- dust drifting in the firelight
+	local air = part({ Size = Vector3.new(128, 22, 128), Position = Vector3.new(0, 13, 0), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = f })
+	local dust = Instance.new("ParticleEmitter")
+	dust.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	dust.Rate = 22
+	dust.Lifetime = NumberRange.new(7, 11)
+	dust.Speed = NumberRange.new(0.2, 0.7)
+	dust.SpreadAngle = Vector2.new(180, 180)
+	dust.Size = NumberSequence.new(0.11)
+	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.45), NumberSequenceKeypoint.new(0.75, 0.45), NumberSequenceKeypoint.new(1, 1) })
+	dust.Color = ColorSequence.new(Color3.fromRGB(255, 226, 180))
+	dust.LightEmission = 0.6
+	dust.LightInfluence = 0.5
+	dust.Parent = air
+
+	---------------- where to stand
+	for _, s in ipairs(out.staff) do
+		if s.station then
+			marker(s.stand, s.role == "Mirror" and 0.2 or 0)
+		end
+	end
 end
 
 ---------------------------------------------------------------- dungeon
@@ -6229,7 +8484,7 @@ function World.path(D, fromPos, toPos)
 end
 
 return World
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000018"><Properties><string name="Name">StarterPlayer</string><token name="CameraMode">0</token><bool name="EnableMouseLockOption">false</bool></Properties><Item class="StarterPlayerScripts" referent="RBX00000015"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000014"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000013"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - client: menus, HUD, third-person camera, weapon, controls
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000001A"><Properties><string name="Name">StarterPlayer</string><token name="CameraMode">0</token><bool name="EnableMouseLockOption">false</bool></Properties><Item class="StarterPlayerScripts" referent="RBX00000017"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000016"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000015"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Vaultbreakers: Extraction (Roblox) - client: menus, HUD, third-person camera, weapon, controls
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -6260,7 +8515,7 @@ local BODY = Enum.Font.GothamMedium
 local BOLD = Enum.Font.GothamBold
 
 local state = { gold = 0, pot = 0, cls = "Fighter", eq = { w = 0, h = 0, a = 0, b = 0, t = 0 }, stash = {}, bag = {}, inRaid = false, hp = 100, dm = 0, def = 0, gs = 0, kills = 0, extracts = 0, deaths = 0, others = {}, openParties = {}, level = 1, xp = 0, xpNext = 100, storyFloor = 1 }
-local view = "menu" -- menu | bag | none
+local view = "none" -- menu | bag | none (you arrive standing in the hall, not in a menu)
 local tab = "play"
 local blocking = false -- holding block (Shift)
 local setBlockRef -- lets the menu drop your block when it opens
@@ -6899,30 +9154,217 @@ local function renderClass()
 	end
 	text(body, "Weapons only fit their own class. Plate armor fits Fighter, Cleric and Barbarian only.", 12, C.muted, BODY, { LayoutOrder = o() })
 
-	section("Abilities: " .. state.cls)
-	text(body, "New abilities unlock as you level up. Equip up to 3: slot 1 [F] from level 1, slot 2 [G] from level 5, slot 3 [V] from level 15. Swap them here in the lobby to build your loadout.", 12, C.muted, BODY, { LayoutOrder = o() })
-	local lr = row(body, 8, o())
-	for i = 1, 3 do
-		local ab = Items.Abilities[(state.loadout or {})[i] or ""]
-		local locked = state.level < Items.SLOT_LEVELS[i]
-		local c = corner(new("TextLabel", { Size = UDim2.fromOffset(170, 32), BackgroundColor3 = C.card2, TextColor3 = locked and C.muted or C.gold, Font = BOLD, TextSize = 13,
-			Text = "[" .. KEYS[i] .. "] " .. (locked and ("locked until Lv " .. Items.SLOT_LEVELS[i]) or (ab and ab.name or "empty")) }, lr), 7)
-		stroke(c, C.line)
+	-- the hex spellbook: abilities and boosts are learned on a honeycomb, working outwards from the middle
+	local hx = state.hex or {}
+	local own, va = hx.own or {}, hx.va or {}
+	local hv = Items.HexView
+	local board = Items.Boards[state.cls] or {}
+	local byId = Items.Hex[state.cls] or {}
+	if not (hv.sel and byId[hv.sel]) then
+		hv.sel = board[1] and board[1].id
 	end
-	for _, ab in ipairs(Items.ClassAbilities[state.cls] or {}) do
-		local unlocked = state.level >= ab.lvl
-		local f, inner = card(body, unlocked and C.gold or C.line)
-		f.LayoutOrder = o()
-		text(inner, ab.name .. '  <font size="13" color="' .. hex(unlocked and C.muted or C.red) .. '">' .. (unlocked and ("cooldown " .. ab.cd .. "s") or ("unlocks at level " .. ab.lvl)) .. "</font>", 18, unlocked and C.text or C.muted, TITLE)
-		text(inner, ab.info, 13, C.muted)
-		local r = row(inner, 6)
-		for i = 1, 3 do
-			local inSlot = (state.loadout or {})[i] == ab.id
-			btn(r, inSlot and ("In slot " .. KEYS[i]) or ("Put in " .. KEYS[i]), inSlot and nil or "primary", function()
-				send("setability", { slot = i, id = ab.id })
-			end, unlocked and not inSlot and state.level >= Items.SLOT_LEVELS[i])
+	local pts = state.points or 0
+	local TEAL = Color3.fromRGB(94, 214, 196)
+	-- which tree is open: the class Spellbook (learned with points), or one of the tomes (bought or found, learned with gold)
+	local tomes = state.tomes or {}
+	if hv.tree ~= "class" and not Items.Tomes[hv.tree] then
+		hv.tree = "class"
+	end
+	section("Skill trees")
+	text(body, "The Spellbook is your class tree. Tomes are extra trees of passives, perks and armour skills: buy one here, or find one on a boss or in a chest.", 12, C.muted, BODY, { LayoutOrder = o() })
+	local treeRow = row(body, 6, o())
+	btn(treeRow, "✨ Spellbook", hv.tree == "class" and "primary" or nil, function()
+		hv.tree = "class"
+		render()
+	end, true)
+	for _, tid in ipairs(Items.TomeOrder) do
+		local T = Items.Tomes[tid]
+		btn(treeRow, (tomes[tid] and "" or "🔒 ") .. T.ic .. " " .. T.name, hv.tree == tid and "primary" or nil, function()
+			hv.tree = tid
+			render()
+		end, true)
+	end
+	local tome = Items.Tomes[hv.tree]
+	local R = math.clamp(math.floor((win.Size.X.Offset - sideW - 50) / (0.866 * 14)), 14, 26) -- as big as the window allows
+	local hw = R * 0.866
+	local W, H = math.ceil(hw * 14) + 8, R * 11 + 8
+	local cx0, cy0 = W / 2, H / 2
+	local boardF
+	local function makeBoard()
+		local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, tome and R * 8 + 8 or H), LayoutOrder = o() }, body)
+		boardF = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(W, H) }, holder)
+	end
+	-- a hexagon built from flat strips (rotated frames would spill out of the scrolling page)
+	local function hexShape(cx, cy, r, color, z)
+		local w0 = r * 0.866
+		local function strip(y0, y1, w)
+			local top = math.floor(cy + y0 + 0.5)
+			new("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = z, Position = UDim2.fromOffset(math.floor(cx - w + 0.5), top), Size = UDim2.fromOffset(math.max(1, math.floor(w * 2 + 0.5)), math.max(1, math.floor(cy + y1 + 0.5) - top)) }, boardF)
+		end
+		strip(-r / 2, r / 2, w0)
+		local n = math.max(3, math.floor(r / 4))
+		local h = r / 2 / n
+		for i = 0, n - 1 do
+			local y = r / 2 + i * h
+			local w = w0 * (r - (y + h / 2)) / (r / 2)
+			strip(y, y + h, w)
+			strip(-y - h, -y, w)
 		end
 	end
+	local function cell(cx, cy, fill, edge, thick, label, faded, badge, onTap)
+		hexShape(cx, cy, R - 2.5, edge, 1) -- a small gap between neighbours keeps every outline whole
+		hexShape(cx, cy, R - 2.5 - thick, fill, 2)
+		new("TextLabel", { BackgroundTransparency = 1, ZIndex = 3, Text = label, TextSize = math.floor(R * 0.78), Font = BOLD, TextColor3 = C.text, TextTransparency = faded and 0.65 or 0,
+			Position = UDim2.fromOffset(math.floor(cx - hw), math.floor(cy - R / 2)), Size = UDim2.fromOffset(math.floor(hw * 2), R) }, boardF)
+		if badge then
+			corner(new("TextLabel", { ZIndex = 4, Text = badge, TextSize = 11, Font = BOLD, TextColor3 = Color3.fromRGB(20, 16, 10), BackgroundColor3 = C.gold, BorderSizePixel = 0,
+				Position = UDim2.fromOffset(math.floor(cx + hw * 0.25), math.floor(cy - R * 0.92)), Size = UDim2.fromOffset(16, 16) }, boardF), 8)
+		end
+		if onTap then
+			new("TextButton", { BackgroundTransparency = 1, Text = "", ZIndex = 5, Position = UDim2.fromOffset(math.floor(cx - hw), math.floor(cy - R * 0.75)), Size = UDim2.fromOffset(math.floor(hw * 2), math.floor(R * 1.5)) }, boardF).Activated:Connect(onTap)
+		end
+	end
+	if tome then
+		-- a tome: 6 boosts of 3 ranks, bought with gold
+		local book = tomes[tome.id]
+		local tOwn = type(book) == "table" and book.own or {}
+		section(tome.ic .. " " .. tome.name .. '  <font size="14" color="' .. hex(C.muted) .. '">' .. tome.group .. "  ·  you have " .. state.gold .. " gold</font>")
+		text(body, tome.info .. " Six boosts with three ranks each: rank 1 on the inner ring, ranks 2 and 3 around it. Hexes cost gold (" .. Items.TOME_HEX_GOLD[1] .. " inner, " .. Items.TOME_HEX_GOLD[2] .. " outer) and are learned next to one you already have."
+			.. (tome.armor and (" It only works while you wear " .. tome.armor .. " body armour" .. (state.bodyArmor == tome.armor and " (you do right now)." or " (you don't right now).")) or ""), 12, C.muted, BODY, { LayoutOrder = o() })
+		if not book then
+			local lf, linner = card(body, C.gold)
+			lf.LayoutOrder = o()
+			text(linner, "You don't have this tome yet", 17, C.text, TITLE)
+			text(linner, "Find it in the vault (bosses often drop a tome, chests sometimes hold one) or buy it here. A tome is yours for good.", 13, C.muted)
+			btn(row(linner, 6), "Buy for " .. Items.TOME_PRICE .. " gold", "primary", function()
+				send("tomebuy", tome.id)
+			end, state.gold >= Items.TOME_PRICE)
+		end
+		makeBoard()
+		cell(cx0, cy0, Color3.fromRGB(20, 62, 58), TEAL, 3, tome.ic, book == nil, nil, nil)
+		if not (hv.tsel and tome.byId[hv.tsel]) then
+			hv.tsel = tome.nodes[1].id
+		end
+		for _, node in ipairs(tome.nodes) do
+			local has = tOwn[node.id] == true
+			local can = book ~= nil and not has and Items.tomeCanLearn(tome.id, tOwn, state.gold, node.id)
+			local fill = has and Color3.fromRGB(26, 88, 80) or (can and C.card2 or C.panel)
+			local edge = hv.tsel == node.id and Color3.new(1, 1, 1) or (has and TEAL or (can and TEAL:Lerp(C.card2, 0.35) or C.line))
+			local id = node.id
+			cell(cx0 + hw * 2 * (node.q + node.r / 2), cy0 + R * 1.5 * node.r, fill, edge, hv.tsel == id and 4 or 2, node.ic, not has and not can, tostring(node.rank), function()
+				hv.tsel = id
+				render()
+			end)
+		end
+		local node = tome.byId[hv.tsel]
+		local has = tOwn[node.id] == true
+		local okLearn, why = false, "Get the tome first"
+		if book then
+			okLearn, why = Items.tomeCanLearn(tome.id, tOwn, state.gold, node.id)
+		end
+		local f, inner = card(body, TEAL)
+		f.LayoutOrder = o()
+		text(inner, node.ic .. "  " .. node.info .. '  <font size="13" color="' .. hex(C.muted) .. '">Rank ' .. node.rank .. "  ·  " .. node.cost .. " gold</font>", 18, C.text, TITLE)
+		btn(row(inner, 6), has and "Learned" or (okLearn and ("Learn for " .. node.cost .. " gold") or tostring(why)), (okLearn and not has) and "primary" or nil, function()
+			send("tomelearn", { t = tome.id, n = node.id })
+		end, okLearn == true and not has)
+	else
+		section("Hex Spellbook: " .. state.cls .. '  <font size="14" color="' .. hex(pts > 0 and C.green or C.muted) .. '">' .. pts .. (pts == 1 and " point" or " points") .. " to spend</font>")
+		text(body, 'You get 1 point per level. Start from the middle and work outwards: a hex can only be learned next to one you already have. <font color="' .. hex(C.gold) .. '">Gold</font> hexes are abilities, <font color="' .. hex(TEAL) .. '">teal</font> ones are boosts. Ring 1 costs 1 point, ring 2 costs 2 (level ' .. Items.RING_LEVEL[2] .. "), ring 3 costs 3 (level " .. Items.RING_LEVEL[3] .. "). You can't afford everything, so choose. Tap a hex to see it.", 12, C.muted, BODY, { LayoutOrder = o() })
+		makeBoard()
+		cell(cx0, cy0, Color3.fromRGB(60, 46, 16), C.gold, 3, string.sub(state.cls, 1, 2), false, nil, nil)
+		local load = state.loadout or {}
+		for _, node in ipairs(board) do
+			local has = own[node.id] == true
+			local can = not has and Items.canLearn(state.cls, own, state.level, node.id)
+			local accent = node.a and C.gold or TEAL
+			local fill = has and (node.a and Color3.fromRGB(122, 86, 24) or Color3.fromRGB(26, 88, 80)) or (can and C.card2 or C.panel)
+			local edge = hv.sel == node.id and Color3.new(1, 1, 1) or (has and accent or (can and accent:Lerp(C.card2, 0.35) or (node.a and Color3.fromRGB(84, 66, 30) or C.line)))
+			local badge
+			for i = 1, 3 do
+				if has and load[i] == node.id then
+					badge = KEYS[i]
+				end
+			end
+			local id = node.id
+			cell(cx0 + hw * 2 * (node.q + node.r / 2), cy0 + R * 1.5 * node.r, fill, edge, hv.sel == id and 4 or (node.a and 3 or 2),
+				node.a and (Items.Icon[id] or "?") or Items.Passives[id].ic, not has and not can, badge, function()
+					hv.sel = id
+					render()
+				end)
+		end
+		-- the hex you tapped
+		local node = byId[hv.sel or ""]
+		if node then
+			local ab, ps = Items.Abilities[node.id], Items.Passives[node.id]
+			local has = own[node.id] == true
+			local okLearn, why = Items.canLearn(state.cls, own, state.level, node.id)
+			local cost = node.ring .. (node.ring == 1 and " point" or " points")
+			local f, inner = card(body, node.a and C.gold or TEAL)
+			f.LayoutOrder = o()
+			text(inner, (ab and (Items.Icon[node.id] or "") or ps.ic) .. "  " .. (ab and ab.name or ps.name) .. '  <font size="13" color="' .. hex(C.muted) .. '">' .. (ab and ("Ability  ·  cooldown " .. ab.cd .. "s") or "Boost") .. "  ·  " .. cost .. "</font>", 19, C.text, TITLE)
+			text(inner, ab and ab.info or (ps.info .. "."), 13, C.muted)
+			if ab then
+				-- every ability comes in three versions
+				local cur = Items.Variants[va[node.id] or ""] and va[node.id] or "s"
+				local vr = row(inner, 6)
+				for _, v in ipairs(Items.VariantOrder) do
+					local V = Items.Variants[v]
+					btn(vr, V.ic .. " " .. V.name, cur == v and "primary" or nil, function()
+						send("hexvar", { id = node.id, v = v })
+					end, true)
+				end
+				text(inner, "<b>" .. Items.Variants[cur].info .. ".</b> " .. Items.variantText(ab, cur), 13, C.text)
+			end
+			local r = row(inner, 6)
+			if has then
+				if ab then
+					for i = 1, 3 do
+						local inSlot = load[i] == node.id
+						btn(r, inSlot and ("In slot " .. KEYS[i]) or (state.level < Items.SLOT_LEVELS[i] and ("Slot " .. KEYS[i] .. " at Lv " .. Items.SLOT_LEVELS[i]) or ("Put in " .. KEYS[i])), inSlot and nil or "primary", function()
+							send("setability", { slot = i, id = node.id })
+						end, not inSlot and state.level >= Items.SLOT_LEVELS[i])
+					end
+				end
+				local canF = Items.canForget(state.cls, own, node.id)
+				btn(r, canF and ("Forget (get " .. cost .. " back)") or "Other hexes hang off this one", "danger", function()
+					send("hexforget", node.id)
+				end, canF)
+			else
+				btn(r, okLearn and ("Learn for " .. cost) or tostring(why), okLearn and "primary" or nil, function()
+					send("hexlearn", node.id)
+				end, okLearn == true)
+			end
+		end
+		-- the three ability slots
+		local lr = row(body, 8, o())
+		for i = 1, 3 do
+			local ab = Items.Abilities[load[i] or ""]
+			local locked = state.level < Items.SLOT_LEVELS[i]
+			local c = corner(new("TextLabel", { Size = UDim2.fromOffset(170, 32), BackgroundColor3 = C.card2, TextColor3 = locked and C.muted or C.gold, Font = BOLD, TextSize = 13,
+				Text = "[" .. KEYS[i] .. "] " .. (locked and ("locked until Lv " .. Items.SLOT_LEVELS[i]) or (ab and ab.name or "empty")) }, lr), 7)
+			stroke(c, C.line)
+		end
+		btn(lr, "Reset this board", "danger", function()
+			send("hexreset")
+		end, true)
+
+	end
+
+	local known, got = state.combos or {}, 0
+	for _, id in ipairs(Items.ComboOrder) do
+		if known[id] then
+			got += 1
+		end
+	end
+	section("Combos  " .. got .. "/" .. #Items.ComboOrder .. " learned")
+	local cf, ci = card(body, C.gold)
+	cf.LayoutOrder = o()
+	for _, id in ipairs(Items.ComboOrder) do
+		local c = Items.Combos[id]
+		text(ci, (known[id] and "✔ " or "▫ ") .. c.ic .. "  <b>" .. c.name .. ".</b> " .. c.info, 13, known[id] and C.text or C.muted)
+	end
+	text(ci, "Pull one off in a run to learn it (+" .. Items.COMBO_XP .. " XP the first time). Deeper in, monsters burn, poison, slow and stagger you too. A potion or any heal washes burn and poison off.", 12, C.muted)
 end
 
 local forgeSel = { kind = "a", at = "Leather", wt = nil }
@@ -7231,6 +9673,14 @@ local function renderGuide()
 		end
 	end
 	text(body, "New here? Follow the NEW ADVENTURER steps on the left of your screen. They walk you through your first run and give you 250 gold and 2 potions at the end.", 15, C.muted, BODY, { LayoutOrder = o() })
+	entry(Color3.fromRGB(255, 205, 120), "The hall", {
+		"Everything is done at a place in the hall. Walk up to it, stand on the glowing disc and press E (on a phone, tap the prompt). Walk away and it closes.",
+		"Adventure Table (on the red carpet, in front of the gates): pick a mode and start a run. The gates on the back wall go straight into a dungeon.",
+		"Along one wall: Bram's Forge (craft and upgrade), Mara's Stall (buy and sell) and the Armoury (stash and equipment).",
+		"Along the other wall: the Mirror (class, abilities and wardrobe), the Quest Board, the Top Raiders board and the training dummy.",
+		"By the great doors: the Tavern bar (find or make a party) and the Library handbook (this guide).",
+		"Tab opens your journal: this guide and the settings.",
+	})
 	entry(C.gold, "The goal", {
 		"Go into a dungeon, grab loot, and get out alive through a BLUE portal. Loot you escape with goes to your stash.",
 		"If you die in a raid you lose the gear you brought and everything you picked up. Gold and your stash are always safe.",
@@ -7269,7 +9719,8 @@ local function renderGuide()
 	entry(Color3.fromRGB(255, 190, 90), "Getting stronger", {
 		"Kills, extracts and quests give XP. Levels raise your health and damage and unlock ability slots at levels 1, 5 and 15.",
 		"Raids put you in brackets (Novice, Veteran, Champion), so you only face players near your level.",
-		"Pick your three abilities in <b>Class & Abilities</b>. A good loadout matters as much as good gear.",
+		"Learn abilities and boosts on the <b>Hex Spellbook</b> in <b>Class & Abilities</b>: 1 point per level, and each ability has a Solo, Group and Hunt version. A good build matters as much as good gear.",
+		"<b>Combos:</b> three attacks in a row end in a Finisher, attacking out of a roll is a Dash Strike, and mixing burn, poison, slow, stun and lightning sets off reactions. The Class & Abilities page lists them all.",
 	})
 end
 
@@ -7409,8 +9860,20 @@ function render()
 		renderBag()
 	elseif view == "menu" and not state.inRaid then
 		show = true
-		titleL.Text = ({ play = "Play", gear = "Inventory", forge = "Blacksmith", ward = "Wardrobe", shop = "Merchant", cls = "Class & Abilities", party = "Party", guide = "How to Play", quests = "Quests & Achievements", settings = "Settings" })[tab] or "Menu"
-		setNav({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" }, { "quests", "📜 Quests" }, { "guide", "📖 How to Play" }, { "settings", "⚙ Settings" } }, tab, function(t)
+		-- in the hall each place opens only its own pages; Tab opens the journal (guide and settings)
+		local station = Items.Stations[Items.station or ""]
+		local allowed = station and station.tabs or Items.MenuTabs
+		if not table.find(allowed, tab) then
+			tab = allowed[1]
+		end
+		titleL.Text = (station and (station.title .. "  ·  ") or "Journal  ·  ") .. (({ play = "Play", gear = "Inventory", forge = "Blacksmith", ward = "Wardrobe", shop = "Merchant", cls = "Class & Abilities", party = "Party", guide = "How to Play", quests = "Quests & Achievements", settings = "Settings" })[tab] or "Menu")
+		local nav = {}
+		for _, t in ipairs({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" }, { "quests", "📜 Quests" }, { "guide", "📖 How to Play" }, { "settings", "⚙ Settings" } }) do
+			if table.find(allowed, t[1]) then
+				table.insert(nav, t)
+			end
+		end
+		setNav(nav, tab, function(t)
 			tab = t
 			render()
 		end)
@@ -7448,7 +9911,7 @@ function render()
 	if show and blocking and setBlockRef then
 		setBlockRef(false)
 	end
-	menuBtn.Text = state.inRaid and "INVENTORY [I]" or "MENU [Tab]"
+	menuBtn.Text = state.inRaid and "INVENTORY [I]" or "JOURNAL [Tab]"
 end
 closeBtn.Activated:Connect(closeOverlay)
 backdrop.Activated:Connect(closeOverlay)
@@ -7872,8 +10335,9 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 		view = "none"
 		protectUntil = os.clock() + 8
 	elseif wasRaid and not s.inRaid then
-		view = "menu"
-		tab = "play"
+		-- back in the hall: walk to the Adventure Table (or a gate) for the next run
+		view = "none"
+		Items.station = nil
 	end
 	local theme = s.area and s.area.theme
 	if theme ~= oldTheme then
@@ -8131,6 +10595,7 @@ local function toggleMenu()
 		view = view == "bag" and "none" or "bag"
 	else
 		view = view == "menu" and "none" or "menu"
+		Items.station = nil
 	end
 	render()
 end
@@ -8299,6 +10764,20 @@ Remotes:WaitForChild("Combat").OnClientEvent:Connect(function(kind, who)
 		end
 		return
 	end
+	if kind == "combo" then
+		-- a combo landed
+		combatLbl.Text, combatLbl.TextColor3, combatLbl.TextTransparency = string.upper(tostring(who)) .. "!", Color3.fromRGB(255, 225, 90), 0
+		combatLbl.TextSize = 32
+		TweenService:Create(combatLbl, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 }):Play()
+		return
+	end
+	local bad = ({ stun = "STUNNED", burn = "BURNING  ·  a potion puts it out", pois = "POISONED  ·  a potion cures it", toxic = "TOXIC BLAST!" })[kind]
+	if bad then
+		combatLbl.Text, combatLbl.TextColor3, combatLbl.TextTransparency = bad, Color3.fromRGB(255, 110, 90), 0
+		combatLbl.TextSize = 26
+		TweenService:Create(combatLbl, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 }):Play()
+		return
+	end
 	local info = ({ parry = { "PARRY!  ·  next hit deals double damage", Color3.fromRGB(255, 215, 90) }, dodge = { "DODGED!", Color3.fromRGB(140, 220, 255) }, block = { "BLOCKED", Color3.fromRGB(180, 200, 230) } })[kind]
 	if not info then
 		return
@@ -8318,10 +10797,10 @@ end)
 
 ---------------------------------------------------------------- new adventurer guide: a step-by-step quest for first-time players
 local TUT = {
-	{ "Open the menu", "Press Tab, or walk to the glowing Adventure Table and press E." },
+	{ "Visit the Adventure Table", "Walk along the red carpet to the glowing table and press E (on a phone, tap the prompt)." },
 	{ "Practice on the dummy", "Walk to the Training Dummy and left-click to attack it." },
 	{ "Dodge roll", "Press C to roll. You can't be hit while rolling." },
-	{ "Start your first run", "Menu → Play → CONTINUE CAMPAIGN (Floor 1)." },
+	{ "Start your first run", "At the Adventure Table: CONTINUE CAMPAIGN (Floor 1)." },
 	{ "Slay a monster", "Click to attack. Abilities: F, G and V." },
 	{ "Parry an attack", "When a monster flashes a red !, tap Shift just before the hit lands. Too early or too late and you take the hit." },
 	{ "Grab some loot", "Open a chest or body with E. Press R to take everything." },
@@ -8383,7 +10862,7 @@ local function tutUpdate()
 	tutText.Text = TUT[n][2]
 	tutBar.Size = UDim2.fromScale((n - 1) / #TUT, 1)
 	-- automatic checks
-	if n == 1 and overlay.Visible and not state.inRaid then
+	if n == 1 and overlay.Visible and view == "menu" and Items.station == "Play" and not state.inRaid then
 		tutDone(1)
 	elseif n == 4 and state.inRaid then
 		tutDone(4)
@@ -8415,23 +10894,24 @@ ContextActionService:BindAction("VB_TakeAll", function(_, st)
 	return Enum.ContextActionResult.Pass
 end, false, Enum.KeyCode.R, Enum.KeyCode.ButtonA)
 
+-- walking up to a place in the hall and using it opens that place's pages
 ProximityPromptService.PromptTriggered:Connect(function(pp)
-	if pp.Name == "Play" then
-		tab = "play"
+	local station = Items.Stations[pp.Name]
+	if station and not state.inRaid then
+		Items.station = pp.Name
+		Items.stationAt = pp.Parent and pp.Parent:IsA("BasePart") and pp.Parent.Position or nil
+		tab = station.tabs[1]
 		view = "menu"
 		render()
-	elseif pp.Name == "Merchant" then
-		tab = "shop"
-		view = "menu"
-		render()
-	elseif pp.Name == "Blacksmith" then
-		tab = "forge"
-		view = "menu"
-		render()
-	elseif pp.Name == "Stash" then
-		tab = "gear"
-		view = "menu"
-		render()
+	end
+end)
+-- and walking away closes them again
+RunService.Heartbeat:Connect(function()
+	if view == "menu" and Items.station and Items.stationAt and not state.inRaid then
+		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if hrp and (hrp.Position - Items.stationAt).Magnitude > 26 then
+			closeOverlay()
+		end
 	end
 end)
 
@@ -8642,7 +11122,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	else
 		dName.Text = "The Lobby"
-		dTimer.Text = "Open the menu to pick a dungeon"
+		dTimer.Text = "Walk to the Adventure Table to play"
 		dTimer.TextColor3 = C.muted
 	end
 	for id, label in pairs(dungeonTimers) do
@@ -8705,7 +11185,7 @@ local TIPS = {
 	"Tip: daily quests reset every day. Check the Quests tab for free gold.",
 	"Tip: the Blacksmith turns materials into upgrades. Don't sell your Iron Ore!",
 	"Tip: higher item level = stronger gear. Go deeper for better loot.",
-	"Tip: abilities unlock at levels 1, 5 and 15. Swap them in Class & Abilities.",
+	"Tip: abilities unlock at levels 1, 5 and 15. Swap them at the Mirror in the hall.",
 	"Tip: in raids, gear you bring is lost if you die. Campaign deaths keep your equipped gear.",
 }
 local tipLabel = text(hud, "", 14, Color3.fromRGB(220, 210, 190), BODY, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -176), Size = UDim2.fromOffset(640, 20), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, TextTransparency = 1 })
@@ -8751,6 +11231,6 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 end)
 render()
 send("sync")
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX00000017"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX00000016"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Empty on purpose: replaces Roblox's default "Health" script so players don't regenerate.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX00000019"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX00000018"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Empty on purpose: replaces Roblox's default "Health" script so players don't regenerate.
 -- Use potions to heal.
 ]]></ProtectedString></Properties></Item></Item></Item></roblox>

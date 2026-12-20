@@ -29,7 +29,7 @@ local BODY = Enum.Font.GothamMedium
 local BOLD = Enum.Font.GothamBold
 
 local state = { gold = 0, pot = 0, cls = "Fighter", eq = { w = 0, h = 0, a = 0, b = 0, t = 0 }, stash = {}, bag = {}, inRaid = false, hp = 100, dm = 0, def = 0, gs = 0, kills = 0, extracts = 0, deaths = 0, others = {}, openParties = {}, level = 1, xp = 0, xpNext = 100, storyFloor = 1 }
-local view = "menu" -- menu | bag | none
+local view = "none" -- menu | bag | none (you arrive standing in the hall, not in a menu)
 local tab = "play"
 local blocking = false -- holding block (Shift)
 local setBlockRef -- lets the menu drop your block when it opens
@@ -668,30 +668,217 @@ local function renderClass()
 	end
 	text(body, "Weapons only fit their own class. Plate armor fits Fighter, Cleric and Barbarian only.", 12, C.muted, BODY, { LayoutOrder = o() })
 
-	section("Abilities: " .. state.cls)
-	text(body, "New abilities unlock as you level up. Equip up to 3: slot 1 [F] from level 1, slot 2 [G] from level 5, slot 3 [V] from level 15. Swap them here in the lobby to build your loadout.", 12, C.muted, BODY, { LayoutOrder = o() })
-	local lr = row(body, 8, o())
-	for i = 1, 3 do
-		local ab = Items.Abilities[(state.loadout or {})[i] or ""]
-		local locked = state.level < Items.SLOT_LEVELS[i]
-		local c = corner(new("TextLabel", { Size = UDim2.fromOffset(170, 32), BackgroundColor3 = C.card2, TextColor3 = locked and C.muted or C.gold, Font = BOLD, TextSize = 13,
-			Text = "[" .. KEYS[i] .. "] " .. (locked and ("locked until Lv " .. Items.SLOT_LEVELS[i]) or (ab and ab.name or "empty")) }, lr), 7)
-		stroke(c, C.line)
+	-- the hex spellbook: abilities and boosts are learned on a honeycomb, working outwards from the middle
+	local hx = state.hex or {}
+	local own, va = hx.own or {}, hx.va or {}
+	local hv = Items.HexView
+	local board = Items.Boards[state.cls] or {}
+	local byId = Items.Hex[state.cls] or {}
+	if not (hv.sel and byId[hv.sel]) then
+		hv.sel = board[1] and board[1].id
 	end
-	for _, ab in ipairs(Items.ClassAbilities[state.cls] or {}) do
-		local unlocked = state.level >= ab.lvl
-		local f, inner = card(body, unlocked and C.gold or C.line)
-		f.LayoutOrder = o()
-		text(inner, ab.name .. '  <font size="13" color="' .. hex(unlocked and C.muted or C.red) .. '">' .. (unlocked and ("cooldown " .. ab.cd .. "s") or ("unlocks at level " .. ab.lvl)) .. "</font>", 18, unlocked and C.text or C.muted, TITLE)
-		text(inner, ab.info, 13, C.muted)
-		local r = row(inner, 6)
-		for i = 1, 3 do
-			local inSlot = (state.loadout or {})[i] == ab.id
-			btn(r, inSlot and ("In slot " .. KEYS[i]) or ("Put in " .. KEYS[i]), inSlot and nil or "primary", function()
-				send("setability", { slot = i, id = ab.id })
-			end, unlocked and not inSlot and state.level >= Items.SLOT_LEVELS[i])
+	local pts = state.points or 0
+	local TEAL = Color3.fromRGB(94, 214, 196)
+	-- which tree is open: the class Spellbook (learned with points), or one of the tomes (bought or found, learned with gold)
+	local tomes = state.tomes or {}
+	if hv.tree ~= "class" and not Items.Tomes[hv.tree] then
+		hv.tree = "class"
+	end
+	section("Skill trees")
+	text(body, "The Spellbook is your class tree. Tomes are extra trees of passives, perks and armour skills: buy one here, or find one on a boss or in a chest.", 12, C.muted, BODY, { LayoutOrder = o() })
+	local treeRow = row(body, 6, o())
+	btn(treeRow, "✨ Spellbook", hv.tree == "class" and "primary" or nil, function()
+		hv.tree = "class"
+		render()
+	end, true)
+	for _, tid in ipairs(Items.TomeOrder) do
+		local T = Items.Tomes[tid]
+		btn(treeRow, (tomes[tid] and "" or "🔒 ") .. T.ic .. " " .. T.name, hv.tree == tid and "primary" or nil, function()
+			hv.tree = tid
+			render()
+		end, true)
+	end
+	local tome = Items.Tomes[hv.tree]
+	local R = math.clamp(math.floor((win.Size.X.Offset - sideW - 50) / (0.866 * 14)), 14, 26) -- as big as the window allows
+	local hw = R * 0.866
+	local W, H = math.ceil(hw * 14) + 8, R * 11 + 8
+	local cx0, cy0 = W / 2, H / 2
+	local boardF
+	local function makeBoard()
+		local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, tome and R * 8 + 8 or H), LayoutOrder = o() }, body)
+		boardF = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(W, H) }, holder)
+	end
+	-- a hexagon built from flat strips (rotated frames would spill out of the scrolling page)
+	local function hexShape(cx, cy, r, color, z)
+		local w0 = r * 0.866
+		local function strip(y0, y1, w)
+			local top = math.floor(cy + y0 + 0.5)
+			new("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = z, Position = UDim2.fromOffset(math.floor(cx - w + 0.5), top), Size = UDim2.fromOffset(math.max(1, math.floor(w * 2 + 0.5)), math.max(1, math.floor(cy + y1 + 0.5) - top)) }, boardF)
+		end
+		strip(-r / 2, r / 2, w0)
+		local n = math.max(3, math.floor(r / 4))
+		local h = r / 2 / n
+		for i = 0, n - 1 do
+			local y = r / 2 + i * h
+			local w = w0 * (r - (y + h / 2)) / (r / 2)
+			strip(y, y + h, w)
+			strip(-y - h, -y, w)
 		end
 	end
+	local function cell(cx, cy, fill, edge, thick, label, faded, badge, onTap)
+		hexShape(cx, cy, R - 2.5, edge, 1) -- a small gap between neighbours keeps every outline whole
+		hexShape(cx, cy, R - 2.5 - thick, fill, 2)
+		new("TextLabel", { BackgroundTransparency = 1, ZIndex = 3, Text = label, TextSize = math.floor(R * 0.78), Font = BOLD, TextColor3 = C.text, TextTransparency = faded and 0.65 or 0,
+			Position = UDim2.fromOffset(math.floor(cx - hw), math.floor(cy - R / 2)), Size = UDim2.fromOffset(math.floor(hw * 2), R) }, boardF)
+		if badge then
+			corner(new("TextLabel", { ZIndex = 4, Text = badge, TextSize = 11, Font = BOLD, TextColor3 = Color3.fromRGB(20, 16, 10), BackgroundColor3 = C.gold, BorderSizePixel = 0,
+				Position = UDim2.fromOffset(math.floor(cx + hw * 0.25), math.floor(cy - R * 0.92)), Size = UDim2.fromOffset(16, 16) }, boardF), 8)
+		end
+		if onTap then
+			new("TextButton", { BackgroundTransparency = 1, Text = "", ZIndex = 5, Position = UDim2.fromOffset(math.floor(cx - hw), math.floor(cy - R * 0.75)), Size = UDim2.fromOffset(math.floor(hw * 2), math.floor(R * 1.5)) }, boardF).Activated:Connect(onTap)
+		end
+	end
+	if tome then
+		-- a tome: 6 boosts of 3 ranks, bought with gold
+		local book = tomes[tome.id]
+		local tOwn = type(book) == "table" and book.own or {}
+		section(tome.ic .. " " .. tome.name .. '  <font size="14" color="' .. hex(C.muted) .. '">' .. tome.group .. "  ·  you have " .. state.gold .. " gold</font>")
+		text(body, tome.info .. " Six boosts with three ranks each: rank 1 on the inner ring, ranks 2 and 3 around it. Hexes cost gold (" .. Items.TOME_HEX_GOLD[1] .. " inner, " .. Items.TOME_HEX_GOLD[2] .. " outer) and are learned next to one you already have."
+			.. (tome.armor and (" It only works while you wear " .. tome.armor .. " body armour" .. (state.bodyArmor == tome.armor and " (you do right now)." or " (you don't right now).")) or ""), 12, C.muted, BODY, { LayoutOrder = o() })
+		if not book then
+			local lf, linner = card(body, C.gold)
+			lf.LayoutOrder = o()
+			text(linner, "You don't have this tome yet", 17, C.text, TITLE)
+			text(linner, "Find it in the vault (bosses often drop a tome, chests sometimes hold one) or buy it here. A tome is yours for good.", 13, C.muted)
+			btn(row(linner, 6), "Buy for " .. Items.TOME_PRICE .. " gold", "primary", function()
+				send("tomebuy", tome.id)
+			end, state.gold >= Items.TOME_PRICE)
+		end
+		makeBoard()
+		cell(cx0, cy0, Color3.fromRGB(20, 62, 58), TEAL, 3, tome.ic, book == nil, nil, nil)
+		if not (hv.tsel and tome.byId[hv.tsel]) then
+			hv.tsel = tome.nodes[1].id
+		end
+		for _, node in ipairs(tome.nodes) do
+			local has = tOwn[node.id] == true
+			local can = book ~= nil and not has and Items.tomeCanLearn(tome.id, tOwn, state.gold, node.id)
+			local fill = has and Color3.fromRGB(26, 88, 80) or (can and C.card2 or C.panel)
+			local edge = hv.tsel == node.id and Color3.new(1, 1, 1) or (has and TEAL or (can and TEAL:Lerp(C.card2, 0.35) or C.line))
+			local id = node.id
+			cell(cx0 + hw * 2 * (node.q + node.r / 2), cy0 + R * 1.5 * node.r, fill, edge, hv.tsel == id and 4 or 2, node.ic, not has and not can, tostring(node.rank), function()
+				hv.tsel = id
+				render()
+			end)
+		end
+		local node = tome.byId[hv.tsel]
+		local has = tOwn[node.id] == true
+		local okLearn, why = false, "Get the tome first"
+		if book then
+			okLearn, why = Items.tomeCanLearn(tome.id, tOwn, state.gold, node.id)
+		end
+		local f, inner = card(body, TEAL)
+		f.LayoutOrder = o()
+		text(inner, node.ic .. "  " .. node.info .. '  <font size="13" color="' .. hex(C.muted) .. '">Rank ' .. node.rank .. "  ·  " .. node.cost .. " gold</font>", 18, C.text, TITLE)
+		btn(row(inner, 6), has and "Learned" or (okLearn and ("Learn for " .. node.cost .. " gold") or tostring(why)), (okLearn and not has) and "primary" or nil, function()
+			send("tomelearn", { t = tome.id, n = node.id })
+		end, okLearn == true and not has)
+	else
+		section("Hex Spellbook: " .. state.cls .. '  <font size="14" color="' .. hex(pts > 0 and C.green or C.muted) .. '">' .. pts .. (pts == 1 and " point" or " points") .. " to spend</font>")
+		text(body, 'You get 1 point per level. Start from the middle and work outwards: a hex can only be learned next to one you already have. <font color="' .. hex(C.gold) .. '">Gold</font> hexes are abilities, <font color="' .. hex(TEAL) .. '">teal</font> ones are boosts. Ring 1 costs 1 point, ring 2 costs 2 (level ' .. Items.RING_LEVEL[2] .. "), ring 3 costs 3 (level " .. Items.RING_LEVEL[3] .. "). You can't afford everything, so choose. Tap a hex to see it.", 12, C.muted, BODY, { LayoutOrder = o() })
+		makeBoard()
+		cell(cx0, cy0, Color3.fromRGB(60, 46, 16), C.gold, 3, string.sub(state.cls, 1, 2), false, nil, nil)
+		local load = state.loadout or {}
+		for _, node in ipairs(board) do
+			local has = own[node.id] == true
+			local can = not has and Items.canLearn(state.cls, own, state.level, node.id)
+			local accent = node.a and C.gold or TEAL
+			local fill = has and (node.a and Color3.fromRGB(122, 86, 24) or Color3.fromRGB(26, 88, 80)) or (can and C.card2 or C.panel)
+			local edge = hv.sel == node.id and Color3.new(1, 1, 1) or (has and accent or (can and accent:Lerp(C.card2, 0.35) or (node.a and Color3.fromRGB(84, 66, 30) or C.line)))
+			local badge
+			for i = 1, 3 do
+				if has and load[i] == node.id then
+					badge = KEYS[i]
+				end
+			end
+			local id = node.id
+			cell(cx0 + hw * 2 * (node.q + node.r / 2), cy0 + R * 1.5 * node.r, fill, edge, hv.sel == id and 4 or (node.a and 3 or 2),
+				node.a and (Items.Icon[id] or "?") or Items.Passives[id].ic, not has and not can, badge, function()
+					hv.sel = id
+					render()
+				end)
+		end
+		-- the hex you tapped
+		local node = byId[hv.sel or ""]
+		if node then
+			local ab, ps = Items.Abilities[node.id], Items.Passives[node.id]
+			local has = own[node.id] == true
+			local okLearn, why = Items.canLearn(state.cls, own, state.level, node.id)
+			local cost = node.ring .. (node.ring == 1 and " point" or " points")
+			local f, inner = card(body, node.a and C.gold or TEAL)
+			f.LayoutOrder = o()
+			text(inner, (ab and (Items.Icon[node.id] or "") or ps.ic) .. "  " .. (ab and ab.name or ps.name) .. '  <font size="13" color="' .. hex(C.muted) .. '">' .. (ab and ("Ability  ·  cooldown " .. ab.cd .. "s") or "Boost") .. "  ·  " .. cost .. "</font>", 19, C.text, TITLE)
+			text(inner, ab and ab.info or (ps.info .. "."), 13, C.muted)
+			if ab then
+				-- every ability comes in three versions
+				local cur = Items.Variants[va[node.id] or ""] and va[node.id] or "s"
+				local vr = row(inner, 6)
+				for _, v in ipairs(Items.VariantOrder) do
+					local V = Items.Variants[v]
+					btn(vr, V.ic .. " " .. V.name, cur == v and "primary" or nil, function()
+						send("hexvar", { id = node.id, v = v })
+					end, true)
+				end
+				text(inner, "<b>" .. Items.Variants[cur].info .. ".</b> " .. Items.variantText(ab, cur), 13, C.text)
+			end
+			local r = row(inner, 6)
+			if has then
+				if ab then
+					for i = 1, 3 do
+						local inSlot = load[i] == node.id
+						btn(r, inSlot and ("In slot " .. KEYS[i]) or (state.level < Items.SLOT_LEVELS[i] and ("Slot " .. KEYS[i] .. " at Lv " .. Items.SLOT_LEVELS[i]) or ("Put in " .. KEYS[i])), inSlot and nil or "primary", function()
+							send("setability", { slot = i, id = node.id })
+						end, not inSlot and state.level >= Items.SLOT_LEVELS[i])
+					end
+				end
+				local canF = Items.canForget(state.cls, own, node.id)
+				btn(r, canF and ("Forget (get " .. cost .. " back)") or "Other hexes hang off this one", "danger", function()
+					send("hexforget", node.id)
+				end, canF)
+			else
+				btn(r, okLearn and ("Learn for " .. cost) or tostring(why), okLearn and "primary" or nil, function()
+					send("hexlearn", node.id)
+				end, okLearn == true)
+			end
+		end
+		-- the three ability slots
+		local lr = row(body, 8, o())
+		for i = 1, 3 do
+			local ab = Items.Abilities[load[i] or ""]
+			local locked = state.level < Items.SLOT_LEVELS[i]
+			local c = corner(new("TextLabel", { Size = UDim2.fromOffset(170, 32), BackgroundColor3 = C.card2, TextColor3 = locked and C.muted or C.gold, Font = BOLD, TextSize = 13,
+				Text = "[" .. KEYS[i] .. "] " .. (locked and ("locked until Lv " .. Items.SLOT_LEVELS[i]) or (ab and ab.name or "empty")) }, lr), 7)
+			stroke(c, C.line)
+		end
+		btn(lr, "Reset this board", "danger", function()
+			send("hexreset")
+		end, true)
+
+	end
+
+	local known, got = state.combos or {}, 0
+	for _, id in ipairs(Items.ComboOrder) do
+		if known[id] then
+			got += 1
+		end
+	end
+	section("Combos  " .. got .. "/" .. #Items.ComboOrder .. " learned")
+	local cf, ci = card(body, C.gold)
+	cf.LayoutOrder = o()
+	for _, id in ipairs(Items.ComboOrder) do
+		local c = Items.Combos[id]
+		text(ci, (known[id] and "✔ " or "▫ ") .. c.ic .. "  <b>" .. c.name .. ".</b> " .. c.info, 13, known[id] and C.text or C.muted)
+	end
+	text(ci, "Pull one off in a run to learn it (+" .. Items.COMBO_XP .. " XP the first time). Deeper in, monsters burn, poison, slow and stagger you too. A potion or any heal washes burn and poison off.", 12, C.muted)
 end
 
 local forgeSel = { kind = "a", at = "Leather", wt = nil }
@@ -1000,6 +1187,14 @@ local function renderGuide()
 		end
 	end
 	text(body, "New here? Follow the NEW ADVENTURER steps on the left of your screen. They walk you through your first run and give you 250 gold and 2 potions at the end.", 15, C.muted, BODY, { LayoutOrder = o() })
+	entry(Color3.fromRGB(255, 205, 120), "The hall", {
+		"Everything is done at a place in the hall. Walk up to it, stand on the glowing disc and press E (on a phone, tap the prompt). Walk away and it closes.",
+		"Adventure Table (on the red carpet, in front of the gates): pick a mode and start a run. The gates on the back wall go straight into a dungeon.",
+		"Along one wall: Bram's Forge (craft and upgrade), Mara's Stall (buy and sell) and the Armoury (stash and equipment).",
+		"Along the other wall: the Mirror (class, abilities and wardrobe), the Quest Board, the Top Raiders board and the training dummy.",
+		"By the great doors: the Tavern bar (find or make a party) and the Library handbook (this guide).",
+		"Tab opens your journal: this guide and the settings.",
+	})
 	entry(C.gold, "The goal", {
 		"Go into a dungeon, grab loot, and get out alive through a BLUE portal. Loot you escape with goes to your stash.",
 		"If you die in a raid you lose the gear you brought and everything you picked up. Gold and your stash are always safe.",
@@ -1038,7 +1233,8 @@ local function renderGuide()
 	entry(Color3.fromRGB(255, 190, 90), "Getting stronger", {
 		"Kills, extracts and quests give XP. Levels raise your health and damage and unlock ability slots at levels 1, 5 and 15.",
 		"Raids put you in brackets (Novice, Veteran, Champion), so you only face players near your level.",
-		"Pick your three abilities in <b>Class & Abilities</b>. A good loadout matters as much as good gear.",
+		"Learn abilities and boosts on the <b>Hex Spellbook</b> in <b>Class & Abilities</b>: 1 point per level, and each ability has a Solo, Group and Hunt version. A good build matters as much as good gear.",
+		"<b>Combos:</b> three attacks in a row end in a Finisher, attacking out of a roll is a Dash Strike, and mixing burn, poison, slow, stun and lightning sets off reactions. The Class & Abilities page lists them all.",
 	})
 end
 
@@ -1178,8 +1374,20 @@ function render()
 		renderBag()
 	elseif view == "menu" and not state.inRaid then
 		show = true
-		titleL.Text = ({ play = "Play", gear = "Inventory", forge = "Blacksmith", ward = "Wardrobe", shop = "Merchant", cls = "Class & Abilities", party = "Party", guide = "How to Play", quests = "Quests & Achievements", settings = "Settings" })[tab] or "Menu"
-		setNav({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" }, { "quests", "📜 Quests" }, { "guide", "📖 How to Play" }, { "settings", "⚙ Settings" } }, tab, function(t)
+		-- in the hall each place opens only its own pages; Tab opens the journal (guide and settings)
+		local station = Items.Stations[Items.station or ""]
+		local allowed = station and station.tabs or Items.MenuTabs
+		if not table.find(allowed, tab) then
+			tab = allowed[1]
+		end
+		titleL.Text = (station and (station.title .. "  ·  ") or "Journal  ·  ") .. (({ play = "Play", gear = "Inventory", forge = "Blacksmith", ward = "Wardrobe", shop = "Merchant", cls = "Class & Abilities", party = "Party", guide = "How to Play", quests = "Quests & Achievements", settings = "Settings" })[tab] or "Menu")
+		local nav = {}
+		for _, t in ipairs({ { "play", "⚔ Play" }, { "gear", "🎒 Inventory" }, { "forge", "🔨 Blacksmith" }, { "ward", "👑 Wardrobe" }, { "shop", "💰 Merchant" }, { "cls", "✨ Class & Abilities" }, { "party", "👥 Party" }, { "quests", "📜 Quests" }, { "guide", "📖 How to Play" }, { "settings", "⚙ Settings" } }) do
+			if table.find(allowed, t[1]) then
+				table.insert(nav, t)
+			end
+		end
+		setNav(nav, tab, function(t)
 			tab = t
 			render()
 		end)
@@ -1217,7 +1425,7 @@ function render()
 	if show and blocking and setBlockRef then
 		setBlockRef(false)
 	end
-	menuBtn.Text = state.inRaid and "INVENTORY [I]" or "MENU [Tab]"
+	menuBtn.Text = state.inRaid and "INVENTORY [I]" or "JOURNAL [Tab]"
 end
 closeBtn.Activated:Connect(closeOverlay)
 backdrop.Activated:Connect(closeOverlay)
@@ -1641,8 +1849,9 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 		view = "none"
 		protectUntil = os.clock() + 8
 	elseif wasRaid and not s.inRaid then
-		view = "menu"
-		tab = "play"
+		-- back in the hall: walk to the Adventure Table (or a gate) for the next run
+		view = "none"
+		Items.station = nil
 	end
 	local theme = s.area and s.area.theme
 	if theme ~= oldTheme then
@@ -1900,6 +2109,7 @@ local function toggleMenu()
 		view = view == "bag" and "none" or "bag"
 	else
 		view = view == "menu" and "none" or "menu"
+		Items.station = nil
 	end
 	render()
 end
@@ -2068,6 +2278,20 @@ Remotes:WaitForChild("Combat").OnClientEvent:Connect(function(kind, who)
 		end
 		return
 	end
+	if kind == "combo" then
+		-- a combo landed
+		combatLbl.Text, combatLbl.TextColor3, combatLbl.TextTransparency = string.upper(tostring(who)) .. "!", Color3.fromRGB(255, 225, 90), 0
+		combatLbl.TextSize = 32
+		TweenService:Create(combatLbl, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 }):Play()
+		return
+	end
+	local bad = ({ stun = "STUNNED", burn = "BURNING  ·  a potion puts it out", pois = "POISONED  ·  a potion cures it", toxic = "TOXIC BLAST!" })[kind]
+	if bad then
+		combatLbl.Text, combatLbl.TextColor3, combatLbl.TextTransparency = bad, Color3.fromRGB(255, 110, 90), 0
+		combatLbl.TextSize = 26
+		TweenService:Create(combatLbl, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 }):Play()
+		return
+	end
 	local info = ({ parry = { "PARRY!  ·  next hit deals double damage", Color3.fromRGB(255, 215, 90) }, dodge = { "DODGED!", Color3.fromRGB(140, 220, 255) }, block = { "BLOCKED", Color3.fromRGB(180, 200, 230) } })[kind]
 	if not info then
 		return
@@ -2087,10 +2311,10 @@ end)
 
 ---------------------------------------------------------------- new adventurer guide: a step-by-step quest for first-time players
 local TUT = {
-	{ "Open the menu", "Press Tab, or walk to the glowing Adventure Table and press E." },
+	{ "Visit the Adventure Table", "Walk along the red carpet to the glowing table and press E (on a phone, tap the prompt)." },
 	{ "Practice on the dummy", "Walk to the Training Dummy and left-click to attack it." },
 	{ "Dodge roll", "Press C to roll. You can't be hit while rolling." },
-	{ "Start your first run", "Menu → Play → CONTINUE CAMPAIGN (Floor 1)." },
+	{ "Start your first run", "At the Adventure Table: CONTINUE CAMPAIGN (Floor 1)." },
 	{ "Slay a monster", "Click to attack. Abilities: F, G and V." },
 	{ "Parry an attack", "When a monster flashes a red !, tap Shift just before the hit lands. Too early or too late and you take the hit." },
 	{ "Grab some loot", "Open a chest or body with E. Press R to take everything." },
@@ -2152,7 +2376,7 @@ local function tutUpdate()
 	tutText.Text = TUT[n][2]
 	tutBar.Size = UDim2.fromScale((n - 1) / #TUT, 1)
 	-- automatic checks
-	if n == 1 and overlay.Visible and not state.inRaid then
+	if n == 1 and overlay.Visible and view == "menu" and Items.station == "Play" and not state.inRaid then
 		tutDone(1)
 	elseif n == 4 and state.inRaid then
 		tutDone(4)
@@ -2184,23 +2408,24 @@ ContextActionService:BindAction("VB_TakeAll", function(_, st)
 	return Enum.ContextActionResult.Pass
 end, false, Enum.KeyCode.R, Enum.KeyCode.ButtonA)
 
+-- walking up to a place in the hall and using it opens that place's pages
 ProximityPromptService.PromptTriggered:Connect(function(pp)
-	if pp.Name == "Play" then
-		tab = "play"
+	local station = Items.Stations[pp.Name]
+	if station and not state.inRaid then
+		Items.station = pp.Name
+		Items.stationAt = pp.Parent and pp.Parent:IsA("BasePart") and pp.Parent.Position or nil
+		tab = station.tabs[1]
 		view = "menu"
 		render()
-	elseif pp.Name == "Merchant" then
-		tab = "shop"
-		view = "menu"
-		render()
-	elseif pp.Name == "Blacksmith" then
-		tab = "forge"
-		view = "menu"
-		render()
-	elseif pp.Name == "Stash" then
-		tab = "gear"
-		view = "menu"
-		render()
+	end
+end)
+-- and walking away closes them again
+RunService.Heartbeat:Connect(function()
+	if view == "menu" and Items.station and Items.stationAt and not state.inRaid then
+		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if hrp and (hrp.Position - Items.stationAt).Magnitude > 26 then
+			closeOverlay()
+		end
 	end
 end)
 
@@ -2411,7 +2636,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	else
 		dName.Text = "The Lobby"
-		dTimer.Text = "Open the menu to pick a dungeon"
+		dTimer.Text = "Walk to the Adventure Table to play"
 		dTimer.TextColor3 = C.muted
 	end
 	for id, label in pairs(dungeonTimers) do
@@ -2474,7 +2699,7 @@ local TIPS = {
 	"Tip: daily quests reset every day. Check the Quests tab for free gold.",
 	"Tip: the Blacksmith turns materials into upgrades. Don't sell your Iron Ore!",
 	"Tip: higher item level = stronger gear. Go deeper for better loot.",
-	"Tip: abilities unlock at levels 1, 5 and 15. Swap them in Class & Abilities.",
+	"Tip: abilities unlock at levels 1, 5 and 15. Swap them at the Mirror in the hall.",
 	"Tip: in raids, gear you bring is lost if you die. Campaign deaths keep your equipped gear.",
 }
 local tipLabel = text(hud, "", 14, Color3.fromRGB(220, 210, 190), BODY, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -176), Size = UDim2.fromOffset(640, 20), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, TextTransparency = 1 })

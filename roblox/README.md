@@ -14,8 +14,12 @@ Pick a class, enter a shared maze vault, search chests, fight skeletons, the Lic
 3. In the Creator Dashboard, set the experience to Public and fill in the age/content questionnaire.
 
 ## Files
-- `src/shared/Items.lua` classes, rarities, loot tables
+- `src/shared/Items.lua` classes, abilities, the hex spellbook boards, combos, rarities, loot tables
+- `src/server/Status.lua` burn, poison, slow, stun and shock, and the combos they set off
+- `src/server/Abilities.lua` what each kind of ability does
 - `src/server/Main.server.lua` lobby, maze, monsters, combat, saving
 - `src/client/Client.client.lua` menus, HUD, controls (PC, phone, gamepad)
+- `src/server/World.lua` builds the hall (stations, tavern, library, armoury, mirror) and the dungeon mazes
+- `src/server/Bots.lua` NPC adventurers, the people who work in the hall, and their conversations; `src/server/Talk.lua` holds what they say
 - `src/character/Health.server.lua` turns off auto-healing (use potions)
 - `default.project.json` for Rojo users; `tools/build_place.py` rebuilds the .rbxlx without Rojo
