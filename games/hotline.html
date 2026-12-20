@@ -148,7 +148,7 @@ $("call").onclick = () => {
 };
 function meCard() { try { const C = window.parent !== window && window.parent.Cloud; if (C && C.user) return { id: C.user.id, username: (C.me || {}).username || "", name: (C.me || {}).name || (C.me || {}).username || "", pic: (C.me || {}).pic || "" }; } catch (e) {} return null; }
 Room.menu({ id: "hotline", title: "Hotline Raid", color: "#34d399",
-  help: "<b>Kingpin:</b> a thinking game like Scam Line. Four colour-coded gangs, every boss alone with a phone. Call them to make deals and tell lies, hack cameras, tap phones, frame gangs into wars, leak hideouts and send hitmen. Bring down all four gangs before they find your safehouse.<br><br><b>Online:</b> 2 players, 1 team. The Caller sees the guards and traps and has to text or call. The Raider moves the pieces but can't see the danger. Land on a guard to take it out. Stop next to one and you're caught. Clear 4 rooms!",
+  help: "<b>Story:</b> like Scam Line. You start alone with a burner phone. Walk the city, find phones and numbers, listen in on four colour-coded gangs, then use what you know: tell the truth, lie, pay for protection, hire hitmen. When a bomb is planted, the code you give decides what's left of the map.<br><br><b>Online:</b> 2 players, 1 team. The Caller sees the guards and traps and has to text or call. The Raider moves the pieces but can't see the danger. Land on a guard to take it out. Stop next to one and you're caught. Clear 4 rooms!",
   local: () => showMap(),
   online: r => {
     mode = "online"; room = r; swap = false; setRole(); peer = null;
