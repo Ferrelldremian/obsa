@@ -1,0 +1,4766 @@
+{
+ "96985": {
+  "class": "Script",
+  "file": "ServerScriptService/DestroyHelperUI.server.lua"
+ },
+ "96940": {
+  "class": "LocalScript",
+  "file": "StarterPack/Minecraft Diamond Sword/LocalScript.client.lua"
+ },
+ "96943": {
+  "class": "Script",
+  "file": "StarterPack/Minecraft Diamond Sword/SwordScript.server.lua"
+ },
+ "96935": {
+  "class": "LocalScript",
+  "file": "StarterPlayer/StarterCharacterScripts/LocalScript (2).client.lua"
+ },
+ "96936": {
+  "class": "LocalScript",
+  "file": "StarterPlayer/StarterCharacterScripts/LocalScript (3).client.lua"
+ },
+ "96937": {
+  "class": "LocalScript",
+  "file": "StarterPlayer/StarterCharacterScripts/LocalScript (4).client.lua"
+ },
+ "96934": {
+  "class": "LocalScript",
+  "file": "StarterPlayer/StarterCharacterScripts/LocalScript.client.lua"
+ },
+ "96918": {
+  "class": "LocalScript",
+  "file": "StarterPlayer/StarterPlayerScripts/SoundScatter/Sound_Birds.client.lua"
+ },
+ "96921": {
+  "class": "ModuleScript",
+  "file": "StarterPlayer/StarterPlayerScripts/SoundScatter/Sound_Birds/SoundPlayer.lua"
+ },
+ "96922": {
+  "class": "ModuleScript",
+  "file": "StarterPlayer/StarterPlayerScripts/SoundScatter/Sound_Birds/SoundPlayer/SoundRandomizer.lua"
+ },
+ "96923": {
+  "class": "LocalScript",
+  "file": "StarterPlayer/StarterPlayerScripts/SoundScatter/Sound_Grass.client.lua"
+ },
+ "96926": {
+  "class": "ModuleScript",
+  "file": "StarterPlayer/StarterPlayerScripts/SoundScatter/Sound_Grass/SoundPlayer.lua"
+ },
+ "96927": {
+  "class": "ModuleScript",
+  "file": "StarterPlayer/StarterPlayerScripts/SoundScatter/Sound_Grass/SoundPlayer/SoundRandomizer.lua"
+ },
+ "96928": {
+  "class": "LocalScript",
+  "file": "StarterPlayer/StarterPlayerScripts/SoundScatter/Sound_Wind.client.lua"
+ },
+ "96931": {
+  "class": "ModuleScript",
+  "file": "StarterPlayer/StarterPlayerScripts/SoundScatter/Sound_Wind/SoundPlayer.lua"
+ },
+ "96932": {
+  "class": "ModuleScript",
+  "file": "StarterPlayer/StarterPlayerScripts/SoundScatter/Sound_Wind/SoundPlayer/SoundRandomizer.lua"
+ },
+ "56184": {
+  "class": "Script",
+  "file": "Workspace/14_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "56200": {
+  "class": "Script",
+  "file": "Workspace/14_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "56209": {
+  "class": "Script",
+  "file": "Workspace/14_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "56175": {
+  "class": "Script",
+  "file": "Workspace/14_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "65115": {
+  "class": "Script",
+  "file": "Workspace/16_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "65174": {
+  "class": "Script",
+  "file": "Workspace/16_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "65179": {
+  "class": "Script",
+  "file": "Workspace/16_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "65110": {
+  "class": "Script",
+  "file": "Workspace/16_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "53421": {
+  "class": "Script",
+  "file": "Workspace/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "53437": {
+  "class": "Script",
+  "file": "Workspace/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "53446": {
+  "class": "Script",
+  "file": "Workspace/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "53462": {
+  "class": "Script",
+  "file": "Workspace/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "53471": {
+  "class": "Script",
+  "file": "Workspace/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "53487": {
+  "class": "Script",
+  "file": "Workspace/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "53496": {
+  "class": "Script",
+  "file": "Workspace/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "53412": {
+  "class": "Script",
+  "file": "Workspace/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "53831": {
+  "class": "Script",
+  "file": "Workspace/1_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "53850": {
+  "class": "Script",
+  "file": "Workspace/1_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "53855": {
+  "class": "Script",
+  "file": "Workspace/1_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "53826": {
+  "class": "Script",
+  "file": "Workspace/1_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "84050": {
+  "class": "ModuleScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune (2).lua"
+ },
+ "84677": {
+  "class": "ModuleScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune (3).lua"
+ },
+ "74344": {
+  "class": "ModuleScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune.lua"
+ },
+ "84222": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/A-Chassis Interface/Drive (2).client.lua"
+ },
+ "84849": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/A-Chassis Interface/Drive (3).client.lua"
+ },
+ "74516": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/A-Chassis Interface/Drive.client.lua"
+ },
+ "84198": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Initialize (2).server.lua"
+ },
+ "84825": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Initialize (3).server.lua"
+ },
+ "74492": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Initialize.server.lua"
+ },
+ "84199": {
+  "class": "ModuleScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Initialize/MiscWeld (2).lua"
+ },
+ "84826": {
+  "class": "ModuleScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Initialize/MiscWeld (3).lua"
+ },
+ "74493": {
+  "class": "ModuleScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Initialize/MiscWeld.lua"
+ },
+ "84053": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_Controls_Module/Controls_AC6 (2).client.lua"
+ },
+ "84680": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_Controls_Module/Controls_AC6 (3).client.lua"
+ },
+ "74347": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_Controls_Module/Controls_AC6.client.lua"
+ },
+ "84144": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_MSteer_Camera (2).client.lua"
+ },
+ "84771": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_MSteer_Camera (3).client.lua"
+ },
+ "74438": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_MSteer_Camera.client.lua"
+ },
+ "84192": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_Sound_Mod (2).client.lua"
+ },
+ "84819": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_Sound_Mod (3).client.lua"
+ },
+ "74486": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_Sound_Mod.client.lua"
+ },
+ "84197": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_Sound_Mod/AC6_FE_Sounds/Handler (2).server.lua"
+ },
+ "84824": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_Sound_Mod/AC6_FE_Sounds/Handler (3).server.lua"
+ },
+ "74491": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_Sound_Mod/AC6_FE_Sounds/Handler.server.lua"
+ },
+ "84191": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_Stock_Gauges/Gauges_AC6 (2).client.lua"
+ },
+ "84818": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_Stock_Gauges/Gauges_AC6 (3).client.lua"
+ },
+ "74485": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/AC6_Stock_Gauges/Gauges_AC6.client.lua"
+ },
+ "84165": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/[SS6] Dynamic Friction/Simulated (2).client.lua"
+ },
+ "84792": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/[SS6] Dynamic Friction/Simulated (3).client.lua"
+ },
+ "74459": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/Plugins/[SS6] Dynamic Friction/Simulated.client.lua"
+ },
+ "84200": {
+  "class": "ModuleScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/README (2).lua"
+ },
+ "84827": {
+  "class": "ModuleScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/README (3).lua"
+ },
+ "74494": {
+  "class": "ModuleScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/A-Chassis Tune/README.lua"
+ },
+ "84035": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Back1/Lighto/Script (2).server.lua"
+ },
+ "84662": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Back1/Lighto/Script (3).server.lua"
+ },
+ "74329": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Back1/Lighto/Script.server.lua"
+ },
+ "84019": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Back2/Lighto/Script (2).server.lua"
+ },
+ "84646": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Back2/Lighto/Script (3).server.lua"
+ },
+ "74313": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Back2/Lighto/Script.server.lua"
+ },
+ "84027": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Back3/Lighto/Script (2).server.lua"
+ },
+ "84654": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Back3/Lighto/Script (3).server.lua"
+ },
+ "74321": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Back3/Lighto/Script.server.lua"
+ },
+ "84011": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Back4/Lighto/Script (2).server.lua"
+ },
+ "84638": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Back4/Lighto/Script (3).server.lua"
+ },
+ "74305": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Back4/Lighto/Script.server.lua"
+ },
+ "83846": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Dash1/Lighto/Script (2).server.lua"
+ },
+ "84473": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Dash1/Lighto/Script (3).server.lua"
+ },
+ "74140": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Dash1/Lighto/Script.server.lua"
+ },
+ "83838": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Dash2/Lighto/Script (2).server.lua"
+ },
+ "84465": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Dash2/Lighto/Script (3).server.lua"
+ },
+ "74132": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/Dash2/Lighto/Script.server.lua"
+ },
+ "83976": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PB1/Lighto/Script (2).server.lua"
+ },
+ "84603": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PB1/Lighto/Script (3).server.lua"
+ },
+ "74270": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PB1/Lighto/Script.server.lua"
+ },
+ "83970": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PB2/Lighto/Script (2).server.lua"
+ },
+ "84597": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PB2/Lighto/Script (3).server.lua"
+ },
+ "74264": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PB2/Lighto/Script.server.lua"
+ },
+ "83992": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PB3/Lighto/Script (2).server.lua"
+ },
+ "84619": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PB3/Lighto/Script (3).server.lua"
+ },
+ "74286": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PB3/Lighto/Script.server.lua"
+ },
+ "83984": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PB4/Lighto/Script (2).server.lua"
+ },
+ "84611": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PB4/Lighto/Script (3).server.lua"
+ },
+ "74278": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PB4/Lighto/Script.server.lua"
+ },
+ "83829": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PBTB1/Lighto/Script (2).server.lua"
+ },
+ "84456": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PBTB1/Lighto/Script (3).server.lua"
+ },
+ "74123": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PBTB1/Lighto/Script.server.lua"
+ },
+ "84002": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PBTB2/Lighto/Script (2).server.lua"
+ },
+ "84629": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PBTB2/Lighto/Script (3).server.lua"
+ },
+ "74296": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PBTB2/Lighto/Script.server.lua"
+ },
+ "83813": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PBTR1/Lighto/Script (2).server.lua"
+ },
+ "84440": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PBTR1/Lighto/Script (3).server.lua"
+ },
+ "74107": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PBTR1/Lighto/Script.server.lua"
+ },
+ "83821": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PBTR2/Lighto/Script (2).server.lua"
+ },
+ "84448": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PBTR2/Lighto/Script (3).server.lua"
+ },
+ "74115": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/PBTR2/Lighto/Script.server.lua"
+ },
+ "83962": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/S1/Lighto/Script (2).server.lua"
+ },
+ "84589": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/S1/Lighto/Script (3).server.lua"
+ },
+ "74256": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/S1/Lighto/Script.server.lua"
+ },
+ "83804": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/S2/Lighto/Script (2).server.lua"
+ },
+ "84431": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/S2/Lighto/Script (3).server.lua"
+ },
+ "74098": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/S2/Lighto/Script.server.lua"
+ },
+ "83787": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/S3/Lighto/Script (2).server.lua"
+ },
+ "84414": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/S3/Lighto/Script (3).server.lua"
+ },
+ "74081": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/S3/Lighto/Script.server.lua"
+ },
+ "83953": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/S4/Lighto/Script (2).server.lua"
+ },
+ "84580": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/S4/Lighto/Script (3).server.lua"
+ },
+ "74247": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/S4/Lighto/Script.server.lua"
+ },
+ "84039": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (10).server.lua"
+ },
+ "84393": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (11).server.lua"
+ },
+ "84394": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (12).server.lua"
+ },
+ "84395": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (13).server.lua"
+ },
+ "84460": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (14).server.lua"
+ },
+ "84666": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (15).server.lua"
+ },
+ "74061": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (2).server.lua"
+ },
+ "74062": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (3).server.lua"
+ },
+ "74127": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (4).server.lua"
+ },
+ "74333": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (5).server.lua"
+ },
+ "83766": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (6).server.lua"
+ },
+ "83767": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (7).server.lua"
+ },
+ "83768": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (8).server.lua"
+ },
+ "83833": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main (9).server.lua"
+ },
+ "74060": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/Body/Lightbar/_main.server.lua"
+ },
+ "83660": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Brake/Control (2).server.lua"
+ },
+ "84287": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Brake/Control (3).server.lua"
+ },
+ "73954": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Brake/Control.server.lua"
+ },
+ "83665": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Brake/Control/G/Lights3 (2).client.lua"
+ },
+ "84292": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Brake/Control/G/Lights3 (3).client.lua"
+ },
+ "73959": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Brake/Control/G/Lights3.client.lua"
+ },
+ "83653": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Headlight/Control (2).server.lua"
+ },
+ "84280": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Headlight/Control (3).server.lua"
+ },
+ "73947": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Headlight/Control.server.lua"
+ },
+ "83658": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Headlight/Control/G/Lights3 (2).client.lua"
+ },
+ "84285": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Headlight/Control/G/Lights3 (3).client.lua"
+ },
+ "73952": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Headlight/Control/G/Lights3.client.lua"
+ },
+ "83645": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Left/Control (2).server.lua"
+ },
+ "84272": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Left/Control (3).server.lua"
+ },
+ "73939": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Left/Control.server.lua"
+ },
+ "83650": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Left/Control/G/Lights3 (2).client.lua"
+ },
+ "84277": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Left/Control/G/Lights3 (3).client.lua"
+ },
+ "73944": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Left/Control/G/Lights3.client.lua"
+ },
+ "83599": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Pickup (2).server.lua"
+ },
+ "84226": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Pickup (3).server.lua"
+ },
+ "73893": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Pickup.server.lua"
+ },
+ "83638": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Right/Control (2).server.lua"
+ },
+ "84265": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Right/Control (3).server.lua"
+ },
+ "73932": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Right/Control.server.lua"
+ },
+ "83643": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Right/Control/G/Lights3 (2).client.lua"
+ },
+ "84270": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Right/Control/G/Lights3 (3).client.lua"
+ },
+ "73937": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/Right/Control/G/Lights3.client.lua"
+ },
+ "83682": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/SirenControl/Control/MBOV/Script (2).server.lua"
+ },
+ "84309": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/SirenControl/Control/MBOV/Script (3).server.lua"
+ },
+ "73976": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/SirenControl/Control/MBOV/Script.server.lua"
+ },
+ "83670": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/SirenControl/Control/TextLabel/LocalScript (2).client.lua"
+ },
+ "84297": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/SirenControl/Control/TextLabel/LocalScript (3).client.lua"
+ },
+ "73964": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/SirenControl/Control/TextLabel/LocalScript.client.lua"
+ },
+ "83601": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/car hit/Control (2).server.lua"
+ },
+ "84228": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/car hit/Control (3).server.lua"
+ },
+ "73895": {
+  "class": "Script",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/car hit/Control.server.lua"
+ },
+ "83604": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/car hit/Control/G/Horn (2).client.lua"
+ },
+ "84231": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/car hit/Control/G/Horn (3).client.lua"
+ },
+ "73898": {
+  "class": "LocalScript",
+  "file": "Workspace/2017 Dodge Charger 3.6L/DriveSeat/car hit/Control/G/Horn.client.lua"
+ },
+ "51381": {
+  "class": "Script",
+  "file": "Workspace/22_bldg/Props_Ext/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "51376": {
+  "class": "Script",
+  "file": "Workspace/22_bldg/Props_Ext/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "52613": {
+  "class": "Script",
+  "file": "Workspace/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "52629": {
+  "class": "Script",
+  "file": "Workspace/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "52638": {
+  "class": "Script",
+  "file": "Workspace/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "52654": {
+  "class": "Script",
+  "file": "Workspace/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "52663": {
+  "class": "Script",
+  "file": "Workspace/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "52679": {
+  "class": "Script",
+  "file": "Workspace/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "52688": {
+  "class": "Script",
+  "file": "Workspace/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "52604": {
+  "class": "Script",
+  "file": "Workspace/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "47033": {
+  "class": "Script",
+  "file": "Workspace/26_bldg/Bldg_Bottom/Bldg_D_Bot_15_Door_a/Door/Script.server.lua"
+ },
+ "48946": {
+  "class": "Script",
+  "file": "Workspace/26_bldg/Set_Dressing/Props_Ext/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "49002": {
+  "class": "Script",
+  "file": "Workspace/26_bldg/Set_Dressing/Props_Ext/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "49007": {
+  "class": "Script",
+  "file": "Workspace/26_bldg/Set_Dressing/Props_Ext/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "48941": {
+  "class": "Script",
+  "file": "Workspace/26_bldg/Set_Dressing/Props_Ext/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "49962": {
+  "class": "Script",
+  "file": "Workspace/27_bldg/Set_Dressing/windowBox_Interior/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "49972": {
+  "class": "Script",
+  "file": "Workspace/27_bldg/Set_Dressing/windowBox_Interior/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "49977": {
+  "class": "Script",
+  "file": "Workspace/27_bldg/Set_Dressing/windowBox_Interior/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "49987": {
+  "class": "Script",
+  "file": "Workspace/27_bldg/Set_Dressing/windowBox_Interior/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "49992": {
+  "class": "Script",
+  "file": "Workspace/27_bldg/Set_Dressing/windowBox_Interior/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "49957": {
+  "class": "Script",
+  "file": "Workspace/27_bldg/Set_Dressing/windowBox_Interior/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "46191": {
+  "class": "Script",
+  "file": "Workspace/28_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "46201": {
+  "class": "Script",
+  "file": "Workspace/28_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "46206": {
+  "class": "Script",
+  "file": "Workspace/28_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "46186": {
+  "class": "Script",
+  "file": "Workspace/28_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "62829": {
+  "class": "Script",
+  "file": "Workspace/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "62845": {
+  "class": "Script",
+  "file": "Workspace/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "62854": {
+  "class": "Script",
+  "file": "Workspace/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "62870": {
+  "class": "Script",
+  "file": "Workspace/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "62886": {
+  "class": "Script",
+  "file": "Workspace/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "62895": {
+  "class": "Script",
+  "file": "Workspace/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "62820": {
+  "class": "Script",
+  "file": "Workspace/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "92990": {
+  "class": "Script",
+  "file": "Workspace/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (10).server.lua"
+ },
+ "93000": {
+  "class": "Script",
+  "file": "Workspace/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (11).server.lua"
+ },
+ "93005": {
+  "class": "Script",
+  "file": "Workspace/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (12).server.lua"
+ },
+ "68300": {
+  "class": "Script",
+  "file": "Workspace/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "68310": {
+  "class": "Script",
+  "file": "Workspace/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "68315": {
+  "class": "Script",
+  "file": "Workspace/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "90605": {
+  "class": "Script",
+  "file": "Workspace/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "90610": {
+  "class": "Script",
+  "file": "Workspace/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "90620": {
+  "class": "Script",
+  "file": "Workspace/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "90625": {
+  "class": "Script",
+  "file": "Workspace/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "92985": {
+  "class": "Script",
+  "file": "Workspace/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (9).server.lua"
+ },
+ "68295": {
+  "class": "Script",
+  "file": "Workspace/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "50725": {
+  "class": "Script",
+  "file": "Workspace/38_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "50720": {
+  "class": "Script",
+  "file": "Workspace/38_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "58269": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (10).server.lua"
+ },
+ "58278": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (11).server.lua"
+ },
+ "58294": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (12).server.lua"
+ },
+ "58303": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (13).server.lua"
+ },
+ "59030": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (14).server.lua"
+ },
+ "59039": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (15).server.lua"
+ },
+ "59059": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (16).server.lua"
+ },
+ "73842": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (17).server.lua"
+ },
+ "73851": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (18).server.lua"
+ },
+ "73871": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (19).server.lua"
+ },
+ "41762": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "89257": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (20).server.lua"
+ },
+ "89266": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (21).server.lua"
+ },
+ "89282": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (22).server.lua"
+ },
+ "89298": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (23).server.lua"
+ },
+ "89307": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (24).server.lua"
+ },
+ "91637": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (25).server.lua"
+ },
+ "91646": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (26).server.lua"
+ },
+ "91662": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (27).server.lua"
+ },
+ "91678": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (28).server.lua"
+ },
+ "91687": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (29).server.lua"
+ },
+ "41778": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "41794": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "41803": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "45492": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "45501": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "45521": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "58253": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (9).server.lua"
+ },
+ "41753": {
+  "class": "Script",
+  "file": "Workspace/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "57528": {
+  "class": "Script",
+  "file": "Workspace/41_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "57519": {
+  "class": "Script",
+  "file": "Workspace/41_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "56714": {
+  "class": "Script",
+  "file": "Workspace/46_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "56709": {
+  "class": "Script",
+  "file": "Workspace/46_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "91274": {
+  "class": "Script",
+  "file": "Workspace/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (10).server.lua"
+ },
+ "91290": {
+  "class": "Script",
+  "file": "Workspace/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (11).server.lua"
+ },
+ "91299": {
+  "class": "Script",
+  "file": "Workspace/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (12).server.lua"
+ },
+ "42662": {
+  "class": "Script",
+  "file": "Workspace/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "42678": {
+  "class": "Script",
+  "file": "Workspace/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "42687": {
+  "class": "Script",
+  "file": "Workspace/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "88885": {
+  "class": "Script",
+  "file": "Workspace/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "88894": {
+  "class": "Script",
+  "file": "Workspace/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "88910": {
+  "class": "Script",
+  "file": "Workspace/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "88919": {
+  "class": "Script",
+  "file": "Workspace/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "91265": {
+  "class": "Script",
+  "file": "Workspace/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (9).server.lua"
+ },
+ "42653": {
+  "class": "Script",
+  "file": "Workspace/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "64348": {
+  "class": "Script",
+  "file": "Workspace/49_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "64358": {
+  "class": "Script",
+  "file": "Workspace/49_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "64363": {
+  "class": "Script",
+  "file": "Workspace/49_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "64343": {
+  "class": "Script",
+  "file": "Workspace/49_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "66775": {
+  "class": "Script",
+  "file": "Workspace/53_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "66785": {
+  "class": "Script",
+  "file": "Workspace/53_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "66790": {
+  "class": "Script",
+  "file": "Workspace/53_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "66770": {
+  "class": "Script",
+  "file": "Workspace/53_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "60748": {
+  "class": "Script",
+  "file": "Workspace/58_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "60743": {
+  "class": "Script",
+  "file": "Workspace/58_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "69255": {
+  "class": "Script",
+  "file": "Workspace/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (10).server.lua"
+ },
+ "69264": {
+  "class": "Script",
+  "file": "Workspace/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (11).server.lua"
+ },
+ "69155": {
+  "class": "Script",
+  "file": "Workspace/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "69171": {
+  "class": "Script",
+  "file": "Workspace/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "69187": {
+  "class": "Script",
+  "file": "Workspace/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "69196": {
+  "class": "Script",
+  "file": "Workspace/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "69205": {
+  "class": "Script",
+  "file": "Workspace/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "69221": {
+  "class": "Script",
+  "file": "Workspace/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "69230": {
+  "class": "Script",
+  "file": "Workspace/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "69246": {
+  "class": "Script",
+  "file": "Workspace/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (9).server.lua"
+ },
+ "69146": {
+  "class": "Script",
+  "file": "Workspace/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "69950": {
+  "class": "Script",
+  "file": "Workspace/8_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "69960": {
+  "class": "Script",
+  "file": "Workspace/8_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "69965": {
+  "class": "Script",
+  "file": "Workspace/8_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "69945": {
+  "class": "Script",
+  "file": "Workspace/8_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "54949": {
+  "class": "Script",
+  "file": "Workspace/9_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "54965": {
+  "class": "Script",
+  "file": "Workspace/9_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "54940": {
+  "class": "Script",
+  "file": "Workspace/9_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "80419": {
+  "class": "Script",
+  "file": "Workspace/Become small/Script.server.lua"
+ },
+ "54662": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (10).server.lua"
+ },
+ "62544": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (11).server.lua"
+ },
+ "62549": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (12).server.lua"
+ },
+ "64638": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (13).server.lua"
+ },
+ "64643": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (14).server.lua"
+ },
+ "64738": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (15).server.lua"
+ },
+ "64743": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (16).server.lua"
+ },
+ "45964": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "50899": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "50904": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "50913": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "50918": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "54329": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "54334": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "54657": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (9).server.lua"
+ },
+ "45959": {
+  "class": "Script",
+  "file": "Workspace/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "83403": {
+  "class": "ModuleScript",
+  "file": "Workspace/C8/A-Chassis Tune (2).lua"
+ },
+ "82859": {
+  "class": "ModuleScript",
+  "file": "Workspace/C8/A-Chassis Tune.lua"
+ },
+ "83595": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/A-Chassis Interface/Drive (2).client.lua"
+ },
+ "83051": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/A-Chassis Interface/Drive.client.lua"
+ },
+ "83571": {
+  "class": "Script",
+  "file": "Workspace/C8/A-Chassis Tune/Initialize (2).server.lua"
+ },
+ "83027": {
+  "class": "Script",
+  "file": "Workspace/C8/A-Chassis Tune/Initialize.server.lua"
+ },
+ "83572": {
+  "class": "ModuleScript",
+  "file": "Workspace/C8/A-Chassis Tune/Initialize/MiscWeld (2).lua"
+ },
+ "83028": {
+  "class": "ModuleScript",
+  "file": "Workspace/C8/A-Chassis Tune/Initialize/MiscWeld.lua"
+ },
+ "83563": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/0-60 timer/0-60Timer (2).client.lua"
+ },
+ "83019": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/0-60 timer/0-60Timer.client.lua"
+ },
+ "83406": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AC6_Controls_Module/Controls_AC6 (2).client.lua"
+ },
+ "82862": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AC6_Controls_Module/Controls_AC6.client.lua"
+ },
+ "83497": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AC6_MSteer_Camera (2).client.lua"
+ },
+ "82953": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AC6_MSteer_Camera.client.lua"
+ },
+ "83545": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AC6_Sound_Mod (2).client.lua"
+ },
+ "83001": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AC6_Sound_Mod.client.lua"
+ },
+ "83547": {
+  "class": "Script",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AC6_Sound_Mod/AC6_FE_Sounds/Handler (2).server.lua"
+ },
+ "83003": {
+  "class": "Script",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AC6_Sound_Mod/AC6_FE_Sounds/Handler.server.lua"
+ },
+ "83544": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AC6_Stock_Gauges/Gauges_AC6 (2).client.lua"
+ },
+ "83000": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AC6_Stock_Gauges/Gauges_AC6.client.lua"
+ },
+ "83551": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/Aerodynamics (2).client.lua"
+ },
+ "83007": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/Aerodynamics.client.lua"
+ },
+ "83553": {
+  "class": "Script",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/Aerodynamics/Aerodynamics/Handler (2).server.lua"
+ },
+ "83009": {
+  "class": "Script",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/Aerodynamics/Aerodynamics/Handler.server.lua"
+ },
+ "83554": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AerodynamicsN (2).client.lua"
+ },
+ "83010": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AerodynamicsN.client.lua"
+ },
+ "83556": {
+  "class": "Script",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AerodynamicsN/Aerodynamics/Handler (2).server.lua"
+ },
+ "83012": {
+  "class": "Script",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/AerodynamicsN/Aerodynamics/Handler.server.lua"
+ },
+ "83560": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/Fogs/Fogs (2).client.lua"
+ },
+ "83016": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/Fogs/Fogs.client.lua"
+ },
+ "83558": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/Lights/Lights (2).client.lua"
+ },
+ "83014": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/Lights/Lights.client.lua"
+ },
+ "83518": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/[SS6] Dynamic Friction/Simulated (2).client.lua"
+ },
+ "82974": {
+  "class": "LocalScript",
+  "file": "Workspace/C8/A-Chassis Tune/Plugins/[SS6] Dynamic Friction/Simulated.client.lua"
+ },
+ "83573": {
+  "class": "ModuleScript",
+  "file": "Workspace/C8/A-Chassis Tune/README (2).lua"
+ },
+ "83029": {
+  "class": "ModuleScript",
+  "file": "Workspace/C8/A-Chassis Tune/README.lua"
+ },
+ "95799": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/Chassis.lua"
+ },
+ "95800": {
+  "class": "LocalScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/Driver.client.lua"
+ },
+ "95809": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/Effects.lua"
+ },
+ "95810": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/InputImageLibrary.lua"
+ },
+ "95811": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/InputImageLibrary/Spritesheet.lua"
+ },
+ "95814": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/InputImageLibrary/Spritesheets/XboxOne/Dark.lua"
+ },
+ "95815": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/InputImageLibrary/Spritesheets/XboxOne/Light.lua"
+ },
+ "95816": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/Keymap.lua"
+ },
+ "95817": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/LocalVehicleGui.lua"
+ },
+ "95836": {
+  "class": "LocalScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/LocalVehiclePromptGui.client.lua"
+ },
+ "95849": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/LocalVehicleSeating.lua"
+ },
+ "95850": {
+  "class": "LocalScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/Passenger.client.lua"
+ },
+ "95852": {
+  "class": "Script",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/Vehicle.server.lua"
+ },
+ "95853": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarBlack/Scripts/VehicleSeating.lua"
+ },
+ "95011": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/Chassis.lua"
+ },
+ "95012": {
+  "class": "LocalScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/Driver.client.lua"
+ },
+ "95021": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/Effects.lua"
+ },
+ "95022": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/InputImageLibrary.lua"
+ },
+ "95023": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/InputImageLibrary/Spritesheet.lua"
+ },
+ "95026": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/InputImageLibrary/Spritesheets/XboxOne/Dark.lua"
+ },
+ "95027": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/InputImageLibrary/Spritesheets/XboxOne/Light.lua"
+ },
+ "95028": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/Keymap.lua"
+ },
+ "95029": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/LocalVehicleGui.lua"
+ },
+ "95048": {
+  "class": "LocalScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/LocalVehiclePromptGui.client.lua"
+ },
+ "95061": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/LocalVehicleSeating.lua"
+ },
+ "95062": {
+  "class": "LocalScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/Passenger.client.lua"
+ },
+ "95064": {
+  "class": "Script",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/Vehicle.server.lua"
+ },
+ "95065": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarRed/Scripts/VehicleSeating.lua"
+ },
+ "95405": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/Chassis.lua"
+ },
+ "95406": {
+  "class": "LocalScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/Driver.client.lua"
+ },
+ "95415": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/Effects.lua"
+ },
+ "95416": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/InputImageLibrary.lua"
+ },
+ "95417": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/InputImageLibrary/Spritesheet.lua"
+ },
+ "95420": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/InputImageLibrary/Spritesheets/XboxOne/Dark.lua"
+ },
+ "95421": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/InputImageLibrary/Spritesheets/XboxOne/Light.lua"
+ },
+ "95422": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/Keymap.lua"
+ },
+ "95423": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/LocalVehicleGui.lua"
+ },
+ "95442": {
+  "class": "LocalScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/LocalVehiclePromptGui.client.lua"
+ },
+ "95455": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/LocalVehicleSeating.lua"
+ },
+ "95456": {
+  "class": "LocalScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/Passenger.client.lua"
+ },
+ "95458": {
+  "class": "Script",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/Vehicle.server.lua"
+ },
+ "95459": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/CarWhite/Scripts/VehicleSeating.lua"
+ },
+ "95888": {
+  "class": "Script",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/Read Me !!!.server.lua"
+ },
+ "95877": {
+  "class": "Script",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/Spawner/Screen/Spawn/Frame/TextButton/ButtonScriptONE (2).server.lua"
+ },
+ "95885": {
+  "class": "Script",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/Spawner/Screen/Spawn/Frame/TextButton/ButtonScriptONE (3).server.lua"
+ },
+ "95869": {
+  "class": "Script",
+  "file": "Workspace/Car Parking + Car Spawner By _ BroxbloxGaming/Spawner/Screen/Spawn/Frame/TextButton/ButtonScriptONE.server.lua"
+ },
+ "58439": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Button/Activate (2).server.lua"
+ },
+ "74520": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Button/Activate (3).server.lua"
+ },
+ "39041": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Button/Activate.server.lua"
+ },
+ "58801": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Script (2).server.lua"
+ },
+ "74521": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Script (3).server.lua"
+ },
+ "39038": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Script.server.lua"
+ },
+ "74600": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Body/qPerfectionWeld.server.lua"
+ },
+ "39121": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune.lua"
+ },
+ "39146": {
+  "class": "LocalScript",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/A-Chassis Interface/Drive.client.lua"
+ },
+ "39122": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/Initialize.server.lua"
+ },
+ "39123": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/Initialize/MiscWeld.lua"
+ },
+ "39178": {
+  "class": "LocalScript",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/Plugins/AC6_Controls_Module/Controls_AC6.client.lua"
+ },
+ "39281": {
+  "class": "LocalScript",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/Plugins/AC6_MSteer_Camera.client.lua"
+ },
+ "39275": {
+  "class": "LocalScript",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/Plugins/AC6_Stock_Sound.client.lua"
+ },
+ "39277": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/Plugins/AC6_Stock_Sound/AC6_FE_Sounds/Handler.server.lua"
+ },
+ "39282": {
+  "class": "LocalScript",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/Plugins/Backfire [FE+].client.lua"
+ },
+ "39284": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/Plugins/Backfire [FE+]/Backfire_FE/Handler.server.lua"
+ },
+ "39292": {
+  "class": "LocalScript",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/Plugins/NFSHP_GAUGE/Gauge/Gauges_AC6.client.lua"
+ },
+ "39269": {
+  "class": "LocalScript",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/Plugins/Smoke [FE+].client.lua"
+ },
+ "39271": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/Plugins/Smoke [FE+]/Smoke_FE/Handler.server.lua"
+ },
+ "39274": {
+  "class": "LocalScript",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/Plugins/Smoke.client.lua"
+ },
+ "39168": {
+  "class": "LocalScript",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/Plugins/[SS6] Dynamic Friction/Simulated.client.lua"
+ },
+ "39124": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Lamborghini by Shov_blaze/A-Chassis Tune/README.lua"
+ },
+ "74748": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Camera.lua"
+ },
+ "74749": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Camera/CameraModes.lua"
+ },
+ "74754": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Camera/ChaseCamera.lua"
+ },
+ "74757": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Camera/ChaseCamera/Gamepad.lua"
+ },
+ "74758": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Camera/ChaseCamera/KeyboardAndMouse.lua"
+ },
+ "74756": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Camera/ChaseCamera/Touch.lua"
+ },
+ "74755": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Camera/ChaseCamera/pitchAndYawFromDirection.lua"
+ },
+ "74750": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Camera/FixedCamera.lua"
+ },
+ "74751": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Camera/InteriorCamera.lua"
+ },
+ "74752": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Camera/InteriorCamera/setCharacterVisible.lua"
+ },
+ "74782": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/ClientController.server.lua"
+ },
+ "74784": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/ClientController/DestructionHandler.server.lua"
+ },
+ "74783": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/ClientController/setJumpingEnabled.lua"
+ },
+ "74742": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/FX.server.lua"
+ },
+ "74746": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/FX/Audio.lua"
+ },
+ "74744": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/FX/Particles.lua"
+ },
+ "74747": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/FX/getAverageWheelSlip.lua"
+ },
+ "74745": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/FX/getSuspensionLength.lua"
+ },
+ "74743": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/FX/playRandomSound.lua"
+ },
+ "74652": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Input.lua"
+ },
+ "74689": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Input/Gamepad.lua"
+ },
+ "74741": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Input/KeyboardAndMouse.lua"
+ },
+ "74655": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Input/Touch.lua"
+ },
+ "74654": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Input/cycleCameraModeHandler.lua"
+ },
+ "74690": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Input/exitHandlerAsync.lua"
+ },
+ "74653": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Input/getStringForKeyCode.lua"
+ },
+ "74691": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Input/handBrakeHandler.lua"
+ },
+ "74740": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Input/nitroHandler.lua"
+ },
+ "74780": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/InputCategorizer.lua"
+ },
+ "74781": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/InputCategorizer/Signal.lua"
+ },
+ "74759": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/Speedometer.lua"
+ },
+ "74786": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Client/disconnectAndClear.lua"
+ },
+ "74648": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Constants.lua"
+ },
+ "74642": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Controller.lua"
+ },
+ "74645": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Scripts/Server/ConstraintUpdater.server.lua"
+ },
+ "74647": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Scripts/Server/Occupant.server.lua"
+ },
+ "74644": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Scripts/Server/Redresser.server.lua"
+ },
+ "74646": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Scripts/Server/Replication.server.lua"
+ },
+ "74650": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/Units.lua"
+ },
+ "74649": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Scripts/lerp.lua"
+ },
+ "58736": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/Chassis.lua"
+ },
+ "58782": {
+  "class": "LocalScript",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/Driver.client.lua"
+ },
+ "58737": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/Effects.lua"
+ },
+ "58738": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/InputImageLibrary.lua"
+ },
+ "58739": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/InputImageLibrary/Spritesheet.lua"
+ },
+ "58742": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/InputImageLibrary/Spritesheets/XboxOne/Dark.lua"
+ },
+ "58743": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/InputImageLibrary/Spritesheets/XboxOne/Light.lua"
+ },
+ "58744": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/Keymap.lua"
+ },
+ "58745": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/LocalVehicleGui.lua"
+ },
+ "58769": {
+  "class": "LocalScript",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/LocalVehiclePromptGui.client.lua"
+ },
+ "58764": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/LocalVehicleSeating.lua"
+ },
+ "58767": {
+  "class": "LocalScript",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/Passenger.client.lua"
+ },
+ "58766": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/Vehicle.server.lua"
+ },
+ "58765": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car spawner/Station/Sedan/Scripts/VehicleSeating.lua"
+ },
+ "74843": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Wheels/WheelFL/Tire/qPerfectionWeld.server.lua"
+ },
+ "74870": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Wheels/WheelFR/Tire/qPerfectionWeld.server.lua"
+ },
+ "74799": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Wheels/WheelRL/Tire/qPerfectionWeld.server.lua"
+ },
+ "74821": {
+  "class": "Script",
+  "file": "Workspace/Car spawner/Station/Wheels/WheelRR/Tire/qPerfectionWeld.server.lua"
+ },
+ "79601": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera (2).lua"
+ },
+ "79997": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera (3).lua"
+ },
+ "80393": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera (4).lua"
+ },
+ "40222": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera.lua"
+ },
+ "79611": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/CameraModes (2).lua"
+ },
+ "80007": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/CameraModes (3).lua"
+ },
+ "80403": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/CameraModes (4).lua"
+ },
+ "40232": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/CameraModes.lua"
+ },
+ "79604": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera (2).lua"
+ },
+ "80000": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera (3).lua"
+ },
+ "80396": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera (4).lua"
+ },
+ "40225": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera.lua"
+ },
+ "79608": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/Gamepad (2).lua"
+ },
+ "80004": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/Gamepad (3).lua"
+ },
+ "80400": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/Gamepad (4).lua"
+ },
+ "40229": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/Gamepad.lua"
+ },
+ "79606": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/KeyboardAndMouse (2).lua"
+ },
+ "80002": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/KeyboardAndMouse (3).lua"
+ },
+ "80398": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/KeyboardAndMouse (4).lua"
+ },
+ "40227": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/KeyboardAndMouse.lua"
+ },
+ "79607": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/Touch (2).lua"
+ },
+ "80003": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/Touch (3).lua"
+ },
+ "80399": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/Touch (4).lua"
+ },
+ "40228": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/Touch.lua"
+ },
+ "79605": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/pitchAndYawFromDirection (2).lua"
+ },
+ "80001": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/pitchAndYawFromDirection (3).lua"
+ },
+ "80397": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/pitchAndYawFromDirection (4).lua"
+ },
+ "40226": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/ChaseCamera/pitchAndYawFromDirection.lua"
+ },
+ "79610": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/FixedCamera (2).lua"
+ },
+ "80006": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/FixedCamera (3).lua"
+ },
+ "80402": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/FixedCamera (4).lua"
+ },
+ "40231": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/FixedCamera.lua"
+ },
+ "79602": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/InteriorCamera (2).lua"
+ },
+ "79998": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/InteriorCamera (3).lua"
+ },
+ "80394": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/InteriorCamera (4).lua"
+ },
+ "40223": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/InteriorCamera.lua"
+ },
+ "79603": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/InteriorCamera/setCharacterVisible (2).lua"
+ },
+ "79999": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/InteriorCamera/setCharacterVisible (3).lua"
+ },
+ "80395": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/InteriorCamera/setCharacterVisible (4).lua"
+ },
+ "40224": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Camera/InteriorCamera/setCharacterVisible.lua"
+ },
+ "79612": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Client/ClientController (2).server.lua"
+ },
+ "80008": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Client/ClientController (3).server.lua"
+ },
+ "80404": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Client/ClientController (4).server.lua"
+ },
+ "40233": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Client/ClientController.server.lua"
+ },
+ "79613": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Client/ClientController/DestructionHandler (2).server.lua"
+ },
+ "80009": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Client/ClientController/DestructionHandler (3).server.lua"
+ },
+ "80405": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Client/ClientController/DestructionHandler (4).server.lua"
+ },
+ "40234": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Client/ClientController/DestructionHandler.server.lua"
+ },
+ "79615": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/ClientController/setJumpingEnabled (2).lua"
+ },
+ "80011": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/ClientController/setJumpingEnabled (3).lua"
+ },
+ "80407": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/ClientController/setJumpingEnabled (4).lua"
+ },
+ "40236": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/ClientController/setJumpingEnabled.lua"
+ },
+ "79505": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Client/FX (2).server.lua"
+ },
+ "79901": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Client/FX (3).server.lua"
+ },
+ "80297": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Client/FX (4).server.lua"
+ },
+ "40126": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Client/FX.server.lua"
+ },
+ "79508": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/Audio (2).lua"
+ },
+ "79904": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/Audio (3).lua"
+ },
+ "80300": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/Audio (4).lua"
+ },
+ "40129": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/Audio.lua"
+ },
+ "79509": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/Particles (2).lua"
+ },
+ "79905": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/Particles (3).lua"
+ },
+ "80301": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/Particles (4).lua"
+ },
+ "40130": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/Particles.lua"
+ },
+ "79506": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/getAverageWheelSlip (2).lua"
+ },
+ "79902": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/getAverageWheelSlip (3).lua"
+ },
+ "80298": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/getAverageWheelSlip (4).lua"
+ },
+ "40127": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/getAverageWheelSlip.lua"
+ },
+ "79510": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/getSuspensionLength (2).lua"
+ },
+ "79906": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/getSuspensionLength (3).lua"
+ },
+ "80302": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/getSuspensionLength (4).lua"
+ },
+ "40131": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/getSuspensionLength.lua"
+ },
+ "79507": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/playRandomSound (2).lua"
+ },
+ "79903": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/playRandomSound (3).lua"
+ },
+ "80299": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/playRandomSound (4).lua"
+ },
+ "40128": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/FX/playRandomSound.lua"
+ },
+ "79511": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input (2).lua"
+ },
+ "79907": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input (3).lua"
+ },
+ "80303": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input (4).lua"
+ },
+ "40132": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input.lua"
+ },
+ "79566": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/Gamepad (2).lua"
+ },
+ "79962": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/Gamepad (3).lua"
+ },
+ "80358": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/Gamepad (4).lua"
+ },
+ "40187": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/Gamepad.lua"
+ },
+ "79560": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/KeyboardAndMouse (2).lua"
+ },
+ "79956": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/KeyboardAndMouse (3).lua"
+ },
+ "80352": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/KeyboardAndMouse (4).lua"
+ },
+ "40181": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/KeyboardAndMouse.lua"
+ },
+ "79567": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/Touch (2).lua"
+ },
+ "79963": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/Touch (3).lua"
+ },
+ "80359": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/Touch (4).lua"
+ },
+ "40188": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/Touch.lua"
+ },
+ "79565": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/cycleCameraModeHandler (2).lua"
+ },
+ "79961": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/cycleCameraModeHandler (3).lua"
+ },
+ "80357": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/cycleCameraModeHandler (4).lua"
+ },
+ "40186": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/cycleCameraModeHandler.lua"
+ },
+ "79564": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/exitHandlerAsync (2).lua"
+ },
+ "79960": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/exitHandlerAsync (3).lua"
+ },
+ "80356": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/exitHandlerAsync (4).lua"
+ },
+ "40185": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/exitHandlerAsync.lua"
+ },
+ "79562": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/getStringForKeyCode (2).lua"
+ },
+ "79958": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/getStringForKeyCode (3).lua"
+ },
+ "80354": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/getStringForKeyCode (4).lua"
+ },
+ "40183": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/getStringForKeyCode.lua"
+ },
+ "79561": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/handBrakeHandler (2).lua"
+ },
+ "79957": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/handBrakeHandler (3).lua"
+ },
+ "80353": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/handBrakeHandler (4).lua"
+ },
+ "40182": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/handBrakeHandler.lua"
+ },
+ "79563": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/nitroHandler (2).lua"
+ },
+ "79959": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/nitroHandler (3).lua"
+ },
+ "80355": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/nitroHandler (4).lua"
+ },
+ "40184": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Input/nitroHandler.lua"
+ },
+ "79504": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/InputCategorizer (2).lua"
+ },
+ "79900": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/InputCategorizer (3).lua"
+ },
+ "80296": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/InputCategorizer (4).lua"
+ },
+ "40125": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/InputCategorizer.lua"
+ },
+ "79483": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Speedometer (2).lua"
+ },
+ "79879": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Speedometer (3).lua"
+ },
+ "80275": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Speedometer (4).lua"
+ },
+ "40104": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/Speedometer.lua"
+ },
+ "79616": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/disconnectAndClear (2).lua"
+ },
+ "80012": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/disconnectAndClear (3).lua"
+ },
+ "80408": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/disconnectAndClear (4).lua"
+ },
+ "40237": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Client/disconnectAndClear.lua"
+ },
+ "79623": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Constants (2).lua"
+ },
+ "80019": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Constants (3).lua"
+ },
+ "80415": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Constants (4).lua"
+ },
+ "40244": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Constants.lua"
+ },
+ "79481": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Controller (2).lua"
+ },
+ "79877": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Controller (3).lua"
+ },
+ "80273": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Controller (4).lua"
+ },
+ "40102": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Controller.lua"
+ },
+ "79619": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/ConstraintUpdater (2).server.lua"
+ },
+ "80015": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/ConstraintUpdater (3).server.lua"
+ },
+ "80411": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/ConstraintUpdater (4).server.lua"
+ },
+ "40240": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/ConstraintUpdater.server.lua"
+ },
+ "79620": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/Occupant (2).server.lua"
+ },
+ "80016": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/Occupant (3).server.lua"
+ },
+ "80412": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/Occupant (4).server.lua"
+ },
+ "40241": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/Occupant.server.lua"
+ },
+ "79621": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/Redresser (2).server.lua"
+ },
+ "80017": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/Redresser (3).server.lua"
+ },
+ "80413": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/Redresser (4).server.lua"
+ },
+ "40242": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/Redresser.server.lua"
+ },
+ "79618": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/Replication (2).server.lua"
+ },
+ "80014": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/Replication (3).server.lua"
+ },
+ "80410": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/Replication (4).server.lua"
+ },
+ "40239": {
+  "class": "Script",
+  "file": "Workspace/Car/Scripts/Server/Replication.server.lua"
+ },
+ "79622": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Units (2).lua"
+ },
+ "80018": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Units (3).lua"
+ },
+ "80414": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Units (4).lua"
+ },
+ "40243": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/Units.lua"
+ },
+ "79480": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/lerp (2).lua"
+ },
+ "79876": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/lerp (3).lua"
+ },
+ "80272": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/lerp (4).lua"
+ },
+ "40101": {
+  "class": "ModuleScript",
+  "file": "Workspace/Car/Scripts/lerp.lua"
+ },
+ "12878": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/14_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "12894": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/14_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "12903": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/14_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "12869": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/14_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "13792": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/16_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "13851": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/16_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "13856": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/16_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "13787": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/16_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "27845": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "27861": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "27870": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "27886": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "27895": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "27911": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "27920": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "27836": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/1_BLDG/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "28255": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/1_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "28274": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/1_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "28279": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/1_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "28250": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/1_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "16242": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/22_bldg/Props_Ext/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "16237": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/22_bldg/Props_Ext/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "17474": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "17490": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "17499": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "17515": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "17524": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "17540": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "17549": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "17465": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/25_bldg/Set_Dressing/CafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "17867": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/26_bldg/Bldg_Bottom/Bldg_D_Bot_15_Door_a/Door/Script.server.lua"
+ },
+ "19780": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/26_bldg/Set_Dressing/Props_Ext/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "19836": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/26_bldg/Set_Dressing/Props_Ext/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "19841": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/26_bldg/Set_Dressing/Props_Ext/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "19775": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/26_bldg/Set_Dressing/Props_Ext/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "20796": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/27_bldg/Set_Dressing/windowBox_Interior/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "20806": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/27_bldg/Set_Dressing/windowBox_Interior/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "20811": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/27_bldg/Set_Dressing/windowBox_Interior/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "20821": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/27_bldg/Set_Dressing/windowBox_Interior/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "20826": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/27_bldg/Set_Dressing/windowBox_Interior/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "20791": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/27_bldg/Set_Dressing/windowBox_Interior/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "21062": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/28_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "21072": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/28_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "21077": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/28_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "21057": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/28_bldg/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "13354": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "13370": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "13379": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "13395": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "13411": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "13420": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "13345": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/30_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "23678": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "23688": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "23693": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "23673": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/37_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "24253": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/38_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "24248": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/38_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "33629": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (10).server.lua"
+ },
+ "33638": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (11).server.lua"
+ },
+ "33654": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (12).server.lua"
+ },
+ "33663": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (13).server.lua"
+ },
+ "8444": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "8464": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "25037": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "25046": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "25062": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "25078": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "25087": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "33613": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (9).server.lua"
+ },
+ "8435": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/40_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "34713": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/41_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "34704": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/41_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "33399": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/46_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "33394": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/46_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "28772": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "28788": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "28797": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "28763": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/47_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "30386": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/49_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "30396": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/49_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "30401": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/49_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "30381": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/49_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "32457": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/53_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "32467": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/53_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "32472": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/53_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "32452": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/53_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "26541": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/58_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "26536": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/58_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "9412": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (10).server.lua"
+ },
+ "9421": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (11).server.lua"
+ },
+ "9312": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "9328": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "9344": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "9353": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "9362": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "9378": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "9387": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "9403": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (9).server.lua"
+ },
+ "9303": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/5_BLDG/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "10107": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/8_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "10117": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/8_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "10122": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/8_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "10102": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/8_BLDG/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "10798": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/9_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "10814": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/9_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "10789": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/9_bldg/Set_Dressing/cafeSet/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "23406": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "23416": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "23421": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "23431": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "23436": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "23452": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "23457": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "23401": {
+  "class": "Script",
+  "file": "Workspace/City_Template/CityTemplateBuildings/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "38118": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (10).server.lua"
+ },
+ "38127": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (11).server.lua"
+ },
+ "38132": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (12).server.lua"
+ },
+ "38141": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (13).server.lua"
+ },
+ "38146": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (14).server.lua"
+ },
+ "38155": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (15).server.lua"
+ },
+ "38160": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (16).server.lua"
+ },
+ "38062": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "38071": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "38076": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "38085": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "38090": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "38099": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "38104": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "38113": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (9).server.lua"
+ },
+ "38057": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/BusStops/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "36943": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (10).server.lua"
+ },
+ "36953": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (11).server.lua"
+ },
+ "36958": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (12).server.lua"
+ },
+ "36883": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "36893": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "36898": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "36908": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "36913": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "36923": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "36928": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "36938": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (9).server.lua"
+ },
+ "36878": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "37569": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "37860": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "37865": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "37564": {
+  "class": "Script",
+  "file": "Workspace/City_Template/Streets_Sidewalks/Street_SetDressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "7636": {
+  "class": "Script",
+  "file": "Workspace/Endorsed Models/Modular Building Kit/Set Dressing/Street Set Dressing/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "7631": {
+  "class": "Script",
+  "file": "Workspace/Endorsed Models/Modular Building Kit/Set Dressing/Street Set Dressing/Bus_Stop_01_A/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "7664": {
+  "class": "Script",
+  "file": "Workspace/Endorsed Models/Modular Building Kit/Set Dressing/Street Set Dressing/cafeChair_a/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "7704": {
+  "class": "Script",
+  "file": "Workspace/Endorsed Models/Modular Building Kit/Set Dressing/Street Set Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "7699": {
+  "class": "Script",
+  "file": "Workspace/Endorsed Models/Modular Building Kit/Set Dressing/Street Set Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "6394": {
+  "class": "Script",
+  "file": "Workspace/Endorsed Models/PrefabBuildings/H/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "6404": {
+  "class": "Script",
+  "file": "Workspace/Endorsed Models/PrefabBuildings/H/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "6409": {
+  "class": "Script",
+  "file": "Workspace/Endorsed Models/PrefabBuildings/H/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "6419": {
+  "class": "Script",
+  "file": "Workspace/Endorsed Models/PrefabBuildings/H/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "6424": {
+  "class": "Script",
+  "file": "Workspace/Endorsed Models/PrefabBuildings/H/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "6440": {
+  "class": "Script",
+  "file": "Workspace/Endorsed Models/PrefabBuildings/H/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "6445": {
+  "class": "Script",
+  "file": "Workspace/Endorsed Models/PrefabBuildings/H/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "6389": {
+  "class": "Script",
+  "file": "Workspace/Endorsed Models/PrefabBuildings/H/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "81712": {
+  "class": "Script",
+  "file": "Workspace/F-14/Plane/Crash.server.lua"
+ },
+ "81745": {
+  "class": "Script",
+  "file": "Workspace/F-14/Plane/MainParts/Seat/Giver.server.lua"
+ },
+ "81753": {
+  "class": "LocalScript",
+  "file": "Workspace/F-14/Plane/MainParts/Seat/Plane/Ejector.client.lua"
+ },
+ "81754": {
+  "class": "LocalScript",
+  "file": "Workspace/F-14/Plane/MainParts/Seat/Plane/Enabler.client.lua"
+ },
+ "81748": {
+  "class": "Script",
+  "file": "Workspace/F-14/Plane/MainParts/Seat/Plane/FireMain/BombM.server.lua"
+ },
+ "81749": {
+  "class": "Script",
+  "file": "Workspace/F-14/Plane/MainParts/Seat/Plane/FireMain/MissileM.server.lua"
+ },
+ "81752": {
+  "class": "LocalScript",
+  "file": "Workspace/F-14/Plane/MainParts/Seat/Plane/Main.client.lua"
+ },
+ "81716": {
+  "class": "Script",
+  "file": "Workspace/F-14/Plane/Weld.server.lua"
+ },
+ "43589": {
+  "class": "Script",
+  "file": "Workspace/Helicopter/Aircraft Seat/Script (2).server.lua"
+ },
+ "43587": {
+  "class": "Script",
+  "file": "Workspace/Helicopter/Aircraft Seat/Script.server.lua"
+ },
+ "43588": {
+  "class": "LocalScript",
+  "file": "Workspace/Helicopter/Aircraft Seat/Script/LocalScript.client.lua"
+ },
+ "43593": {
+  "class": "Script",
+  "file": "Workspace/Helicopter/Regen/regen.server.lua"
+ },
+ "43590": {
+  "class": "Script",
+  "file": "Workspace/Helicopter/Weld Script.server.lua"
+ },
+ "41279": {
+  "class": "Script",
+  "file": "Workspace/Jeep spawner/Button/Activate.server.lua"
+ },
+ "41276": {
+  "class": "Script",
+  "file": "Workspace/Jeep spawner/Script.server.lua"
+ },
+ "41350": {
+  "class": "Script",
+  "file": "Workspace/Jeep spawner/Station/Jeep/CarScript.server.lua"
+ },
+ "41351": {
+  "class": "LocalScript",
+  "file": "Workspace/Jeep spawner/Station/Jeep/CarScript/LocalCarScript.client.lua"
+ },
+ "41353": {
+  "class": "ModuleScript",
+  "file": "Workspace/Jeep spawner/Station/Jeep/CarScript/RaycastModule.lua"
+ },
+ "41511": {
+  "class": "Script",
+  "file": "Workspace/Jeep/CarScript (2).server.lua"
+ },
+ "41431": {
+  "class": "Script",
+  "file": "Workspace/Jeep/CarScript.server.lua"
+ },
+ "41512": {
+  "class": "LocalScript",
+  "file": "Workspace/Jeep/CarScript/LocalCarScript (2).client.lua"
+ },
+ "41432": {
+  "class": "LocalScript",
+  "file": "Workspace/Jeep/CarScript/LocalCarScript.client.lua"
+ },
+ "41514": {
+  "class": "ModuleScript",
+  "file": "Workspace/Jeep/CarScript/RaycastModule (2).lua"
+ },
+ "41434": {
+  "class": "ModuleScript",
+  "file": "Workspace/Jeep/CarScript/RaycastModule.lua"
+ },
+ "94661": {
+  "class": "Script",
+  "file": "Workspace/Jeep/StamperFloorRemover (2).server.lua"
+ },
+ "96074": {
+  "class": "Script",
+  "file": "Workspace/Jeep/StamperFloorRemover (3).server.lua"
+ },
+ "80604": {
+  "class": "Script",
+  "file": "Workspace/Jeep/StamperFloorRemover.server.lua"
+ },
+ "94655": {
+  "class": "Script",
+  "file": "Workspace/Jeep/VehicleScript (2).server.lua"
+ },
+ "96068": {
+  "class": "Script",
+  "file": "Workspace/Jeep/VehicleScript (3).server.lua"
+ },
+ "80598": {
+  "class": "Script",
+  "file": "Workspace/Jeep/VehicleScript.server.lua"
+ },
+ "94662": {
+  "class": "Script",
+  "file": "Workspace/Jeep/VehicleSmashScript (2).server.lua"
+ },
+ "96075": {
+  "class": "Script",
+  "file": "Workspace/Jeep/VehicleSmashScript (3).server.lua"
+ },
+ "80605": {
+  "class": "Script",
+  "file": "Workspace/Jeep/VehicleSmashScript.server.lua"
+ },
+ "72510": {
+  "class": "Script",
+  "file": "Workspace/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "72520": {
+  "class": "Script",
+  "file": "Workspace/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "72525": {
+  "class": "Script",
+  "file": "Workspace/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "72535": {
+  "class": "Script",
+  "file": "Workspace/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "72540": {
+  "class": "Script",
+  "file": "Workspace/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "72556": {
+  "class": "Script",
+  "file": "Workspace/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "72561": {
+  "class": "Script",
+  "file": "Workspace/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "72505": {
+  "class": "Script",
+  "file": "Workspace/K/Set_Dressing/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "82667": {
+  "class": "LocalScript",
+  "file": "Workspace/Lazer Gun Giver/EquipmentSpawner/HyperlaserGun/MouseIcon.client.lua"
+ },
+ "82669": {
+  "class": "Script",
+  "file": "Workspace/Lazer Gun Giver/EquipmentSpawner/HyperlaserGun/Script (2).server.lua"
+ },
+ "82670": {
+  "class": "Script",
+  "file": "Workspace/Lazer Gun Giver/EquipmentSpawner/HyperlaserGun/Script (3).server.lua"
+ },
+ "82668": {
+  "class": "Script",
+  "file": "Workspace/Lazer Gun Giver/EquipmentSpawner/HyperlaserGun/Script.server.lua"
+ },
+ "82666": {
+  "class": "LocalScript",
+  "file": "Workspace/Lazer Gun Giver/EquipmentSpawner/HyperlaserGun/ToolScript.client.lua"
+ },
+ "82655": {
+  "class": "Script",
+  "file": "Workspace/Lazer Gun Giver/EquipmentSpawner/Script.server.lua"
+ },
+ "82591": {
+  "class": "LocalScript",
+  "file": "Workspace/Machine Gun Spawn/Butts Pwnage/Local Gui.client.lua"
+ },
+ "82592": {
+  "class": "LocalScript",
+  "file": "Workspace/Machine Gun Spawn/Butts Pwnage/LocalScript.client.lua"
+ },
+ "82622": {
+  "class": "Script",
+  "file": "Workspace/Machine Gun Spawn/EquipmentSpawner/Script (2).server.lua"
+ },
+ "82580": {
+  "class": "Script",
+  "file": "Workspace/Machine Gun Spawn/EquipmentSpawner/Script.server.lua"
+ },
+ "82632": {
+  "class": "LocalScript",
+  "file": "Workspace/Machine Gun Spawn/MP5K/BackupWeld.client.lua"
+ },
+ "82633": {
+  "class": "LocalScript",
+  "file": "Workspace/Machine Gun Spawn/MP5K/Client.client.lua"
+ },
+ "82634": {
+  "class": "LocalScript",
+  "file": "Workspace/Machine Gun Spawn/MP5K/Crouch.client.lua"
+ },
+ "82643": {
+  "class": "Script",
+  "file": "Workspace/Machine Gun Spawn/MP5K/Muzzle/qPerfectionWeld.server.lua"
+ },
+ "82635": {
+  "class": "LocalScript",
+  "file": "Workspace/Machine Gun Spawn/MP5K/Prone.client.lua"
+ },
+ "82630": {
+  "class": "Script",
+  "file": "Workspace/Machine Gun Spawn/MP5K/Server.server.lua"
+ },
+ "82631": {
+  "class": "Script",
+  "file": "Workspace/Machine Gun Spawn/MP5K/WeldArm.server.lua"
+ },
+ "82652": {
+  "class": "Script",
+  "file": "Workspace/Machine Gun Spawn/MP5K/Welding.server.lua"
+ },
+ "59184": {
+  "class": "Script",
+  "file": "Workspace/Model/--ReadMe-- (2).server.lua"
+ },
+ "81153": {
+  "class": "Script",
+  "file": "Workspace/Model/--ReadMe-- (3).server.lua"
+ },
+ "82072": {
+  "class": "Script",
+  "file": "Workspace/Model/--ReadMe-- (4).server.lua"
+ },
+ "57535": {
+  "class": "Script",
+  "file": "Workspace/Model/--ReadMe--.server.lua"
+ },
+ "96452": {
+  "class": "ModuleScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune (2).lua"
+ },
+ "96088": {
+  "class": "ModuleScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune.lua"
+ },
+ "96457": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/A-Chassis Interface/Drive (2).client.lua"
+ },
+ "96093": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/A-Chassis Interface/Drive.client.lua"
+ },
+ "96454": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Initialize (2).server.lua"
+ },
+ "96090": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Initialize.server.lua"
+ },
+ "96455": {
+  "class": "ModuleScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Initialize/MiscWeld (2).lua"
+ },
+ "96091": {
+  "class": "ModuleScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Initialize/MiscWeld.lua"
+ },
+ "96657": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/AC6_Controls_Module/Controls_AC6 (2).client.lua"
+ },
+ "96293": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/AC6_Controls_Module/Controls_AC6.client.lua"
+ },
+ "96479": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/AC6_MSteer_Camera (2).client.lua"
+ },
+ "96115": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/AC6_MSteer_Camera.client.lua"
+ },
+ "96480": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/AC6_Sound_Mod (2).client.lua"
+ },
+ "96116": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/AC6_Sound_Mod.client.lua"
+ },
+ "96485": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/AC6_Sound_Mod/AC6_FE_Sounds/Handler (2).server.lua"
+ },
+ "96121": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/AC6_Sound_Mod/AC6_FE_Sounds/Handler.server.lua"
+ },
+ "96492": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/AC6_Stock_Gauges/Gauges_AC6 (2).client.lua"
+ },
+ "96128": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/AC6_Stock_Gauges/Gauges_AC6.client.lua"
+ },
+ "96560": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/ActiveAero  [FE+]/ActiveAero (2).client.lua"
+ },
+ "96196": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/ActiveAero  [FE+]/ActiveAero.client.lua"
+ },
+ "96559": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/ActiveAero  [FE+]/ActiveAero_FE/Handler (2).server.lua"
+ },
+ "96195": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/ActiveAero  [FE+]/ActiveAero_FE/Handler.server.lua"
+ },
+ "96523": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Backfire [FE+] (2).client.lua"
+ },
+ "96159": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Backfire [FE+].client.lua"
+ },
+ "96525": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Backfire [FE+]/Backfire_FE/Handler (2).server.lua"
+ },
+ "96161": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Backfire [FE+]/Backfire_FE/Handler.server.lua"
+ },
+ "96520": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/BrakeHeat [FE+] (2).client.lua"
+ },
+ "96156": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/BrakeHeat [FE+].client.lua"
+ },
+ "96522": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/BrakeHeat [FE+]/BrakeHeat_FE/Handler (2).server.lua"
+ },
+ "96158": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/BrakeHeat [FE+]/BrakeHeat_FE/Handler.server.lua"
+ },
+ "96486": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Horn (2).client.lua"
+ },
+ "96122": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Horn.client.lua"
+ },
+ "96490": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Horn/Horn_FE/Handler (2).server.lua"
+ },
+ "96126": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Horn/Horn_FE/Handler.server.lua"
+ },
+ "96515": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Lights [FE+]/Lights (2).client.lua"
+ },
+ "96151": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Lights [FE+]/Lights.client.lua"
+ },
+ "96511": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Lights [FE+]/Lights_FE/Handler (2).server.lua"
+ },
+ "96147": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Lights [FE+]/Lights_FE/Handler.server.lua"
+ },
+ "96561": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Smoke [FE+] (2).client.lua"
+ },
+ "96197": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Smoke [FE+].client.lua"
+ },
+ "96565": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Smoke [FE+]/Smoke_FE/Handler (2).server.lua"
+ },
+ "96201": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/Smoke [FE+]/Smoke_FE/Handler.server.lua"
+ },
+ "96535": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/[SS6] Dynamic Friction/Simulated (2).client.lua"
+ },
+ "96171": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/[SS6] Dynamic Friction/Simulated.client.lua"
+ },
+ "96553": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/[SS6] Dynamic Friction/Tires/RL/First/Second/Image/Script (2).server.lua"
+ },
+ "96189": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/Plugins/[SS6] Dynamic Friction/Tires/RL/First/Second/Image/Script.server.lua"
+ },
+ "96453": {
+  "class": "ModuleScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/README (2).lua"
+ },
+ "96089": {
+  "class": "ModuleScript",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/A-Chassis Tune/README.lua"
+ },
+ "96668": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/Body/Seat/Offset (2).server.lua"
+ },
+ "96304": {
+  "class": "Script",
+  "file": "Workspace/Model/DA Ferra F8 [AC6.42]/Body/Seat/Offset.server.lua"
+ },
+ "96813": {
+  "class": "Script",
+  "file": "Workspace/Model/Part/Script (2).server.lua"
+ },
+ "96449": {
+  "class": "Script",
+  "file": "Workspace/Model/Part/Script.server.lua"
+ },
+ "59683": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/Crash (2).server.lua"
+ },
+ "81652": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/Crash (3).server.lua"
+ },
+ "82571": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/Crash (4).server.lua"
+ },
+ "58034": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/Crash.server.lua"
+ },
+ "59223": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/Customize/--README-- (2).server.lua"
+ },
+ "81192": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/Customize/--README-- (3).server.lua"
+ },
+ "82111": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/Customize/--README-- (4).server.lua"
+ },
+ "57574": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/Customize/--README--.server.lua"
+ },
+ "59648": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Giver (2).server.lua"
+ },
+ "81617": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Giver (3).server.lua"
+ },
+ "82536": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Giver (4).server.lua"
+ },
+ "57999": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Giver.server.lua"
+ },
+ "59362": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/Ejector (2).client.lua"
+ },
+ "81331": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/Ejector (3).client.lua"
+ },
+ "82250": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/Ejector (4).client.lua"
+ },
+ "57713": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/Ejector.client.lua"
+ },
+ "59358": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/FireMain/BombM (2).server.lua"
+ },
+ "81327": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/FireMain/BombM (3).server.lua"
+ },
+ "82246": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/FireMain/BombM (4).server.lua"
+ },
+ "57709": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/FireMain/BombM.server.lua"
+ },
+ "59359": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/FireMain/MissileM (2).server.lua"
+ },
+ "81328": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/FireMain/MissileM (3).server.lua"
+ },
+ "82247": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/FireMain/MissileM (4).server.lua"
+ },
+ "57710": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/FireMain/MissileM.server.lua"
+ },
+ "59363": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/Main (2).client.lua"
+ },
+ "81332": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/Main (3).client.lua"
+ },
+ "82251": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/Main (4).client.lua"
+ },
+ "57714": {
+  "class": "LocalScript",
+  "file": "Workspace/Model/Plane/MainParts/Seat/Plane/Main.client.lua"
+ },
+ "59186": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/Weld (2).server.lua"
+ },
+ "81155": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/Weld (3).server.lua"
+ },
+ "82074": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/Weld (4).server.lua"
+ },
+ "57537": {
+  "class": "Script",
+  "file": "Workspace/Model/Plane/Weld.server.lua"
+ },
+ "59180": {
+  "class": "Script",
+  "file": "Workspace/Model/Regenerate (2).server.lua"
+ },
+ "81149": {
+  "class": "Script",
+  "file": "Workspace/Model/Regenerate (3).server.lua"
+ },
+ "82068": {
+  "class": "Script",
+  "file": "Workspace/Model/Regenerate (4).server.lua"
+ },
+ "57531": {
+  "class": "Script",
+  "file": "Workspace/Model/Regenerate.server.lua"
+ },
+ "43692": {
+  "class": "Script",
+  "file": "Workspace/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (10).server.lua"
+ },
+ "43702": {
+  "class": "Script",
+  "file": "Workspace/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (11).server.lua"
+ },
+ "43707": {
+  "class": "Script",
+  "file": "Workspace/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (12).server.lua"
+ },
+ "43632": {
+  "class": "Script",
+  "file": "Workspace/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "43642": {
+  "class": "Script",
+  "file": "Workspace/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "43647": {
+  "class": "Script",
+  "file": "Workspace/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "43657": {
+  "class": "Script",
+  "file": "Workspace/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (5).server.lua"
+ },
+ "43662": {
+  "class": "Script",
+  "file": "Workspace/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (6).server.lua"
+ },
+ "43672": {
+  "class": "Script",
+  "file": "Workspace/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (7).server.lua"
+ },
+ "43677": {
+  "class": "Script",
+  "file": "Workspace/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (8).server.lua"
+ },
+ "43687": {
+  "class": "Script",
+  "file": "Workspace/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (9).server.lua"
+ },
+ "43627": {
+  "class": "Script",
+  "file": "Workspace/Park_Benches/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ },
+ "83185": {
+  "class": "Script",
+  "file": "Workspace/Plane/PlaneScript (2).server.lua"
+ },
+ "83103": {
+  "class": "Script",
+  "file": "Workspace/Plane/PlaneScript.server.lua"
+ },
+ "83186": {
+  "class": "LocalScript",
+  "file": "Workspace/Plane/PlaneScript/LocalPlaneScript (2).client.lua"
+ },
+ "83104": {
+  "class": "LocalScript",
+  "file": "Workspace/Plane/PlaneScript/LocalPlaneScript.client.lua"
+ },
+ "83215": {
+  "class": "Script",
+  "file": "Workspace/Plane/Regen button/Easy Regen Script (2).server.lua"
+ },
+ "83133": {
+  "class": "Script",
+  "file": "Workspace/Plane/Regen button/Easy Regen Script.server.lua"
+ },
+ "83213": {
+  "class": "Script",
+  "file": "Workspace/Plane/Script (2).server.lua"
+ },
+ "83131": {
+  "class": "Script",
+  "file": "Workspace/Plane/Script.server.lua"
+ },
+ "78137": {
+  "class": "LocalScript",
+  "file": "Workspace/Sword Giver/ClassicSword/MouseIcon.client.lua"
+ },
+ "78136": {
+  "class": "Script",
+  "file": "Workspace/Sword Giver/ClassicSword/SwordScript.server.lua"
+ },
+ "78126": {
+  "class": "Script",
+  "file": "Workspace/Sword Giver/EquipmentSpawner/Script.server.lua"
+ },
+ "78138": {
+  "class": "Script",
+  "file": "Workspace/Sword Giver/Read me.server.lua"
+ },
+ "76597": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Body (2).server.lua"
+ },
+ "77625": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Body (3).server.lua"
+ },
+ "78849": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Body (4).server.lua"
+ },
+ "40894": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Body.server.lua"
+ },
+ "76944": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/ML/Script (2).server.lua"
+ },
+ "77972": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/ML/Script (3).server.lua"
+ },
+ "79196": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/ML/Script (4).server.lua"
+ },
+ "41241": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/ML/Script.server.lua"
+ },
+ "76682": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/MR/Script (2).server.lua"
+ },
+ "77710": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/MR/Script (3).server.lua"
+ },
+ "78934": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/MR/Script (4).server.lua"
+ },
+ "40979": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/MR/Script.server.lua"
+ },
+ "76588": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (10).server.lua"
+ },
+ "76722": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (11).server.lua"
+ },
+ "76723": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (12).server.lua"
+ },
+ "76773": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (13).server.lua"
+ },
+ "76774": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (14).server.lua"
+ },
+ "76855": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (15).server.lua"
+ },
+ "76856": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (16).server.lua"
+ },
+ "77615": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (17).server.lua"
+ },
+ "77616": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (18).server.lua"
+ },
+ "77750": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (19).server.lua"
+ },
+ "40885": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (2).server.lua"
+ },
+ "77751": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (20).server.lua"
+ },
+ "77801": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (21).server.lua"
+ },
+ "77802": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (22).server.lua"
+ },
+ "77883": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (23).server.lua"
+ },
+ "77884": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (24).server.lua"
+ },
+ "78839": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (25).server.lua"
+ },
+ "78840": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (26).server.lua"
+ },
+ "78974": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (27).server.lua"
+ },
+ "78975": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (28).server.lua"
+ },
+ "79025": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (29).server.lua"
+ },
+ "41019": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (3).server.lua"
+ },
+ "79026": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (30).server.lua"
+ },
+ "79107": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (31).server.lua"
+ },
+ "79108": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (32).server.lua"
+ },
+ "41020": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (4).server.lua"
+ },
+ "41070": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (5).server.lua"
+ },
+ "41071": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (6).server.lua"
+ },
+ "41152": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (7).server.lua"
+ },
+ "41153": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (8).server.lua"
+ },
+ "76587": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script (9).server.lua"
+ },
+ "40884": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/BillboardGui/Script.server.lua"
+ },
+ "76818": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/Script (2).server.lua"
+ },
+ "77846": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/Script (3).server.lua"
+ },
+ "79070": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/Script (4).server.lua"
+ },
+ "41115": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/Script.server.lua"
+ },
+ "77754": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (10).server.lua"
+ },
+ "77805": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (11).server.lua"
+ },
+ "77887": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (12).server.lua"
+ },
+ "78843": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (13).server.lua"
+ },
+ "78978": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (14).server.lua"
+ },
+ "79029": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (15).server.lua"
+ },
+ "79111": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (16).server.lua"
+ },
+ "41023": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (2).server.lua"
+ },
+ "41074": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (3).server.lua"
+ },
+ "41156": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (4).server.lua"
+ },
+ "76591": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (5).server.lua"
+ },
+ "76726": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (6).server.lua"
+ },
+ "76777": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (7).server.lua"
+ },
+ "76859": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (8).server.lua"
+ },
+ "77619": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light (9).server.lua"
+ },
+ "40888": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/Part/SpotLight/On_Off Light.server.lua"
+ },
+ "76964": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/qPerfectionWeld (2).server.lua"
+ },
+ "77992": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/qPerfectionWeld (3).server.lua"
+ },
+ "79216": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/qPerfectionWeld (4).server.lua"
+ },
+ "41261": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/Body - DONT put MAIN_CHASS here/qPerfectionWeld.server.lua"
+ },
+ "76492": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Horn/Control (2).server.lua"
+ },
+ "77520": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Horn/Control (3).server.lua"
+ },
+ "78744": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Horn/Control (4).server.lua"
+ },
+ "40789": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Horn/Control.server.lua"
+ },
+ "76494": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Horn/Control/G/Horn (2).client.lua"
+ },
+ "77522": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Horn/Control/G/Horn (3).client.lua"
+ },
+ "78746": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Horn/Control/G/Horn (4).client.lua"
+ },
+ "40791": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Horn/Control/G/Horn.client.lua"
+ },
+ "76437": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script (2).server.lua"
+ },
+ "77465": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script (3).server.lua"
+ },
+ "78689": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script (4).server.lua"
+ },
+ "40734": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script.server.lua"
+ },
+ "76489": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script/Car/Frame/LightsScript (2).client.lua"
+ },
+ "77517": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script/Car/Frame/LightsScript (3).client.lua"
+ },
+ "78741": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script/Car/Frame/LightsScript (4).client.lua"
+ },
+ "40786": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script/Car/Frame/LightsScript.client.lua"
+ },
+ "76470": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script/Car/Frame/LocalScript (2).client.lua"
+ },
+ "77498": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script/Car/Frame/LocalScript (3).client.lua"
+ },
+ "78722": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script/Car/Frame/LocalScript (4).client.lua"
+ },
+ "40767": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script/Car/Frame/LocalScript.client.lua"
+ },
+ "76469": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script/Car/Frame/SirenScript (2).client.lua"
+ },
+ "77497": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script/Car/Frame/SirenScript (3).client.lua"
+ },
+ "78721": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script/Car/Frame/SirenScript (4).client.lua"
+ },
+ "40766": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Script/Car/Frame/SirenScript.client.lua"
+ },
+ "76497": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren2/Control (2).server.lua"
+ },
+ "77525": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren2/Control (3).server.lua"
+ },
+ "78749": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren2/Control (4).server.lua"
+ },
+ "40794": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren2/Control.server.lua"
+ },
+ "76499": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren2/Control/G/Horn (2).client.lua"
+ },
+ "77527": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren2/Control/G/Horn (3).client.lua"
+ },
+ "78751": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren2/Control/G/Horn (4).client.lua"
+ },
+ "40796": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren2/Control/G/Horn.client.lua"
+ },
+ "76502": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren3/Control (2).server.lua"
+ },
+ "77530": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren3/Control (3).server.lua"
+ },
+ "78754": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren3/Control (4).server.lua"
+ },
+ "40799": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren3/Control.server.lua"
+ },
+ "76504": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren3/Control/G/Horn (2).client.lua"
+ },
+ "77532": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren3/Control/G/Horn (3).client.lua"
+ },
+ "78756": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren3/Control/G/Horn (4).client.lua"
+ },
+ "40801": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren3/Control/G/Horn.client.lua"
+ },
+ "76507": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren4/Control (2).server.lua"
+ },
+ "77535": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren4/Control (3).server.lua"
+ },
+ "78759": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren4/Control (4).server.lua"
+ },
+ "40804": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren4/Control.server.lua"
+ },
+ "76509": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren4/Control/G/Horn (2).client.lua"
+ },
+ "77537": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren4/Control/G/Horn (3).client.lua"
+ },
+ "78761": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren4/Control/G/Horn (4).client.lua"
+ },
+ "40806": {
+  "class": "LocalScript",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/Siren4/Control/G/Horn.client.lua"
+ },
+ "76436": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/SteerCreate (2).server.lua"
+ },
+ "77464": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/SteerCreate (3).server.lua"
+ },
+ "78688": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/SteerCreate (4).server.lua"
+ },
+ "40733": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Drive/SteerCreate.server.lua"
+ },
+ "76431": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Passenger/Script (2).server.lua"
+ },
+ "77459": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Passenger/Script (3).server.lua"
+ },
+ "78683": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Passenger/Script (4).server.lua"
+ },
+ "40728": {
+  "class": "Script",
+  "file": "Workspace/Tahoe/MAIN_CHASS/Passenger/Script.server.lua"
+ },
+ "57117": {
+  "class": "Script",
+  "file": "Workspace/TimeChanger/Script.server.lua"
+ },
+ "45544": {
+  "class": "Script",
+  "file": "Workspace/TimeChanger2/Script.server.lua"
+ },
+ "88323": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Blinkers/Lb/Light/Lighto/Script (2).server.lua"
+ },
+ "88319": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Blinkers/Lb/Light/Lighto/Script.server.lua"
+ },
+ "88326": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Blinkers/_main.server.lua"
+ },
+ "88308": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Blinkers1/Rb/Light/Lighto/Script (2).server.lua"
+ },
+ "88302": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Blinkers1/Rb/Light/Lighto/Script.server.lua"
+ },
+ "88311": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Blinkers1/_main.server.lua"
+ },
+ "88184": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/DriverSeat/Pickup.server.lua"
+ },
+ "88193": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/DriverSeat/SirenControl/Air/Siren.server.lua"
+ },
+ "88195": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/DriverSeat/SirenControl/L/Siren.server.lua"
+ },
+ "88199": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/DriverSeat/SirenControl/Lights2/Siren.server.lua"
+ },
+ "88191": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/DriverSeat/SirenControl/Man/Siren.server.lua"
+ },
+ "88197": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/DriverSeat/SirenControl/R/Siren.server.lua"
+ },
+ "88018": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Hazard/_main.server.lua"
+ },
+ "88003": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Hazard/lights/Light/Lighto/Script (2).server.lua"
+ },
+ "88009": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Hazard/lights/Light/Lighto/Script (3).server.lua"
+ },
+ "88015": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Hazard/lights/Light/Lighto/Script (4).server.lua"
+ },
+ "87999": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Hazard/lights/Light/Lighto/Script.server.lua"
+ },
+ "88340": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Headlights/Lightset/Light/Lighto/Script (2).server.lua"
+ },
+ "88345": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Headlights/Lightset/Light/Lighto/Script (3).server.lua"
+ },
+ "88354": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Headlights/Lightset/Light/Lighto/Script (4).server.lua"
+ },
+ "88334": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Headlights/Lightset/Light/Lighto/Script.server.lua"
+ },
+ "88356": {
+  "class": "Script",
+  "file": "Workspace/Victoria5/Headlights/_main.server.lua"
+ },
+ "82618": {
+  "class": "LocalScript",
+  "file": "Workspace/Weapon Spawner!/AssaultRifle/AssaultRifleScript.client.lua"
+ },
+ "82619": {
+  "class": "Script",
+  "file": "Workspace/Weapon Spawner!/READ ME.server.lua"
+ },
+ "82596": {
+  "class": "Script",
+  "file": "Workspace/Weapon Spawner!/WeaponSpawner/Script.server.lua"
+ },
+ "87746": {
+  "class": "ModuleScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune.lua"
+ },
+ "87779": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/A-Chassis Interface/Drive.client.lua"
+ },
+ "87773": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/A-Chassis Interface/Values/Lights/L/Lights.client.lua"
+ },
+ "87747": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Initialize.server.lua"
+ },
+ "87748": {
+  "class": "ModuleScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Initialize/MiscWeld.lua"
+ },
+ "87835": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/AC6_Controls_Module/Controls_AC6.client.lua"
+ },
+ "87965": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/AC6_SOUND_IDLE.client.lua"
+ },
+ "87970": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/AC6_SOUND_IDLE/AC6_Sound/Handler.server.lua"
+ },
+ "87798": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/AC6_Stock_Gauges/Gauges_AC6.client.lua"
+ },
+ "87933": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/AC6_Stock_Sound.client.lua"
+ },
+ "87935": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/AC6_Stock_Sound/AC6_FE_Sounds/Handler.server.lua"
+ },
+ "87972": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Antilag/RevLimiter.client.lua"
+ },
+ "87985": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Backfire (2).client.lua"
+ },
+ "87986": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Backfire (3).client.lua"
+ },
+ "87987": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Backfire (4).client.lua"
+ },
+ "87988": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Backfire (5).client.lua"
+ },
+ "87989": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Backfire (6).client.lua"
+ },
+ "87990": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Backfire (7).client.lua"
+ },
+ "87991": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Backfire (8).client.lua"
+ },
+ "87799": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Backfire [FE+].client.lua"
+ },
+ "87801": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Backfire [FE+]/Backfire_FE/Handler.server.lua"
+ },
+ "87984": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Backfire.client.lua"
+ },
+ "87805": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Burnout.client.lua"
+ },
+ "87951": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Burnouts/B/burnout.client.lua"
+ },
+ "87973": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Deploy.client.lua"
+ },
+ "87975": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Deploy/Deployer_FE/Handler.server.lua"
+ },
+ "87830": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/EngineSmoke Controller.client.lua"
+ },
+ "87964": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/FirstPersonCam.client.lua"
+ },
+ "87928": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/HPreader [README] (2).client.lua"
+ },
+ "87926": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/HPreader [README].client.lua"
+ },
+ "87944": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Ignition/Components/Scripts/Ignition.client.lua"
+ },
+ "87943": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Ignition/Components/Scripts/Signals.client.lua"
+ },
+ "87963": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Lights/Lights (2).client.lua"
+ },
+ "87948": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Lights/Lights.client.lua"
+ },
+ "87978": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Nitro (2).client.lua"
+ },
+ "87980": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Nitro (3).client.lua"
+ },
+ "87929": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Nitro.client.lua"
+ },
+ "87976": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/OutBurst (2).client.lua"
+ },
+ "87982": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/OutBurst (3).client.lua"
+ },
+ "87931": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/OutBurst.client.lua"
+ },
+ "87803": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/RPMLight/RPMLIGHT_AC6.client.lua"
+ },
+ "87957": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Smoke [FE+] (2).client.lua"
+ },
+ "87952": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Smoke [FE+].client.lua"
+ },
+ "87959": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Smoke [FE+]/Smoke_FE/Handler (2).server.lua"
+ },
+ "87954": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Smoke [FE+]/Smoke_FE/Handler.server.lua"
+ },
+ "87807": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Smoke.client.lua"
+ },
+ "87927": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/SteeringWheel.client.lua"
+ },
+ "87829": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Turbo/TurboModuleTune.client.lua"
+ },
+ "87828": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/Turbo/UpdateAndMake/Handler.server.lua"
+ },
+ "87806": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/Plugins/TurboLag Controller.client.lua"
+ },
+ "87749": {
+  "class": "ModuleScript",
+  "file": "Workspace/lsnov camaro/A-Chassis Tune/README.lua"
+ },
+ "87463": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/Body/Chevy V8/Part/Script.server.lua"
+ },
+ "87525": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/Body/Hood/hood opener/Instruction (2).server.lua"
+ },
+ "87544": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/Body/Hood/hood opener/Instruction (3).server.lua"
+ },
+ "87493": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/Body/Hood/hood opener/Instruction.server.lua"
+ },
+ "87581": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/Body/Make me invisible/Drag/Script (2).server.lua"
+ },
+ "87561": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/Body/Make me invisible/Drag/Script.server.lua"
+ },
+ "87331": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/DriveSeat/Gui Giver.server.lua"
+ },
+ "87332": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/DriveSeat/Gui Giver/TheFix.server.lua"
+ },
+ "87352": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/DriveSeat/Horn/Control.server.lua"
+ },
+ "87354": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/DriveSeat/Horn/Control/G/Horn.client.lua"
+ },
+ "87340": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/DriveSeat/Screen/FOV.client.lua"
+ },
+ "87336": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/DriveSeat/Screen/SoundScript V2.client.lua"
+ },
+ "87337": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/DriveSeat/Screen/SoundScript V2/TheFix.server.lua"
+ },
+ "87361": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/DriveSeat/Shift1/Control.server.lua"
+ },
+ "87363": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/DriveSeat/Shift1/Control/G/Horn.client.lua"
+ },
+ "87366": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/DriveSeat/Shift2/Control.server.lua"
+ },
+ "87368": {
+  "class": "LocalScript",
+  "file": "Workspace/lsnov camaro/DriveSeat/Shift2/Control/G/Horn.client.lua"
+ },
+ "87742": {
+  "class": "Script",
+  "file": "Workspace/lsnov camaro/Misc/Wheel/Parts/SW/hood opener/Instruction.server.lua"
+ },
+ "64532": {
+  "class": "Script",
+  "file": "Workspace/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (2).server.lua"
+ },
+ "64598": {
+  "class": "Script",
+  "file": "Workspace/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (3).server.lua"
+ },
+ "64603": {
+  "class": "Script",
+  "file": "Workspace/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script (4).server.lua"
+ },
+ "64527": {
+  "class": "Script",
+  "file": "Workspace/parkBench_A/parkBenchWood/Click_Sit/ClickTrigger/Script.server.lua"
+ }
+}

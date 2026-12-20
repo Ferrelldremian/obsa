@@ -1,0 +1,18 @@
+{
+ "69": {
+  "class": "ModuleScript",
+  "file": "ReplicatedStorage/Config.lua"
+ },
+ "72": {
+  "class": "Script",
+  "file": "ServerScriptService/Main.server.lua"
+ },
+ "29": {
+  "class": "LocalScript",
+  "file": "StarterPlayer/StarterPlayerScripts/Client.client.lua"
+ },
+ "30": {
+  "class": "LocalScript",
+  "file": "StarterPlayer/StarterPlayerScripts/Progression.client.lua"
+ }
+}

@@ -1,0 +1,68 @@
+name: Publish other Roblox games
+
+# Rebuilds a game from roblox-games/<game>/ (place.rbxl + the edited scripts)
+# and publishes it to Roblox when that game's folder changes on main.
+# Run it by hand from the Actions tab to publish one game on demand.
+# Uses the same ROBLOX_API_KEY secret as Vaultbreakers. That key needs
+# "universe-places: write" for each of these experiences.
+
+on:
+  push:
+    branches: [main]
+    paths: ["roblox-games/**"]
+  workflow_dispatch:
+    inputs:
+      game:
+        description: "Game folder to publish"
+        required: true
+        type: choice
+        options: [dig-to-the-vault, battles, fds-game]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - game: dig-to-the-vault
+            universe: "10790391644"
+            place: "107112033949597"
+          - game: battles
+            universe: "7955302688"
+            place: "99513036756871"
+          - game: fds-game
+            universe: "7207035683"
+            place: "91559309335714"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Did this game change?
+        id: check
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            [ "${{ inputs.game }}" = "${{ matrix.game }}" ] && echo "go=yes" >> "$GITHUB_OUTPUT" || echo "go=no" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null | grep -qE "^roblox-games/(${{ matrix.game }}|tools)/"; then
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build place file
+        if: steps.check.outputs.go == 'yes'
+        run: |
+          pip install -q lz4 zstandard
+          python3 roblox-games/tools/rbxl_scripts.py build roblox-games/${{ matrix.game }}
+      - name: Publish to Roblox
+        if: steps.check.outputs.go == 'yes'
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+        run: |
+          if [ -z "$ROBLOX_API_KEY" ]; then echo "No ROBLOX_API_KEY secret - skipping publish."; exit 0; fi
+          curl --fail-with-body -sS -X POST \
+            "https://apis.roblox.com/universes/v1/${{ matrix.universe }}/places/${{ matrix.place }}/versions?versionType=Published" \
+            -H "x-api-key: $ROBLOX_API_KEY" \
+            -H "Content-Type: application/octet-stream" \
+            --data-binary @roblox-games/${{ matrix.game }}/build/game.rbxl
+          echo
+          echo "Published ${{ matrix.game }} to Roblox."

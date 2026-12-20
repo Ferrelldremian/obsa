@@ -1,0 +1,242 @@
+{
+ "9627": {
+  "class": "Script",
+  "file": "ServerScriptService/GameManager.server.lua"
+ },
+ "9664": {
+  "class": "LocalScript",
+  "file": "ServerStorage/ClassicRocketLauncher/LocalLauncher.client.lua"
+ },
+ "9659": {
+  "class": "LocalScript",
+  "file": "ServerStorage/ClassicRocketLauncher/MouseIcon.client.lua"
+ },
+ "9661": {
+  "class": "Script",
+  "file": "ServerStorage/ClassicRocketLauncher/RocketScript.server.lua"
+ },
+ "9660": {
+  "class": "Script",
+  "file": "ServerStorage/ClassicRocketLauncher/ServerLauncher.server.lua"
+ },
+ "9667": {
+  "class": "Script",
+  "file": "ServerStorage/ClassicTrowel/BrickCleanup.server.lua"
+ },
+ "9672": {
+  "class": "LocalScript",
+  "file": "ServerStorage/ClassicTrowel/Client.client.lua"
+ },
+ "9671": {
+  "class": "LocalScript",
+  "file": "ServerStorage/ClassicTrowel/MouseIcon.client.lua"
+ },
+ "9666": {
+  "class": "Script",
+  "file": "ServerStorage/ClassicTrowel/WallMaker.server.lua"
+ },
+ "9634": {
+  "class": "ModuleScript",
+  "file": "ServerStorage/ModuleScripts/DisplayManager.lua"
+ },
+ "9630": {
+  "class": "ModuleScript",
+  "file": "ServerStorage/ModuleScripts/GameSettings.lua"
+ },
+ "9631": {
+  "class": "ModuleScript",
+  "file": "ServerStorage/ModuleScripts/MatchManager.lua"
+ },
+ "9632": {
+  "class": "ModuleScript",
+  "file": "ServerStorage/ModuleScripts/PlayerManager.lua"
+ },
+ "9633": {
+  "class": "ModuleScript",
+  "file": "ServerStorage/ModuleScripts/Timer.lua"
+ },
+ "9642": {
+  "class": "LocalScript",
+  "file": "ServerStorage/Weapon/MouseIcon.client.lua"
+ },
+ "9641": {
+  "class": "Script",
+  "file": "ServerStorage/Weapon/SwordScript.server.lua"
+ },
+ "9654": {
+  "class": "LocalScript",
+  "file": "ServerStorage/Weapon2/MouseIcon.client.lua"
+ },
+ "9655": {
+  "class": "Script",
+  "file": "ServerStorage/Weapon2/Script.server.lua"
+ },
+ "9653": {
+  "class": "LocalScript",
+  "file": "ServerStorage/Weapon2/ToolScript.client.lua"
+ },
+ "9584": {
+  "class": "LocalScript",
+  "file": "StarterGui/ScreenGui/StatusText/StatusDisplay.client.lua"
+ },
+ "1403": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 1/barrel/Script (2).server.lua"
+ },
+ "594": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 1/barrel/Script.server.lua"
+ },
+ "1517": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (10).server.lua"
+ },
+ "1534": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (11).server.lua"
+ },
+ "1538": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (12).server.lua"
+ },
+ "1636": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (13).server.lua"
+ },
+ "1653": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (14).server.lua"
+ },
+ "1670": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (15).server.lua"
+ },
+ "1674": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (16).server.lua"
+ },
+ "708": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (2).server.lua"
+ },
+ "725": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (3).server.lua"
+ },
+ "729": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (4).server.lua"
+ },
+ "827": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (5).server.lua"
+ },
+ "844": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (6).server.lua"
+ },
+ "861": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (7).server.lua"
+ },
+ "865": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (8).server.lua"
+ },
+ "1500": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script (9).server.lua"
+ },
+ "691": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/Sniper tower 2/barrel/Script.server.lua"
+ },
+ "1175": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (10).server.lua"
+ },
+ "1180": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (11).server.lua"
+ },
+ "1184": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (12).server.lua"
+ },
+ "1187": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (13).server.lua"
+ },
+ "1950": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (14).server.lua"
+ },
+ "1953": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (15).server.lua"
+ },
+ "1956": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (16).server.lua"
+ },
+ "1959": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (17).server.lua"
+ },
+ "1962": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (18).server.lua"
+ },
+ "1969": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (19).server.lua"
+ },
+ "378": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (2).server.lua"
+ },
+ "1972": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (20).server.lua"
+ },
+ "1984": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (21).server.lua"
+ },
+ "1989": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (22).server.lua"
+ },
+ "1141": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (3).server.lua"
+ },
+ "1144": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (4).server.lua"
+ },
+ "1147": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (5).server.lua"
+ },
+ "1150": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (6).server.lua"
+ },
+ "1153": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (7).server.lua"
+ },
+ "1160": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (8).server.lua"
+ },
+ "1163": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script (9).server.lua"
+ },
+ "375": {
+  "class": "Script",
+  "file": "Workspace/Arena3/Desert war Map/buildings/Model/barrel/Script.server.lua"
+ }
+}
