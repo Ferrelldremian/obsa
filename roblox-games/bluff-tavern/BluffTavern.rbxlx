@@ -1,0 +1,1304 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000001"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item><Item class="Lighting" referent="RBX00000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><float name="ClockTime">0</float><float name="Brightness">0.6</float><float name="EnvironmentDiffuseScale">0.4</float><float name="EnvironmentSpecularScale">0.6</float><Color3 name="Ambient"><R>0.22</R><G>0.16</G><B>0.12</B></Color3><Color3 name="OutdoorAmbient"><R>0.15</R><G>0.11</G><B>0.09</B></Color3></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000005"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000004"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000003"><Properties><string name="Name">Rules</string><ProtectedString name="Source"><![CDATA[-- Bluff Tavern: the dice rules and the bots' thinking. Pure Lua, no Roblox calls,
+-- so it can be tested outside Roblox (tools/test_rules.py).
+--
+-- Everyone has up to 5 hidden dice. A bid is { q = how many, f = which face 2..6 }.
+-- Ones are wild (count as any face). Raise = more dice, or the same amount of a higher face.
+-- LIAR: fewer than q on the table -> the bidder loses a die, otherwise the caller does.
+-- SPOT ON: exactly q -> the caller wins a die back (max 5), otherwise the caller loses one.
+
+local Rules = {}
+
+Rules.START_DICE = 5
+Rules.MAX_DICE = 5
+Rules.SEATS = 4
+Rules.TURN_SECONDS = 25
+
+function Rules.higher(a, b)
+	if not b then
+		return a.q >= 1 and a.f >= 2 and a.f <= 6
+	end
+	return a.f >= 2 and a.f <= 6 and (a.q > b.q or (a.q == b.q and a.f > b.f))
+end
+
+function Rules.countFace(dice, f)
+	local n = 0
+	for _, d in ipairs(dice) do
+		if d == f or d == 1 then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function choose(n, k)
+	local r = 1
+	for i = 1, k do
+		r = r * (n - k + i) / i
+	end
+	return r
+end
+
+-- chance that at least `need` of `unknown` dice show the face (a third: the face or a one)
+function Rules.atLeast(need, unknown)
+	if need <= 0 then
+		return 1
+	end
+	if need > unknown then
+		return 0
+	end
+	local p, s = 1 / 3, 0
+	for k = need, unknown do
+		s += choose(unknown, k) * p ^ k * (1 - p) ^ (unknown - k)
+	end
+	return s
+end
+
+function Rules.exactly(need, unknown)
+	if need < 0 or need > unknown then
+		return 0
+	end
+	local p = 1 / 3
+	return choose(unknown, need) * p ^ need * (1 - p) ^ (unknown - need)
+end
+
+function Rules.smallestRaise(bid)
+	if not bid then
+		return { q = 1, f = 2 }
+	end
+	if bid.f < 6 then
+		return { q = bid.q, f = bid.f + 1 }
+	end
+	return { q = bid.q + 1, f = 2 }
+end
+
+-- What the table shows: returns (true if the bid holds, how many there are)
+function Rules.check(allDice, bid)
+	local n = 0
+	for _, dice in ipairs(allDice) do
+		n += Rules.countFace(dice, bid.f)
+	end
+	return n >= bid.q, n
+end
+
+-- Bot personalities. tell = the habit that gives a bluff away.
+Rules.BOTS = {
+	{ name = "Patrick", call = 0.42, bluff = 0.30, tell = "slow", note = "thinks for ages before a bluff" },
+	{ name = "Nova", call = 0.36, bluff = 0.42, tell = "bigtalk", note = "talks big when bluffing" },
+	{ name = "Ghost", call = 0.48, bluff = 0.22, tell = "sixes", note = "bluffs on sixes" },
+	{ name = "Mira", call = 0.55, bluff = 0.12, tell = "none", note = "almost never bluffs, calls a lot" },
+	{ name = "Rex", call = 0.30, bluff = 0.50, tell = "hmm", note = "says \"hmm\" before a bluff" },
+}
+Rules.BIG_TALK = { "Easy.", "Too easy.", "Trust me.", "Obviously.", "Read it and weep." }
+Rules.SMALL_TALK = { "Okay.", "Fine.", "Sure.", "Mm.", "..." }
+
+-- Decide a bot's move.
+-- bot: personality table; myDice: list; totalDice: all dice on the table; bid: current bid or nil
+-- rnd: function() -> 0..1 ; returns action ("bid" | "liar" | "spot"), bid, info { lying, wait, talk }
+function Rules.botMove(bot, myDice, totalDice, bid, rnd)
+	local unknown = totalDice - #myDice
+	local function chance(b)
+		return Rules.atLeast(b.q - Rules.countFace(myDice, b.f), unknown)
+	end
+	if bid then
+		local pt = chance(bid)
+		local pe = Rules.exactly(bid.q - Rules.countFace(myDice, bid.f), unknown)
+		if pe > 0.38 and rnd() < 0.5 then
+			return "spot", nil, { wait = 1.2 }
+		end
+		if pt < bot.call then
+			return "liar", nil, { wait = 1.2 }
+		end
+	end
+	local options = {}
+	local minQ = bid and bid.q or 1
+	for q = minQ, minQ + 2 do
+		for f = 2, 6 do
+			local b = { q = q, f = f }
+			if Rules.higher(b, bid) then
+				table.insert(options, { b = b, pt = chance(b) })
+			end
+		end
+	end
+	if #options == 0 then
+		return "liar", nil, { wait = 1 }
+	end
+	local pick
+	if rnd() < bot.bluff then
+		local pool = {}
+		for _, o in ipairs(options) do
+			if Rules.countFace(myDice, o.b.f) <= 1 and o.pt > 0.2 then
+				table.insert(pool, o)
+			end
+		end
+		if bot.tell == "sixes" then
+			local six = {}
+			for _, o in ipairs(pool) do
+				if o.b.f == 6 then
+					table.insert(six, o)
+				end
+			end
+			if #six > 0 then
+				pool = six
+			end
+		end
+		if #pool > 0 then
+			pick = pool[math.min(#pool, 1 + math.floor(rnd() * math.min(#pool, 4)))]
+		end
+	end
+	if not pick then
+		table.sort(options, function(a, b)
+			if a.pt ~= b.pt then
+				return a.pt > b.pt
+			end
+			return a.b.q < b.b.q
+		end)
+		local top = {}
+		for _, o in ipairs(options) do
+			if o.pt >= options[1].pt - 0.08 then
+				table.insert(top, o)
+			end
+		end
+		pick = top[math.min(#top, 1 + math.floor(rnd() * #top))]
+		if bid and pick.pt < 0.3 then
+			return "liar", nil, { wait = 1.2 }
+		end
+	end
+	local lying = Rules.countFace(myDice, pick.b.f) + unknown / 3 < pick.b.q - 0.5
+	local info = { lying = lying, wait = 1 + rnd() * 0.8 }
+	if bot.tell == "slow" then
+		info.wait = lying and (3.2 + rnd()) or (0.7 + rnd() * 0.3)
+	elseif bot.tell == "bigtalk" then
+		info.talk = lying and Rules.BIG_TALK[1 + math.floor(rnd() * #Rules.BIG_TALK)] or nil
+	elseif bot.tell == "hmm" then
+		info.talk = lying and "Hmm..." or nil
+	end
+	if not info.talk and rnd() < 0.25 then
+		info.talk = Rules.SMALL_TALK[1 + math.floor(rnd() * #Rules.SMALL_TALK)]
+	end
+	return "bid", pick.b, info
+end
+
+return Rules
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000008"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000007"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX00000006"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Bluff Tavern: server
+-- Builds the tavern, runs the dice tables (Bluff Dice rules in Shared.Rules),
+-- fills empty chairs with bot players that each have a tell, and saves Wins and Coins.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local DataStoreService = game:GetService("DataStoreService")
+
+local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rules"))
+local rng = Random.new()
+local function rnd()
+	return rng:NextNumber()
+end
+
+local remote = Instance.new("RemoteEvent")
+remote.Name = "Bluff"
+remote.Parent = ReplicatedStorage
+
+--------------------------------------------------------------------------
+-- Saving: Wins and Coins
+--------------------------------------------------------------------------
+local okStore, store = pcall(function()
+	return DataStoreService:GetDataStore("BluffTavern_v1")
+end)
+if not okStore then
+	store = nil
+end
+
+local function stat(player, name)
+	local ls = player:FindFirstChild("leaderstats")
+	return ls and ls:FindFirstChild(name)
+end
+local function addStat(player, name, n)
+	local v = stat(player, name)
+	if v then
+		v.Value += n
+	end
+end
+
+Players.PlayerAdded:Connect(function(player)
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	for _, n in ipairs({ "Wins", "Coins" }) do
+		local v = Instance.new("IntValue")
+		v.Name = n
+		v.Parent = ls
+	end
+	ls.Parent = player
+	if store then
+		local ok, saved = pcall(function()
+			return store:GetAsync("p" .. player.UserId)
+		end)
+		if ok and type(saved) == "table" then
+			stat(player, "Wins").Value = saved.Wins or 0
+			stat(player, "Coins").Value = saved.Coins or 0
+		end
+	end
+end)
+local function save(player)
+	if not store or not stat(player, "Wins") then
+		return
+	end
+	local d = { Wins = stat(player, "Wins").Value, Coins = stat(player, "Coins").Value }
+	pcall(function()
+		store:SetAsync("p" .. player.UserId, d)
+	end)
+end
+Players.PlayerRemoving:Connect(save)
+game:BindToClose(function()
+	for _, p in ipairs(Players:GetPlayers()) do
+		save(p)
+	end
+end)
+
+--------------------------------------------------------------------------
+-- The tavern
+--------------------------------------------------------------------------
+local WOOD = Color3.fromRGB(110, 70, 42)
+local DARK = Color3.fromRGB(60, 38, 24)
+local map = Instance.new("Folder")
+map.Name = "Tavern"
+map.Parent = workspace
+
+local function part(props, parent)
+	local p = Instance.new(props.ClassName or "Part")
+	props.ClassName = nil
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in pairs(props) do
+		p[k] = v
+	end
+	p.Parent = parent or map
+	return p
+end
+
+local function sign(parentPart, face, text, size, color)
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = face
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 30
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.Fondamento
+	t.TextScaled = true
+	t.TextWrapped = true
+	t.TextColor3 = color or Color3.fromRGB(255, 220, 150)
+	t.Text = text
+	t.Parent = sg
+	local c = Instance.new("UITextSizeConstraint")
+	c.MaxTextSize = size or 60
+	c.Parent = t
+	sg.Parent = parentPart
+	return t
+end
+
+-- floor, walls, beams
+part({ Name = "Floor", Size = Vector3.new(120, 1, 100), Position = Vector3.new(0, -0.5, 0), Material = Enum.Material.WoodPlanks, Color = WOOD })
+for _, w in ipairs({
+	{ Vector3.new(120, 22, 2), Vector3.new(0, 11, -50) },
+	{ Vector3.new(120, 22, 2), Vector3.new(0, 11, 50) },
+	{ Vector3.new(2, 22, 100), Vector3.new(-60, 11, 0) },
+	{ Vector3.new(2, 22, 100), Vector3.new(60, 11, 0) },
+}) do
+	part({ Size = w[1], Position = w[2], Material = Enum.Material.Brick, Color = Color3.fromRGB(92, 60, 48) })
+end
+part({ Name = "Roof", Size = Vector3.new(120, 1, 100), Position = Vector3.new(0, 22.5, 0), Material = Enum.Material.WoodPlanks, Color = DARK })
+for x = -45, 45, 15 do
+	part({ Size = Vector3.new(1.5, 1.5, 100), Position = Vector3.new(x, 21, 0), Material = Enum.Material.Wood, Color = DARK })
+end
+
+-- the bar along the back wall
+part({ Name = "Bar", Size = Vector3.new(40, 4, 4), Position = Vector3.new(0, 2, -42), Material = Enum.Material.Wood, Color = DARK })
+part({ Size = Vector3.new(42, 0.6, 5), Position = Vector3.new(0, 4.3, -42), Material = Enum.Material.Wood, Color = WOOD })
+local board = part({ Name = "Sign", Size = Vector3.new(30, 6, 0.6), Position = Vector3.new(0, 15, -48.8), Material = Enum.Material.Wood, Color = DARK })
+sign(board, Enum.NormalId.Back, "🎲 BLUFF TAVERN 🎲", 90)
+-- shelves of bottles for looks
+for i = -8, 8 do
+	part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.6, 0.6, 0.6), CFrame = CFrame.new(i * 2, 9, -48) * CFrame.Angles(0, 0, math.rad(90)),
+		Material = Enum.Material.Glass, Transparency = 0.25, Color = ({ Color3.fromRGB(60, 140, 70), Color3.fromRGB(150, 60, 40), Color3.fromRGB(200, 160, 60) })[(i % 3) + 1] })
+end
+part({ Size = Vector3.new(40, 0.4, 1.5), Position = Vector3.new(0, 8.1, -48.2), Material = Enum.Material.Wood, Color = WOOD })
+
+-- how to play board on the side wall
+local rulesBoard = part({ Name = "HowToPlay", Size = Vector3.new(0.6, 12, 18), Position = Vector3.new(-58.8, 8, 0), Material = Enum.Material.Wood, Color = DARK })
+sign(rulesBoard, Enum.NormalId.Right, "HOW TO PLAY\n\nSit at a table. Everyone rolls 5 hidden dice.\nBet how many of a number are on the WHOLE table.\nRaise the bet, or call LIAR!\nWrong call or caught lying = lose a die.\nSPOT ON = exactly right: win a die back.\nOnes are wild. Last one with dice wins.\n\nThe regulars each have a tell...", 34)
+
+-- lanterns
+local function lantern(pos)
+	local l = part({ Size = Vector3.new(1.2, 1.6, 1.2), Position = pos, Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 170, 70) })
+	local light = Instance.new("PointLight")
+	light.Range = 26
+	light.Brightness = 1.6
+	light.Color = Color3.fromRGB(255, 170, 90)
+	light.Shadows = true
+	light.Parent = l
+	part({ Size = Vector3.new(0.2, 20.2 - pos.Y, 0.2), Position = Vector3.new(pos.X, (pos.Y + 21) / 2, pos.Z), Color = Color3.fromRGB(30, 30, 30) })
+end
+for _, p in ipairs({ Vector3.new(-22, 14, -14), Vector3.new(22, 14, -14), Vector3.new(-22, 14, 18), Vector3.new(22, 14, 18), Vector3.new(0, 15, -34), Vector3.new(0, 15, 34) }) do
+	lantern(p)
+end
+-- fireplace
+part({ Size = Vector3.new(12, 10, 3), Position = Vector3.new(0, 5, 48), Material = Enum.Material.Slate, Color = Color3.fromRGB(70, 70, 75) })
+local fireSpot = part({ Size = Vector3.new(6, 1, 2), Position = Vector3.new(0, 1, 46.5), Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 100, 30) })
+local fire = Instance.new("Fire")
+fire.Size = 6
+fire.Heat = 8
+fire.Parent = fireSpot
+local fireLight = Instance.new("PointLight")
+fireLight.Range = 30
+fireLight.Color = Color3.fromRGB(255, 120, 50)
+fireLight.Brightness = 2
+fireLight.Parent = fireSpot
+
+local spawnPad = Instance.new("SpawnLocation")
+spawnPad.Anchored = true
+spawnPad.Size = Vector3.new(10, 0.4, 10)
+spawnPad.Position = Vector3.new(0, 0.2, 38)
+spawnPad.Material = Enum.Material.Fabric
+spawnPad.Color = Color3.fromRGB(120, 30, 30)
+spawnPad.Duration = 0
+spawnPad.Parent = map
+
+--------------------------------------------------------------------------
+-- Dice parts (shown on the table when the cups lift)
+--------------------------------------------------------------------------
+local PIPS = { [1] = { 5 }, [2] = { 1, 9 }, [3] = { 1, 5, 9 }, [4] = { 1, 3, 7, 9 }, [5] = { 1, 3, 5, 7, 9 }, [6] = { 1, 3, 4, 6, 7, 9 } }
+local function makeDie(face, cf, hit, parent)
+	local d = part({ Name = "Die", Size = Vector3.new(0.9, 0.9, 0.9), CFrame = cf, Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(250, 245, 230), CanCollide = false }, parent)
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Top
+	sg.CanvasSize = Vector2.new(90, 90)
+	sg.LightInfluence = 0
+	for _, i in ipairs(PIPS[face]) do
+		local f = Instance.new("Frame")
+		f.Size = UDim2.fromScale(0.2, 0.2)
+		f.Position = UDim2.fromScale(0.1 + ((i - 1) % 3) * 0.3, 0.1 + math.floor((i - 1) / 3) * 0.3)
+		f.BackgroundColor3 = face == 1 and Color3.fromRGB(210, 30, 30) or Color3.fromRGB(30, 20, 15)
+		f.BorderSizePixel = 0
+		Instance.new("UICorner", f).CornerRadius = UDim.new(1, 0)
+		f.Parent = sg
+	end
+	sg.Parent = d
+	if hit then
+		local box = Instance.new("SelectionBox")
+		box.Adornee = d
+		box.Color3 = Color3.fromRGB(80, 255, 120)
+		box.LineThickness = 0.05
+		box.Parent = d
+	else
+		d.Transparency = 0.35
+	end
+	return d
+end
+
+--------------------------------------------------------------------------
+-- Bot players
+--------------------------------------------------------------------------
+local function bubble(head, text)
+	if not head then
+		return
+	end
+	local old = head:FindFirstChild("Bubble")
+	if old then
+		old:Destroy()
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Bubble"
+	bb.Size = UDim2.fromOffset(170, 40)
+	bb.StudsOffset = Vector3.new(0, 2.6, 0)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = 70
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundColor3 = Color3.new(1, 1, 1)
+	t.TextColor3 = Color3.fromRGB(20, 20, 20)
+	t.Font = Enum.Font.GothamBold
+	t.TextScaled = true
+	t.Text = text
+	Instance.new("UICorner", t).CornerRadius = UDim.new(0, 12)
+	local pad = Instance.new("UIPadding", t)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+	t.Parent = bb
+	bb.Parent = head
+	task.delay(2.6, function()
+		if bb.Parent then
+			bb:Destroy()
+		end
+	end)
+end
+
+local SKIN = { Color3.fromRGB(255, 205, 160), Color3.fromRGB(200, 150, 110), Color3.fromRGB(140, 95, 65), Color3.fromRGB(90, 60, 40) }
+local SHIRT = { Color3.fromRGB(150, 40, 40), Color3.fromRGB(40, 90, 150), Color3.fromRGB(60, 120, 60), Color3.fromRGB(90, 60, 130), Color3.fromRGB(180, 140, 40) }
+
+local function makeBot(persona, seat)
+	local model
+	local ok = pcall(function()
+		local desc = Instance.new("HumanoidDescription")
+		local skin = SKIN[rng:NextInteger(1, #SKIN)]
+		local shirt = SHIRT[rng:NextInteger(1, #SHIRT)]
+		desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = skin, skin, skin
+		desc.TorsoColor = shirt
+		desc.LeftLegColor, desc.RightLegColor = Color3.fromRGB(50, 45, 40), Color3.fromRGB(50, 45, 40)
+		model = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	end)
+	if not ok or not model then
+		-- simple stand-in if the rig can't be made
+		model = Instance.new("Model")
+		local torso = part({ Name = "HumanoidRootPart", Size = Vector3.new(2, 2, 1), Color = SHIRT[1] }, model)
+		local head = part({ Name = "Head", Size = Vector3.new(1.2, 1.2, 1.2), Color = SKIN[1] }, model)
+		head.CFrame = torso.CFrame * CFrame.new(0, 1.6, 0)
+		Instance.new("Humanoid").Parent = model
+		model.PrimaryPart = torso
+		model:PivotTo(seat.CFrame * CFrame.new(0, 1.5, 0))
+		model.Name = persona.name
+		model.Parent = workspace
+		return model
+	end
+	model.Name = persona.name
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	hum.DisplayName = "🎲 " .. persona.name
+	hum.NameDisplayDistance = 60
+	model:PivotTo(seat.CFrame * CFrame.new(0, 3, 0))
+	model.Parent = workspace
+	task.defer(function()
+		if seat.Occupant == nil and hum.Parent then
+			seat:Sit(hum)
+		end
+	end)
+	return model
+end
+
+--------------------------------------------------------------------------
+-- Tables
+--------------------------------------------------------------------------
+local TABLE_SPOTS = { Vector3.new(-22, 0, -14), Vector3.new(22, 0, -14), Vector3.new(-22, 0, 18), Vector3.new(22, 0, 18) }
+local tables = {}
+
+local function buildTable(id, c)
+	local model = Instance.new("Model")
+	model.Name = "Table" .. id
+	model.Parent = map
+	part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 9, 9), CFrame = CFrame.new(c + Vector3.new(0, 3.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Wood, Color = WOOD }, model)
+	part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 7.4, 7.4), CFrame = CFrame.new(c + Vector3.new(0, 3.55, 0)) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Fabric, Color = Color3.fromRGB(30, 90, 50) }, model)
+	part({ Size = Vector3.new(1.2, 3, 1.2), Position = c + Vector3.new(0, 1.5, 0), Material = Enum.Material.Wood, Color = DARK }, model)
+	local T = { id = id, center = c, seats = {}, cups = {}, cupHome = {}, entries = {}, phase = "waiting", log = "Sit down to play", reveal = nil }
+	for k = 1, Rules.SEATS do
+		local a = math.rad(90 * (k - 1) + 45)
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local seatPos = c + dir * 6.2 + Vector3.new(0, 1.6, 0)
+		local seat = part({ ClassName = "Seat", Name = "Seat" .. k, Size = Vector3.new(2.4, 0.6, 2.4), Material = Enum.Material.Wood, Color = DARK,
+			CFrame = CFrame.lookAt(seatPos, Vector3.new(c.X, seatPos.Y, c.Z)) }, model)
+		part({ Size = Vector3.new(2.4, 3, 0.4), CFrame = seat.CFrame * CFrame.new(0, 1.6, 1.1), Material = Enum.Material.Wood, Color = DARK }, model)
+		part({ Size = Vector3.new(0.4, 1.6, 0.4), CFrame = seat.CFrame * CFrame.new(0, -0.9, 0), Material = Enum.Material.Wood, Color = DARK }, model)
+		local cupPos = c + dir * 2.7 + Vector3.new(0, 4.4, 0)
+		local cup = part({ Shape = Enum.PartType.Cylinder, Name = "Cup" .. k, Size = Vector3.new(1.6, 1.7, 1.7), CFrame = CFrame.new(cupPos) * CFrame.Angles(0, 0, math.rad(90)),
+			Material = Enum.Material.Leather, Color = Color3.fromRGB(90, 40, 20), Transparency = 1, CanCollide = false }, model)
+		T.seats[k], T.cups[k], T.cupHome[k] = seat, cup, cup.CFrame
+	end
+	-- floating status above the table
+	local anchor = part({ Name = "StatusAnchor", Size = Vector3.new(1, 1, 1), Position = c + Vector3.new(0, 9, 0), Transparency = 1, CanCollide = false, CanQuery = false }, model)
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(300, 70)
+	bb.MaxDistance = 90
+	bb.LightInfluence = 0
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.GothamBold
+	t.TextScaled = true
+	t.TextColor3 = Color3.fromRGB(255, 225, 160)
+	t.TextStrokeTransparency = 0.3
+	t.Text = "🎲 Table " .. id .. "\nSit down to play"
+	t.Parent = bb
+	bb.Parent = anchor
+	T.status = t
+	T.dieFolder = Instance.new("Folder")
+	T.dieFolder.Name = "Dice"
+	T.dieFolder.Parent = model
+	return T
+end
+
+local function humansIn(T)
+	local n = 0
+	for _, e in pairs(T.entries) do
+		if e.player and e.player.Parent == Players then
+			n += 1
+		end
+	end
+	return n
+end
+local function aliveSeats(T)
+	local t = {}
+	for k = 1, Rules.SEATS do
+		local e = T.entries[k]
+		if e and e.n > 0 then
+			table.insert(t, k)
+		end
+	end
+	return t
+end
+local function totalDice(T)
+	local n = 0
+	for _, e in pairs(T.entries) do
+		n += e.n
+	end
+	return n
+end
+local function nextAlive(T, k)
+	for i = 1, Rules.SEATS do
+		local j = (k + i - 1) % Rules.SEATS + 1
+		local e = T.entries[j]
+		if e and e.n > 0 then
+			return j
+		end
+	end
+	return k
+end
+
+-- send each seated player the table (and only their own dice)
+local function push(T)
+	local seats = {}
+	for k = 1, Rules.SEATS do
+		local e = T.entries[k]
+		seats[k] = e and { name = e.name, n = e.n, bot = e.bot ~= nil, userId = e.player and e.player.UserId or 0 } or false
+	end
+	local base = {
+		id = T.id, phase = T.phase, seats = seats, turn = T.turn, bid = T.bid, bidder = T.bidder,
+		log = T.log, turnEnds = T.turnEnds, total = totalDice(T), reveal = T.reveal,
+	}
+	for k = 1, Rules.SEATS do
+		local e = T.entries[k]
+		if e and e.player and e.player.Parent == Players then
+			local copy = table.clone(base)
+			copy.me = k
+			copy.dice = e.dice
+			remote:FireClient(e.player, "state", copy)
+		end
+	end
+	-- the sign above the table, for anyone walking past
+	local line
+	if T.phase == "waiting" then
+		line = "Sit down to play"
+	elseif T.phase == "countdown" then
+		line = T.log
+	elseif T.bid then
+		local who = T.entries[T.bidder]
+		line = (who and who.name or "?") .. " bets " .. T.bid.q .. " × " .. T.bid.f .. "s"
+	else
+		line = T.log
+	end
+	T.status.Text = "🎲 Table " .. T.id .. "  ·  " .. totalDice(T) .. " dice\n" .. line
+end
+
+local function setLog(T, text)
+	T.log = text
+	push(T)
+end
+
+local function standUp(player)
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.Sit = false
+		hum.Jump = true
+	end
+end
+
+local function clearBots(T)
+	for k = 1, Rules.SEATS do
+		local e = T.entries[k]
+		if e and e.bot then
+			if e.model then
+				e.model:Destroy()
+			end
+			T.entries[k] = nil
+		end
+	end
+end
+
+local function watchSeat(T, k)
+	local seat = T.seats[k]
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local hum = seat.Occupant
+		local player = hum and Players:GetPlayerFromCharacter(hum.Parent)
+		local e = T.entries[k]
+		if player then
+			if T.phase == "playing" or T.phase == "over" then
+				if not (e and e.player == player) then
+					remote:FireClient(player, "toast", "A game is on at this table. Wait for it to end, or try another table.")
+					task.defer(standUp, player)
+				end
+				return
+			end
+			-- already sitting somewhere else? leave that seat
+			for _, other in ipairs(tables) do
+				for j, oe in pairs(other.entries) do
+					if oe.player == player and (other ~= T or j ~= k) then
+						other.entries[j] = nil
+						push(other)
+					end
+				end
+			end
+			T.entries[k] = { player = player, name = player.DisplayName, n = Rules.START_DICE, dice = {} }
+			push(T)
+		elseif hum == nil and e and e.player then
+			-- a player stood up
+			if T.phase == "playing" then
+				e.n, e.dice = 0, {}
+				T.entries[k] = { name = e.name .. " (left)", n = 0, dice = {}, left = true }
+				setLog(T, e.name .. " left the table")
+			else
+				T.entries[k] = nil
+				push(T)
+			end
+			remote:FireClient(e.player, "left")
+		end
+	end)
+end
+
+--------------------------------------------------------------------------
+-- Playing
+--------------------------------------------------------------------------
+local function liftCups(T, up)
+	for k, cup in ipairs(T.cups) do
+		local e = T.entries[k]
+		local goal = up and (T.cupHome[k] + Vector3.new(0, 2.5, 0)) or T.cupHome[k]
+		cup.Transparency = (e and e.n > 0) and 0 or 1
+		TweenService:Create(cup, TweenInfo.new(0.5, Enum.EasingStyle.Back), { CFrame = goal }):Play()
+	end
+end
+
+local function showDice(T, face)
+	T.dieFolder:ClearAllChildren()
+	for k = 1, Rules.SEATS do
+		local e = T.entries[k]
+		if e and #e.dice > 0 then
+			local a = math.rad(90 * (k - 1) + 45)
+			local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+			local side = Vector3.new(-dir.Z, 0, dir.X)
+			for i, d in ipairs(e.dice) do
+				local pos = T.center + dir * 2.7 + side * ((i - (#e.dice + 1) / 2) * 1.05) + Vector3.new(0, 4.1, 0)
+				local yaw = CFrame.lookAt(pos, pos + dir)
+				makeDie(d, yaw, d == face or d == 1, T.dieFolder)
+			end
+		end
+	end
+end
+
+local function waitHuman(T, k)
+	local e = T.entries[k]
+	T.pending = { seat = k, action = nil }
+	T.turnEnds = workspace:GetServerTimeNow() + Rules.TURN_SECONDS
+	push(T)
+	local deadline = os.clock() + Rules.TURN_SECONDS
+	while os.clock() < deadline do
+		if T.pending.action then
+			break
+		end
+		if T.entries[k] ~= e or e.n == 0 or not e.player or e.player.Parent ~= Players then
+			break
+		end
+		task.wait(0.1)
+	end
+	local a = T.pending.action
+	T.pending, T.turnEnds = nil, nil
+	if a then
+		return a
+	end
+	if T.entries[k] ~= e or e.n == 0 then
+		return { kind = "skip" }
+	end
+	-- out of time: the smallest raise, or a call if the bet is already huge
+	if T.bid and T.bid.q > totalDice(T) / 2 then
+		return { kind = "liar", auto = true }
+	end
+	return { kind = "bid", bid = Rules.smallestRaise(T.bid), auto = true }
+end
+
+local function botTurn(T, k)
+	local e = T.entries[k]
+	local kind, b, info = Rules.botMove(e.bot, e.dice, totalDice(T), T.bid, rnd)
+	local head = e.model and e.model:FindFirstChild("Head")
+	if info.wait > 2 then
+		bubble(head, "...")
+	end
+	task.wait(info.wait)
+	if info.talk then
+		bubble(head, info.talk)
+	end
+	if kind ~= "bid" then
+		bubble(head, kind == "liar" and "LIAR!" or "Spot on!")
+	end
+	return { kind = kind, bid = b }
+end
+
+local function playRound(T, first)
+	for _, k in ipairs(aliveSeats(T)) do
+		local e = T.entries[k]
+		e.dice = {}
+		for i = 1, e.n do
+			e.dice[i] = rng:NextInteger(1, 6)
+		end
+		table.sort(e.dice)
+	end
+	T.bid, T.bidder, T.reveal, T.turn = nil, nil, nil, first
+	T.dieFolder:ClearAllChildren()
+	liftCups(T, false)
+	setLog(T, "New round! " .. totalDice(T) .. " dice on the table")
+	task.wait(1.5)
+
+	while true do
+		if #aliveSeats(T) < 2 or humansIn(T) == 0 then
+			return nil
+		end
+		local k = T.turn
+		local e = T.entries[k]
+		if not e or e.n == 0 then
+			T.turn = nextAlive(T, k)
+			continue
+		end
+		push(T)
+		local a = e.bot and botTurn(T, k) or waitHuman(T, k)
+		if a.kind == "skip" then
+			T.turn = nextAlive(T, k)
+			continue
+		end
+		if a.kind == "bid" and a.bid and Rules.higher(a.bid, T.bid) then
+			T.bid, T.bidder = a.bid, k
+			T.log = e.name .. (a.auto and " (out of time)" or "") .. " bets " .. a.bid.q .. " × " .. a.bid.f .. "s"
+			T.turn = nextAlive(T, k)
+		elseif (a.kind == "liar" or a.kind == "spot") and T.bid then
+			-- show everything
+			local all = {}
+			for _, s in ipairs(aliveSeats(T)) do
+				table.insert(all, T.entries[s].dice)
+			end
+			local holds, count = Rules.check(all, T.bid)
+			local reveal = {}
+			for s = 1, Rules.SEATS do
+				local se = T.entries[s]
+				reveal[s] = se and se.dice or false
+			end
+			T.reveal = reveal
+			liftCups(T, true)
+			showDice(T, T.bid.f)
+			local bidder = T.entries[T.bidder]
+			local loser, gainer, text
+			if a.kind == "liar" then
+				if holds then
+					loser, text = k, ("%d × %ds on the table. The bet was TRUE!"):format(count, T.bid.f)
+				else
+					loser, text = T.bidder, ("Only %d × %ds. %s was bluffing!"):format(count, T.bid.f, bidder and bidder.name or "?")
+				end
+			else
+				if count == T.bid.q then
+					gainer, text = k, ("Exactly %d! SPOT ON!"):format(count)
+				else
+					loser, text = k, ("%d on the table, not %d."):format(count, T.bid.q)
+				end
+			end
+			T.log = e.name .. (a.kind == "liar" and " calls LIAR! " or " calls SPOT ON! ") .. text
+			push(T)
+			task.wait(2.2)
+			if loser then
+				local le = T.entries[loser]
+				if le and le.n > 0 then
+					le.n -= 1
+					if le.n == 0 then
+						T.log = le.name .. " is out of dice!"
+						if le.player then
+							addStat(le.player, "Coins", 5)
+						end
+					else
+						T.log = le.name .. " loses a die"
+					end
+				end
+			elseif gainer then
+				local ge = T.entries[gainer]
+				if ge and ge.n < Rules.MAX_DICE then
+					ge.n += 1
+				end
+				T.log = e.name .. " wins a die back"
+			end
+			push(T)
+			task.wait(2.6)
+			T.reveal = nil
+			local nextFirst = loser or k
+			if not T.entries[nextFirst] or T.entries[nextFirst].n == 0 then
+				nextFirst = nextAlive(T, nextFirst)
+			end
+			return nextFirst
+		else
+			-- an action that doesn't fit (e.g. LIAR with no bet): treat as smallest raise
+			T.bid, T.bidder = Rules.smallestRaise(T.bid), k
+			T.log = e.name .. " bets " .. T.bid.q .. " × " .. T.bid.f .. "s"
+			T.turn = nextAlive(T, k)
+		end
+	end
+end
+
+local function runTable(T)
+	while true do
+		-- wait for a player to sit
+		T.phase = "waiting"
+		T.bid, T.bidder, T.turn, T.reveal = nil, nil, nil, nil
+		push(T)
+		while humansIn(T) == 0 do
+			task.wait(0.5)
+		end
+		-- countdown so friends can sit too
+		T.phase = "countdown"
+		local cancelled = false
+		for t = 8, 1, -1 do
+			if humansIn(T) == 0 then
+				cancelled = true
+				break
+			end
+			setLog(T, "Starting in " .. t .. "... (bots fill empty chairs)")
+			task.wait(1)
+		end
+		if not cancelled then
+			-- fill empty chairs with regulars
+			local pool = table.clone(Rules.BOTS)
+			for k = 1, Rules.SEATS do
+				if not T.entries[k] and #pool > 0 then
+					local persona = table.remove(pool, rng:NextInteger(1, #pool))
+					T.entries[k] = { bot = persona, name = persona.name, n = Rules.START_DICE, dice = {}, model = makeBot(persona, T.seats[k]) }
+				end
+			end
+			for _, e in pairs(T.entries) do
+				e.n = Rules.START_DICE
+			end
+			T.phase = "playing"
+			local alive = aliveSeats(T)
+			local first = alive[rng:NextInteger(1, #alive)]
+			while first do
+				first = playRound(T, first)
+				if #aliveSeats(T) < 2 or humansIn(T) == 0 then
+					break
+				end
+			end
+			-- result
+			T.phase = "over"
+			local alive2 = aliveSeats(T)
+			local w = alive2[1] and T.entries[alive2[1]]
+			if w and #alive2 == 1 then
+				T.log = "🏆 " .. w.name .. " wins the table!"
+				if w.player then
+					addStat(w.player, "Wins", 1)
+					addStat(w.player, "Coins", 30)
+					remote:FireClient(w.player, "win")
+				elseif w.model then
+					bubble(w.model:FindFirstChild("Head"), "Better luck next time 😏")
+				end
+			else
+				T.log = "Game over"
+			end
+			push(T)
+			task.wait(6)
+			T.dieFolder:ClearAllChildren()
+			for k, cup in ipairs(T.cups) do
+				cup.CFrame = T.cupHome[k]
+				cup.Transparency = 1
+			end
+			clearBots(T)
+			-- players who left mid-game free their seats
+			for k = 1, Rules.SEATS do
+				local e = T.entries[k]
+				if e and (e.left or not e.player or e.player.Parent ~= Players or T.seats[k].Occupant == nil) then
+					T.entries[k] = nil
+				end
+			end
+			for _, e in pairs(T.entries) do
+				e.n, e.dice = Rules.START_DICE, {}
+			end
+		end
+	end
+end
+
+for i, c in ipairs(TABLE_SPOTS) do
+	local T = buildTable(i, c)
+	tables[i] = T
+	for k = 1, Rules.SEATS do
+		watchSeat(T, k)
+	end
+	task.spawn(runTable, T)
+end
+
+-- moves from players
+remote.OnServerEvent:Connect(function(player, kind, q, f)
+	for _, T in ipairs(tables) do
+		local p = T.pending
+		if p and not p.action then
+			local e = T.entries[p.seat]
+			if e and e.player == player then
+				if kind == "bid" and type(q) == "number" and type(f) == "number" then
+					local b = { q = math.floor(q), f = math.floor(f) }
+					if Rules.higher(b, T.bid) and b.q <= totalDice(T) then
+						p.action = { kind = "bid", bid = b }
+					end
+				elseif (kind == "liar" or kind == "spot") and T.bid then
+					p.action = { kind = kind }
+				end
+				return
+			end
+		end
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	for _, T in ipairs(tables) do
+		for k, e in pairs(T.entries) do
+			if e.player == player then
+				if T.phase == "playing" then
+					T.entries[k] = { name = e.name .. " (left)", n = 0, dice = {}, left = true }
+				else
+					T.entries[k] = nil
+				end
+				push(T)
+			end
+		end
+	end
+end)
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000C"><Properties><string name="Name">StarterPlayer</string><token name="CameraMode">0</token></Properties><Item class="StarterPlayerScripts" referent="RBX0000000B"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX0000000A"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000009"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Bluff Tavern: the table screen (your dice, the bet, BID / LIAR! / SPOT ON)
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+
+local player = Players.LocalPlayer
+local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rules"))
+local remote = ReplicatedStorage:WaitForChild("Bluff")
+
+local FONT = Enum.Font.GothamBold
+local GOLD = Color3.fromRGB(251, 191, 36)
+local PIPS = { [1] = { 5 }, [2] = { 1, 9 }, [3] = { 1, 5, 9 }, [4] = { 1, 3, 7, 9 }, [5] = { 1, 3, 5, 7, 9 }, [6] = { 1, 3, 4, 6, 7, 9 } }
+
+local function new(class, parent, props)
+	local o = Instance.new(class)
+	for k, v in pairs(props or {}) do
+		o[k] = v
+	end
+	if o:IsA("GuiObject") then
+		o.BorderSizePixel = 0
+	end
+	if o:IsA("TextLabel") or o:IsA("TextButton") then
+		o.Font = props and props.Font or FONT
+		o.TextColor3 = props and props.TextColor3 or Color3.new(1, 1, 1)
+	end
+	o.Parent = parent
+	return o
+end
+local function corner(o, r)
+	new("UICorner", o, { CornerRadius = UDim.new(0, r or 10) })
+end
+
+local function beep(id, vol)
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = vol or 0.5
+	s.Parent = SoundService
+	s:Play()
+	s.Ended:Connect(function()
+		s:Destroy()
+	end)
+	task.delay(5, function()
+		if s.Parent then
+			s:Destroy()
+		end
+	end)
+end
+local CLICK = "rbxasset://sounds/button.wav"
+local ROLL = "rbxasset://sounds/clickfast.wav"
+local BOOM = "rbxasset://sounds/collide.wav"
+
+-- a die drawn with pips
+local function die(parent, face, size, props)
+	local d = new("Frame", parent, { Size = UDim2.fromOffset(size, size), BackgroundColor3 = Color3.fromRGB(250, 244, 228) })
+	corner(d, math.floor(size * 0.22))
+	for k, v in pairs(props or {}) do
+		d[k] = v
+	end
+	if face and PIPS[face] then
+		for _, i in ipairs(PIPS[face]) do
+			local p = new("Frame", d, {
+				Size = UDim2.fromScale(0.2, 0.2),
+				Position = UDim2.fromScale(0.1 + ((i - 1) % 3) * 0.3, 0.1 + math.floor((i - 1) / 3) * 0.3),
+				BackgroundColor3 = face == 1 and Color3.fromRGB(210, 30, 30) or Color3.fromRGB(40, 22, 12),
+			})
+			corner(p, 99)
+		end
+	else
+		d.BackgroundColor3 = Color3.fromRGB(110, 50, 25)
+	end
+	return d
+end
+
+--------------------------------------------------------------------------
+-- Screen
+--------------------------------------------------------------------------
+local gui = new("ScreenGui", player:WaitForChild("PlayerGui"), { Name = "BluffUI", ResetOnSpawn = false, IgnoreGuiInset = false })
+
+local toast = new("TextLabel", gui, {
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(460, 40),
+	BackgroundColor3 = Color3.fromRGB(20, 12, 8), BackgroundTransparency = 0.2, TextScaled = true, Visible = false, Text = "",
+})
+corner(toast, 12)
+local function showToast(text, secs)
+	toast.Text = text
+	toast.Visible = true
+	local my = text
+	task.delay(secs or 3.5, function()
+		if toast.Text == my then
+			toast.Visible = false
+		end
+	end)
+end
+
+-- hint for people walking around
+local hint = new("TextLabel", gui, {
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(420, 34),
+	BackgroundColor3 = Color3.fromRGB(20, 12, 8), BackgroundTransparency = 0.3, TextScaled = true,
+	Text = "🎲 Sit at a table to play Bluff Dice", TextColor3 = GOLD,
+})
+corner(hint, 12)
+
+local panel = new("Frame", gui, {
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(0, 520, 0, 250),
+	BackgroundColor3 = Color3.fromRGB(28, 14, 8), BackgroundTransparency = 0.12, Visible = false,
+})
+corner(panel, 18)
+new("UIStroke", panel, { Color = Color3.fromRGB(120, 70, 30), Thickness = 2 })
+new("UISizeConstraint", panel, { MaxSize = Vector2.new(520, 250) })
+-- shrink on small phones
+local scale = new("UIScale", panel)
+local function fit()
+	local cam = workspace.CurrentCamera
+	local w = cam and cam.ViewportSize.X or 800
+	scale.Scale = math.clamp(w / 560, 0.6, 1)
+end
+fit()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+end
+
+-- seats row
+local seatsRow = new("Frame", panel, { Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 34), BackgroundTransparency = 1 })
+new("UIListLayout", seatsRow, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) })
+local seatLabels = {}
+for k = 1, 4 do
+	local l = new("TextLabel", seatsRow, { Size = UDim2.new(0.25, -5, 1, 0), BackgroundColor3 = Color3.fromRGB(60, 34, 18), TextScaled = true, Text = "" })
+	corner(l, 8)
+	new("UIPadding", l, { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) })
+	seatLabels[k] = l
+end
+
+local logLine = new("TextLabel", panel, { Position = UDim2.fromOffset(10, 46), Size = UDim2.new(1, -20, 0, 24), BackgroundTransparency = 1, TextScaled = true, TextColor3 = Color3.fromRGB(253, 230, 170), Text = "" })
+local timerBar = new("Frame", panel, { Position = UDim2.fromOffset(10, 72), Size = UDim2.new(1, -20, 0, 4), BackgroundColor3 = GOLD })
+corner(timerBar, 2)
+
+local myDice = new("Frame", panel, { Position = UDim2.fromOffset(10, 82), Size = UDim2.new(1, -20, 0, 48), BackgroundTransparency = 1 })
+new("UIListLayout", myDice, { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8) })
+
+-- picker: [-] q [+]  faces 2..6
+local picker = new("Frame", panel, { Position = UDim2.fromOffset(10, 136), Size = UDim2.new(1, -20, 0, 48), BackgroundTransparency = 1 })
+local function smallBtn(text, x)
+	local b = new("TextButton", picker, { Position = UDim2.fromOffset(x, 4), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.fromRGB(80, 48, 26), TextScaled = true, Text = text })
+	corner(b, 10)
+	return b
+end
+local qMinus = smallBtn("−", 0)
+local qLabel = new("TextLabel", picker, { Position = UDim2.fromOffset(44, 4), Size = UDim2.fromOffset(44, 40), BackgroundTransparency = 1, TextScaled = true, Text = "1", Font = Enum.Font.GothamBlack })
+local qPlus = smallBtn("+", 92)
+new("TextLabel", picker, { Position = UDim2.fromOffset(136, 4), Size = UDim2.fromOffset(20, 40), BackgroundTransparency = 1, TextScaled = true, Text = "×" })
+local faceBtns = {}
+for f = 2, 6 do
+	local b = new("TextButton", picker, { Position = UDim2.fromOffset(160 + (f - 2) * 52, 2), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = Color3.fromRGB(60, 34, 18), Text = "", AutoButtonColor = true })
+	corner(b, 10)
+	die(b, f, 36, { Position = UDim2.fromOffset(5, 5) }).Active = false
+	faceBtns[f] = b
+end
+
+local acts = new("Frame", panel, { Position = UDim2.fromOffset(10, 192), Size = UDim2.new(1, -20, 0, 48), BackgroundTransparency = 1 })
+new("UIListLayout", acts, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8) })
+local function actBtn(text, color)
+	local b = new("TextButton", acts, { Size = UDim2.new(1 / 3, -6, 1, 0), BackgroundColor3 = color, TextScaled = true, Text = text, TextColor3 = Color3.fromRGB(20, 10, 5), Font = Enum.Font.GothamBlack })
+	corner(b, 12)
+	new("UIPadding", b, { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) })
+	return b
+end
+local bidBtn = actBtn("BID", GOLD)
+local liarBtn = actBtn("LIAR!", Color3.fromRGB(248, 113, 113))
+local spotBtn = actBtn("SPOT ON", Color3.fromRGB(96, 165, 250))
+
+--------------------------------------------------------------------------
+-- State
+--------------------------------------------------------------------------
+local state = nil
+local pq, pf = 1, 2
+local lastTurnKey = nil
+local lastRevealKey = nil
+
+local function myTurn()
+	return state and state.phase == "playing" and state.turn == state.me and not state.reveal
+end
+
+local function refreshPicker()
+	qLabel.Text = tostring(pq)
+	local mine = myTurn()
+	for f, b in pairs(faceBtns) do
+		b.BackgroundColor3 = (f == pf) and GOLD or Color3.fromRGB(60, 34, 18)
+		b.AutoButtonColor = mine
+	end
+	local legal = mine and Rules.higher({ q = pq, f = pf }, state.bid)
+	bidBtn.BackgroundTransparency = legal and 0 or 0.65
+	liarBtn.BackgroundTransparency = (mine and state.bid) and 0 or 0.65
+	spotBtn.BackgroundTransparency = (mine and state.bid) and 0 or 0.65
+	picker.Visible = mine
+end
+
+local function render()
+	if not state then
+		panel.Visible = false
+		hint.Visible = true
+		return
+	end
+	panel.Visible = true
+	hint.Visible = false
+	for k = 1, 4 do
+		local s = state.seats[k]
+		local l = seatLabels[k]
+		if s then
+			local you = (k == state.me)
+			l.Text = (you and "You" or s.name) .. "  🎲" .. s.n
+			l.TextColor3 = s.n == 0 and Color3.fromRGB(140, 120, 110) or (you and GOLD or Color3.new(1, 1, 1))
+			l.BackgroundColor3 = (state.turn == k and state.phase == "playing") and Color3.fromRGB(150, 90, 20) or Color3.fromRGB(60, 34, 18)
+		else
+			l.Text = "empty"
+			l.TextColor3 = Color3.fromRGB(140, 120, 110)
+			l.BackgroundColor3 = Color3.fromRGB(45, 26, 14)
+		end
+	end
+	local line = state.log or ""
+	if state.phase == "playing" and not state.reveal then
+		if myTurn() then
+			line = (state.bid and ("Bet: " .. state.bid.q .. " × " .. state.bid.f .. "s  ·  ") or "") .. "YOUR TURN"
+		elseif state.bid then
+			local who = state.seats[state.bidder]
+			line = (who and who.name or "?") .. " bets " .. state.bid.q .. " × " .. state.bid.f .. "s  ·  " .. state.total .. " dice in play"
+		end
+	end
+	logLine.Text = line
+
+	-- your dice (or everybody's at a reveal)
+	for _, c in ipairs(myDice:GetChildren()) do
+		if c:IsA("Frame") then
+			c:Destroy()
+		end
+	end
+	if state.reveal and state.bid then
+		for k = 1, 4 do
+			local d = state.reveal[k]
+			if d and #d > 0 then
+				for _, f in ipairs(d) do
+					local hit = f == state.bid.f or f == 1
+					local dd = die(myDice, f, 26)
+					dd.BackgroundTransparency = hit and 0 or 0.55
+				end
+				new("Frame", myDice, { Size = UDim2.fromOffset(6, 26), BackgroundTransparency = 1 })
+			end
+		end
+	else
+		for _, f in ipairs(state.dice or {}) do
+			die(myDice, f, 44)
+		end
+		if #(state.dice or {}) == 0 and state.phase == "playing" then
+			logLine.Text = "You're out of dice. Watch the rest!"
+		end
+	end
+
+	-- when it becomes your turn, start the picker at the smallest raise
+	local key = tostring(state.turn) .. ":" .. (state.bid and (state.bid.q .. "x" .. state.bid.f) or "none")
+	if myTurn() and key ~= lastTurnKey then
+		local r = Rules.smallestRaise(state.bid)
+		pq, pf = r.q, r.f
+		beep(CLICK, 0.6)
+	end
+	lastTurnKey = key
+	acts.Visible = myTurn()
+	refreshPicker()
+end
+
+-- turn timer bar
+task.spawn(function()
+	while true do
+		if state and state.turnEnds and panel.Visible then
+			local left = math.max(0, state.turnEnds - workspace:GetServerTimeNow())
+			timerBar.Size = UDim2.new(math.clamp(left / Rules.TURN_SECONDS, 0, 1), -20, 0, 4)
+			timerBar.Visible = true
+		else
+			timerBar.Visible = false
+		end
+		task.wait(0.1)
+	end
+end)
+
+qMinus.MouseButton1Click:Connect(function()
+	if not myTurn() then return end
+	pq = math.max(1, pq - 1)
+	refreshPicker()
+end)
+qPlus.MouseButton1Click:Connect(function()
+	if not myTurn() then return end
+	pq = math.min(state.total or 20, pq + 1)
+	refreshPicker()
+end)
+for f, b in pairs(faceBtns) do
+	b.MouseButton1Click:Connect(function()
+		if not myTurn() then return end
+		pf = f
+		refreshPicker()
+	end)
+end
+bidBtn.MouseButton1Click:Connect(function()
+	if myTurn() and Rules.higher({ q = pq, f = pf }, state.bid) then
+		remote:FireServer("bid", pq, pf)
+		beep(CLICK, 0.6)
+	end
+end)
+liarBtn.MouseButton1Click:Connect(function()
+	if myTurn() and state.bid then
+		remote:FireServer("liar")
+		beep(BOOM, 0.5)
+	end
+end)
+spotBtn.MouseButton1Click:Connect(function()
+	if myTurn() and state.bid then
+		remote:FireServer("spot")
+		beep(CLICK, 0.6)
+	end
+end)
+
+remote.OnClientEvent:Connect(function(kind, data)
+	if kind == "state" then
+		local wasReveal = state and state.reveal
+		state = data
+		if state.reveal and not wasReveal then
+			beep(ROLL, 0.7)
+		end
+		render()
+	elseif kind == "left" then
+		state = nil
+		render()
+	elseif kind == "toast" then
+		showToast(data)
+	elseif kind == "win" then
+		showToast("🏆 You won the table! +30 coins", 5)
+	end
+end)
+render()
+]]></ProtectedString></Properties></Item></Item></Item></Item></roblox>

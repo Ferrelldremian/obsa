@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Bluff Dice — DREX</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{background:radial-gradient(ellipse at 50% 40%,#5a2a1a 0,#341710 48%,#160806 100%)}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom))}
+.foes{display:flex;gap:6px}
+.seat{flex:1;min-width:0;padding:7px 6px 6px;border-radius:16px;background:#0007;border:2px solid #ffffff14;text-align:center;transition:border-color .2s,box-shadow .2s,opacity .3s;position:relative}
+.seat.on{border-color:#fbbf24;box-shadow:0 0 16px #fbbf2466}
+.seat.out{opacity:.35}
+.seat .av{font-size:26px;line-height:1}
+.seat .nm{font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .cups{display:flex;justify-content:center;gap:3px;margin-top:4px;flex-wrap:wrap;min-height:20px}
+.bub{position:absolute;left:50%;top:100%;transform:translate(-50%,6px) scale(.8);background:#fff;color:#111;font-weight:800;font-size:12px;padding:5px 9px;border-radius:12px;white-space:nowrap;opacity:0;transition:.2s;z-index:3;pointer-events:none}
+.bub.show{opacity:1;transform:translate(-50%,6px) scale(1)}
+.bub::before{content:"";position:absolute;left:50%;top:-6px;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:#fff}
+#table{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:10px}
+#bid{display:flex;align-items:center;gap:10px;padding:10px 22px;border-radius:999px;background:#000a;border:2px solid #fbbf2488;font:400 34px "Lilita One",system-ui;min-height:66px}
+#bid small{font:700 13px system-ui;color:#fcd34d;display:block;text-align:center}
+#log{font-size:15px;color:#fde68a;text-align:center;min-height:42px;padding:0 10px;line-height:1.4;font-weight:600}
+#log b{color:#fff}
+#reveal{display:flex;flex-direction:column;gap:6px;align-items:center}
+#reveal .row{display:flex;gap:4px;align-items:center}
+#reveal .row span{font-size:12px;width:62px;text-align:right;margin-right:4px;color:#e7c9a9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.die{width:var(--s,38px);height:var(--s,38px);border-radius:22%;background:linear-gradient(145deg,#fffaf0,#e8dcc6);box-shadow:inset 0 -3px 0 #0002,0 3px 6px #0006;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--s,38px) * .13);flex:none;transition:transform .3s,opacity .3s}
+.die i{width:76%;height:76%;margin:auto;border-radius:50%;background:#2a1208;visibility:hidden}
+.die i.p{visibility:visible}.die.one i.p{background:#dc2626}
+.die.hit{box-shadow:0 0 0 3px #4ade80,0 3px 10px #4ade8099}
+.die.dim{opacity:.35}
+.die.cup{background:linear-gradient(145deg,#7c2d12,#431407);box-shadow:inset 0 -3px 0 #0005}
+.die.cup i{display:none}
+.die.roll{animation:rl .5s}@keyframes rl{30%{transform:rotate(-25deg) scale(.85)}70%{transform:rotate(20deg) scale(1.08)}}
+#me{background:#0008;border:2px solid #ffffff18;border-radius:20px;padding:10px}
+#me.on{border-color:#fbbf24}
+#myDice{display:flex;justify-content:center;gap:8px;min-height:50px}
+#picker{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}
+#picker .q{display:flex;align-items:center;gap:6px}
+#picker .q b{font:400 30px "Lilita One",system-ui;min-width:34px;text-align:center}
+.pb{width:40px;height:40px;border:0;border-radius:12px;background:#ffffff22;color:#fff;font-size:22px;font-weight:800}
+.faces{display:flex;gap:5px}
+.faces button{border:0;background:none;padding:2px;border-radius:12px}
+.faces button.sel{background:#fbbf24}
+.faces button:disabled{opacity:.25}
+#acts{display:flex;gap:8px;margin-top:10px}
+#acts button{flex:1;padding:13px 6px;border:0;border-radius:14px;font:800 16px system-ui;color:#111;box-shadow:inset 0 -4px 0 #0003}
+#acts button:disabled{opacity:.3}
+#bBid{background:#fbbf24}#bLiar{background:#f87171}#bSpot{background:#60a5fa}
+.hint{font-size:11px;color:#d6b89a;text-align:center;margin-top:7px}
+.panel{position:fixed;inset:0;background:#000b;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:18px;z-index:10}
+.panel[hidden]{display:none}
+.card{width:min(360px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(180deg,#3a1a10,#1d0c07);border:1px solid #ffffff22;border-radius:24px;padding:22px 18px 18px;text-align:center}
+.card h1{font:400 40px "Lilita One",system-ui;color:#fbbf24}
+.card p,.card li{color:#f3dcc4;font-size:14px;line-height:1.45}
+.card ul{text-align:left;margin:10px 0 12px 18px}
+.card .st{display:flex;justify-content:center;gap:24px;margin:10px 0}
+.card .st b{display:block;font:400 28px "Lilita One",system-ui}.card .st small{font-size:11px;opacity:.7;letter-spacing:.08em}
+.card button{display:block;width:100%;padding:14px;margin-top:8px;border:0;border-radius:14px;background:#fbbf24;color:#111;font:800 17px system-ui}
+.card button.alt{background:#ffffff1c;color:#fff}
+.diffs{display:flex;gap:6px;margin-top:6px}.diffs button{margin:0;padding:10px 4px;font-size:14px}.diffs button.on{outline:3px solid #fff}
+</style></head>
+<body>
+<div id="app">
+  <div class="foes" id="foes"></div>
+  <div id="table">
+    <div id="bid"><span style="font:700 15px system-ui;color:#fcd34d">No bid yet</span></div>
+    <div id="log"></div>
+    <div id="reveal"></div>
+  </div>
+  <div id="me">
+    <div id="myDice"></div>
+    <div id="picker">
+      <div class="q"><button class="pb" id="qm">−</button><b id="qv">1</b><button class="pb" id="qp">+</button></div>
+      <div class="faces" id="faces"></div>
+    </div>
+    <div id="acts"><button id="bBid">BID</button><button id="bLiar">LIAR!</button><button id="bSpot">SPOT ON</button></div>
+    <div class="hint" id="hint">⚀ ones are wild: they count as any number.</div>
+  </div>
+</div>
+
+<div class="panel" id="start"><div class="card">
+  <h1>Bluff Dice</h1>
+  <p>Everyone rolls 5 dice in secret. Take turns betting how many of a number are on the <b>whole table</b>. Raise the bet, or call the last one a lie.</p>
+  <ul>
+    <li><b>Raise:</b> more dice, or the same amount of a higher number.</li>
+    <li><b>LIAR!</b> If there are fewer than the bet, the bettor loses a die. If not, you do.</li>
+    <li><b>SPOT ON:</b> exactly right? You win a die back. Wrong? You lose one.</li>
+    <li>⚀ <b>Ones are wild.</b> Lose all your dice and you're out.</li>
+    <li>Every bot has a habit when it's lying. Work out who gives themselves away.</li>
+  </ul>
+  <div class="st"><div><b id="sWins">0</b><small>WINS</small></div><div><b id="sStreak">0</b><small>STREAK</small></div><div><b id="sBest">0</b><small>BEST STREAK</small></div></div>
+  <p style="margin-top:4px">Bots</p>
+  <div class="diffs" id="diffs"><button data-d="0" class="alt">Easy</button><button data-d="1" class="alt">Normal</button><button data-d="2" class="alt">Sharp</button></div>
+  <button id="go">Play</button>
+</div></div>
+
+<div class="panel" id="end" hidden><div class="card">
+  <h1 id="eT">You win!</h1>
+  <p id="eP"></p>
+  <div class="st"><div><b id="eWins">0</b><small>WINS</small></div><div><b id="eStreak">0</b><small>STREAK</small></div><div><b id="eBest">0</b><small>BEST STREAK</small></div></div>
+  <p id="eTell" style="font-size:13px"></p>
+  <button id="again">Play again</button>
+</div></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const rand = n => Math.floor(Math.random() * n);
+const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem("drex-dice-" + k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem("drex-dice-" + k, JSON.stringify(v)); } catch (e) {} } };
+
+// ---------- sound ----------
+let ac;
+function beep(f, d = .06, type = "triangle", v = .07) {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = v; g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {}
+}
+const rattle = () => { for (let i = 0; i < 6; i++) setTimeout(() => beep(180 + rand(260), .03, "square", .03), i * 45); };
+
+function dieEl(face, size, cls = "") {
+  const d = document.createElement("div");
+  d.className = "die " + cls + (face === 1 ? " one" : "");
+  if (size) d.style.setProperty("--s", size + "px");
+  for (let i = 0; i < 9; i++) { const p = document.createElement("i"); if (face && PIPS[face].includes(i)) p.className = "p"; d.appendChild(p); }
+  return d;
+}
+
+// ---------- players ----------
+// Each bot has a personality and a "tell": a habit that leaks when it bluffs.
+//   Patrick: thinks a long time before a bluff, fast when honest.
+//   Nova:    acts extra confident (big talk) when bluffing, quiet when honest.
+//   Ghost:   no talk tell, but bluffs mostly on 6s.
+const BOTS = [
+  { name: "Patrick", av: "🐺", call: .42, bluff: .30, tell: "Patrick takes ages to think before a bluff, and answers fast when it's honest." },
+  { name: "Nova", av: "🦊", call: .36, bluff: .42, tell: "Nova talks big (\"Easy.\", \"Too easy\") when bluffing and stays quiet when honest." },
+  { name: "Ghost", av: "👻", call: .48, bluff: .22, tell: "Ghost mostly bluffs on sixes." },
+];
+const BIG_TALK = ["Easy.", "Too easy 😎", "Trust me.", "Obviously.", "Read it and weep."];
+const SMALL_TALK = ["Hmm.", "Okay…", "Fine.", "Sure.", "…"];
+let diff = store.get("diff", 1);
+let players, turn, bid, lastBidder, busy, roundNo, starter;
+
+function newGame() {
+  players = [{ name: "You", av: "🙂", human: true, n: 5, dice: [] }].concat(BOTS.map(b => Object.assign({ n: 5, dice: [], human: false }, b)));
+  roundNo = 0; starter = rand(players.length);
+  drawSeats();
+  newRound(starter);
+}
+const alive = () => players.filter(p => p.n > 0);
+const totalDice = () => players.reduce((s, p) => s + p.n, 0);
+function nextAlive(i) { for (let k = 1; k <= players.length; k++) { const j = (i + k) % players.length; if (players[j].n > 0) return j; } return i; }
+
+function drawSeats() {
+  $("foes").innerHTML = "";
+  players.forEach((p, i) => {
+    if (p.human) return;
+    const s = document.createElement("div");
+    s.className = "seat"; s.id = "seat" + i;
+    s.innerHTML = `<div class="av">${p.av}</div><div class="nm">${p.name}</div><div class="cups"></div><div class="bub"></div>`;
+    $("foes").appendChild(s);
+  });
+  refreshSeats();
+}
+function refreshSeats() {
+  players.forEach((p, i) => {
+    if (p.human) { $("me").classList.toggle("on", turn === i && !busy); return; }
+    const s = $("seat" + i); if (!s) return;
+    s.classList.toggle("on", turn === i);
+    s.classList.toggle("out", p.n === 0);
+    const cups = s.querySelector(".cups"); cups.innerHTML = "";
+    for (let k = 0; k < p.n; k++) cups.appendChild(dieEl(0, 18, "cup"));
+    if (p.n === 0) cups.textContent = "out";
+  });
+}
+function say(i, text, ms = 1600) {
+  const s = $("seat" + i); if (!s) return;
+  const b = s.querySelector(".bub"); b.textContent = text; b.classList.add("show");
+  clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove("show"), ms);
+}
+const log = h => $("log").innerHTML = h;
+
+function showBid() {
+  const el = $("bid"); el.innerHTML = "";
+  if (!bid) { el.innerHTML = `<span style="font:700 15px system-ui;color:#fcd34d">${players[turn].human ? "You open the betting" : players[turn].name + " opens"}</span>`; return; }
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `<small>${players[lastBidder].name} ${players[lastBidder].human ? "say" : "says"}</small>`;
+  const row = document.createElement("div"); row.style.cssText = "display:flex;align-items:center;gap:10px";
+  row.innerHTML = `<span>${bid.q} ×</span>`; row.appendChild(dieEl(bid.f, 40));
+  wrap.appendChild(row); el.appendChild(wrap);
+}
+
+// ---------- rounds ----------
+function newRound(first) {
+  roundNo++;
+  players.forEach(p => p.dice = Array.from({ length: p.n }, () => 1 + rand(6)));
+  bid = null; lastBidder = -1; busy = false; turn = first;
+  $("reveal").innerHTML = "";
+  const md = $("myDice"); md.innerHTML = "";
+  const me = players[0];
+  me.dice.sort((a, b) => a - b).forEach(f => md.appendChild(dieEl(f, 48, "roll")));
+  if (me.n === 0) md.innerHTML = `<span style="color:#d6b89a;font-weight:700">You're out. Watching…</span>`;
+  rattle();
+  log(`Round ${roundNo} · <b>${totalDice()}</b> dice on the table`);
+  showBid(); refreshSeats(); step();
+}
+
+function step() {
+  refreshSeats(); showBid(); setPicker();
+  const p = players[turn];
+  if (p.human) { if (p.n > 0) return; }
+  else setTimeout(() => botTurn(turn), 250);
+}
+
+// ---------- probability ----------
+function choose(n, k) { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }
+function atLeast(need, unknown, p = 1 / 3) { // chance that at least `need` of `unknown` dice show the face (or a wild one)
+  if (need <= 0) return 1; if (need > unknown) return 0;
+  let s = 0; for (let k = need; k <= unknown; k++) s += choose(unknown, k) * p ** k * (1 - p) ** (unknown - k);
+  return s;
+}
+function exactly(need, unknown, p = 1 / 3) { if (need < 0 || need > unknown) return 0; return choose(unknown, need) * p ** need * (1 - p) ** (unknown - need); }
+const countFace = (dice, f) => dice.filter(d => d === f || d === 1).length;
+function chanceTrue(pl, b) { const unknown = totalDice() - pl.n; return atLeast(b.q - countFace(pl.dice, b.f), unknown); }
+const higher = (a, b) => !b || a.q > b.q || (a.q === b.q && a.f > b.f);
+
+// ---------- bots ----------
+function botTurn(i) {
+  if (turn !== i || busy) return;
+  const p = players[i];
+  const skill = [.55, .8, 1][diff];
+  const unknown = totalDice() - p.n;
+  if (bid) {
+    const pt = chanceTrue(p, bid);
+    const pe = exactly(bid.q - countFace(p.dice, bid.f), unknown);
+    // spot on: rare, only when it's very likely to be exact
+    if (pe > .38 * (2 - skill) && Math.random() < .5 * skill) return act(i, "spot");
+    const callAt = p.call * skill + (1 - skill) * Math.random() * .4;
+    if (pt < callAt) return act(i, "liar");
+  }
+  // pick a raise: honest = best odds; bluff = a number we don't really have
+  let options = [];
+  const minQ = bid ? bid.q : 1;
+  for (let q = minQ; q <= minQ + 2; q++) for (let f = 2; f <= 6; f++) {
+    const b = { q, f }; if (!higher(b, bid)) continue;
+    options.push({ b, pt: chanceTrue(p, b) });
+  }
+  if (!options.length) return act(i, "liar");
+  const bluff = Math.random() < p.bluff;
+  let pick;
+  if (bluff) {
+    // Ghost's tell: bluffs lean to sixes
+    let pool = options.filter(o => countFace(p.dice, o.b.f) <= 1 && o.pt > .2);
+    if (p.name === "Ghost") { const six = pool.filter(o => o.b.f === 6); if (six.length) pool = six; }
+    pick = pool.length ? pool[rand(Math.min(pool.length, 4))] : null;
+  }
+  if (!pick) {
+    options.sort((a, b) => b.pt - a.pt || a.b.q - b.b.q);
+    const top = options.filter(o => o.pt >= options[0].pt - .08 * (2 - skill));
+    pick = top[rand(top.length)];
+    // even the best raise is a long shot: call instead (if there's a bid)
+    if (bid && pick.pt < .3 && Math.random() < skill) return act(i, "liar");
+  }
+  const lying = countFace(p.dice, pick.b.f) + (totalDice() - p.n) / 3 < pick.b.q - .5;
+  let wait = 700 + rand(500);
+  if (p.name === "Patrick") wait = lying ? 2300 + rand(700) : 450 + rand(250);
+  busy = true; refreshSeats(); say(i, "…", wait);
+  setTimeout(() => {
+    busy = false;
+    if (p.name === "Nova") say(i, lying ? BIG_TALK[rand(BIG_TALK.length)] : SMALL_TALK[rand(SMALL_TALK.length)]);
+    else if (Math.random() < .35) say(i, SMALL_TALK[rand(SMALL_TALK.length)]);
+    act(i, "bid", pick.b);
+  }, wait);
+}
+
+// ---------- actions ----------
+function act(i, kind, b) {
+  if (turn !== i) return;
+  const p = players[i];
+  if (kind === "bid") {
+    bid = b; lastBidder = i;
+    beep(520 + b.f * 40, .07);
+    log(`<b>${p.name}</b> ${p.human ? "bet" : "bets"} <b>${b.q} × ${b.f}</b>`);
+    turn = nextAlive(i); step(); return;
+  }
+  busy = true; refreshSeats(); setPicker();
+  const bidder = lastBidder;
+  if (!p.human) say(i, kind === "liar" ? "LIAR!" : "Spot on!", 2200);
+  beep(kind === "liar" ? 240 : 760, .25, "sawtooth", .06);
+  log(`<b>${p.name}</b> ${kind === "liar" ? "called LIAR" : "called SPOT ON"} on <b>${bid.q} × ${bid.f}</b>…`);
+  setTimeout(() => reveal(i, kind, bidder), 900);
+}
+
+function reveal(caller, kind, bidder) {
+  const f = bid.f, R = $("reveal"); R.innerHTML = "";
+  let count = 0;
+  players.forEach(p => {
+    if (p.n === 0) return;
+    const row = document.createElement("div"); row.className = "row";
+    row.innerHTML = `<span>${p.av} ${p.name}</span>`;
+    p.dice.slice().sort((a, b) => a - b).forEach(d => { const hit = d === f || d === 1; if (hit) count++; row.appendChild(dieEl(d, 26, hit ? "hit roll" : "dim")); });
+    R.appendChild(row);
+  });
+  rattle();
+  let loser = null, gainer = null, text;
+  if (kind === "liar") {
+    if (count >= bid.q) { loser = caller; text = `There ${count === 1 ? "was" : "were"} <b>${count}</b>. The bet was true!`; }
+    else { loser = bidder; text = `Only <b>${count}</b>. ${players[bidder].name} ${players[bidder].human ? "were" : "was"} bluffing!`; }
+  } else {
+    if (count === bid.q) { gainer = caller; text = `Exactly <b>${count}</b>! Spot on!`; }
+    else { loser = caller; text = `There ${count === 1 ? "was" : "were"} <b>${count}</b>, not ${bid.q}.`; }
+  }
+  setTimeout(() => {
+    if (loser != null) { players[loser].n--; text += ` <b>${players[loser].name}</b> ${players[loser].human ? "lose" : "loses"} a die.`; beep(180, .3, "square", .05); }
+    if (gainer != null) { if (players[gainer].n < 5) players[gainer].n++; text += ` <b>${players[gainer].name}</b> ${players[gainer].human ? "get" : "gets"} a die back.`; beep(880, .2); }
+    log(text); refreshSeats();
+    if (loser != null && players[loser].n === 0) { if (!players[loser].human) say(loser, "I'm out 😵", 2500); }
+    setTimeout(() => {
+      if (players[0].n === 0) return finish(false);
+      if (alive().length === 1) return finish(true);
+      const first = loser != null ? (players[loser].n > 0 ? loser : nextAlive(loser)) : caller;
+      newRound(first);
+    }, 2800);
+  }, 1300);
+}
+
+// ---------- your controls ----------
+let pq = 1, pf = 2;
+const facesBox = $("faces");
+for (let f = 2; f <= 6; f++) {
+  const b = document.createElement("button"); b.dataset.f = f; b.appendChild(dieEl(f, 34));
+  b.onclick = () => { pf = f; beep(600, .03); setPicker(true); };
+  facesBox.appendChild(b);
+}
+$("qm").onclick = () => { pq = Math.max(1, pq - 1); beep(500, .03); setPicker(true); };
+$("qp").onclick = () => { pq = Math.min(totalDice(), pq + 1); beep(650, .03); setPicker(true); };
+function setPicker(keep) {
+  const mine = players && players[turn] && players[turn].human && !busy && players[0].n > 0;
+  if (!keep && mine) { // start at the smallest legal raise
+    if (!bid) { pq = 1; pf = 2; } else if (bid.f < 6) { pq = bid.q; pf = bid.f + 1; } else { pq = bid.q + 1; pf = 2; }
+  }
+  $("qv").textContent = pq;
+  facesBox.querySelectorAll("button").forEach(b => { b.classList.toggle("sel", +b.dataset.f === pf); b.disabled = !mine; });
+  $("bBid").disabled = !mine || !higher({ q: pq, f: pf }, bid);
+  $("bLiar").disabled = $("bSpot").disabled = !mine || !bid;
+  $("qm").disabled = $("qp").disabled = !mine;
+  if (players) $("me").classList.toggle("on", !!mine);
+}
+$("bBid").onclick = () => { if (players[turn].human && !busy && higher({ q: pq, f: pf }, bid)) act(0, "bid", { q: pq, f: pf }); };
+$("bLiar").onclick = () => { if (players[turn].human && !busy && bid) act(0, "liar"); };
+$("bSpot").onclick = () => { if (players[turn].human && !busy && bid) act(0, "spot"); };
+
+// ---------- start / end ----------
+function stats() { return { wins: store.get("wins", 0), streak: store.get("streak", 0), best: store.get("best", 0) }; }
+function showStats(pre) { const s = stats(); $(pre + "Wins").textContent = s.wins; $(pre + "Streak").textContent = s.streak; $(pre + "Best").textContent = s.best; }
+function finish(won) {
+  const s = stats();
+  if (won) { s.wins++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0;
+  store.set("wins", s.wins); store.set("streak", s.streak); store.set("best", s.best);
+  try { localStorage.setItem("drex-arcade-dice", String(s.best)); } catch (e) {}
+  try { const C = window.parent !== window && window.parent.Cloud; if (C && C.sb && C.user && s.best > 0) C.sb.rpc("submit_score", { g: "dice", s: s.best }).then(() => {}, () => {}); } catch (e) {}
+  $("eT").textContent = won ? "You win! 🏆" : "You're out";
+  $("eP").textContent = won ? "Last one with dice. Nobody could read you." : (n => n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] + " are" : n[0] + " is")(alive().map(p => p.name)) + " still rolling.";
+  // after 3 games, give away one bot's habit
+  const games = store.get("games", 0) + 1; store.set("games", games);
+  $("eTell").textContent = games % 3 === 0 ? "Hint: " + BOTS[(games / 3 - 1) % 3].tell : "";
+  showStats("e");
+  beep(won ? 990 : 200, .4, won ? "triangle" : "sawtooth", .07);
+  setTimeout(() => $("end").hidden = false, 600);
+}
+$("diffs").querySelectorAll("button").forEach(b => { b.classList.toggle("on", +b.dataset.d === diff); b.onclick = () => { diff = +b.dataset.d; store.set("diff", diff); $("diffs").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); beep(700, .03); }; });
+$("go").onclick = () => { $("start").hidden = true; newGame(); };
+$("again").onclick = () => { $("end").hidden = true; newGame(); };
+showStats("s");
+setPicker();
+</script>
+</body></html>
