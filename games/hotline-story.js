@@ -413,6 +413,7 @@ function callBoss(g, what) {
     }
   }
   if (what === "ally") {
+    if (GKEYS.filter(gangAlive).length === 1) { talk(g, ["Partners? Now?", "Only one of us walks out with the Vault."], `${bossOf(g)} won't ally with you any more. It's you or them.`); saveCity(); return; }
     if (t >= 60 && Math.random() < .85) { G.allies[g] = true; G.heat[g] = 0; delete G.truce[g]; talk(g, ["Partners, then.", "I'll send you what my people hear. Cross me and you're done."], `${gd.n} are your allies. They won't hunt you and they'll send you tips every night.`); }
     else { G.trust[g] = Math.max(0, G.trust[g] - 5); talk(g, ["Partners? With you?", "Prove yourself first."], `${bossOf(g)} said no. Build trust first.`); }
   }
