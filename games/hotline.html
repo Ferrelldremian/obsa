@@ -148,7 +148,7 @@ $("call").onclick = () => {
 };
 function meCard() { try { const C = window.parent !== window && window.parent.Cloud; if (C && C.user) return { id: C.user.id, username: (C.me || {}).username || "", name: (C.me || {}).name || (C.me || {}).username || "", pic: (C.me || {}).pic || "" }; } catch (e) {} return null; }
 Room.menu({ id: "hotline", title: "Hotline Raid", color: "#34d399",
-  help: "<b>Story:</b> take a city from four gangs, one territory at a time. Run the streets past their hunters, then raid blind while you text and call your crew. Gang bosses call you with deals.<br><br><b>Online:</b> 2 players, 1 team. The Caller sees the guards and traps and has to text or call. The Raider moves the pieces but can't see the danger. Land on a guard to take it out. Stop next to one and you're caught. Clear 4 rooms!",
+  help: "<b>Story:</b> take a city from four gangs, one territory at a time. Run the streets, break into their buildings and take down every guard. Find phones to call your crew. Gang bosses call you with deals.<br><br><b>Online:</b> 2 players, 1 team. The Caller sees the guards and traps and has to text or call. The Raider moves the pieces but can't see the danger. Land on a guard to take it out. Stop next to one and you're caught. Clear 4 rooms!",
   local: () => showMap(),
   online: r => {
     mode = "online"; room = r; swap = false; setRole(); peer = null;

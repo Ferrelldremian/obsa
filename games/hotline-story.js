@@ -36,10 +36,10 @@ const CONTACTS = {
 const HELLO = { dee: ["I'm in position. Ask me about any square.", "Eyes on. Which square?", "Roof's cold. Hurry up and ask."], mika: ["Cameras are mine. Call when you want the count.", "I'm in. One call, they'll trace me after that."],
   jax: ["Hey, it's Jax. I know where they stand. Text me.", "Shift just started. I can point out guards."], nova: ["Drone is up. Call me and pick a spot.", "Battery's full. Make the scan count."] };
 const SHOP = [
-  { id: "texts", n: "Burner phone", d: "+2 texts to Dee on your next raid", p: 150, av: "📱" },
-  { id: "calls", n: "Hacker favour", d: "+1 call to Mika on your next raid", p: 200, av: "💻" },
-  { id: "armour", n: "Body armour", d: "Shrug off one hit on your next run", p: 250, av: "🦺" },
-  { id: "disguise", n: "Disguise", d: "Gangs spot you from closer on your next run", p: 120, av: "🥸" },
+  { id: "texts", n: "Burner phone", d: "Dee watches your back on your next job", p: 150, av: "📱" },
+  { id: "calls", n: "Hacker favour", d: "Mika shows every guard for 20s when you walk in", p: 200, av: "💻" },
+  { id: "armour", n: "Body armour", d: "Blocks one hit on your next job", p: 250, av: "🦺" },
+  { id: "disguise", n: "Disguise", d: "Guards only spot you up close on your next job", p: 120, av: "🥸" },
 ];
 const SKEY = "drex-hotline-city";
 const pick1 = a => a[Math.random() * a.length | 0];
@@ -112,6 +112,8 @@ css.textContent = `
 #callUI .deal{flex:1;border:0;border-radius:16px;padding:14px;font-weight:800;font-size:16px;cursor:pointer}
 #run{position:fixed;inset:0;z-index:20;background:#000;touch-action:none}
 #run canvas{display:block;width:100%;height:100%}
+#atk{position:absolute;right:18px;bottom:calc(26px + env(safe-area-inset-bottom));width:86px;height:86px;border-radius:50%;border:3px solid #ffffff55;background:#ef4444cc;font-size:38px;box-shadow:0 8px 24px #000a;touch-action:none;-webkit-user-select:none;user-select:none}
+#atk:active{transform:scale(.92)}
 #runHud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 10px 0;pointer-events:none;font-weight:800;text-shadow:0 2px 4px #000}
 #runHud b{background:#000a;border-radius:12px;padding:6px 10px;font-size:14px}
 #booth{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000a;padding:20px}
@@ -185,7 +187,7 @@ function brief() {
   const crew = Object.keys(CONTACTS).filter(k => k !== "fixer" && CONTACTS[k].from <= tierOf(mapSel)).map(k => CONTACTS[k].av).join(" ");
   const con = G.contracts.find(c => c.t === mapSel), pay = 100 + tierOf(mapSel) * 80;
   b.innerHTML = `<h3>${t.n} <small style="color:${g.c};font-size:12px">${g.av || ""} ${g.n}</small></h3>` + (mine(mapSel) ? `Your territory. ${mapSel === 0 ? "Home sweet home." : "The gang wants it back."}` :
-    `👹 ${guardsOf(mapSel)} guards · 💣 ${trapsOf(mapSel)} traps${t.m ? ` · <b style="color:#fca5a5">${MODS[t.m][0]}</b>` : ""}<br>Pays ${money(pay)}${con ? ` + <b style="color:#fde047">${money(con.pay)} 🎯 from ${GANGS[con.from].boss}</b>` : ""} · Crew ${crew}
+    `👹 ${guardsOf(mapSel)} guards inside · 💣 ${trapsOf(mapSel)} mines${t.m ? ` · <b style="color:#fca5a5">${MODS[t.m][0]}</b>` : ""}<br>Pays ${money(pay)}${con ? ` + <b style="color:#fde047">${money(con.pay)} 🎯 from ${GANGS[con.from].boss}</b>` : ""} · Crew ${crew}
     ${G.truce[G.own[mapSel]] > 0 ? `<br><b style="color:#fde047">🤝 You have a deal with ${g.n} (${G.truce[G.own[mapSel]]} jobs left). Hitting them breaks it.</b>` : ""}${G.hostile[G.own[mapSel]] ? `<br><b style="color:#f87171">💢 ${g.n} are after you: more guards and hunters.</b>` : ""}
     <div class="row">${hit ? `<button class="mbtn go" id="bGo">🏃 Run there and raid</button>` : `<span style="color:#64748b;margin-top:6px">🔒 Take a territory next to it first.</span>`}</div>`);
   const go = $("bGo"); if (go) go.onclick = () => {
@@ -212,7 +214,7 @@ function speak(text, pitch) { try { if (!window.speechSynthesis) return; const u
 const hush = () => { try { speechSynthesis.cancel(); } catch (e) {} };
 const pendingCalls = [];
 function introCall() {
-  return { who: { n: "The Fixer", av: "🎩", pitch: .85 }, lines: ["Welcome to the city.", "Four gangs run it. The Dock Rats, the Chop Kings, Lucky Seven and the Syndicate.", "Take their turf one block at a time. Every job pays.", "To hit a place you've got to run there on foot. They'll be hunting you.", "Gangs will call you. Some pay you to stay away. Some pay you to hit their rivals.", "Get me into the Vault."], btns: [["Let's go", "#22c55e"]] };
+  return { who: { n: "The Fixer", av: "🎩", pitch: .85 }, lines: ["Welcome to the city.", "Four gangs run it. The Dock Rats, the Chop Kings, Lucky Seven and the Syndicate.", "Take their turf one block at a time. Every job pays.", "To hit a place you run there on foot, break in, and take down every guard. Hit them from behind and they drop.", "Gangs will call you. Some pay you to stay away. Some pay you to hit their rivals.", "Get me into the Vault."], btns: [["Let's go", "#22c55e"]] };
 }
 // what a gang might call about after a job
 function makeCall() {
@@ -239,6 +241,7 @@ function callScript(ev) {
   return null;
 }
 function incoming(ev) {
+  if (!ev) return;
   const sc = ev.lines ? ev : callScript(ev); if (!sc) return;
   const w = sc.who; let on = true;
   callEl.innerHTML = `<div class="cav ring">${w.av}</div><h3>${w.n}</h3><div class="cst" id="cSt">${w.sub ? w.sub + " · " : ""}incoming call…</div><div class="clines" id="cL"></div>
@@ -265,330 +268,421 @@ function settle(ev, yes) {
   saveCity(); Room.sound(880, .1, "triangle");
 }
 
-// ---------------------------------------------------------------- the run: get to the target through the streets
-let RUN = null;
-function genStreets(cols, rows) {
-  const g = Array.from({ length: rows }, () => Array(cols).fill(1)), rnd = (a, b) => a + (Math.random() * (b - a + 1) | 0);
-  const hs = [rows - 2]; while (hs[hs.length - 1] > 6) hs.push(hs[hs.length - 1] - rnd(4, 6)); hs.push(1);
-  hs.forEach(r => { for (let c = 1; c < cols - 1; c++) g[r][c] = 0; });
-  for (let k = 0; k < hs.length - 1; k++) {
-    const lo = hs[k + 1], hi = hs[k], n = rnd(2, 3), used = new Set();
-    for (let j = 0; j < n; j++) { let c; do { c = rnd(1, cols - 2); } while (used.has(c) || used.has(c - 1) || used.has(c + 1)); used.add(c); for (let r = lo; r <= hi; r++) g[r][c] = 0; }
-    if (Math.random() < .6) { const r = rnd(lo + 1, hi - 1), c0 = rnd(1, cols - 5); for (let c = c0; c < c0 + 3; c++) g[r][c] = 0; }   // a side alley
-  }
-  return g;
+// ---------------------------------------------------------------- action: the streets, then the building, all in real time
+// One engine for both: a grid underneath for walking and line of sight, drawn as smooth rounded shapes on top.
+// Guards patrol with vision cones, chase you when they spot you and swing when they reach you. Hit them from behind
+// and they drop at once; face to face it takes a few hits. Phones (payphones outside, wall phones inside) reach your crew.
+const TS = 40;           // pixels per tile in the pre-drawn level picture
+let A = null;
+const isSolid = v => v === 1 || v === 3;   // 1 wall / building, 3 furniture
+const solid = (x, y) => { const c = Math.floor(x), r = Math.floor(y); return !A || r < 0 || c < 0 || r >= A.rows || c >= A.cols || isSolid(A.L[r][c]); };
+function canSee(a, b, max) {
+  const d = Math.hypot(b.x - a.x, b.y - a.y); if (max && d > max) return false;
+  const n = Math.ceil(d * 3); for (let k = 1; k < n; k++) { const row = A.L[Math.floor(a.y + (b.y - a.y) * k / n)]; if (!row || row[Math.floor(a.x + (b.x - a.x) * k / n)] === 1) return false; }
+  return true;
 }
-function startRun(target) {
-  const cols = 13, rows = 44, L = genStreets(cols, rows), tier = tierOf(target), gang = G.own[target], hostile = !!G.hostile[gang];
-  const free = []; L.forEach((row, r) => row.forEach((v, c) => { if (!v) free.push([c, r]); }));
-  const startC = Math.floor(cols / 2); L[rows - 2][startC] = 0;
-  const goalC = free.filter(([c, r]) => r === 1)[Math.random() * free.filter(([c, r]) => r === 1).length | 0][0];
-  const far = free.filter(([c, r]) => r < rows - 8);
-  const take = () => far.splice(Math.random() * far.length | 0, 1)[0];
-  const hunters = Array.from({ length: Math.min(12, 3 + tier + (hostile ? 3 : 0) + Math.floor(G.jobs / 3)) }, () => { const [c, r] = take(); return { x: c + .5, y: r + .5, tx: c, ty: r, dx: 0, dy: -1, a: -Math.PI / 2, chase: 0, stun: 0, seen: 0 }; });
-  const cash = Array.from({ length: 5 }, () => { const [c, r] = take(); return { x: c + .5, y: r + .5, v: 30 + (Math.random() * 5 | 0) * 10 + tier * 15 }; });
-  const phones = Array.from({ length: 2 }, () => { const [c, r] = take(); return { x: c + .5, y: r + .5, used: false }; });
-  const armour = G.kit.armour > 0, disguise = G.kit.disguise > 0;
-  if (armour) G.kit.armour--; if (disguise) G.kit.disguise--; saveCity();
-  RUN = { L, cols, rows, target, gang, tier, hostile, p: { x: startC + .5, y: rows - 1.5 }, goal: [goalC, 0], hunters, cash, phones, lost: [], armour, sight: disguise ? 2.6 : 4.2,
-    hSpeed: 2.1 + tier * .15, cSpeed: 3.5 + tier * .12 + (hostile ? .25 : 0), inv: 0, flash: 0, joy: null, keys: {}, last: 0, paused: false, got: 0, bonus: { texts: 0, calls: 0 }, calledOff: false, msg: "", msgT: 0, done: false };
-  RUN.goal = [goalC, 0]; L[0][goalC] = 2;   // the door
-  mapEl.hidden = true;
-  runEl.innerHTML = `<canvas id="rc"></canvas><div id="runHud"><b id="rCrew"></b><b id="rCash"></b></div><div id="booth" hidden></div>`;
-  runEl.hidden = false;
-  const cv = $("rc"); RUN.cv = cv; RUN.ctx = cv.getContext("2d");
-  const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; RUN.ctx.setTransform(d, 0, 0, d, 0, 0); };
-  fit(); RUN.fit = fit; addEventListener("resize", fit);
-  cv.onpointerdown = e => { RUN.joy = { x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY }; };
-  cv.onpointermove = e => { if (RUN.joy) { RUN.joy.cx = e.clientX; RUN.joy.cy = e.clientY; } };
-  cv.onpointerup = cv.onpointercancel = () => { RUN.joy = null; };
-  say_(`Run to the door ↑ ${GANGS[gang].n || "Guards"} are hunting${armour ? " · 🦺" : ""}${disguise ? " · 🥸" : ""}`);
-  Room.sound(330, .2, "triangle", .06);
-  requestAnimationFrame(runLoop);
-}
-addEventListener("keydown", e => { if (RUN) RUN.keys[e.key] = true; });
-addEventListener("keyup", e => { if (RUN) RUN.keys[e.key] = false; });
-function say_(t) { if (RUN) { RUN.msg = t; RUN.msgT = 4; } }
-const solid = (x, y) => { const c = Math.floor(x), r = Math.floor(y); return !RUN || r < 0 || c < 0 || r >= RUN.rows || c >= RUN.cols || RUN.L[r][c] === 1; };
-function canSee(a, b) { const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(d * 4); for (let k = 1; k < n; k++) if (solid(a.x + (b.x - a.x) * k / n, a.y + (b.y - a.y) * k / n)) return false; return true; }
-function bfsFrom(c0, r0) {
-  const { cols, rows, L } = RUN, D = Array.from({ length: rows }, () => Array(cols).fill(1e9)), q = [[c0, r0]]; D[r0][c0] = 0;
-  for (let h = 0; h < q.length; h++) { const [c, r] = q[h]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const cc = c + a, rr = r + b; if (rr >= 0 && rr < rows && cc >= 0 && cc < cols && L[rr][cc] !== 1 && D[rr][cc] > D[r][c] + 1) { D[rr][cc] = D[r][c] + 1; q.push([cc, rr]); } } }
+function bfs(c0, r0) {
+  const { cols, rows, L } = A, D = Array.from({ length: rows }, () => new Array(cols).fill(1e9)), q = [[c0, r0]];
+  if (!D[r0]) return D; D[r0][c0] = 0;
+  for (let h = 0; h < q.length; h++) { const [c, r] = q[h]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const cc = c + a, rr = r + b; if (rr >= 0 && rr < rows && cc >= 0 && cc < cols && !isSolid(L[rr][cc]) && D[rr][cc] > D[r][c] + 1) { D[rr][cc] = D[r][c] + 1; q.push([cc, rr]); } } }
   return D;
 }
-function runLoop(now) {
-  const R = RUN; if (!R || R.done) return;
-  const dt = Math.min(.05, (now - (R.last || now)) / 1000); R.last = now;
-  if (!R.paused) stepRun(R, dt);
-  drawRun(R, now / 1000);
-  requestAnimationFrame(runLoop);
+const rnd = (a, b) => a + (Math.random() * (b - a + 1) | 0);
+const dirWord = (from, to) => { const dx = to.x - from.x, dy = to.y - from.y; return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "on your right" : "on your left") : (dy > 0 ? "behind you" : "up ahead"); };
+const THEME = {
+  rats: { wall: "#141a20", floors: ["#59606b", "#6b5440", "#4d5a52"], corr: "#3f454d", props: ["crate", "crate", "barrel", "net"] },
+  chop: { wall: "#16130f", floors: ["#4a4f57", "#5b4a3a", "#3d4a4f"], corr: "#3a3d42", props: ["car", "tyres", "crate", "bench"] },
+  lucky: { wall: "#1a0f14", floors: ["#6b1d2a", "#14532d", "#5b2147"], corr: "#3b1d26", props: ["slots", "table", "table", "sofa"] },
+  synd: { wall: "#0f141c", floors: ["#233a5e", "#3a4152", "#2f3e3a"], corr: "#252d3b", props: ["desk", "desk", "plant", "sofa"] },
+  vault: { wall: "#14120a", floors: ["#5b4f1d", "#4b5563", "#3f3f46"], corr: "#2f2f35", props: ["gold", "gold", "safe", "plant"] },
+};
+
+// ---------------------------------------------------------------- making the levels
+function genStreets() {
+  const cols = 15, rows = 46, L = Array.from({ length: rows }, () => Array(cols).fill(1));
+  const hs = [rows - 3]; while (hs[hs.length - 1] > 7) hs.push(hs[hs.length - 1] - rnd(5, 7)); hs.push(1);
+  hs.forEach(r => { for (let c = 1; c < cols - 1; c++) { L[r][c] = 0; if (r > 1) L[r + 1][c] = 0; } });
+  for (let k = 0; k < hs.length - 1; k++) {
+    const lo = hs[k + 1], hi = hs[k], n = rnd(2, 3), used = [];
+    for (let j = 0; j < n; j++) { let c, t = 0; do { c = rnd(1, cols - 3); t++; } while (used.some(u => Math.abs(u - c) < 3) && t < 30); used.push(c); for (let r = lo; r <= hi; r++) { L[r][c] = 0; L[r][c + 1] = 0; } }
+    if (Math.random() < .6) { const r = rnd(lo + 2, hi - 2), c0 = rnd(1, cols - 6); for (let c = c0; c < c0 + 4; c++) L[r][c] = 0; }
+  }
+  for (let r = rows - 3; r < rows; r++) for (let c = 6; c <= 8; c++) L[r][c] = 0;
+  const top = []; for (let c = 1; c < cols - 1; c++) top.push(c);
+  const door = pick1(top.filter(c => c > 1 && c < cols - 2)); L[0][door] = 2;
+  return { cols, rows, L, R: null, start: { x: 7.5, y: rows - 1.5 }, door, props: [] };
 }
-function stepRun(R, dt) {
-  // you
-  let mx = 0, my = 0;
-  if (R.joy) { const dx = R.joy.cx - R.joy.x, dy = R.joy.cy - R.joy.y, d = Math.hypot(dx, dy); if (d > 8) { mx = dx / Math.max(d, 40); my = dy / Math.max(d, 40); } }
-  const k = R.keys; if (k.ArrowLeft || k.a) mx = -1; if (k.ArrowRight || k.d) mx = 1; if (k.ArrowUp || k.w) my = -1; if (k.ArrowDown || k.s) my = 1;
-  const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
-  const sp = 4.6, r = .3, p = R.p, tryMove = (nx, ny) => !solid(nx - r, ny - r) && !solid(nx + r, ny - r) && !solid(nx - r, ny + r) && !solid(nx + r, ny + r);
-  if (tryMove(p.x + mx * sp * dt, p.y)) p.x += mx * sp * dt;
-  if (tryMove(p.x, p.y + my * sp * dt)) p.y += my * sp * dt;
-  if (m > .1) p.a = Math.atan2(my, mx);
-  R.inv = Math.max(0, R.inv - dt); R.flash = Math.max(0, R.flash - dt); R.msgT = Math.max(0, R.msgT - dt);
-  // pick-ups
-  R.cash = R.cash.filter(c => { if (Math.hypot(c.x - p.x, c.y - p.y) < .6) { R.got += c.v; Room.sound(1200, .06, "square", .04); say_(`+${money(c.v)}`); return false; } return true; });
-  for (const ph of R.phones) if (!ph.used && Math.hypot(ph.x - p.x, ph.y - p.y) < .7) { ph.used = true; booth(); }
-  // made it
-  if (Math.floor(p.y) <= 1 && Math.abs(p.x - (R.goal[0] + .5)) < .7 && p.y < 1.9) return finishRun(true);
-  // the hunters
-  const pc = Math.floor(p.x), pr = Math.floor(p.y);
-  if (!R.D || R.Dk !== pc + "," + pr) { R.D = bfsFrom(pc, pr); R.Dk = pc + "," + pr; }
-  for (const h of R.hunters) {
-    if (h.stun > 0) { h.stun -= dt; continue; }
-    const d = Math.hypot(p.x - h.x, p.y - h.y), ang = Math.atan2(p.y - h.y, p.x - h.x);
-    let diff = Math.abs(((ang - h.a) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
-    const sees = !R.calledOff && (d < 1.1 || (d < R.sight && diff < .75 && canSee(h, p)));
-    if (sees) { if (!h.chase) { Room.sound(300, .15, "sawtooth", .05); if (navigator.vibrate) navigator.vibrate(40); } h.chase = 1; h.seen = 3; }
-    else if (h.chase) { h.seen -= dt; if (h.seen <= 0) h.chase = 0; }
-    // walk toward the next tile centre
-    const gx = h.tx + .5, gy = h.ty + .5, ddx = gx - h.x, ddy = gy - h.y, dd = Math.hypot(ddx, ddy), v = (h.chase ? R.cSpeed : R.hSpeed) * dt;
-    if (dd > v) { h.x += ddx / dd * v; h.y += ddy / dd * v; h.a = Math.atan2(ddy, ddx); }
-    else {
-      h.x = gx; h.y = gy;
-      const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => { const c = h.tx + a, rr = h.ty + b; return rr > 0 && rr < R.rows && c >= 0 && c < R.cols && R.L[rr][c] === 0; });
-      let next;
-      if (h.chase) next = n.sort((A, Bb) => R.D[h.ty + A[1]][h.tx + A[0]] - R.D[h.ty + Bb[1]][h.tx + Bb[0]])[0];
-      else { const fwd = n.filter(([a, b]) => !(a === -h.dx && b === -h.dy)); const ahead = fwd.find(([a, b]) => a === h.dx && b === h.dy); next = ahead && Math.random() > .3 ? ahead : (fwd.length ? pick1(fwd) : n[0]); }
-      if (next) { h.dx = next[0]; h.dy = next[1]; h.tx += next[0]; h.ty += next[1]; }
+function genBuilding() {
+  const cols = 24, rows = 32, L = Array.from({ length: rows }, () => Array(cols).fill(1)), R = Array.from({ length: rows }, () => Array(cols).fill(-1));
+  const rooms = [{ x: 12, y: 27, w: 7, h: 5, oval: false }];
+  for (let t = 0; rooms.length < 8 && t < 300; t++) {
+    const oval = Math.random() < .4, w = rnd(5, 8), h = rnd(4, 7), x = rnd(2 + w / 2, cols - 3 - w / 2), y = rnd(2 + h / 2, rows - 9);
+    if (rooms.some(o => Math.abs(o.x - x) < (o.w + w) / 2 * .85 && Math.abs(o.y - y) < (o.h + h) / 2 * .85)) continue;
+    rooms.push({ x, y, w, h, oval });
+  }
+  rooms.forEach((o, k) => { for (let r = 1; r < rows - 1; r++) for (let c = 1; c < cols - 1; c++) {
+    const dx = (c + .5 - o.x) / (o.w / 2), dy = (r + .5 - o.y) / (o.h / 2);
+    if (o.oval ? dx * dx + dy * dy <= 1 : Math.abs(dx) <= 1 && Math.abs(dy) <= 1) { L[r][c] = 0; if (R[r][c] < 0) R[r][c] = k; } } });
+  const carve = (c, r) => { if (r > 0 && r < rows - 1 && c > 0 && c < cols - 1) L[r][c] = 0; };
+  const done = [0];
+  rooms.slice(1).sort((a, b) => b.y - a.y).forEach(o => {
+    const from = done.map(k => rooms[k]).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
+    const x0 = Math.floor(from.x), y0 = Math.floor(from.y), x1 = Math.floor(o.x), y1 = Math.floor(o.y);
+    for (let c = Math.min(x0, x1); c <= Math.max(x0, x1); c++) { carve(c, y0); carve(c, y0 + 1); }
+    for (let r = Math.min(y0, y1); r <= Math.max(y0, y1); r++) { carve(x1, r); carve(x1 + 1, r); }
+    done.push(rooms.indexOf(o));
+  });
+  for (let r = 27; r < rows; r++) { L[r][11] = 0; L[r][12] = 0; }
+  const start = { x: 12, y: rows - 1.2 };
+  // furniture, as long as every floor tile stays reachable
+  const props = [];
+  const reach = () => { A = { cols, rows, L }; const D = bfs(11, rows - 1); let ok = true; L.forEach((row, r) => row.forEach((v, c) => { if (v === 0 && D[r][c] >= 1e9) ok = false; })); return ok; };
+  rooms.forEach((o, k) => {
+    if (!k) return;
+    for (let n = rnd(1, 3), t = 0; n > 0 && t < 20; t++) {
+      const w = rnd(1, 2), h = rnd(1, 2), c = rnd(Math.ceil(o.x - o.w / 2) + 1, Math.floor(o.x + o.w / 2) - 1 - w), r = rnd(Math.ceil(o.y - o.h / 2) + 1, Math.floor(o.y + o.h / 2) - 1 - h);
+      let fits = true; for (let rr = r - 1; rr <= r + h; rr++) for (let cc = c - 1; cc <= c + w; cc++) if (!L[rr] || L[rr][cc] !== 0) fits = false;
+      if (!fits) continue;
+      for (let rr = r; rr < r + h; rr++) for (let cc = c; cc < c + w; cc++) L[rr][cc] = 3;
+      if (!reach()) { for (let rr = r; rr < r + h; rr++) for (let cc = c; cc < c + w; cc++) L[rr][cc] = 0; continue; }
+      props.push({ c, r, w, h, k: rnd(0, 9) }); n--;
     }
-    if (d < .6 && R.inv <= 0) {
-      R.inv = 1.6; h.stun = 1.8; h.chase = 0; R.flash = .35; if (navigator.vibrate) navigator.vibrate(120);
-      if (R.armour) { R.armour = false; say_("🦺 The armour took the hit!"); Room.sound(500, .15, "square", .05); continue; }
-      const left = [0, 1, 2].filter(i => !R.lost.includes(i)); const lost = pick1(left); R.lost.push(lost);
-      Room.sound(140, .3, "sawtooth", .07); say_(`They got your ${KINDS[lost][1]}!`);
-      if (R.lost.length >= 3) return finishRun(false);
+  });
+  return { cols, rows, L, R, rooms, start, props };
+}
+function floorTiles(lv, test) { const out = []; lv.L.forEach((row, r) => row.forEach((v, c) => { if (v === 0 && test(c, r)) out.push([c, r]); })); return out; }
+
+// ---------------------------------------------------------------- drawing a level once, as one smooth picture
+function boxBlur(m, w, h, rad) {
+  const t = new Float32Array(m.length);
+  for (let y = 0; y < h; y++) { let s = 0; for (let x = -rad; x <= rad; x++) s += m[y * w + Math.min(w - 1, Math.max(0, x))]; for (let x = 0; x < w; x++) { t[y * w + x] = s / (2 * rad + 1); s += m[y * w + Math.min(w - 1, x + rad + 1)] - m[y * w + Math.max(0, x - rad)]; } }
+  for (let x = 0; x < w; x++) { let s = 0; for (let y = -rad; y <= rad; y++) s += t[Math.min(h - 1, Math.max(0, y)) * w + x]; for (let y = 0; y < h; y++) { m[y * w + x] = s / (2 * rad + 1); s += t[Math.min(h - 1, y + rad + 1) * w + x] - t[Math.max(0, y - rad) * w + x]; } }
+}
+const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+function prerender(lv, street, theme) {
+  const { cols, rows, L } = lv, S = 10, mw = cols * S, mh = rows * S, W = cols * TS, H = rows * TS;
+  const m = new Float32Array(mw * mh);
+  L.forEach((row, r) => row.forEach((v, c) => { if (v !== 1) for (let y = r * S; y < r * S + S; y++) m.fill(1, y * mw + c * S, y * mw + c * S + S); }));
+  boxBlur(m, mw, mh, 4); boxBlur(m, mw, mh, 3);
+  const mc = canvas(mw, mh), mx = mc.getContext("2d"), id = mx.createImageData(mw, mh);
+  for (let i = 0; i < m.length; i++) { const a = Math.max(0, Math.min(1, (m[i] - .42) * 6)); id.data[i * 4 + 3] = a * 255; }
+  mx.putImageData(id, 0, 0);
+  const F = canvas(W, H), f = F.getContext("2d"), FL = canvas(W, H), g = FL.getContext("2d");
+  const seeded = (c, r) => ((c * 73856093) ^ (r * 19349663)) >>> 0;
+  // floors
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if (L[r][c] === 1) continue;
+    const x = c * TS, y = r * TS, k = lv.R ? lv.R[r][c] : -1;
+    g.fillStyle = street ? "#4b4f59" : k < 0 ? theme.corr : theme.floors[k % theme.floors.length]; g.fillRect(x - 1, y - 1, TS + 2, TS + 2);
+    const h = seeded(c, r);
+    if (street) { g.fillStyle = "#ffffff07"; g.fillRect(x + (h % 30), y + (h >> 5) % 30, 6, 4); }
+    else if (k >= 0 && k % 3 === 1) { g.fillStyle = "#ffffff0a"; g.beginPath(); g.arc(x + (h % 36) + 2, y + (h >> 7) % 36 + 2, 3, 0, 7); g.fill(); }
+    else if (k >= 0 && k % 3 === 2) { g.fillStyle = "#ffffff0c"; for (let i = 0; i < 4; i++) g.fillRect(x, y + i * 10 + 4, TS, 2); }
+    else { g.fillStyle = "#00000018"; g.fillRect(x + (h % 34), y + (h >> 6) % 34, 4, 4); }
+  }
+  if (street) {   // lane dashes along the wider roads
+    g.fillStyle = "#fde04766";
+    for (let r = 1; r < rows - 1; r++) for (let c = 1; c < cols - 1; c++) {
+      if (L[r][c] === 1) continue;
+      if (L[r + 1] && L[r + 1][c] !== 1 && L[r - 1][c] === 1 && L[r + 2] && L[r + 2][c] === 1 && c % 2) g.fillRect(c * TS + 8, (r + 1) * TS - 2, TS - 16, 4);
+      if (L[r][c + 1] !== 1 && L[r][c - 1] === 1 && L[r][c + 2] === 1 && r % 2) g.fillRect((c + 1) * TS - 2, r * TS + 8, 4, TS - 16);
     }
   }
+  g.globalCompositeOperation = "destination-in"; g.imageSmoothingEnabled = true; g.drawImage(mc, 0, 0, W, H); g.globalCompositeOperation = "source-over";
+  // walls / rooftops
+  f.fillStyle = street ? "#17151f" : theme.wall; f.fillRect(0, 0, W, H);
+  if (street) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if (L[r][c] !== 1) continue; const h = seeded(c, r) % 9;
+    if (h === 1) { f.fillStyle = "#2a2733"; f.beginPath(); f.roundRect(c * TS + 8, r * TS + 8, 18, 14, 3); f.fill(); }
+    if (h === 2) { f.fillStyle = "#fde04722"; f.fillRect(c * TS + 12, r * TS + 14, 8, 8); }
+    if (h === 3) { f.strokeStyle = "#ffffff10"; f.lineWidth = 2; f.beginPath(); f.arc(c * TS + 20, r * TS + 20, 9, 0, 7); f.stroke(); }
+  } else { f.strokeStyle = "#ffffff06"; f.lineWidth = 1; for (let i = -H; i < W; i += 14) { f.beginPath(); f.moveTo(i, 0); f.lineTo(i + H, H); f.stroke(); } }
+  f.save(); f.shadowColor = street ? "#000" : "#000"; f.shadowBlur = 22; f.drawImage(FL, 0, 0); f.restore();
+  f.save(); f.shadowColor = street ? "#9ca3af55" : "#ffffff30"; f.shadowBlur = 5; f.drawImage(FL, 0, 0); f.restore();
+  // furniture
+  lv.props.forEach(p => drawProp(f, p, theme));
+  return F;
 }
-function booth() {
-  const R = RUN; R.paused = true; R.joy = null; Room.sound(700, .1, "sine", .05);
-  const g = GANGS[R.gang], fee = 100 + R.tier * 50, b = $("booth");
-  b.innerHTML = `<div class="bx"><h3>☎️ Payphone</h3>One call. Who do you ring?
-    <button data-k="dee"><span style="font-size:24px">👀</span><span>Dee<small>She'll stay on the line: +1 text on this raid</small></span></button>
-    <button data-k="mika"><span style="font-size:24px">💻</span><span>Mika<small>Owes you one: +1 call on this raid</small></span></button>
-    ${g.boss ? `<button data-k="boss" ${G.cash + R.got < fee ? "disabled" : ""}><span style="font-size:24px">${g.av}</span><span>${g.boss}<small>Pay ${money(fee)} to call off the hunters</small></span></button>` : ""}
+function drawProp(f, p, theme) {
+  const x = p.c * TS + 3, y = p.r * TS + 3, w = p.w * TS - 6, h = p.h * TS - 6, kind = theme.props[p.k % theme.props.length];
+  f.save(); f.shadowColor = "#000a"; f.shadowBlur = 10; f.shadowOffsetY = 4;
+  const rr = (c, x0, y0, w0, h0, r0) => { f.fillStyle = c; f.beginPath(); f.roundRect(x0, y0, w0, h0, r0); f.fill(); };
+  if (kind === "crate") { rr("#8b6b3f", x, y, w, h, 4); f.shadowColor = "transparent"; f.strokeStyle = "#5b4426"; f.lineWidth = 3; f.beginPath(); f.moveTo(x + 4, y + 4); f.lineTo(x + w - 4, y + h - 4); f.moveTo(x + w - 4, y + 4); f.lineTo(x + 4, y + h - 4); f.stroke(); }
+  else if (kind === "barrel" || kind === "tyres") { const n = Math.max(1, Math.round(w / 30)) * Math.max(1, Math.round(h / 30)); for (let i = 0; i < n; i++) { const cx = x + 15 + (i % Math.max(1, Math.round(w / 30))) * 30, cy = y + 15 + Math.floor(i / Math.max(1, Math.round(w / 30))) * 30; f.fillStyle = kind === "barrel" ? "#3b6b8a" : "#1f2937"; f.beginPath(); f.arc(cx, cy, 13, 0, 7); f.fill(); f.fillStyle = kind === "barrel" ? "#2c5068" : "#4b5563"; f.beginPath(); f.arc(cx, cy, 6, 0, 7); f.fill(); } }
+  else if (kind === "net") { rr("#3f6b5b", x, y, w, h, 12); }
+  else if (kind === "car") { rr("#7f1d1d", x, y, w, h, 12); f.shadowColor = "transparent"; rr("#93c5fd88", x + w * .2, y + h * .15, w * .6, h * .25, 4); rr("#93c5fd55", x + w * .2, y + h * .6, w * .6, h * .22, 4); }
+  else if (kind === "bench") { rr("#6b7280", x, y, w, h, 3); f.shadowColor = "transparent"; f.fillStyle = "#d1d5db"; f.fillRect(x + 6, y + h / 2 - 2, w - 12, 4); }
+  else if (kind === "slots") { rr("#a16207", x, y, w, h, 6); f.shadowColor = "transparent"; for (let i = 0; i < Math.max(1, p.w); i++) rr("#fde047", x + 6 + i * TS, y + 6, TS - 18, 12, 3); }
+  else if (kind === "table") { f.fillStyle = "#14532d"; f.beginPath(); f.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 7); f.fill(); f.shadowColor = "transparent"; f.strokeStyle = "#7c4a1e"; f.lineWidth = 4; f.stroke(); f.fillStyle = "#fff"; f.fillRect(x + w / 2 - 6, y + h / 2 - 4, 5, 8); f.fillRect(x + w / 2 + 2, y + h / 2 - 4, 5, 8); }
+  else if (kind === "sofa") { rr("#4c1d95", x, y, w, h, 10); f.shadowColor = "transparent"; rr("#6d28d9", x + 6, y + 6, w - 12, h - 12, 7); }
+  else if (kind === "desk") { rr("#78350f", x, y, w, h, 4); f.shadowColor = "transparent"; rr("#111827", x + w / 2 - 10, y + 5, 20, 12, 2); rr("#60a5fa", x + w / 2 - 8, y + 7, 16, 8, 1); }
+  else if (kind === "plant") { const cx = x + w / 2, cy = y + h / 2; f.fillStyle = "#166534"; for (let i = 0; i < 6; i++) { f.beginPath(); f.arc(cx + Math.cos(i) * 8, cy + Math.sin(i) * 8, 9, 0, 7); f.fill(); } }
+  else if (kind === "gold") { rr("#a16207", x, y, w, h, 4); f.shadowColor = "transparent"; f.fillStyle = "#fde047"; for (let i = 0; i < 4; i++) f.fillRect(x + 5 + (i % 2) * (w / 2 - 2), y + 5 + (i >> 1) * (h / 2 - 2), w / 2 - 10, h / 2 - 10); }
+  else if (kind === "safe") { rr("#374151", x, y, w, h, 6); f.shadowColor = "transparent"; f.strokeStyle = "#9ca3af"; f.lineWidth = 3; f.beginPath(); f.arc(x + w / 2, y + h / 2, Math.min(w, h) / 4, 0, 7); f.stroke(); }
+  f.restore();
+}
+
+// ---------------------------------------------------------------- starting a job
+function startRun(target) {
+  const gang = G.own[target], tier = tierOf(target), hostile = !!G.hostile[gang];
+  const job = { target, gang, tier, hostile, hearts: 3, armour: G.kit.armour > 0, disguise: G.kit.disguise > 0, cash: 0, dee: G.kit.texts > 0, mika: G.kit.calls > 0 };
+  if (job.armour) G.kit.armour--; if (job.disguise) G.kit.disguise--; if (job.dee) G.kit.texts--; if (job.mika) G.kit.calls--; saveCity();
+  mapEl.hidden = true;
+  runEl.innerHTML = `<canvas id="rc"></canvas><div id="runHud"><b id="rCrew"></b><b id="rInfo"></b><b id="rCash"></b></div><button id="atk">👊</button><div id="booth" hidden></div>`;
+  runEl.hidden = false;
+  const cv = $("rc"); job.cv = cv; job.ctx = cv.getContext("2d");
+  job.fit = () => { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; job.ctx.setTransform(d, 0, 0, d, 0, 0); };
+  job.fit(); addEventListener("resize", job.fit);
+  cv.onpointerdown = e => { if (A) A.joy = { x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, id: e.pointerId }; };
+  cv.onpointermove = e => { if (A && A.joy && A.joy.id === e.pointerId) { A.joy.cx = e.clientX; A.joy.cy = e.clientY; } };
+  cv.onpointerup = cv.onpointercancel = e => { if (A && A.joy && A.joy.id === e.pointerId) A.joy = null; };
+  $("atk").onpointerdown = e => { e.preventDefault(); e.stopPropagation(); attack(); };
+  enterLevel(job, "street");
+  requestAnimationFrame(loop);
+}
+function enterLevel(job, kind) {
+  const street = kind === "street", tier = job.tier, theme = THEME[job.gang] || THEME.rats, keys = (A && A.keys) || {};
+  const lv = street ? genStreets() : genBuilding();
+  const start = lv.start, far = (min) => floorTiles(lv, (c, r) => Math.hypot(c + .5 - start.x, r + .5 - start.y) > min && (street || lv.R[r][c] > 0 || Math.random() < .3));
+  const pool = far(street ? 8 : 7), take = () => pool.splice(Math.random() * pool.length | 0, 1)[0] || [start.x | 0, 2];
+  const nG = street ? Math.min(12, 3 + tier + (job.hostile ? 3 : 0) + Math.floor(G.jobs / 3)) : guardsOf(job.target);
+  const hp = street ? 1 + (tier >= 2 ? 1 : 0) : 2 + (tier >= 2 ? 1 : 0) + (job.target === VAULT ? 1 : 0);
+  const guards = Array.from({ length: nG }, (_, k) => { const [c, r] = take(); return { x: c + .5, y: r + .5, tx: c, ty: r, a: Math.random() * 6, hp, max: hp, chase: false, lost: 0, stun: 0, wind: 0, cool: 0, wp: null, WD: null, boss: !street && k === 0 && tier >= 3 }; });
+  guards.filter(g => g.boss).forEach(g => { g.hp = g.max = hp + 2; });
+  const items = [];
+  for (let k = 0; k < (street ? 5 : 3); k++) { const [c, r] = take(); items.push({ t: "cash", x: c + .5, y: r + .5, v: 30 + rnd(0, 4) * 10 + tier * 15 }); }
+  if (!street && Math.random() < .6) { const [c, r] = take(); items.push({ t: "med", x: c + .5, y: r + .5 }); }
+  // phones: payphones on the street, wall phones inside (one near the door so you find it)
+  const nP = street ? 2 : (TERR[job.target].m === "bat" ? 1 : 3);
+  if (!street) { const near = floorTiles(lv, (c, r) => lv.R[r][c] === 0 && [[1, 0], [-1, 0], [0, -1]].some(([a, b]) => lv.L[r + b] && lv.L[r + b][c + a] === 1)); if (near.length) { const [c, r] = pick1(near); items.push({ t: "phone", x: c + .5, y: r + .5 }); } }
+  for (let k = items.filter(i => i.t === "phone").length; k < nP; k++) { const [c, r] = take(); items.push({ t: "phone", x: c + .5, y: r + .5 }); }
+  const mines = street ? [] : Array.from({ length: trapsOf(job.target) }, () => { const [c, r] = take(); return { x: c + .5, y: r + .5, seen: false }; });
+  A = Object.assign(lv, { job, kind, street, theme, img: null, p: { x: start.x, y: start.y, a: -Math.PI / 2, atk: 0, cd: 0 }, guards, items, mines, inv: 1, flash: 0, joy: null, keys, last: 0, paused: false,
+    sight: job.disguise ? 2.8 : 4.4, spd: (street ? 2.1 : 1.8) + tier * .12, cspd: (street ? 3.5 : 3.2) + tier * .12 + (job.hostile ? .25 : 0), calm: false, xray: 0, called: {}, fx: [], texts: [], deeT: 0, done: false, shake: 0 });
+  A.img = prerender(A, street, theme);
+  if (street) {
+    text("🎩", "The Fixer", `Get to ${TERR[job.target].n}: the door at the top. ${GANGS[job.gang].n || "Guards"} are out hunting.`);
+    if (job.armour) text("🦺", "Armour", "One hit won't hurt you this job.");
+  } else {
+    const m = TERR[job.target].m;
+    text("🎩", "The Fixer", `You're in. ${nG} guards. Take them all down: hit them from behind and they drop in one.`);
+    text("☎️", "Tip", m === "jam" ? "📵 The phone lines in here are cut. You're on your own." : "Wall phones ☎ reach your crew. Use them.");
+    if (job.dee) { A.called.dee = true; text("👀", "Dee", "I'm watching. I'll text you when someone spots you."); }
+    if (job.mika) { A.xray = 20; text("💻", "Mika", "I'm in their cameras. You can see all of them for 20 seconds."); }
+    Room.sound(260, .3, "triangle", .07);
+  }
+}
+addEventListener("keydown", e => { if (A) { A.keys[e.key] = true; if (e.key === " ") attack(); } });
+addEventListener("keyup", e => { if (A) A.keys[e.key] = false; });
+function text(av, n, t) { if (!A) return; A.texts.push({ av, n, t, life: 4.5 }); if (A.texts.length > 2) A.texts.shift(); Room.sound(880, .07, "sine", .04); if (navigator.vibrate) navigator.vibrate(25); }
+
+// ---------------------------------------------------------------- the loop
+function loop(now) {
+  if (!A || A.done) return;
+  const dt = Math.min(.05, (now - (A.last || now)) / 1000); A.last = now;
+  if (!A.paused) step(dt);
+  if (A && !A.done) { render(now / 1000); requestAnimationFrame(loop); }
+}
+function hurt(src) {
+  const j = A.job; if (A.inv > 0) return;
+  A.inv = 1.3; A.flash = .4; A.shake = .3; if (navigator.vibrate) navigator.vibrate(120);
+  if (src) { const dx = A.p.x - src.x, dy = A.p.y - src.y, d = Math.hypot(dx, dy) || 1; for (let k = 0; k < 6; k++) { const nx = A.p.x + dx / d * .1, ny = A.p.y + dy / d * .1; if (!blocked(nx, ny)) { A.p.x = nx; A.p.y = ny; } } }
+  if (j.armour) { j.armour = false; text("🦺", "Armour", "The vest took that one."); Room.sound(500, .15, "square", .05); return; }
+  j.hearts--; Room.sound(140, .3, "sawtooth", .07);
+  if (j.hearts <= 0) return finish(false);
+  if (A.called.dee && Math.random() < .7) text("👀", "Dee", pick1(["Get out of there!", "You're bleeding. Move!", "Careful!"]));
+}
+const blocked = (nx, ny, r = .3) => solid(nx - r, ny - r) || solid(nx + r, ny - r) || solid(nx - r, ny + r) || solid(nx + r, ny + r);
+function attack() {
+  if (!A || A.paused || A.p.cd > 0) return;
+  const p = A.p; p.cd = .4; p.atk = .22;
+  // auto-aim at the nearest guard in reach
+  const live = A.guards.filter(g => g.hp > 0), near = live.map(g => [g, Math.hypot(g.x - p.x, g.y - p.y)]).filter(([, d]) => d < 1.7).sort((a, b) => a[1] - b[1]);
+  if (near.length) p.a = Math.atan2(near[0][0].y - p.y, near[0][0].x - p.x);
+  Room.sound(220, .06, "square", .04);
+  for (const g of live) {
+    const d = Math.hypot(g.x - p.x, g.y - p.y), diff = Math.abs(((Math.atan2(g.y - p.y, g.x - p.x) - p.a) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
+    if (d > 1.35 || diff > 1.1) continue;
+    const sneak = !g.chase || g.stun > 0;
+    g.hp -= sneak ? 99 : 1; g.stun = .5; g.wind = 0;
+    const kx = (g.x - p.x) / (d || 1), ky = (g.y - p.y) / (d || 1); for (let k = 0; k < 5; k++) if (!blocked(g.x + kx * .1, g.y + ky * .1, .25)) { g.x += kx * .1; g.y += ky * .1; }
+    g.tx = Math.floor(g.x); g.ty = Math.floor(g.y); g.chase = true; g.lost = 3;
+    for (let k = 0; k < 10; k++) A.fx.push({ x: g.x, y: g.y, vx: (Math.random() - .5) * 5, vy: (Math.random() - .5) * 5, life: .5, c: g.hp <= 0 ? "#fde047" : "#fff" });
+    A.shake = .12;
+    if (g.hp <= 0) { Room.sound(sneak ? 900 : 700, .15, "triangle", .07); if (sneak) text("🥷", "Takedown", pick1(["Silent.", "Didn't see you coming.", "Lights out."]));
+      if (Math.random() < .4) A.items.push({ t: "cash", x: g.x, y: g.y, v: 20 + A.job.tier * 15 }); }
+    else Room.sound(400, .08, "square", .06);
+  }
+}
+function step(dt) {
+  const p = A.p, j = A.job;
+  let mx = 0, my = 0;
+  if (A.joy) { const dx = A.joy.cx - A.joy.x, dy = A.joy.cy - A.joy.y, d = Math.hypot(dx, dy); if (d > 8) { mx = dx / Math.max(d, 40); my = dy / Math.max(d, 40); } }
+  const k = A.keys; if (k.ArrowLeft || k.a) mx = -1; if (k.ArrowRight || k.d) mx = 1; if (k.ArrowUp || k.w) my = -1; if (k.ArrowDown || k.s) my = 1;
+  const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
+  const sp = A.street ? 4.6 : 4.1;
+  if (!blocked(p.x + mx * sp * dt, p.y)) p.x += mx * sp * dt;
+  if (!blocked(p.x, p.y + my * sp * dt)) p.y += my * sp * dt;
+  if (m > .15 && p.atk <= 0) p.a = Math.atan2(my, mx);
+  p.walk = (p.walk || 0) + m * dt * 10;
+  p.cd = Math.max(0, p.cd - dt); p.atk = Math.max(0, p.atk - dt);
+  A.inv = Math.max(0, A.inv - dt); A.flash = Math.max(0, A.flash - dt); A.shake = Math.max(0, A.shake - dt); A.xray = Math.max(0, A.xray - dt); A.deeT = Math.max(0, A.deeT - dt);
+  A.texts.forEach(t => t.life -= dt); A.texts = A.texts.filter(t => t.life > 0);
+  A.fx.forEach(f => { f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt; }); A.fx = A.fx.filter(f => f.life > 0);
+  // things on the floor
+  for (const it of A.items) {
+    if (it.gone || Math.hypot(it.x - p.x, it.y - p.y) > .65) continue;
+    if (it.t === "cash") { it.gone = true; j.cash += it.v; Room.sound(1200, .06, "square", .04); A.fx.push({ x: it.x, y: it.y, vx: 0, vy: -1.2, life: .9, txt: "+" + money(it.v) }); }
+    if (it.t === "med" && j.hearts < 3) { it.gone = true; j.hearts++; Room.sound(700, .2, "triangle", .06); text("➕", "Med kit", "Patched up."); }
+    if (it.t === "phone") { it.gone = true; phoneMenu(); return; }
+  }
+  for (const mn of A.mines) if (!mn.boom && Math.hypot(mn.x - p.x, mn.y - p.y) < .5) { mn.boom = true; mn.seen = true; A.inv = 0; hurt(null); Room.sound(90, .5, "sawtooth", .09); for (let k = 0; k < 24; k++) A.fx.push({ x: mn.x, y: mn.y, vx: (Math.random() - .5) * 9, vy: (Math.random() - .5) * 9, life: .6, c: "#f97316" }); if (!A || A.done) return; }
+  if (A.street && p.y < 1.4 && Math.abs(p.x - (A.door + .5)) < .9) { const job = A.job; Room.sound(880, .2, "triangle", .06); enterLevel(job, "building"); return; }
+  // the guards
+  const pc = Math.floor(p.x), pr = Math.floor(p.y);
+  if (!A.D || A.Dk !== pc + "," + pr) { A.D = bfs(pc, pr); A.Dk = pc + "," + pr; }
+  let left = 0;
+  for (const g of A.guards) {
+    if (g.hp <= 0) continue; left++;
+    g.walk = (g.walk || 0) + dt * 8;
+    if (g.stun > 0) { g.stun -= dt; continue; }
+    const d = Math.hypot(p.x - g.x, p.y - g.y), diff = Math.abs(((Math.atan2(p.y - g.y, p.x - g.x) - g.a) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
+    const sees = !A.calm && (d < .5 || (d < (g.chase ? 9 : A.sight) && (g.chase || diff < .8) && canSee(g, p)));
+    if (sees) {
+      if (!g.chase) { g.chase = true; Room.sound(300, .15, "sawtooth", .05); if (A.called.dee && A.deeT <= 0) { A.deeT = 5; text("👀", "Dee", `He's seen you! ${dirWord(p, g)}.`); } }
+      g.lost = 3;
+    } else if (g.chase) { g.lost -= dt; if (g.lost <= 0) { g.chase = false; g.wp = null; } }
+    else if (A.called.dee && A.deeT <= 0 && d < 4.5 && !canSee(g, p)) { A.deeT = 7; text("👀", "Dee", `Guard coming ${dirWord(p, g)}. Hide or hit him first.`); }
+    // swing
+    if (g.wind > 0) { g.wind -= dt; if (g.wind <= 0) { g.cool = .9; if (Math.hypot(p.x - g.x, p.y - g.y) < 1.15) hurt(g); if (!A || A.done) return; } continue; }
+    g.cool = Math.max(0, g.cool - dt);
+    if (g.chase && d < .95 && g.cool <= 0) { g.wind = .42; g.a = Math.atan2(p.y - g.y, p.x - g.x); continue; }
+    // walk toward the next tile
+    const gx = g.tx + .5, gy = g.ty + .5, ddx = gx - g.x, ddy = gy - g.y, dd = Math.hypot(ddx, ddy), v = (g.chase ? A.cspd : A.spd) * dt;
+    if (g.chase && d < 1.3 && canSee(g, p)) { const ux = (p.x - g.x) / d, uy = (p.y - g.y) / d; if (!blocked(g.x + ux * v, g.y + uy * v, .28)) { g.x += ux * v; g.y += uy * v; } g.a = Math.atan2(uy, ux); g.tx = Math.floor(g.x); g.ty = Math.floor(g.y); continue; }
+    if (dd > v) { g.x += ddx / dd * v; g.y += ddy / dd * v; g.a = Math.atan2(ddy, ddx); continue; }
+    g.x = gx; g.y = gy;
+    let Dm = g.chase ? A.D : g.WD;
+    if (!g.chase && (!g.WD || g.WD[g.ty][g.tx] === 0)) { const opts = floorTiles(A, (c, r) => Math.abs(c - g.tx) + Math.abs(r - g.ty) < 12 && Math.abs(c - g.tx) + Math.abs(r - g.ty) > 3); const w = opts.length ? pick1(opts) : [g.tx, g.ty]; g.WD = bfs(w[0], w[1]); Dm = g.WD; }
+    const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => { const c = g.tx + a, r = g.ty + b; return A.L[r] && A.L[r][c] === 0 && !(A.street && r < 1); }).sort((u, w) => Dm[g.ty + u[1]][g.tx + u[0]] - Dm[g.ty + w[1]][g.tx + w[0]]);
+    if (n.length && Dm[g.ty + n[0][1]][g.tx + n[0][0]] < Dm[g.ty][g.tx]) { g.tx += n[0][0]; g.ty += n[0][1]; }
+    else if (!g.chase) g.WD = null;
+  }
+  if (!A.street && left === 0) finish(true);
+}
+// ---------------------------------------------------------------- phones
+function phoneMenu() {
+  A.paused = true; A.joy = null; Room.sound(700, .1, "sine", .05);
+  const j = A.job, b = $("booth"), g = GANGS[j.gang];
+  if (!A.street && TERR[j.target].m === "jam") { text("📵", "Phone", "Dead line. They cut the wires."); A.paused = false; A.last = 0; return; }
+  let opts;
+  if (A.street) {
+    const fee = 100 + j.tier * 50;
+    opts = [["dee", "👀", "Dee", "She'll watch your back inside the building"], ["mika", "💻", "Mika", "Cameras on the moment you walk in"]];
+    if (g.boss) opts.push(["boss", g.av, g.boss, `Pay ${money(fee)} to call off the hunters`, G.cash + j.cash < fee]);
+  } else {
+    opts = [];
+    if (!A.called.dee) opts.push(["dee", "👀", "Dee", "Watch my back: she texts you when someone spots you"]);
+    if (!A.called.mika) opts.push(["mika", "💻", "Mika", "Cameras: see every guard through the walls for 15s"]);
+    if (j.tier >= 1 && !A.called.jax) opts.push(["jax", "🕶️", "Jax", "Inside man: he calls one guard off his post"]);
+    if (j.tier >= 2 && !A.called.nova) opts.push(["nova", "🛰️", "Nova", "Drone: shows every mine and guard for 8s"]);
+  }
+  b.innerHTML = `<div class="bx"><h3>☎️ ${A.street ? "Payphone" : "Wall phone"}</h3>One call. Who do you ring?
+    ${opts.map(o => `<button data-k="${o[0]}" ${o[4] ? "disabled" : ""}><span style="font-size:24px">${o[1]}</span><span>${o[2]}<small>${o[3]}</small></span></button>`).join("")}
     <button data-k="no"><span style="font-size:24px">📵</span><span>Hang up</span></button></div>`;
   b.hidden = false;
   b.querySelectorAll("button").forEach(x => x.onclick = () => {
     const k = x.dataset.k;
-    if (k === "dee") { R.bonus.texts++; speak("I've got you. Text me when you're in.", 1.35); say_("👀 Dee: +1 text"); }
-    if (k === "mika") { R.bonus.calls++; speak("Fine. One more call. You owe me.", 1.1); say_("💻 Mika: +1 call"); }
-    if (k === "boss") { R.got -= fee; R.calledOff = true; R.hunters.forEach(h => h.chase = 0); speak("Alright. My people will look the other way. This time.", g.pitch); say_(`${g.av} The hunters stand down`); }
-    b.hidden = true; R.paused = false; R.last = 0;
+    if (A.street) {
+      if (k === "dee") { j.dee = true; speak("I've got you. I'll be watching when you get inside.", 1.35); text("👀", "Dee", "I'll be watching inside."); }
+      if (k === "mika") { j.mika = true; speak("Fine. Cameras are yours when you walk in.", 1.1); text("💻", "Mika", "Cameras ready for when you go in."); }
+      if (k === "boss") { j.cash -= 100 + j.tier * 50; A.calm = true; A.guards.forEach(h => h.chase = false); speak("Alright. My people will look the other way. This time.", g.pitch); text(g.av, g.boss, "My people will look the other way. This time."); }
+    } else {
+      if (k === "dee") { A.called.dee = true; speak("I see you. I'll text you if anyone spots you.", 1.35); text("👀", "Dee", "On it. I'll text you."); }
+      if (k === "mika") { A.called.mika = true; A.xray = 15; speak("Cameras are up. You can see all of them now.", 1.1); text("💻", "Mika", "Cameras up. 15 seconds."); }
+      if (k === "jax") { A.called.jax = true; const g2 = A.guards.filter(h => h.hp > 0 && !h.boss).sort((a, b2) => Math.hypot(a.x - A.p.x, a.y - A.p.y) - Math.hypot(b2.x - A.p.x, b2.y - A.p.y))[0]; speak("Leave it to me. One of them is going on a smoke break.", .75); if (g2) { g2.hp = 0; text("🕶️", "Jax", "Got one of them to go on a long smoke break."); } }
+      if (k === "nova") { A.called.nova = true; A.xray = 8; A.mines.forEach(mn => mn.seen = true); speak("Drone's up. Mines are marked.", 1.2); text("🛰️", "Nova", "Mines marked. Guards for 8 seconds."); }
+    }
+    b.hidden = true; A.paused = false; A.last = 0;
   });
 }
-function finishRun(ok) {
-  const R = RUN; R.done = true; removeEventListener("resize", R.fit); hush();
-  G.cash = Math.max(0, G.cash + R.got); saveCity();
-  if (!ok) {
-    G.cash = Math.max(0, G.cash - 100); saveCity();
-    const c = Room.card(`<h1>Caught</h1><p>Your whole crew got picked up on the way to ${TERR[R.target].n}.<br>Bail cost you $100.</p><button id="fA">Try again</button><button class="sec" id="fM">Map</button>`);
-    c.querySelector("#fA").onclick = () => { Room.hide(); startRun(R.target); };
-    c.querySelector("#fM").onclick = () => { Room.hide(); runEl.hidden = true; RUN = null; showMap(true); };
-    return;
-  }
-  Room.sound(880, .2, "triangle", .06);
-  setTimeout(() => { runEl.hidden = true; RUN = null; startRoom(R.target, R); }, 500);
-}
-function drawRun(R, t) {
-  const c = R.ctx, W = innerWidth, H = innerHeight, T = Math.max(34, Math.min(W / 8.5, 64));
-  const cx = Math.max(W / 2, Math.min(R.cols * T - W / 2, R.p.x * T)), cy = Math.max(H / 2, Math.min(R.rows * T - H / 2, R.p.y * T));
-  const ox = W / 2 - cx, oy = H / 2 - cy;
-  c.fillStyle = "#0a0a0f"; c.fillRect(0, 0, W, H);
-  const c0 = Math.max(0, Math.floor(-ox / T)), c1 = Math.min(R.cols - 1, Math.ceil((W - ox) / T)), r0 = Math.max(0, Math.floor(-oy / T)), r1 = Math.min(R.rows - 1, Math.ceil((H - oy) / T));
-  const gc = GANGS[R.gang].c;
-  for (let r = r0; r <= r1; r++) for (let k = c0; k <= c1; k++) {
-    const x = ox + k * T, y = oy + r * T, v = R.L[r][k];
-    if (v === 1) {
-      const h = (k * 7 + r * 13) % 5; c.fillStyle = ["#15121f", "#1a1622", "#121a22", "#1c1519", "#161b1e"][h]; c.fillRect(x, y, T + .5, T + .5);
-      c.fillStyle = "#ffffff08"; c.fillRect(x + 4, y + 4, T - 8, T - 8);
-      if ((k + r) % 3 === 0) { c.fillStyle = (k * r) % 2 ? "#fde04722" : "#60a5fa22"; c.fillRect(x + T * .2, y + T * .2, T * .18, T * .18); c.fillRect(x + T * .6, y + T * .55, T * .18, T * .18); }
-    } else {
-      c.fillStyle = "#565b66"; c.fillRect(x, y, T + .5, T + .5);
-      // kerbs where the street meets a building, and lane dashes
-      c.fillStyle = "#8b909b";
-      if (R.L[r - 1] && R.L[r - 1][k] === 1) c.fillRect(x, y, T, 3); if (R.L[r + 1] && R.L[r + 1][k] === 1) c.fillRect(x, y + T - 3, T, 3);
-      if (R.L[r][k - 1] === 1) c.fillRect(x, y, 3, T); if (R.L[r][k + 1] === 1) c.fillRect(x + T - 3, y, 3, T);
-      c.fillStyle = "#fde04755"; if (R.L[r][k - 1] !== 1 && R.L[r][k + 1] !== 1) c.fillRect(x + T * .3, y + T / 2 - 1, T * .4, 2); else if ((R.L[r - 1] || [])[k] !== 1 && (R.L[r + 1] || [])[k] !== 1) c.fillRect(x + T / 2 - 1, y + T * .3, 2, T * .4);
-      if (v === 2) { c.fillStyle = gc; c.fillRect(x + T * .2, y + T * .1, T * .6, T * .8); c.fillStyle = "#fde047"; c.font = `${T * .5}px system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("🚪", x + T / 2, y + T / 2); }
-    }
-  }
+// ---------------------------------------------------------------- drawing
+function render(t) {
+  const c = A.job.ctx, W = innerWidth, H = innerHeight, T = Math.max(34, Math.min(W / (A.street ? 8.5 : 9.5), 64)), z = T / TS;
+  let cx = A.p.x * T, cy = A.p.y * T;
+  cx = Math.max(W / 2, Math.min(A.cols * T - W / 2, cx)); cy = Math.max(H / 2, Math.min(A.rows * T - H / 2, cy));
+  if (A.cols * T < W) cx = A.cols * T / 2;
+  if (A.shake) { cx += (Math.random() - .5) * 16 * A.shake * 3; cy += (Math.random() - .5) * 16 * A.shake * 3; }
+  const ox = W / 2 - cx, oy = H / 2 - cy, X = x => ox + x * T, Y = y => oy + y * T;
+  c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+  c.imageSmoothingEnabled = true; c.drawImage(A.img, -ox / z, -oy / z, W / z, H / z, 0, 0, W, H);
   c.textAlign = "center"; c.textBaseline = "middle";
-  // cash and payphones
-  c.font = `${T * .5}px system-ui`;
-  R.cash.forEach(m => c.fillText("💵", ox + m.x * T, oy + m.y * T + Math.sin(t * 4 + m.x) * 2));
-  R.phones.forEach(ph => { c.globalAlpha = ph.used ? .35 : 1; c.fillText("☎️", ox + ph.x * T, oy + ph.y * T); if (!ph.used) { c.strokeStyle = "#34d399"; c.lineWidth = 2; c.beginPath(); c.arc(ox + ph.x * T, oy + ph.y * T, T * (.4 + .08 * Math.sin(t * 5)), 0, 7); c.stroke(); } c.globalAlpha = 1; });
-  // hunters and what they can see
-  for (const h of R.hunters) {
-    const x = ox + h.x * T, y = oy + h.y * T;
-    if (x < -T * 6 || x > W + T * 6 || y < -T * 6 || y > H + T * 6) continue;
-    if (h.stun <= 0 && !R.calledOff) { c.fillStyle = h.chase ? "#ef444433" : "#fde04718"; c.beginPath(); c.moveTo(x, y); c.arc(x, y, R.sight * T, h.a - .75, h.a + .75); c.closePath(); c.fill(); }
-    c.fillStyle = h.stun > 0 ? "#64748b" : gc; c.beginPath(); c.arc(x, y, T * .32, 0, 7); c.fill(); c.strokeStyle = "#000"; c.lineWidth = 2; c.stroke();
-    c.fillStyle = "#fff"; c.beginPath(); c.arc(x + Math.cos(h.a) * T * .16, y + Math.sin(h.a) * T * .16, T * .07, 0, 7); c.fill();
-    if (h.chase) { c.font = `bold ${T * .45}px system-ui`; c.fillStyle = "#ef4444"; c.fillText("!", x, y - T * .62); }
+  if (A.street) { const dx = X(A.door + .5), dy = Y(.5); c.fillStyle = GANGS[A.job.gang].c; c.beginPath(); c.roundRect(dx - T * .45, dy - T * .5, T * .9, T * .7, 6); c.fill(); c.font = `${T * .5}px system-ui`; c.fillText("🚪", dx, dy - T * .1); }
+  // items
+  for (const it of A.items) {
+    if (it.gone) continue; const x = X(it.x), y = Y(it.y);
+    if (it.t === "phone") { c.strokeStyle = "#34d399"; c.lineWidth = 3; c.beginPath(); c.arc(x, y, T * (.42 + .08 * Math.sin(t * 5)), 0, 7); c.stroke(); c.font = `${T * .5}px system-ui`; c.fillText("☎️", x, y); }
+    else { c.font = `${T * .45}px system-ui`; c.fillText(it.t === "cash" ? "💵" : "➕", x, y + Math.sin(t * 4 + it.x) * 2); }
+  }
+  for (const mn of A.mines) if (mn.seen && !mn.boom) { c.fillStyle = "#ef4444"; c.beginPath(); c.arc(X(mn.x), Y(mn.y), T * .16 + Math.sin(t * 8) * 2, 0, 7); c.fill(); c.font = `${T * .35}px system-ui`; c.fillText("💣", X(mn.x), Y(mn.y)); }
+  // guards you can see (or that the crew shows you)
+  const gc = GANGS[A.job.gang].c;
+  for (const g of A.guards) {
+    const x = X(g.x), y = Y(g.y); if (x < -T * 8 || x > W + T * 8 || y < -T * 8 || y > H + T * 8) continue;
+    const vis = A.xray > 0 || canSee(A.p, g, A.street ? 11 : 9);
+    if (g.hp <= 0) { if (vis) { c.fillStyle = "#0008"; c.beginPath(); c.ellipse(x, y, T * .34, T * .2, g.a, 0, 7); c.fill(); c.font = `${T * .3}px system-ui`; c.fillText("💫", x, y); } continue; }
+    if (!vis) continue;
+    c.globalAlpha = canSee(A.p, g, 20) ? 1 : .55;
+    if (g.stun <= 0 && !A.calm && !g.chase) { c.fillStyle = "#fde0471a"; c.beginPath(); c.moveTo(x, y); c.arc(x, y, A.sight * T, g.a - .8, g.a + .8); c.closePath(); c.fill(); }
+    person(c, x, y, T * (g.boss ? 1.2 : 1), g.a, g.stun > 0 ? "#64748b" : gc, g.walk || 0, g.wind > 0 ? 1 - g.wind / .42 : 0, true);
+    if (g.wind > 0) { c.strokeStyle = "#ef4444"; c.lineWidth = 3; c.beginPath(); c.arc(x, y, T * .6, 0, 7 * (1 - g.wind / .42)); c.stroke(); }
+    if (g.chase && g.stun <= 0) { c.font = `bold ${T * .42}px system-ui`; c.fillStyle = "#ef4444"; c.fillText("!", x, y - T * .7); }
+    if (g.max > 1 && g.hp < g.max) { c.fillStyle = "#0009"; c.fillRect(x - T * .35, y - T * .62, T * .7, 5); c.fillStyle = "#ef4444"; c.fillRect(x - T * .35, y - T * .62, T * .7 * g.hp / g.max, 5); }
+    c.globalAlpha = 1;
   }
   // you
-  const px = ox + R.p.x * T, py = oy + R.p.y * T;
-  if (!(R.inv > 0 && Math.floor(t * 12) % 2)) {
-    c.fillStyle = "#22c55e"; c.beginPath(); c.arc(px, py, T * .33, 0, 7); c.fill(); c.strokeStyle = R.armour ? "#93c5fd" : "#052e16"; c.lineWidth = R.armour ? 4 : 2; c.stroke();
-    c.font = `${T * .36}px system-ui`; c.fillStyle = "#052e16"; c.fillText("♞", px, py + 1);
-  }
-  // the way to the door
-  const gx = ox + (R.goal[0] + .5) * T, gy = oy + .5 * T;
-  if (gy < 0) { const a = Math.atan2(gy - py, gx - px); c.save(); c.translate(W / 2, 96); c.rotate(a + Math.PI / 2); c.fillStyle = "#fde047"; c.beginPath(); c.moveTo(0, -14); c.lineTo(10, 6); c.lineTo(-10, 6); c.fill(); c.restore();
-    c.font = "bold 12px system-ui"; c.fillStyle = "#fde047"; c.fillText(`${TERR[R.target].n} · ${Math.max(0, Math.round(R.p.y))}m`, W / 2, 120); }
+  if (!(A.inv > 0 && A.inv < 1.2 && Math.floor(t * 12) % 2)) person(c, X(A.p.x), Y(A.p.y), T, A.p.a, "#22c55e", A.p.walk || 0, A.p.atk > 0 ? 1 - A.p.atk / .22 : 0, false, A.job.armour);
+  A.fx.forEach(f => { const x = X(f.x), y = Y(f.y); c.globalAlpha = Math.min(1, f.life * 2); if (f.txt) { c.font = "bold 14px system-ui"; c.fillStyle = "#86efac"; c.fillText(f.txt, x, y); } else { c.fillStyle = f.c; c.fillRect(x - 3, y - 3, 6, 6); } c.globalAlpha = 1; });
+  // darkness: you can see around you, the rest is gloom
+  const px = X(A.p.x), py = Y(A.p.y), dark = c.createRadialGradient(px, py, T * (A.street ? 4 : 3), px, py, T * (A.street ? 10 : 8));
+  dark.addColorStop(0, "rgba(0,0,0,0)"); dark.addColorStop(1, A.street ? "rgba(0,0,10,.55)" : "rgba(0,0,0,.78)"); c.fillStyle = dark; c.fillRect(0, 0, W, H);
+  if (A.xray > 0) { c.fillStyle = `rgba(52,211,153,${.06 + .03 * Math.sin(t * 6)})`; c.fillRect(0, 0, W, H); c.font = "bold 12px system-ui"; c.fillStyle = "#6ee7b7"; c.fillText(`📹 cameras ${Math.ceil(A.xray)}s`, W / 2, H - 120); }
+  // which way to go
+  if (A.street) { const gx = X(A.door + .5), gy = Y(.5); if (gy < 60) { const a = Math.atan2(gy - py, gx - px); c.save(); c.translate(W / 2, 100); c.rotate(a + Math.PI / 2); c.fillStyle = "#fde047"; c.beginPath(); c.moveTo(0, -14); c.lineTo(10, 6); c.lineTo(-10, 6); c.fill(); c.restore(); c.font = "bold 12px system-ui"; c.fillStyle = "#fde047"; c.fillText(`${TERR[A.job.target].n} · ${Math.max(0, Math.round(A.p.y))}m`, W / 2, 124); } }
+  // texts from the crew
+  A.texts.forEach((m, k) => { const y = 64 + k * 54, a = Math.min(1, m.life * 2, (4.5 - m.life) * 6); c.globalAlpha = a; c.fillStyle = "#f8fafc"; c.beginPath(); c.roundRect(12, y, W - 24, 46, 14); c.fill(); c.textAlign = "left"; c.fillStyle = "#2563eb"; c.font = "bold 12px system-ui"; c.fillText(`${m.av} ${m.n} · now`, 24, y + 14); c.fillStyle = "#111"; c.font = "14px system-ui"; c.fillText(m.t.length > 52 ? m.t.slice(0, 50) + "…" : m.t, 24, y + 32); c.textAlign = "center"; c.globalAlpha = 1; });
   // joystick
-  if (R.joy) { c.strokeStyle = "#ffffff55"; c.lineWidth = 3; c.beginPath(); c.arc(R.joy.x, R.joy.y, 40, 0, 7); c.stroke(); const dx = R.joy.cx - R.joy.x, dy = R.joy.cy - R.joy.y, d = Math.min(40, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); c.fillStyle = "#ffffff88"; c.beginPath(); c.arc(R.joy.x + Math.cos(a) * d, R.joy.y + Math.sin(a) * d, 18, 0, 7); c.fill(); }
-  else { c.font = "bold 13px system-ui"; c.fillStyle = "#ffffff99"; c.fillText("Drag anywhere to run · avoid the vision cones", W / 2, H - 30); }
-  if (R.flash) { c.fillStyle = `rgba(239,68,68,${R.flash})`; c.fillRect(0, 0, W, H); }
-  if (R.msgT > 0 && R.msg) { c.globalAlpha = Math.min(1, R.msgT); c.font = "bold 15px system-ui"; const w = c.measureText(R.msg).width + 24; c.fillStyle = "#000c"; c.fillRect(W / 2 - w / 2, 140, w, 32); c.fillStyle = "#fff"; c.fillText(R.msg, W / 2, 156); c.globalAlpha = 1; }
-  $("rCrew").textContent = KINDS.map((k, i) => R.lost.includes(i) ? "✖" : k[0]).join(" ") + (R.armour ? " 🦺" : "");
-  $("rCash").textContent = "💵 " + money(G.cash + R.got);
+  if (A.joy) { c.strokeStyle = "#ffffff55"; c.lineWidth = 3; c.beginPath(); c.arc(A.joy.x, A.joy.y, 40, 0, 7); c.stroke(); const dx = A.joy.cx - A.joy.x, dy = A.joy.cy - A.joy.y, d = Math.min(40, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); c.fillStyle = "#ffffff88"; c.beginPath(); c.arc(A.joy.x + Math.cos(a) * d, A.joy.y + Math.sin(a) * d, 18, 0, 7); c.fill(); }
+  else if (A.texts.length === 0) { c.font = "bold 13px system-ui"; c.fillStyle = "#ffffffaa"; c.fillText(A.street ? "Drag to run · 👊 to fight · stay out of the cones" : "Sneak up behind them and 👊", W / 2 - 30, H - 34); }
+  if (A.flash) { c.fillStyle = `rgba(239,68,68,${A.flash})`; c.fillRect(0, 0, W, H); }
+  $("rCrew").textContent = "❤️".repeat(Math.max(0, A.job.hearts)) + "🖤".repeat(Math.max(0, 3 - A.job.hearts)) + (A.job.armour ? "🦺" : "");
+  $("rInfo").textContent = A.street ? "🏃 " + TERR[A.job.target].n : `👹 ${A.guards.filter(g => g.hp > 0).length} left`;
+  $("rCash").textContent = "💵 " + money(G.cash + A.job.cash);
 }
+// a little top-down person: shoulders, head, swinging arms, and a weapon for the guards
+function person(c, x, y, T, a, col, walk, swing, armed, armour) {
+  c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2);
+  const s = T / 40, sw = Math.sin(walk) * 4 * s;
+  c.fillStyle = "#0006"; c.beginPath(); c.ellipse(0, 3 * s, 14 * s, 10 * s, 0, 0, 7); c.fill();
+  c.fillStyle = shade(col, -.25); c.beginPath(); c.arc(-11 * s, -sw, 4.5 * s, 0, 7); c.fill(); c.beginPath(); c.arc(11 * s, sw - swing * 12 * s, 4.5 * s, 0, 7); c.fill();
+  c.fillStyle = armour ? "#93c5fd" : col; c.beginPath(); c.ellipse(0, 0, 12 * s, 8 * s, 0, 0, 7); c.fill(); c.strokeStyle = "#0008"; c.lineWidth = 1.5 * s; c.stroke();
+  c.fillStyle = "#e8b48a"; c.beginPath(); c.arc(0, -1 * s, 6.2 * s, 0, 7); c.fill();
+  c.fillStyle = armed ? "#111" : "#3f2a1c"; c.beginPath(); c.arc(0, 0, 6.2 * s, 0, Math.PI); c.fill();
+  if (armed) { c.strokeStyle = "#a8a29e"; c.lineWidth = 3 * s; c.lineCap = "round"; c.beginPath(); c.moveTo(11 * s, sw - swing * 12 * s); c.lineTo(11 * s + Math.sin(swing * 2) * 10 * s, sw - 18 * s - swing * 10 * s); c.stroke(); }
+  if (swing > 0 && !armed) { c.strokeStyle = "#fff8"; c.lineWidth = 3 * s; c.beginPath(); c.arc(0, 0, 22 * s, -Math.PI / 2 - 1 + swing * 1.2, -Math.PI / 2 + swing * 1.2); c.stroke(); }
+  c.restore();
+}
+function shade(hex, k) { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 + k)))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
 
-// ---------------------------------------------------------------- the raid
-function startRoom(i, run) {
-  const nd = TERR[i], r = rng(Math.random() * 1e9 | 0), cells = Array.from({ length: 24 }, (_, k) => k), tier = tierOf(i);
-  for (let k = cells.length - 1; k > 0; k--) { const j = r() * (k + 1) | 0; [cells[k], cells[j]] = [cells[j], cells[k]]; }
-  const g = guardsOf(i), t = trapsOf(i);
-  S = { pieces: KINDS.map((_, k) => ({ k, c: START[k], alive: !(run && run.lost.includes(k)) })), room: 0, guards: new Set(cells.slice(0, g)), traps: new Set(cells.slice(g, g + t)), seen: new Set(), pings: 0 };
-  over = false; fx = new Set(); sel = -1; pingAt = -1; mode = "story";
-  const crew = Object.keys(CONTACTS).filter(k => CONTACTS[k].from <= tier);
-  ST = { node: i, crew, uses: {}, th: {}, unread: {}, typing: {}, cur: "fixer", pick: null, known: new Map(), counts: false, run };
-  crew.forEach(k => { ST.uses[k] = Math.max(0, CONTACTS[k].uses - (nd.m === "bat" ? 1 : 0)); ST.th[k] = []; ST.unread[k] = 0; });
-  const extraT = (G.kit.texts || 0) * 2 + (run ? run.bonus.texts : 0), extraC = (G.kit.calls || 0) + (run ? run.bonus.calls : 0);
-  ST.uses.dee += extraT; ST.uses.mika += extraC; G.kit.texts = 0; G.kit.calls = 0; saveCity();
-  const lost = run ? run.lost.length : 0;
-  ST.th.fixer.push({ text: `You made it to ${nd.n}${lost ? `, but you lost ${lost} on the way` : ""}. ${g} guards inside.` }, { text: "Land on a guard to take it out. Don't pass through one, don't stop right next to one, and stay off the traps." });
-  if (nd.m) ST.th.fixer.push({ text: `Heads up: ${MODS[nd.m][0]}. ${MODS[nd.m][1]}` });
-  if (extraT || extraC) ST.th.fixer.push({ text: `Extra help this job: ${extraT ? `+${extraT} texts to Dee ` : ""}${extraC ? `+${extraC} calls to Mika` : ""}` });
-  ST.th.fixer.push({ sys: true, text: "Tap a contact above to text or call them. Tap a piece, then a green square, to move." });
-  crew.filter(k => k !== "fixer").forEach((k, n) => setTimeout(() => { if (ST && ST.node === i) msg(k, pick1(HELLO[k])); }, 900 + n * 900));
-  mapEl.hidden = true; Room.sound(660, .1, "triangle", .06); draw();
-}
-function msg(who, text, mine_) {
-  if (!ST) return; ST.th[who].push({ me: mine_, text });
-  if (!mine_ && who !== ST.cur) { ST.unread[who]++; const c = CONTACTS[who]; const n = $("note"); n.innerHTML = `<b>${c.av} ${c.n} · now</b>${esc(text)}`; n.classList.add("on"); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove("on"), 2800); }
-  if (!mine_) { Room.sound(880, .08, "sine", .05); if (navigator.vibrate) navigator.vibrate(30); }
-  draw();
-}
-function reply(who, text, after) { ST.typing[who] = true; draw(); const node = ST.node; setTimeout(() => { if (!ST || ST.node !== node) return; ST.typing[who] = false; if (after) after(); msg(who, text); }, 800 + Math.random() * 900); }
-const near = c => orth(c).some(x => S.guards.has(x));
-function deeSays(c) {
-  const n = cellName(c);
-  if (S.guards.has(c)) return ["guard", pick1([`Guard on ${n}. Land right on him and he's done. Don't run through him.`, `${n} has a guard. Hit him straight on.`])];
-  if (S.traps.has(c)) return ["trap", pick1([`Trap on ${n}! Stay off it.`, `${n} is rigged. Don't step there.`])];
-  if (near(c)) return ["near", pick1([`${n} is clear, but a guard can see it. Don't stop there.`, `Nothing on ${n}, but there's a guard right beside it.`])];
-  return ["safe", pick1([`${n} is clear. Safe to stop.`, `All quiet on ${n}.`, `${n}? Clean.`])];
-}
-function ask(who, c) {
-  if (ST.uses[who] < 1) return reply(who, "My phone's about dead. You're on your own in this room.");
-  ST.uses[who]--; msg("dee", `Is ${cellName(c)} safe?`, true); const [k, t] = deeSays(c); reply("dee", t, () => ST.known.set(c, k));
-}
-function jax() {
-  if (ST.uses.jax < 1) return reply("jax", "I've said too much already. They're watching me.");
-  ST.uses.jax--; msg("jax", "Where's a guard?", true);
-  const unknown = [...S.guards].filter(g => ST.known.get(g) !== "guard" && !S.seen.has(g));
-  if (!unknown.length) return reply("jax", "You already know where all of them are.");
-  const dist = g => Math.min(...S.pieces.filter(p => p.alive).map(p => Math.abs((p.c / N | 0) - (g / N | 0)) + Math.abs(p.c % N - g % N)));
-  const g = unknown.sort((a, b) => dist(a) - dist(b))[0];
-  reply("jax", pick1([`There's one on ${cellName(g)}.`, `${cellName(g)}. He's half asleep.`, `Check ${cellName(g)}, that's a guard.`]), () => ST.known.set(g, "guard"));
-}
-function act(who) {
-  if (who === "dee") { ST.pick = ST.pick && ST.pick.who === "dee" ? null : { who: "dee" }; return draw(); }
-  if (who === "jax") return jax();
-  if (who === "mika") return phone("mika");
-  if (who === "nova") { if (TERR[ST.node].m === "jam") return phone("nova"); if (ST.uses.nova < 1) return reply("nova", "Drone's out of battery for this room."); ST.pick = ST.pick && ST.pick.who === "nova" ? null : { who: "nova" }; return draw(); }
-}
-function storyText(text) {
-  text = String(text).trim().slice(0, 80); if (!text || !ST) return;
-  const who = ST.cur, m = text.match(/\b([a-f])\s*([1-6])\b/i), cell = m ? (+m[2] - 1) * N + "abcdef".indexOf(m[1].toLowerCase()) : null;
-  if (who === "dee" && cell != null) return ask("dee", cell);
-  msg(who, text, true);
-  if (who === "jax" && /where|guard|who|any/i.test(text)) { ST.th.jax.pop(); return jax(); }
-  const r = { fixer: ["Less talking, more raiding.", "I don't pay you to chat.", "Get it done."], dee: ["Tell me a square, like C4.", "Which square? Say something like B3."], mika: ["Not over text. Call me. 📞"], jax: ["Just ask me where a guard is."], nova: ["Call me for the drone. 📞"] }[who];
-  reply(who, pick1(r));
-}
-function phone(who, cell) {
-  const c = CONTACTS[who];
-  if (TERR[ST.node].m === "jam" && c.kind !== "none") { msg(who, "📵 Call failed: no signal in here.", true); return; }
-  if (c.kind !== "call") { const t = who === "fixer" ? "The Fixer doesn't take calls. He texts." : `${c.n} won't pick up. Text instead.`; ST.th[who].push({ sys: true, text: "📞 " + t }); return draw(); }
-  if (ST.uses[who] < 1) { ST.th[who].push({ sys: true, text: `📞 ${c.n} isn't answering again this room.` }); return draw(); }
-  ST.uses[who]--; ST.pick = null;
-  let lines, effect;
-  if (who === "mika") {
-    const rows = Array(N).fill(0); S.guards.forEach(g => rows[g / N | 0]++); const top = rows.indexOf(Math.max(...rows));
-    lines = ["I'm in their cameras.", "Putting the guard count on your screen, row by row and column by column.", `Most of them are in row ${top + 1}. Go.`]; effect = () => { ST.counts = true; };
-  } else {
-    const area = [cell, ...[-N - 1, -N, -N + 1, -1, 1, N - 1, N, N + 1].map(d => cell + d).filter(x => x >= 0 && x < N * N && Math.abs(x % N - cell % N) <= 1)];
-    const g = area.filter(x => S.guards.has(x)).length, t = area.filter(x => S.traps.has(x)).length;
-    lines = ["Drone's up.", `Sweeping around ${cellName(cell)}.`, `I see ${g || "no"} guard${g === 1 ? "" : "s"} and ${t || "no"} trap${t === 1 ? "" : "s"} there. Marked it for you.`];
-    effect = () => area.forEach(x => { if (pieceAt(x)) return; ST.known.set(x, S.guards.has(x) ? "guard" : S.traps.has(x) ? "trap" : near(x) ? "near" : "safe"); });
-  }
-  callEl.innerHTML = `<div class="cav ring">${c.av}</div><h3>${c.n}</h3><div class="cst" id="cSt">Calling…</div><div class="clines" id="cL"></div><div class="cbtns"><button class="round" style="background:#ef4444" id="cEnd">📞</button></div>`;
-  callEl.hidden = false; let on = true, t0 = 0, done = false;
-  const finish = () => { if (done) return; done = true; on = false; hush(); callEl.hidden = true; if (effect) { effect(); effect = null; } ST.th[who].push({ sys: true, text: `📞 Call with ${c.n} · ${Math.max(1, t0)}s` }); draw(); };
-  $("cEnd").onclick = finish;
-  [0, 500, 1000].forEach(d => setTimeout(() => on && !t0 && Room.sound(440, .25, "sine", .05), d));
-  setTimeout(() => {
-    if (!on) return; callEl.querySelector(".cav").classList.remove("ring"); t0 = 1;
-    const tick = setInterval(() => { if (!on) return clearInterval(tick); $("cSt").textContent = "0:" + String(t0++).padStart(2, "0"); }, 1000);
-    if (effect) { effect(); effect = null; }
-    lines.forEach((l, k) => setTimeout(() => { if (!on) return; const p = document.createElement("p"); p.textContent = l; $("cL").append(p); speak(l, c.pitch); }, 300 + k * 1900));
-    setTimeout(() => on && finish(), 300 + lines.length * 1900 + 900);
-  }, 1500);
-}
-function storyTap(c) {
-  if (ST.pick) { const who = ST.pick.who; ST.pick = null; if (who === "dee") return ask("dee", c); if (who === "nova") return phone("nova", c); }
-  return false;
-}
-function drawStory() {
-  const go = sel >= 0 ? paths(S.pieces[sel]) : new Map(), sym = { safe: "✓", near: "⚠", guard: "👹", trap: "💣" };
-  B.innerHTML = Array.from({ length: N * N }, (_, c) => {
-    const p = pieceAt(c); let inner = "";
-    if (p) inner = `<span class="pc">${KINDS[p.k][0]}</span>`;
-    else if (S.guards.has(c) && S.seen.has(c)) inner = `<span class="gd">👹</span>`;
-    else { const k = ST.known.get(c); if (k && !(k === "guard" && !S.guards.has(c)) && !(k === "trap" && !S.traps.has(c))) inner = `<span class="kn ${k}">${sym[k === "near" && !near(c) ? "safe" : k]}</span>`; }
-    return `<div data-c="${c}" class="${go.has(c) ? "go" : ""}${p && S.pieces.indexOf(p) === sel ? " sel" : ""}${ST.pick && !p ? " pk" : ""}${fx.has(c) ? " fx" : ""}">${inner}</div>`; }).join("");
-  fx = new Set();
-  B.querySelectorAll("div").forEach(d => d.onclick = () => tap(+d.dataset.c));
-  const rc = Array(N).fill(0), cc = Array(N).fill(0); S.guards.forEach(g => { rc[g / N | 0]++; cc[g % N]++; });
-  const badge = n => ST.counts ? `<em class="${n ? "" : "z"}">${n}</em>` : "";
-  $("rows").innerHTML = [0, 1, 2, 3, 4, 5].map(k => `<span>${k + 1}${badge(rc[k])}</span>`).join("");
-  $("cols").innerHTML = "ABCDEF".split("").map((n, k) => `<span>${n}${badge(cc[k])}</span>`).join("");
-  const nd = TERR[ST.node];
-  $("role").textContent = "♞ " + nd.n;
-  $("stat").textContent = `${S.guards.size} 👹 left · ${S.pieces.filter(p => p.alive).map(p => KINDS[p.k][0]).join("")}`;
-  const c = CONTACTS[ST.cur];
-  $("phT").innerHTML = `${c.av} ${c.n}<small>${c.job}${c.kind !== "none" ? ` · ${ST.uses[ST.cur]} left` : ""}</small>`;
-  ctabs.hidden = false;
-  ctabs.innerHTML = ST.crew.map(k => `<button class="ct${k === ST.cur ? " on" : ""}" data-k="${k}"><span>${CONTACTS[k].av}</span>${CONTACTS[k].n.replace("The ", "")}${k !== "fixer" ? `<small>${CONTACTS[k].kind === "call" ? "📞" : "💬"}${ST.uses[k]}</small>` : ""}${ST.unread[k] ? `<em>${ST.unread[k]}</em>` : ""}</button>`).join("");
-  ctabs.querySelectorAll(".ct").forEach(b => b.onclick = () => { ST.cur = b.dataset.k; ST.unread[ST.cur] = 0; ST.pick = null; Room.sound(600, .03); draw(); });
-  $("th").innerHTML = ST.th[ST.cur].map(m => `<p class="${m.sys ? "sys" : m.me ? "me" : ""}">${esc(m.text)}</p>`).join("") + (ST.typing[ST.cur] ? `<p class="typing">${c.n} is typing…</p>` : "") +
-    (ST.pick ? `<p class="sys" style="color:#93c5fd">Tap a square on the board${ST.pick.who === "nova" ? " for the drone" : " to ask Dee"}.</p>` : "");
-  $("th").scrollTop = 1e6;
-  const chips = c.act ? [`<button data-a="1">${c.act} (${ST.uses[ST.cur]})</button>`] : [];
-  if (ST.cur === "dee") chips.push(...["Thanks", "Where should I go?"].map(t => `<button data-t="${t}">${t}</button>`));
-  $("chips").innerHTML = chips.join("");
-  $("chips").querySelectorAll("button").forEach(b => b.onclick = () => b.dataset.a ? act(ST.cur) : (msg("dee", b.dataset.t, true), reply("dee", b.dataset.t === "Thanks" ? pick1(["👍", "Anytime.", "Just don't get caught."]) : "Pick a square and ask me. I can only see what you point at.")));
-  $("call").hidden = false; $("say").hidden = false;
-  $("call").style.opacity = c.kind === "call" && nd.m !== "jam" ? 1 : .4;
-  $("txt").placeholder = `Text ${c.n}…`;
-}
-function storyEnd(win) {
-  const left = S.pieces.filter(p => p.alive).length, i = ST.node, nd = TERR[i], victim = G.own[i];
-  let lines = [];
+// ---------------------------------------------------------------- the end of a job
+function finish(win) {
+  const j = A.job, i = j.target, nd = TERR[i], victim = G.own[i];
+  A.done = true; removeEventListener("resize", j.fit); hush();
+  G.cash = Math.max(0, G.cash + j.cash);
+  const lines = [];
+  if (j.cash) lines.push(`+${money(j.cash)} picked up`);
   if (win) {
-    const pay = 100 + tierOf(i) * 80 + left * 25; G.cash += pay; lines.push(`+${money(pay)} for the job`);
+    const pay = 100 + tierOf(i) * 80 + j.hearts * 25; G.cash += pay; lines.push(`+${money(pay)} for the job`);
     G.own[i] = "you"; G.jobs++;
     G.contracts.filter(c => c.t === i).forEach(c => { G.cash += c.pay; lines.push(`+${money(c.pay)} from ${GANGS[c.from].boss} 🎯`); pendingCalls.push({ g: c.from, kind: "paid", amt: c.pay }); });
     G.contracts = G.contracts.filter(c => c.t !== i && canHit(c.t));
@@ -600,14 +694,19 @@ function storyEnd(win) {
   saveCity();
   try { const C = window.parent !== window && window.parent.Cloud; if (C && C.sb && C.user) C.sb.rpc("log_play", { g: "hotline", did_win: win }).then(() => {}, () => {}); } catch (e) {}
   Room.sound(win ? 900 : 200, .35, "triangle", .07);
+  const where = A.street ? "on the way there" : "inside";
   setTimeout(() => {
-    const c = Room.card(`<h1>${win ? (i === VAULT ? "VAULT CRACKED! 💰" : `${nd.n} is yours`) : "Raid failed"}</h1>
-      <p>${win ? `${left} piece${left === 1 ? "" : "s"} made it out.` : `All your pieces were lost in ${nd.n}.`}<br>${lines.join("<br>")}${i === VAULT && win ? "<br>The Fixer: \"Pleasure doing business.\"" : ""}<br><b style="color:#86efac">💵 ${money(G.cash)}</b></p>
-      <button id="sMap">Back to the city</button>${win ? "" : `<button class="sec" id="sAgain">Run back in</button>`}`);
+    const c = Room.card(`<h1>${win ? (i === VAULT ? "VAULT CRACKED! 💰" : `${nd.n} is yours`) : "Caught"}</h1>
+      <p>${win ? `${"❤️".repeat(j.hearts)} You made it out.` : `They got you ${where}.`}<br>${lines.join("<br>")}${i === VAULT && win ? "<br>The Fixer: \"Pleasure doing business.\"" : ""}<br><b style="color:#86efac">💵 ${money(G.cash)}</b></p>
+      <button id="sMap">Back to the city</button>${win ? "" : `<button class="sec" id="sAgain">Try again</button>`}`);
+    runEl.hidden = true; A = null;
     c.querySelector("#sMap").onclick = () => { Room.hide(); if (win) mapSel = null; showMap(true); };
     const a = c.querySelector("#sAgain"); if (a) a.onclick = () => { Room.hide(); startRun(i); };
-  }, 1100);
+  }, 900);
 }
+// the old board raid isn't used in the story any more; these keep hotline.html's hooks quiet
+function storyEnd() {} function storyText() {} function storyTap() { return false; } function drawStory() {} function phone() {} function msg() {}
+
 // the menu's first button starts the story
 const relabel = () => { const b = document.querySelector("#rLocal"); if (b && b.textContent !== "Story (single player)") b.textContent = "Story (single player)"; };
 relabel(); new MutationObserver(relabel).observe(document.body, { childList: true, subtree: true });
