@@ -7,8 +7,10 @@ end)
 local FDShared = { roundActive = false, roundMode = nil }
 
 ---------------------------------------------------------------------
--- SPAWN MENU TEMPLATES: copy every vehicle on the map now, before anyone drives them,
--- so spawned copies start fresh. Runs first thing so the copies are clean.
+-- SPAWN MENU TEMPLATES: copy every vehicle, weapon and building on the map now, before
+-- anyone touches them, so spawned copies start fresh. Then every parked vehicle (and the
+-- old car / jeep / plane spawner pads) is REMOVED from the map: vehicles only come from
+-- the spawn menu now.
 ---------------------------------------------------------------------
 do
 	local ServerStorage = game:GetService("ServerStorage")
@@ -17,70 +19,163 @@ do
 	folder.Parent = ServerStorage
 	FDShared.templates = folder
 
-	-- { name in the map, name in the menu, category }
-	local WANTED = {
-		{ "Car", "Car", "Vehicles" },
-		{ "2017 Dodge Charger 3.6L", "Dodge Charger", "Vehicles" },
-		{ "C8", "Corvette C8", "Vehicles" },
-		{ "lsnov camaro", "Camaro", "Vehicles" },
-		{ "Victoria5", "Police Victoria", "Vehicles" },
-		{ "Tahoe", "Tahoe", "Vehicles" },
-		{ "Jeep", "Jeep", "Vehicles" },
-		{ "DA Ferra F8 [AC6.42]", "Ferrari F8", "Vehicles" },
-		{ "Lamborghini by Shov_blaze", "Lamborghini", "Vehicles" },
-		{ "Sedan", "Sedan", "Vehicles" },
-		{ "CarRed", "Red Hatchback", "Vehicles" },
-		{ "CarBlack", "Black Hatchback", "Vehicles" },
-		{ "CarWhite", "White Hatchback", "Vehicles" },
-		{ "Helicopter", "Helicopter", "Aircraft" },
-		{ "F-14/Plane", "F-14 Jet", "Aircraft" },
-		{ "Plane", "Small Plane", "Aircraft" },
-		{ "Bus_Stop_01_A", "Bus Stop", "Props" },
-		{ "parkBench_A", "Bench", "Props" },
-		{ "trashCan_a", "Trash Can", "Props" },
-		{ "hydrant", "Hydrant", "Props" },
-		{ "mailBox", "Mailbox", "Props" },
-		{ "newPaperStand", "Newspaper Stand", "Props" },
-		{ "StreetLamp_A", "Street Lamp", "Props" },
-		{ "Kiosk", "Kiosk", "Props" },
-		{ "BeechwoodTree_Var02", "Tree", "Props" },
-		{ "DogwoodTree_Var01", "Pink Tree", "Props" },
-		{ "MediumMossBoulder01", "Boulder", "Props" },
-	}
-	local skip = { GeneratedWorld = true, PlayerBuilds = true, Camera = true, Terrain = true }
+	local skip = { GeneratedWorld = true, PlayerBuilds = true, SpawnedStuff = true, Camera = true, Terrain = true }
 
-	local function findModel(name)
-		if name:find("/") then -- exact path, e.g. "F-14/Plane"
-			local obj = workspace
-			for _, piece in ipairs(string.split(name, "/")) do
-				obj = obj and obj:FindFirstChild(piece)
+	local function top(name, needChild)
+		for _, child in ipairs(workspace:GetChildren()) do
+			if child.Name == name and child:IsA("Model") and (not needChild or child:FindFirstChild(needChild)) then
+				return child
 			end
-			return (obj and obj:IsA("Model")) and obj or nil
 		end
-		-- prefer a top-level copy, then search inside folders/spawners
-		local top = workspace:FindFirstChild(name)
-		if top and top:IsA("Model") then return top end
+	end
+	local function deep(name)
+		local t = top(name)
+		if t then return t end
 		for _, child in ipairs(workspace:GetChildren()) do
 			if not skip[child.Name] then
 				local found = child:FindFirstChild(name, true)
 				if found and found:IsA("Model") then return found end
 			end
 		end
-		return nil
+	end
+	local function topModelWith(childName) -- an unnamed "Model" holding something
+		for _, child in ipairs(workspace:GetChildren()) do
+			if child.Name == "Model" and child:IsA("Model") and child:FindFirstChild(childName) then return child end
+		end
 	end
 
-	for i, w in ipairs(WANTED) do
+	-- { menu name, category, finder }
+	local WANTED = {
+		{ "Car", "Vehicles", function() return top("Car", "DriverSeat") end },
+		{ "Dodge Charger", "Vehicles", function() return top("2017 Dodge Charger 3.6L") end },
+		{ "Corvette C8", "Vehicles", function() return top("C8") end },
+		{ "Camaro", "Vehicles", function() return top("lsnov camaro") end },
+		{ "Police Victoria", "Vehicles", function() return top("Victoria5") end },
+		{ "Tahoe", "Vehicles", function() return top("Tahoe") end },
+		{ "Jeep", "Vehicles", function() return top("Jeep", "Wheel_FrontLeft") end },
+		{ "Thruster Jeep", "Vehicles", function() return top("Jeep", "Thruster") end },
+		{ "Ferrari F8", "Vehicles", function() return deep("DA Ferra F8 [AC6.42]") end },
+		{ "Lamborghini", "Vehicles", function() return deep("Lamborghini by Shov_blaze") end },
+		{ "Sedan", "Vehicles", function() return deep("Sedan") end },
+		{ "Red Hatchback", "Vehicles", function() return deep("CarRed") end },
+		{ "Black Hatchback", "Vehicles", function() return deep("CarBlack") end },
+		{ "White Hatchback", "Vehicles", function() return deep("CarWhite") end },
+		{ "Buggy", "Vehicles", function() return topModelWith("FlipButton") end },
+		{ "Helicopter", "Aircraft", function() return top("Helicopter") end },
+		{ "F-14 Jet", "Aircraft", function() local f = workspace:FindFirstChild("F-14") return f and f:FindFirstChild("Plane") end },
+		{ "Small Plane", "Aircraft", function() local m = topModelWith("Regenerate") return m and m:FindFirstChild("Plane") end },
+		{ "Bus Stop", "Props", function() return deep("Bus_Stop_01_A") end },
+		{ "Bench", "Props", function() return deep("parkBench_A") end },
+		{ "Trash Can", "Props", function() return deep("trashCan_a") end },
+		{ "Hydrant", "Props", function() return deep("hydrant") end },
+		{ "Mailbox", "Props", function() return deep("mailBox") end },
+		{ "Newspaper Stand", "Props", function() return deep("newPaperStand") end },
+		{ "Street Lamp", "Props", function() return deep("StreetLamp_A") end },
+		{ "Kiosk", "Props", function() return deep("Kiosk") end },
+		{ "Tree", "Props", function() return deep("BeechwoodTree_Var02") end },
+		{ "Pink Tree", "Props", function() return deep("DogwoodTree_Var01") end },
+		{ "Maple Tree", "Props", function() return deep("MapleLeafTreeVar01") end },
+		{ "Boulder", "Props", function() return deep("MediumMossBoulder01") end },
+	}
+
+	local order = 0
+	local function add(src, name, category)
+		order += 1
 		local ok, err = pcall(function()
-			local m = findModel(w[1])
-			if not m then return end
-			local copy = m:Clone()
-			copy.Name = w[2]
-			copy:SetAttribute("Category", w[3])
-			copy:SetAttribute("Order", i)
+			local copy = src:Clone()
+			copy.Name = name
+			copy:SetAttribute("Category", category)
+			copy:SetAttribute("Order", order)
 			copy.Parent = folder
 		end)
-		if not ok then warn("Spawn template failed for " .. w[1] .. ": " .. tostring(err)) end
+		if not ok then warn("Spawn template failed for " .. name .. ": " .. tostring(err)) end
 	end
+
+	for _, w in ipairs(WANTED) do
+		local ok, m = pcall(w[3])
+		if ok and m then add(m, w[1], w[2]) end
+	end
+
+	-- Weapons: the guns and swords from the givers on the map (the givers stay too)
+	local WEAPONS = {
+		{ "ClassicSword", "Classic Sword" },
+		{ "Minecraft Diamond Sword", "Diamond Sword" },
+		{ "AssaultRifle", "Assault Rifle" },
+		{ "MP5K", "MP5K" },
+		{ "Butts Pwnage", "Machine Gun" },
+		{ "HyperlaserGun", "Hyperlaser Gun" },
+	}
+	local function findTool(name)
+		local sp = game:GetService("StarterPack"):FindFirstChild(name)
+		if sp and sp:IsA("Tool") then return sp end
+		for _, d in ipairs(workspace:GetDescendants()) do
+			if d:IsA("Tool") and d.Name == name then return d end
+		end
+	end
+	for _, w in ipairs(WEAPONS) do
+		local t = findTool(w[1])
+		if t then add(t, w[2], "Weapons") end
+	end
+
+	-- Buildings: one of each city building (not too huge), plus the prefab buildings
+	local seen, buildings = {}, {}
+	local function countParts(m)
+		local n = 0
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") then n += 1 end
+		end
+		return n
+	end
+	local function consider(m, label)
+		if not m:IsA("Model") or seen[label] then return end
+		local n = countParts(m)
+		if n < 20 or n > 450 then return end
+		seen[label] = true
+		table.insert(buildings, { m = m, label = label, num = tonumber(m.Name:match("^(%d+)")) or 1000 })
+	end
+	local city = workspace:FindFirstChild("City_Template")
+	local cityBuildings = city and city:FindFirstChild("CityTemplateBuildings")
+	if cityBuildings then
+		for _, m in ipairs(cityBuildings:GetChildren()) do
+			local n = m.Name:match("^(%d+)_[Bb][Ll][Dd][Gg]$")
+			if n then consider(m, "Building " .. n) end
+		end
+	end
+	for _, m in ipairs(workspace:GetChildren()) do
+		local n = m.Name:match("^(%d+)_[Bb][Ll][Dd][Gg]$")
+		if n then consider(m, "Building " .. n) end
+	end
+	local endorsed = workspace:FindFirstChild("Endorsed Models")
+	local prefabs = endorsed and endorsed:FindFirstChild("PrefabBuildings")
+	if prefabs then
+		for _, m in ipairs(prefabs:GetChildren()) do consider(m, "Prefab " .. m.Name) end
+	end
+	table.sort(buildings, function(a, b)
+		if a.num ~= b.num then return a.num < b.num end
+		return a.label < b.label
+	end)
+	for i, b in ipairs(buildings) do
+		if i > 30 then break end
+		add(b.m, b.label, "Buildings")
+	end
+
+	-- Remove every parked vehicle and the old vehicle spawner pads from the map
+	local removed = 0
+	for _, child in ipairs(workspace:GetChildren()) do
+		if not skip[child.Name] and (child:IsA("Model") or child:IsA("Folder")) then
+			if child.Name:find("Car Parking") then
+				-- keep the car park itself, take the cars and their respawn button away
+				for _, n in ipairs({ "CarRed", "CarWhite", "CarBlack", "Spawner" }) do
+					local c = child:FindFirstChild(n)
+					if c then c:Destroy() removed += 1 end
+				end
+			elseif child:FindFirstChildWhichIsA("VehicleSeat", true) or child:FindFirstChildWhichIsA("HopperBin", true) then
+				child:Destroy()
+				removed += 1
+			end
+		end
+	end
+	print("FD's Game: removed " .. removed .. " parked vehicles - use the spawn menu (G)")
 end
 
 ---------------------------------------------------------------------
@@ -170,9 +265,7 @@ end)
 -- Teleports. Only these names can be used, so players can't teleport anywhere else.
 local DESTINATIONS = {
 	{ label = "Spawn", find = { "SpawnLocation" } },
-	{ label = "Car Spawner", find = { "Car spawner", "Car Parking + Car Spawner By _ BroxbloxGaming", "Jeep spawner" } },
 	{ label = "Weapons", find = { "Weapon Spawner!", "Machine Gun Spawn", "Lazer Gun Giver", "Sword Giver" } },
-	{ label = "Planes", find = { "F-14", "Plane", "Helicopter" } },
 	{ label = "City", find = { "City_Template" } },
 	{ label = "Become Small", find = { "Become small" } },
 }
@@ -604,6 +697,18 @@ do
 		return true
 	end
 
+	-- A still copy of a creation, for the spawn menu's pictures
+	FDShared.makeCreationPreview = function(name)
+		local def = CREATIONS[name]
+		if not def then return nil end
+		local m = Instance.new("Model")
+		m.Name = name
+		for _, p in ipairs(def.parts) do
+			makePart(p[1], CFrame.new(p[2], p[3], p[4]), def.color).Parent = m
+		end
+		return m
+	end
+
 	------------------------------------------------------------ driving loop
 	local SPEED = 25 -- wheel spin (radians per second) at full throttle
 	RunService.Heartbeat:Connect(function()
@@ -966,11 +1071,14 @@ end
 
 ---------------------------------------------------------------------
 -- SPAWN MENU (Brick Rigs style)  -- press G or tap "Spawn"
---   Vehicles / Aircraft : working copies of the cars, helicopter and jets on this map
+--   Every item has a 3D picture; pick one to see it turning, then press SPAWN.
+--   Vehicles / Aircraft : every car, helicopter and jet that used to be parked on the map
 --   Creations           : ready-made builder vehicles (drive straight away)
+--   Weapons             : the swords and guns from the map + Ray Gun
+--   Buildings           : the city's buildings, placed in front of you
 --   Props               : ramps, crates, barrels, trampolines, speed pads + street props from the map
---   Tools               : Ray Gun, Delete Tool
--- Limits: 3 vehicles and 30 props per player. Your stuff is removed when you leave.
+--   Tools               : Delete Tool
+-- Limits: 3 vehicles, 2 buildings and 30 props per player. Your stuff is removed when you leave.
 ---------------------------------------------------------------------
 task.spawn(function()
 	local Players = game:GetService("Players")
@@ -978,7 +1086,7 @@ task.spawn(function()
 	local Debris = game:GetService("Debris")
 	local templates = FDShared.templates
 
-	local MAX_VEHICLES, MAX_PROPS, MAX_TOTAL = 3, 30, 150
+	local MAX_VEHICLES, MAX_PROPS, MAX_BUILDINGS, MAX_TOTAL = 3, 30, 2, 150
 
 	local spawned = Instance.new("Folder")
 	spawned.Name = "SpawnedStuff"
@@ -1117,7 +1225,7 @@ task.spawn(function()
 	for _, g in ipairs(GENERATED) do generatedByName[g.name] = g end
 
 	-- Tools
-	local TOOLS = { ["Ray Gun"] = "🔫", ["Delete Tool"] = "🧽" }
+	local TOOLS = { ["Ray Gun"] = "🔫", ["Delete Tool"] = "🧽" } -- made by script, not copied from the map
 	local function makeTool(name)
 		local tool = Instance.new("Tool")
 		tool.Name = name
@@ -1150,12 +1258,17 @@ task.spawn(function()
 		Tree = "🌳", ["Pink Tree"] = "🌸", Boulder = "🪨",
 		["Go-Kart"] = "🏁", ["Rocket Kart"] = "🚀", ["Bomb Buggy"] = "💣", ["Monster Truck"] = "🛻", ["Long Bus"] = "🚌", ["Rocket Sled"] = "🛷",
 	}
+	ICONS["Thruster Jeep"] = "🚙"; ICONS.Buggy = "🏁"; ICONS["Maple Tree"] = "🍁"
+	ICONS["Classic Sword"] = "🗡"; ICONS["Diamond Sword"] = "💎"; ICONS["Assault Rifle"] = "🔫"; ICONS.MP5K = "🔫"
+	ICONS["Machine Gun"] = "🔫"; ICONS["Hyperlaser Gun"] = "⚡"
 	local lines = {}
 	local list = {}
 	for _, t in ipairs(templates:GetChildren()) do table.insert(list, t) end
 	table.sort(list, function(a, b) return (a:GetAttribute("Order") or 0) < (b:GetAttribute("Order") or 0) end)
 	for _, t in ipairs(list) do
-		table.insert(lines, t:GetAttribute("Category") .. "|" .. t.Name .. "|" .. (ICONS[t.Name] or "📦"))
+		local cat = t:GetAttribute("Category")
+		local icon = ICONS[t.Name] or (cat == "Buildings" and "🏢") or "📦"
+		table.insert(lines, cat .. "|" .. t.Name .. "|" .. icon)
 	end
 	for _, n in ipairs(FDShared.creationNames or {}) do
 		table.insert(lines, "Creations|" .. n .. "|" .. (ICONS[n] or "🔧"))
@@ -1163,9 +1276,69 @@ task.spawn(function()
 	for _, g in ipairs(GENERATED) do
 		table.insert(lines, "Props|" .. g.name .. "|" .. g.icon)
 	end
-	for _, n in ipairs({ "Ray Gun", "Delete Tool" }) do
-		table.insert(lines, "Tools|" .. n .. "|" .. TOOLS[n])
+	table.insert(lines, "Weapons|Ray Gun|" .. TOOLS["Ray Gun"])
+	table.insert(lines, "Tools|Delete Tool|" .. TOOLS["Delete Tool"])
+
+	------------------------------------------------------------ 3D pictures for the menu
+	-- Still, script-free copies in ReplicatedStorage so every player's menu can show them.
+	local previews = Instance.new("Folder")
+	previews.Name = "FDSpawnPreviews"
+	local STRIP = { "LuaSourceContainer", "Sound", "ParticleEmitter", "Fire", "Smoke", "Sparkles", "Light", "Beam",
+		"Trail", "ProximityPrompt", "ClickDetector", "LayerCollector", "Humanoid", "Explosion", "ForceField", "JointInstance",
+		"Constraint", "BodyMover", "Attachment", "ValueBase", "Configuration", "RemoteEvent", "RemoteFunction",
+		"BindableEvent", "Animation", "Camera" }
+	local function makePreview(src, name, budget)
+		local ok, m = pcall(function()
+			local c = src:Clone()
+			local model = c
+			if not c:IsA("Model") then -- tools and folders become a plain model
+				model = Instance.new("Model")
+				for _, ch in ipairs(c:GetChildren()) do ch.Parent = model end
+				c:Destroy()
+			end
+			for _, d in ipairs(model:GetDescendants()) do
+				for _, cls in ipairs(STRIP) do
+					if d:IsA(cls) then d:Destroy() break end
+				end
+			end
+			local parts = {}
+			for _, d in ipairs(model:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide, d.CanTouch, d.CanQuery = false, false, false
+					if d.Transparency < 1 then table.insert(parts, d) else d:Destroy() end
+				end
+			end
+			if #parts == 0 then model:Destroy() return nil end
+			if #parts > budget then -- keep the biggest pieces so big things still load fast
+				table.sort(parts, function(a, b) return a.Size.X * a.Size.Y * a.Size.Z > b.Size.X * b.Size.Y * b.Size.Z end)
+				for i = budget + 1, #parts do parts[i]:Destroy() end
+			end
+			model.Name = name
+			return model
+		end)
+		if ok and m then m.Parent = previews end
 	end
+	for _, t in ipairs(list) do
+		local cat = t:GetAttribute("Category")
+		makePreview(t, t.Name, cat == "Buildings" and 160 or 220)
+	end
+	for _, n in ipairs(FDShared.creationNames or {}) do
+		local m = FDShared.makeCreationPreview and FDShared.makeCreationPreview(n)
+		if m then makePreview(m, n, 100) m:Destroy() end
+	end
+	for _, g in ipairs(GENERATED) do
+		local m = Instance.new("Model")
+		if pcall(g.build, m, CFrame.new()) then makePreview(m, g.name, 100) end
+		m:Destroy()
+	end
+	for n in pairs(TOOLS) do
+		local tool = makeTool(n)
+		makePreview(tool, n, 10)
+		tool:Destroy()
+	end
+	previews.Parent = ReplicatedStorage
+
 	local catalog = Instance.new("StringValue")
 	catalog.Name = "FDSpawnCatalog"
 	catalog.Value = table.concat(lines, "\n")
@@ -1232,13 +1405,24 @@ task.spawn(function()
 			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 			if not hum or hum.Health <= 0 then return end
 
-			-- tools
-			if TOOLS[a] then
+			-- tools and weapons go in your backpack (one of each)
+			local weapon = templates:FindFirstChild(a)
+			if weapon and weapon:GetAttribute("Category") ~= "Weapons" then weapon = nil end
+			if TOOLS[a] or weapon then
 				local backpack = player:FindFirstChild("Backpack")
-				if backpack and not backpack:FindFirstChild(a) and not player.Character:FindFirstChild(a) then
-					makeTool(a).Parent = backpack
-					say(player, a .. " added to your backpack")
+				if not backpack then return end
+				for _, holder in ipairs({ backpack, player.Character }) do
+					for _, t in ipairs(holder:GetChildren()) do
+						if t:IsA("Tool") and t:GetAttribute("FDItem") == a then
+							say(player, "You already have the " .. a)
+							return
+						end
+					end
 				end
+				local tool = weapon and weapon:Clone() or makeTool(a)
+				tool:SetAttribute("FDItem", a)
+				tool.Parent = backpack
+				say(player, a .. " added to your backpack")
 				return
 			end
 
@@ -1256,11 +1440,12 @@ task.spawn(function()
 			local template = templates:FindFirstChild(a)
 			local gen = generatedByName[a]
 			if not template and not gen then return end
-			local kind = (template and (template:GetAttribute("Category") == "Vehicles" or template:GetAttribute("Category") == "Aircraft")) and "vehicle" or "prop"
+			local cat = template and template:GetAttribute("Category")
+			local kind = (cat == "Vehicles" or cat == "Aircraft") and "vehicle" or (cat == "Buildings" and "building") or "prop"
 
 			-- over the limit: remove your oldest one
 			local mine = owned(player, kind)
-			local limit = kind == "vehicle" and MAX_VEHICLES or MAX_PROPS
+			local limit = (kind == "vehicle" and MAX_VEHICLES) or (kind == "building" and MAX_BUILDINGS) or MAX_PROPS
 			if #mine >= limit then mine[1]:Destroy() end
 
 			local model

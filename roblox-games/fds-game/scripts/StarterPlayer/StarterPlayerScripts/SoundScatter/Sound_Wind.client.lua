@@ -396,93 +396,208 @@ task.spawn(function()
 	end
 
 	------------------------------------------------------------ SPAWN MENU
+	-- Brick Rigs style: tabs on top, a 3D picture of everything, and a big turning preview
+	-- of the item you picked with a SPAWN button, so you see it before it lands.
 	if spawnRemote and catalogValue then
+		local RunService = game:GetService("RunService")
+		local previews = ReplicatedStorage:WaitForChild("FDSpawnPreviews", 30)
+		local W, H = 860, 470
 		local openBtn = button(gui, "🧰 Spawn [G]", UDim2.new(0, 110, 0, 36), UDim2.new(0, 12, 0.35, -132), Color3.fromRGB(70, 170, 90))
 
 		local panel = Instance.new("Frame")
 		panel.AnchorPoint = Vector2.new(0.5, 0.5)
 		panel.Position = UDim2.new(0.5, 0, 0.5, 0)
-		panel.Size = UDim2.new(0, 580, 0, 400)
+		panel.Size = UDim2.new(0, W, 0, H)
 		panel.BackgroundColor3 = DARK
-		panel.BackgroundTransparency = 0.08
+		panel.BackgroundTransparency = 0.05
 		panel.Visible = false
 		corner(panel, 14)
 		panel.Parent = gui
-		fitScale(panel, 580, 400)
+		fitScale(panel, W, H)
 
 		label(panel, "SPAWN", UDim2.new(0, 200, 0, 34), UDim2.new(0, 14, 0, 6), 24, Color3.fromRGB(255, 215, 70), Enum.Font.GothamBlack).TextXAlignment = Enum.TextXAlignment.Left
 		local closeBtn = button(panel, "✖", UDim2.new(0, 34, 0, 34), UDim2.new(1, -44, 0, 8), Color3.fromRGB(180, 50, 50))
 
-		local tabs = Instance.new("Frame")
+		local tabs = Instance.new("ScrollingFrame")
 		tabs.BackgroundTransparency = 1
 		tabs.Position = UDim2.new(0, 12, 0, 46)
-		tabs.Size = UDim2.new(1, -24, 0, 32)
+		tabs.Size = UDim2.new(1, -24, 0, 34)
+		tabs.ScrollBarThickness = 0
+		tabs.ScrollingDirection = Enum.ScrollingDirection.X
+		tabs.AutomaticCanvasSize = Enum.AutomaticSize.X
+		tabs.CanvasSize = UDim2.new()
 		tabs.Parent = panel
 		local tl = Instance.new("UIListLayout", tabs)
 		tl.FillDirection = Enum.FillDirection.Horizontal
 		tl.Padding = UDim.new(0, 6)
+		tl.SortOrder = Enum.SortOrder.LayoutOrder
 
-		local note = label(panel, "", UDim2.new(1, -24, 0, 18), UDim2.new(0, 12, 0, 82), 13, Color3.fromRGB(190, 190, 200), Enum.Font.Gotham)
+		local note = label(panel, "", UDim2.new(0, 560, 0, 18), UDim2.new(0, 12, 0, 84), 13, Color3.fromRGB(190, 190, 200), Enum.Font.Gotham)
 		note.TextXAlignment = Enum.TextXAlignment.Left
 
 		local grid = Instance.new("ScrollingFrame")
-		grid.Position = UDim2.new(0, 12, 0, 104)
-		grid.Size = UDim2.new(1, -24, 1, -152)
+		grid.Position = UDim2.new(0, 12, 0, 106)
+		grid.Size = UDim2.new(0, 566, 1, -156)
 		grid.BackgroundTransparency = 1
 		grid.ScrollBarThickness = 6
 		grid.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		grid.CanvasSize = UDim2.new()
 		grid.Parent = panel
 		local gl = Instance.new("UIGridLayout", grid)
-		gl.CellSize = UDim2.new(0, 102, 0, 84)
-		gl.CellPadding = UDim2.new(0, 8, 0, 8)
+		gl.CellSize = UDim2.new(0, 104, 0, 100)
+		gl.CellPadding = UDim2.new(0, 7, 0, 7)
 		gl.SortOrder = Enum.SortOrder.LayoutOrder
+
+		-- right side: the big preview
+		local side = Instance.new("Frame")
+		side.Position = UDim2.new(1, -272, 0, 84)
+		side.Size = UDim2.new(0, 260, 1, -96)
+		side.BackgroundColor3 = Color3.fromRGB(32, 32, 44)
+		corner(side, 12)
+		side.Parent = panel
+		local bigView = Instance.new("ViewportFrame")
+		bigView.Position = UDim2.new(0, 8, 0, 8)
+		bigView.Size = UDim2.new(1, -16, 0, 220)
+		bigView.BackgroundColor3 = Color3.fromRGB(120, 170, 220)
+		bigView.Ambient = Color3.fromRGB(170, 170, 180)
+		bigView.LightColor = Color3.fromRGB(255, 250, 240)
+		bigView.LightDirection = Vector3.new(-1, -2, -1)
+		corner(bigView, 10)
+		bigView.Parent = side
+		local bigIcon = label(bigView, "", UDim2.new(1, 0, 1, 0), nil, 70)
+		local bigName = label(side, "Pick something", UDim2.new(1, -16, 0, 30), UDim2.new(0, 8, 0, 234), 20, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+		local bigInfo = label(side, "Tap any picture on the left to see it here.", UDim2.new(1, -16, 0, 50), UDim2.new(0, 8, 0, 264), 13, Color3.fromRGB(190, 190, 200), Enum.Font.Gotham)
+		bigInfo.TextYAlignment = Enum.TextYAlignment.Top
+		local spawnBtn = button(side, "SPAWN", UDim2.new(1, -16, 0, 46), UDim2.new(0, 8, 1, -54), Color3.fromRGB(70, 170, 90))
+		spawnBtn.TextSize = 22
+		spawnBtn.Font = Enum.Font.GothamBlack
+		spawnBtn.Visible = false
 
 		local undoBtn = button(panel, "↩ Undo", UDim2.new(0, 100, 0, 34), UDim2.new(0, 12, 1, -42))
 		local clearBtn = button(panel, "🗑 Clear mine", UDim2.new(0, 130, 0, 34), UDim2.new(0, 120, 1, -42))
-		label(panel, "Max 3 vehicles + 30 props each", UDim2.new(0, 260, 0, 34), UDim2.new(1, -272, 1, -42), 13, Color3.fromRGB(170, 170, 180), Enum.Font.Gotham)
+		label(panel, "Max 3 vehicles, 2 buildings, 30 props", UDim2.new(0, 300, 0, 34), UDim2.new(0, 260, 1, -42), 13, Color3.fromRGB(170, 170, 180), Enum.Font.Gotham).TextXAlignment = Enum.TextXAlignment.Left
 
 		local items = {} -- category -> list of {name, icon}
-		local order = {}
 		for _, line in ipairs(string.split(catalogValue.Value, "\n")) do
 			local bits = string.split(line, "|")
 			if #bits >= 3 then
-				if not items[bits[1]] then items[bits[1]] = {}; table.insert(order, bits[1]) end
+				items[bits[1]] = items[bits[1]] or {}
 				table.insert(items[bits[1]], { bits[2], bits[3] })
 			end
 		end
+		local order = {}
+		for _, c in ipairs({ "Vehicles", "Aircraft", "Creations", "Weapons", "Buildings", "Props", "Tools" }) do
+			if items[c] then table.insert(order, c) end
+		end
+		for c in pairs(items) do
+			if not table.find(order, c) then table.insert(order, c) end
+		end
 		local NOTES = {
-			Vehicles = "Spawns in front of you. Hop in the driver's seat.",
+			Vehicles = "Every car from the map. Spawns in front of you - hop in the driver's seat.",
 			Aircraft = "Give it room! Sit in the seat to fly.",
 			Creations = "Builder vehicles - this replaces your current build. Press B to edit it.",
+			Weapons = "Goes in your backpack.",
+			Buildings = "A whole building lands in front of you. Step back first!",
 			Props = "Ramps, pads and toys. Shoot or crash into barrels...",
-			Tools = "Goes in your backpack. Delete Tool removes things you spawned.",
+			Tools = "Delete Tool removes things you spawned.",
 		}
 
-		local tabButtons = {}
+		-- puts a still copy of an item into a ViewportFrame, framed so all of it shows
+		local function fill(view, name, yaw)
+			for _, c in ipairs(view:GetChildren()) do
+				if c:IsA("Model") or c:IsA("Camera") then c:Destroy() end
+			end
+			local src = previews and previews:FindFirstChild(name)
+			if not src then return nil end
+			local m = src:Clone()
+			m.Parent = view
+			local cam = Instance.new("Camera")
+			cam.FieldOfView = 40
+			cam.Parent = view
+			view.CurrentCamera = cam
+			local cf, size = m:GetBoundingBox()
+			local radius = math.max(size.Magnitude / 2, 1)
+			local dist = radius / math.tan(math.rad(cam.FieldOfView / 2)) * 1.05
+			local function aim(a)
+				local dir = CFrame.Angles(0, a, 0) * Vector3.new(0.75, 0.45, 0.75).Unit
+				cam.CFrame = CFrame.lookAt(cf.Position + dir * dist, cf.Position)
+			end
+			aim(yaw or math.rad(35))
+			return aim
+		end
+
+		local selected, spin, spinAngle = nil, nil, 0
+		local function select(name, icon, cat)
+			selected = name
+			bigName.Text = name
+			local infos = {
+				Vehicles = "Drive it: W/S and A/D.", Aircraft = "Fly it from the seat.", Creations = "A ready-made build you can drive.",
+				Weapons = "Goes in your backpack.", Buildings = "Lands in front of you.", Props = "Lands in front of you.",
+				Tools = "Goes in your backpack.",
+			}
+			bigInfo.Text = infos[cat] or ""
+			spinAngle = math.rad(35)
+			spin = fill(bigView, name, spinAngle)
+			bigIcon.Text = spin and "" or icon
+			spawnBtn.Visible = true
+		end
+		RunService.RenderStepped:Connect(function(dt)
+			if spin and panel.Visible then
+				spinAngle += dt * 0.6
+				spin(spinAngle)
+			end
+		end)
+
+		local tabButtons, cells = {}, {}
 		local function show(cat)
 			for c, b in pairs(tabButtons) do b.BackgroundColor3 = (c == cat) and BLUE or Color3.fromRGB(40, 40, 52) end
 			for _, c in ipairs(grid:GetChildren()) do
 				if c:IsA("GuiObject") then c:Destroy() end
 			end
+			cells = {}
 			note.Text = NOTES[cat] or ""
 			for i, it in ipairs(items[cat] or {}) do
 				local b = button(grid, "", UDim2.new(), nil, Color3.fromRGB(36, 36, 48))
 				b.LayoutOrder = i
-				label(b, it[2], UDim2.new(1, 0, 0, 40), UDim2.new(0, 0, 0, 4), 30)
-				local n = label(b, it[1], UDim2.new(1, -8, 0, 34), UDim2.new(0, 4, 0, 46), 13)
+				local view = Instance.new("ViewportFrame")
+				view.Size = UDim2.new(1, -8, 0, 64)
+				view.Position = UDim2.new(0, 4, 0, 4)
+				view.BackgroundColor3 = Color3.fromRGB(70, 90, 120)
+				view.Ambient = Color3.fromRGB(170, 170, 180)
+				view.LightDirection = Vector3.new(-1, -2, -1)
+				corner(view, 6)
+				view.Parent = b
+				local icon = label(view, "", UDim2.new(1, 0, 1, 0), nil, 30)
+				local n = label(b, it[1], UDim2.new(1, -8, 0, 28), UDim2.new(0, 4, 0, 70), 12)
 				n.TextScaled = false
+				local stroke = Instance.new("UIStroke")
+				stroke.Color = Color3.fromRGB(255, 215, 70)
+				stroke.Thickness = 2
+				stroke.Enabled = it[1] == selected
+				stroke.Parent = b
+				cells[it[1]] = stroke
+				-- pictures are filled in one per frame so the menu opens straight away
+				task.delay(i * 0.03, function()
+					if view.Parent and not fill(view, it[1]) then icon.Text = it[2] end
+				end)
 				b.Activated:Connect(function()
-					spawnRemote:FireServer("spawn", it[1])
+					for _, st in pairs(cells) do st.Enabled = false end
+					stroke.Enabled = true
+					select(it[1], it[2], cat)
 				end)
 			end
 		end
-		for _, cat in ipairs(order) do
-			local b = button(tabs, cat, UDim2.new(0, 98, 1, 0))
+		for i, cat in ipairs(order) do
+			local b = button(tabs, cat, UDim2.new(0, 104, 1, 0))
+			b.LayoutOrder = i
 			tabButtons[cat] = b
 			b.Activated:Connect(function() show(cat) end)
 		end
 		if order[1] then show(order[1]) end
+
+		spawnBtn.Activated:Connect(function()
+			if selected then spawnRemote:FireServer("spawn", selected) end
+		end)
 
 		local function toggle(on)
 			if on == nil then on = not panel.Visible end
