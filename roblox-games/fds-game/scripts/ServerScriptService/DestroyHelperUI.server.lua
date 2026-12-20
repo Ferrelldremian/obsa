@@ -2433,3 +2433,353 @@ task.spawn(function()
 		if vote then vote.yes[p], vote.no[p] = nil, nil end
 	end)
 end)
+
+---------------------------------------------------------------------
+-- ADMIN POWERS (owner only): open with the red ADMIN button or chat ;commands
+---------------------------------------------------------------------
+task.spawn(function()
+	local ADAPTER = {
+		game = "FD's Game",
+		stats = { "Minutes", "Wins" },
+		items = { "Ray Gun", "Hunter Rifle", "Prop Gun", "Zombie Blaster", "Delete Tool" },
+	}
+	function ADAPTER.get(p, s)
+		local ls = p:FindFirstChild("leaderstats")
+		return ls and ls:FindFirstChild(s) and ls[s].Value or 0
+	end
+	function ADAPTER.set(p, s, n)
+		local ls = p:FindFirstChild("leaderstats")
+		if ls and ls:FindFirstChild(s) then ls[s].Value = math.max(0, math.floor(n)) end
+	end
+	function ADAPTER.resetAll(p)
+		for _, s in ipairs(ADAPTER.stats) do ADAPTER.set(p, s, 0) end
+	end
+	if store then
+		ADAPTER.offline = { store = store, key = function(id) return "p_" .. id end, set = function(d, s, n) d[s] = math.max(0, math.floor(n)) end }
+	end
+	function ADAPTER.give(p, item)
+		if not FDShared.makeTool then return end
+		local t = FDShared.makeTool(item == "Delete Tool" and "Delete Tool" or "Ray Gun")
+		if item ~= "Delete Tool" then
+			t.Name = item
+			t:SetAttribute("FDGun", item)
+		end
+		t.Parent = p:FindFirstChild("Backpack")
+	end
+
+	-------------------------------------------------------------- shared admin core
+	-- Only the game owner (and admins the owner adds) can use any of this.
+	-- Every command is checked here on the server by UserId, so nobody can unlock it from their own device.
+	local OWNER_ID = 2554475170 -- Drexsterdreboy
+
+	local A_Players = game:GetService("Players")
+	local A_Replicated = game:GetService("ReplicatedStorage")
+	local A_DataStores = game:GetService("DataStoreService")
+	local A_Run = game:GetService("RunService")
+
+	local adminStore
+	pcall(function() adminStore = A_DataStores:GetDataStore("AdminList_v1") end)
+	local extraAdmins = {} -- [userId] = name
+	if adminStore then
+		local ok, saved = pcall(function() return adminStore:GetAsync("admins") end)
+		if ok and type(saved) == "table" then
+			for id, name in pairs(saved) do extraAdmins[tonumber(id)] = name end
+		end
+	end
+	local function saveAdmins()
+		if not adminStore then return end
+		local t = {}
+		for id, name in pairs(extraAdmins) do t[tostring(id)] = name end
+		pcall(function() adminStore:SetAsync("admins", t) end)
+	end
+
+	local function isOwner(p) return p.UserId == OWNER_ID or (game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId) end
+	local function isAdmin(p) return isOwner(p) or extraAdmins[p.UserId] ~= nil end
+
+	local cmdRemote = Instance.new("RemoteFunction")
+	cmdRemote.Name = "AdminCmd"
+	cmdRemote.Parent = A_Replicated
+	local msgRemote = Instance.new("RemoteEvent")
+	msgRemote.Name = "AdminMsg"
+	msgRemote.Parent = A_Replicated
+
+	local function markAdmin(p)
+		p:SetAttribute("IsAdmin", isAdmin(p) or nil)
+		p:SetAttribute("IsOwner", isOwner(p) or nil)
+	end
+	A_Players.PlayerAdded:Connect(markAdmin)
+	for _, p in ipairs(A_Players:GetPlayers()) do markAdmin(p) end
+
+	------------------------------------------------------------ helpers
+	local function humOf(p) return p.Character and p.Character:FindFirstChildOfClass("Humanoid") end
+	local function rootOf(p) return p.Character and p.Character:FindFirstChild("HumanoidRootPart") end
+
+	-- "me", "all", "others" or the start of a name / display name
+	local function findPlayers(caller, who)
+		who = tostring(who or "me"):lower()
+		local list = {}
+		if who == "me" or who == "" then return { caller } end
+		for _, p in ipairs(A_Players:GetPlayers()) do
+			if who == "all" or (who == "others" and p ~= caller)
+				or p.Name:lower():sub(1, #who) == who or p.DisplayName:lower():sub(1, #who) == who then
+				table.insert(list, p)
+			end
+		end
+		return list
+	end
+
+	-- God mode: huge health that refills, plus an invisible force field (blocks explosions)
+	local gods = {}
+	local function applyGod(p)
+		local hum, char = humOf(p), p.Character
+		if not hum or not char then return end
+		if hum.MaxHealth < 1e9 then hum.MaxHealth = 1e9 end
+		if hum.Health < hum.MaxHealth then hum.Health = hum.MaxHealth end
+		if not char:FindFirstChild("AdminGodField") then
+			local ff = Instance.new("ForceField")
+			ff.Name = "AdminGodField"
+			ff.Visible = false
+			ff.Parent = char
+		end
+	end
+	local function setGod(p, on)
+		gods[p] = on or nil
+		p:SetAttribute("AdminGod", on or nil)
+		if on then
+			applyGod(p)
+		else
+			local char = p.Character
+			local ff = char and char:FindFirstChild("AdminGodField")
+			if ff then ff:Destroy() end
+			local hum = humOf(p)
+			if hum and hum.MaxHealth >= 1e9 then hum.MaxHealth = 100; hum.Health = 100 end
+		end
+	end
+	A_Run.Heartbeat:Connect(function()
+		for p in pairs(gods) do
+			if p.Parent then applyGod(p) else gods[p] = nil end
+		end
+	end)
+	A_Players.PlayerAdded:Connect(function(p)
+		p.CharacterAdded:Connect(function()
+			if gods[p] then task.wait(0.5); applyGod(p) end
+			local speed = p:GetAttribute("AdminSpeed")
+			if speed then task.wait(0.5); local h = humOf(p); if h then h.WalkSpeed = speed end end
+		end)
+	end)
+	for _, p in ipairs(A_Players:GetPlayers()) do
+		p.CharacterAdded:Connect(function()
+			if gods[p] then task.wait(0.5); applyGod(p) end
+		end)
+	end
+	A_Players.PlayerRemoving:Connect(function(p) gods[p] = nil end)
+
+	local function userIdFromName(name)
+		for _, p in ipairs(A_Players:GetPlayers()) do
+			if p.Name:lower() == tostring(name):lower() then return p.UserId, p end
+		end
+		local ok, id = pcall(function() return A_Players:GetUserIdFromNameAsync(name) end)
+		if ok and id then return id, nil end
+		return nil, nil
+	end
+
+	local function statOk(stat)
+		for _, s in ipairs(ADAPTER.stats) do
+			if s:lower() == tostring(stat):lower() then return s end
+		end
+		return nil
+	end
+
+	------------------------------------------------------------ commands
+	-- Each returns a message for the admin.
+	local COMMANDS = {}
+	local function each(caller, who, fn)
+		local list = findPlayers(caller, who)
+		if #list == 0 then return "No player matches '" .. tostring(who) .. "'" end
+		local names = {}
+		for _, p in ipairs(list) do
+			local ok, err = pcall(fn, p)
+			if ok then table.insert(names, p.DisplayName) else warn("Admin command failed: " .. tostring(err)) end
+		end
+		return table.concat(names, ", ")
+	end
+
+	COMMANDS.god = function(c, who) return "God mode ON: " .. each(c, who, function(p) setGod(p, true) end) end
+	COMMANDS.ungod = function(c, who) return "God mode OFF: " .. each(c, who, function(p) setGod(p, false) end) end
+	COMMANDS.heal = function(c, who) return "Healed: " .. each(c, who, function(p) local h = humOf(p); if h then h.Health = h.MaxHealth end end) end
+	COMMANDS.kill = function(c, who) return "Killed: " .. each(c, who, function(p) setGod(p, false); local h = humOf(p); if h then h.Health = 0 end end) end
+	COMMANDS.respawn = function(c, who) return "Respawned: " .. each(c, who, function(p) p:LoadCharacter() end) end
+	COMMANDS.speed = function(c, who, n)
+		n = math.clamp(tonumber(n) or 16, 0, 250)
+		return "Speed " .. n .. ": " .. each(c, who, function(p)
+			p:SetAttribute("AdminSpeed", n ~= 16 and n or nil)
+			local h = humOf(p); if h then h.WalkSpeed = n end
+		end)
+	end
+	COMMANDS.fly = function(c, who) return "Fly ON: " .. each(c, who, function(p) p:SetAttribute("AdminFly", true) end) end
+	COMMANDS.unfly = function(c, who) return "Fly OFF: " .. each(c, who, function(p) p:SetAttribute("AdminFly", nil) end) end
+	COMMANDS.bring = function(c, who)
+		local r = rootOf(c)
+		if not r then return "You need a character" end
+		return "Brought: " .. each(c, who, function(p)
+			if p ~= c and p.Character then p.Character:PivotTo(r.CFrame * CFrame.new(0, 0, -5)) end
+		end)
+	end
+	COMMANDS["goto"] = function(c, who)
+		local target = findPlayers(c, who)[1]
+		local r = target and rootOf(target)
+		if not r or not c.Character then return "Can't find them" end
+		c.Character:PivotTo(r.CFrame * CFrame.new(0, 0, 5))
+		return "Teleported to " .. target.DisplayName
+	end
+	COMMANDS.kick = function(c, who, reason)
+		return "Kicked: " .. each(c, who, function(p)
+			if isOwner(p) then return end
+			p:Kick(reason and reason ~= "" and reason or "Kicked by an admin")
+		end)
+	end
+	COMMANDS.ban = function(c, who, reason)
+		local id, p = userIdFromName(who)
+		if not id then return "No Roblox user called " .. tostring(who) end
+		if id == OWNER_ID then return "You can't ban the owner" end
+		local ok, err = pcall(function()
+			A_Players:BanAsync({ UserIds = { id }, ApplyToUniverse = true, Duration = -1, DisplayReason = (reason and reason ~= "") and reason or "Banned by an admin", PrivateReason = "Banned by " .. c.Name, ExcludeAltAccounts = false })
+		end)
+		if not ok then return "Ban failed: " .. tostring(err) end
+		return "Banned " .. tostring(who) .. " from this game"
+	end
+	COMMANDS.unban = function(c, who)
+		local id = userIdFromName(who)
+		if not id then return "No Roblox user called " .. tostring(who) end
+		local ok, err = pcall(function() A_Players:UnbanAsync({ UserIds = { id }, ApplyToUniverse = true }) end)
+		return ok and ("Unbanned " .. tostring(who)) or ("Unban failed: " .. tostring(err))
+	end
+	COMMANDS.announce = function(c, text)
+		text = tostring(text or "")
+		if text == "" then return "Type a message first" end
+		msgRemote:FireAllClients("announce", text, c.DisplayName)
+		return "Announced"
+	end
+
+	-- stats (online players)
+	COMMANDS.set = function(c, who, stat, n)
+		local s = statOk(stat)
+		n = tonumber(n)
+		if not s or not n then return "Use: set <player> <" .. table.concat(ADAPTER.stats, "/") .. "> <number>" end
+		return s .. " = " .. n .. ": " .. each(c, who, function(p) ADAPTER.set(p, s, n) end)
+	end
+	COMMANDS.add = function(c, who, stat, n)
+		local s = statOk(stat)
+		n = tonumber(n)
+		if not s or not n then return "Use: add <player> <stat> <number>" end
+		return s .. " +" .. n .. ": " .. each(c, who, function(p) ADAPTER.set(p, s, (ADAPTER.get(p, s) or 0) + n) end)
+	end
+	COMMANDS.reset = function(c, who)
+		if not ADAPTER.resetAll then return "Reset isn't available in this game" end
+		return "Progress reset: " .. each(c, who, function(p) ADAPTER.resetAll(p) end)
+	end
+	COMMANDS.give = function(c, who, item)
+		if not ADAPTER.give then return "This game has no items to give" end
+		local found
+		for _, it in ipairs(ADAPTER.items or {}) do
+			if it:lower() == tostring(item):lower() then found = it end
+		end
+		if not found then return "No item called " .. tostring(item) end
+		return "Gave " .. found .. ": " .. each(c, who, function(p) ADAPTER.give(p, found) end)
+	end
+
+	-- stats for someone who isn't in this server (saved data)
+	COMMANDS.setoffline = function(c, name, stat, n)
+		if not ADAPTER.offline then return "Offline edits aren't available in this game" end
+		local s = statOk(stat)
+		n = tonumber(n)
+		if not s or not n then return "Use: setoffline <username> <stat> <number>" end
+		local id, online = userIdFromName(name)
+		if not id then return "No Roblox user called " .. tostring(name) end
+		if online then ADAPTER.set(online, s, n) return "They're here - set " .. s .. " to " .. n end
+		local o = ADAPTER.offline
+		local ok, err = pcall(function()
+			o.store:UpdateAsync(o.key(id), function(d)
+				d = type(d) == "table" and d or {}
+				o.set(d, s, n)
+				return d
+			end)
+		end)
+		return ok and ("Saved: " .. name .. "'s " .. s .. " is now " .. n .. " (if they're in another server right now, that server may overwrite it)") or ("Failed: " .. tostring(err))
+	end
+	COMMANDS.resetoffline = function(c, name)
+		if not ADAPTER.offline then return "Offline edits aren't available in this game" end
+		local id, online = userIdFromName(name)
+		if not id then return "No Roblox user called " .. tostring(name) end
+		if id == OWNER_ID and c.UserId ~= OWNER_ID then return "You can't reset the owner" end
+		if online then
+			if ADAPTER.resetAll then ADAPTER.resetAll(online) end
+			return "They're here - progress reset"
+		end
+		local ok, err = pcall(function() ADAPTER.offline.store:RemoveAsync(ADAPTER.offline.key(id)) end)
+		return ok and ("Wiped all saved progress for " .. name) or ("Failed: " .. tostring(err))
+	end
+
+	-- owner only: add / remove admins (saved, for this game)
+	COMMANDS.addadmin = function(c, name)
+		if not isOwner(c) then return "Only the owner can add admins" end
+		local id, online = userIdFromName(name)
+		if not id then return "No Roblox user called " .. tostring(name) end
+		extraAdmins[id] = name
+		saveAdmins()
+		if online then markAdmin(online) end
+		return name .. " is now an admin in this game"
+	end
+	COMMANDS.removeadmin = function(c, name)
+		if not isOwner(c) then return "Only the owner can remove admins" end
+		local id, online = userIdFromName(name)
+		if not id or not extraAdmins[id] then return tostring(name) .. " isn't an admin" end
+		extraAdmins[id] = nil
+		saveAdmins()
+		if online then markAdmin(online); setGod(online, false); online:SetAttribute("AdminFly", nil) end
+		return name .. " is no longer an admin"
+	end
+	COMMANDS.admins = function()
+		local names = { "Owner" }
+		for _, n in pairs(extraAdmins) do table.insert(names, n) end
+		return "Admins: " .. table.concat(names, ", ")
+	end
+
+	local function run(caller, cmd, ...)
+		if not isAdmin(caller) then return "Not allowed" end
+		local f = COMMANDS[tostring(cmd):lower()]
+		if not f then return "Unknown command: " .. tostring(cmd) end
+		local ok, res = pcall(f, caller, ...)
+		if not ok then warn("Admin error: " .. tostring(res)) return "Error: " .. tostring(res) end
+		return res
+	end
+
+	cmdRemote.OnServerInvoke = function(player, cmd, a, b, c)
+		if cmd == "info" then
+			if not isAdmin(player) then return nil end
+			return { game = ADAPTER.game, stats = ADAPTER.stats, items = ADAPTER.items or {}, owner = isOwner(player), canReset = ADAPTER.resetAll ~= nil, offline = ADAPTER.offline ~= nil }
+		end
+		return run(player, cmd, a, b, c)
+	end
+
+	-- chat commands, e.g.  ;god me   ;speed all 50   ;set bob Gold 1000   ;give me Ray Gun
+	local function onChat(p, text)
+		if not isAdmin(p) or text:sub(1, 1) ~= ";" then return end
+		local words = string.split(text:sub(2), " ")
+		local cmd = table.remove(words, 1)
+		local reply
+		if cmd == "announce" then
+			reply = run(p, cmd, table.concat(words, " "))
+		elseif cmd == "give" then
+			reply = run(p, cmd, words[1], table.concat(words, " ", 2))
+		elseif cmd == "kick" or cmd == "ban" then
+			reply = run(p, cmd, words[1], table.concat(words, " ", 2))
+		else
+			reply = run(p, cmd, words[1], words[2], words[3])
+		end
+		msgRemote:FireClient(p, "reply", reply)
+	end
+	local function hookChat(p) p.Chatted:Connect(function(t) onChat(p, t) end) end
+	A_Players.PlayerAdded:Connect(hookChat)
+	for _, p in ipairs(A_Players:GetPlayers()) do hookChat(p) end
+end)
