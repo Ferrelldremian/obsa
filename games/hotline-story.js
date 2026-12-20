@@ -348,7 +348,7 @@ function doAct(a, i) {
   }
   saveCity(); showMap(true);
 }
-const hitChance = (m, v) => Math.max(5, Math.min(95, Math.round(m.skill - (G.str[v.at] || 0) * 4 - (v.boss ? 15 : 0) + (G.cams[v.at] ? 10 : 0))));
+const hitChance = (m, v) => Math.max(5, Math.min(95, Math.round(m.skill - Math.min(8, G.str[v.at] || 0) * 4 - (v.boss ? 15 : 0) + (G.cams[v.at] ? 10 : 0))));
 const leakChance = (x, v) => Math.max(5, Math.min(80, Math.round(30 + landOf(x).reduce((s, j) => s + G.str[j], 0) * 2 - (v.boss ? 15 : 0) - G.str[v.at] * 2)));
 function choose(title, opts, then) {
   shopEl.innerHTML = `<div class="bx"><h3>${title}</h3>${opts.map(o => `<button class="it" data-k="${o[0]}" ${o[4] ? "disabled" : ""}><span style="font-size:24px">${o[1]}</span><span style="flex:1">${o[2]}<small>${o[3]}</small></span></button>`).join("")}<button class="x" id="shX">Cancel</button></div>`;
@@ -535,8 +535,9 @@ function endNight() {
   GKEYS.filter(gangAlive).forEach(g => {
     const land = landOf(g); if (!land.length) return;
     const border = land.filter(i => [...ADJ[i]].some(j => GANGS[G.own[j]].lts && G.own[j] !== g));
-    let add = Math.max(1, Math.floor(land.length / 2)) + (G.vips.some(v => v.g === g && v.boss && v.alive) ? 1 : 0);
-    while (add-- > 0) G.str[pick1(border.length ? border : land)]++;
+    // with no rivals left on its borders a gang stops building up
+    let add = border.length ? Math.max(1, Math.floor(land.length / 2)) + (G.vips.some(v => v.g === g && v.boss && v.alive) ? 1 : 0) : 0;
+    while (add-- > 0) G.str[pick1(border)]++;
   });
   G.pacts = (G.pacts || []).filter(([a, b]) => gangAlive(a) && gangAlive(b) && G.rel[a][b] < 50 && G.rel[b][a] < 50);
   const alive4 = GKEYS.filter(gangAlive);
