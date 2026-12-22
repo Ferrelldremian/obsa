@@ -11,6 +11,11 @@ import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.webkit.*;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -27,7 +32,7 @@ import org.json.JSONObject;
  * website opened in a DREX split window can't see what's installed here.
  */
 public class DrexActivity extends Activity {
-    private static final String HOST = "ferrelldremian.github.io", BASE = "/obsa/", ASK = "drex-apps:", ICONS = "icons.drex.invalid";
+    private static final String HOST = "ferrelldremian.github.io", BASE = "/obsa/", ASK = "drex-apps:", HEAR = "drex-speech:", TALK = "drex-say:", ICONS = "icons.drex.invalid";
     private final String token = UUID.randomUUID().toString();   // icon links only work for a page that was given the list
     private final ExecutorService work = Executors.newSingleThreadExecutor();
     private volatile Future<Map<String, String>> apps;            // package -> name, sorted by name
@@ -52,7 +57,7 @@ public class DrexActivity extends Activity {
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " DrexApp/1");
+        s.setUserAgentString(s.getUserAgentString() + " DrexApp/2");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -73,8 +78,10 @@ public class DrexActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onJsPrompt(WebView v, String url, String message, String def, JsPromptResult result) {
-                if (message == null || !message.startsWith(ASK)) return super.onJsPrompt(v, url, message, def, result);
+                boolean speech = message != null && (message.startsWith(HEAR) || message.startsWith(TALK));
+                if (!speech && (message == null || !message.startsWith(ASK))) return super.onJsPrompt(v, url, message, def, result);
                 if (url == null || !ours(Uri.parse(url))) { result.cancel(); return true; }
+                if (speech) { result.confirm(message.startsWith(HEAR) ? hear(message.substring(HEAR.length())) : talk(message.substring(TALK.length()))); return true; }
                 String[] q = message.substring(ASK.length()).split(":", 2);
                 if ("list".equals(q[0])) result.confirm(list());
                 else if (q.length == 2 && installed().containsKey(q[1])) {
@@ -155,6 +162,72 @@ public class DrexActivity extends Activity {
         try { startActivity(i); return true; } catch (ActivityNotFoundException | SecurityException e) { return false; }
     }
 
+    // ---------- Titan's ears and voice: a web page inside an app can't use the phone's own, so Titan asks for them here ----------
+    private SpeechRecognizer ear;
+    private TextToSpeech mouth;
+    private boolean mouthReady;
+    private String waiting;   // what to say once the voice has started up
+    private volatile int spoken = 0;
+
+    private void tell(String event, String text) {
+        runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript("window.DrexSpeech_on&&DrexSpeech_on(" + JSONObject.quote(event) + "," + JSONObject.quote(text) + ")", null); });
+    }
+    private String hear(String what) {
+        if ("start".equals(what)) { if (has(Manifest.permission.RECORD_AUDIO)) web.post(this::listen); else requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 5); }
+        else if (ear != null) { if ("stop".equals(what)) ear.stopListening(); else ear.cancel(); }
+        return "ok";
+    }
+    private void listen() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { tell("error", "service-not-allowed"); tell("end", ""); return; }
+        if (ear != null) ear.destroy();
+        SpeechRecognizer me = ear = SpeechRecognizer.createSpeechRecognizer(this);
+        me.setRecognitionListener(new RecognitionListener() {
+            private void heard(Bundle b) { ArrayList<String> l = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); if (me == ear && l != null && !l.isEmpty() && !l.get(0).isEmpty()) tell("result", l.get(0)); }
+            @Override public void onReadyForSpeech(Bundle b) { if (me == ear) tell("start", ""); }
+            @Override public void onPartialResults(Bundle b) { heard(b); }
+            @Override public void onResults(Bundle b) { heard(b); if (me == ear) tell("end", ""); }
+            @Override public void onError(int e) {
+                if (me != ear) return;
+                tell("error", e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "not-allowed" : e == SpeechRecognizer.ERROR_NETWORK || e == SpeechRecognizer.ERROR_NETWORK_TIMEOUT ? "network" : e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "no-speech" : "other");
+                tell("end", "");
+            }
+            @Override public void onBeginningOfSpeech() { }
+            @Override public void onRmsChanged(float v) { }
+            @Override public void onBufferReceived(byte[] b) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onEvent(int t, Bundle b) { }
+        });
+        me.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US").putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true).putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName()));
+    }
+    /** "stop", or "speed:pitch:what to say". */
+    private String talk(String what) {
+        if ("stop".equals(what)) { waiting = null; spoken++; if (mouth != null) mouth.stop(); return "ok"; }
+        if (mouth == null) {
+            waiting = what;
+            mouth = new TextToSpeech(this, status -> runOnUiThread(() -> {
+                String w = waiting; waiting = null;
+                if (status != TextToSpeech.SUCCESS || mouth == null) { if (w != null) tell("said", ""); return; }
+                mouthReady = true; mouth.setLanguage(Locale.UK);
+                mouth.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    private void over(String id) { if (id.equals("t" + spoken)) tell("said", ""); }
+                    @Override public void onStart(String id) { }
+                    @Override public void onDone(String id) { over(id); }
+                    @Override public void onError(String id) { over(id); }
+                });
+                if (w != null) utter(w);
+            }));
+        } else if (!mouthReady) waiting = what;
+        else utter(what);
+        return "ok";
+    }
+    private void utter(String what) {
+        String[] p = what.split(":", 3); if (p.length < 3) return;
+        try { mouth.setSpeechRate(Float.parseFloat(p[0])); mouth.setPitch(Float.parseFloat(p[1])); } catch (NumberFormatException e) { /* keep the last speed */ }
+        String s = p[2].length() > 3500 ? p[2].substring(0, 3500) : p[2];
+        if (mouth.speak(s, TextToSpeech.QUEUE_FLUSH, null, "t" + ++spoken) != TextToSpeech.SUCCESS) tell("said", "");
+    }
+
     // ---------- permissions, files, back ----------
     private boolean has(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
     private boolean located() { return has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION); }
@@ -169,6 +242,7 @@ public class DrexActivity extends Activity {
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code, names, results);
         if (code == 4 && asking != null) { PermissionRequest r = asking; asking = null; grant(r); }
+        if (code == 5) { if (has(Manifest.permission.RECORD_AUDIO)) listen(); else { tell("error", "not-allowed"); tell("end", ""); } }
         if (code == 3 && locating != null) { locating.invoke(locatingFor, located(), false); locating = null; }
     }
     @Override protected void onActivityResult(int code, int result, Intent data) {
@@ -178,5 +252,5 @@ public class DrexActivity extends Activity {
         picking = null;
     }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
-    @Override protected void onDestroy() { work.shutdownNow(); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { work.shutdownNow(); if (ear != null) ear.destroy(); if (mouth != null) mouth.shutdown(); web.destroy(); super.onDestroy(); }
 }

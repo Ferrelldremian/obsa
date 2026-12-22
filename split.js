@@ -169,9 +169,9 @@ const Split = (() => {
     let e = L.box.querySelector(".spempty");
     if (n) { if (e) e.remove(); } else if (!e) {
       e = document.createElement("div"); e.className = "spempty";
-      e.innerHTML = `<h3>What do you want side by side?</h3><button data-t="chat">Game and messages</button><button data-t="feed">DREX feed and a game</button><button data-t="links">My Claude projects or websites</button><button data-t="pick" class="main">Choose apps</button>`;
+      e.innerHTML = `<h3>What do you want side by side?</h3><button data-t="claude" class="main">Claude next to DREX</button><button data-t="links">Several Claude projects</button><button data-t="chat">Game and messages</button><button data-t="pick">Choose other apps</button>`;
       e.querySelectorAll("button").forEach(b => b.onclick = () => { P.beep(820, .04); const by = n => P.things().find(x => x.n === n);
-        if (b.dataset.t === "chat") add([by("Blocks"), by("Messages")]); else if (b.dataset.t === "feed") add([by("DREX"), by("Stack")]); else picker(null, b.dataset.t === "links"); });
+        if (b.dataset.t === "chat") add([by("Blocks"), by("Messages")]); else if (b.dataset.t === "claude") claude(); else picker(null, b.dataset.t === "links"); });
       L.box.appendChild(e);
     }
     layout();
@@ -220,6 +220,16 @@ const Split = (() => {
     if (blocked) P.toast("Your browser blocked some windows. Allow pop-ups for DREX, then press it again.");
   }
 
+  // Claude can't be shown inside another app, so it's put beside DREX: Android's split screen in the DREX app, half the screen on a computer
+  function claude() {
+    if (P.mine.on) { const a = P.mine.list().find(x => x.p === "com.anthropic.claude"); return a ? P.mine.open(a, true) : void window.open("https://claude.ai/", "_blank", "noopener"); }
+    if (desk()) {
+      const W = screen.availWidth, w = window.open("about:blank", "_blank", `popup=1,left=${(screen.availLeft || 0) + (W >> 1)},top=${screen.availTop || 0},width=${W >> 1},height=${screen.availHeight - 40}`);
+      if (!w) return P.toast("Your browser blocked the window. Allow pop-ups for DREX, then try again."); try { w.opener = null; } catch (e) {} return w.location.replace("https://claude.ai/");
+    }
+    window.open("https://claude.ai/", "_blank", "noopener"); if (P.mine.get) P.toast("Use DREX's Android app to get Claude side by side. It's in Add apps.");
+  }
+
   const SHAPES = { auto: "Auto", rows: "Stacked", cols: "Side by side", grid: "Grid" };
   // kept: the window of an app that is already open, so splitting it doesn't restart it
   function open(same, kept) {
@@ -240,5 +250,5 @@ const Split = (() => {
     P.onLeave(() => { ro && ro.disconnect(); ro = null; root = null; live = new Map(); });
     if (kept) picker();
   }
-  return { setup(x) { P = x; }, open, link, closed };
+  return { setup(x) { P = x; }, claude, open, link, closed };
 })();
