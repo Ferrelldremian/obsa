@@ -16,6 +16,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.view.WindowManager;
 import android.webkit.*;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -32,11 +33,12 @@ import org.json.JSONObject;
  * website opened in a DREX split window can't see what's installed here.
  */
 public class DrexActivity extends Activity {
-    private static final String HOST = "ferrelldremian.github.io", BASE = "/obsa/", ASK = "drex-apps:", HEAR = "drex-speech:", TALK = "drex-say:", ICONS = "icons.drex.invalid";
+    private static final String HOST = "ferrelldremian.github.io", BASE = "/obsa/", ASK = "drex-apps:", HEAR = "drex-speech:", TALK = "drex-say:", THINK = "drex-brain:", ICONS = "icons.drex.invalid";
     private final String token = UUID.randomUUID().toString();   // icon links only work for a page that was given the list
     private final ExecutorService work = Executors.newSingleThreadExecutor();
     private volatile Future<Map<String, String>> apps;            // package -> name, sorted by name
     private WebView web;
+    private Brain brain;   // Titan's AI brain, once it's been asked for
     private ValueCallback<Uri[]> picking;
     private PermissionRequest asking;
     private GeolocationPermissions.Callback locating;
@@ -57,7 +59,7 @@ public class DrexActivity extends Activity {
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " DrexApp/2");
+        s.setUserAgentString(s.getUserAgentString() + " DrexApp/3");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -78,9 +80,10 @@ public class DrexActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onJsPrompt(WebView v, String url, String message, String def, JsPromptResult result) {
-                boolean speech = message != null && (message.startsWith(HEAR) || message.startsWith(TALK));
+                boolean speech = message != null && (message.startsWith(HEAR) || message.startsWith(TALK) || message.startsWith(THINK));
                 if (!speech && (message == null || !message.startsWith(ASK))) return super.onJsPrompt(v, url, message, def, result);
                 if (url == null || !ours(Uri.parse(url))) { result.cancel(); return true; }
+                if (speech && message.startsWith(THINK)) { result.confirm(brain().command(message.substring(THINK.length()))); return true; }
                 if (speech) { result.confirm(message.startsWith(HEAR) ? hear(message.substring(HEAR.length())) : talk(message.substring(TALK.length()))); return true; }
                 String[] q = message.substring(ASK.length()).split(":", 2);
                 if ("list".equals(q[0])) result.confirm(list());
@@ -169,6 +172,13 @@ public class DrexActivity extends Activity {
     private String waiting;   // what to say once the voice has started up
     private volatile int spoken = 0;
 
+    private Brain brain() {
+        if (brain == null) brain = new Brain(this, (event, text) -> runOnUiThread(() -> {
+            if (event.equals("got") || event.equals("have") || event.equals("fail")) { if (event.equals("got")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }
+            if (!isDestroyed()) web.evaluateJavascript("window.DrexBrain_on&&DrexBrain_on(" + JSONObject.quote(event) + "," + JSONObject.quote(text) + ")", null);
+        }));
+        return brain;
+    }
     private void tell(String event, String text) {
         runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript("window.DrexSpeech_on&&DrexSpeech_on(" + JSONObject.quote(event) + "," + JSONObject.quote(text) + ")", null); });
     }
@@ -251,6 +261,7 @@ public class DrexActivity extends Activity {
         picking.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
         picking = null;
     }
+    @Override protected void onStop() { super.onStop(); if (brain != null) brain.command("sleep"); }   // out of sight: give the memory back soon
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
-    @Override protected void onDestroy() { work.shutdownNow(); if (ear != null) ear.destroy(); if (mouth != null) mouth.shutdown(); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { work.shutdownNow(); if (ear != null) ear.destroy(); if (mouth != null) mouth.shutdown(); if (brain != null) brain.close(); web.destroy(); super.onDestroy(); }
 }

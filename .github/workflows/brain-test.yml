@@ -1,18 +1,42 @@
-name: Titan brain test
+name: Test the DREX Android app
+
+# Runs the real app in an emulator with Titan's real AI model. Start it by hand, or push to the titan-brain branch.
 on:
   push:
     branches: [titan-brain]
-    paths: [".github/workflows/brain-test.yml"]
+    paths: ["android/**", ".github/workflows/brain-test.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  api:
+  emulator:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
-      - run: |
-          curl -s https://huggingface.co/api/models/litert-community/Qwen3.5-0.8B | python3 -c "import json,sys;d=json.load(sys.stdin);print('REV',d['sha'],d.get('gated'),[t for t in d['tags'] if 'license' in t])"
-          curl -s https://huggingface.co/api/models/litert-community/Qwen3.5-0.8B/tree/main | python3 -c "import json,sys;[print('FILE',f['path'],f['size'],f.get('lfs',{}).get('oid')) for f in json.load(sys.stdin)]"
-          B=https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/litertlm-android
-          curl -s $B/maven-metadata.xml | tail -12; V=0.21.0; curl -sfO $B/$V/litertlm-android-$V.aar || { V=0.20.0; curl -sfO $B/$V/litertlm-android-$V.aar; }; echo VERSION $V; curl -s $B/$V/litertlm-android-$V.pom | grep -A4 "<dependency>"
-          unzip -qo *.aar -d a; find a -name "*.so" -printf "%s %p\n"; cat a/AndroidManifest.xml; unzip -qo a/classes.jar -d c; cd c; for k in Engine EngineConfig ConversationConfig Conversation 'Backend$CPU' SamplerConfig ThinkingConfig Message 'Message$Companion' MessageCallback Contents 'Contents$Companion' ExperimentalFlags Content 'Content$Text'; do javap -cp . "com.google.ai.edge.litertlm.$k" | grep -v 'component\|copy\|hashCode\|equals'; done
-          strings com/google/ai/edge/litertlm/Engine.class | head -5; ls META-INF
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - run: gradle -p android assembleDebug --no-daemon && ls -l android/app/build/outputs/apk/debug && unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep "\.so"
+      - run: gradle -p android assembleDebug assembleDebugAndroidTest -Pemulator --no-daemon
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 7168M
+          disk-size: 8G
+          cores: 4
+          script: |
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w net.drex.nearby.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
+            adb logcat -d -s DREXTEST:I TitanBrain:E AndroidRuntime:E | tail -80
+            adb pull /sdcard/Android/data/net.drex.nearby/files/side.png side.png || true
+            grep -q "^OK" result.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: screens, path: side.png, if-no-files-found: ignore }
