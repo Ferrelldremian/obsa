@@ -155,7 +155,7 @@ class Brain(context: Context, private val tell: BiConsumer<String, String>) {
         val mine = now == id; if (mine) now = ""
         if (mine) { if (broke && out.isEmpty()) tell.accept("fail", "answer") else tell.accept("done", "$id:$out") }
         stayAwake()
-        val full = try { broke || !mine || chat!!.tokenCount > FRESH_AFTER } catch (e: Exception) { true }
+        val full = try { broke || !mine || chat!!.getTokenCount() > FRESH_AFTER } catch (e: Exception) { true }
         if (full) { dropChat(); prepare() }
     }
 

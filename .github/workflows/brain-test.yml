@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.9" }
+        with: { gradle-version: "8.14.3" }
       - run: gradle -p android assembleDebug --no-daemon && ls -l android/app/build/outputs/apk/debug && unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep "\.so"
       - run: gradle -p android assembleDebug assembleDebugAndroidTest -Pemulator --no-daemon
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
