@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Trio — DREX</title></head><body>
+<script src="party.js"></script><script src="rules/trio.js"></script>
+<script>
+"use strict";
+const HUE = n => `hsl(${[0, 350, 24, 44, 78, 140, 172, 46, 198, 222, 262, 300, 328][n]} ${n === 7 ? "95% 50%" : "70% 45%"})`;
+const num = (n, c = "") => `<div class="pc tn ${c}" style="--n:${HUE(n)}"><span>${n}</span></div>`;
+Party.start({ id: "trio", title: "Trio", color: "#ff9f6b", bg: "radial-gradient(circle at 50% 35%,#c2375f 0,#7d1d48 55%,#3d0c2b 100%)", min: 3, max: 6, bots: Party.BOTS, rules: TrioRules,
+  help: "Find three matching numbers by asking for the lowest or highest card. Remember everything.",
+  how: ["The deck has the numbers <b>1 to 12, three of each</b>. Some go in the middle, the rest in your hands, sorted.", "On your turn, turn over cards one at a time: a card in the <b>middle</b>, or any player's <b>lowest</b> or <b>highest</b> card (yours too).", "<b>Same number?</b> Keep going. <b>Different?</b> They all go back and your turn ends. Remember where they were.", "Three the same is a <b>trio</b> and you keep it.", "Get <b>3 trios</b> to win, or the trio of <b>7s</b> to win straight away."],
+  css: `.tn{background:#fff8ef;color:var(--n);border:3px solid var(--n)}.tn span{font-size:1.15em}.mb{background:radial-gradient(circle at 50% 50%,#ffd3a8 0 14%,transparent 15%),repeating-conic-gradient(#ff7a59 0 15deg,#e64c66 15deg 30deg);border:3px solid #ffe9d6;width:46px;height:62px;padding:0}#pt .mb,#pt .pc{flex:none;min-height:0}
+.mg{width:46px;height:62px;border-radius:9px;border:2px dashed #ffffff2e}.rev{display:flex;gap:10px;justify-content:center;min-height:98px}.rev div.r{text-align:center;font-size:11px;font-weight:700}.rev .pc{margin-bottom:4px}.ph{width:58px;height:82px;border-radius:9px;border:2px dashed #ffffff3d}
+.tb{background:#fff8ef;border-radius:6px;padding:1px 6px;font:400 14px "Lilita One",system-ui}.ask{display:flex;gap:4px;width:100%}#pt .ask button{padding:4px 2px;font-size:13px;min-height:36px;border-radius:9px}#mids{max-width:340px}`,
+  seat(v, i) { const t = v.trios[i].map(n => `<span class="tb" style="color:${HUE(n)}">${n}</span>`).join(""); return { sub: `${v.n[i]} cards · ${v.trios[i].length}/3`, extra: t + (i !== v.me && v.mine && v.n[i] ? `<span class="ask"><button data-p="${i}" data-h="0">Lowest</button><button data-p="${i}" data-h="1">Highest</button></span>` : "") }; },
+  table(v) {
+    const from = x => x.from === "mid" ? "middle" : `${x.from === v.me ? "your" : v.name(x.from) + "'s"} ${x.end === "hi" ? "highest" : "lowest"}`;
+    return `<div class="rev">${[0, 1, 2].map(k => { const x = v.shown[k]; return x ? `<div class="r">${num(x.n, k === v.shown.length - 1 ? "new" : "")}${from(x)}</div>` : `<div class="r"><div class="ph"></div></div>`; }).join("")}</div>
+      <div class="pcs" id="mids">${v.mid.map((c, k) => c.gone ? `<div class="mg"></div>` : c.n ? num(c.n, "s") : `<button class="pc mb" data-m="${k}" aria-label="Middle card ${k + 1}"></button>`).join("")}</div>`;
+  },
+  hand: v => v.hand.map(c => num(c.n, (v.hand.length > 6 ? "s " : "") + (v.shown.some(x => x.id === c.id) ? "dim" : ""))).join(""),
+  controls: v => v.mine && v.n[v.me] ? `<button data-p="${v.me}" data-h="0">My lowest</button><button data-p="${v.me}" data-h="1">My highest</button>` : "",
+  wire(r, v, act) { if (!v.mine) return; r.querySelectorAll("[data-m]").forEach(b => b.onclick = () => act({ k: "mid", i: +b.dataset.m })); r.querySelectorAll("[data-p]").forEach(b => b.onclick = () => act({ k: "ask", p: +b.dataset.p, hi: b.dataset.h === "1" })); } });
+</script></body></html>
