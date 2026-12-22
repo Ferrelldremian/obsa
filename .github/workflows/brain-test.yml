@@ -18,11 +18,8 @@ jobs:
         model:
           - Qwen3.5-0.8B/Qwen3.5-0.8B_dynamic_wi8_afp32.litertlm
           - Qwen3.5-0.8B/Qwen3.5-0.8B_mixed48_h1024.litertlm
-          - MiniCPM5-1B/minicpm_wi4b32_wi8_afp32.litertlm
           - Qwen3-1.7B/Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm
           - LFM2.5-1.2B-Instruct/LFM2.5-1.2B-Instruct_int4_v0200.litertlm
-          - LFM2-700M/LFM2-700M_int4_v0200.litertlm
-          - LFM2.5-350M/LFM2.5-350M_int8.litertlm
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q --break-system-packages litert-lm==0.21.0

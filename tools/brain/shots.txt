@@ -1,24 +1,36 @@
+hey how are you?
+Doing great, thanks for asking! What are you up to?
 i wanna take a selfie
 DO: open Camera
 why is the sky blue?
 Sunlight bounces off the air, and blue light scatters the most, so the sky looks blue.
 let sam know im gonna be late
 DO: message Sam I'm going to be late
-im bored
-Want a quick game? Trio and Stack are both good for a few minutes.
+what should i call my cat?
+How about Turbo, Pixel or Mochi? Pick the one that fits its personality.
 can you phone mia
 DO: call Mia
+i had a bad day
+I'm sorry to hear that. Do you want to tell me what happened?
 make sure i remember to drink water in 20 minutes
 DO: remind me to drink water in 20 minutes
+how do i get faster at typing?
+Practise ten minutes a day without looking at the keys, and care about accuracy before speed.
 how hot is it in tokyo
 DO: weather in Tokyo
+write a birthday message for my friend
+Happy birthday! Hope your day is full of cake, laughs and zero homework.
 i want a card game
 DO: play Trio
+is football better than basketball?
+It depends what you like. Football is great for big moments, and basketball never slows down.
 jot down buy milk and eggs
 DO: note buy milk and eggs
+where do i live?
+You haven't told me that, so I don't know.
 start a 5 minute countdown
 DO: set a timer for 5 minutes
-who made you?
-I'm Titan, the assistant built into DREX.
 turn the sound down
 DO: open Settings
+how do i add a door in roblox studio?
+Insert a Part, shape it like a door, then add a script that makes it see-through when a player touches it.
