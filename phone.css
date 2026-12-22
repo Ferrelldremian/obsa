@@ -890,3 +890,6 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 #tov .ttsay { flex:1; min-width:0; min-height:84px; max-height:170px; text-align:left; justify-content:center; } #tov #ttOut { font-size:17px; text-wrap:wrap; } #tov .ttacts { justify-content:flex-start; } #tov .ttacts button { padding:10px 16px; font-size:15px; min-height:44px; }
 #tov .tovx { display:flex; flex-direction:column; } #tov .tovx button { width:44px; height:44px; border:0; background:none; color:#d5e6f2; font-size:18px; } #tov .tovst { width:84px; margin-top:-12px; text-align:center; font:600 12px system-ui,sans-serif; color:#c6ebff; }
 #tov[data-s=listening] .tovst { color:#8dffc4; } #tov button:focus-visible, #tdot:focus-visible { outline:3px solid #fff; outline-offset:-3px; } @media (prefers-reduced-motion:reduce) { #tov { animation:none; } }
+
+#phone .ovr { text-align:left; } #phone .ovr small { opacity:.8; font-size:13px; line-height:1.35; }
+:is(#phone,#tov) .tvback { border:1px solid #4cc3ff; border-radius:12px; background:none; color:#fff; padding:11px 14px; min-height:44px; text-align:left; font:700 15px system-ui,sans-serif; } :is(#phone,#tov) .tvback small { display:block; margin-top:2px; color:#c6ebff; font:13px system-ui,sans-serif; }

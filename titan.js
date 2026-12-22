@@ -58,6 +58,11 @@ const Titan = (() => {
   // Titan's own voice (titan-voice.js) once it's been downloaded; the phone's built-in voice until then
   const VT = typeof TitanVoice !== "undefined" && TitanVoice.ok ? TitanVoice : null; let wake = "";
   if (!load("human", 0)) { save("human", 1); save("who", "james"); save("type", "clean"); }   // the human voice became the main one in v108
+  // the voice before this one, so it can be undone; before the human voices it was Winston
+  const SNAP = ["who", "type", "phone", "voice"], snap = () => Object.fromEntries(SNAP.map(k => [k, load(k, null)]));
+  const remember = () => save("before", snap()), before = () => load("before", null) || { who: "winston", type: "butler", phone: false, voice: "" };
+  const beforeName = () => { const b = before(); return b.phone || !VT ? "your phone's voice" : `${(VT.VOICES.find(v => v.id === b.who) || VT.VOICES[0]).n}, ${(VT.TYPES.find(x => x[0] === b.type) || VT.TYPES[0])[1]}`; };
+  const voiceBack = () => { const b = before(); remember(); SNAP.forEach(k => save(k, b[k])); };
   const got = { human: load("ownH", false), people: load("own", false) }, setNow = () => VT ? VT.setOf(who()) : "human", have = () => got[setNow()];
   const ownVoice = () => VT && (got.human || got.people) && !load("phone", false), who = () => load("who", "james"), type = () => load("type", "clean"), pace = () => load("pace", "normal");
   const split = (text, max) => (text.replace(/[*_#“”]/g, "").replace(/📍/g, "").match(/[^.!?]+(?:[.!?]+(?=\s|$)|[.!?](?=\S)|$)+/g) || [text]).reduce((a, x) => { if (a.length && (a[a.length - 1] + x).length < max) a[a.length - 1] += x; else a.push(x); return a; }, []).map(x => x.trim()).filter(Boolean);
@@ -626,10 +631,15 @@ const Titan = (() => {
     }
     if (signedIn() && (m = /^(?:where(?:'s| is)|find|locate)\s+(.+)$/i.exec(t))) { const b = best(m[1], await people(), userNames); if (b && b.s >= .82) return whereIs(b.x); }
 
+    // undo: the voice before, or the whole app's version before
+    if (VT && /^(?:go back to|(?:change|switch)(?: back)? to|use|bring back|give me|back to)?\s*(?:the |your |my )?(?:(?:old|last|previous) voice|voice (?:from )?before)$/.test(n)) { voiceBack(); return say(have() ? HELLO() : `Set to ${beforeNow()}. Download that voice to hear it.`, have() ? [] : [{ t: "Get voices", go: pickVoice }]); }
+    if (/^(?:(?:go|change|switch)(?: back)?(?: to)?|back to|undo|use|open|bring back|give me)?\s*(?:the |my |an? )?(?:(?:old|older|last|previous) (?:version|update)|(?:version|update) before)$|^undo (?:the |that |this )?(?:last |new )?update$/.test(n)) return oldApp();
+    if (/^(?:go (?:back )?to|get|use|open|back to|switch to|update to)\s*(?:the )?(?:newest|latest|new) (?:version|update)$|^update (?:drex|the app|yourself)$/.test(n)) { say("Copy that. Getting the newest version."); return void setTimeout(() => Versions.latest(), 1600); }
+
     // changing the voice by asking
     if (VT && (m = /^(?:use|be|talk like|sound like|speak like|switch to|change to|change (?:your |the )?voice to|use the)\s+(?:a |an |the )?(.+?)(?:\s+voice)?$/i.exec(t) || /^([a-z ]+?) voice$/i.exec(t))) {
       const q = norm(m[1]), v = VT.VOICES.find(x => norm(x.n) === q) || VT.VOICES.find(x => ` ${norm(x.d)} `.includes(` ${q} `)), k = VT.TYPES.find(x => norm(x[1]) === q || x[0] === q);
-      if (v || k) { if (v) { save("who", v.id); save("phone", false); } if (k) save("type", k[0]); return say(have() ? HELLO() : "Set. Download that voice to hear it.", have() ? [] : [{ t: "Get voices", go: pickVoice }]); }
+      if (v || k) { remember(); if (v) { save("who", v.id); save("phone", false); } if (k) save("type", k[0]); return say(have() ? HELLO() : "Set. Download that voice to hear it.", have() ? [] : [{ t: "Get voices", go: pickVoice }]); }
     }
     if ((m = /^(?:talk|speak|go) (slower|faster|normally|normal speed|slow|fast)$/i.exec(t))) { save("pace", /slow/i.test(m[1]) ? "slow" : /fast/i.test(m[1]) ? "fast" : "normal"); return say("How's this?"); }
     if ((m = /^call me (sir|ma'am|madam|boss|captain|by my name|my name)$/i.exec(t))) { save("callme", /name/i.test(m[1]) ? "name" : m[1].toLowerCase().replace("madam", "ma'am")); return say(`As you wish${mine() ? ", " + mine() : ""}.`); }
@@ -760,17 +770,26 @@ const Titan = (() => {
   }
   function paint() { const f = $("#ttFree"), m = $("#ttMute"); if (f) { f.classList.toggle("on", load("free", false)); f.setAttribute("aria-pressed", load("free", false)); } if (m) { m.classList.toggle("on", !load("mute", false)); m.setAttribute("aria-pressed", !load("mute", false)); m.textContent = load("mute", false) ? "Voice off" : "Voice on"; } set(state); }
 
+  const beforeNow = () => (VT.VOICES.find(v => v.id === who()) || VT.VOICES[0]).n;
+  async function oldApp() {
+    if (!Versions.ok) return say("This browser can't go back to an older version."); set("thinking"); let x; try { x = (await Versions.list())[0]; } catch (e) { return say("I couldn't get the older versions. Check your internet and try again."); }
+    if (!x) return say("There's no older version to go back to.");
+    const go = async () => { pending = null; line(`Getting version ${x.v}…`); try { await Versions.go(x); } catch (e) { say("That didn't work, so nothing changed. Try again in a bit."); } }, no = () => { pending = null; say("Okay, staying on this one."); };
+    say(`The version before is ${x.v}. Go back to it? You can return to the newest any time.`, [{ t: `Go back to v${x.v}`, go }, { t: "Stay here", alt: true, go: no }]); pending = { yes: go, no, voice: true };
+  }
+
   // ---------- the voice menu ----------
   const HELLO = () => `This is how I sound now${mine() ? ", " + mine() : ""}. What can I do for you?`;
   let getting = -1;
   async function getVoices() {
     if (getting >= 0) return; getting = 0; const set = setNow(); pickVoice(); const fine = await VT.use(set, p => { getting = p; const b = $("#tvBar i"); if (b) b.style.width = Math.round(p * 100) + "%"; const l = $("#tvPc"); if (l) l.textContent = p < 1 ? Math.round(p * 100) + "%" : "Getting ready"; });
-    getting = -1; if (fine) { got[set] = true; save(set === "human" ? "ownH" : "own", true); wake = set; save("phone", false); if (!gone && $("#ttList .tv")) { pickVoice(); speak(HELLO()); } } else if ($("#ttList .tv")) { pickVoice(); line2("The download didn't finish. Check your internet and try again."); }
+    getting = -1; if (fine) { got[set] = true; save(set === "human" ? "ownH" : "own", true); wake = set; save("phone", false); try { await navigator.storage.persist(); } catch (e) {} const kept = await VT.has(set); if (!gone && $("#ttList .tv")) { pickVoice(); speak(HELLO()); if (!kept) line2("I work now, but your phone couldn't save my voice. Free up some space, then download it again."); } } else if ($("#ttList .tv")) { pickVoice(); line2("The download didn't finish. Check your internet and try again."); }
   }
   const line2 = t => { const o = $("#ttOut"); if (o) o.textContent = t; };
   function pickVoice() {
     byVoice = false; line(have() ? "Choose how I sound." : "Tap a voice to hear it."); const l = $("#ttList"), phone = load("phone", false) || !VT, en = enVoices(), cur = voice(), opt2 = (k, now, list) => `<div class="tvopt" role="group">${list.map(([v, n]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${v === now}" class="${v === now ? "on" : ""}">${esc(n)}</button>`).join("")}</div>`;
     l.innerHTML = `<div class="tv">${!VT ? "" : getting >= 0 ? `<div class="tvget"><b>Downloading my voices <span id="tvPc">${Math.round(getting * 100)}%</span></b><div id="tvBar"><i style="width:${getting * 100}%"></i></div><small>Keep DREX open.</small></div>` : have() ? "" : `<div class="tvget"><b>${setNow() === "human" ? "Get my human voices" : "Get the classic voices"}</b><small>${setNow() === "human" ? (got.people ? "96" : "111") + " MB, one time and free. Use Wi-Fi. Much closer to a real person." : (got.human ? "22" : "37") + " MB, one time and free. They sound more like a robot."}</small><button id="tvGet">Download</button></div>`}
+      ${VT ? `<button class="tvback" id="tvBack">Go back to the voice before<small>${esc(beforeName())}</small></button>` : ""}
       ${VT ? `${[["human", "Human voices"], ["people", "Classic voices"]].map(([set, h]) => `<h3>${h}</h3><div class="tvwho">${VT.VOICES.filter(v => v.p === set).map(v => `<button data-who="${v.id}" aria-pressed="${!phone && who() === v.id}" class="${!phone && who() === v.id ? "on" : ""}"><b>${v.n}</b><small>${v.d}</small></button>`).join("")}</div>`).join("")}` : ""}
       <h3>Type</h3>${opt2("type", type(), VT ? VT.TYPES : [["butler", "Natural"], ["deep", "Deep"], ["robot", "Robot"]])}
       <h3>How I talk</h3>${opt2("talk", load("talk", "command"), [["command", "Command (“Copy that”)"], ["normal", "Normal"]])}
@@ -782,11 +801,12 @@ const Titan = (() => {
       ${VT ? `<small class="tvby">All voices are made by a computer. Human voices: Supertonic 2 by Supertone (<a href="https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE" target="_blank" rel="noopener">Open RAIL-M licence</a>; not for tricking people or pretending to be someone). Classic voices: Piper, trained on the VCTK recordings, University of Edinburgh (CC BY 4.0).</small>` : ""}</div>`;
     const hearIt = () => { hush(); VT && VT.unlock(); if (load("mute", false)) { save("mute", false); paint(); } if (have() || load("phone", false) || !VT) return speak(HELLO()); set("speaking"); const id = speakId; VT.sample(who(), type()).then(ms => { if (ms) setTimeout(() => { if (id === speakId) set("idle"); }, ms + 200); }, () => { set("idle"); line2("I can't play that without the internet."); }); };
     const keep = l.scrollTop, redo = () => { const box = root, y = box.scrollTop; pickVoice(); box.scrollTop = y; };
+    if ($("#tvBack")) $("#tvBack").onclick = () => { voiceBack(); redo(); hearIt(); };
     if ($("#tvGet")) $("#tvGet").onclick = () => { VT.unlock(); hush(); getVoices(); };
-    l.querySelectorAll("[data-who]").forEach(b => b.onclick = () => { save("who", b.dataset.who); save("phone", false); redo(); hearIt(); });
-    l.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; save(k, k === "ringme" ? b.dataset.v === "on" : b.dataset.v); redo(); if (k === "greet" || k === "ringme") return; if (k === "talk") return speak(cmdr() ? "Copy that. Command mode online." : "Okay. I'll keep it plain."); hearIt(); });
+    l.querySelectorAll("[data-who]").forEach(b => b.onclick = () => { if (load("phone", false) || who() !== b.dataset.who) remember(); save("who", b.dataset.who); save("phone", false); redo(); hearIt(); });
+    l.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === "type" && type() !== b.dataset.v) remember(); save(k, k === "ringme" ? b.dataset.v === "on" : b.dataset.v); redo(); if (k === "greet" || k === "ringme") return; if (k === "talk") return speak(cmdr() ? "Copy that. Command mode online." : "Okay. I'll keep it plain."); hearIt(); });
     if ($("#tvCall")) $("#tvCall").onchange = e => { if (e.target.value) { save("callat", e.target.value); save("ringme", true); line2(`I'll call you every day at ${sayTime()}.`); } };
-    if ($("#tvPhone")) $("#tvPhone").onchange = e => { const v = e.target.value; save("voice", v); save("phone", !!v); redo(); hearIt(); };
+    if ($("#tvPhone")) $("#tvPhone").onchange = e => { const v = e.target.value; remember(); save("voice", v); save("phone", !!v); redo(); hearIt(); };
   }
   function open(same) {
     shut(); gone = true; cancelAnimationFrame(raf); P.colors();
@@ -823,7 +843,14 @@ const Titan = (() => {
   }
   // let "Opening Trio." finish, but don't keep talking over a game
   function hushSoon() { const id = speakId; setTimeout(() => { if (id === speakId && gone) hush(); }, 900); }
-  function wakeVoice() { if (TB && TB.have()) setTimeout(TB.warm, 400); if (!VT) return; VT.unlock(); const set = have() ? setNow() : got.human ? "human" : got.people ? "people" : ""; if (set) VT.has(set).then(h => { if (!h) { got[set] = false; save(set === "human" ? "ownH" : "own", false); } else if (wake !== set) { wake = set; VT.use(set); } }); }
+  // what's saved on the phone decides which voices are there, not just our note of it
+  async function wakeVoice() {
+    if (TB && TB.have()) setTimeout(TB.warm, 400);
+    if (!VT) return; VT.unlock(); const was = { ...got };
+    for (const s of ["human", "people"]) { got[s] = await VT.has(s); if (got[s] !== was[s]) save(s === "human" ? "ownH" : "own", got[s]); }
+    const set = have() ? setNow() : got.human ? "human" : got.people ? "people" : ""; if (set && wake !== set) { wake = set; VT.use(set); }
+    if (set) try { if (!(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (e) {}
+  }
 
   // ---------- the overlay: a small Titan button on top of every app, and a panel to talk to him without leaving it ----------
   let ov = null, dot = null; const overOn = () => load("over", true);

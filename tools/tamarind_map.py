@@ -167,7 +167,8 @@ CITY = {"roads": ROADS, "near": NEAR, "pave": O(*LOOP, (577, 480), (562, 340), (
         "woods": [O((318, 212), (470, 180), (520, 566), (560, 600), (530, 660), (560, 720), (600, 880), (372, 880), (362, 700), (340, 580), (300, 440)), O((915, 700), (930, 700), (1000, 870), (990, 870)), O((1010, 160), (1250, 100), (1290, 300), (1250, 370), (1010, 370))],
         "lights": O((871, 129)), "stops": O((687, 163), (912, 501))}
 # the ring road between the blocks: [level, width in metres, line]
-LANES = [[2, 6, O((588, 395), (577, 300), (572, 244), (738, 241))], [2, 6, O((750, 252), (760, 290), (761, 470))], [4, 6, O((761, 440), (757, 543), (608, 555), (597, 500), (589, 430))]]
+# the first one runs on under cover, past the front of Village Grocer, as the photos show
+LANES = [[2, 6, O((738, 241), (572, 244), (577, 300), (588, 395)) [:-2] + [146, 744, 166, 786, 196, 802, 652, 802]], [2, 6, O((750, 252), (760, 290)) + [744, 690]], [4, 6, O((761, 440), (757, 543), (608, 555), (597, 500), (589, 430))]]
 real = {"lanes": LANES, "city": CITY, "elev": [0, 4.6, 9.2, 12.4, 15.4, 19.1, 22.700], "top": 26.2,
   # floors: level -> [outline, holes, material]
   "floors": [[[BASE, [], "park"]], [[BASE, [], "park"]], [[BASE, [], "road"]],
@@ -192,9 +193,18 @@ lot(2, "Luckin Coffee", "L3-01A", [345, 875, 425, 878, 425, 928, 345, 928], YEL)
 lot(3, "Celsius Coffee", "K-05", [334, 835, 370, 835, 370, 855, 334, 855], YEL)
 # the four pickleball courts on Level 4, laid out as on the venue's own plan: middle, turn, half width and depth in metres, then each court's middle and turn
 real["courts"] = {"l": 4, "x": 422, "y": 781, "a": -.0655, "w": 16.1, "d": 13.7, "at": [[-7.3, 6.7, 0, "1"], [-7.3, -1.5, 0, "2"], [-7.3, -9.7, 0, "3"], [8.6, -5, 1, "Lounge"]]}
+# the tree houses are joined by raised decks, with open steps up from the garden; which way the decks run is my guess
+DK = lambda *p: [list(p), [], "deck"]
+real["floors"][3] += [DK(343, 462, 425, 462, 452, 444, 466, 456, 474, 490, 466, 500, 446, 500, 404, 498, 398, 486, 350, 486, 332, 504, 318, 548, 302, 546, 314, 498, 343, 474), DK(448, 498, 464, 498, 462, 508, 468, 522, 482, 527, 494, 525, 498, 547, 482, 549, 468, 542, 450, 526)]
+real["floors"][4] += [DK(343, 462, 413, 462, 413, 487, 343, 487), DK(494, 496, 572, 496, 572, 512, 494, 512)]
+# s: open steps, h: the hedge-lined steps from the garden to the Centre Court
+real["esc"] += [[372, 500, 270, 2, 3, "s"], [427, 482, 180, 3, 4, "s"], [452, 604, 90, 2, 4, "h"]]
+real["parked"] = [[2, x, 825, 0] for x in range(212, 452, 27) if abs(x - 320) > 14] + [[2, x, 778, 180] for x in range(520, 640, 27)]
+real["cross"] = [[2, 320, 786, 320, 818]]
 # short stretches of walkway the sign shows but my tracing missed, so nobody's door opens onto nothing
 AP = lambda x0, y0, x1, y1: [[x0, y0, x1, y0, x1, y1, x0, y1], [], "walk"]
 for lv in (4, 5): real["floors"][lv].append(AP(117, 312, 252, 342))
+real["floors"][3].append(AP(788, 1262, 832, 1350))
 real["floors"][6] += [AP(495, 640, 530, 870), AP(600, 1118, 641, 1166), AP(222, 1200, 334, 1246)]
 gone = sorted(set(NAME) - used)
 print("rooms", [len(l["rooms"]) for l in levels], "named", sum(1 for l in levels for r in l["rooms"] if r[0]), "not on the sign:", gone)

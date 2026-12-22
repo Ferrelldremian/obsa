@@ -60,7 +60,7 @@ const TitanBrain = (() => {
   const words = s => String(s).toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").split(/\s+/).filter(Boolean);
   const ASKING = /^(?:what|why|how|who|which|when|should|is|are|am|do|does|did|can i|could i|explain|write|tell me (?:about|a|why|how)|give me (?:a|some) (?:name|idea|caption)|i feel|i m|im|i am)\b/;
   // a question gets a nudge to talk instead of doing something
-  const hint = t => ASKING.test(words(t).join(" ")) && !/\b(call|message|text|remind|timer|weather|rain|play|open|bored)\b/i.test(t) ? t + " (Just answer me in words.)" : t;
+  const hint = t => ASKING.test(words(t).join(" ")) && !/\b(call|message|text|remind|timer|weather|rain\w*|umbrella|temperature|play|open|bored)\b/i.test(t) ? t + " (Just answer me in words.)" : t;
   // it's small and sometimes picks the wrong action, so an action only counts if it fits what was said
   function fits(cmd, t) {
     const m = /^(open|play|call|message|remind me|set a timer for|weather in|note)\s*(.*)$/i.exec(cmd); if (!m) return false;
