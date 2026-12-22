@@ -48,20 +48,36 @@ const TitanBrain = (() => {
     "how do i add a door in roblox studio?",
     "Insert a Part, shape it like a door, then add a script that makes it see-through when a player touches it."
   ];
-  let n = 0, job = null, onget = null;
+  let n = 0, job = null, onget = null, ready = false;
   const status = () => { try { return Object.assign({ app: true }, JSON.parse(send("status"))); } catch (e) { return { app: APP, have: false, why: "app" }; } };
   if (APP) window.DrexBrain_on = (ev, text) => {
     if (ev === "got" || ev === "have" || ev === "deleted" || (ev === "fail" && /^(net|bad)$/.test(text))) { onget && onget(ev, text); return; }
+    if (ev === "ready" || ev === "asleep") { ready = ev === "ready"; return; }
     if (!job) return; const k = text.indexOf(":"), id = text.slice(0, k), t = text.slice(k + 1);
     if (ev === "part" && id === job.id) job.part && job.part(t); else if (ev === "done" && id === job.id) end(t); else if (ev === "fail") end(null);
   };
   function end(t) { const j = job; if (!j) return; job = null; clearTimeout(j.t); j.r(t); }
+  const words = s => String(s).toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").split(/\s+/).filter(Boolean);
+  const ASKING = /^(?:what|why|how|who|which|when|should|is|are|am|do|does|did|can i|could i|explain|write|tell me (?:about|a|why|how)|give me (?:a|some) (?:name|idea|caption)|i feel|i m|im|i am)\b/;
+  // a question gets a nudge to talk instead of doing something
+  const hint = t => ASKING.test(words(t).join(" ")) && !/\b(call|message|text|remind|timer|weather|rain|play|open|bored)\b/i.test(t) ? t + " (Just answer me in words.)" : t;
+  // it's small and sometimes picks the wrong action, so an action only counts if it fits what was said
+  function fits(cmd, t) {
+    const m = /^(open|play|call|message|remind me|set a timer for|weather in|note)\s*(.*)$/i.exec(cmd); if (!m) return false;
+    const k = m[1].toLowerCase(), rest = words(m[2]), said = words(t); if (!rest.length) return false;
+    if (hint(t) !== t) return false;
+    if (k === "call" || k === "message" || k === "weather in") return said.includes(rest[0]);
+    if (k === "set a timer for") return /\b(timer|minutes?|mins?|seconds?|secs?|hours?|clock|countdown|count down)\b/i.test(t);
+    if (k === "remind me") return /\b(remind|remember|forget|wake|alarm|at \d|in (an?|\w+) (min|hour|sec)\w*)\b/i.test(t);
+    if (k === "note") return rest.filter(w => said.includes(w)).length >= rest.length / 2;
+    return true;
+  }
   return {
-    app: APP, status: () => APP ? status() : { app: false, have: false, why: "app" }, have: () => APP && status().have,
+    fits, hint, ready: () => ready, app: APP, status: () => APP ? status() : { app: false, have: false, why: "app" }, have: () => APP && status().have,
     warm: () => send("warm:" + JSON.stringify({ system: SYSTEM, shots: SHOTS })),
     get: f => { onget = f; send("get"); }, watch: f => { onget = f; }, pause: () => send("pause"), remove: () => send("delete"),
     // resolves with the answer, or null if it couldn't
-    ask(text, part) { this.stop(); this.warm(); return new Promise(r => { const id = "q" + ++n; job = { id, r, part, t: setTimeout(() => { send("stop"); end(null); }, 75000) }; send(`say:${id}:${text}`); }); },
+    ask(text, part) { this.stop(); this.warm(); return new Promise(r => { const id = "q" + ++n; job = { id, r, part, t: setTimeout(() => { send("stop"); end(null); }, ready ? 60000 : 150000) }; send(`say:${id}:${hint(text)}`); }); },
     stop() { if (job) { send("stop"); end(null); } },
     _rules: { system: SYSTEM, shots: SHOTS },
   };

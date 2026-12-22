@@ -29,10 +29,10 @@ class BrainTest {
         assertEquals("have", until("have", "fail", secs = 500).first); log("downloaded")
         val rules = ins.context.assets.open("rules.json").bufferedReader().readText()
         var t = System.nanoTime(); b.command("warm:$rules"); assertEquals("ready", until("ready", "fail").first); log("ready in ${(System.nanoTime() - t) / 1_000_000} ms")
-        for ((i, q) in listOf("take me to where everyone is", "remind me to feed the cat in an hour", "why do cats purr?", "tell aisha the game starts at 8", "what should i name my roblox game about digging?", "is it raining in penang", "im nervous about my exam", "what is a black hole?", "play checkers", "who are you?").withIndex()) {
+        for ((i, q) in listOf("take me to where everyone is", "dont let me forget to feed the cat in an hour", "why do cats purr? (Just answer me in words.)", "let aisha know the game starts at 8", "what should i name my roblox game about digging? (Just answer me in words.)", "how do i get better at drifting? (Just answer me in words.)", "im nervous about my exam (Just answer me in words.)", "write a short caption for my car video (Just answer me in words.)", "i wanna play that dungeon thing", "is minecraft better than roblox? (Just answer me in words.)", "i want to change how my phone looks", "hey titan hows it going").withIndex()) {
             ev.clear(); t = System.nanoTime(); b.command("say:q$i:$q"); val r = until("done", "fail"); log("Q $q -> ${r.second} (${(System.nanoTime() - t) / 1_000_000} ms)"); assertEquals("done", r.first)
         }
-        ev.clear(); b.command("say:s:write a very long story about a dragon"); until("part"); b.command("stop"); Thread.sleep(1500); b.command("say:z:hello"); assertTrue(until("done", "fail").second.startsWith("z:")); log("stop works")
+        ev.clear(); b.command("say:s:write a very long story about a dragon"); until("part"); b.command("stop"); Thread.sleep(1500); b.command("say:z:hello"); assertTrue(until("done", "fail").second.startsWith("z:")); log("stop works"); t = System.nanoTime(); b.command("say:y:good night"); until("done"); log("short answer ${(System.nanoTime() - t) / 1_000_000} ms")
         b.close()
     }
 

@@ -1436,7 +1436,7 @@ const Phone = (() => {
   const launchApp = id => { const a = APPS.find(x => x.id === id); appColors(a); a.go(); };
   const gameFrame = (g, f) => () => { appColors(APPS.find(a => a.id === "arcade")); frame(g.name, f || `games/${g.id}.html`); };
   if (typeof Titan !== "undefined") Titan.setup({
-    screen, beep, people, home, app: launchApp, colors: () => appColors(APPS.find(a => a.id === "titan")), host: () => el && !el.hidden ? el.querySelector(".screen") : document.body,
+    apk: APK, screen, beep, people, home, app: launchApp, colors: () => appColors(APPS.find(a => a.id === "titan")), host: () => el && !el.hidden ? el.querySelector(".screen") : document.body,
     onLeave: fn => { const c0 = cleanup; cleanup = () => { c0 && c0(); fn(); }; },
     online: () => typeof Live === "undefined" ? [] : [...Live.online.values()].filter(u => !Cloud.user || u.id !== Cloud.user.id),
     chat: u => { appColors(APPS.find(a => a.id === "msg")); chat(u); }, call: (u, video) => Live.callUser(u, video ? { video: true } : undefined),

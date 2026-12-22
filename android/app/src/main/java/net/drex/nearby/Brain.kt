@@ -119,9 +119,10 @@ class Brain(context: Context, private val tell: BiConsumer<String, String>) {
     // ---------- thinking ----------
     @Volatile private var chatNow: Conversation? = null
     private fun dropChat() { chatNow = null; try { chat?.close() } catch (e: Exception) { /* gone already */ }; chat = null }
-    private fun unload() { dropChat(); try { engine?.close() } catch (e: Exception) { /* gone already */ }; engine = null }
+    private fun unload() { if (engine != null) tell.accept("asleep", ""); dropChat(); try { engine?.close() } catch (e: Exception) { /* gone already */ }; engine = null }
     private fun stayAwake() { main.removeCallbacks(sleep); main.postDelayed(sleep, IDLE) }
 
+    /** Loads the model if it isn't in memory, and reads the rules and examples. The first time ever takes longest. */
     private fun prepare(): Boolean {
         if (closed || !model.exists() || rules.isEmpty()) return false
         try {
