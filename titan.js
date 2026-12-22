@@ -575,6 +575,7 @@ const Titan = (() => {
   // ---------- understanding what you said ----------
   async function run(raw) {
     const lastSaid = said; let t = raw.replace(/[’‘]/g, "'").replace(/^(?:hey |ok |okay )?titan[ ,.!]*/i, "").replace(/^(?:please|can you|could you|will you|would you|i want you to|i want to|i'd like to|let's)\s+/i, "").replace(/[.?!]+$/, "").trim(); const n = norm(t); let m;
+    if (!pending && (m = /^let\s+([\p{L}'-]+)\s+know\s+(?:that\s+)?(.+)$/iu.exec(t)) && !/^(me|us|him|her|them|you)$/i.test(m[1])) return run0(`message ${m[1]} ${m[2]}`);
     if (/\b(kill(ing)? myself|suicid(e|al)|end (my|it all) ?life|want to die|wanna die|don t want to (live|be alive)|hurt(ing)? myself|harm(ing)? myself|self harm|cut(ting)? myself)\b/.test(n)) {
       pending = null; return say("I'm really glad you said that. I'm only an app, so please tell someone you trust right now, like family, a friend or a teacher. If you might be in danger, call your local emergency number.", [{ t: "Find someone to talk to", go: () => go("https://findahelpline.com/") }, { t: "Message someone", alt: true, go: () => P.app("msg") }]);
     }
