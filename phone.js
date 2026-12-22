@@ -127,7 +127,7 @@ const Phone = (() => {
     el.querySelector("#phHome").onclick = () => { if (el.classList.contains("inapp")) { beep(520, .05); home(); } };
     el.querySelector("#phFind").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase();
       applyHome(q); });
-    theme(opt("theme", 0)); skin(opt("skin", "tank")); gear(); applyHome(); tick(); setInterval(tick, 15000);
+    el.classList.toggle("split-on", splitOn()); theme(opt("theme", 0)); skin(opt("skin", "tank")); gear(); applyHome(); tick(); setInterval(tick, 15000);
     if (navigator.getBattery) navigator.getBattery().then(b => { const up = () => { el.querySelector(".bat i").style.setProperty("--b", Math.round(b.level * 100) + "%"); }; up(); b.onlevelchange = up; }).catch(() => {});
     addEventListener("keydown", e => {
       if (el.hidden || el.classList.contains("inapp")) return;
@@ -151,8 +151,12 @@ const Phone = (() => {
   const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(HOME_KEY)); return Array.isArray(v) ? v.filter(id => APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
   // Titan is put on everyone's home screen once; if you take it off, it stays off
   try { if (!localStorage.getItem("drex-titan-added")) { localStorage.setItem("drex-titan-added", "1"); const h = homeApps(); if (!h.includes("titan")) localStorage.setItem(HOME_KEY, JSON.stringify(["titan"].concat(h))); } } catch (e) {}
-  // Split Screen goes on home screens that are already set up, once
-  try { if (!PANE && !localStorage.getItem("drex-split-added")) { localStorage.setItem("drex-split-added", "1"); const h = homeApps(); if (!h.includes("split")) localStorage.setItem(HOME_KEY, JSON.stringify(h.concat("split"))); } } catch (e) {}
+  // Split Screen is off until it's switched on in Settings; while it's off its app and button are hidden everywhere
+  const splitOn = () => opt("split", false) === true;
+  function setSplit(on) {
+    setOpt("split", on); const h = homeApps().filter(id => id !== "split"); setHome(on ? h.concat("split") : h);
+    el.classList.toggle("split-on", on);
+  }
   const setHome = ids => { try { localStorage.setItem(HOME_KEY, JSON.stringify(ids)); } catch (e) {} applyHome(); };
   function applyHome(q) {
     if (!el) return;
@@ -161,7 +165,7 @@ const Phone = (() => {
     el.querySelectorAll(".home .grid .app:not(.addapp)").forEach(b => {
       const a = APPS[+b.dataset.i], k = mine.indexOf(a.id);
       // searching shows every app that matches, even ones not on your home screen
-      b.hidden = q ? !a.name.toLowerCase().includes(q) : k < 0;
+      b.hidden = (a.id === "split" && !splitOn()) || (q ? !a.name.toLowerCase().includes(q) : k < 0);
       b.style.order = q ? 0 : k;
     });
     const add = el.querySelector("#phAdd"); add.hidden = !!q; add.style.order = 999;
@@ -172,14 +176,14 @@ const Phone = (() => {
     const row = a => `<button class="storeapp ${mine.includes(a.id) ? "on" : ""}" data-id="${a.id}"><span class="tile" style="--c:${a.c}">${ICONS[a.id]}</span><b>${esc(a.name)}</b><i>${mine.includes(a.id) ? "On home ✓" : "Add"}</i></button>`;
     const s = screen("Add apps", `<p class="storenote">Tap an app to put it on your home screen, or tap again to take it off. New apps go at the end.</p>
       <div class="storebtns"><button class="pill" id="stAll">ADD ALL</button><button class="pill sec" id="stNone">CLEAR</button></div>
-      <div class="storelist">${APPS.map(row).join("")}</div>`, "store", same, () => appStore(true));
+      <div class="storelist">${APPS.filter(a => a.id !== "split" || splitOn()).map(row).join("")}</div>`, "store", same, () => appStore(true));
     s.querySelectorAll(".storeapp").forEach(b => b.onclick = () => {
       const id = b.dataset.id, list = homeApps(), k = list.indexOf(id);
       if (k < 0) list.push(id); else list.splice(k, 1);
       setHome(list); beep(k < 0 ? 900 : 500, .04);
       b.classList.toggle("on", k < 0); b.querySelector("i").textContent = k < 0 ? "On home ✓" : "Add";
     });
-    s.querySelector("#stAll").onclick = () => { setHome(APPS.map(a => a.id)); appStore(true); };
+    s.querySelector("#stAll").onclick = () => { setHome(APPS.filter(a => a.id !== "split" || splitOn()).map(a => a.id)); appStore(true); };
     s.querySelector("#stNone").onclick = () => { if (confirm("Take every app off your home screen?")) { setHome([]); appStore(true); } };
   }
   // how many missions are ready to claim (checked every 2 minutes)
@@ -1288,7 +1292,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 107;
+  const APP_V = 108;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1306,8 +1310,11 @@ const Phone = (() => {
         ${navigator.vibrate ? `<button class="row" id="phVib">Vibrate on taps<span class="tog ${opt("vib", false) ? "on" : ""}"></span></button>` : ""}
         <button class="row" id="phH12">12-hour clock<span class="tog ${opt("h12", false) ? "on" : ""}"></span></button>
         <button class="row" id="phCalm">Less animation<span class="tog ${opt("calm", false) ? "on" : ""}"></span></button>
+        ${PANE ? "" : `<div class="sec">Split Screen</div>
+        <button class="row" id="phSplit" role="switch" aria-checked="${splitOn()}">Use several apps at once<span class="tog ${splitOn() ? "on" : ""}"></span></button>
+        ${splitOn() ? `<button class="row" id="phSplitGo">Open Split Screen</button>` : ""}`}
         <div class="sec">Home screen</div>
-        <button class="row" id="phApps">Add or remove apps<span class="val">${homeApps().length} of ${APPS.length}</span></button>
+        <button class="row" id="phApps">Add or remove apps<span class="val">${homeApps().filter(id => id !== "split" || splitOn()).length} of ${APPS.length - (splitOn() ? 0 : 1)}</span></button>
         <button class="row" id="phAllApps">Put every app on the home screen</button>
         <div class="sec">Account</div>
         ${Cloud.user ? `<button class="row" id="phEdit">Edit profile</button><button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
@@ -1327,8 +1334,10 @@ const Phone = (() => {
       on("#phVib", () => { setOpt("vib", !opt("vib", false)); draw(); beep(); });
       on("#phH12", () => { setOpt("h12", !opt("h12", false)); tick(); draw(); beep(990, .04); });
       on("#phCalm", () => { setOpt("calm", !opt("calm", false)); document.documentElement.classList.toggle("calm", opt("calm", false)); draw(); beep(990, .04); });
+      on("#phSplit", () => { const y = s.scrollTop; setSplit(!splitOn()); beep(990, .04); draw(); s.scrollTop = y; if (splitOn()) toast("Split Screen is on. It's on your home screen, and open games have a split button on the left."); });
+      on("#phSplitGo", () => { beep(820, .05); launchApp("split"); });
       on("#phApps", () => { beep(820, .05); appStore(); });
-      on("#phAllApps", () => { setHome(APPS.map(a => a.id)); beep(1100, .05); toast("Every app is on your home screen"); draw(); });
+      on("#phAllApps", () => { setHome(APPS.filter(a => a.id !== "split" || splitOn()).map(a => a.id)); beep(1100, .05); toast("Every app is on your home screen"); draw(); });
       on("#phEdit", () => toDrex("profile", () => { const b = document.getElementById("editProf"); b && b.click(); }));
       on("#phRbx", () => { beep(820, .05); appColors(APPS.find(a => a.id === "roblox")); robloxApp(); });
       on("#phFresh", async () => { toast("Getting the latest version…");
@@ -1409,7 +1418,7 @@ const Phone = (() => {
     things() {
       const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], maps: ["map"] };
       const tabs = ["physics", "math", "addmath"], admin = !!(Cloud.me && Cloud.me.is_admin);
-      return APPS.filter(a => a.id !== "titan" && (a.id !== "mod" || admin)).map(a => ({ name: a.name, also: also[a.id], out: tabs.includes(a.id) ? "a new tab" : "", go: tabs.includes(a.id) ? a.go : () => launchApp(a.id) }))
+      return APPS.filter(a => a.id !== "titan" && (a.id !== "split" || splitOn()) && (a.id !== "mod" || admin)).map(a => ({ name: a.name, also: also[a.id], out: tabs.includes(a.id) ? "a new tab" : "", go: tabs.includes(a.id) ? a.go : () => launchApp(a.id) }))
         .concat(CARDS.concat(GAMES, GROUP, DUOS).map(g => ({ name: g.name, go: gameFrame(g) })), CASINO.map(g => ({ name: g.name, go: gameFrame(g, g.f) })), [{ name: "Gap Runner", go: gameFrame({ name: "Gap Runner" }, "game.html") }, { name: "Skin Duel", go: gameFrame({ name: "Skin Duel" }, "games/duel.html") }, { name: "Card Flip", go: gameFrame({ name: "Card Flip" }, "games/flip.html") }],
           RBX.filter(g => g.place).map(g => ({ name: g.name, out: "Roblox", go: () => window.open("https://www.roblox.com/games/" + g.place, "_blank", "noopener") })));
     },
