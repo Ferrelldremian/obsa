@@ -1169,6 +1169,7 @@ const Phone = (() => {
     placemap: '<path d="M3 15l9-4.500 9 4.500-9 4.500z" class="h"/><path d="M12 1.500a5 5 0 00-5 5c0 3.500 5 8.500 5 8.500s5-5 5-8.500a5 5 0 00-5-5z"/><circle cx="12" cy="6.500" r="1.800" class="hole"/>',
     faces: '<circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="9.5" r="1.5" class="hole"/><circle cx="15.5" cy="9.5" r="1.5" class="hole"/><path d="M7.5 14c2.5 3 6.5 3 9 0" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>',
     dice: '<rect x="2" y="8" width="12" height="12" rx="3"/><rect x="10" y="3" width="12" height="12" rx="3" class="h" transform="rotate(12 16 9)"/><circle cx="6" cy="12" r="1.3" class="hole"/><circle cx="10" cy="16" r="1.3" class="hole"/>',
+    magnet: '<path d="M4 3h5v9a3 3 0 006 0V3h5v9a8 8 0 01-16 0z"/><path d="M4 3h5v3H4zM15 3h5v3h-5z" class="h"/>',
     dig: '<path d="M4 3c5-1 11 0 16 4l-2.4 2.4C14.5 7 10 6 5 6.6z"/><path d="M13.2 8.2l2.6 2.6L6 20.6 3.4 18z"/>',
   };
   const gIcon = id => `<svg viewBox="0 0 24 24">${GI[id] || ""}</svg>`;
@@ -1181,6 +1182,7 @@ const Phone = (() => {
     { id: "eights", name: "Crazy Eights", c: "#2f4bd0", d: "Match it, dump your hand" },
   ];
   const GAMES = [
+    { id: "magnet", name: "Magnet for Robots", c: "#7a3fc8", d: "3D! Catch robots with a giant magnet, then mix two into one" },
     { id: "dice", name: "Bluff Dice", c: "#a8622c", d: "Bet on hidden dice, call out liars. Every bot has a tell." },
     { id: "vaultbreakers", name: "Vaultbreakers 2D", c: "#1e6f8f", d: "Raid the vault, loot gear, get out alive" },
     { id: "dig", name: "Vault Digger", c: "#9a5a2b", d: "Dig deep, outrun the lava" },
