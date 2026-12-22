@@ -1274,7 +1274,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 101;
+  const APP_V = 102;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1385,7 +1385,10 @@ const Phone = (() => {
     onLeave: fn => { const c0 = cleanup; cleanup = () => { c0 && c0(); fn(); }; },
     online: () => typeof Live === "undefined" ? [] : [...Live.online.values()].filter(u => !Cloud.user || u.id !== Cloud.user.id),
     chat: u => { appColors(APPS.find(a => a.id === "msg")); chat(u); }, call: (u, video) => Live.callUser(u, video ? { video: true } : undefined),
-    async message(u, text) { try { const { error } = await Cloud.sb.from("messages").insert({ recipient: u.id, body: text.slice(0, 1000) }); if (error) return false; accept(u.id); pushTo(u.id, "msg", text); if (typeof Missions !== "undefined") Missions.track("msg"); return true; } catch (e) { return false; } },
+    async message(u, text, note) { try { const { error } = await Cloud.sb.from("messages").insert({ recipient: u.id, body: text.slice(0, 1000) }); if (error) return false; accept(u.id); pushTo(u.id, "msg", note || text); if (typeof Missions !== "undefined") Missions.track("msg"); return true; } catch (e) { return false; } },
+    games: () => RBX.map(g => ({ name: g.name, d: g.d, codes: g.codes, go: g.place ? () => window.open("https://www.roblox.com/games/" + g.place, "_blank", "noopener") : null })),
+    // locations people sent you in a chat (the database only gives you your own messages)
+    async shared(u) { try { let q = Cloud.sb.from("messages").select("sender, body, created_at").eq("recipient", Cloud.user.id).ilike("body", "%maps.google.com/?q=%"); if (u) q = q.eq("sender", u.id); const { data } = await q.order("created_at", { ascending: false }).limit(u ? 3 : 60); return (data || []).map(m => ({ from: m.sender, body: m.body, at: Date.parse(m.created_at) })); } catch (e) { return []; } },
     things() {
       const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], maps: ["map"] };
       const tabs = ["physics", "math", "addmath"], admin = !!(Cloud.me && Cloud.me.is_admin);

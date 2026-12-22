@@ -1,0 +1,28 @@
+name: Titan game stats
+
+# Every 3 hours, saves the public visits / playing / likes of DREX's Roblox games
+# to stats.json on the titan-data branch, where the Titan app reads them.
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  push:
+    branches: [main]
+    paths: ["tools/titan/**", ".github/workflows/titan-stats.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: titan-stats
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p /tmp/out && python3 tools/titan/stats.py /tmp/out/stats.json
+      - name: Save to the titan-data branch (one commit, no history)
+        run: |
+          cd /tmp/out && git init -q -b titan-data && git add stats.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Game stats"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" titan-data

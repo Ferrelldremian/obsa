@@ -5,6 +5,9 @@
 // phone's own voice, and does things in DREX: opens apps and games, calls
 // and messages people (it always asks first), reminders, timers, notes,
 // weather, sums and quick facts from Wikipedia. No paid service, no key.
+// It hands jobs and questions to Claude with a link that opens Claude ready
+// to send, shows what Claude has changed (from GitHub), and reads the Roblox
+// numbers that .github/workflows/titan-stats.yml collects.
 // phone.js hands over what it needs through Titan.setup(api).
 // =====================================================================
 const Titan = (() => {
@@ -74,12 +77,14 @@ const Titan = (() => {
 
   // ---------- what's on screen ----------
   function set(s) { state = s; if (root) { root.dataset.s = s; const b = $("#ttMic"); if (b) b.setAttribute("aria-label", s === "listening" ? "Stop listening" : "Talk to Titan"); const l = $("#ttState"); if (l) l.textContent = { idle: load("free", false) && SR ? "Say “Titan”" : "Tap to talk", listening: "Listening", thinking: "Working on it", speaking: "Speaking" }[s]; } }
-  function line(text, acts = []) {
-    const o = $("#ttOut"); if (!o) return; o.textContent = text; o.parentElement.scrollTop = 0;
+  function line(text, acts = [], rows = []) {
+    const o = $("#ttOut"); if (!o) return; const l = $("#ttList");
+    l.innerHTML = rows.map((r, i) => r.h ? `<h3>${esc(r.h)}</h3>` : `<${r.go ? "button" : "div"} class="ttrow" data-r="${i}"><b>${esc(r.t)}</b><small>${esc(r.s || "")}</small></${r.go ? "button" : "div"}>`).join("");
+    l.querySelectorAll("button").forEach(b => b.onclick = () => { P.beep(900, .04); rows[+b.dataset.r].go(); }); o.textContent = text; o.parentElement.scrollTop = 0;
     const a = $("#ttActs"); a.innerHTML = acts.map((x, i) => `<button data-i="${i}" class="${x.alt ? "alt" : ""}">${esc(x.t)}</button>`).join("");
     a.querySelectorAll("button").forEach(b => b.onclick = () => { P.beep(900, .04); acts[+b.dataset.i].go(); });
   }
-  function say(text, acts) { line(text, acts); speak(text); }
+  function say(text, acts, rows) { line(text, acts, rows); speak(text); }
   // ask yes or no before doing something that reaches another person
   function ask(text, yes, no) {
     pending = { yes: () => { pending = null; yes(); }, no: () => { pending = null; no ? no() : say("Okay, I won't."); }, voice: true };
@@ -176,6 +181,70 @@ const Titan = (() => {
     return { text: p.extract.replace(/\s*\([^()]*\)/g, "").replace(/\s+/g, " ").trim().slice(0, 420), url: "https://en.wikipedia.org/?curid=" + p.pageid, title: p.title };
   }
 
+  // ---------- Claude ----------
+  // These are Claude's own links: they open the Claude app (or claude.ai) with the words filled in, and you press send there.
+  // Nothing here signs in to Claude or can read your chats.
+  const REPO = "Ferrelldremian/obsa", owner = () => !!(typeof Cloud !== "undefined" && Cloud.me && Cloud.me.is_admin);
+  const go = u => window.open(u, "_blank", "noopener");
+  const asked = () => load("asked", []), cap = x => x ? x[0].toUpperCase() + x.slice(1) : x;
+  function codeLink(job) {
+    const q = `${cap(job)}\n\nThis is for DREX (this repo). Start from the latest main. For app changes, raise the version in phone.js (APP_V), sw.js (cache name) and index.html (?v=), test at phone size, then push to main. Don't use anything that costs money. Finish with a short summary in plain words.`;
+    return `https://claude.ai/code/new?q=${encodeURIComponent(q)}&repo=${encodeURIComponent(REPO)}&branch=main`;
+  }
+  const askLink = q => "https://claude.ai/new?q=" + encodeURIComponent(cap(q));
+  const toClaude = (q, code) => () => { save("asked", [{ q, code: !!code, at: Date.now() }].concat(asked().filter(a => a.q !== q)).slice(0, 20)); go(code ? codeLink(q) : askLink(q)); };
+  const ago = t => { const m = Math.max(0, Date.now() - t) / 60000; return m < 2 ? "just now" : m < 60 ? `${m | 0} minutes ago` : m < 120 ? "an hour ago" : m < 1440 ? `${m / 60 | 0} hours ago` : m < 2880 ? "yesterday" : `${m / 1440 | 0} days ago`; };
+  let work = null, workAt = 0;
+  async function changes() {   // what Claude has changed in DREX, from the public GitHub history
+    if (work && Date.now() - workAt < 300000) return work;
+    const j = await json(`https://api.github.com/repos/${REPO}/commits?sha=main&per_page=60`);
+    work = j.map(c => ({ t: c.commit.message.split("\n")[0].replace(/\s*\((?:app )?v\d+\)$/i, ""), at: Date.parse(c.commit.author.date), by: c.commit.author.name, url: c.html_url })).filter(c => /claude/i.test(c.by) && !/^(merge|posted|app version|bump)\b/i.test(c.t)); workAt = Date.now(); return work;
+  }
+  const row = c => ({ t: c.t, s: ago(c.at), go: () => go(c.url) });
+  async function claudeWork() {
+    const w = await changes().catch(() => null); if (!w) return say("I can't reach GitHub right now."); if (!w.length) return say("I can't see any recent work from Claude.");
+    const day = w.filter(c => Date.now() - c.at < 86400000).length;
+    say(`Claude made ${day || "no"} update${day === 1 ? "" : "s"} in the last day. The latest, ${ago(w[0].at)}: ${w[0].t}.`, [], w.slice(0, 10).map(row));
+  }
+  async function chats() {
+    const a = asked(), w = owner() ? await changes().catch(() => []) : [];
+    say(a.length ? `You've sent Claude ${a.length} thing${a.length > 1 ? "s" : ""} from here. The full chats open in Claude.` : "Your chats are kept in Claude, so I can't read them here. I can open them for you.",
+      [{ t: "Claude chats", go: () => go("https://claude.ai/recents") }].concat(owner() ? [{ t: "Code sessions", alt: true, go: () => go("https://claude.ai/code") }] : []),
+      (a.length ? [{ h: "Sent from Titan" }] : []).concat(a.map(x => ({ t: x.q, s: `${x.code ? "Coding job" : "Question"}, ${ago(x.at)}. Tap to send again`, go: toClaude(x.q, x.code) })), w.length ? [{ h: "What Claude changed" }] : [], w.slice(0, 8).map(row)));
+  }
+
+  // ---------- DREX's Roblox games ----------
+  const big = n => Number(n || 0).toLocaleString("en-US");
+  const stats = () => json(`https://raw.githubusercontent.com/${REPO}/titan-data/stats.json?t=${Date.now() / 600000 | 0}`);
+  async function games(which) {
+    const s = await stats().catch(() => null), G = P.games(), g = which && best(which, G, x => [x.name]);
+    if (g && g.s >= .66) {
+      const x = g.x, n = s && s.games.find(y => y.name === x.name);
+      return say(`${x.name}. ${x.d}${n ? ` ${big(n.visits)} visit${n.visits === 1 ? "" : "s"}, ${n.playing} playing.` : ""}${x.codes.length ? ` Codes: ${x.codes.join(", ")}.` : ""}`, (x.go ? [{ t: "Play it", go: x.go }] : []).concat({ t: "My Games", alt: true, go: () => P.app("roblox") }));
+    }
+    if (!s) return say("The numbers aren't ready yet. Here are your games.", [{ t: "My Games", go: () => P.app("roblox") }], G.map(x => ({ t: x.name, s: x.d })));
+    const v = s.games.reduce((a, x) => a + x.visits, 0), on = s.games.reduce((a, x) => a + x.playing, 0), top = s.games.slice().sort((a, b) => b.visits - a.visits)[0];
+    say(`Your Roblox games have ${big(v)} visit${v === 1 ? "" : "s"} in total, and ${on || "nobody"} ${on === 1 ? "person is" : on ? "people are" : "is"} playing. ${v ? top.name + " is the biggest. " : ""}Checked ${ago(s.at)}.`, [{ t: "My Games", go: () => P.app("roblox") }],
+      s.games.map(x => ({ t: x.name, s: `${big(x.visits)} visits · ${x.playing} playing · ${big(x.favorites)} favourites · ${x.up} likes` })));
+  }
+
+  // ---------- where people are: only what someone chose to send you ----------
+  const LOC = /maps\.google\.com\/\?q=(-?[\d.]+),(-?[\d.]+)/;
+  const here = () => new Promise(res => { if (!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p => res(p.coords), () => res(null), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }); });
+  const far = (a, b, c, d) => { const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+  async function sendPlace(u) {
+    ask(`Send ${uname(u)} exactly where you are right now? They keep it in your chat.`, async () => {
+      set("thinking"); const p = await here(); if (!p) return say("I can't see where you are. Allow location for DREX in your phone's settings.");
+      const ok = await P.message(u, `📍 I'm here: https://maps.google.com/?q=${p.latitude.toFixed(5)},${p.longitude.toFixed(5)}`, "📍 Sent you their location"); say(ok ? `Sent to ${uname(u)}. That's one time only, I won't keep sharing it.` : "It didn't send. Try again when you're online.");
+    });
+  }
+  const askPlace = u => () => ask(`Ask ${uname(u)} where they are?`, async () => { const ok = await P.message(u, "Where are you? To show me, open Titan and say: send my location."); say(ok ? `Asked ${uname(u)}.` : "It didn't send."); });
+  async function whereIs(u) {
+    const m = (await P.shared(u)).map(x => ({ at: x.at, m: LOC.exec(x.body) })).find(x => x.m); if (!m) return say(`${uname(u)} hasn't sent you a location. I only know what people choose to share.`, [{ t: "Ask them", go: askPlace(u) }]);
+    const p = load("place", null), k = p ? far(p.lat, p.lon, +m.m[1], +m.m[2]) : 0;
+    say(`${uname(u)} sent you their location ${ago(m.at)}.${k > 3 ? ` That's about ${Math.round(k)} kilometres from ${p.name || "you"}.` : ""}${Date.now() - m.at > 3600000 ? " They may have moved since." : ""}`, [{ t: "Open the map", go: () => go("https://maps.google.com/?q=" + m.m[1] + "," + m.m[2]) }, { t: "Ask again", alt: true, go: askPlace(u) }]);
+  }
+
   async function brief() {
     const h = new Date().getHours(), m = mine(), out = [`${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}${m ? ", " + m : ""}. It's ${clock(Date.now())}, ${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}.`];
     if (load("place", null)) try { const w = await weather(); if (w) out.push(w); } catch (e) {}
@@ -184,11 +253,16 @@ const Titan = (() => {
       const n = Cloud.unread || 0; out.push(n ? `You have ${n} unread message${n > 1 ? "s" : ""}.` : "No new messages."); if (n) acts.push({ t: "Read messages", go: () => P.app("msg") });
       const on = P.online(); if (on.length) out.push(`${on.slice(0, 3).map(uname).join(", ")}${on.length > 3 ? ` and ${on.length - 3} more` : ""} ${on.length > 1 ? "are" : "is"} online.`);
     }
+    if (owner()) try {
+      const [w, g] = await Promise.all([changes().catch(() => []), stats().catch(() => null)]), d = w.filter(c => Date.now() - c.at < 86400000);
+      if (d.length) { out.push(`Claude made ${d.length} update${d.length > 1 ? "s" : ""} to DREX in the last day.`); acts.push({ t: "Claude's updates", alt: true, go: claudeWork }); }
+      if (g) { const v = g.games.reduce((a, x) => a + x.visits, 0), on = g.games.reduce((a, x) => a + x.playing, 0); out.push(`Your Roblox games have ${big(v)} visits${on ? `, with ${on} playing` : ""}.`); }
+    } catch (e) {}
     const a = alarms().filter(x => x.at > Date.now()).sort((x, y) => x.at - y.at); if (a.length) out.push(`Next up at ${clock(a[0].at)}: ${a[0].what || "your timer"}.`);
     if (!acts.length && !a.length) out.push("Nothing needs you.");
     say(out.join(" "), acts);
   }
-  const HELP = "I can call or message people on DREX, open any app or game, set timers and reminders, keep notes, check the weather, do sums and look things up. Try: Titan, brief me.";
+  const HELP = "I can call or message people on DREX, open any app or game, set timers and reminders, keep notes, check the weather, do sums and look things up. I can pass questions to Claude, tell you how the Roblox games are doing, and send your location to a friend. Try: Titan, brief me.";
   const JOKES = ["I told my computer I needed a break. It said: no problem, I'll go to sleep.", "Why did the skeleton stay out of the vault? He had no body to go with.", "Why was the pickaxe so tired? It worked itself into the ground.", "I'd tell you a joke about lag, but you might not get it for a while.", "Why don't wizards use lifts? They prefer to take the spell-evator."];
 
   // ---------- understanding what you said ----------
@@ -202,6 +276,29 @@ const Titan = (() => {
     if (/^(who are you|what are you|what s your name|introduce yourself)/.test(n)) return say("I'm Titan. I live in this phone, and I run errands for you on DREX.");
     if (/are you (an? )?(ai|real|human|robot|alive|ultron|jarvis)/.test(n)) return say("I'm a program built for DREX. Not a person, and no plans to take over the world.");
     if (/^(thanks|thank you|cheers|nice|good job|well done)/.test(n)) return say(pick(["Anytime.", "That's what I'm here for.", "Easy."]));
+
+    // Claude, the games and locations come before calls and messages, because "tell Claude to…" also sounds like a message
+    const C = "(?:claude|cloud|clawed|claud)";
+    if (new RegExp(`^(show|open|see|read|list)?( me)?( my| the)? ?(${C} )?(chats|chat history|conversations|sessions)( with ${C})?$`).test(n) && !/messages/.test(n) && (n.includes("cl") || /history|conversations|sessions|my chats|show/.test(n))) return chats();
+    if (new RegExp(`(what|show|list|any).*(${C}).*(do|did|done|doing|change|changes|updates|work|made|build|built)`).test(n) || new RegExp(`^${C}s? (updates|work|changes)$`).test(n) || /^what (changed|s changed|is changed)/.test(n)) return claudeWork();
+    if ((m = new RegExp(`^(?:ask|tell|get|have|let|message)\\s+${C}\\s*(?:to|about|if|that|,)?\\s+(.+)$`, "i").exec(t)) || (m = new RegExp(`^${C}[ ,]+(.+)$`, "i").exec(t))) {
+      const q = m[1], job = /^(build|make|add|fix|code|create|change|update|remove|delete|improve|upgrade|design|redesign|program|write code|finish|continue|put|turn)\b/i.test(q);
+      if (job && owner()) return say(`Ready: “${cap(q)}”. Tap to open Claude with your DREX code, then press send.`, [{ t: "Open Claude", go: toClaude(q, true) }, { t: "Just ask", alt: true, go: toClaude(q) }]);
+      return say(`Tap to ask Claude: “${cap(q)}”.`, [{ t: "Ask Claude", go: toClaude(q) }]);
+    }
+    if (owner() && (m = /^(?:code|build|program|develop)\s+(?:me\s+)?(.{4,})$/i.exec(t))) { const q = "Build " + m[1]; return say(`Ready: “${q}”. Tap to open Claude with your DREX code, then press send.`, [{ t: "Open Claude", go: toClaude(q, true) }]); }
+    if (/^(how are|how s|how is|show( me)?|what are|tell me about|check|list)( all)? (my|the|our|drex s)( own)?( roblox)? games?( doing| going| stats)?$/.test(n) || /(roblox|game) (stats|numbers|visits)|how many (visits|players|people are playing)/.test(n) && !/ does | for | on /.test(n)) return games();
+    if ((m = /^(?:how(?:'s| is| many (?:visits|players) (?:does|for))|codes? for|what(?:'s| is| are) the codes? for|tell me about|(?:stats|visits|numbers) (?:for|on))\s+(.+?)(?:\s+(?:doing|going|have|has))?$/i.exec(t))) { const g = best(m[1], P.games(), x => [x.name]); if (g && g.s >= .72) return games(m[1]); }
+    if ((m = /^(?:send|share|give)\s+(?:my|our)\s+location(?:\s+(?:to|with)\s+(.+))?$/i.exec(t)) || (m = /^(?:send|tell|show)\s+(.+?)\s+(?:my location|where i am)$/i.exec(t))) {
+      if (!signedIn()) return say("Log in to DREX first."); if (!m[1]) return say("Who should I send it to? Say: send my location to, then their name.");
+      const b = best(m[1], await people(), userNames); if (!b || b.s < .7) return say(`I can't find ${m[1]} on DREX.`); return sendPlace(b.x);
+    }
+    if (/^where (is|are) (everyone|everybody|people|my friends|all)/.test(n) || /locations? of (people|everyone|my friends)/.test(n)) {
+      if (!signedIn()) return say("Log in to DREX first."); const seen = new Map(); (await P.shared()).forEach(x => { if (LOC.test(x.body) && !seen.has(x.from)) seen.set(x.from, x); });
+      const all = await people(), r = [...seen.values()].map(x => ({ x, u: all.find(u => u.id === x.from) })).filter(q => q.u);
+      return say(r.length ? `${r.length} ${r.length > 1 ? "people have" : "person has"} sent you their location.` : "Nobody has sent you their location yet. I only know what people choose to share with you.", [], r.map(q => ({ t: uname(q.u), s: "Sent " + ago(q.x.at), go: () => whereIs(q.u) })));
+    }
+    if (signedIn() && (m = /^(?:where(?:'s| is)|find|locate)\s+(.+)$/i.exec(t))) { const b = best(m[1], await people(), userNames); if (b && b.s >= .82) return whereIs(b.x); }
 
     // people
     if ((m = /^(?:(video)[ -]?)?(?:call|ring|phone|facetime)\s+(.+)$/i.exec(t)) && !/^(it|me|a|an)\b/i.test(m[2])) {
@@ -264,9 +361,9 @@ const Titan = (() => {
     // anything that sounds like a question
     if ((m = /^(?:who|what|where|when|which|why|how|tell me about|explain|define|do you know)\b(?:'s|\s+(?:is|are|was|were|does|do|did|about))?\s*(.+)$/i.exec(t))) {
       const f = await fact(m[1].replace(/^(?:an?|the)\s+/i, "")).catch(() => 0);
-      if (f === 0) return say("I can't look that up without the internet."); if (f) return say(sim(m[1].replace(/^(?:an?|the)\s+/i, ""), f.title) >= .8 ? f.text : `The closest I found is ${f.title}. ${f.text}`, [{ t: "More on Wikipedia", go: () => window.open(f.url, "_blank", "noopener") }]);
+      if (f === 0) return say("I can't look that up without the internet."); if (f) return say(sim(m[1].replace(/^(?:an?|the)\s+/i, ""), f.title) >= .8 ? f.text : `The closest I found is ${f.title}. ${f.text}`, [{ t: "Ask Claude", go: toClaude(t) }, { t: "Wikipedia", alt: true, go: () => go(f.url) }]);
     }
-    say(`I don't know how to do that yet. ${pick(["Say help to hear what I can do.", "Try: brief me, or open a game."])}`, [{ t: "What can you do?", go: () => say(HELP) }]);
+    say("I don't know that one, but Claude might.", [{ t: "Ask Claude", go: toClaude(t) }, { t: "What can you do?", alt: true, go: () => say(HELP) }]);
   }
   const run0 = run;   // when Titan has asked "what should I tell them?", the next thing you say is the message
   run = async raw => { if (askBody) { const f = askBody; askBody = null; pending = null; if (/^(cancel|never mind|nothing|stop)\b/i.test(raw)) return say("Okay."); return f(raw[0].toUpperCase() + raw.slice(1)); } return run0(raw); };
@@ -303,8 +400,8 @@ const Titan = (() => {
     gone = true; cancelAnimationFrame(raf); P.colors();
     const s = P.screen("Titan", `<div class="ttbox"><div class="ttopt">${SR ? `<button id="ttFree">Hands-free</button>` : ""}<button id="ttMute"></button></div>
       <button class="ttorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas><span id="ttState"></span></button>
-      <div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="ttacts" id="ttActs"></div>
-      <div class="ttchips">${["Brief me", "What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"].map(x => `<button>${esc(x)}</button>`).join("")}</div>
+      <div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
+      <div class="ttchips">${["Brief me"].concat(owner() ? ["What did Claude do?", "How are my games?", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
       <form class="ttform" id="ttForm"><input id="ttIn" placeholder="Or type to Titan" autocomplete="off" maxlength="300" aria-label="Type to Titan"><button aria-label="Send">➤</button></form>
       ${SR ? `<div class="ttnote">Your browser turns speech into text, usually on Google's or Apple's servers. DREX doesn't save it.</div>` : ""}</div>`, "titan", same, () => open(true));
     root = s; gone = false; pending = null; askBody = null; state = "idle"; paint(); core(s.querySelector("canvas"));

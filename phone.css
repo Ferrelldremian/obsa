@@ -868,3 +868,6 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 .ttring i { position:absolute; inset:10px; border-radius:50%; border:3px solid #ff8a3d; animation:ttr 1.8s infinite ease-out; } .ttring i + i { animation-delay:.6s; } @keyframes ttr { to { transform:scale(1.7); opacity:0; } }
 .ttcb { display:flex; gap:16px; margin-top:34px; } .ttcb button { border:0; border-radius:16px; padding:15px 28px; font:700 17px system-ui,sans-serif; color:#fff; background:#c92a2a; min-width:124px; } .ttcb button.ok { background:#2b8a3e; }
 @media (prefers-reduced-motion:reduce) { .ttring i { animation:none; } }
+#phone .ttlist { display:flex; flex-direction:column; gap:7px; } #phone .ttlist:empty { display:none; }
+#phone .ttlist h3 { font:700 14px system-ui,sans-serif; color:#ffc9a6; margin:8px 2px 0; }
+#phone .ttrow { border:0; text-align:left; width:100%; border-radius:12px; background:#ffffff17; color:#fff; padding:11px 13px; font:15px/1.35 system-ui,sans-serif; } #phone .ttrow b { display:block; font-weight:600; overflow-wrap:anywhere; } #phone .ttrow small { color:#c5b9c1; font-size:13px; }
