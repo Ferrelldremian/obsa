@@ -39,7 +39,7 @@ const Nearby = (() => {
   function makeNet(kind, host, name, code) {
     const on = [], net = {
       kind, host, name, code, me: rid(), peers: new Map(), closed: false,
-      on(f) { on.push(f); }, onJoin: null, onLeave: null, onEnd: null,
+      on(f) { on.push(f); }, direct: () => true, onJoin: null, onLeave: null, onEnd: null,
       send() {}, setInfo() {}, leave() {},
       _msg(m, from) { if (!m || typeof m !== "object") return; for (const f of on) { try { f(m, from); } catch (e) { console.error(e); } } },
       _add(id, nm) { if (net.peers.has(id)) return; const n = cleanName(nm) || "Player"; net.peers.set(id, n); net.onJoin && net.onJoin(id, n); },
@@ -98,12 +98,12 @@ const Nearby = (() => {
     };
     // how full the pipe is, so big things like map pictures can be sent in steps
     net.busy = id => { const l = links.get(id); return !!(l && l.dc && l.dc.bufferedAmount > 200000); };
-    net.chunk = 12000;
+    net.chunk = 12000; net.direct = () => [...net.peers.keys()].every(id => { const l = links.get(id); return !!(l && l.dc && l.dc.readyState === "open"); });   // false while messages still go through the room
     net.leave = () => { if (net.closed) return; net.closed = true; clearTimeout(net._gone); room.close(); list && list.close(); [...links.keys()].forEach(drop); };
     if (!await room.ok) { net.leave(); throw new Error("Couldn't reach the room. Check your internet."); }
     room.track({ n: name, h: host ? 1 : 0, at: Date.now() });
     if (host) {
-      if (opts.listed) { const put = () => list && list.track({ code, n: name, c: net.peers.size + 1, i: info }); net.setInfo = i => { if (i === info) return; info = i; put(); }; list = bus("party-list-" + opts.id, net.me, null, null); put();
+      if (opts.listed && !(opts.unlisted && opts.unlisted())) { const put = () => list && list.track({ code, n: name, c: net.peers.size + 1, i: info }); net.setInfo = i => { if (i === info) return; info = i; put(); }; list = bus("party-list-" + opts.id, net.me, null, null); put();
         let last = 1; net._t = setInterval(() => { if (net.closed) return clearInterval(net._t); if (net.peers.size + 1 !== last) { last = net.peers.size + 1; put(); } }, 2500); }
     } else {
       const ok = await Promise.race([waitHost, new Promise(r => setTimeout(() => r(false), 9000))]);

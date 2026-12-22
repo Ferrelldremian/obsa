@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private String locatingFor;
     private Air air;
     private Say say;
+    private android.webkit.PermissionRequest talking;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -74,6 +75,16 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            // Road Radio: only our own pages may use the microphone, and only after Android has asked the person
+            @Override public void onPermissionRequest(android.webkit.PermissionRequest r) {
+                runOnUiThread(() -> {
+                    if (!ours(r.getOrigin()) || r.getResources().length != 1 || !android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r.getResources()[0])) { r.deny(); return; }
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { r.grant(r.getResources()); return; }
+                    if (talking != null) talking.deny();
+                    talking = r; requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 7);
+                });
+            }
+            @Override public void onPermissionRequestCanceled(android.webkit.PermissionRequest r) { if (talking == r) talking = null; }
             // only our own pages may ask where the phone is, and only after Android has asked the person
             @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
                 if (!ours(Uri.parse(origin))) { cb.invoke(origin, false, false); return; }
@@ -154,6 +165,7 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code, names, results);
         if (code == 1 || code == 6) FriendService.sync(this);
+        if (code == 7 && talking != null) { android.webkit.PermissionRequest r = talking; talking = null; if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) r.grant(r.getResources()); else r.deny(); }
         if (code != 3 || locating == null) return;
         locating.invoke(locatingFor, canLocate(), false);
         locating = null;

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Road Radio — DREX</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#1a1c1b;color:#f1efe6;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{height:100dvh;overflow:auto;display:flex;flex-direction:column;gap:12px;max-width:460px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}#app[hidden]{display:none}
+button{font:inherit;font-weight:700;color:#f1efe6;background:#343836;border:2px solid transparent;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}.top{display:flex;gap:8px;align-items:center}.top b{flex:1}
+#lcd{background:#f2a53a;color:#2a1700;border-radius:12px;padding:12px 15px;box-shadow:inset 0 3px 10px #7a430088}#lcd .a{display:flex;justify-content:space-between;font-weight:700;font-size:14px}#lcd strong{display:block;font:400 30px/1.15 "Lilita One",system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:35px}#lcd .m{height:10px;border-radius:3px;background:#2a170030;margin-top:7px;overflow:hidden}#lcd .m i{display:block;height:100%;width:100%;background:#2a1700;transform-origin:left;transform:scaleX(0)}#lcd.tx{background:#ff6b4a}
+.seg{display:flex;gap:7px}.seg button{flex:1;padding:0 6px}.seg .on{border-color:#f2a53a;background:#4d3b1e}
+#ptt{flex:1;min-height:210px;border-radius:30px;font:400 32px/1.15 "Lilita One",system-ui;background:#e8542f;color:#fff;box-shadow:inset 0 -10px 0 #a83417,0 0 0 8px #2a2d2b;touch-action:none;margin:8px}#ptt small{display:block;font:600 15px/1.4 system-ui}#ptt.d{background:#ffb13c;color:#2a1700;box-shadow:inset 0 6px 0 #b3711a,0 0 0 8px #2a2d2b}#ptt.busy{background:#4a4f4c;box-shadow:inset 0 -10px 0 #363a38,0 0 0 8px #2a2d2b}
+.ps{display:grid;gap:7px}.ps div{display:flex;align-items:center;gap:10px;background:#272a29;border-radius:12px;padding:5px 6px 5px 13px;min-height:52px}.ps i{width:13px;height:13px;border-radius:50%;background:#59605c}.ps .t i{background:#5fe07d;box-shadow:0 0 0 5px #5fe07d44}.ps span{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ps button{font-size:14px}
+.q{display:grid;grid-template-columns:1fr 1fr;gap:7px}details{background:#232625;border-radius:13px;padding:0 13px}summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}details>*{margin-bottom:12px}details>summary{margin:0}h2{font-size:14px;color:#c9c7bc}p{color:#c0beb3;font-size:14px}.warn{color:#ffce85}
+#log{font-size:14px;color:#d8d5c8;min-height:20px;text-align:center}
+</style></head><body><main id="app" hidden>
+<div class="top"><b id="ti"></b><button id="inv">Invite</button><button id="bye">Leave</button></div>
+<div id="lcd" aria-live="polite"><div class="a"><span id="md"></span><span id="cn"></span></div><strong id="wh"></strong><div class="m"><i id="mt"></i></div></div>
+<div class="seg" id="mode"><button data-m="radio">Radio</button><button data-m="open">Group chat</button></div>
+<div id="log" role="status"></div><button id="ptt"></button>
+<div class="q" id="qk"></div><div class="ps" id="ps"></div>
+<details id="set"><summary>Sound and hands-free</summary><h2>How others sound to you</h2><div class="seg" id="snd"></div><h2>Beep when you let go</h2><div class="seg" id="rog"></div><button id="vox" role="switch" style="width:100%"></button><p>Hands-free turns your radio on when you speak, so you don't need to hold the button.</p></details>
+<p class="warn">Never hold your phone while driving or riding. Pull over, or use hands-free where it's legal.</p></main>
+<script src="nearby.js"></script>
+<script>
+"use strict";
+// Road Radio: hold to talk like truckers and bikers, or an open group voice chat. Up to 8 people.
+// Your voice is squeezed to 8 kHz, 4 bits a sample (about 4 KB a second), small enough for Bluetooth, and goes through the
+// phone that opened the channel. The radio sound is added on the listener's phone, so everyone picks their own.
+const $ = i => document.getElementById(i), esc = Nearby.esc, app = $("app"), RATE = 8000, MAXTALK = 60;
+const get = (k, d) => { try { const v = localStorage.getItem("drex-radio-" + k); return v == null ? d : v; } catch (e) { return d; } }, put = (k, v) => { try { localStorage.setItem("drex-radio-" + k, v); } catch (e) {} };
+const SOUND = { trucker: "Trucker", biker: "Biker", clear: "Clear" }, ROG = { chirp: "Chirp", two: "Two-tone", none: "None" }, QUICK = ["10-4", "On my way", "Slow down", "Stopping ahead"];
+let net = null, opts, ac = null, S = null;   // S: this channel: { mode, ps:[{id,n}], me, talk:Map(id -> {..}), muted:Set }
+
+// ---------- squeezing sound (IMA ADPCM) ----------
+const STEP = [7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767], IDX = [-1,-1,-1,-1,2,4,6,8];
+const lim = (v, a, b) => v < a ? a : v > b ? b : v;
+function next(st, code) { const s = STEP[st.i]; let d = s >> 3; if (code & 4) d += s; if (code & 2) d += s >> 1; if (code & 1) d += s >> 2; st.p = lim(st.p + (code & 8 ? -d : d), -32768, 32767); st.i = lim(st.i + IDX[code & 7], 0, 88); return st.p; }
+function pack(f, st) { const out = new Uint8Array(f.length >> 1); for (let k = 0; k < out.length * 2; k++) { const x = lim(f[k] * 32767 | 0, -32768, 32767); let d = x - st.p, c = 0, s = STEP[st.i]; if (d < 0) { c = 8; d = -d; } if (d >= s) { c |= 4; d -= s; } s >>= 1; if (d >= s) { c |= 2; d -= s; } s >>= 1; if (d >= s) c |= 1; next(st, c); out[k >> 1] |= k & 1 ? c << 4 : c; } let b = ""; for (const x of out) b += String.fromCharCode(x); return btoa(b); }
+function unpack(b64, p, i) { const b = atob(b64), f = new Float32Array(b.length * 2), st = { p: lim(p | 0, -32768, 32767), i: lim(i | 0, 0, 88) }; for (let k = 0; k < b.length; k++) { const c = b.charCodeAt(k); f[k * 2] = next(st, c & 15) / 32768; f[k * 2 + 1] = next(st, c >> 4) / 32768; } return f; }
+
+// ---------- the microphone ----------
+const mic = {
+  stream: null, on: false, buf: [], pos: 0, prev: 0, st: { p: 0, i: 0 }, lvl: 0, quiet: 0,
+  async open() {
+    if (mic.stream) return true; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say("This browser can't use the microphone."); return false; }
+    if (!mic.wait) mic.wait = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(s => {
+      if (!net) { s.getTracks().forEach(t => t.stop()); return false; } mic.stream = s; const src = ac.createMediaStreamSource(s), lo = ac.createBiquadFilter(), hi = ac.createBiquadFilter(), pr = ac.createScriptProcessor(2048, 1, 1), z = ac.createGain(); lo.type = "lowpass"; lo.frequency.value = 3300; hi.type = "highpass"; hi.frequency.value = 120; z.gain.value = 0;
+      pr.onaudioprocess = e => mic.hear(e.inputBuffer.getChannelData(0)); src.connect(hi); hi.connect(lo); lo.connect(pr); pr.connect(z); z.connect(ac.destination); mic.nodes = [src, hi, lo, pr, z]; return true;
+    }, e => { say(e.name === "NotAllowedError" ? "Allow the microphone to talk. You can still listen." : "I couldn't open the microphone."); return false; }).finally(() => { mic.wait = null; });
+    return mic.wait;
+  },
+  hear(d) {
+    let e = 0; for (let k = 0; k < d.length; k += 4) e += d[k] * d[k]; mic.lvl = Math.sqrt(e / (d.length / 4)); if (!net || !S) return;
+    if (auto()) { const loud = mic.lvl > (S.mode === "open" ? .012 : .03); mic.quiet = loud ? 0 : mic.quiet + d.length / ac.sampleRate; if (loud && !mic.on && mayTalk()) begin(); else if (mic.on && mic.quiet > .8) end(); }
+    if (!mic.on) { mic.pos = 0; mic.prev = d[d.length - 1]; return; }
+    const r = ac.sampleRate / RATE; let x = mic.pos; for (; x < d.length; x += r) { const k = Math.floor(x), a = k ? d[k - 1] : mic.prev; mic.buf.push(a + (d[k] - a) * (x - k)); } mic.pos = x - d.length; mic.prev = d[d.length - 1];
+    const n = net.direct() ? 960 : 2400; while (mic.buf.length >= n) flush(n); if (S.mode === "radio" && Date.now() - mic.since > MAXTALK * 1000) { end(); say("That's a minute. Let someone else talk."); }
+  },
+  close() { mic.on = false; mic.buf = []; if (mic.stream) mic.stream.getTracks().forEach(t => t.stop()); (mic.nodes || []).forEach(n => { try { n.disconnect(); } catch (e) {} }); if (mic.nodes) mic.nodes[3].onaudioprocess = null; mic.stream = mic.nodes = null; },
+};
+const auto = () => !!mic.stream && !S.off && (S.mode === "open" || get("vox", "0") === "1"), talker = () => [...S.talk].find(([id]) => !S.muted.has(id)), mayTalk = () => S.mode === "open" || !talker();
+function flush(n) { const f = mic.buf.splice(0, n), s = { p: Math.round(mic.st.p), i: mic.st.i }; out({ t: "v", a: pack(f, mic.st), p: s.p, i: s.i }); }
+function begin() { mic.on = true; mic.since = Date.now(); mic.buf = []; mic.st = { p: 0, i: 0 }; mic.quiet = 0; out({ t: "on" }); if (navigator.vibrate) navigator.vibrate(25); draw(); }
+function end() { if (!mic.on) return; mic.on = false; const n = mic.buf.length & ~1; if (n > 80) flush(n); mic.buf = []; out({ t: "off", b: get("rog", "chirp") }); if (S.mode === "radio") roger(get("rog", "chirp"), .05); draw(); }
+
+// ---------- how it sounds ----------
+let noise = null; const curve = k => { const c = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; c[i] = Math.tanh(x * k) / Math.tanh(k); } return c; };
+function audio() { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < .0009 ? 3 : .55); } if (ac.state !== "running") ac.resume().catch(() => {}); }
+const filt = (type, f, q = .7, g = 0) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = g; return b; }, chain = (...n) => { n.reduce((a, b) => (a.connect(b), b)); return n[0]; };
+function voice() {   // one per person talking
+  const kind = S.mode === "open" ? "clear" : get("snd", "trucker"), v = { kind, at: 0, nodes: [] }, vol = ac.createGain(), sh = ac.createWaveShaper(), cp = ac.createDynamicsCompressor(); v.out = vol;
+  if (kind === "clear") { vol.gain.value = 1.15; v.in = chain(ac.createGain(), cp, vol, ac.destination); return v; }
+  const T = kind === "trucker"; sh.curve = curve(T ? 5 : 2.2); vol.gain.value = T ? .55 : .75; v.in = chain(ac.createGain(), filt("highpass", T ? 480 : 300, 1), sh, filt("peaking", T ? 1500 : 1900, 1.1, T ? 8 : 4), filt("lowpass", T ? 2400 : 3100, 1), cp, vol, ac.destination);
+  const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = noise; n.loop = true; g.gain.value = T ? .07 : .05; chain(n, filt(T ? "bandpass" : "lowpass", T ? 1700 : 420, .6), g, ac.destination); n.start(0, Math.random()); v.noise = [n, g]; return v;   // static for truckers, wind for bikers
+}
+function burst(t, len, g0, f = 1800) { const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = noise; g.gain.setValueAtTime(g0, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); chain(n, filt("bandpass", f, .6), g, ac.destination); n.start(t, Math.random(), len + .02); }
+function tone(f, t, len, g0 = .09) { const o = ac.createOscillator(), g = ac.createGain(); o.type = "square"; o.frequency.value = f; g.gain.setValueAtTime(g0, t); g.gain.setValueAtTime(g0, t + len - .01); g.gain.linearRampToValueAtTime(0, t + len); chain(o, filt("lowpass", 2600), g, ac.destination); o.start(t); o.stop(t + len); }
+function roger(k, d = 0) { if (!ac) return; const t = ac.currentTime + d; if (k === "chirp") [1250, 1650, 2050].forEach((f, i) => tone(f, t + i * .045, .04, .06)); if (k === "two") { tone(1500, t, .09, .06); tone(1000, t + .1, .12, .06); } }
+function play(id, m) {
+  audio(); let v = S.talk.get(id); if (m.t === "on" || !v) { if (v) hush(v, 0); v = Object.assign(voice(), { last: Date.now() }); S.talk.set(id, v); if (v.kind !== "clear" && !S.muted.has(id)) burst(ac.currentTime, .13, .3); draw(); } v.last = Date.now(); if (m.t !== "v" || S.muted.has(id)) return;
+  let f; try { f = unpack(String(m.a).slice(0, 8000), m.p, m.i); } catch (e) { return; } if (!f.length) return; let e = 0; for (const x of f) e += x * x; v.lvl = Math.sqrt(e / f.length);
+  const b = ac.createBuffer(1, f.length, RATE), n = ac.createBufferSource(), now = ac.currentTime; b.copyToChannel(f, 0); n.buffer = b; n.connect(v.in); if (v.at < now + .02) v.at = now + (f.length > 1000 ? .45 : .2); if (v.at > now + 2.5) return; n.start(v.at); v.at += b.duration; v.nodes.push(n); if (v.nodes.length > 40) v.nodes.shift();   // a short wait smooths out bumps on the way
+}
+function hush(v, d) { if (v.noise) { try { v.noise[0].stop(ac.currentTime + d); } catch (e) {} } setTimeout(() => { try { v.out.disconnect(); } catch (e) {} }, d * 1000 + 300); }
+function stop(id, b) { const v = S.talk.get(id); if (!v) return; S.talk.delete(id); const d = Math.max(0, v.at - ac.currentTime); hush(v, d + .05); if (!S.muted.has(id) && v.kind !== "clear") { if (ROG[b]) roger(b, d); burst(ac.currentTime + d + (b === "none" ? 0 : .2), .24, .34, 1500); } draw(); }
+setInterval(() => { if (!S) return; for (const [id, v] of S.talk) if (Date.now() - v.last > (S.mode === "open" ? 1600 : 2500)) stop(id, "none"); const t = talker(), l = mic.on || (S.mode === "open" && mic.stream && !S.off) ? mic.lvl * 4 : t ? (ac.currentTime < t[1].at ? (t[1].lvl || 0) * 3.4 : 0) : 0; $("mt").style.transform = `scaleX(${Math.min(1, l).toFixed(2)})`; }, 90);
+
+// ---------- the channel ----------
+function out(m) { if (!net) return; if (net.host) pass(m, "host"); else if (m.t !== "v" || !net.busy("host") ) net.send(m); }
+function pass(m, from) { for (const id of net.peers.keys()) if (id !== from && !(m.t === "v" && net.busy(id))) net.send({ ...m, f: from }, { to: id }); }   // a slow link skips sound instead of falling behind
+function fromPeer(m, id) { if (!net.peers.has(id) || S.out.has(id)) return; const c = m.t === "v" ? { t: "v", a: String(m.a || "").slice(0, 8000), p: m.p | 0, i: m.i | 0 } : m.t === "on" ? { t: "on" } : m.t === "off" ? { t: "off", b: String(m.b).slice(0, 6) } : m.t === "q" && QUICK.includes(m.x) ? { t: "q", x: m.x } : null; if (!c) return;
+  if (c.t === "on" && S.mode === "radio" && ([...S.talk.keys()].some(k => k !== id) || mic.on)) { S.deny.add(id); return net.send({ t: "no" }, { to: id }); } if (c.t === "on") S.deny.delete(id); if (c.t === "off" && S.deny.delete(id)) return; if (c.t === "v" && S.deny.has(id)) return; pass(c, id); take({ ...c, f: id }); }   // two people pressed at once: the first one gets the channel
+function take(m) {
+  if (!S) return; if (m.t === "r") { const was = S.ps; S.ps = m.l; S.me = m.you; if (S.mode !== m.m) { end(); [...S.talk.keys()].forEach(id => stop(id, "none")); S.mode = m.m; S.off = false; if (S.mode === "open") say("Group chat is on. Everyone can talk at once."); } if (was.length) { S.ps.filter(p => !was.some(q => q.id === p.id)).forEach(p => say(p.n + " joined")); was.filter(p => !S.ps.some(q => q.id === p.id)).forEach(p => { stop(p.id, "none"); say(p.n + " left"); }); } return draw(); }
+  if (m.t === "kick") return quit("You were removed from the channel."); if (m.t === "no") { mic.on = false; mic.buf = []; say("Someone else got there first."); audio(); tone(320, ac.currentTime, .22); return draw(); }
+  const id = m.f; if (!S.ps.some(p => p.id === id)) return; if (m.t === "off") stop(id, m.b); else if (m.t === "q") { if (!S.muted.has(id)) { audio(); say(`${name(id)}: ${m.x}`); burst(ac.currentTime, .1, .25); tone(1400, ac.currentTime + .1, .07); tone(1400, ac.currentTime + .22, .07); if (navigator.vibrate) navigator.vibrate(60); } } else play(id, m);
+}
+const name = id => (S.ps.find(p => p.id === id) || {}).n || "Someone";
+function roster() { const l = [{ id: "host", n: net.name }, ...[...net.peers].filter(([id]) => !S.out.has(id)).map(([id, n]) => ({ id, n }))]; net.peers.forEach((_, id) => { if (!S.out.has(id)) net.send({ t: "r", l, you: id, m: S.want }, { to: id }); }); take({ t: "r", l, you: "host", m: S.want }); }
+let lt; function say(t) { $("log").textContent = t; clearTimeout(lt); lt = setTimeout(() => { $("log").textContent = ""; }, 5000); }
+function start(n) {
+  net = n; S = { mode: "radio", want: "radio", ps: [], me: "", talk: new Map(), muted: new Set(), out: new Set(), deny: new Set(), off: false }; app.hidden = false; Nearby.awake(); audio(); n.onEnd = quit;
+  if (n.host) { n.onJoin = roster; n.onLeave = roster; n.on(fromPeer); roster(); } else n.on(take); burst(ac.currentTime, .3, .2); draw(); mic.open().then(draw);
+}
+function quit(why) { const n = net; net = null; mic.close(); if (S && ac) [...S.talk.values()].forEach(v => hush(v, 0)); S = null; if (n) { n.onEnd = null; n.leave(); } app.hidden = true; Nearby.menu(opts, why); }
+
+function draw() {
+  if (!S || !net) return; const t = talker(), open = S.mode === "open", busy = !open && !!t, vox = get("vox", "0") === "1", who = [...S.talk.keys()].filter(id => !S.muted.has(id)).map(name);
+  $("ti").textContent = net.code ? "Channel " + net.code : "Bluetooth"; $("inv").hidden = !net.code; $("md").textContent = open ? "GROUP CHAT" : "RADIO"; $("cn").textContent = `${S.ps.length || 1} on channel`; $("lcd").classList.toggle("tx", mic.on && !open); $("wh").textContent = mic.on && !open ? "You're on air" : who.length ? who.join(", ") : S.ps.length < 2 ? "Waiting for others" : open ? "Everyone can talk" : "Channel clear";
+  $("mode").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.m === S.mode); b.setAttribute("aria-pressed", b.dataset.m === S.mode); }); $("ptt").className = mic.on && !open || open && mic.stream && !S.off ? "d" : busy ? "busy" : "";
+  $("ptt").innerHTML = !mic.stream ? "Turn on mic<small>You can listen without it</small>" : open ? S.off ? "You're muted<small>Tap to talk</small>" : "Mic is on<small>Tap to mute</small>" : mic.on ? "On air<small>Let go when you're done</small>" : busy ? `${esc(name(t[0]))}<small>is talking. Wait for the beep</small>` : `Hold to talk${vox ? "<small>Or just speak, hands-free is on</small>" : ""}`;
+  $("ps").innerHTML = S.ps.map(p => `<div class="${S.talk.has(p.id) || p.id === S.me && mic.on ? "t" : ""}"><i></i><span>${esc(p.n)}${p.id === S.me ? " (you)" : ""}</span>${p.id === S.me ? "" : `<button data-u="${esc(p.id)}">${S.muted.has(p.id) ? "Unmute" : "Mute"}</button>${net.host ? `<button data-k="${esc(p.id)}">Remove</button>` : ""}`}</div>`).join("");
+  $("ps").querySelectorAll("[data-u]").forEach(b => b.onclick = () => { const u = b.dataset.u; if (!S.muted.delete(u)) { S.muted.add(u); const v = S.talk.get(u); if (v) stop(u, "none"); } draw(); }); $("ps").querySelectorAll("[data-k]").forEach(b => b.onclick = () => { if (!confirm(`Remove ${name(b.dataset.k)} from the channel?`)) return; net.send({ t: "kick" }, { to: b.dataset.k }); S.out.add(b.dataset.k); roster(); });
+  for (const [id, o, k, d] of [["snd", SOUND, "snd", "trucker"], ["rog", ROG, "rog", "chirp"]]) { $(id).innerHTML = Object.entries(o).map(([v, n]) => `<button data-v="${v}" class="${get(k, d) === v ? "on" : ""}" aria-pressed="${get(k, d) === v}">${n}</button>`).join(""); $(id).querySelectorAll("button").forEach(b => b.onclick = () => { put(k, b.dataset.v); audio(); if (id === "rog") roger(b.dataset.v); else if (b.dataset.v !== "clear") burst(ac.currentTime, .4, .25, b.dataset.v === "trucker" ? 1700 : 420); draw(); }); }
+  $("vox").textContent = "Hands-free: " + (vox ? "on" : "off"); $("vox").setAttribute("aria-checked", vox);
+}
+$("qk").innerHTML = QUICK.map(q => `<button>${q}</button>`).join(""); $("qk").querySelectorAll("button").forEach(b => b.onclick = () => { out({ t: "q", x: b.textContent }); say("Sent: " + b.textContent); audio(); tone(1400, ac.currentTime, .06, .05); });
+$("mode").querySelectorAll("button").forEach(b => b.onclick = () => { if (b.dataset.m === S.mode) return; if (!net.host) return say("Only the person who opened the channel can switch this."); S.want = b.dataset.m; roster(); });
+$("vox").onclick = () => { if (get("vox", "0") === "1") end(); put("vox", get("vox", "0") === "1" ? "0" : "1"); draw(); }; $("bye").onclick = () => quit(); $("inv").onclick = async () => { const t = await Nearby.share(opts, net); if (t) say(t); };
+let held = false; async function down() { audio(); if (!S) return; if (!mic.stream) { await mic.open(); return draw(); } if (S.mode === "open") { S.off = !S.off; if (S.off) end(); return draw(); } held = true; if (mic.on) return; if (!mayTalk()) { tone(320, ac.currentTime, .22); return; } begin(); }
+const up = () => { if (!held) return; held = false; if (S && S.mode === "radio") end(); };
+$("ptt").onpointerdown = e => { e.preventDefault(); try { $("ptt").setPointerCapture(e.pointerId); } catch (x) {} down(); }; $("ptt").onpointerup = $("ptt").onpointercancel = up; addEventListener("blur", up); addEventListener("contextmenu", e => { if (net) e.preventDefault(); });
+addEventListener("keydown", e => { if (net && e.code === "Space" && !e.repeat && (e.target === document.body || e.target === $("ptt"))) { e.preventDefault(); down(); } }); addEventListener("keyup", e => { if (net && e.code === "Space") { e.preventDefault(); up(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) up(); else if (net) audio(); });
+const pub = () => get("pub", "0") === "1";
+opts = { id: "radio", title: "Road Radio", color: "#f2a53a", help: "Talk like truckers and bikers. Hold to talk, or switch to a group voice chat. Up to 8 people.", hostLabel: "Open a channel", roomWord: "channel", listed: true, unlisted: () => !pub(), offline: "To talk with no internet, everyone nearby", start,
+  get extra() { return `<button class="full" id="rPub" role="switch" aria-checked="${pub()}">${pub() ? "Anyone on DREX can find my channel" : "Only people with my code can join"}</button><div class="none">${pub() ? "Your name shows in the list below, and strangers can join and hear you. Tap to make it private." : "Tap to let anyone find it."}</div>`; },
+  wire(el) { const b = el.querySelector("#rPub"); b.onclick = () => { put("pub", pub() ? "0" : "1"); const n = b.nextElementSibling; b.insertAdjacentHTML("beforebegin", opts.extra); b.remove(); n.remove(); opts.wire(el); }; } };
+document.documentElement.style.setProperty("--nbg", "#1a1c1b"); Nearby.menu(opts);
+</script></body></html>
