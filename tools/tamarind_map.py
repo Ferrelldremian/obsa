@@ -56,7 +56,8 @@ def eb(lv, tails):
     o += strip((328, 262), (486, 243), (337, 340), (494, 323), lots("E2", lv, 2, 8), E)
     o.append(room(f"E3-{lv}-01", [(515, 240), (594, 231), (598, 263), (550, 268), (550, 274), (518, 277)], E))
     return o + strip((518, 297), (544, 513), (600, 290), (625, 510), lots("E3", lv, 2, 11), E)
-SUITES = room("", [(65, 107), (430, 67), (437, 145), (74, 186)], GREY, "Tamarind Suites")
+UK = lambda x, y: (750 - x / S, 1150 - y / S)   # map units back to the sign
+SUITES = room("", [UK(944, 1378), UK(548, 1424), UK(552, 1482), UK(948, 1440)], GREY, "Tamarind Suites")   # kept under the building, where satellite shows it
 BASE = flat([(65, 107), (430, 67), (470, 115), (555, 112), (560, 143), (630, 140), (628, 180), (606, 228), (674, 955), (730, 1018), (732, 1132), (190, 1134), (152, 1128), (140, 1064), (96, 1064), (70, 1034), (70, 200)])
 WALK, COURT, VOID, PARK = 0, 1, 2, 3
 SPINE = [[WALK, flat([(168, 205), (184, 205), (184, 1024), (732, 1022), (732, 1039), (186, 1039), (168, 1030)]), ""]]
@@ -98,7 +99,10 @@ for l in levels:
 # ---------- traced from satellite and the architects' section drawing (map units, north-up) ----------
 # garden pavilions in the North Court (the round thatched roofs) and the kiosks; which cafe is in which pavilion follows Google's pins, so it can be off by a few metres
 import math
-PAV = {"GP1": (308, 563, 19), "GP2": (360, 453, 17), "GP3": (409, 456, 16), "GP3A": (441, 433, 18), "GP5": (482, 505, 18), "GP6": (489, 563, 18)}
+# seven of them: middles checked against an aerial photo and Google's satellite view (Dec 2026)
+PAV = {"GP1": (302, 573, 20), "GPW": (312, 506, 20), "GP2": (358, 462, 20), "GP3": (444, 474, 20), "GP3A": (425, 405, 20), "GP5": (486, 514, 20), "GP6": (490, 576, 20)}
+# the seventh has no lot on the sign; the name is Google's pin
+NAME.update({"GPW-03": "Haji & Umrah Shop"})
 def raw(name, lot, pts, col):
     used.add(lot); f = [round(c) for q in pts for c in q]; return [name, min(f[::2]), min(f[1::2]), max(f[::2]) - min(f[::2]), max(f[1::2]) - min(f[1::2]), col, f, lot]
 for l in levels:
@@ -116,6 +120,9 @@ def open_sky(x, y, a, m=7):   # a tree under a walkway can't be right, so only k
     ins = lambda x, y: sum((a[i + 1] > y) != (a[i - 1] > y) and x < (a[i - 2] - a[i]) * (y - a[i + 1]) / (a[i - 1] - a[i + 1]) + a[i] for i in range(0, len(a), 2)) % 2
     return all(ins(x + dx, y + dy) for dx, dy in [(-m, 0), (m, 0), (0, -m), (0, m)]) and all(math.hypot(x - q[0], y - q[1]) > q[2] + 5 for q in PAV.values())
 GARDEN = next(f[1] for f in levels[4]["flats"] if f[0] == VOID)
+# the garden is wider than the sign draws it: this is the opening in the aerial photo
+GARDEN[:] = [252, 390, 574, 386, 586, 640, 478, 640, 470, 625, 276, 625]
+NT += [(357, 543), (420, 590), (443, 555), (343, 421), (540, 428), (290, 440), (525, 610), (390, 560), (270, 400), (470, 440)]
 NT = [t for t in NT if open_sky(*t, GARDEN)]
 TREES = [[], [], [[x, y, size(i)] for i, (x, y) in enumerate(NT)], [], [[x, y, size(i + 3)] for i, (x, y) in enumerate(ST)], [], []]
 # escalators: middle x, y, the way they climb (0 east, 90 south, 180 west), from level, to level, kind
@@ -195,15 +202,21 @@ lot(3, "Celsius Coffee", "K-05", [334, 835, 370, 835, 370, 855, 334, 855], YEL)
 real["courts"] = {"l": 4, "x": 422, "y": 781, "a": -.0655, "w": 16.1, "d": 13.7, "at": [[-7.3, 6.7, 0, "1"], [-7.3, -1.5, 0, "2"], [-7.3, -9.7, 0, "3"], [8.6, -5, 1, "Lounge"]]}
 # the tree houses are joined by raised decks, with open steps up from the garden; which way the decks run is my guess
 DK = lambda *p: [list(p), [], "deck"]
-real["floors"][3] += [DK(343, 462, 425, 462, 452, 444, 466, 456, 474, 490, 466, 500, 446, 500, 404, 498, 398, 486, 350, 486, 332, 504, 318, 548, 302, 546, 314, 498, 343, 474), DK(448, 498, 464, 498, 462, 508, 468, 522, 482, 527, 494, 525, 498, 547, 482, 549, 468, 542, 450, 526)]
-real["floors"][4] += [DK(343, 462, 413, 462, 413, 487, 343, 487), DK(494, 496, 572, 496, 572, 512, 494, 512)]
+real["floors"][3] += [DK(374, 504, 372, 486, 380, 480, 384, 452, 396, 447, 372, 414, 381, 401, 402, 420, 412, 434, 417, 452, 415, 466, 414, 504),
+                      DK(376, 488, 376, 504, 346, 524, 332, 546, 325, 555, 314, 549, 317, 536, 334, 514, 340, 500), DK(412, 488, 412, 504, 438, 514, 450, 536, 464, 562, 474, 554, 463, 531, 459, 511, 444, 503, 424, 494)]
+real["floors"][4] += [DK(250, 455, 334, 455, 334, 470, 250, 470), DK(468, 469, 592, 469, 592, 485, 468, 485)]
 # s: open steps, h: the hedge-lined steps from the garden to the Centre Court
-real["esc"] += [[372, 500, 270, 2, 3, "s"], [427, 482, 180, 3, 4, "s"], [452, 604, 90, 2, 4, "h"]]
+real["esc"] += [[373, 404, 41, 2, 3, "s"], [452, 604, 90, 2, 4, "h"]]
 real["parked"] = [[2, x, 825, 0] for x in range(212, 452, 27) if abs(x - 320) > 14] + [[2, x, 778, 180] for x in range(520, 640, 27)]
 real["cross"] = [[2, 320, 786, 320, 818]]
+real["bare"] = [444, 474]   # the one tree house with nothing growing on it
 # short stretches of walkway the sign shows but my tracing missed, so nobody's door opens onto nothing
 AP = lambda x0, y0, x1, y1: [[x0, y0, x1, y0, x1, y1, x0, y1], [], "walk"]
 for lv in (4, 5): real["floors"][lv].append(AP(117, 312, 252, 342))
+# Tamarind Suites, from satellite: blocks along one line, [from, to, back, front, bottom, top (metres), kind 0 pale 1 dark, folded top]
+real["suites"] = {"o": [217, 1459], "a": -.1147, "blocks": [[0, 480, -112, -55, 22, 46.8, 0, 0], [25, 305, -108, -62, 49.6, 105.4, 0, 1], [40, 290, -62, -40, 22, 117.8, 1, 0], [25, 305, -40, 0, 22, 105.4, 0, 1],
+  [334, 730, 22, 60, 22, 80, 1, 0], [328, 440, 14, 72, 22, 81, 0, 1], [452, 478, 14, 72, 22, 81, 0, 1], [490, 628, 14, 72, 22, 81, 0, 1], [640, 665, 14, 72, 22, 81, 0, 1], [677, 735, 14, 72, 22, 81, 0, 1], [490, 735, -45, 14, 22, 81, 0, 1]],
+  "plaza": [350, 1440, 417, 1439, 438, 1524, 354, 1524], "sign": [417, 1603, -.06]}
 real["floors"][3].append(AP(788, 1262, 832, 1350))
 real["floors"][6] += [AP(495, 640, 530, 870), AP(600, 1118, 641, 1166), AP(222, 1200, 334, 1246)]
 gone = sorted(set(NAME) - used)
