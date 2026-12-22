@@ -1,0 +1,19 @@
+name: Titan brain test
+
+# Runs the real on-device AI model with Titan's instructions and checks its answers. Only on the titan-brain branch.
+on:
+  push:
+    branches: [titan-brain]
+    paths: ["tools/brain/**", ".github/workflows/brain-test.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q litert-lm==0.21.0
+      - run: python tools/brain/list_models.py
+      - run: python tools/brain/test.py
