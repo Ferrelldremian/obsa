@@ -40,8 +40,14 @@ const Live = (() => {
     chan.on("broadcast", { event: "call" }, ({ payload }) => { if (payload && payload.to === myId) onSignal(payload); });
     chan.on("broadcast", { event: "typing" }, ({ payload }) => { if (payload && payload.to === myId) dispatchEvent(new CustomEvent("drex-typing", { detail: payload })); });
     chan.subscribe(async s => {
-      if (s === "SUBSCRIBED") await chan.track({ id: u.id, username: me.username, name: me.name || me.username, pic: (state.me && state.me.pic) || "", at: Date.now() });
+      if (s === "SUBSCRIBED") await chan.track({ id: u.id, username: me.username, name: me.name || me.username, pic: (state.me && state.me.pic) || "", at: Date.now(), doing });
     });
+  }
+  // what you're doing right now ("Playing Dungeon Party", "On the map", "Away"), shown next to your name to other people on DREX
+  let doing = "", doT = 0;
+  function setDoing(t) {
+    if (t === doing) return; doing = t; clearTimeout(doT);
+    doT = setTimeout(() => { const u = Cloud.user, me = Cloud.me; if (chan && u && me) chan.track({ id: u.id, username: me.username, name: me.name || me.username, pic: (state.me && state.me.pic) || "", at: Date.now(), doing }).catch(() => {}); }, 1500);
   }
   function stop() { if (chan) { try { Cloud.sb.removeChannel(chan); } catch (e) {} } chan = null; myId = null; online.clear(); dispatchEvent(new CustomEvent("drex-online")); }
   function send(to, data) { if (chan) chan.send({ type: "broadcast", event: "call", payload: Object.assign({ to, from: myId, id: call && call.id }, data) }); }
@@ -220,6 +226,6 @@ const Live = (() => {
   }
   addEventListener("pagehide", () => { if (call) hangup(); });
 
-  return { sync, stop, callUser, online, isOnline: id => online.has(id), inCall: () => !!call, typing: to => ping(to, "typing"), ping };
+  return { sync, stop, setDoing, callUser, online, isOnline: id => online.has(id), inCall: () => !!call, typing: to => ping(to, "typing"), ping };
 })();
 window.Live = Live;   // lets the games inside the phone start a call

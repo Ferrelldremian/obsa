@@ -240,7 +240,11 @@ const Phone = (() => {
   }
   // tell the server what you're doing (the owner sees it in Admin)
   let stNow = "", stAt = 0;
-  function status(t, force) { stNow = t || stNow; if (typeof Cloud === "undefined" || !Cloud.sb || !Cloud.user) return; if (!force && Date.now() - stAt < 4000) return; stAt = Date.now(); Cloud.sb.rpc("set_status", { s: stNow }).then(() => {}, () => {}); }
+  // other people only see the game's name, never which other app you're in, and nothing at all if it's turned off in Settings
+  function share() { if (typeof Live === "undefined" || !Live.setDoing) return; const m = /^(?:In|Playing) (.+)$/.exec(stNow), n = m && m[1];
+    Live.setDoing(!opt("showdoing", true) ? "" : document.hidden ? "Away" : n === "Maps" || n === "Place Map" ? "On the map" : n && (/^Werewolf|^Skin Duel|^Card Flip|^Gap Runner/.test(n) || [GAMES, GROUP, DUOS, CARDS].some(a => a.some(g => g.name === n))) ? "Playing " + n : ""); }
+  document.addEventListener("visibilitychange", share);
+  function status(t, force) { stNow = t || stNow; share(); if (typeof Cloud === "undefined" || !Cloud.sb || !Cloud.user) return; if (!force && Date.now() - stAt < 4000) return; stAt = Date.now(); Cloud.sb.rpc("set_status", { s: stNow }).then(() => {}, () => {}); }
   setInterval(() => status(document.hidden ? "Away" : stNow || "On the home screen", true), 60000);
   function home() {
     status("On the home screen");
@@ -312,7 +316,7 @@ const Phone = (() => {
     const name = bot ? bot.n : user.name || user.username, pic = bot ? `avatars/${bot.h}.jpg` : user.pic, on = user && isOn(user.id);
     const s = screen(name, `<div class="card"><div class="bigav ${bot ? "bot" : on ? "on" : "off"}" style="${pic ? `background-image:url(${pic})` : ""}">${pic ? "" : esc((user.username || "?").slice(0, 2).toUpperCase())}</div>
       <h2>${esc(name)}</h2><p>${bot ? `${esc(bot.roleName)} · scripted character` : "@" + esc(user.username)}</p>
-      ${user ? `<p class="st ${on ? "on" : ""}">${on ? "● ONLINE" : "● OFFLINE"}</p>` : ""}
+      ${user ? `<p class="st ${on ? "on" : ""}">${on ? "● " + esc(((Live.online.get(user.id) || {}).doing || "Online").toUpperCase()) : "● OFFLINE"}</p>` : ""}
       <div class="btns"><button id="phCall" class="g">CALL</button><button id="phText" class="g">MESSAGE</button><button id="phProf">PROFILE</button></div></div>`, "tt", same, () => contactCard({ bot, user }, true));
     const cb = s.querySelector("#phCall"), tb = s.querySelector("#phText"), pb = s.querySelector("#phProf");
     if (bot) {
@@ -1266,7 +1270,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 96;
+  const APP_V = 97;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1278,6 +1282,7 @@ const Phone = (() => {
         <div class="sec">${sk === "gta6" ? "Wallpaper" : sk === "gta5" ? "Colour" : "Home screen"}</div><div class="swatches">${THEMES.map((t, i) => `<button data-t="${i}" class="${i === th ? "on" : ""}" style="--c:${t[1]}" aria-label="${t[0]}"></button>`).join("")}</div>
         <div class="sec">Phone</div>
         <button class="row" id="phNtf">Notifications for messages and calls<span class="tog ${Notify.on() ? "on" : ""}"></span></button>
+        ${Cloud.user ? `<button class="row" id="phDoing">Show people what I'm playing<span class="tog ${opt("showdoing", true) ? "on" : ""}"></span></button>` : ""}
         <button class="row" id="phSnd">Phone sounds<span class="tog ${opt("sound", true) ? "on" : ""}"></span></button>
         ${opt("sound", true) ? `<button class="row" id="phVol">Sound volume<span class="val">${["Quiet", "Normal", "Loud"][opt("vol", 1)] || "Normal"}</span></button>` : ""}
         ${navigator.vibrate ? `<button class="row" id="phVib">Vibrate on taps<span class="tog ${opt("vib", false) ? "on" : ""}"></span></button>` : ""}
@@ -1297,6 +1302,7 @@ const Phone = (() => {
       s.querySelectorAll("[data-dx]").forEach(b => b.onclick = () => { setOpt("dxlook", b.dataset.dx); skin(opt("skin", "tank")); beep(1100, .05); draw(); });
       s.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { setOpt("theme", +b.dataset.t); theme(+b.dataset.t); beep(990, .04); draw(); });
       s.querySelector("#phNtf").onclick = async () => { await Notify.toggle(); draw(); };
+      const dg = s.querySelector("#phDoing"); if (dg) dg.onclick = () => { setOpt("showdoing", !opt("showdoing", true)); share(); draw(); beep(); };
       s.querySelector("#phSnd").onclick = () => { setOpt("sound", !opt("sound", true)); draw(); beep(); };
       const on = (id, fn) => { const b = s.querySelector(id); if (b) b.onclick = fn; };
       on("#phVol", () => { setOpt("vol", (opt("vol", 1) + 1) % 3); draw(); beep(); });
@@ -1362,8 +1368,14 @@ const Phone = (() => {
     appColors(APPS.find(a => a.id === "msg")); chat({ id: data.id, username: data.username, name: data.name, pic: urls[data.avatar_path] || "" });
   }
   function launch(id, src) { if (!el || el.hidden) open(true); const a = APPS.find(x => x.id === id); if (!a) return; appColors(a); if (src) frame(a.name, src); else a.go(); }
-  return { open, close, openApp: launch, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };
+  // a message sent from inside another app, like the map; returns an error or nothing
+  async function quickMsg(uid, text) {
+    if (!Cloud.user || !text) return "Log in first"; const { error } = await Cloud.sb.from("messages").insert({ recipient: uid, body: String(text).slice(0, 1000) }).then(r => r, e => ({ error: e }));
+    if (error) return error.message || "Couldn't send"; accept(uid); pushTo(uid, "msg", text); if (typeof Missions !== "undefined") Missions.track("msg"); return "";
+  }
+  return { people, quickMsg, open, close, openApp: launch, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };
 })();
+window.Phone = Phone;   // lets the map message people
 
 // apply the saved phone style and DREX look right away, even if the phone isn't opened (links straight to a post)
 (function () {
