@@ -19,7 +19,7 @@ const Titan = (() => {
   const $ = q => root && root.querySelector(q);
   const pick = a => a[Math.random() * a.length | 0];
   const norm = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
-  const mine = () => { const m = (typeof Cloud !== "undefined" && Cloud.me) || {}; return (m.name || m.username || "").split(" ")[0]; };
+  const mine = () => { const cn = load("callme", "name"); if (cn !== "name") return cn === "none" ? "" : cn; const m = (typeof Cloud !== "undefined" && Cloud.me) || {}; return (m.name || m.username || "").split(" ")[0]; };
 
   // ---------- voice out ----------
   let voices = [];
@@ -34,16 +34,30 @@ const Titan = (() => {
     const gb = en.filter(v => /GB|UK/i.test(v.lang + v.name)), good = a => a.find(v => MAN.test(v.name) && !/female/i.test(v.name) && /natural|enhanced|premium|online/i.test(v.name)) || a.find(v => MAN.test(v.name) && !/female/i.test(v.name));
     return good(gb) || gb[0] || good(en) || en[0] || null;
   }
-  function hush() { speakId++; if (synth) try { synth.cancel(); } catch (e) {} }
+  function hush() { speakId++; if (typeof TitanVoice !== "undefined") TitanVoice.stop(); if (synth) try { synth.cancel(); } catch (e) {} }
   function speak(text) {
     hush(); const id = speakId; stopMic();
-    if (!synth || load("mute", false) || !text) { set("idle"); return after(id); }
+    if (load("mute", false) || !text) { set("idle"); return after(id); }
+    if (ownVoice()) return ownSay(text, id);
+    phoneSay(text, id);
+  }
+  // Titan's own voice (titan-voice.js) once it's been downloaded; the phone's built-in voice until then
+  const VT = typeof TitanVoice !== "undefined" && TitanVoice.ok ? TitanVoice : null; let got = load("own", false), wake = 0;
+  const ownVoice = () => VT && got && !load("phone", false), who = () => load("who", "winston"), type = () => load("type", "butler"), pace = () => load("pace", "normal");
+  const split = (text, max) => (text.replace(/[*_#“”]/g, "").replace(/📍/g, "").match(/[^.!?]+(?:[.!?]+(?=\s|$)|[.!?](?=\S)|$)+/g) || [text]).reduce((a, x) => { if (a.length && (a[a.length - 1] + x).length < max) a[a.length - 1] += x; else a.push(x); return a; }, []).map(x => x.trim()).filter(Boolean);
+  function ownSay(text, id) {
+    set("thinking"); let on = false; const late = setTimeout(() => { if (!on && id === speakId) { VT.stop(); phoneSay(text, id); } }, 12000);
+    VT.say(split(text, 90), who(), type(), pace(), { start() { on = true; clearTimeout(late); if (id === speakId) set("speaking"); }, done() { if (id === speakId) { set("idle"); after(id); } },
+      fail(e) { clearTimeout(late); console.warn("titan voice", e); if (id === speakId && !on) phoneSay(text, id); else if (id === speakId) { set("idle"); after(id); } } });
+  }
+  function phoneSay(text, id) {
+    if (!synth) { set("idle"); return after(id); }
     // said a sentence or two at a time, because some browsers go silent halfway through long speech
-    const v = voice(), man = v && MAN.test(v.name) && !/female/i.test(v.name), parts = (text.replace(/[*_#“”]/g, "").replace(/📍/g, "").match(/[^.!?]+(?:[.!?]+(?=\s|$)|[.!?](?=\S)|$)+/g) || [text]).reduce((a, x) => { if (a.length && (a[a.length - 1] + x).length < 170) a[a.length - 1] += x; else a.push(x); return a; }, []);
+    const v = voice(), man = v && MAN.test(v.name) && !/female/i.test(v.name), parts = split(text, 170);
     set("speaking"); let guard; const next = () => {
       clearTimeout(guard); if (id !== speakId) return; const p = parts.shift(); if (!p) { set("idle"); return after(id); }
       const u = new SpeechSynthesisUtterance(p.trim()); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
-      u.pitch = man ? .85 : .7; u.rate = 1.02; speak.u = u;   // keep a reference: some browsers drop the utterance otherwise
+      u.pitch = { deep: .5, robot: .3 }[type()] || (man ? .85 : .7); u.rate = { slow: .85, fast: 1.25 }[pace()] || 1.02; speak.u = u;   // keep a reference: some browsers drop the utterance otherwise
       let ended = false; const done = () => { if (!ended) { ended = true; next(); } }; guard = setTimeout(done, 3500 + p.length * 110);   // some phones never say they've finished
       u.onend = done; u.onerror = done; u.onboundary = () => { level = 1; }; try { synth.speak(u); } catch (e) { done(); }
     }; next();
@@ -403,6 +417,14 @@ const Titan = (() => {
     }
     if (signedIn() && (m = /^(?:where(?:'s| is)|find|locate)\s+(.+)$/i.exec(t))) { const b = best(m[1], await people(), userNames); if (b && b.s >= .82) return whereIs(b.x); }
 
+    // changing the voice by asking
+    if (VT && (m = /^(?:use|be|talk like|sound like|speak like|switch to|change to|change (?:your |the )?voice to|use the)\s+(?:a |an |the )?(.+?)(?:\s+voice)?$/i.exec(t) || /^([a-z ]+?) voice$/i.exec(t))) {
+      const q = norm(m[1]), v = VT.VOICES.find(x => norm(x.n) === q) || VT.VOICES.find(x => ` ${norm(x.d)} `.includes(` ${q} `)), k = VT.TYPES.find(x => norm(x[1]) === q || x[0] === q);
+      if (v || k) { if (v) { save("who", v.id); save("phone", false); } if (k) save("type", k[0]); return say(got ? HELLO() : "Set. Download my voices to hear it.", got ? [] : [{ t: "Get voices", go: pickVoice }]); }
+    }
+    if ((m = /^(?:talk|speak|go) (slower|faster|normally|normal speed|slow|fast)$/i.exec(t))) { save("pace", /slow/i.test(m[1]) ? "slow" : /fast/i.test(m[1]) ? "fast" : "normal"); return say("How's this?"); }
+    if ((m = /^call me (sir|ma'am|madam|boss|captain|by my name|my name)$/i.exec(t))) { save("callme", /name/i.test(m[1]) ? "name" : m[1].toLowerCase().replace("madam", "ma'am")); return say(`As you wish${mine() ? ", " + mine() : ""}.`); }
+
     // Titan's own questions
     if (/^(quiz|quiz me|give me a quiz|start a quiz|test me|trivia|play trivia|ask me (some )?(questions|trivia)|play a quiz)$/.test(n)) return quiz();
     if (/^(ask me (something|a question|anything)|talk to me|let s (talk|chat)|chat|i m bored|bored)( with me)?$/.test(n)) return askMe();
@@ -412,7 +434,7 @@ const Titan = (() => {
     if (/^how (are|r) (you|u)|^how s it going|^you okay/.test(n)) return need(pick(["Running smoothly. How about you?", "All systems fine. How are you doing?"]), r => /bad|sad|tired|not (good|great|ok)|awful|terrible|sick|stress|upset|lonely/i.test(r) ? say("I'm sorry it's a rough one. Talking to someone you trust can help. I can call or message someone for you.") : say(pick(["Good to hear.", "Glad to hear it.", "Nice. What's next?"])));
     if (/^how old are you|when were you (made|born|built)/.test(n)) return say("I was switched on in December 2026, so I'm new here.");
     if (/^(repeat|say (that|it) again|what did you say|pardon|sorry)$/.test(n)) return say(lastSaid || "I haven't said anything yet.");
-    if (/^(change|switch|pick|choose)( your| the)? voice|^voices?$/.test(n)) return pickVoice();
+    if (/^(change|switch|pick|choose|show)( me)?( your| the| my)? voices?|^voices?$|^voice (settings|options|menu)/.test(n)) return pickVoice();
     if (/^what s the difference|^why |^should i /.test(n) && t.length > 12) return say("That's a good one for Claude.", [{ t: "Ask Claude", go: toClaude(t) }]);
 
     // people
@@ -508,7 +530,7 @@ const Titan = (() => {
     const frame = t => {
       if (gone || !cv.isConnected) { ro && ro.disconnect(); return; } raf = requestAnimationFrame(frame); if (document.hidden) return;
       const dt = Math.min(.05, (t - last) / 1000); last = t; const T = t / 1000, to = COL[state] || COL.idle; for (let k = 0; k < 3; k++) now[k] += (to[k] - now[k]) * Math.min(1, dt * 6);
-      level = Math.max(0, level - dt * 2.4); const busy = state === "speaking" ? .35 + .3 * Math.abs(Math.sin(T * 7) * Math.sin(T * 3.1)) : state === "listening" ? .18 : state === "thinking" ? .12 : .04; lv += (Math.min(1, busy + level * .5) - lv) * Math.min(1, dt * 9);
+      level = Math.max(VT ? VT.level() : 0, level - dt * 2.4); const busy = state === "speaking" ? .35 + .3 * Math.abs(Math.sin(T * 7) * Math.sin(T * 3.1)) : state === "listening" ? .18 : state === "thinking" ? .12 : .04; lv += (Math.min(1, busy + level * .5) - lv) * Math.min(1, dt * 9);
       if (!calm) spin += dt * (state === "thinking" ? 2.4 : state === "idle" ? .35 : .8);
       c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); const cx = W / 2, cy = H / 2, R = Math.min(W, H) * .31, rgb = now.map(Math.round).join(",");
       let g = c.createRadialGradient(cx, cy, 0, cx, cy, R * 1.65); g.addColorStop(0, `rgba(${rgb},${.42 + lv * .4})`); g.addColorStop(.35, `rgba(${rgb},.13)`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -523,18 +545,39 @@ const Titan = (() => {
   }
   function paint() { const f = $("#ttFree"), m = $("#ttMute"); if (f) { f.classList.toggle("on", load("free", false)); f.setAttribute("aria-pressed", load("free", false)); } if (m) { m.classList.toggle("on", !load("mute", false)); m.setAttribute("aria-pressed", !load("mute", false)); m.textContent = load("mute", false) ? "Voice off" : "Voice on"; } set(state); }
 
+  // ---------- the voice menu ----------
+  const HELLO = () => `This is how I sound now${mine() ? ", " + mine() : ""}. What can I do for you?`;
+  let getting = -1;
+  async function getVoices() {
+    if (getting >= 0) return; getting = 0; pickVoice(); const fine = await VT.use(p => { getting = p; const b = $("#tvBar i"); if (b) b.style.width = Math.round(p * 100) + "%"; const l = $("#tvPc"); if (l) l.textContent = p < 1 ? Math.round(p * 100) + "%" : "Getting ready"; });
+    getting = -1; if (fine) { got = true; save("own", true); save("phone", false); if (!gone && $("#ttList .tv")) { pickVoice(); speak(HELLO()); } } else if ($("#ttList .tv")) { pickVoice(); line2("The download didn't finish. Check your internet and try again."); }
+  }
+  const line2 = t => { const o = $("#ttOut"); if (o) o.textContent = t; };
   function pickVoice() {
-    const en = enVoices(), cur = voice(); if (!en.length) return say("This browser only has its own default voice.");
-    line("Pick my voice. I'll use it every time.", [], en.slice().sort((a, b) => (/GB|UK/i.test(b.lang) - /GB|UK/i.test(a.lang)) || a.name.localeCompare(b.name)).slice(0, 24).map(v => ({ t: v.name.replace(/^(Microsoft|Google) /, "").replace(/ - .*/, ""), s: `${{ "en-GB": "British", "en-US": "American", "en-AU": "Australian", "en-IN": "Indian", "en-IE": "Irish", "en-ZA": "South African" }[v.lang.replace("_", "-")] || v.lang}${cur && v.voiceURI === cur.voiceURI ? " · in use" : ""}`, go: () => { save("voice", v.voiceURI); if (load("mute", false)) { save("mute", false); paint(); } pickVoice(); speak("This is my voice now. How do I sound?"); } })));
+    byVoice = false; line(got ? "Choose how I sound." : "Tap a voice to hear it."); const l = $("#ttList"), phone = load("phone", false) || !VT, en = enVoices(), cur = voice(), opt2 = (k, now, list) => `<div class="tvopt" role="group">${list.map(([v, n]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${v === now}" class="${v === now ? "on" : ""}">${esc(n)}</button>`).join("")}</div>`;
+    l.innerHTML = `<div class="tv">${!VT ? "" : getting >= 0 ? `<div class="tvget"><b>Downloading my voices <span id="tvPc">${Math.round(getting * 100)}%</span></b><div id="tvBar"><i style="width:${getting * 100}%"></i></div><small>Keep DREX open.</small></div>` : got ? "" : `<div class="tvget"><b>Get my real voices</b><small>37 MB, one time and free. After that I sound the same on every phone.</small><button id="tvGet">Download</button></div>`}
+      ${VT ? `<h3>Voice</h3><div class="tvwho">${VT.VOICES.map(v => `<button data-who="${v.id}" aria-pressed="${!phone && who() === v.id}" class="${!phone && who() === v.id ? "on" : ""}"><b>${v.n}</b><small>${v.d}</small></button>`).join("")}</div>` : ""}
+      <h3>Type</h3>${opt2("type", type(), VT ? VT.TYPES : [["butler", "Natural"], ["deep", "Deep"], ["robot", "Robot"]])}
+      <h3>Speed</h3>${opt2("pace", pace(), [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]])}
+      <h3>I call you</h3>${opt2("callme", load("callme", "name"), [["name", "Your name"], ["sir", "Sir"], ["ma'am", "Ma'am"], ["boss", "Boss"], ["captain", "Captain"], ["none", "Nothing"]])}
+      ${en.length ? `<h3>Your phone's own voices</h3><select id="tvPhone" aria-label="Your phone's own voices"><option value="">${VT ? "Don't use" : "Automatic"}</option>${en.map(v => `<option value="${esc(v.voiceURI)}" ${phone && cur && v.voiceURI === cur.voiceURI ? "selected" : ""}>${esc(v.name.replace(/^(Microsoft|Google) /, ""))} (${esc(v.lang)})</option>`).join("")}</select>` : ""}
+      ${VT ? `<small class="tvby">Voices: Piper, trained on the VCTK recordings, University of Edinburgh (CC BY 4.0). Not a copy of anyone from a film.</small>` : ""}</div>`;
+    const hearIt = () => { hush(); VT && VT.unlock(); if (load("mute", false)) { save("mute", false); paint(); } if (got || load("phone", false) || !VT) return speak(HELLO()); set("speaking"); const id = speakId; VT.sample(who(), type()).then(ms => { if (ms) setTimeout(() => { if (id === speakId) set("idle"); }, ms + 200); }, () => { set("idle"); line2("I can't play that without the internet."); }); };
+    const keep = l.scrollTop, redo = () => { const box = root, y = box.scrollTop; pickVoice(); box.scrollTop = y; };
+    if ($("#tvGet")) $("#tvGet").onclick = () => { VT.unlock(); hush(); getVoices(); };
+    l.querySelectorAll("[data-who]").forEach(b => b.onclick = () => { save("who", b.dataset.who); save("phone", false); redo(); hearIt(); });
+    l.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { save(b.dataset.k, b.dataset.v); redo(); hearIt(); });
+    if ($("#tvPhone")) $("#tvPhone").onchange = e => { const v = e.target.value; save("voice", v); save("phone", !!v); redo(); hearIt(); };
   }
   function open(same) {
     gone = true; cancelAnimationFrame(raf); P.colors();
-    const s = P.screen("Titan", `<div class="ttbox"><div class="ttopt">${SR ? `<button id="ttFree">Hands-free</button>` : ""}<button id="ttVoice">Change voice</button><button id="ttMute"></button></div>
+    const s = P.screen("Titan", `<div class="ttbox"><div class="ttopt">${SR ? `<button id="ttFree">Hands-free</button>` : ""}<button id="ttVoice">Voices</button><button id="ttMute"></button></div>
       <button class="ttorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas><span id="ttState"></span></button>
       <div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
       <div class="ttchips">${["Brief me", "Quiz me", "Ask me something"].concat(owner() ? ["What did Claude do?", "How are my games?", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
       <form class="ttform" id="ttForm"><input id="ttIn" placeholder="Or type to Titan" autocomplete="off" maxlength="300" aria-label="Type to Titan"><button aria-label="Send">➤</button></form>
       ${SR ? `<div class="ttnote">Your browser turns speech into text, usually on Google's or Apple's servers. DREX doesn't save it.</div>` : ""}</div>`, "titan", same, () => open(true));
+    if (VT) { VT.unlock(); if (got) VT.has().then(h => { if (!h) { got = false; save("own", false); } else if (!wake) { wake = 1; VT.use(); } }); }
     root = s; gone = false; pending = null; askBody = null; state = "idle"; paint(); core(s.querySelector("canvas"));
     P.onLeave(() => { gone = true; pending = null; askBody = null; stopMic(); hushSoon(); cancelAnimationFrame(raf); root = null; });
     $("#ttMic").onclick = () => { if (state === "listening") { const r = rec; if (r) try { r.stop(); } catch (e) {} return; } hush(); set("idle"); micFails = 0; byVoice = true; startMic(); };
@@ -543,7 +586,8 @@ const Titan = (() => {
     $("#ttMute").onclick = () => { const m = !load("mute", false); save("mute", m); if (m) { hush(); set("idle"); } paint(); if (!m) speak("Voice on."); };
     $("#ttVoice").onclick = () => { hush(); stopMic(); byVoice = false; pickVoice(); };
     if ($("#ttFree")) $("#ttFree").onclick = () => { const f = !load("free", false); save("free", f); micFails = 0; paint(); if (f) say("Hands-free is on. Start with my name: Titan."); else { stopMic(); set("idle"); line("Hands-free is off. Tap the core to talk."); } };
-    if (!same) say(pick([`Titan online${mine() ? ". Hello, " + mine() : ""}. What do you need?`, `I'm awake${mine() ? ", " + mine() : ""}. What's the job?`])); else line("Ready when you are.");
+    s.addEventListener("pointerdown", () => VT && VT.unlock());
+    if (!same) say(pick([`Titan online${mine() ? ". Hello, " + mine() : ""}. What do you need?`, `I'm awake${mine() ? ", " + mine() : ""}. What's the job?`]), VT && !got ? [{ t: "Choose my voice", alt: true, go: pickVoice }] : []); else line("Ready when you are.");
   }
   // let "Opening Trio." finish, but don't keep talking over a game
   function hushSoon() { const id = speakId; setTimeout(() => { if (id === speakId) hush(); }, 900); }
