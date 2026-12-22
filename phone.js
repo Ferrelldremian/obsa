@@ -1319,7 +1319,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 113;
+  const APP_V = 114;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1337,6 +1337,8 @@ const Phone = (() => {
         ${navigator.vibrate ? `<button class="row" id="phVib">Vibrate on taps<span class="tog ${opt("vib", false) ? "on" : ""}"></span></button>` : ""}
         <button class="row" id="phH12">12-hour clock<span class="tog ${opt("h12", false) ? "on" : ""}"></span></button>
         <button class="row" id="phCalm">Less animation<span class="tog ${opt("calm", false) ? "on" : ""}"></span></button>
+        ${PANE || typeof Titan === "undefined" ? "" : `<div class="sec">Titan</div>
+        <button class="row" id="phTitan" role="switch" aria-checked="${Titan.over.on()}">Titan button on every app<span class="tog ${Titan.over.on() ? "on" : ""}"></span></button>`}
         ${PANE ? "" : `<div class="sec">Split Screen</div>
         <button class="row" id="phSplit" role="switch" aria-checked="${splitOn()}">Use several apps at once<span class="tog ${splitOn() ? "on" : ""}"></span></button>
         ${splitOn() ? `<button class="row" id="phSplitGo">Open Split Screen</button>` : ""}`}
@@ -1361,6 +1363,7 @@ const Phone = (() => {
       on("#phVib", () => { setOpt("vib", !opt("vib", false)); draw(); beep(); });
       on("#phH12", () => { setOpt("h12", !opt("h12", false)); tick(); draw(); beep(990, .04); });
       on("#phCalm", () => { setOpt("calm", !opt("calm", false)); document.documentElement.classList.toggle("calm", opt("calm", false)); draw(); beep(990, .04); });
+      on("#phTitan", () => { const y = s.scrollTop; Titan.over.set(!Titan.over.on()); beep(990, .04); draw(); s.scrollTop = y; });
       on("#phSplit", () => { const y = s.scrollTop; setSplit(!splitOn()); beep(990, .04); draw(); s.scrollTop = y; if (splitOn()) toast("Split Screen is on. It's on your home screen, and open games have a split button on the left."); });
       on("#phSplitGo", () => { beep(820, .05); launchApp("split"); });
       on("#phApps", () => { beep(820, .05); appStore(); });

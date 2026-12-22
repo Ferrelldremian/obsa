@@ -12,7 +12,21 @@
 // =====================================================================
 const Titan = (() => {
   let P = null, root = null, state = "idle", rec = null, wantMic = false, hearing = false, pending = null, raf = 0, level = 0, speakId = 0, micFails = 0, gone = true, askBody = null, byVoice = false, soft = false;
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // inside the DREX Android app the browser's own listening and talking don't work, so the app does both (DrexActivity.java)
+  const APP = +(/ DrexApp\/(\d+)/.exec(navigator.userAgent) || [])[1] >= 2, tellApp = q => { try { return prompt(q) || ""; } catch (e) { return ""; } };
+  let ear = null, sayDone = null;
+  class AppEars {
+    start() { ear = this; tellApp("drex-speech:start"); }
+    stop() { tellApp("drex-speech:stop"); }
+    abort() { if (ear === this) ear = null; tellApp("drex-speech:abort"); }
+  }
+  if (APP) window.DrexSpeech_on = (ev, text) => {
+    if (ev === "said") { const f = sayDone; sayDone = null; return f && f(); }
+    const e = ear; if (!e) return;
+    if (ev === "start") e.onstart && e.onstart(); else if (ev === "result") e.onresult && e.onresult({ results: [[{ transcript: text }]] });
+    else if (ev === "error") e.onerror && e.onerror({ error: text }); else if (ev === "end") { ear = null; e.onend && e.onend(); }
+  };
+  const SR = APP ? AppEars : window.SpeechRecognition || window.webkitSpeechRecognition;
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem("drex-titan-" + k)) ?? d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem("drex-titan-" + k, JSON.stringify(v)); } catch (e) {} };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -34,7 +48,7 @@ const Titan = (() => {
     const gb = en.filter(v => /GB|UK/i.test(v.lang + v.name)), good = a => a.find(v => MAN.test(v.name) && !/female/i.test(v.name) && /natural|enhanced|premium|online/i.test(v.name)) || a.find(v => MAN.test(v.name) && !/female/i.test(v.name));
     return good(gb) || gb[0] || good(en) || en[0] || null;
   }
-  function hush() { speakId++; if (typeof TitanVoice !== "undefined") TitanVoice.stop(); if (synth) try { synth.cancel(); } catch (e) {} }
+  function hush() { speakId++; if (typeof TitanVoice !== "undefined") TitanVoice.stop(); if (sayDone) { sayDone = null; tellApp("drex-say:stop"); } if (synth) try { synth.cancel(); } catch (e) {} }
   function speak(text) {
     hush(); const id = speakId; stopMic();
     if (load("mute", false) || !text) { set("idle"); return after(id); }
@@ -53,6 +67,10 @@ const Titan = (() => {
       fail(e) { clearTimeout(late); console.warn("titan voice", e); if (id === speakId && !on) phoneSay(text, id); else if (id === speakId) { set("idle"); after(id); } } });
   }
   function phoneSay(text, id) {
+    if (APP) {
+      set("speaking"); let ended = false; const done = () => { if (ended) return; ended = true; clearTimeout(t); if (id === speakId) { set("idle"); after(id); } }, t = setTimeout(done, 5000 + text.length * 120); sayDone = done;
+      if (tellApp(`drex-say:${{ slow: .85, fast: 1.25 }[pace()] || 1}:${{ deep: .5, robot: .3 }[type()] || .8}:${text}`) !== "ok") done(); return;
+    }
     if (!synth) { set("idle"); return after(id); }
     // said a sentence or two at a time, because some browsers go silent halfway through long speech
     const v = voice(), man = v && MAN.test(v.name) && !/female/i.test(v.name), parts = split(text, 170);
@@ -604,6 +622,7 @@ const Titan = (() => {
     if (/flip a coin|heads or tails|toss a coin/.test(n)) return say(pick(["Heads.", "Tails."]));
     if (/roll (a |the )?(dice|die)/.test(n)) return say(`${1 + (Math.random() * 6 | 0)}.`);
     if (/joke|make me laugh|something funny/.test(n)) return say(pick(JOKES));
+    if (ov && /^(close|exit|bye|goodbye)$/.test(n)) { say("Later."); return void setTimeout(shut, 900); }
     if (/^(go )?(home|to the home screen|close|exit|bye|goodbye)$/.test(n)) { say("Later."); return setTimeout(() => { if (!gone) P.home(); }, cmdr() ? 2200 : 700); }
 
     // searching and opening
@@ -685,17 +704,17 @@ const Titan = (() => {
     if ($("#tvPhone")) $("#tvPhone").onchange = e => { const v = e.target.value; save("voice", v); save("phone", !!v); redo(); hearIt(); };
   }
   function open(same) {
-    gone = true; cancelAnimationFrame(raf); P.colors();
+    shut(); gone = true; cancelAnimationFrame(raf); P.colors();
     const s = P.screen("Titan", `<div class="ttbox"><div class="ttopt">${SR ? `<button id="ttFree">Hands-free</button>` : ""}<button id="ttVoice">Voices</button><button id="ttMute"></button></div>
       <button class="ttorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas><span id="ttState"></span></button>
       <div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
       <div class="ttchips">${["Brief me", "Quiz me", "Ask me something"].concat(owner() ? ["What did Claude do?", "Call me", "Give me an idea", "Any problems?", "How are my games?", "How's my Instagram?", "My ideas", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
       <form class="ttform" id="ttForm">${SR ? `<button type="button" class="ttmic" id="ttTalk" aria-label="Talk to Titan"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>` : ""}<input id="ttIn" placeholder="Or type to Titan" autocomplete="off" maxlength="300" aria-label="Type to Titan"><button class="ttgo" aria-label="Send">➤</button></form>
       ${SR ? `<div class="ttnote">Your browser turns speech into text, usually on Google's or Apple's servers. DREX doesn't save it.</div>` : ""}</div>`, "titan", same, () => open(true));
-    if (VT) { VT.unlock(); const set = have() ? setNow() : got.human ? "human" : got.people ? "people" : ""; if (set) VT.has(set).then(h => { if (!h) { got[set] = false; save(set === "human" ? "ownH" : "own", false); } else if (wake !== set) { wake = set; VT.use(set); } }); }
+    wakeVoice();
     root = s; gone = false; pending = null; askBody = null; state = "idle"; paint(); core(s.querySelector("canvas"));
-    P.onLeave(() => { gone = true; pending = null; askBody = null; stopMic(); hushSoon(); cancelAnimationFrame(raf); root = null; });
-    $("#ttMic").onclick = () => { if (state === "listening") { const r = rec; if (r) try { r.stop(); } catch (e) {} return; } hush(); set("idle"); micFails = 0; byVoice = true; hello = false; startMic(); };
+    P.onLeave(() => { gone = true; pending = null; askBody = null; stopMic(); hushSoon(); cancelAnimationFrame(raf); root = null; bubble(); });
+    bubble(); $("#ttMic").onclick = () => { if (state === "listening") { const r = rec; if (r) try { r.stop(); } catch (e) {} return; } hush(); set("idle"); micFails = 0; byVoice = true; hello = false; startMic(); };
     if ($("#ttTalk")) $("#ttTalk").onclick = () => $("#ttMic").onclick();
     $("#ttForm").onsubmit = e => { e.preventDefault(); const i = $("#ttIn"), v = i.value.trim(); if (!v) return; i.value = ""; i.blur(); hush(); stopMic(); byVoice = soft = false; hear(v); };
     s.querySelectorAll(".ttchips button").forEach(b => b.onclick = () => { hush(); stopMic(); byVoice = soft = false; hear(b.textContent); });
@@ -718,7 +737,46 @@ const Titan = (() => {
   }
   // let "Opening Trio." finish, but don't keep talking over a game
   function hushSoon() { const id = speakId; setTimeout(() => { if (id === speakId && gone) hush(); }, 900); }
-  function setup(api) { P = api; if (typeof PANE !== "undefined" && PANE) return;   // in Split Screen only the main phone rings
-    setInterval(checkAlarms, 1000); nextLook = Date.now() + 25000; setInterval(lookForNews, 5000); }
-  return { setup, open, ask: t => hear(t), _t: { sum, span, clockTime, sim, news, parseFact, answer, convert, timeIn, define, fact } };
+  function wakeVoice() { if (!VT) return; VT.unlock(); const set = have() ? setNow() : got.human ? "human" : got.people ? "people" : ""; if (set) VT.has(set).then(h => { if (!h) { got[set] = false; save(set === "human" ? "ownH" : "own", false); } else if (wake !== set) { wake = set; VT.use(set); } }); }
+
+  // ---------- the overlay: a small Titan button on top of every app, and a panel to talk to him without leaving it ----------
+  let ov = null, dot = null; const overOn = () => load("over", true);
+  function bubble() {
+    if (!P || (typeof PANE !== "undefined" && PANE)) return;
+    if (!dot) {
+      dot = document.createElement("button"); dot.id = "tdot"; dot.setAttribute("aria-label", "Talk to Titan");
+      dot.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500l9 5.200v10.600l-9 5.200-9-5.200V6.700z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.600" fill="currentColor"/></svg>`;
+      document.body.appendChild(dot); let from = null, moved = false;
+      dot.onpointerdown = e => { const r = dot.getBoundingClientRect(); from = { x: e.clientX, y: e.clientY, l: r.left, t: r.top }; moved = false; try { dot.setPointerCapture(e.pointerId); } catch (er) {} };
+      dot.onpointermove = e => { if (!from) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; if (!moved && Math.hypot(dx, dy) < 8) return; moved = true; dot.classList.add("drag"); dot.style.left = from.l + dx + "px"; dot.style.right = "auto"; dot.style.top = from.t + dy + "px"; };
+      // let go: it slides to the nearest side and stays there next time
+      dot.onpointerup = dot.onpointercancel = () => { if (from && moved) { const r = dot.getBoundingClientRect(); save("dot", { s: r.left + r.width / 2 < innerWidth / 2 ? "l" : "r", y: Math.max(.04, Math.min(.86, r.top / innerHeight)) }); putDot(); } from = null; dot.classList.remove("drag"); };
+      dot.onclick = e => { if (moved) { moved = false; e.preventDefault(); return; } talk(); };
+      putDot();
+    }
+    dot.hidden = !overOn() || !!root;
+  }
+  function putDot() { const d = load("dot", { s: "r", y: .24 }); dot.style.top = d.y * 100 + "%"; dot.style.left = d.s === "l" ? "0" : "auto"; dot.style.right = d.s === "l" ? "auto" : "0"; dot.classList.toggle("left", d.s === "l"); }
+  function shut() {
+    if (!ov) return; const x = ov; ov = null; gone = true; pending = null; askBody = null; stopMic(); hushSoon(); cancelAnimationFrame(raf); root = null; state = "idle"; x.remove(); bubble();
+  }
+  function talk() {
+    if (ov || root || ringing || !P) return; P.beep(1180, .05, "sine");
+    const s = document.createElement("div"); s.id = "tov"; s.className = "titan"; s.setAttribute("role", "dialog"); s.setAttribute("aria-label", "Titan");
+    s.innerHTML = `<div class="tovtop"><button class="tovorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas></button><div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="tovx"><button id="tovX" aria-label="Close Titan">✕</button><button id="tovBig" aria-label="Open the Titan app">⤢</button></div></div>
+      <span id="ttState" class="tovst"></span><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
+      <form class="ttform" id="ttForm"><input id="ttIn" placeholder="${SR ? "Or type to Titan" : "Type to Titan"}" autocomplete="off" maxlength="300" aria-label="Type to Titan"><button class="ttgo" aria-label="Send">➤</button></form>`;
+    document.body.appendChild(s); ov = root = s; gone = false; pending = null; askBody = null; state = "idle"; micFails = 0; dot.hidden = true; wakeVoice(); paint(); core(s.querySelector("canvas"));
+    s.onkeydown = e => { if (e.key === "Escape") shut(); }; s.addEventListener("pointerdown", () => VT && VT.unlock());
+    $("#tovX").onclick = () => { P.beep(480, .05); hush(); shut(); }; $("#tovBig").onclick = () => { hush(); P.app("titan"); };
+    $("#ttMic").onclick = () => { if (state === "listening") { if (rec) try { rec.stop(); } catch (e) {} return; } hush(); set("idle"); micFails = 0; byVoice = true; hello = false; startMic(); };
+    $("#ttForm").onsubmit = e => { e.preventDefault(); const i = $("#ttIn"), v = i.value.trim(); if (!v) return; i.value = ""; i.blur(); hush(); stopMic(); byVoice = soft = false; hear(v); };
+    line(SR ? "Go ahead." : "What do you need?"); if (SR) { byVoice = true; hello = false; startMic(); }
+  }
+  function setup(api) {
+    // when Titan opens something from the overlay, the panel gets out of the way
+    const nav = f => (...a) => { shut(); return f(...a); }, things = api.things; P = Object.assign({}, api, { app: nav(api.app), home: nav(api.home), chat: nav(api.chat), call: nav(api.call), things: () => things().map(x => Object.assign({}, x, { go: nav(x.go) })) });
+    if (typeof PANE !== "undefined" && PANE) return;   // in Split Screen only the main phone rings
+    setInterval(checkAlarms, 1000); nextLook = Date.now() + 25000; setInterval(lookForNews, 5000); if (document.body) bubble(); }
+  return { setup, open, over: { on: overOn, set: v => { save("over", !!v); if (!v) shut(); bubble(); } }, ask: t => hear(t), _t: { sum, span, clockTime, sim, news, parseFact, answer, convert, timeIn, define, fact } };
 })();

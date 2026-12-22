@@ -849,14 +849,14 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 #phone .ttorb canvas { position:absolute; inset:0; width:100%; height:100%; }
 #phone .ttorb span { position:absolute; left:0; right:0; bottom:0; font:600 14px system-ui,sans-serif; color:#c6ebff; }
 #phone .titan[data-s=listening] .ttorb span { color:#8dffc4; } #phone .titan[data-s=thinking] .ttorb span { color:#d7bcff; } #phone .titan[data-s=speaking] .ttorb span { color:#e2f6ff; }
-#phone .ttsay { text-align:center; min-height:92px; max-height:180px; overflow:auto; display:flex; flex-direction:column; gap:6px; }
-#phone #ttHeard { font-size:14px; line-height:1.35; color:#b9adb6; min-height:19px; margin:0; } #phone #ttOut { font-size:19px; line-height:1.4; font-weight:500; margin:0; text-wrap:balance; overflow-wrap:anywhere; }
-#phone .ttacts { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; } #phone .ttacts:empty { display:none; }
-#phone .ttacts button { border:0; border-radius:14px; padding:12px 20px; font:700 16px system-ui,sans-serif; background:#4cc3ff; color:#03121d; min-width:92px; } #phone .ttacts button.alt { background:#ffffff24; color:#fff; }
+:is(#phone,#tov) .ttsay { text-align:center; min-height:92px; max-height:180px; overflow:auto; display:flex; flex-direction:column; gap:6px; }
+:is(#phone,#tov) #ttHeard { font-size:14px; line-height:1.35; color:#b9adb6; min-height:19px; margin:0; } :is(#phone,#tov) #ttOut { font-size:19px; line-height:1.4; font-weight:500; margin:0; text-wrap:balance; overflow-wrap:anywhere; }
+:is(#phone,#tov) .ttacts { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; } :is(#phone,#tov) .ttacts:empty { display:none; }
+:is(#phone,#tov) .ttacts button { border:0; border-radius:14px; padding:12px 20px; font:700 16px system-ui,sans-serif; background:#4cc3ff; color:#03121d; min-width:92px; } :is(#phone,#tov) .ttacts button.alt { background:#ffffff24; color:#fff; }
 #phone .ttchips { display:flex; gap:8px; overflow-x:auto; margin:0 -14px; padding:2px 14px; scrollbar-width:none; } #phone .ttchips::-webkit-scrollbar { display:none; }
 #phone .ttchips button { flex:none; border:0; border-radius:12px; background:#ffffff1c; color:#fff; padding:11px 14px; font:500 14px system-ui,sans-serif; }
-#phone .ttform { display:flex; gap:8px; } #phone .ttform input { flex:1; min-width:0; border:1px solid #ffffff2e; border-radius:14px; background:#ffffff14; color:#fff; padding:13px 14px; font:16px system-ui,sans-serif; } #phone .ttform input::placeholder { color:#b3a7b0; }
-#phone .ttform button { border:0; border-radius:14px; background:#ffffff24; color:#fff; width:50px; font-size:18px; }
+:is(#phone,#tov) .ttform { display:flex; gap:8px; } :is(#phone,#tov) .ttform input { flex:1; min-width:0; border:1px solid #ffffff2e; border-radius:14px; background:#ffffff14; color:#fff; padding:13px 14px; font:16px system-ui,sans-serif; } :is(#phone,#tov) .ttform input::placeholder { color:#b3a7b0; }
+:is(#phone,#tov) .ttform button { border:0; border-radius:14px; background:#ffffff24; color:#fff; width:50px; font-size:18px; }
 #phone .ttnote { font-size:12px; line-height:1.35; color:#a2969f; text-align:center; }
 .ttcall { position:fixed; inset:0; z-index:99999; background:radial-gradient(circle at 50% 34%,#0b3350,#04080d 65%); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
 #phone .screen > .ttcall { position:absolute; }
@@ -865,18 +865,27 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 .ttring i { position:absolute; inset:10px; border-radius:50%; border:3px solid #4cc3ff; animation:ttr 1.8s infinite ease-out; } .ttring i + i { animation-delay:.6s; } @keyframes ttr { to { transform:scale(1.7); opacity:0; } }
 .ttcb { display:flex; gap:16px; margin-top:34px; } .ttcb button { border:0; border-radius:16px; padding:15px 28px; font:700 17px system-ui,sans-serif; color:#fff; background:#c92a2a; min-width:124px; } .ttcb button.ok { background:#2b8a3e; }
 @media (prefers-reduced-motion:reduce) { .ttring i { animation:none; } }
-#phone .ttlist { display:flex; flex-direction:column; gap:7px; } #phone .ttlist:empty { display:none; }
-#phone .ttlist h3 { font:700 14px system-ui,sans-serif; color:#9fdcff; margin:8px 2px 0; }
-#phone .ttrow { border:0; text-align:left; width:100%; border-radius:12px; background:#ffffff17; color:#fff; padding:11px 13px; font:15px/1.35 system-ui,sans-serif; } #phone .ttrow b { display:block; font-weight:600; overflow-wrap:anywhere; } #phone .ttrow small { color:#c5b9c1; font-size:13px; }
+:is(#phone,#tov) .ttlist { display:flex; flex-direction:column; gap:7px; } :is(#phone,#tov) .ttlist:empty { display:none; }
+:is(#phone,#tov) .ttlist h3 { font:700 14px system-ui,sans-serif; color:#9fdcff; margin:8px 2px 0; }
+:is(#phone,#tov) .ttrow { border:0; text-align:left; width:100%; border-radius:12px; background:#ffffff17; color:#fff; padding:11px 13px; font:15px/1.35 system-ui,sans-serif; } :is(#phone,#tov) .ttrow b { display:block; font-weight:600; overflow-wrap:anywhere; } :is(#phone,#tov) .ttrow small { color:#c5b9c1; font-size:13px; }
 /* Titan's voice menu */
-#phone .tv { display:flex; flex-direction:column; gap:9px; padding-bottom:6px; } #phone .tv h3 { margin:8px 2px 0; }
-#phone .tvwho { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #phone .tvwho button { text-align:left; border:2px solid transparent; border-radius:14px; background:#ffffff17; color:#fff; padding:11px 12px; font:15px/1.3 system-ui,sans-serif; } #phone .tvwho b { display:block; font-size:16px; } #phone .tvwho small { color:#c5b9c1; font-size:12.5px; }
-#phone .tvwho button.on { border-color:#4cc3ff; background:#2ea8ff2e; } #phone .tvwho button.on small { color:#c6ebff; }
-#phone .tvopt { display:flex; flex-wrap:wrap; gap:8px; } #phone .tvopt button { border:0; border-radius:12px; background:#ffffff17; color:#fff; padding:11px 14px; min-height:44px; font:600 14px system-ui,sans-serif; } #phone .tvopt button.on { background:#4cc3ff; color:#03121d; }
-#phone .tvget { border-radius:16px; background:#2ea8ff2e; padding:14px; display:flex; flex-direction:column; gap:8px; } #phone .tvget b { font-size:16px; } #phone .tvget small { color:#c6ebff; font-size:13px; line-height:1.35; } #phone .tvget button { border:0; border-radius:12px; background:#4cc3ff; color:#03121d; font:700 16px system-ui,sans-serif; padding:13px; }
+:is(#phone,#tov) .tv { display:flex; flex-direction:column; gap:9px; padding-bottom:6px; } :is(#phone,#tov) .tv h3 { margin:8px 2px 0; }
+:is(#phone,#tov) .tvwho { display:grid; grid-template-columns:1fr 1fr; gap:8px; } :is(#phone,#tov) .tvwho button { text-align:left; border:2px solid transparent; border-radius:14px; background:#ffffff17; color:#fff; padding:11px 12px; font:15px/1.3 system-ui,sans-serif; } :is(#phone,#tov) .tvwho b { display:block; font-size:16px; } :is(#phone,#tov) .tvwho small { color:#c5b9c1; font-size:12.5px; }
+:is(#phone,#tov) .tvwho button.on { border-color:#4cc3ff; background:#2ea8ff2e; } :is(#phone,#tov) .tvwho button.on small { color:#c6ebff; }
+:is(#phone,#tov) .tvopt { display:flex; flex-wrap:wrap; gap:8px; } :is(#phone,#tov) .tvopt button { border:0; border-radius:12px; background:#ffffff17; color:#fff; padding:11px 14px; min-height:44px; font:600 14px system-ui,sans-serif; } :is(#phone,#tov) .tvopt button.on { background:#4cc3ff; color:#03121d; }
+:is(#phone,#tov) .tvget { border-radius:16px; background:#2ea8ff2e; padding:14px; display:flex; flex-direction:column; gap:8px; } :is(#phone,#tov) .tvget b { font-size:16px; } :is(#phone,#tov) .tvget small { color:#c6ebff; font-size:13px; line-height:1.35; } :is(#phone,#tov) .tvget button { border:0; border-radius:12px; background:#4cc3ff; color:#03121d; font:700 16px system-ui,sans-serif; padding:13px; }
 #phone #tvBar { height:10px; border-radius:5px; background:#0006; overflow:hidden; } #phone #tvBar i { display:block; height:100%; background:#4cc3ff; }
-#phone .tv select { width:100%; border:1px solid #ffffff2e; border-radius:12px; background:#1d171c; color:#fff; padding:13px; font:16px system-ui,sans-serif; } #phone .tvby { color:#a2969f; font-size:12px; line-height:1.4; }
-#phone .ttform .ttmic { background:#4cc3ff; color:#03121d; width:56px; display:grid; place-items:center; flex:none; } #phone .titan[data-s=listening] .ttmic { background:#6df0ad; }
+:is(#phone,#tov) .tv select { width:100%; border:1px solid #ffffff2e; border-radius:12px; background:#1d171c; color:#fff; padding:13px; font:16px system-ui,sans-serif; } :is(#phone,#tov) .tvby { color:#a2969f; font-size:12px; line-height:1.4; }
+:is(#phone,#tov) .ttform .ttmic { background:#4cc3ff; color:#03121d; width:56px; display:grid; place-items:center; flex:none; } #phone .titan[data-s=listening] .ttmic { background:#6df0ad; }
 #phone .ttbar { display:flex; align-items:center; gap:10px; border-radius:16px; background:#ffffff14; padding:8px 8px 8px 14px; } #phone .ttbar b { font:600 15px system-ui,sans-serif; } #phone .ttbar span { flex:1; color:#c6ebff; font:15px system-ui,sans-serif; font-variant-numeric:tabular-nums; }
 #phone .ttbar button { border:0; border-radius:12px; background:#c92a2a; color:#fff; padding:11px 15px; min-height:44px; font:700 14px system-ui,sans-serif; } #phone .tvby a { color:#9fdcff; }
 #phone .ttbar ~ .ttsay { max-height:240px; } #phone .ttbar ~ .ttorb { min-height:170px; }
+/* Titan overlay: the button on every app, and the talk panel */
+#tdot { position:fixed; z-index:9000; width:46px; height:52px; padding:0; border:0; border-radius:26px 0 0 26px; background:#0a1420; color:#4cc3ff; box-shadow:0 0 0 1px #4cc3ff66, 0 3px 12px #0008; display:grid; place-items:center; touch-action:none; opacity:.86; }
+#tdot.left { border-radius:0 26px 26px 0; } #tdot.drag { border-radius:26px; opacity:1; } #tdot svg { width:26px; height:26px; } #tdot[hidden], html.gated #tdot, html.gated #tov { display:none; } #tdot:active { opacity:1; }
+#tov { position:fixed; z-index:9001; left:0; right:0; bottom:0; margin:0 auto; max-width:460px; max-height:min(56dvh,460px); overflow:auto; box-sizing:border-box; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px; border-radius:22px 22px 0 0;
+  background:linear-gradient(#0b1b2a,#060d15); color:#fff; box-shadow:0 0 0 1px #4cc3ff55, 0 -8px 30px #000a; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; animation:tovin .2s ease-out; } @keyframes tovin { from { transform:translateY(40%); opacity:0; } }
+#tov > * { flex:none; } #tov .tovtop { display:flex; gap:10px; align-items:flex-start; } #tov .tovorb { position:relative; flex:none; width:84px; height:84px; border:0; padding:0; background:none; } #tov .tovorb canvas { width:100%; height:100%; display:block; }
+#tov .ttsay { flex:1; min-width:0; min-height:84px; max-height:170px; text-align:left; justify-content:center; } #tov #ttOut { font-size:17px; text-wrap:wrap; } #tov .ttacts { justify-content:flex-start; } #tov .ttacts button { padding:10px 16px; font-size:15px; min-height:44px; }
+#tov .tovx { display:flex; flex-direction:column; } #tov .tovx button { width:44px; height:44px; border:0; background:none; color:#d5e6f2; font-size:18px; } #tov .tovst { width:84px; margin-top:-12px; text-align:center; font:600 12px system-ui,sans-serif; color:#c6ebff; }
+#tov[data-s=listening] .tovst { color:#8dffc4; } #tov button:focus-visible, #tdot:focus-visible { outline:3px solid #fff; outline-offset:-3px; } @media (prefers-reduced-motion:reduce) { #tov { animation:none; } }
