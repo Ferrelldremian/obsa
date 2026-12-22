@@ -205,7 +205,7 @@ const Nearby = (() => {
       const box = $("#nbL"); if (!box || el.hidden) return; if (!ok) { box.innerHTML = `<div class="none">You're offline.</div>`; return; }
       list = bus("party-list-" + opts.id, rid(), null, who => {
         const r = [...who.values()].filter(w => w && w.code); if (!box.isConnected) return;
-        box.innerHTML = r.length ? r.slice(0, 20).map(w => `<button class="rm" data-c="${esc(w.code)}"><span>${esc(cleanName(w.n))}'s dungeon<small>${esc(w.i || "Just started")} · ${+w.c || 1} of ${MAX} players</small></span><i>Join</i></button>`).join("") : `<div class="none">Nobody has one open. Start yours and it shows up here for others.</div>`;
+        box.innerHTML = r.length ? r.slice(0, 20).map(w => `<button class="rm" data-c="${esc(w.code)}"><span>${esc(cleanName(w.n))}'s ${esc(opts.roomWord || "dungeon")}<small>${esc(w.i || "Just started")} · ${+w.c || 1} of ${MAX} players</small></span><i>Join</i></button>`).join("") : `<div class="none">Nobody has one open. Start yours and it shows up here for others.</div>`;
         box.querySelectorAll("button").forEach(x => x.onclick = () => join(String(x.dataset.c).slice(0, 8)));
       });
       list.ok.then(y => { if (!y && box.isConnected) box.innerHTML = `<div class="none">Couldn't load the list. You can still use a code.</div>`; else setTimeout(() => { if (box.isConnected && /Looking/.test(box.textContent)) box.innerHTML = `<div class="none">Nobody has one open. Start yours and it shows up here for others.</div>`; }, 1500); });
