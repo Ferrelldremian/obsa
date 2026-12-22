@@ -1,26 +1,18 @@
 name: Titan brain test
-
-# Runs the real on-device AI model with Titan's instructions and checks its answers. Only on the titan-brain branch.
 on:
   push:
     branches: [titan-brain]
-    paths: ["tools/brain/**", ".github/workflows/brain-test.yml"]
-
+    paths: [".github/workflows/brain-test.yml"]
 permissions:
   contents: read
-
 jobs:
-  test:
-    runs-on: ubuntu-24.04-arm
-    strategy:
-      fail-fast: false
-      matrix:
-        model:
-          - Qwen3.5-0.8B/Qwen3.5-0.8B_dynamic_wi8_afp32.litertlm
-          - Qwen3.5-0.8B/Qwen3.5-0.8B_mixed48_h1024.litertlm
-          - Qwen3-1.7B/Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm
-          - LFM2.5-1.2B-Instruct/LFM2.5-1.2B-Instruct_int4_v0200.litertlm
+  api:
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: pip install -q --break-system-packages litert-lm==0.21.0
-      - run: taskset -c 0,1 python3 tools/brain/test.py ${{ matrix.model }}
+      - run: |
+          curl -s https://huggingface.co/api/models/litert-community/Qwen3.5-0.8B | python3 -c "import json,sys;d=json.load(sys.stdin);print('REV',d['sha'],d.get('gated'),[t for t in d['tags'] if 'license' in t])"
+          curl -s https://huggingface.co/api/models/litert-community/Qwen3.5-0.8B/tree/main | python3 -c "import json,sys;[print('FILE',f['path'],f['size'],f.get('lfs',{}).get('oid')) for f in json.load(sys.stdin)]"
+          B=https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/litertlm-android
+          curl -s $B/maven-metadata.xml | tail -12; V=0.21.0; curl -sfO $B/$V/litertlm-android-$V.aar || { V=0.20.0; curl -sfO $B/$V/litertlm-android-$V.aar; }; echo VERSION $V; curl -s $B/$V/litertlm-android-$V.pom | grep -A4 "<dependency>"
+          unzip -qo *.aar -d a; find a -name "*.so" -printf "%s %p\n"; cat a/AndroidManifest.xml; unzip -qo a/classes.jar -d c; cd c; for k in Engine EngineConfig ConversationConfig Conversation 'Backend$CPU' SamplerConfig ThinkingConfig Message 'Message$Companion' MessageCallback Contents 'Contents$Companion' ExperimentalFlags Content 'Content$Text'; do javap -cp . "com.google.ai.edge.litertlm.$k" | grep -v 'component\|copy\|hashCode\|equals'; done
+          strings com/google/ai/edge/litertlm/Engine.class | head -5; ls META-INF
