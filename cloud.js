@@ -19,7 +19,6 @@ const Cloud = {
     await this.setSession(data.session);
     this.sb.auth.onAuthStateChange((ev, session) => {
       if (ev === "SIGNED_IN" || ev === "SIGNED_OUT" || ev === "USER_UPDATED") this.setSession(session);
-      if (ev === "PASSWORD_RECOVERY") this.openAuth("reset");
     });
   },
 
@@ -138,7 +137,7 @@ const Cloud = {
       return s;
     }
   },
-  async logout() { await this.sb.auth.signOut(); CLOUD.length = 0; indexPosts(); state.me = Object.assign({}, state.me, { pic: "" }); buildFeed(); toast("Logged out"); },
+  async logout() { try { await navigator.credentials.preventSilentAccess(); } catch (e) {} await this.sb.auth.signOut(); CLOUD.length = 0; indexPosts(); state.me = Object.assign({}, state.me, { pic: "" }); buildFeed(); toast("Logged out"); },
 
   // ---------- feed ----------
   async loadFeed(force) {

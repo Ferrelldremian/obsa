@@ -1328,7 +1328,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 128;
+  const APP_V = 129;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1356,7 +1356,7 @@ const Phone = (() => {
         <button class="row" id="phApps">Add or remove apps<span class="val">${homeApps().filter(id => !hid(APPS.find(a => a.id === id))).length} of ${APPS.filter(a => a.id !== "split" && !hid(a)).length}</span></button>
         <button class="row" id="phAllApps">Put every app on the home screen</button>
         <div class="sec">Account</div>
-        ${Cloud.user ? `<button class="row" id="phEdit">Edit profile</button><button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
+        ${Cloud.user ? `<button class="row" id="phEdit">Edit profile</button>${PANE ? "" : `<button class="row" id="phPw">Change password</button>`}<button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
         ${typeof installed === "function" && !installed() ? `<button class="row" id="phInst">Install the DREX app</button>` : ""}
         <div class="sec">App</div>
         <button class="row" id="phRbx">My Roblox and Unreal games</button>
@@ -1384,7 +1384,7 @@ const Phone = (() => {
       on("#phRbx", () => { beep(820, .05); appColors(APPS.find(a => a.id === "roblox")); robloxApp(); });
       on("#phFresh", () => { toast("Getting the latest version…"); Versions.latest(); });   // keeps Titan's voice
       on("#phOld", () => { beep(820, .05); olderApp(); });
-      const o = s.querySelector("#phOut"); if (o) o.onclick = async () => { await Cloud.logout(); draw(); };
+      const o = s.querySelector("#phOut"); if (s.querySelector("#phPw")) s.querySelector("#phPw").onclick = () => Gate.change(); if (o) o.onclick = async () => { if (!confirm("Log out? You'll need your password to get back in.")) return; await Cloud.logout(); draw(); };
       const li = s.querySelector("#phIn"); if (li) li.onclick = () => toDrex(null, () => Cloud.openAuth("login"));
       const ins = s.querySelector("#phInst"); if (ins) ins.onclick = () => toDrex("home", () => { const b = document.getElementById("installBtn"); b && b.click(); });
     };
