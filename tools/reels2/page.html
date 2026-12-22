@@ -1,0 +1,5 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;font-family:Montserrat}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head>
+<body><canvas id="out" width="720" height="1280"></canvas><script type="module">
+const [S,E]=await Promise.all([import("/tools/stage.js"),import("/tools/episodes/"+window.EPISODE+".js")]);await document.fonts.load("900 60px Montserrat");S.start(E.default(S));
+</script></body></html>

@@ -331,7 +331,7 @@ const Titan = (() => {
   // videos that are made and waiting to be posted. The car Shorts are counted from the lists the posting task keeps; the game Reels from queue.json
   const MORE = {
     ferrelldremian: "Make 10 more car Shorts for my Instagram ferrelldremian in the same style as videos/shorts (evo3_NN.mp4: about 7 seconds, fast, phonk music). First check what footage is already in the repo or shared with you, and tell me if you need a new recording. Use new captions, number them on from the last one and add them to captions.txt so the posting task picks them up. Show me two before adding them all",
-    vaultbreakersroblox: "Make 3 new Reels for my Instagram vaultbreakersroblox with tools/reels, in the style of the ones with the most views (one kid found Vaultium, pickaxe too slow, can you dig 500 metres down). Make them about different games. Put them on the promo-media branch and add them to queue.json on the titan-insta branch. Show me each one with its caption before posting anything",
+    vaultbreakersroblox: "Make 3 new Reels for my Instagram vaultbreakersroblox with tools/reels2 (read its README): new short stories with a hook and a twist, never repeating one that is in queue.json. Look at insta.json for which posts got the most views. Put them on the promo-media branch and add them to queue.json on the titan-insta branch. Show me each one with its caption before posting anything",
   };
   async function videos() {
     const text = f => fetch(f + "?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : Promise.reject()), names = t => new Set(t.match(/^evo\w+\.mp4/gm) || []);

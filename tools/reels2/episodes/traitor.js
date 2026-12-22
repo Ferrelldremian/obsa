@@ -1,0 +1,20 @@
+// Somebody opened the gate. They vote out the wrong one.
+export default S => {
+  const { put, cam, fx, lerp, ease, out, inn, clamp, burst, track, group, box } = S; let me, ro, ra, wz, sk, key, dr; const Z = -13;
+  return { build() {
+    S.seed(88); S.hall({ w: 15, l: 60, h: 13, pillars: 5, wall: 0x565a70, power: 44 }); dr = S.door(Z, 7, 9); for (const s of [-1, 1]) box(20, 14, .6, S.stone(0x565a70, 5, 8, 2, 1.6), s * 13.6, 6, Z); box(8, 5, .6, S.stone(0x565a70, 5, 4, 1, .6), 0, 12, Z); me = S.actor("fighter"); ro = S.actor("rogue"); ra = S.actor("ranger"); wz = S.actor("wizard"); sk = [0, 1, 2].map(() => S.actor("skeleton", { eye: "#ff5a3a" }));
+    key = track(group()); const g = S.mat(0xf2b52e, { metalness: .9, roughness: .25, emissive: 0x7a4a00, emissiveIntensity: .6 }); const r = new S.THREE.Mesh(new S.THREE.TorusGeometry(.5, .15, 10, 26), g); r.position.x = -1; r.castShadow = true; key.add(r); box(1.9, .24, .24, g, .4, 0, 0, key, .08); for (const x of [.9, 1.25]) box(.2, .55, .2, g, x, -.34, 0, key, .06); S.halo(0xffc044, 4, .3, key); key.scale.setScalar(.62);
+  }, shots: (() => { const ps = () => [[me, -4.2, .5], [ro, -1.4, .15], [ra, 1.4, -.15], [wz, 4.2, -.5]], one = (c, f, id, dx, m = "fire", look = 0) => { put(c, 0, 0, dx * .12, "point", f, { noTool: 1, talk: id, look }); cam(dx, 4.900, 6.600, 0, 4.7, 0, { fov: 38, side: dx > 0 ? 1 : -1, shake: .02 }); }; return [
+    { at: "one", mood: "red", go(k, d) { dr.open(ease(d * .9)); fx.torch = .5; sk.forEach((c, i) => put(c, -2 + i * 2, lerp(Z - 6, Z + 5, ease(d * .7)) - Math.abs(i - 1) * 2, 0, "run", "")); cam(.6, 4.4, lerp(3, 1.6, k), 0, 4.600, Z, { fov: 48, pull: 1, shake: d > 1 ? .1 : .02 }); } },
+    { at: "four", mood: "fire", go(k, d) { dr.open(0); ps().forEach(([c, x, r]) => put(c, x, 0, r, "idle", "side", { noTool: 1, look: -Math.sign(x) * .4 })); key.visible = d > .95; key.position.set(0, 7.4, 1); key.rotation.y = d * 3; cam(0, 4.8, 14.500 - k, 0, 4.4, 0, { fov: 46 }); } },
+    { at: "wiz", mood: "fire", go(k, d) { one(wz, "angry", "", -1.2); } },
+    { at: "rog", mood: "night", whip: 1, go(k, d) { one(ro, "angry", "", 1.2); } },
+    { at: "ran", mood: "fire", whip: 1, go(k, d) { if (d < .85) one(ra, "angry", "", -1.2); else { put(me, 0, 0, 0, "talk", "shock", { noTool: 1 }); cam(.5, 4.900, 6.400, 0, 4.700, 0, { fov: 38 }); } } },
+    { at: "vote", mood: "night", go(k, d) { fx.torch = .4; put(ro, 0, 0, 0, "idle", "fear", { noTool: 1 }); put(me, -2.9, 2.6, Math.PI - .7, "point", ""); put(ra, 3, 2.6, Math.PI + .7, "point", ""); cam(0, 5.400, 10.500 - k, 0, 4.200, 0, { fov: 42 }); } },
+    { at: "out", mood: "cold", go(k, d) { const q = 1 - ease((d - .55) * 2.4); dr.open(Math.max(0, q)); put(ro, 0, Z - 3.500, 0, "reach", "sad", { noTool: 1, k: 1 }); put(me, -4.2, Z + 7, Math.PI, "idle"); cam(.7, 4.6, 1.500, 0, 4.300, Z, { fov: 44, pull: 1, shake: d > .95 ? .06 : 0 }); } },
+    { at: "quiet", mood: "warm", go(k, d) { dr.open(0); [[me, -3, .3], [ra, 0, 0], [wz, 3, -.3]].forEach(([c, x, r]) => put(c, x, 0, r, "idle", "calm", { noTool: 1 })); cam(0, 4.700, 12.5 - k, 0, 4.300, 0, { fov: 42 }); } },
+    { at: "safe", mood: "warm", go(k, d) { put(wz, .9, 0, -.2, "talk", "happy2", { noTool: 1 }); put(me, -2.2, .3, .4, "idle", "happy2", { noTool: 1 }); cam(0, 4.900, 8.600 - k * .4, -.2, 4.600, 0, { fov: 40 }); } },
+    { at: "key", mood: "night", go(k, d) { fx.torch = .5; const f = clamp((d - .45) / .45); box; put(wz, 0, -1.4, 0, "idle", "", { noTool: 1 }); key.visible = d > .4; const b = d - .9; key.position.set(.5, d < .9 ? lerp(4, .35, inn(f)) : .35 + Math.abs(Math.sin(b * 9)) * .9 * Math.exp(-b * 5), 1.6); key.rotation.set(d < 1.3 ? d * 8 * (1 - f * .7) : 1.1, 0, .2); burst(b, .5, .4, 1.6, 0xffc044, 24, 5, .7); cam(.3, 1.900, 6.800 - k * .6, .3, 1.500, 1, { fov: 38 }); } },
+    { at: "he", mood: "red", go(k, d) { fx.torch = .03; fx.key = .75; put(wz, .7, -.8, 0, "idle", "smirk", { nod: .14 }); put(me, -1.900, 1.6, 2.2, "idle", "shock", { noTool: 1 }); fx.ca = 1 + k * 1.6; cam(.3, 4.800, lerp(8.600, 6.400, ease(k)), .4, 5, 0, { fov: 40, focus: 10 }); } },
+  ]; })() };
+};
