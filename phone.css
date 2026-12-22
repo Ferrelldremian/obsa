@@ -871,3 +871,11 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 #phone .ttlist { display:flex; flex-direction:column; gap:7px; } #phone .ttlist:empty { display:none; }
 #phone .ttlist h3 { font:700 14px system-ui,sans-serif; color:#ffc9a6; margin:8px 2px 0; }
 #phone .ttrow { border:0; text-align:left; width:100%; border-radius:12px; background:#ffffff17; color:#fff; padding:11px 13px; font:15px/1.35 system-ui,sans-serif; } #phone .ttrow b { display:block; font-weight:600; overflow-wrap:anywhere; } #phone .ttrow small { color:#c5b9c1; font-size:13px; }
+/* Titan's voice menu */
+#phone .tv { display:flex; flex-direction:column; gap:9px; padding-bottom:6px; } #phone .tv h3 { margin:8px 2px 0; }
+#phone .tvwho { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #phone .tvwho button { text-align:left; border:2px solid transparent; border-radius:14px; background:#ffffff17; color:#fff; padding:11px 12px; font:15px/1.3 system-ui,sans-serif; } #phone .tvwho b { display:block; font-size:16px; } #phone .tvwho small { color:#c5b9c1; font-size:12.5px; }
+#phone .tvwho button.on { border-color:#ff8a3d; background:#ff8a3d2e; } #phone .tvwho button.on small { color:#ffd9c0; }
+#phone .tvopt { display:flex; flex-wrap:wrap; gap:8px; } #phone .tvopt button { border:0; border-radius:12px; background:#ffffff17; color:#fff; padding:11px 14px; min-height:44px; font:600 14px system-ui,sans-serif; } #phone .tvopt button.on { background:#ff8a3d; color:#1a0c04; }
+#phone .tvget { border-radius:16px; background:#ff8a3d2e; padding:14px; display:flex; flex-direction:column; gap:8px; } #phone .tvget b { font-size:16px; } #phone .tvget small { color:#ffd9c0; font-size:13px; line-height:1.35; } #phone .tvget button { border:0; border-radius:12px; background:#ff8a3d; color:#1a0c04; font:700 16px system-ui,sans-serif; padding:13px; }
+#phone #tvBar { height:10px; border-radius:5px; background:#0006; overflow:hidden; } #phone #tvBar i { display:block; height:100%; background:#ff8a3d; }
+#phone .tv select { width:100%; border:1px solid #ffffff2e; border-radius:12px; background:#1d171c; color:#fff; padding:13px; font:16px system-ui,sans-serif; } #phone .tvby { color:#a2969f; font-size:12px; line-height:1.4; }
