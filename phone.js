@@ -18,6 +18,7 @@ const Phone = (() => {
     vault: svg('<circle cx="10" cy="7.5" r="4.2"/><path d="M1.5 21c0-5 3.8-8 8.5-8s8.5 3 8.5 8z"/><circle cx="19" cy="6" r="3.2"/><circle cx="19" cy="6" r="1.4" class="hole"/>'),
     goal: svg('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6" class="hole"/><circle cx="12" cy="12" r="2.6"/>'),
     mod: svg('<path d="M12 1.5l9 3.5v6.5c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V5z"/><path d="M12 6.5l4.2 1.7v3.2c0 2.7-1.8 4.8-4.2 5.6-2.4-.8-4.2-2.9-4.2-5.6V8.2z" class="hole"/>'),
+    split: svg('<path d="M4 2.5h16a2 2 0 0 1 2 2v6H2v-6a2 2 0 0 1 2-2z"/><path d="M2 13.500h8.500v8H4a2 2 0 0 1-2-2zM13.500 13.500H22v6a2 2 0 0 1-2 2h-6.500z" opacity=".7"/>'),
     drex: `<span class="lg">DX</span>`,
     wolf: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><circle cx="9" cy="13" r="1.4" class="hole"/><circle cx="15" cy="13" r="1.4" class="hole"/>'),
     wolfx: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><path class="hole" d="M8.2 10.6l1.6-1.6 2.2 2.2 2.2-2.2 1.6 1.6-2.2 2.2 2.2 2.2-1.6 1.6-2.2-2.2-2.2 2.2-1.6-1.6 2.2-2.2z"/>'),
@@ -39,6 +40,7 @@ const Phone = (() => {
   const APPS = [
     { id: "drex", name: "DREX", c: "#ff6fc8", sc: ["#e0559f", "#9c2a66"], go: () => toDrex("home") },
     { id: "wolfx", name: "Werewolf", c: "#ef4444", sc: ["#dc2626", "#7f1d1d"], go: () => wolfM() },   // every Werewolf game, the cards, cases, forge and market in one app
+    { id: "split", name: "Split Screen", c: "#c9d3e6", sc: ["#14161b", "#0b0c0f"], go: () => Split.open() },   // several apps at once (split.js)
     { id: "web", name: "DrexNet", c: "#4da3ff", sc: ["#3a86d6", "#1d4f8c"], go: () => frame("DrexNet", "web/") },
     { id: "titan", name: "Titan", c: "#ff8a3d", sc: ["#1b1018", "#08070b"], go: () => Titan.open() },   // the talking assistant (titan.js)
     { id: "contacts", name: "Contacts", c: "#14f0b0", sc: ["#22b98a", "#0f6e50"], go: () => contacts() },
@@ -108,7 +110,7 @@ const Phone = (() => {
           <div class="grid">${APPS.map((a, i) => appBtn(a, i)).join("")}<button class="app addapp" id="phAdd" aria-label="Add apps"><span class="tile" style="--c:#ffffff">${ICONS.plus}</span><span class="lb">Add apps</span></button><div class="emptyhome" id="phEmpty">Your home screen is empty.<br>Tap <b>Add apps</b> to choose your apps.</div></div>
           <label class="srch"><input id="phFind" placeholder="SEARCH" autocomplete="off"></label>
           <div class="dock">${DOCK.map(id => { const i = APPS.findIndex(a => a.id === id); return appBtn(APPS[i], i, true); }).join("")}</div></div>
-        <div class="scr" id="phScr"></div><button class="fback" id="phFBack" aria-label="Back">‹</button>
+        <div class="scr" id="phScr"></div><button class="fback" id="phFBack" aria-label="Back">‹</button><button class="fsplit" id="phFSplit" aria-label="Split screen"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 12h18"/></svg></button>
       </div>
       <div class="nav"><button id="phBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M17 4L6 12l11 8z"/></svg></button><button id="phHome" aria-label="Home"><i></i></button></div>
     </div></div>`;
@@ -118,9 +120,10 @@ const Phone = (() => {
       b.addEventListener("pointerdown", () => highlight(+b.dataset.i));
       b.addEventListener("click", () => openApp(+b.dataset.i));
     });
-    el.querySelector("#phBack").onclick = () => { if (el.classList.contains("inapp")) history.back(); };
-    el.querySelector("#phTBack").onclick = () => { if (el.classList.contains("inapp")) history.back(); };
-    el.querySelector("#phFBack").onclick = () => { if (el.classList.contains("inapp")) history.back(); };
+    el.querySelector("#phBack").onclick = () => { if (el.classList.contains("inapp")) back(); };
+    el.querySelector("#phTBack").onclick = () => { if (el.classList.contains("inapp")) back(); };
+    el.querySelector("#phFBack").onclick = () => { if (el.classList.contains("inapp")) back(); };
+    el.querySelector("#phFSplit").onclick = splitThis;
     el.querySelector("#phHome").onclick = () => { if (el.classList.contains("inapp")) { beep(520, .05); home(); } };
     el.querySelector("#phFind").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase();
       applyHome(q); });
@@ -148,6 +151,8 @@ const Phone = (() => {
   const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(HOME_KEY)); return Array.isArray(v) ? v.filter(id => APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
   // Titan is put on everyone's home screen once; if you take it off, it stays off
   try { if (!localStorage.getItem("drex-titan-added")) { localStorage.setItem("drex-titan-added", "1"); const h = homeApps(); if (!h.includes("titan")) localStorage.setItem(HOME_KEY, JSON.stringify(["titan"].concat(h))); } } catch (e) {}
+  // Split Screen goes on home screens that are already set up, once
+  try { if (!PANE && !localStorage.getItem("drex-split-added")) { localStorage.setItem("drex-split-added", "1"); const h = homeApps(); if (!h.includes("split")) localStorage.setItem(HOME_KEY, JSON.stringify(h.concat("split"))); } } catch (e) {}
   const setHome = ids => { try { localStorage.setItem(HOME_KEY, JSON.stringify(ids)); } catch (e) {} applyHome(); };
   function applyHome(q) {
     if (!el) return;
@@ -197,7 +202,7 @@ const Phone = (() => {
   }
   // ---------- daily streak: the first time the phone opens each day ----------
   async function streak() {
-    if (!Cloud.user || typeof CC === "undefined" || streak.busy) return;
+    if (PANE || !Cloud.user || typeof CC === "undefined" || streak.busy) return;
     const k = "drex-streak-shown", d = new Date().toDateString(); if (localStorage.getItem(k) === d + Cloud.user.id) return;
     streak.busy = true;
     try { const r = await CC.checkin(); if (r && !r.already) { localStorage.setItem(k, d + Cloud.user.id); showStreak(r); } else if (r) localStorage.setItem(k, d + Cloud.user.id); } finally { streak.busy = false; }
@@ -239,16 +244,16 @@ const Phone = (() => {
     leave();
     const s = el.querySelector("#phScr"); s.className = "scr " + cls; s.innerHTML = html; s.scrollTop = 0;
     el.classList.add("inapp", "full"); el.classList.toggle("fullframe", cls.includes("frame")); title(name); status(name === "Werewolf X" ? "Playing Werewolf X" : cls.includes("frame") ? "In " + name : "Browsing " + name);
-    if (!same) { depth++; history.pushState({ drexPhone: depth }, ""); stack.push(re || null); }
+    if (!same) { depth++; if (!PANE) history.pushState({ drexPhone: depth }, ""); stack.push(re || null); }
     return s;
   }
   // tell the server what you're doing (the owner sees it in Admin)
   let stNow = "", stAt = 0;
   // other people only see the game's name, never which other app you're in, and nothing at all if it's turned off in Settings
-  function share() { if (typeof Live === "undefined" || !Live.setDoing) return; const m = /^(?:In|Playing) (.+)$/.exec(stNow), n = m && m[1];
+  function share() { if (PANE || typeof Live === "undefined" || !Live.setDoing) return; const m = /^(?:In|Playing) (.+)$/.exec(stNow), n = m && m[1];
     Live.setDoing(!opt("showdoing", true) ? "" : document.hidden ? "Away" : n === "Maps" || n === "Place Map" ? "On the map" : n && (/^Werewolf|^Skin Duel|^Card Flip|^Gap Runner/.test(n) || [GAMES, GROUP, DUOS, CARDS].some(a => a.some(g => g.name === n))) ? "Playing " + n : ""); }
   document.addEventListener("visibilitychange", share);
-  function status(t, force) { stNow = t || stNow; share(); if (typeof Cloud === "undefined" || !Cloud.sb || !Cloud.user) return; if (!force && Date.now() - stAt < 4000) return; stAt = Date.now(); Cloud.sb.rpc("set_status", { s: stNow }).then(() => {}, () => {}); }
+  function status(t, force) { stNow = t || stNow; share(); if (PANE || typeof Cloud === "undefined" || !Cloud.sb || !Cloud.user) return; if (!force && Date.now() - stAt < 4000) return; stAt = Date.now(); Cloud.sb.rpc("set_status", { s: stNow }).then(() => {}, () => {}); }
   setInterval(() => status(document.hidden ? "Away" : stNow || "On the home screen", true), 60000);
   function home() {
     status("On the home screen");
@@ -257,7 +262,16 @@ const Phone = (() => {
     el.classList.remove("inapp", "full", "fullframe"); highlight(-1); title("DREX");
     try { vstate.key = null; } catch (e) {}   // Hashtag locks again whenever you leave it
   }
-  function frame(name, src) { screen(name, `<iframe src="${src}" title="${name}" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame"); }
+  // the wrappers match a Split Screen window, so an open game can be split without moving its iframe (moving it would restart the game)
+  let framed = null;
+  function frame(name, src) {
+    screen(name, `<div class="spwrap"><div class="spg"><section class="spane"><div class="spb"><iframe src="${src}" title="${name}" allow="autoplay; fullscreen; camera; microphone"></iframe></div></section></div></div>`, PANE ? "frame" : "frame can-split");
+    framed = { n: name, src, c: (APPS.find(a => a.name === name) || CARDS.concat(GAMES, GROUP, DUOS, CASINO).find(g => g.name === name) || {}).c };
+  }
+  function splitThis() {
+    const s = el.querySelector("#phScr"); if (!framed || !s.classList.contains("can-split")) return;
+    beep(820, .05); Split.open(false, { d: framed, box: s.querySelector(".spg"), pane: s.querySelector(".spane") });
+  }
   // Werewolf M: everything for the Werewolf cards in one app. Forge on the left, Werewolf X and Customize in the middle, Black Market on the right.
   function wolfM(start = "wolfx.html") {
     const tabs = [["web/forge.html", "Forge", "🔨"], ["games/cases.html", "Cases", "📦"], ["games/custom.html", "Customize", "🎨"], ["wolfx.html", "Werewolf X", "🐺"], ["werewolf.html", "Classic", "🌕"], ["https://obsa.wuaze.com/werewolf/", "Online", "🌐"], ["web/black-market.html", "Black Market", "🕶️"]];
@@ -463,10 +477,10 @@ const Phone = (() => {
       const list = waAll();
       if (c) Object.assign(list.find(x => x.id === c.id) || {}, { name, num });
       else list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, num, at: Date.now(), sent: [] });
-      waSave(list); beep(900, .05); toast("Saved"); history.back();
+      waSave(list); beep(900, .05); toast("Saved"); back();
     };
     const d = s.querySelector("#waDel");
-    if (d) d.onclick = () => { if (!confirm(`Delete ${c.name} from this list? Nothing changes in WhatsApp.`)) return; waSave(waAll().filter(x => x.id !== c.id)); history.back(); setTimeout(() => history.back(), 80); };
+    if (d) d.onclick = () => { if (!confirm(`Delete ${c.name} from this list? Nothing changes in WhatsApp.`)) return; waSave(waAll().filter(x => x.id !== c.id)); back(); setTimeout(() => back(), 80); };
   }
   function waChat(c, same) {
     c = waAll().find(x => x.id === c.id) || c;
@@ -555,7 +569,7 @@ const Phone = (() => {
     if (!confirm(`Block @${u.username}? They won't be able to message or call you, and you'll stop following each other.`)) return;
     const { error } = await Cloud.sb.from("blocks").insert({ blocked: u.id });
     if (error) return toast("Couldn't block right now.");
-    blocked.add(u.id); toast(`@${u.username} is blocked.`); history.back();
+    blocked.add(u.id); toast(`@${u.username} is blocked.`); back();
   }
   async function unblock(u) { await Cloud.sb.from("blocks").delete().eq("blocked", u.id); blocked.delete(u.id); toast(`@${u.username} is unblocked.`); chat(u, true); }
 
@@ -589,7 +603,7 @@ const Phone = (() => {
   }
   async function leaveGroup(g) {
     if (!confirm(`Leave "${g.name}"?`)) return;
-    await Cloud.sb.from("group_members").delete().eq("group_id", g.id).eq("user_id", Cloud.user.id); toast("You left the group."); history.back();
+    await Cloud.sb.from("group_members").delete().eq("group_id", g.id).eq("user_id", Cloud.user.id); toast("You left the group."); back();
   }
   async function pickPeople(title, done, skip = new Set()) {
     const s = screen(title, `<div class="mlist" id="phPL"><div class="note">Loading…</div></div><div class="srch row2"><input id="phPQ" placeholder="SEARCH PEOPLE" autocomplete="off"><button class="plus go" id="phPOk" aria-label="Done">✓</button></div>`, "msgs tt");
@@ -610,7 +624,7 @@ const Phone = (() => {
       await Cloud.sb.from("group_members").insert([{ group_id: g.id, user_id: Cloud.user.id }, ...list.map(u => ({ group_id: g.id, user_id: u.id }))]);
       await Cloud.sb.from("group_messages").insert({ group_id: g.id, body: `👋 ${Cloud.me.username} made the group` });
       list.forEach(u => pushTo(u.id, "group", `${Cloud.me.username} added you to "${name}"`));
-      history.back(); groupChat(g);
+      back(); groupChat(g);
     });
   }
   async function addToGroup(g) {
@@ -619,7 +633,7 @@ const Phone = (() => {
       const { error } = await Cloud.sb.from("group_members").insert(list.map(u => ({ group_id: g.id, user_id: u.id })));
       if (error) return toast("Couldn't add them.");
       await Cloud.sb.from("group_messages").insert({ group_id: g.id, body: `➕ ${Cloud.me.username} added ${list.map(u => u.username).join(", ")}` });
-      history.back(); groupChat(g, true);
+      back(); groupChat(g, true);
     }, new Set((data || []).map(m => m.user_id)));
   }
 
@@ -709,7 +723,7 @@ const Phone = (() => {
       if (req) {
         rb.innerHTML = `<b>@${esc(u.username)} wants to message you.</b><small>They won't know you've seen this until you accept.</small><div><button id="rqA">ACCEPT</button><button id="rqD">DELETE</button><button id="rqB">BLOCK</button></div>`;
         rb.querySelector("#rqA").onclick = async () => { await accept(u.id); rb.hidden = true; markRead(u); };
-        rb.querySelector("#rqD").onclick = () => { setOpt("dismissed", [...dismissed()].concat(u.id)); history.back(); };
+        rb.querySelector("#rqD").onclick = () => { setOpt("dismissed", [...dismissed()].concat(u.id)); back(); };
         rb.querySelector("#rqB").onclick = () => block(u);
         return;   // no read receipts for requests until accepted
       }
@@ -1077,7 +1091,7 @@ const Phone = (() => {
       s.querySelector("#vAdd").onclick = () => {
         const sc = screen("New note", `<div class="vin"><textarea id="vTxt" placeholder="Write something private…"></textarea><button class="vadd" id="vSave">Save</button></div>`, "vault in", false, () => vaultOpen("notes"));
         sc.querySelector("#vTxt").focus();
-        sc.querySelector("#vSave").onclick = async () => { const t = sc.querySelector("#vTxt").value.trim(); if (!t) return; const e = await venc(key, new TextEncoder().encode(t)); await vput({ id: crypto.randomUUID(), kind: "note", at: Date.now(), iv: e.iv, ct: e.ct }); history.back(); };
+        sc.querySelector("#vSave").onclick = async () => { const t = sc.querySelector("#vTxt").value.trim(); if (!t) return; const e = await venc(key, new TextEncoder().encode(t)); await vput({ id: crypto.randomUUID(), kind: "note", at: Date.now(), iv: e.iv, ct: e.ct }); back(); };
       };
     } else {
       const urls = [];
@@ -1085,7 +1099,7 @@ const Phone = (() => {
       body.innerHTML = urls.length ? `<div class="vgrid">${urls.map(u => `<button data-id="${u.id}" style="background-image:url(${u.url})"></button>`).join("")}</div>` : `<p class="vnote">No photos yet. Photos you add are encrypted and only open here.</p>`;
       body.querySelectorAll(".vgrid button").forEach(b => b.onclick = () => {
         const u = urls.find(x => x.id === b.dataset.id), sc = screen("Photo", `<div class="vin vphoto"><img src="${u.url}" alt=""><button class="vadd red" id="vDelP">Delete photo</button></div>`, "vault in", false, () => vaultOpen("photos"));
-        sc.querySelector("#vDelP").onclick = async () => { if (confirm("Delete this photo?")) { await vdel(u.id); history.back(); } };
+        sc.querySelector("#vDelP").onclick = async () => { if (confirm("Delete this photo?")) { await vdel(u.id); back(); } };
       });
       const f = s.querySelector("#vFile");
       s.querySelector("#vAdd").onclick = () => f.click();
@@ -1274,7 +1288,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 106;
+  const APP_V = 107;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1345,7 +1359,7 @@ const Phone = (() => {
   function toDrex(view, after) {
     close();
     // so the phone's Back button brings the phone back up
-    history.pushState({ drexApp: 1 }, "");
+    if (!PANE) history.pushState({ drexApp: 1 }, "");
     if (view) show(view);
     if (after) setTimeout(after, 320);
     setTimeout(() => typeof resume === "function" && resume(), 350);
@@ -1356,12 +1370,15 @@ const Phone = (() => {
     if (el.hidden) { open(); return; }
     if (el.querySelector(".call")) { el.querySelector(".call").remove(); return; }
     if (!el.classList.contains("inapp")) { history.pushState({ drexPhone: 0 }, ""); return; }   // the phone is the start screen: stay on it
-    if (el.classList.contains("inapp")) {
-      depth = Math.max(0, depth - 1); stack.pop();
-      const prev = stack[stack.length - 1];
-      if (prev) prev(); else home();
-    }
+    if (el.classList.contains("inapp")) up();
   }
+  function up() {
+    depth = Math.max(0, depth - 1); stack.pop();
+    const prev = stack[stack.length - 1];
+    if (prev) prev(); else home();
+  }
+  // split windows share one browser history, so a window goes back by itself instead of using the browser's Back
+  function back() { if (PANE) up(); else history.back(); }
   // open a chat from a notification
   async function openDM(uid) {
     for (let i = 0; i < 20 && !Cloud.user; i++) await new Promise(r => setTimeout(r, 500));
@@ -1397,7 +1414,21 @@ const Phone = (() => {
           RBX.filter(g => g.place).map(g => ({ name: g.name, out: "Roblox", go: () => window.open("https://www.roblox.com/games/" + g.place, "_blank", "noopener") })));
     },
   });
-  return { people, quickMsg, open, close, openApp: launch, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };
+  Split.setup({
+    screen, beep, exit: up, toast: t => toast(t), onLeave: fn => { const c0 = cleanup; cleanup = () => { c0 && c0(); fn(); }; },
+    // turn the app that's open now into a split screen, keeping it running
+    adopt() { leave(); const s = el.querySelector("#phScr"); s.className = "scr frame split"; stack[stack.length - 1] = () => Split.open(true); title("Split Screen"); status("In Split Screen"); return s; },
+    things() {
+      const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1" }, no = ["split", "titan", "mod", "physics", "math", "addmath", "vault"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
+      return APPS.filter(a => !no.includes(a.id)).map(a => ({ g: "Apps", n: a.name, c: a.c, src: own[a.id] || "./?pane=" + a.id }))
+        .concat(APPS.filter(a => ["physics", "math", "addmath"].includes(a.id)).map(a => ({ g: "School", n: a.name, c: a.c, src: { physics: "https://examforge.uk/join/7CC0AC8C", math: "https://examforge.uk/join/21CC748D", addmath: "https://examforge.uk/join/D611821C" }[a.id] })))
+        .concat(g(GAMES, "Solo games"), [{ g: "Solo games", n: "Gap Runner", c: "#ffa53a", src: "game.html" }], g(CARDS, "Card games"), g(GROUP.filter(x => x.id !== "placemap").concat(DUOS), "With friends"), g(CASINO, "Casino, pretend CC"),
+          [["Black Market", "web/black-market.html"], ["Forge", "web/forge.html"], ["Cases", "games/cases.html"], ["Customize", "games/custom.html"]].map(x => ({ g: "Werewolf cards", n: x[0], c: "#ef4444", src: x[1] })));
+    },
+  });
+  // inside a Split Screen window: go straight to the one app this window is for
+  function pane(id) { open(true); el.classList.remove("down"); const a = APPS.find(x => x.id === id && x.id !== "split"); if (a) { appColors(a); a.go(); } }
+  return { pane, people, quickMsg, open, close, openApp: launch, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };
 })();
 window.Phone = Phone;   // lets the map message people
 
@@ -1448,12 +1479,13 @@ const Notify = (() => {
     if (open === "dm" && u.searchParams.get("u")) setTimeout(() => Phone.openDM(u.searchParams.get("u")), 800);
     else if (open === "messages") setTimeout(() => Phone.messages(), 800);
   }
-  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.drexOpen) route(e.data.drexOpen); });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (!PANE && e.data && e.data.drexOpen) route(e.data.drexOpen); });
   if (/[?&]open=/.test(location.search)) { route(location.href); history.replaceState(null, "", location.pathname + location.hash); }
   return { on, toggle: () => on() ? disable() : enable() };
 })();
 
 // the site starts on the phone, unless someone followed a link to a post or profile
 // open right away instead of waiting for every picture and video on the DREX page to load
-if (!location.hash) { try { Phone.open(true); } catch (e) { addEventListener("load", () => Phone.open(true)); } }
+if (PANE) { document.documentElement.classList.add("in-pane"); try { Phone.pane(PANE); } catch (e) { addEventListener("load", () => Phone.pane(PANE)); } }
+else if (!location.hash) { try { Phone.open(true); } catch (e) { addEventListener("load", () => Phone.open(true)); } }
 document.documentElement.classList.remove("phone-boot");

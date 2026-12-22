@@ -8,7 +8,17 @@
 // To use your free Metered relay (https://dashboard.metered.ca), put your app name and API key here:
 const METERED = { app: "", key: "" };
 
+// which app this is showing when it runs inside a Split Screen window ("" everywhere else)
+const PANE = (() => { try { return window.parent !== window && window.parent.location.origin === location.origin && new URLSearchParams(location.search).get("pane") || ""; } catch (e) { return ""; } })();
+
 const Live = (() => {
+  // a Split Screen window shares the main phone's calls and online list, so a call only rings once
+  if (PANE && window.parent.Live) {
+    const fwd = e => dispatchEvent(new CustomEvent(e.type, { detail: e.detail })), up = window.parent;
+    ["drex-online", "drex-typing"].forEach(t => up.addEventListener(t, fwd));
+    addEventListener("pagehide", () => ["drex-online", "drex-typing"].forEach(t => up.removeEventListener(t, fwd)));
+    return up.Live;
+  }
   const STUN = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
   let ICE = STUN, iceLoaded = false;
   async function loadIce() {
