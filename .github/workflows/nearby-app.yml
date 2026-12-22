@@ -22,7 +22,8 @@ jobs:
       # keeps the same signing key between builds, so a newer app installs over the old one
       - uses: actions/cache@v4
         with: { path: ~/.android/debug.keystore, key: nearby-signing-key }
-      - run: gradle -p android assembleDebug --no-daemon
+      # the download servers are sometimes too busy, so try a few times
+      - run: for i in 1 2 3 4; do gradle -p android assembleDebug --no-daemon && exit 0; sleep $((i * 45)); done; exit 1
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk DREX-Nearby.apk
       - uses: actions/upload-artifact@v4
         with: { name: DREX-Nearby, path: DREX-Nearby.apk }

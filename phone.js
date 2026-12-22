@@ -10,6 +10,7 @@ const Phone = (() => {
   const setOpt = (k, v) => { try { localStorage.setItem("drex-phone-" + k, JSON.stringify(v)); } catch (e) {} };
   const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
   const ICONS = {
+    maps: svg('<path d="M2.500 15.500l9.500-4.500 9.500 4.500-9.500 6z" opacity=".55"/><path d="M12 1.500a5.500 5.500 0 0 0-5.500 5.500c0 4 5.500 9.500 5.500 9.500s5.500-5.500 5.500-9.500A5.500 5.500 0 0 0 12 1.500z"/><circle cx="12" cy="7" r="2" class="hole"/>'),
     arcade: svg('<path d="M7.5 7h9a5 5 0 0 1 4.9 6l-.8 3.9a2.6 2.6 0 0 1-4.6 1L14.5 16h-5L8 17.9a2.6 2.6 0 0 1-4.6-1L2.6 13A5 5 0 0 1 7.5 7z"/><path fill="#000" fill-opacity=".45" d="M7 9.5h1.6v1.6h1.6v1.6H8.6v1.6H7v-1.6H5.4v-1.6H7zM16.2 10a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm2 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>'),
     math: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3.5v6M4 6.5h6M14 6.5h6M4.5 15.5l5 5M9.5 15.5l-5 5M14 16h6M14 20h6"/>'),
     addmath: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M18 5H6l6.5 7L6 19h12"/>'),
@@ -44,6 +45,7 @@ const Phone = (() => {
     { id: "goal", name: "Missions", c: "#ff8fb1", sc: ["#e0577f", "#8c1f42"], go: () => frame("Missions", "games/missions.html") },
     { id: "mod", name: "Admin", c: "#9aa4b8", sc: ["#6b7280", "#374151"], go: () => admin() },
     { id: "arcade", name: "Games", c: "#ffd23f", sc: ["#f2b705", "#8a5a00"], go: () => arcade() },
+    { id: "maps", name: "Maps", c: "#5fd0a5", sc: ["#1f9d75", "#0d4f3b"], go: () => frame("Maps", "games/placemap.html") },
     { id: "physics", name: "Physics", c: "#7c4dff", sc: ["#6a3df0", "#3a1d8c"], go: () => window.open("https://examforge.uk/join/7CC0AC8C", "_blank", "noopener") },
     { id: "math", name: "Math", c: "#2fb8ff", sc: ["#1f95d6", "#0e5a8a"], go: () => window.open("https://examforge.uk/join/21CC748D", "_blank", "noopener") },
     { id: "addmath", name: "Add Math", c: "#ff6b3d", sc: ["#e0502a", "#8a2a0e"], go: () => window.open("https://examforge.uk/join/D611821C", "_blank", "noopener") },
@@ -1264,7 +1266,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 94;
+  const APP_V = 95;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
