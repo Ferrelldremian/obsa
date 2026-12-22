@@ -64,7 +64,7 @@ const Titan = (() => {
   }
   // after talking, listen again if hands-free is on or an answer is needed
   // if you're talking (not typing), Titan listens once more so you can just carry on, without its name
-  let openTill = 0;
+  let openTill = 0, hello = false;
   function after(id) { if (byVoice) openTill = Date.now() + 9000; setTimeout(() => { if (id === speakId && !gone && !ringing && !document.hidden && SR && (load("free", false) || (byVoice && (pending || askBody || load("chat", true))))) startMic(true); }, 250); }
 
   // ---------- voice in ----------
@@ -72,12 +72,12 @@ const Titan = (() => {
     if (!SR) { say("This browser can't listen, but you can type to me."); const i = $("#ttIn"); if (i) i.focus(); return; }
     if (hearing || rec) return; hush(); wantMic = true; if (auto) P.beep(1180, .05, "sine");
     rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-    let final = ""; const me = rec, began = Date.now();
-    rec.onstart = () => { hearing = true; set("listening"); };
+    let final = ""; const me = rec, began = Date.now(), greeting = hello; hello = false;
+    rec.onstart = () => { hearing = true; save("micok", true); set("listening"); };
     rec.onresult = e => { let t = ""; for (const r of e.results) t += r[0].transcript; final = t; level = 1; const h = $("#ttHeard"); if (h) h.textContent = t; };
     rec.onerror = e => {
       if (me !== rec) return;
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") { wantMic = false; save("free", false); paint(); line("I'm not allowed to use the microphone. Allow it for DREX in your browser's settings, or type to me."); }
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { wantMic = false; save("micok", false); if (greeting) { byVoice = false; return line2("Tap the microphone to talk."); } save("free", false); paint(); line("I'm not allowed to use the microphone. Allow it for DREX in your browser's settings, or type to me."); }
       else if (e.error === "network") { wantMic = false; line("I need the internet to understand speech. You can still type."); }
       else if (e.error !== "no-speech" && e.error !== "aborted") micFails++;
     };
@@ -100,7 +100,7 @@ const Titan = (() => {
   function stopMic() { wantMic = false; const r = rec; rec = null; hearing = false; if (r) try { r.abort(); } catch (e) {} }
 
   // ---------- what's on screen ----------
-  function set(s) { state = s; if (root) { root.dataset.s = s; const b = $("#ttMic"); if (b) b.setAttribute("aria-label", s === "listening" ? "Stop listening" : "Talk to Titan"); const l = $("#ttState"); if (l) l.textContent = { idle: load("free", false) && SR ? "Say “Titan”" : "Tap to talk", listening: "Listening", thinking: "Working on it", speaking: "Speaking" }[s]; } }
+  function set(s) { state = s; if (root) { root.dataset.s = s; const b = $("#ttMic"); if (b) b.setAttribute("aria-label", s === "listening" ? "Stop listening" : "Talk to Titan"); const l = $("#ttState"); if (l) l.textContent = { idle: load("free", false) && SR ? "Say “Titan”" : "Tap to talk", listening: "Listening", thinking: cmdr() ? "Processing" : "Working on it", speaking: "Speaking" }[s]; } }
   function line(text, acts = [], rows = []) {
     const o = $("#ttOut"); if (!o) return; const l = $("#ttList");
     l.innerHTML = rows.map((r, i) => r.h ? `<h3>${esc(r.h)}</h3>` : `<${r.go ? "button" : "div"} class="ttrow" data-r="${i}"><b>${esc(r.t)}</b><small>${esc(r.s || "")}</small></${r.go ? "button" : "div"}>`).join("");
@@ -108,10 +108,29 @@ const Titan = (() => {
     const a = $("#ttActs"); a.innerHTML = acts.map((x, i) => `<button data-i="${i}" class="${x.alt ? "alt" : ""}">${esc(x.t)}</button>`).join("");
     a.querySelectorAll("button").forEach(b => b.onclick = () => { P.beep(900, .04); acts[+b.dataset.i].go(); });
   }
+  // Titan's way of talking: "Command" swaps plain replies for mission-control ones; "Normal" leaves them alone
+  const cmdr = () => load("talk", "command") === "command", you = () => mine() ? ", " + mine() : "";
+  const COOL = [
+    [/^Opening (.+)\.$/, x => pick([`Copy that. Launching ${x}.`, `Roger. Bringing up ${x}.`, `On it. ${x}, coming up.`])],
+    [/^Okay\.$/, () => pick(["Copy that. Standing by.", "Roger. Standing by."])],
+    [/^Okay, I won't\.$/, () => "Copy that. Cancelled."],
+    [/^Okay, (.+)$/, x => `Copy that. ${cap(x)}`],
+    [/^Got it\. (.+)$/, x => `Copy that. ${x}`],
+    [/^Sent to (.+)$/, x => `Transmission complete. Sent to ${x}`],
+    [/^Noted\.$/, () => pick(["Copy that. Logged.", "Logged and saved."])],
+    [/^(Notes cleared\.|All timers and reminders are cleared\.)$/, x => `Copy that. ${x}`],
+    [/^(Here's (?:YouTube|Google) .+)$/, x => `Search ready. ${x}`],
+    [/^((?:I can't find|I don't have|I can't reach|I don't know a place) .+)$/, x => `Negative. ${x}`],
+    [/^I don't know that one, but (.+)$/, x => `Negative on that one, but ${x}`],
+    [/^How's this\?$/, () => "Copy that. Adjusting speed. How's this?"],
+    [/^(Anytime\.|Easy\.|That's what I'm here for\.)$/, () => pick([`Anytime${you()}.`, "Happy to serve.", "All part of the mission."])],
+    [/^Later\.$/, () => `Powering down. Until next time${you()}.`],
+  ];
+  function cool(text) { if (cmdr()) for (const [re, f] of COOL) { const m = re.exec(text); if (m) return f(m[1]); } return text; }
   let nextLead = "", said = "";
-  function say(text, acts, rows) { text = nextLead + text; nextLead = ""; said = text; line(text, acts, rows); speak(text); }
+  function say(text, acts, rows) { text = nextLead + cool(text); nextLead = ""; said = text; line(text, acts, rows); speak(text); }
   // ask for something and use whatever you say next as the answer
-  function need(q, fn, acts) { say(q, (acts || []).concat({ t: "Never mind", alt: true, go: () => { askBody = null; hush(); line("Okay."); set("idle"); } })); askBody = fn; }
+  function need(q, fn, acts) { say(q, (acts || []).concat({ t: "Never mind", alt: true, go: () => { askBody = null; hush(); line(cool("Okay.")); set("idle"); } })); askBody = fn; }
   function yesNo(q, yes) { ask(q, yes, () => say("Okay.")); }
   // ask yes or no before doing something that reaches another person
   function ask(text, yes, no) {
@@ -362,6 +381,13 @@ const Titan = (() => {
     const q = pick(Q); return need(q[0], q[1]);
   }
 
+  function systems() {   // only says what it has really checked
+    const net = navigator.onLine !== false, out = [], bad = [];
+    (net ? out : bad).push(net ? "Internet connected" : "no internet"); (signedIn() ? out : bad).push(signedIn() ? "Account signed in" : "you're not logged in to DREX");
+    (SR ? out : bad).push(SR ? (load("micok", false) ? "Microphone ready" : "Microphone waiting for you to allow it") : "this browser can't listen"); out.push(ownVoice() ? "Voice loaded" : "Using your phone's voice");
+    const a = alarms().filter(x => x.at > Date.now()).length; if (a) out.push(`${a} ${a > 1 ? "timers or reminders" : "timer or reminder"} running`);
+    say(`${bad.length ? "Systems check. " : "All systems online. "}${out.join(". ")}.${bad.length ? ` Attention: ${bad.join(", and ")}.` : ""}`);
+  }
   async function brief() {
     const h = new Date().getHours(), m = mine(), out = [`${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}${m ? ", " + m : ""}. It's ${clock(Date.now())}, ${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}.`];
     if (load("place", null)) try { const w = await weather(); if (w) out.push(w); } catch (e) {}
@@ -386,12 +412,15 @@ const Titan = (() => {
   async function run(raw) {
     const lastSaid = said; let t = raw.replace(/[’‘]/g, "'").replace(/^(?:hey |ok |okay )?titan[ ,.!]*/i, "").replace(/^(?:please|can you|could you|will you|would you|i want you to|i want to|i'd like to|let's)\s+/i, "").replace(/[.?!]+$/, "").trim(); const n = norm(t); let m;
     if (pending) { if (/^(yes|yeah|yep|yup|sure|do it|send it|send|call|ok|okay|go ahead|confirm)\b/.test(n)) return pending.yes(); if (/^(no|nope|nah|cancel|stop|don t|do not|never mind)\b/.test(n)) return pending.no(); pending = null; }
-    if (!n || /^(hello|hi|hey|yo|sup|good (morning|afternoon|evening))$/.test(n)) return /good/.test(n) ? brief() : say(pick([`I'm here${mine() ? ", " + mine() : ""}. What do you need?`, "Titan online. Go ahead.", "Listening. What's the job?"]));
-    if (/^(stop|be quiet|shut up|quiet|cancel|never mind|nothing)$/.test(n)) { hush(); set("idle"); return line("Okay."); }
+    if (!n || /^(hello|hi|hey|yo|sup|good (morning|afternoon|evening))$/.test(n)) return /good/.test(n) ? brief() : say(pick([`I'm here${mine() ? ", " + mine() : ""}. What do you need?`, "All systems online. Go ahead.", "Listening. What's the job?"]));
+    if (/^(stop|be quiet|shut up|quiet|cancel|never mind|nothing)$/.test(n)) { hush(); set("idle"); return line(cool("Okay.")); }
     if (/^(brief me|give me (a|my) (brief|briefing|update|report)|(briefing|update|status|report|daily brief)$|what did i miss|what s (new|up|going on)|catch me up)/.test(n)) return brief();
     if (/^(help|what can you do|what do you do|commands)/.test(n)) return say(HELP);
     if (/^(who are you|what are you|what s your name|introduce yourself)/.test(n)) return say("I'm Titan. I live in this phone, and I run errands for you on DREX.");
     if (/are you (an? )?(ai|real|human|robot|alive|ultron|jarvis)/.test(n)) return say("I'm a program built for DREX. Not a person, and no plans to take over the world.");
+    if (/^(systems? (check|status|report)|(run|do) (a )?(systems? check|diagnostics?)|diagnostics?|are you online|all systems online)$/.test(n)) return systems();
+    if (/^(copy( that)?|roger( that)?|10 4|ten four|affirmative|understood)$/.test(n)) return say(pick(["Standing by.", `Ready when you are${you()}.`]));
+    if (/^(power down|shut down|go to sleep|log off|over and out|that s all|dismissed)$/.test(n)) return run("bye");
     if (/^(thanks|thank you|cheers|nice|good job|well done)/.test(n)) return say(pick(["Anytime.", "That's what I'm here for.", "Easy."]));
 
     // Claude, the games and locations come before calls and messages, because "tell Claude to…" also sounds like a message
@@ -492,7 +521,7 @@ const Titan = (() => {
     if (/flip a coin|heads or tails|toss a coin/.test(n)) return say(pick(["Heads.", "Tails."]));
     if (/roll (a |the )?(dice|die)/.test(n)) return say(`${1 + (Math.random() * 6 | 0)}.`);
     if (/joke|make me laugh|something funny/.test(n)) return say(pick(JOKES));
-    if (/^(go )?(home|to the home screen|close|exit|bye|goodbye)$/.test(n)) { say("Later."); return setTimeout(() => { if (!gone) P.home(); }, 700); }
+    if (/^(go )?(home|to the home screen|close|exit|bye|goodbye)$/.test(n)) { say("Later."); return setTimeout(() => { if (!gone) P.home(); }, cmdr() ? 2200 : 700); }
 
     // searching and opening
     if ((m = /^(?:search|look up|google|find)\s+(?:(youtube|google|the web|online)\s+for\s+|for\s+)?(.+?)(?:\s+on\s+(youtube|google))?$/i.exec(t))) {
@@ -502,7 +531,7 @@ const Titan = (() => {
     const all = P.things(), cmd = /^(?:open|launch|start|play|go to|show me|show|take me to|run|load)\s+(?:the\s+|my\s+|up\s+)?(.+?)(?:\s+(?:app|game))?$/i.exec(t), b = best(cmd ? cmd[1] : t, all, x => [x.name].concat(x.also || []));
     if (b && b.s >= (cmd ? .66 : .9)) {
       if (b.x.out) return say(`${b.x.name} opens in ${b.x.out}. Tap to go.`, [{ t: "Open " + b.x.name, go: b.x.go }]);
-      line(`Opening ${b.x.name}.`); speak(`Opening ${b.x.name}.`); return setTimeout(() => { if (!gone) b.x.go(); }, 650);
+      say(`Opening ${b.x.name}.`); return setTimeout(() => { if (!gone) b.x.go(); }, cmdr() ? 1500 : 650);
     }
     if (cmd) return say(`I don't have ${cmd[1]} on this phone.`, [{ t: "See all games", go: () => P.app("arcade") }]);
 
@@ -558,6 +587,8 @@ const Titan = (() => {
     l.innerHTML = `<div class="tv">${!VT ? "" : getting >= 0 ? `<div class="tvget"><b>Downloading my voices <span id="tvPc">${Math.round(getting * 100)}%</span></b><div id="tvBar"><i style="width:${getting * 100}%"></i></div><small>Keep DREX open.</small></div>` : got ? "" : `<div class="tvget"><b>Get my real voices</b><small>37 MB, one time and free. After that I sound the same on every phone.</small><button id="tvGet">Download</button></div>`}
       ${VT ? `<h3>Voice</h3><div class="tvwho">${VT.VOICES.map(v => `<button data-who="${v.id}" aria-pressed="${!phone && who() === v.id}" class="${!phone && who() === v.id ? "on" : ""}"><b>${v.n}</b><small>${v.d}</small></button>`).join("")}</div>` : ""}
       <h3>Type</h3>${opt2("type", type(), VT ? VT.TYPES : [["butler", "Natural"], ["deep", "Deep"], ["robot", "Robot"]])}
+      <h3>How I talk</h3>${opt2("talk", load("talk", "command"), [["command", "Command (“Copy that”)"], ["normal", "Normal"]])}
+      ${SR ? `<h3>When you open me</h3>${opt2("greet", load("greet", "listen"), [["listen", "Start listening"], ["tap", "Wait for a tap"]])}` : ""}
       <h3>Speed</h3>${opt2("pace", pace(), [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]])}
       <h3>I call you</h3>${opt2("callme", load("callme", "name"), [["name", "Your name"], ["sir", "Sir"], ["ma'am", "Ma'am"], ["boss", "Boss"], ["captain", "Captain"], ["none", "Nothing"]])}
       ${en.length ? `<h3>Your phone's own voices</h3><select id="tvPhone" aria-label="Your phone's own voices"><option value="">${VT ? "Don't use" : "Automatic"}</option>${en.map(v => `<option value="${esc(v.voiceURI)}" ${phone && cur && v.voiceURI === cur.voiceURI ? "selected" : ""}>${esc(v.name.replace(/^(Microsoft|Google) /, ""))} (${esc(v.lang)})</option>`).join("")}</select>` : ""}
@@ -566,7 +597,7 @@ const Titan = (() => {
     const keep = l.scrollTop, redo = () => { const box = root, y = box.scrollTop; pickVoice(); box.scrollTop = y; };
     if ($("#tvGet")) $("#tvGet").onclick = () => { VT.unlock(); hush(); getVoices(); };
     l.querySelectorAll("[data-who]").forEach(b => b.onclick = () => { save("who", b.dataset.who); save("phone", false); redo(); hearIt(); });
-    l.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { save(b.dataset.k, b.dataset.v); redo(); hearIt(); });
+    l.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; save(k, b.dataset.v); redo(); if (k === "greet") return; if (k === "talk") return speak(cmdr() ? "Copy that. Command mode online." : "Okay. I'll keep it plain."); hearIt(); });
     if ($("#tvPhone")) $("#tvPhone").onchange = e => { const v = e.target.value; save("voice", v); save("phone", !!v); redo(); hearIt(); };
   }
   function open(same) {
@@ -575,22 +606,28 @@ const Titan = (() => {
       <button class="ttorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas><span id="ttState"></span></button>
       <div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
       <div class="ttchips">${["Brief me", "Quiz me", "Ask me something"].concat(owner() ? ["What did Claude do?", "How are my games?", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
-      <form class="ttform" id="ttForm"><input id="ttIn" placeholder="Or type to Titan" autocomplete="off" maxlength="300" aria-label="Type to Titan"><button aria-label="Send">➤</button></form>
+      <form class="ttform" id="ttForm">${SR ? `<button type="button" class="ttmic" id="ttTalk" aria-label="Talk to Titan"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>` : ""}<input id="ttIn" placeholder="Or type to Titan" autocomplete="off" maxlength="300" aria-label="Type to Titan"><button class="ttgo" aria-label="Send">➤</button></form>
       ${SR ? `<div class="ttnote">Your browser turns speech into text, usually on Google's or Apple's servers. DREX doesn't save it.</div>` : ""}</div>`, "titan", same, () => open(true));
     if (VT) { VT.unlock(); if (got) VT.has().then(h => { if (!h) { got = false; save("own", false); } else if (!wake) { wake = 1; VT.use(); } }); }
     root = s; gone = false; pending = null; askBody = null; state = "idle"; paint(); core(s.querySelector("canvas"));
     P.onLeave(() => { gone = true; pending = null; askBody = null; stopMic(); hushSoon(); cancelAnimationFrame(raf); root = null; });
-    $("#ttMic").onclick = () => { if (state === "listening") { const r = rec; if (r) try { r.stop(); } catch (e) {} return; } hush(); set("idle"); micFails = 0; byVoice = true; startMic(); };
+    $("#ttMic").onclick = () => { if (state === "listening") { const r = rec; if (r) try { r.stop(); } catch (e) {} return; } hush(); set("idle"); micFails = 0; byVoice = true; hello = false; startMic(); };
+    if ($("#ttTalk")) $("#ttTalk").onclick = () => $("#ttMic").onclick();
     $("#ttForm").onsubmit = e => { e.preventDefault(); const i = $("#ttIn"), v = i.value.trim(); if (!v) return; i.value = ""; i.blur(); hush(); stopMic(); byVoice = soft = false; hear(v); };
     s.querySelectorAll(".ttchips button").forEach(b => b.onclick = () => { hush(); stopMic(); byVoice = soft = false; hear(b.textContent); });
     $("#ttMute").onclick = () => { const m = !load("mute", false); save("mute", m); if (m) { hush(); set("idle"); } paint(); if (!m) speak("Voice on."); };
     $("#ttVoice").onclick = () => { hush(); stopMic(); byVoice = false; pickVoice(); };
     if ($("#ttFree")) $("#ttFree").onclick = () => { const f = !load("free", false); save("free", f); micFails = 0; paint(); if (f) say("Hands-free is on. Start with my name: Titan."); else { stopMic(); set("idle"); line("Hands-free is off. Tap the core to talk."); } };
     s.addEventListener("pointerdown", () => VT && VT.unlock());
-    if (!same) say(pick([`Titan online${mine() ? ". Hello, " + mine() : ""}. What do you need?`, `I'm awake${mine() ? ", " + mine() : ""}. What's the job?`]), VT && !got ? [{ t: "Choose my voice", alt: true, go: pickVoice }] : []); else line("Ready when you are.");
+    if (same) return line(cmdr() ? "Standing by." : "Ready when you are.");
+    // start-up: a rising chime, the greeting, then it listens (once you've allowed the microphone)
+    const auto = SR && load("micok", false) && load("greet", "listen") === "listen", acts = (SR && !load("micok", false) ? [{ t: "Start talking", go: () => $("#ttMic").onclick() }] : []).concat(VT && !got ? [{ t: "Choose my voice", alt: true, go: pickVoice }] : []);
+    byVoice = hello = !!auto; if (!load("mute", false)) [330, 494, 740].forEach((f, k) => setTimeout(() => { if (!gone) P.beep(f, .09, "sine"); }, k * 95));
+    const hi = cmdr() ? `All systems online. ${pick([`Welcome back${you()}.`, `Good to see you${you()}.`, `Titan at your service${you()}.`, `Standing by${you()}.`])}` : `Hello${you()}. What do you need?`;
+    line(hi, acts); const id = speakId; setTimeout(() => { if (!gone && root === s && id === speakId && state === "idle") { said = hi; speak(hi); } }, 330);
   }
   // let "Opening Trio." finish, but don't keep talking over a game
-  function hushSoon() { const id = speakId; setTimeout(() => { if (id === speakId) hush(); }, 900); }
+  function hushSoon() { const id = speakId; setTimeout(() => { if (id === speakId && gone) hush(); }, 900); }
   function setup(api) { P = api; setInterval(checkAlarms, 1000); }
   return { setup, open, ask: t => hear(t), _t: { sum, span, clockTime, sim, parseFact, answer, convert, timeIn, define, fact } };
 })();
