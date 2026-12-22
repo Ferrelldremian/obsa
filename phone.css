@@ -880,6 +880,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 #phone .ttbar { display:flex; align-items:center; gap:10px; border-radius:16px; background:#ffffff14; padding:8px 8px 8px 14px; } #phone .ttbar b { font:600 15px system-ui,sans-serif; } #phone .ttbar span { flex:1; color:#c6ebff; font:15px system-ui,sans-serif; font-variant-numeric:tabular-nums; }
 #phone .ttbar button { border:0; border-radius:12px; background:#c92a2a; color:#fff; padding:11px 15px; min-height:44px; font:700 14px system-ui,sans-serif; } #phone .tvby a { color:#9fdcff; }
 #phone .ttbar ~ .ttsay { max-height:240px; } #phone .ttbar ~ .ttorb { min-height:170px; }
+:is(#phone,#tov) .tvtime { display:flex; align-items:center; justify-content:space-between; gap:10px; font:600 15px system-ui,sans-serif; color:#fff; } :is(#phone,#tov) .tvtime input { border:1px solid #ffffff2e; border-radius:12px; background:#0e1c2a; color:#fff; padding:11px 12px; min-height:44px; font:16px system-ui,sans-serif; color-scheme:dark; }
 /* Titan overlay: the button on every app, and the talk panel */
 #tdot { position:fixed; z-index:9000; width:46px; height:52px; padding:0; border:0; border-radius:26px 0 0 26px; background:#0a1420; color:#4cc3ff; box-shadow:0 0 0 1px #4cc3ff66, 0 3px 12px #0008; display:grid; place-items:center; touch-action:none; opacity:.86; }
 #tdot.left { border-radius:0 26px 26px 0; } #tdot.drag { border-radius:26px; opacity:1; } #tdot svg { width:26px; height:26px; } #tdot[hidden], html.gated #tdot, html.gated #tov { display:none; } #tdot:active { opacity:1; }
