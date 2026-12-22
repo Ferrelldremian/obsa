@@ -192,6 +192,10 @@ lot(2, "Luckin Coffee", "L3-01A", [345, 875, 425, 878, 425, 928, 345, 928], YEL)
 lot(3, "Celsius Coffee", "K-05", [334, 835, 370, 835, 370, 855, 334, 855], YEL)
 # the four pickleball courts on Level 4, laid out as on the venue's own plan: middle, turn, half width and depth in metres, then each court's middle and turn
 real["courts"] = {"l": 4, "x": 422, "y": 781, "a": -.0655, "w": 16.1, "d": 13.7, "at": [[-7.3, 6.7, 0, "1"], [-7.3, -1.5, 0, "2"], [-7.3, -9.7, 0, "3"], [8.6, -5, 1, "Lounge"]]}
+# short stretches of walkway the sign shows but my tracing missed, so nobody's door opens onto nothing
+AP = lambda x0, y0, x1, y1: [[x0, y0, x1, y0, x1, y1, x0, y1], [], "walk"]
+for lv in (4, 5): real["floors"][lv].append(AP(117, 312, 252, 342))
+real["floors"][6] += [AP(495, 640, 530, 870), AP(600, 1118, 641, 1166), AP(222, 1200, 334, 1246)]
 gone = sorted(set(NAME) - used)
 print("rooms", [len(l["rooms"]) for l in levels], "named", sum(1 for l in levels for r in l["rooms"] if r[0]), "not on the sign:", gone)
 place = {"real": real, "id": "tamarind-square", "name": "Tamarind Square", "m": 192, "geo": {"lat": 2.91995, "lon": 101.63659, "x": K((386, 608))[0], "y": K((386, 608))[1]}, "levels": levels}
