@@ -146,6 +146,8 @@ const Phone = (() => {
   // ---------- your own home screen: it starts empty and you pick the apps (saved on this device) ----------
   const HOME_KEY = "drex-home-apps";
   const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(HOME_KEY)); return Array.isArray(v) ? v.filter(id => APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
+  // Titan is put on everyone's home screen once; if you take it off, it stays off
+  try { if (!localStorage.getItem("drex-titan-added")) { localStorage.setItem("drex-titan-added", "1"); const h = homeApps(); if (!h.includes("titan")) localStorage.setItem(HOME_KEY, JSON.stringify(["titan"].concat(h))); } } catch (e) {}
   const setHome = ids => { try { localStorage.setItem(HOME_KEY, JSON.stringify(ids)); } catch (e) {} applyHome(); };
   function applyHome(q) {
     if (!el) return;
@@ -1272,7 +1274,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 99;
+  const APP_V = 100;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
