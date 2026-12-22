@@ -2,7 +2,7 @@ plugins { id "com.android.application" }
 android {
     namespace "net.drex.nearby"
     compileSdk 34
-    defaultConfig { applicationId "net.drex.nearby"; minSdk 26; targetSdk 34; versionCode 9; versionName "1.8" }
+    defaultConfig { applicationId "net.drex.nearby"; minSdk 26; targetSdk 34; versionCode 10; versionName "1.9" }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     // a copy of the games goes inside the app, so they open with no internet
     sourceSets.main.assets.srcDirs = ["$buildDir/games"]
