@@ -1,0 +1,62 @@
+/* Split Screen: several windows at once (split.js) */
+#phone .scr .spwrap, #phone .scr .spg, #phone .scr .spane, #phone .scr .spb { width:100%; height:100%; }
+#phone .fsplit { display:none; position:absolute; left:0; top:calc(34% + 64px); z-index:30; width:22px; height:44px; padding:0; border:0; border-radius:0 14px 14px 0; background:rgba(0,0,0,.55); box-shadow:0 0 0 1px #ffffff2e; opacity:.75; }
+#phone .fsplit svg { width:15px; height:15px; fill:none; stroke:#fff; stroke-width:2.4; }
+#phone.fullframe.split-on .scr.can-split ~ .fsplit { display:grid; place-items:center; }
+#phone:has(.scr.split) .fback, #phone:has(.scr.split) .fsplit { display:none !important; }
+#phone:has(.scr.split) .shell { width:100% !important; height:100% !important; }
+#phone:has(.scr.split) .body { border:0 !important; box-shadow:none !important; }
+
+#phone .scr.split { display:flex !important; flex-direction:column; background:#14161b; overflow:hidden; padding-top:env(safe-area-inset-top); }
+#phone .spbar { flex:none; display:flex; align-items:center; gap:6px; height:48px; padding:0 8px 0 0; background:#14161b; font-family:system-ui, sans-serif; letter-spacing:0; }
+#phone .spbar button { flex:none; height:34px; border:0; border-radius:10px; padding:0 12px; background:#2a2e37; color:#e9edf5; font:600 14px system-ui, sans-serif; white-space:nowrap; }
+#phone .spbar button[hidden] { display:none; }
+#phone .spbar .spback { width:40px; height:48px; padding:0; background:none; font-size:30px; line-height:1; }
+#phone .spbar .spadd { background:#fff; color:#14161b; }
+#phone .sptabs { flex:1; min-width:0; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; } #phone .sptabs::-webkit-scrollbar { display:none; }
+#phone .sptabs button { background:none; color:#aab3c2; } #phone .sptabs button.on { background:#2a2e37; color:#fff; }
+#phone .spwrap { position:relative; flex:1; min-height:0; }
+#phone .split .spwrap { height:auto; margin-bottom:env(safe-area-inset-bottom); }
+#phone .split .spg { position:absolute; inset:0; } #phone .split .spg.off { visibility:hidden; pointer-events:none; }
+#phone .split .spane { position:absolute; display:flex; flex-direction:column; background:#000; border-radius:8px; overflow:hidden; }
+#phone .split .spane.big { z-index:5; } #phone .split .spane.under { visibility:hidden; }
+#phone .split .spb { position:relative; flex:1; min-height:0; height:auto; overflow:hidden; }
+#phone .split .spb iframe { transform-origin:0 0; }
+#phone .split.dragging iframe { pointer-events:none; }
+#phone .sph { flex:none; height:32px; display:flex; align-items:stretch; background:#23272f; }
+#phone .sph button { border:0; background:none; color:#dfe5ef; padding:0; width:34px; font:600 14px system-ui, sans-serif; display:grid; place-items:center; }
+#phone .sph svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+#phone .sph .spn { flex:1; min-width:0; display:flex; align-items:center; gap:7px; padding:0 4px 0 10px; text-align:left; }
+#phone .sph .spn span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#phone .sph .spn i, #phone .spi i { flex:none; width:10px; height:10px; border-radius:3px; background:var(--pc); }
+#phone .spane.slim .spo { display:none; }
+#phone .spdrag { position:absolute; z-index:4; touch-action:none; display:grid; place-items:center; }
+#phone .spdrag.v { top:0; bottom:0; width:20px; margin-left:-10px; cursor:col-resize; } #phone .spdrag.h { left:0; right:0; height:20px; margin-top:-10px; cursor:row-resize; pointer-events:none; }
+#phone .spdrag.v { pointer-events:none; } #phone .spdrag i { pointer-events:auto; display:grid; place-items:center; width:64px; height:20px; } #phone .spdrag.v i { width:20px; height:64px; }
+#phone .spdrag i::after { content:""; width:40px; height:5px; border-radius:3px; background:#8d97a8; box-shadow:0 0 0 2px #14161b; } #phone .spdrag.v i::after { width:5px; height:40px; }
+#phone .spdrag.on i::after { background:#fff; }
+#phone .spempty { position:absolute; inset:0; overflow:auto; display:flex; flex-direction:column; align-items:stretch; justify-content:safe center; gap:10px; width:min(360px,100%); margin:0 auto; padding:20px; box-sizing:border-box; }
+#phone .spempty h3 { font:700 22px/1.25 system-ui, sans-serif; margin:0 0 8px; text-align:left; letter-spacing:0; }
+#phone .spempty button, #phone .spdo { border:0; border-radius:12px; min-height:48px; padding:0 16px; background:#2a2e37; color:#fff; font:600 16px system-ui, sans-serif; text-align:left; letter-spacing:0; }
+#phone .spempty button.main { background:#fff; color:#14161b; }
+#phone .spout { height:100%; box-sizing:border-box; overflow:auto; padding:14px; display:flex; flex-direction:column; justify-content:safe center; gap:8px; background:#1b1e25; font:14px/1.4 system-ui, sans-serif; letter-spacing:0; }
+#phone .spout b { font-size:17px; overflow-wrap:anywhere; } #phone .spout p { margin:0; color:#c2cad7; } #phone .spout button { align-self:flex-start; min-height:40px; border:0; border-radius:10px; padding:0 16px; background:#fff; color:#14161b; font:600 15px system-ui, sans-serif; }
+#phone .spsheet { position:absolute; inset:0; z-index:40; overflow:auto; background:#14161b; padding:calc(8px + env(safe-area-inset-top)) 16px 24px; display:flex; flex-direction:column; gap:12px; font-family:system-ui, sans-serif; letter-spacing:0; }
+#phone .spsheet > * { width:100%; max-width:680px; margin-left:auto; margin-right:auto; box-sizing:border-box; flex:none; }
+#phone .sptop { display:flex; align-items:center; justify-content:space-between; font-size:20px; } #phone .spclose { width:44px; height:44px; margin-right:-10px; border:0; background:none; color:#fff; font-size:20px; }
+#phone .splink { display:flex; gap:8px; } #phone .splink textarea { flex:1; min-width:0; resize:none; }
+#phone .splink textarea, #phone .spfind, #phone .spfield input { border:1px solid #434a57; border-radius:12px; background:#1f232b; color:#fff; padding:11px 12px; font:16px system-ui, sans-serif; }
+#phone .splink textarea::placeholder, #phone .spfind::placeholder { color:#a4adbb; }
+#phone .splink button { border:0; border-radius:12px; padding:0 18px; background:#fff; color:#14161b; font:600 16px system-ui, sans-serif; }
+#phone .spnote { margin-top:0; margin-bottom:0; font-size:13px; line-height:1.4; color:#b6bfcd; }
+#phone .splist h4 { display:flex; align-items:center; margin:14px 0 8px; font:600 14px system-ui, sans-serif; color:#b6bfcd; } #phone .splist h4[hidden], #phone .spis[hidden], #phone .spi[hidden] { display:none; }
+#phone .spwipe { margin-left:auto; border:0; background:none; color:#b6bfcd; font:14px system-ui, sans-serif; text-decoration:underline; padding:4px; }
+#phone .spis { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
+#phone .spi { display:flex; align-items:center; gap:10px; min-height:46px; min-width:0; border:0; border-radius:12px; padding:0 12px; background:#262a33; color:#fff; font:600 15px system-ui, sans-serif; text-align:left; } #phone .spi span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#phone .spfield { display:flex; flex-direction:column; gap:6px; font-size:14px; color:#b6bfcd; } #phone .spdo { text-align:center; } #phone .spdo.red { background:#7f1d1d; }
+#phone .split button:focus-visible { outline:3px solid #7dd3fc; outline-offset:-3px; }
+@media (max-width:430px) { #phone .spbar button { padding:0 10px; } }
+/* a phone app shown inside a split window: no phone frame around it */
+html.in-pane #phone .shell { width:100%; height:100%; } html.in-pane #phone .body { padding:0 !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; } html.in-pane #phone .screen { border-radius:0 !important; }
+html.in-pane #phone .stat, html.in-pane #phone .nav, html.in-pane #phone .island, html.in-pane #phone .fsplit { display:none !important; }
+#phone .sptabs .spnew { font-size:22px; width:40px; padding:0; }
