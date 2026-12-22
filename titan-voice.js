@@ -1,12 +1,15 @@
 "use strict";
 // Titan's own voices: the same on every phone. Speech is made in vendor/voice/worker.js; this file plays it, with the voice types (deep, robot, radio, hall).
 const TitanVoice = (() => {
-  const V = (id, sid, n, d) => ({ id, sid, n, d });
+  const V = (id, sid, n, d, p = "people") => ({ id, sid, n, d, p });
+  // two sets: "human" (Supertonic 2: natural, bigger download) and "people" (the classic ones: smaller, more robotic, more accents)
   const VOICES = [
-    V("winston", 76, "Winston", "Deep, calm British man. Titan's main voice"), V("george", 10, "George", "Smooth British man"), V("harry", 104, "Harry", "Low, steady British man"), V("grace", 90, "Grace", "British woman"),
+    V("james", 6, "James", "Deep, calm man. Titan's main voice", "human"), V("robert", 7, "Robert", "Polished, confident man", "human"), V("daniel", 9, "Daniel", "Warm, relaxed man", "human"), V("alex", 5, "Alex", "Lively man", "human"),
+    V("sam", 8, "Sam", "Soft, young man", "human"), V("sarah", 0, "Sarah", "Calm, steady woman", "human"), V("jessica", 2, "Jessica", "Clear, professional woman", "human"), V("olivia", 3, "Olivia", "Crisp, confident woman", "human"),
+    V("winston", 76, "Winston", "Deep, calm British man"), V("george", 10, "George", "Smooth British man"), V("harry", 104, "Harry", "Low, steady British man"), V("grace", 90, "Grace", "British woman"),
     V("callum", 79, "Callum", "Scottish man"), V("sean", 97, "Sean", "Irish man"), V("max", 38, "Max", "American man"), V("ava", 68, "Ava", "American woman"), V("priya", 87, "Priya", "Indian woman"), V("arjun", 92, "Arjun", "Indian man"), V("jack", 71, "Jack", "Australian man"),
   ];
-  const M = "people", sidOf = id => (VOICES.find(v => v.id === id) || VOICES[0]).sid;   // one download has everyone in it
+  const of = id => VOICES.find(v => v.id === id) || VOICES[0], PROBE = { human: "h-letters.bin", people: "people.onnx" };
   const TYPES = [["clean", "Natural"], ["butler", "Butler"], ["deep", "Deep"], ["robot", "Robot"], ["radio", "Radio"], ["hall", "Big hall"]];
   const RATE = { deep: .84, robot: .94, butler: .97 };
   const ok = typeof WebAssembly === "object" && typeof Worker !== "undefined" && !!(window.AudioContext || window.webkitAudioContext) && "caches" in window;
@@ -14,7 +17,7 @@ const TitanVoice = (() => {
   const base = new URL("vendor/voice/", document.baseURI).href;
   function audio() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); an = ctx.createAnalyser(); an.fftSize = 512; buf = new Uint8Array(an.fftSize); const lim = ctx.createDynamicsCompressor(), g = ctx.createGain(); g.gain.value = .88; lim.threshold.value = -4; lim.knee.value = 4; lim.ratio.value = 14; lim.attack.value = .002; lim.release.value = .12; an.connect(g); g.connect(lim); lim.connect(ctx.destination); } if (ctx.state !== "running") ctx.resume().catch(() => {}); return ctx; }
   function worker() {
-    if (w) return w; w = new Worker(base + "worker.js?v=1", { type: "module" });
+    if (w) return w; w = new Worker(base + "worker.js?v=2", { type: "module" });
     w.onmessage = ({ data: d }) => {
       if (d.t === "load") onload && onload(d.p);
       else if (d.t === "ready") { ready = d.v; settle(d.v, true); }
@@ -45,10 +48,11 @@ const TitanVoice = (() => {
   const slowOf = (type, speed) => ({ slow: 1.18, normal: 1, fast: .82 }[speed] || 1) * (RATE[type] || 1);   // a deeper voice plays slower, so it's made faster to keep the pace
   return {
     ok, VOICES, TYPES, stop, unlock: () => { if (ok) audio(); },
-    has: async () => { try { const c = await caches.open("drex-voice-1"); return !!(await c.match(base + M + ".onnx")); } catch (e) { return false; } },
+    has: async set => { try { const c = await caches.open("drex-voice-1"); return !!(await c.match(base + PROBE[set])); } catch (e) { return false; } },
     // download (first time) and wake up a voice
-    use: prog => new Promise(r => { if (!ok) return r(false); onload = prog || null; if (ready && w) return r(true); waits.push({ v: M, r }); worker().postMessage({ t: "use", v: M }); }),
-    say(parts, v, type, speed, { start, done, fail }) { stop(); audio(); job = { id: ++seq, v: M, type, start, done, fail }; worker().postMessage({ t: "say", id: seq, v: M, sid: sidOf(v), parts, slow: slowOf(type, speed) }); },
+    use: (set, prog) => new Promise(r => { if (!ok) return r(false); onload = prog || null; if (ready === set && w) return r(true); waits.push({ v: set, r }); worker().postMessage({ t: "use", v: set }); }),
+    setOf: id => of(id).p,
+    say(parts, v, type, speed, { start, done, fail }) { stop(); audio(); const o = of(v); job = { id: ++seq, v: o.p, type, start, done, fail }; worker().postMessage({ t: "say", id: seq, v: o.p, sid: o.sid, parts, slow: slowOf(type, speed) }); },
     // a short recording of each voice, so you can listen before downloading them
     async sample(v, type) { stop(); audio(); const n = seq, r = await fetch(`${base}${v}.mp3`), a = await r.arrayBuffer(), b = await new Promise((y, z) => ctx.decodeAudioData(a, y, z)); if (n !== seq) return 0; const j = job = { id: ++seq, done() {} }; play(b, type, true, j); return b.duration * 1000; },
     level() { if (!an || !job) return 0; an.getByteTimeDomainData(buf); let s = 0; for (const x of buf) s += (x - 128) ** 2; return Math.min(1, Math.sqrt(s / buf.length) / 34); },

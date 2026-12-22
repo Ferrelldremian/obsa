@@ -38,25 +38,27 @@ const Phone = (() => {
     gear: svg('<path d="M10.3 1.5h3.4l.6 2.9 2.2 1 2.5-1.6 2.4 2.4-1.6 2.5.9 2.2 2.9.6v3.4l-2.9.6-.9 2.2 1.6 2.5-2.4 2.4-2.5-1.6-2.2.9-.6 2.9h-3.4l-.6-2.9-2.2-.9-2.5 1.6-2.4-2.4 1.6-2.5-.9-2.2-2.9-.6v-3.4l2.9-.6.9-2.2-1.6-2.5 2.4-2.4 2.5 1.6 2.2-1z"/><circle cx="12" cy="12" r="3.6" class="hole"/>'),
   };
   const APPS = [
-    { id: "drex", name: "DREX", c: "#ff6fc8", sc: ["#e0559f", "#9c2a66"], go: () => toDrex("home") },
-    { id: "wolfx", name: "Werewolf", c: "#ef4444", sc: ["#dc2626", "#7f1d1d"], go: () => wolfM() },   // every Werewolf game, the cards, cases, forge and market in one app
-    { id: "split", name: "Split Screen", c: "#c9d3e6", sc: ["#14161b", "#0b0c0f"], go: () => Split.open() },   // several apps at once (split.js)
-    { id: "web", name: "DrexNet", c: "#4da3ff", sc: ["#3a86d6", "#1d4f8c"], go: () => frame("DrexNet", "web/") },
-    { id: "titan", name: "Titan", c: "#ff8a3d", sc: ["#1b1018", "#08070b"], go: () => Titan.open() },   // the talking assistant (titan.js)
-    { id: "contacts", name: "Contacts", c: "#14f0b0", sc: ["#22b98a", "#0f6e50"], go: () => contacts() },
-    { id: "msg", name: "Messages", c: "#b5ff3a", sc: ["#7cc242", "#2e7d1f"], go: () => messages() },
-    { id: "cam", name: "Camera", c: "#f5ef4a", sc: ["#c9b72e", "#7a6c0e"], go: () => camera() },
-    { id: "goal", name: "Missions", c: "#ff8fb1", sc: ["#e0577f", "#8c1f42"], go: () => frame("Missions", "games/missions.html") },
-    { id: "mod", name: "Admin", c: "#9aa4b8", sc: ["#6b7280", "#374151"], go: () => admin() },
-    { id: "arcade", name: "Games", c: "#ffd23f", sc: ["#f2b705", "#8a5a00"], go: () => arcade() },
-    { id: "maps", name: "Maps", c: "#5fd0a5", sc: ["#1f9d75", "#0d4f3b"], go: () => frame("Maps", "games/placemap.html?world=1") },
-    { id: "physics", name: "Physics", c: "#7c4dff", sc: ["#6a3df0", "#3a1d8c"], go: () => window.open("https://examforge.uk/join/7CC0AC8C", "_blank", "noopener") },
-    { id: "math", name: "Math", c: "#2fb8ff", sc: ["#1f95d6", "#0e5a8a"], go: () => window.open("https://examforge.uk/join/21CC748D", "_blank", "noopener") },
-    { id: "addmath", name: "Add Math", c: "#ff6b3d", sc: ["#e0502a", "#8a2a0e"], go: () => window.open("https://examforge.uk/join/D611821C", "_blank", "noopener") },
-    { id: "vault", name: "People", c: "#4f8fe8", sc: ["#3b74c9", "#1e3f7a"], go: () => peopleApp() },
-    { id: "roblox", name: "My Games", c: "#fbbf24", sc: ["#d97706", "#7c2d12"], go: () => robloxApp() },
-    { id: "gear", name: "Settings", c: "#7ab8e0", sc: ["#5b8fc7", "#2f5f96"], go: () => settings() },
+    { id: "drex", name: "DREX", c: "#ff5fc4", sc: ["#e0559f", "#9c2a66"], go: () => toDrex("home") },
+    { id: "wolfx", name: "Werewolf", c: "#d91f2c", sc: ["#c81e2a", "#6d1018"], ic: "#fff", go: () => wolfM() },   // every Werewolf game, the cards, cases, forge and market in one app
+    { id: "split", name: "Split Screen", c: "#5f7a1c", sc: ["#14161b", "#0b0c0f"], ic: "#fff", go: () => Split.open() },   // several apps at once (split.js)
+    { id: "web", name: "DrexNet", c: "#1763e6", sc: ["#1a5fd6", "#0c2f7a"], ic: "#fff", go: () => frame("DrexNet", "web/") },
+    { id: "titan", name: "Titan", c: "#0e141d", sc: ["#0a1420", "#04070c"], ic: "#4cc3ff", go: () => Titan.open() },   // the talking assistant (titan.js)
+    { id: "contacts", name: "Contacts", c: "#0a9d63", sc: ["#0d9a62", "#06492f"], ic: "#fff", go: () => contacts() },
+    { id: "msg", name: "Messages", c: "#b5ff3a", sc: ["#7cc242", "#2e7d1f"], lt: 1, go: () => messages() },
+    { id: "cam", name: "Camera", c: "#f1f4f8", sc: ["#7f8a9a", "#39424f"], ic: "#1b2430", lt: 1, go: () => camera() },
+    { id: "goal", name: "Missions", c: "#ff7a1a", sc: ["#e8660c", "#7d3203"], go: () => frame("Missions", "games/missions.html") },
+    { id: "mod", name: "Admin", c: "#334155", sc: ["#334155", "#0f172a"], ic: "#fff", go: () => admin() },
+    { id: "arcade", name: "Games", c: "#ffd21f", sc: ["#e0a800", "#7a5600"], lt: 1, go: () => arcade() },
+    { id: "maps", name: "Maps", c: "#12c7bd", sc: ["#0f9f97", "#064a47"], go: () => frame("Maps", "games/placemap.html?world=1") },
+    { id: "physics", name: "Physics", c: "#7c3aed", sc: ["#6d31d6", "#34147a"], ic: "#fff", go: () => window.open("https://examforge.uk/join/7CC0AC8C", "_blank", "noopener") },
+    { id: "math", name: "Math", c: "#8edcff", sc: ["#2f94c4", "#0e4a6b"], ic: "#0b4666", lt: 1, go: () => window.open("https://examforge.uk/join/21CC748D", "_blank", "noopener") },
+    { id: "addmath", name: "Add Math", c: "#8a4a24", sc: ["#8a4a24", "#40200d"], ic: "#fff", go: () => window.open("https://examforge.uk/join/D611821C", "_blank", "noopener") },
+    { id: "vault", name: "People", c: "#f8c9a8", sc: ["#c07a50", "#5e3218"], ic: "#6a3413", lt: 1, go: () => peopleApp() },
+    { id: "roblox", name: "My Games", c: "#cdb4ff", sc: ["#8f6fe0", "#40287f"], ic: "#3f2487", lt: 1, go: () => robloxApp() },
+    { id: "gear", name: "Settings", c: "#a7b1bf", sc: ["#6f7b8b", "#363f4b"], ic: "#222b36", lt: 1, go: () => settings() },
   ];
+  // every app has a colour of its own; `ic` is the picture on it, `lt` marks light tiles that need a dark picture in the GTA looks
+  const tint = a => `--c:${a.c}${a.ic ? `;--ic:${a.ic}` : ""}${a.lt || a.id === "titan" ? `;--ig:${a.ic || "#20260c"}` : ""}`;
   const DOCK = ["drex", "msg", "contacts", "cam"];
   // things bought at Cove Mart (DrexNet): gifts show up in chats, wallpapers and cases change the phone
   const GIFTS = { rose: ["Rose", "🌹"], energy: ["Energy Drink", "🥤"], nitro: ["Nitro Boost", "🔥"], trophy: ["Clean Run Trophy", "🏆"], plush: ["Wolf Plush", "🐺"], keys: ["Supra Keychain", "🔑"], diamond: ["Diamond", "💎"] };
@@ -100,7 +102,7 @@ const Phone = (() => {
 
   function build() {
     el = document.createElement("div"); el.id = "phone"; el.hidden = true;
-    const appBtn = (a, i, dock) => `<button class="app" data-i="${i}" aria-label="${a.name}"><span class="tile" style="--c:${a.c}">${ICONS[a.id]}</span><span class="lb">${a.name}</span>${dock ? "" : `<span class="bd" id="phBd-${a.id}"></span>`}</button>`;
+    const appBtn = (a, i, dock) => `<button class="app" data-i="${i}" aria-label="${a.name}"><span class="tile" style="${tint(a)}">${ICONS[a.id]}</span><span class="lb">${a.name}</span>${dock ? "" : `<span class="bd" id="phBd-${a.id}"></span>`}</button>`;
     el.innerHTML = `<div class="park"><i class="h1"></i><i class="h2"></i><i class="t1"></i><i class="t2"></i></div>
       <div class="vice"><i class="sun"></i><i class="sea"></i><i class="palm p1"></i><i class="palm p2"></i></div><div class="shell"><div class="body"><i class="island"></i>
       <div class="stat"><span id="phClock"></span><span class="sp"></span><svg class="wifi" viewBox="0 0 24 18"><path d="M2 6a15 15 0 0 1 20 0M5.5 9.5a10 10 0 0 1 13 0M9 13a5 5 0 0 1 6 0"/><circle cx="12" cy="16" r="1.6"/></svg><span class="bat"><i></i></span></div>
@@ -194,7 +196,7 @@ const Phone = (() => {
   }
   function appStore(same) {
     const mine = homeApps();
-    const row = a => `<button class="storeapp ${mine.includes(a.id) ? "on" : ""}" data-id="${a.id}"><span class="tile" style="--c:${a.c}">${ICONS[a.id]}</span><b>${esc(a.name)}</b><i>${mine.includes(a.id) ? "On home ✓" : "Add"}</i></button>`;
+    const row = a => `<button class="storeapp ${mine.includes(a.id) ? "on" : ""}" data-id="${a.id}"><span class="tile" style="${tint(a)}">${ICONS[a.id]}</span><b>${esc(a.name)}</b><i>${mine.includes(a.id) ? "On home ✓" : "Add"}</i></button>`;
     const s = screen("Add apps", `<p class="storenote">Tap an app to put it on your home screen, or tap again to take it off. New apps go at the end.</p>
       <div class="storebtns"><button class="pill" id="stAll">ADD ALL</button><button class="pill sec" id="stNone">CLEAR</button></div>
       <div class="storelist">${APPS.filter(a => a.id !== "split" || splitOn()).map(row).join("")}</div>${Mine.on ? `<h3 class="storeh">On this phone</h3><div class="storelist" id="stMine"></div>` : Mine.get ? `<h3 class="storeh">On this phone</h3><p class="storenote">To add apps you've already downloaded, use DREX's Android app.</p><div class="storebtns"><a class="pill" href="${APK}">GET THE ANDROID APP</a></div>` : ""}`, "store", same, () => appStore(true));
@@ -1317,7 +1319,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 109;
+  const APP_V = 111;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

@@ -5,6 +5,10 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -24,6 +28,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picking;
     private GeolocationPermissions.Callback locating;
     private String locatingFor;
+    private Air air;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -40,6 +45,9 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);   // the picture picker hands back content:// links
         ble = new Ble(this, web);
         web.addJavascriptInterface(ble, "DrexBLE");
+        SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+        Sensor baro = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_PRESSURE);
+        if (baro != null) { air = new Air(sm, baro); web.addJavascriptInterface(air, "DrexAir"); }
         web.setWebViewClient(new WebViewClient() {
             // only our own games run in here, because they can use Bluetooth; other links open in the browser
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -98,6 +106,26 @@ public class MainActivity extends Activity {
         try (InputStream i = in) { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); return o.toByteArray(); }
     }
 
+    /** Air pressure, about twice a second, so the map can tell when you change floors. Only runs while live location is on. */
+    private class Air implements SensorEventListener {
+        private final SensorManager sm;
+        private final Sensor sensor;
+        private double sum = 0;
+        private int n = 0;
+        private long last = 0;
+        Air(SensorManager sm, Sensor sensor) { this.sm = sm; this.sensor = sensor; }
+        @JavascriptInterface public void start() { runOnUiThread(() -> { sm.unregisterListener(this); sm.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL); }); }
+        @JavascriptInterface public void stop() { runOnUiThread(() -> sm.unregisterListener(this)); }
+        @Override public void onSensorChanged(SensorEvent e) {
+            sum += e.values[0]; n++;
+            long now = System.currentTimeMillis();
+            if (now - last < 500) return;
+            double p = sum / n; sum = 0; n = 0; last = now;
+            web.evaluateJavascript("window.onAir&&onAir(" + p + ")", null);
+        }
+        @Override public void onAccuracyChanged(Sensor s, int a) { }
+    }
+
     private boolean canLocate() {
         return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
             || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
@@ -130,5 +158,5 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() {
         if (web.canGoBack()) { ble.stop(); web.goBack(); } else super.onBackPressed();
     }
-    @Override protected void onDestroy() { ble.stop(); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (air != null) air.sm.unregisterListener(air); ble.stop(); web.destroy(); super.onDestroy(); }
 }

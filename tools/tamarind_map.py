@@ -81,7 +81,7 @@ levels = [
     {"name": "3M", "base": BASE, "flats": [P(), [WALK, flat(MM((210, 545), (365, 500), (450, 500), (455, 543), (600, 530), (640, 495), (630, 357), (560, 366), (487, 370), (650, 350), (650, 518), (608, 522), (608, 545), (293, 576), (218, 576))), ""]],
      "rooms": [room("L3M-04", MM((155, 265), (470, 227), (487, 370), (435, 375), (447, 500), (365, 502), (350, 545), (238, 547), (232, 317), (155, 313)), SKY), room("L3M-3A, 3B, 3C", MM((437, 376), (470, 375), (525, 385), (500, 460), (502, 540), (455, 543)), E, "Eco Shop, Signature Kitchen, Big Ben"), room("L3M-02", MM((527, 380), (550, 376), (570, 388), (567, 535), (502, 540), (500, 460)), E), room("L3M-01", MM((570, 388), (600, 390), (605, 412), (632, 410), (640, 495), (605, 515), (602, 530), (567, 535)), E), SUITES],
      "pins": pins(MM, [(170, 218), (562, 272)], [(403, 526)])},
-    {"name": "4", "base": BASE, "flats": SPINE + [HULL, [COURT, flat([(341, 357), (513, 341), (529, 500), (487, 505), (487, 523), (378, 528), (376, 510), (344, 512)]), "South Court"], [COURT, flat([(388, 548), (507, 540), (515, 642), (392, 652)]), "The Barn"], [VOID, flat([(400, 697), (455, 712), (525, 708), (545, 740), (547, 800), (510, 845), (440, 860), (400, 838), (350, 815), (347, 780), (355, 735)]), ""]],
+    {"name": "4", "base": BASE, "flats": SPINE + [HULL, [COURT, flat([(341, 357), (513, 341), (529, 500), (487, 505), (487, 523), (378, 528), (376, 510), (344, 512)]), "South Court"], [COURT, flat([(388, 548), (507, 540), (515, 642), (392, 652)]), "Hyprground Pickleball"], [VOID, flat([(400, 697), (455, 712), (525, 708), (545, 740), (547, 800), (510, 845), (440, 860), (400, 838), (350, 815), (347, 780), (355, 735)]), ""]],
      "rooms": abc("04") + d1("04") + d2("04") + d3top("04") + d3low("04") + eb("04", False) + [room("Glassbox", [(416, 392), (474, 386), (476, 410), (455, 413), (468, 497), (428, 498)], YEL, "Glassbox"), SUITES],
      "pins": pins(M4, [(200, 219), (204, 635), (213, 1004), (679, 1000), (606, 908), (578, 280)], [(400, 480), (409, 538), (512, 683)])},
     {"name": "5", "base": BASE, "flats": SPINE + [HULL, [VOID, flat(M5((368, 525), (486, 520), (497, 690), (527, 690), (548, 880), (320, 872), (310, 690), (368, 685))), ""], [VOID, flat(M5((322, 350), (382, 343), (393, 517), (322, 517))), ""], [VOID, flat(M5((395, 342), (497, 331), (510, 495), (463, 510), (455, 377), (397, 378))), ""]],
@@ -119,7 +119,7 @@ GARDEN = next(f[1] for f in levels[4]["flats"] if f[0] == VOID)
 NT = [t for t in NT if open_sky(*t, GARDEN)]
 TREES = [[], [], [[x, y, size(i)] for i, (x, y) in enumerate(NT)], [], [[x, y, size(i + 3)] for i, (x, y) in enumerate(ST)], [], []]
 # escalators: middle x, y, the way they climb (0 east, 90 south, 180 west), from level, to level, kind
-ESC = [[415, 594, 0, 0, 1, "e"], [415, 612, 180, 1, 2, "e"], [484, 846, 0, 2, 3, "e"], [484, 862, 180, 3, 4, "e"], [430, 882, 0, 4, 5, "e"], [430, 898, 180, 5, 6, "e"], [322, 640, 90, 4, 5, "e"], [566, 828, 180, 1, 2, "t"], [872, 146, 45, 0, 1, "e"], [860, 158, 225, 1, 2, "e"], [900, 531, 180, 0, 1, "e"], [900, 1084, 180, 0, 1, "e"], [430, 92, 90, 0, 1, "e"]]
+ESC = [[415, 594, 0, 0, 1, "e"], [415, 612, 180, 1, 2, "e"], [484, 846, 0, 2, 3, "e"], [484, 862, 180, 3, 4, "e"], [430, 882, 0, 4, 5, "e"], [430, 898, 180, 5, 6, "e"], [315, 656, 90, 4, 5, "e"], [566, 828, 180, 1, 2, "t"], [872, 146, 45, 0, 1, "e"], [860, 158, 225, 1, 2, "e"], [900, 531, 180, 0, 1, "e"], [900, 1084, 180, 0, 1, "e"], [430, 92, 90, 0, 1, "e"]]
 Q = lambda *ps: [K(p) for p in ps]
 rooms_ = lambda i, pre: [q for q in levels[i]["rooms"] if len(q) > 7 and q[7].startswith(pre)]
 F = lambda ps: flat(ps)
@@ -166,10 +166,12 @@ CITY = {"roads": ROADS, "near": NEAR, "pave": O(*LOOP, (577, 480), (562, 340), (
         "land": [[O((905, 388), (1288, 390), (1262, 560), (1200, 720), (1127, 805), (1010, 860), (930, 670), (905, 560)), 2], [O((931, 672), (1072, 623), (1127, 805), (1010, 860)), 0], [O((953, 607), (980, 598), (993, 640), (965, 649)), 0], [O((478, 176), (524, 171), (566, 560), (520, 566)), 1], [O((625, 690), (850, 660), (905, 800), (800, 850), (640, 860)), 1]],
         "woods": [O((318, 212), (470, 180), (520, 566), (560, 600), (530, 660), (560, 720), (600, 880), (372, 880), (362, 700), (340, 580), (300, 440)), O((915, 700), (930, 700), (1000, 870), (990, 870)), O((1010, 160), (1250, 100), (1290, 300), (1250, 370), (1010, 370))],
         "lights": O((871, 129)), "stops": O((687, 163), (912, 501))}
-real = {"city": CITY, "elev": [0, 4.6, 9.2, 12.4, 15.4, 19.1, 22.700], "top": 26.2,
+# the ring road between the blocks: [level, width in metres, line]
+LANES = [[2, 6, O((588, 395), (577, 300), (572, 244), (738, 241))], [2, 6, O((750, 252), (760, 290), (761, 470))], [4, 6, O((761, 440), (757, 543), (608, 555), (597, 500), (589, 430))]]
+real = {"lanes": LANES, "city": CITY, "elev": [0, 4.6, 9.2, 12.4, 15.4, 19.1, 22.700], "top": 26.2,
   # floors: level -> [outline, holes, material]
   "floors": [[[BASE, [], "park"]], [[BASE, [], "park"]], [[BASE, [], "road"]],
-             [[F([(186, 130), (600, 150), (628, 180), (606, 228), (642, 533), (186, 533)]), [], "park"]],
+             [[F([(186, 130), (600, 150), (628, 180), (606, 228), (642, 533), (186, 533)]), [], "park"], [[283, 832, 575, 832, 575, 871, 283, 871], [], "walk"]],   # the second piece is the landing the escalators reach
              [[F([(186, 130), (628, 180), (606, 228), (648, 668), (186, 668)]), [], "road"], [HULL[1], HOLE(4), "walk"], [SPINE[0][1], [], "walk"]],
              [[HULL[1], HOLE(5), "walk"], [SPINE[0][1], [], "walk"]], [[levels[6]["flats"][0][1], HOLE(6), "walk"]]],
   # tiled roofs: inner edge a->b, outer edge c->d, height of the floor above which they sit
@@ -178,6 +180,18 @@ real = {"city": CITY, "elev": [0, 4.6, 9.2, 12.4, 15.4, 19.1, 22.700], "top": 26
   "canopy": [[290, 640], [494, 626], [493, 893], [322, 905]], "glassbox": [[386, 918], [470, 918], [470, 1067], [386, 1067]],
   "towers": [[Q((250, 87), (437, 66), (442, 146), (258, 166)), 24], [Q((65, 107), (243, 88), (251, 167), (74, 186)), 36]],
   "esc": ESC, "trees": TREES, "pav": [[*v, max(i for i, l in enumerate(levels) if any(q[7:] == [f"{g}-0{l['name']}"] for q in l["rooms"]))] for g, v in PAV.items()]}
+# ---------- newer than the sign: shops as Google Maps lists them (Dec 2026) ----------
+def rename(lot, new):
+    q = [q for l in levels for q in l["rooms"] if len(q) > 7 and q[7] == lot]; assert len(q) == 1, lot; q[0][0] = new
+rename("D3-03-10", "Focus Point"); rename("D3-04-15", "Bored."); rename("GP2-04", "JAAD Cafe"); rename("GP2-03", "Origin Blend")
+def lot(lv, name, code, f, col): levels[lv]["rooms"].append([name, min(f[::2]), min(f[1::2]), max(f[::2]) - min(f[::2]), max(f[1::2]) - min(f[1::2]), col, f, code])
+# Luckin and Watsons share Village Grocer's lot; the size of each is my guess, the spot is Google's pin
+g = next(q for q in levels[2]["rooms"] if q[7] == "L3-01"); assert g[6][:6] == [794, 1151, 676, 1151, 676, 1094] and g[6][-4:] == [337, 875, 794, 892]
+g[6] = [794, 1040, 676, 1040] + g[6][4:-2] + [345, 875, 345, 928, 425, 928, 425, 878, 794, 892]; g[4] = 1111 - 850
+lot(2, "Luckin Coffee", "L3-01A", [345, 875, 425, 878, 425, 928, 345, 928], YEL); lot(2, "Watsons", "L3-G06", [676, 1040, 794, 1040, 794, 1151, 676, 1151], GREEN)
+lot(3, "Celsius Coffee", "K-05", [334, 835, 370, 835, 370, 855, 334, 855], YEL)
+# the four pickleball courts on Level 4, laid out as on the venue's own plan: middle, turn, half width and depth in metres, then each court's middle and turn
+real["courts"] = {"l": 4, "x": 422, "y": 781, "a": -.0655, "w": 16.1, "d": 13.7, "at": [[-7.3, 6.7, 0, "1"], [-7.3, -1.5, 0, "2"], [-7.3, -9.7, 0, "3"], [8.6, -5, 1, "Lounge"]]}
 gone = sorted(set(NAME) - used)
 print("rooms", [len(l["rooms"]) for l in levels], "named", sum(1 for l in levels for r in l["rooms"] if r[0]), "not on the sign:", gone)
 place = {"real": real, "id": "tamarind-square", "name": "Tamarind Square", "m": 192, "geo": {"lat": 2.91995, "lon": 101.63659, "x": K((386, 608))[0], "y": K((386, 608))[1]}, "levels": levels}
