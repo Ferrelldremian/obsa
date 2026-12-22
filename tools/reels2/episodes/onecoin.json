@@ -1,0 +1,166 @@
+{
+ "title": "Never touch his gold",
+ "voice": "alex",
+ "mood": "comic",
+ "lines": [
+  {
+   "id": "rule",
+   "text": "Rule number one. Never touch the Lich King's gold.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0,
+     "boom",
+     0.4
+    ]
+   ]
+  },
+  {
+   "id": "only",
+   "text": "I only took one coin.",
+   "gap": 0.45,
+   "fx": [
+    [
+     1.25,
+     "coin",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "eye",
+   "text": "He opened one eye.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.55,
+     "sting",
+     0.7
+    ]
+   ],
+   "hush": 0.1,
+   "hushfor": 1.0
+  },
+  {
+   "id": "back",
+   "text": "So I put it back.",
+   "gap": 0.4,
+   "fx": [
+    [
+     1.0,
+     "coin",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "closed",
+   "text": "He closed it.",
+   "gap": 0.45,
+   "fx": [
+    [
+     0.5,
+     "breath",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "two",
+   "text": "So I took two.",
+   "gap": 0.5,
+   "fx": [
+    [
+     0.9,
+     "coins",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "both",
+   "text": "He opened both eyes.",
+   "gap": 0.25,
+   "hush": 0.2,
+   "hushfor": 1.2,
+   "fx": [
+    [
+     0.7,
+     "roar",
+     1.0
+    ],
+    [
+     0.75,
+     "boom",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "run",
+   "text": "That was three hours ago.",
+   "gap": 0.2,
+   "score": "chase",
+   "early": 0.2,
+   "fx": [
+    [
+     0,
+     "steps",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "still",
+   "text": "I'm still running.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0,
+     "steps",
+     0.6
+    ],
+    [
+     0.8,
+     "zap",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "give",
+   "text": "Give. It. Back.",
+   "who": "lich",
+   "voice": "robert",
+   "pitch": 0.72,
+   "speed": 0.85,
+   "gap": 0.35,
+   "fx": [
+    [
+     0.1,
+     "zap",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "no",
+   "text": "Never.",
+   "gap": 0.2,
+   "fx": [
+    [
+     0.2,
+     "coins",
+     0.9
+    ],
+    [
+     0.5,
+     "thud",
+     0.7
+    ]
+   ]
+  }
+ ],
+ "card": 1.6,
+ "root": 48
+}

@@ -1,0 +1,139 @@
+{
+ "title": "The man at the campfire",
+ "voice": "daniel",
+ "mood": "wonder",
+ "lines": [
+  {
+   "id": "every",
+   "text": "Every third floor, there's a campfire.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0,
+     "crackle",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "old",
+   "text": "And an old barbarian who never leaves.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0,
+     "crackle",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "gave",
+   "text": "He gave me his last potion.",
+   "gap": 0.25,
+   "fx": [
+    [
+     0.7,
+     "bell",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "told",
+   "text": "Watch his left hand, he said.",
+   "gap": 0.35
+  },
+  {
+   "id": "asked",
+   "text": "I asked, why don't you come with us?",
+   "gap": 0.3
+  },
+  {
+   "id": "smiled",
+   "text": "He just smiled.",
+   "gap": 0.55,
+   "fx": [
+    [
+     0,
+     "crackle",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "beat",
+   "text": "We beat the Lich King that night.",
+   "gap": 0.3,
+   "score": "epic",
+   "fx": [
+    [
+     0,
+     "clang",
+     0.9
+    ],
+    [
+     0.7,
+     "zap",
+     0.7
+    ],
+    [
+     1.3,
+     "boom",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "left",
+   "text": "It was the left hand.",
+   "gap": 0.4
+  },
+  {
+   "id": "behind",
+   "text": "Behind his throne, there was a skeleton.",
+   "gap": 0.35,
+   "score": "dread"
+  },
+  {
+   "id": "axe",
+   "text": "With the same red beard. And the same axe.",
+   "gap": 0.55,
+   "fx": [
+    [
+     1.0,
+     "sub",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "ran",
+   "text": "I ran back to the campfire.",
+   "gap": 0.25,
+   "fx": [
+    [
+     0,
+     "steps",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "cold",
+   "text": "It had been cold for a hundred years.",
+   "gap": 0.4,
+   "score": "wonder",
+   "fx": [
+    [
+     0,
+     "breath",
+     0.7
+    ]
+   ]
+  }
+ ],
+ "card": 1.7,
+ "root": 45,
+ "speed": 1.02
+}

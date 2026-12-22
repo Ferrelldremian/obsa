@@ -1,0 +1,16 @@
+{"title":"There were three of us","voice":"james","mood":"dread","lines":[
+{"id":"three","text":"We went in with three.","gap":0.22,"fx":[[0.0,"boom",0.5],[0.5,"step",0.5],[1.0,"step",0.5]]},
+{"id":"four","text":"So why are there four of us?","gap":0.5,"fx":[[0.55,"sting",0.9]]},
+{"id":"light","text":"The torches kept going out behind us.","fx":[[0.6,"snuff",0.8],[1.2,"snuff",0.8],[1.8,"snuff",0.9]]},
+{"id":"count","text":"So I told everyone, count off.","gap":0.3},
+{"id":"one","text":"One.","who":"other","voice":"sam","gap":0.32},
+{"id":"two","text":"Two.","who":"girl","voice":"jessica","gap":0.32},
+{"id":"me3","text":"I said three.","gap":0.75},
+{"id":"voice4","text":"Four.","who":"hunter","voice":"james","pitch":0.62,"speed":0.8,"gap":0.75,"fx":[[-0.35,"heart",0.9],[0.1,"sub",1.0]]},
+{"id":"nobody","text":"Nobody turned around.","gap":0.4,"fx":[[0.2,"heart",0.8],[0.95,"heart",0.8]]},
+{"id":"run","text":"Then the ranger whispered, run.","gap":0.15,"fx":[[1.6,"boom",1.0],[1.7,"roar",0.8]]},
+{"id":"portal","text":"I could see the portal.","gap":0.15,"fx":[[0.0,"whoosh",0.7],[0.2,"steps",0.8]]},
+{"id":"jump","text":"I jumped through, and grabbed my friend's hand.","gap":0.55,"fx":[[0.5,"portal",1.0]]},
+{"id":"safe","text":"We made it. All three of us.","gap":0.35},
+{"id":"wait","text":"Wait.","gap":0.5,"fx":[[0.2,"heart",0.9]]},
+{"id":"whose","text":"Whose hand am I holding?","gap":0.3,"fx":[[1.0,"sting",1.0]]}],"card":1.3}

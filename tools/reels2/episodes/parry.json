@@ -1,0 +1,178 @@
+{
+ "title": "Level one vs the Lich King",
+ "voice": "alex",
+ "mood": "epic",
+ "lines": [
+  {
+   "id": "lvl",
+   "text": "Level one, against the Lich King.",
+   "gap": 0.25,
+   "fx": [
+    [
+     0.7,
+     "braam",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "wood",
+   "text": "With a wooden sword.",
+   "gap": 0.35,
+   "score": "comic",
+   "fx": [
+    [
+     0.5,
+     "pop",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "team",
+   "text": "My team lasted six seconds.",
+   "gap": 0.25,
+   "score": "chase",
+   "fx": [
+    [
+     0,
+     "zap",
+     0.9
+    ],
+    [
+     0.45,
+     "zap",
+     0.9
+    ],
+    [
+     0.9,
+     "zap",
+     0.9
+    ],
+    [
+     1.1,
+     "boom",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "hit",
+   "text": "I had one hit left.",
+   "gap": 0.35,
+   "score": "dread",
+   "fx": [
+    [
+     0.3,
+     "heart",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "saw",
+   "text": "But I'd been watching him.",
+   "gap": 0.25
+  },
+  {
+   "id": "breath",
+   "text": "He always breathes in, before he swings.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.7,
+     "breath",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "one",
+   "text": "One.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0,
+     "heart",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "two",
+   "text": "Two.",
+   "gap": 0.55,
+   "fx": [
+    [
+     0,
+     "heart",
+     1.0
+    ],
+    [
+     0.2,
+     "riser",
+     0.9
+    ]
+   ],
+   "hush": 0.0,
+   "hushfor": 1.1
+  },
+  {
+   "id": "parry",
+   "text": "Parry.",
+   "gap": 0.75,
+   "score": "none",
+   "early": 0.3,
+   "fx": [
+    [
+     -0.12,
+     "clang",
+     1.4
+    ],
+    [
+     -0.1,
+     "boom",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "silent",
+   "text": "The whole vault went silent.",
+   "gap": 0.4
+  },
+  {
+   "id": "broke",
+   "text": "My wooden sword broke.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.7,
+     "bones",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "crown",
+   "text": "But so did his crown.",
+   "gap": 0.3,
+   "score": "epic",
+   "early": 0.1,
+   "fx": [
+    [
+     0.7,
+     "clang",
+     0.9
+    ],
+    [
+     1.2,
+     "coin",
+     1.0
+    ]
+   ]
+  }
+ ],
+ "card": 1.6,
+ "root": 43
+}

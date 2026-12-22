@@ -1,0 +1,159 @@
+{
+ "title": "Don't open the door",
+ "voice": "james",
+ "mood": "dread",
+ "lines": [
+  {
+   "id": "rule",
+   "text": "If something knocks down here, don't open the door.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.55,
+     "knock",
+     0.9
+    ],
+    [
+     0.85,
+     "knock",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "three",
+   "text": "It knocked three times.",
+   "gap": 1.15,
+   "fx": [
+    [
+     1.0,
+     "knock",
+     1.0
+    ],
+    [
+     1.35,
+     "knock",
+     1.0
+    ],
+    [
+     1.7,
+     "knock",
+     1.0
+    ]
+   ],
+   "hush": 0.1,
+   "hushfor": 2.2
+  },
+  {
+   "id": "letme",
+   "text": "Let me in. It's me.",
+   "who": "other",
+   "voice": "sam",
+   "gap": 0.4,
+   "vol": 0.75
+  },
+  {
+   "id": "sam",
+   "text": "It was Sam's voice.",
+   "gap": 0.3
+  },
+  {
+   "id": "but",
+   "text": "But Sam was standing right next to me.",
+   "gap": 0.6,
+   "fx": [
+    [
+     1.2,
+     "sting",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "quiet",
+   "text": "So we stayed quiet.",
+   "gap": 0.5,
+   "fx": [
+    [
+     0.3,
+     "heart",
+     0.8
+    ],
+    [
+     1.2,
+     "heart",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "why",
+   "text": "Then Sam said.",
+   "gap": 0.25
+  },
+  {
+   "id": "open",
+   "text": "Why won't you open it?",
+   "who": "hunter",
+   "voice": "sam",
+   "pitch": 0.9,
+   "speed": 0.9,
+   "gap": 0.35,
+   "fx": [
+    [
+     0.2,
+     "heart",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "smile",
+   "text": "And he smiled.",
+   "gap": 0.6,
+   "fx": [
+    [
+     0.4,
+     "sub",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "real",
+   "text": "Outside, the real Sam was crying.",
+   "gap": 0.45,
+   "fx": [
+    [
+     0.2,
+     "knock",
+     0.45
+    ],
+    [
+     0.5,
+     "knock",
+     0.45
+    ]
+   ]
+  },
+  {
+   "id": "locked",
+   "text": "I had locked myself in, with the wrong one.",
+   "gap": 0.3,
+   "fx": [
+    [
+     1.35,
+     "sting",
+     1.0
+    ],
+    [
+     1.4,
+     "boom",
+     0.9
+    ]
+   ]
+  }
+ ],
+ "card": 1.5,
+ "root": 43
+}
