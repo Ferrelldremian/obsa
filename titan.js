@@ -89,7 +89,7 @@ const Titan = (() => {
   }
   // after talking, listen again if hands-free is on or an answer is needed
   // if you're talking (not typing), Titan listens once more so you can just carry on, without its name
-  let openTill = 0, hello = false;
+  let openTill = 0, hello = false; const named = () => load("name", "off") === "on";
   function after(id) { if (byVoice) openTill = Date.now() + 9000; setTimeout(() => { if (id === speakId && !gone && !ringing && !document.hidden && SR && (load("free", false) || (byVoice && (pending || askBody || load("chat", true))))) startMic(true); }, 250); }
 
   // ---------- voice in ----------
@@ -112,9 +112,9 @@ const Titan = (() => {
       if (t && wantMic) {
         wantMic = false; micFails = 0;
         const free = load("free", false), m = /^(?:hey |hi |ok |okay |yo )?(?:titan|titans|tighten|tyson)\b[ ,.!?]*(.*)$/i.exec(t);
-        // hands-free only answers to its name, so it doesn't react to people talking nearby
-        if (free && !m && !pending && !askBody && !(auto && began < openTill)) { const h = $("#ttHeard"); if (h) h.textContent = "Say “Titan” first"; return again(); }
-        byVoice = true; soft = !!auto && !m && !pending && !askBody; return hear(m ? m[1] || "hello" : t);
+        // you can just talk. Anyone who shares a noisy room can pick "Say Titan first" in Voices, so it only answers to its name
+        if (free && named() && !m && !pending && !askBody && !(auto && began < openTill)) { const h = $("#ttHeard"); if (h) h.textContent = "Say “Titan” first"; return again(); }
+        byVoice = true; soft = (named() ? !!auto : free) && !m && !pending && !askBody; return hear(m ? m[1] || "hello" : t);
       }
       if (load("free", false) && wantMic && micFails < 4) return again();
       if (!t) byVoice = false;   // you didn't say anything more, so the chat is over
@@ -125,7 +125,7 @@ const Titan = (() => {
   function stopMic() { wantMic = false; const r = rec; rec = null; hearing = false; if (r) try { r.abort(); } catch (e) {} }
 
   // ---------- what's on screen ----------
-  function set(s) { state = s; if (root) { root.dataset.s = s; const b = $("#ttMic"); if (b) b.setAttribute("aria-label", s === "listening" ? "Stop listening" : "Talk to Titan"); const l = $("#ttState"); if (l) l.textContent = { idle: load("free", false) && SR ? "Say “Titan”" : "Tap to talk", listening: "Listening", thinking: cmdr() ? "Processing" : "Working on it", speaking: "Speaking" }[s]; } }
+  function set(s) { state = s; if (root) { root.dataset.s = s; const b = $("#ttMic"); if (b) b.setAttribute("aria-label", s === "listening" ? "Stop listening" : "Talk to Titan"); const l = $("#ttState"); if (l) l.textContent = { idle: load("free", false) && SR ? (named() ? "Say “Titan”" : "Just talk") : "Tap to talk", listening: "Listening", thinking: cmdr() ? "Processing" : "Working on it", speaking: "Speaking" }[s]; } }
   function line(text, acts = [], rows = []) {
     const o = $("#ttOut"); if (!o) return; const l = $("#ttList");
     l.innerHTML = rows.map((r, i) => r.h ? `<h3>${esc(r.h)}</h3>` : `<${r.go ? "button" : "div"} class="ttrow" data-r="${i}"><b>${esc(r.t)}</b><small>${esc(r.s || "")}</small></${r.go ? "button" : "div"}>`).join("");
@@ -691,7 +691,7 @@ const Titan = (() => {
       const f = await fact(m[1].replace(/^(it|he|she|they|him|her|them)$/i, x => topic || x).replace(/^(?:an?|the)\s+/i, "")).catch(() => 0);
       if (f === 0) return say("I can't look that up without the internet."); if (f) topic = f.title; if (f) return say(sim(m[1].replace(/^(?:an?|the)\s+/i, ""), f.title) >= .8 ? f.text : `The closest I found is ${f.title}. ${f.text}`, [{ t: "Ask Claude", go: toClaude(t) }, { t: "Wikipedia", alt: true, go: () => go(f.url) }]);
     }
-    if (soft) { byVoice = false; set("idle"); again(); return line("If that was for me, start with “Titan”."); }   // probably people talking nearby
+    if (soft) { byVoice = false; set("idle"); again(); return line(named() ? "If that was for me, start with “Titan”." : "I heard you, but I don't know that one.", named() ? [] : [{ t: "Ask Claude", go: toClaude(t) }]); }   // probably people talking nearby
     say("I don't know that one, but Claude might.", [{ t: "Ask Claude", go: toClaude(t) }, { t: "What can you do?", alt: true, go: () => say(HELP) }]);
   }
   const run0 = run;   // when Titan has asked "what should I tell them?", the next thing you say is the message
@@ -748,7 +748,7 @@ const Titan = (() => {
       ${VT ? `${[["human", "Human voices"], ["people", "Classic voices"]].map(([set, h]) => `<h3>${h}</h3><div class="tvwho">${VT.VOICES.filter(v => v.p === set).map(v => `<button data-who="${v.id}" aria-pressed="${!phone && who() === v.id}" class="${!phone && who() === v.id ? "on" : ""}"><b>${v.n}</b><small>${v.d}</small></button>`).join("")}</div>`).join("")}` : ""}
       <h3>Type</h3>${opt2("type", type(), VT ? VT.TYPES : [["butler", "Natural"], ["deep", "Deep"], ["robot", "Robot"]])}
       <h3>How I talk</h3>${opt2("talk", load("talk", "command"), [["command", "Command (“Copy that”)"], ["normal", "Normal"]])}
-      ${SR ? `<h3>When you open me</h3>${opt2("greet", load("greet", "listen"), [["listen", "Start listening"], ["tap", "Wait for a tap"]])}` : ""}
+      ${SR ? `<h3>When you open me</h3>${opt2("greet", load("greet", "listen"), [["listen", "Start listening"], ["tap", "Wait for a tap"]])}<h3>Hands-free</h3>${opt2("name", load("name", "off"), [["off", "Just talk"], ["on", "Say “Titan” first"]])}` : ""}
       ${owner() ? `<h3>Ring me every day with my numbers and ideas</h3>${opt2("ringme", load("ringme", true) ? "on" : "off", [["on", "Ring me"], ["off", "Don't ring"]])}<label class="tvtime">Call me at <input type="time" id="tvCall" value="${callAt()}"></label>` : ""}
       <h3>Speed</h3>${opt2("pace", pace(), [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]])}
       <h3>I call you</h3>${opt2("callme", load("callme", "name"), [["name", "Your name"], ["sir", "Sir"], ["ma'am", "Ma'am"], ["boss", "Boss"], ["captain", "Captain"], ["none", "Nothing"]])}
@@ -759,7 +759,7 @@ const Titan = (() => {
     if ($("#tvBack")) $("#tvBack").onclick = () => { voiceBack(); redo(); hearIt(); };
     if ($("#tvGet")) $("#tvGet").onclick = () => { VT.unlock(); hush(); getVoices(); };
     l.querySelectorAll("[data-who]").forEach(b => b.onclick = () => { if (load("phone", false) || who() !== b.dataset.who) remember(); save("who", b.dataset.who); save("phone", false); redo(); hearIt(); });
-    l.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === "type" && type() !== b.dataset.v) remember(); save(k, k === "ringme" ? b.dataset.v === "on" : b.dataset.v); redo(); if (k === "greet" || k === "ringme") return; if (k === "talk") return speak(cmdr() ? "Copy that. Command mode online." : "Okay. I'll keep it plain."); hearIt(); });
+    l.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === "type" && type() !== b.dataset.v) remember(); save(k, k === "ringme" ? b.dataset.v === "on" : b.dataset.v); redo(); if (k === "name") return line2(named() ? "In hands-free, I'll only answer when you say Titan first." : "Just talk. You don't need to say my name."); if (k === "greet" || k === "ringme") return; if (k === "talk") return speak(cmdr() ? "Copy that. Command mode online." : "Okay. I'll keep it plain."); hearIt(); });
     if ($("#tvCall")) $("#tvCall").onchange = e => { if (e.target.value) { save("callat", e.target.value); save("ringme", true); line2(`I'll call you every day at ${sayTime()}.`); } };
     if ($("#tvPhone")) $("#tvPhone").onchange = e => { const v = e.target.value; remember(); save("voice", v); save("phone", !!v); redo(); hearIt(); };
   }
@@ -780,7 +780,7 @@ const Titan = (() => {
     s.querySelectorAll(".ttchips button").forEach(b => b.onclick = () => { hush(); stopMic(); byVoice = soft = false; hear(b.textContent); });
     $("#ttMute").onclick = () => { const m = !load("mute", false); save("mute", m); if (m) { hush(); set("idle"); } paint(); if (!m) speak("Voice on."); };
     $("#ttVoice").onclick = () => { hush(); stopMic(); byVoice = false; pickVoice(); };
-    if ($("#ttFree")) $("#ttFree").onclick = () => { const f = !load("free", false); save("free", f); micFails = 0; paint(); if (f) say("Hands-free is on. Start with my name: Titan."); else { stopMic(); set("idle"); line("Hands-free is off. Tap the core to talk."); } };
+    if ($("#ttFree")) $("#ttFree").onclick = () => { const f = !load("free", false); save("free", f); micFails = 0; paint(); if (f) say(named() ? "Hands-free is on. Start with my name: Titan." : "Hands-free is on. Just talk, I'm listening."); else { stopMic(); set("idle"); line("Hands-free is off. Tap the core to talk."); } };
     s.addEventListener("pointerdown", () => VT && VT.unlock());
     if (onCall) {   // answered a call: a call bar with a timer, and Titan starts with the news
       const bar = document.createElement("div"); bar.className = "ttbar"; bar.innerHTML = `<b>On a call with Titan</b><span>0:00</span><button>End call</button>`; s.querySelector(".ttopt").replaceWith(bar);
