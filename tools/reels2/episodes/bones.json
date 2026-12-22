@@ -1,0 +1,169 @@
+{
+ "title": "I adopted a skeleton",
+ "voice": "alex",
+ "mood": "chase",
+ "lines": [
+  {
+   "id": "attack",
+   "text": "This skeleton tried to kill me.",
+   "gap": 0.25,
+   "fx": [
+    [
+     0.4,
+     "bones",
+     0.8
+    ],
+    [
+     0.8,
+     "clang",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "hat",
+   "text": "So I gave him a hat.",
+   "gap": 0.6,
+   "score": "none",
+   "early": 0.1,
+   "fx": [
+    [
+     1.2,
+     "pop",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "stopped",
+   "text": "He stopped.",
+   "gap": 0.4
+  },
+  {
+   "id": "nobody",
+   "text": "Nobody ever gave him a hat before.",
+   "gap": 0.3,
+   "score": "wonder"
+  },
+  {
+   "id": "follow",
+   "text": "Now he follows me everywhere.",
+   "gap": 0.25,
+   "score": "comic",
+   "fx": [
+    [
+     0.2,
+     "bones",
+     0.5
+    ],
+    [
+     0.9,
+     "bones",
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "name",
+   "text": "I named him Tim.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.7,
+     "bell",
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "hunter",
+   "text": "Then the Hunter found us.",
+   "gap": 0.2,
+   "score": "dread",
+   "fx": [
+    [
+     0.6,
+     "roar",
+     0.9
+    ],
+    [
+     0.65,
+     "boom",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "ran",
+   "text": "I ran. Tim didn't.",
+   "gap": 0.45,
+   "fx": [
+    [
+     0,
+     "steps",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "stood",
+   "text": "He stood there, with his little hat.",
+   "gap": 0.5,
+   "score": "wonder",
+   "fx": [
+    [
+     1.7,
+     "clang",
+     0.9
+    ],
+    [
+     1.75,
+     "bones",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "back",
+   "text": "I went back for the pieces.",
+   "gap": 0.45
+  },
+  {
+   "id": "days",
+   "text": "It took me three days to build him again.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.5,
+     "bones",
+     0.4
+    ],
+    [
+     1.2,
+     "bones",
+     0.4
+    ]
+   ]
+  },
+  {
+   "id": "best",
+   "text": "Best three days ever.",
+   "gap": 0.3,
+   "score": "comic",
+   "fx": [
+    [
+     0.2,
+     "bones",
+     0.6
+    ],
+    [
+     0.9,
+     "pop",
+     0.7
+    ]
+   ]
+  }
+ ],
+ "card": 1.6,
+ "root": 48
+}

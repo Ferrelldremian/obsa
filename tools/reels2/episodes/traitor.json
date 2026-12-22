@@ -1,0 +1,134 @@
+{
+ "title": "One of us opened the gate",
+ "voice": "james",
+ "mood": "dread",
+ "lines": [
+  {
+   "id": "one",
+   "text": "One of us let the monsters in.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0,
+     "creak",
+     0.4
+    ],
+    [
+     1.45,
+     "boom",
+     0.45
+    ]
+   ]
+  },
+  {
+   "id": "four",
+   "text": "Four players. One key.",
+   "gap": 0.3,
+   "fx": [
+    [
+     1.1,
+     "clang",
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "wiz",
+   "text": "The wizard blamed the rogue.",
+   "gap": 0.2,
+   "score": "chase"
+  },
+  {
+   "id": "rog",
+   "text": "The rogue blamed the ranger.",
+   "gap": 0.2,
+   "fx": [
+    [
+     -0.1,
+     "whoosh",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "ran",
+   "text": "The ranger blamed me.",
+   "gap": 0.35,
+   "fx": [
+    [
+     -0.1,
+     "whoosh",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "vote",
+   "text": "So we voted.",
+   "gap": 0.3,
+   "score": "dread",
+   "fx": [
+    [
+     0.1,
+     "heart",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "out",
+   "text": "We threw the rogue out.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.4,
+     "door",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "quiet",
+   "text": "And everything went quiet.",
+   "gap": 0.5
+  },
+  {
+   "id": "safe",
+   "text": "Good job, said the wizard.",
+   "gap": 0.35
+  },
+  {
+   "id": "key",
+   "text": "Then he dropped something.",
+   "gap": 0.5,
+   "fx": [
+    [
+     0.9,
+     "clang",
+     0.8
+    ]
+   ],
+   "hush": 0.1,
+   "hushfor": 1.8
+  },
+  {
+   "id": "he",
+   "text": "It was the key.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.1,
+     "sting",
+     1.0
+    ],
+    [
+     0.15,
+     "boom",
+     0.9
+    ]
+   ]
+  }
+ ],
+ "card": 1.6,
+ "root": 44
+}

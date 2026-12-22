@@ -1,0 +1,136 @@
+{
+ "title": "Someone has to stay",
+ "voice": "james",
+ "mood": "dread",
+ "lines": [
+  {
+   "id": "door",
+   "text": "This door only opens if someone stays behind.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.2,
+     "creak",
+     0.7
+    ],
+    [
+     1.4,
+     "thud",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "lever",
+   "text": "One person has to hold the lever.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.9,
+     "clang",
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "nobody",
+   "text": "Nobody said a word.",
+   "gap": 0.45
+  },
+  {
+   "id": "wizard",
+   "text": "Then the wizard walked over.",
+   "gap": 0.25,
+   "score": "wonder",
+   "fx": [
+    [
+     0.3,
+     "step",
+     0.6
+    ],
+    [
+     0.8,
+     "step",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "go",
+   "text": "Go, he said. I'll hold it.",
+   "gap": 0.4
+  },
+  {
+   "id": "ran",
+   "text": "We ran. I didn't look back.",
+   "gap": 0.25,
+   "score": "chase",
+   "fx": [
+    [
+     0,
+     "steps",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "slam",
+   "text": "The door slammed shut behind us.",
+   "gap": 0.5,
+   "fx": [
+    [
+     0.5,
+     "thud",
+     0.7
+    ],
+    [
+     1.5,
+     "boom",
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "cried",
+   "text": "We cried all the way to the tavern.",
+   "gap": 0.35,
+   "score": "wonder"
+  },
+  {
+   "id": "order",
+   "text": "We ordered a drink for him.",
+   "gap": 0.4
+  },
+  {
+   "id": "late",
+   "text": "You're late.",
+   "who": "other",
+   "voice": "robert",
+   "gap": 0.35,
+   "score": "none",
+   "early": 0.15,
+   "fx": [
+    [
+     -0.1,
+     "pop",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "tele",
+   "text": "He could teleport the whole time.",
+   "gap": 0.3,
+   "score": "comic",
+   "fx": [
+    [
+     0.5,
+     "shimmer",
+     0.5
+    ]
+   ]
+  }
+ ],
+ "card": 1.6,
+ "root": 45
+}
