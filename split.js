@@ -188,18 +188,19 @@ const Split = (() => {
       state.list = state.list.filter(x => x !== w); if (!state.list.length) state.list.push({ id: uid(), name: "Project 1", mode: "auto", panes: [] }); d.remove(); show(state.list[0].id); };
   }
   function picker(instead, links) {
-    const mine = get(LINKS, []), all = P.things(), groups = [...new Set(all.map(x => x.g))];
+    const phone = instead ? [] : P.mine.list(), mine = get(LINKS, []), all = P.things(), groups = [...new Set(all.map(x => x.g))];
     const chip = (x, i, k) => `<button class="spi" data-${k}="${i}" style="--pc:${x.c || "#9db4d0"}"><i></i><span>${esc(x.n)}</span></button>`;
     const d = sheet(`<div class="sptop"><b>${instead ? "Swap window" : "Add a window"}</b><button class="spclose" aria-label="Close">✕</button></div>
       <form class="splink"><textarea id="spUrl" rows="2" placeholder="Paste links to projects or websites, one per line" autocapitalize="off" spellcheck="false"></textarea><button type="submit">Add</button></form>
       <p class="spnote">Claude, Google and some other sites open in their own window. ${desk() ? "Add a few, then press “Open as windows” to line them up on your screen." : "On a computer, DREX can line those windows up side by side."}</p>
       ${instead ? `<button class="spdo" id="spRe">Restart ${esc(instead.d.n)}</button>` : ""}
       <input class="spfind" placeholder="Search apps and games" autocomplete="off" aria-label="Search apps and games">
-      <div class="splist">${mine.length ? `<h4>My links <button class="spwipe">Clear</button></h4><div class="spis">${mine.map((x, i) => chip(x, i, "l")).join("")}</div>` : ""}${groups.map(g => `<h4>${esc(g)}</h4><div class="spis">${all.map((x, i) => x.g === g ? chip(x, i, "i") : "").join("")}</div>`).join("")}</div>`);
+      <div class="splist">${phone.length ? `<h4>On this phone · opens next to DREX</h4><div class="spis">${phone.map((x, i) => `<button class="spi" data-p="${i}"><img src="${esc(x.i)}" alt="" loading="lazy"><span>${esc(x.n)}</span></button>`).join("")}</div>` : P.mine.get ? `<h4>On this phone</h4><div class="spis"><a class="spi spget" href="${P.apk}"><span>Get the Android app to use apps you've downloaded</span></a></div>` : ""}${mine.length ? `<h4>My links <button class="spwipe">Clear</button></h4><div class="spis">${mine.map((x, i) => chip(x, i, "l")).join("")}</div>` : ""}${groups.map(g => `<h4>${esc(g)}</h4><div class="spis">${all.map((x, i) => x.g === g ? chip(x, i, "i") : "").join("")}</div>`).join("")}</div>`);
     const done = items => { d.remove(); P.beep(880, .04); add(items, instead); };
     d.querySelector(".spclose").onclick = () => d.remove();
     d.querySelectorAll("[data-i]").forEach(b => b.onclick = () => done([all[+b.dataset.i]]));
     d.querySelectorAll("[data-l]").forEach(b => b.onclick = () => done([mine[+b.dataset.l]]));
+    d.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { d.remove(); P.beep(880, .04); P.mine.open(phone[+b.dataset.p], true); });
     const wipe = d.querySelector(".spwipe"); if (wipe) wipe.onclick = () => { put(LINKS, []); d.remove(); picker(instead); };
     const re = d.querySelector("#spRe"); if (re) re.onclick = () => { d.remove(); fill(instead); layout(); };
     d.querySelector("form").onsubmit = e => { e.preventDefault();

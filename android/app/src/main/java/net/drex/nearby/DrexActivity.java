@@ -1,0 +1,182 @@
+package net.drex.nearby;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.*;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * The whole DREX phone as an Android app. On top of what the website does, it can show the apps installed on this
+ * phone and open one next to DREX in Android's own split screen.
+ * The page asks through prompt("drex-apps:..."), not a JavaScript interface: a prompt says which page is asking, so a
+ * website opened in a DREX split window can't see what's installed here.
+ */
+public class DrexActivity extends Activity {
+    private static final String HOST = "ferrelldremian.github.io", BASE = "/obsa/", ASK = "drex-apps:", ICONS = "icons.drex.invalid";
+    private final String token = UUID.randomUUID().toString();   // icon links only work for a page that was given the list
+    private final ExecutorService work = Executors.newSingleThreadExecutor();
+    private volatile Future<Map<String, String>> apps;            // package -> name, sorted by name
+    private WebView web;
+    private ValueCallback<Uri[]> picking;
+    private PermissionRequest asking;
+    private GeolocationPermissions.Callback locating;
+    private String locatingFor;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        start();
+    }
+
+    private void start() {
+        web = new WebView(this);
+        web.setBackgroundColor(0xff0f1115);
+        setContentView(web);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setGeolocationEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setUserAgentString(s.getUserAgentString() + " DrexApp/1");
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (!r.isForMainFrame() || ours(u)) return false;
+                // other websites open in their own app or the browser, next to DREX when the phone allows it
+                if ("https".equals(u.getScheme()) || "http".equals(u.getScheme()) || "tel".equals(u.getScheme()) || "mailto".equals(u.getScheme())) launch(new Intent(Intent.ACTION_VIEW, u), true);
+                return true;
+            }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (!ICONS.equals(u.getHost())) return null;
+                List<String> p = u.getPathSegments();
+                byte[] d = p.size() == 2 && token.equals(p.get(0)) ? icon(p.get(1)) : null;
+                return new WebResourceResponse("image/png", null, d == null ? 404 : 200, d == null ? "Not found" : "OK", Collections.emptyMap(), new ByteArrayInputStream(d == null ? new byte[0] : d));
+            }
+            // too many heavy windows at once can make Android stop the page: load DREX again instead of closing
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { v.destroy(); start(); return true; }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onJsPrompt(WebView v, String url, String message, String def, JsPromptResult result) {
+                if (message == null || !message.startsWith(ASK)) return super.onJsPrompt(v, url, message, def, result);
+                if (url == null || !ours(Uri.parse(url))) { result.cancel(); return true; }
+                String[] q = message.substring(ASK.length()).split(":", 2);
+                if ("list".equals(q[0])) result.confirm(list());
+                else if (q.length == 2 && installed().containsKey(q[1])) {
+                    Intent i = getPackageManager().getLaunchIntentForPackage(q[1]);
+                    result.confirm(i != null && launch(i, "side".equals(q[0])) ? "ok" : "");
+                } else result.confirm("");
+                return true;
+            }
+            // camera and microphone: only for our own pages, and only after Android has asked the person
+            @Override public void onPermissionRequest(PermissionRequest r) {
+                if (!ours(r.getOrigin())) { r.deny(); return; }
+                List<String> miss = new ArrayList<>();
+                for (String x : r.getResources()) { String n = need(x); if (n != null && !has(n)) miss.add(n); }
+                if (miss.isEmpty()) { grant(r); return; }
+                if (asking != null) asking.deny();
+                asking = r; requestPermissions(miss.toArray(new String[0]), 4);
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest r) { if (asking == r) asking = null; }
+            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                if (!ours(Uri.parse(origin))) { cb.invoke(origin, false, false); return; }
+                if (located()) { cb.invoke(origin, true, false); return; }
+                locating = cb; locatingFor = origin;
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 3);
+            }
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (picking != null) picking.onReceiveValue(null);
+                picking = cb;
+                try { startActivityForResult(p.createIntent(), 2); } catch (ActivityNotFoundException e) { picking = null; return false; }
+                return true;
+            }
+        });
+        web.loadUrl("https://" + HOST + BASE);
+    }
+
+    private static boolean ours(Uri u) {
+        String p = u.getPath();
+        return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && (p == null || p.isEmpty() || p.equals("/") || p.startsWith(BASE));
+    }
+
+    // ---------- the apps on this phone ----------
+    @Override protected void onResume() {
+        super.onResume();
+        apps = work.submit(this::scan);   // read again each time, in case something was installed or removed
+    }
+    private Map<String, String> scan() {
+        PackageManager pm = getPackageManager();
+        List<String[]> all = new ArrayList<>();
+        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0))
+            if (!getPackageName().equals(r.activityInfo.packageName)) all.add(new String[]{r.activityInfo.packageName, String.valueOf(r.loadLabel(pm))});
+        all.sort((a, b) -> a[1].compareToIgnoreCase(b[1]));
+        Map<String, String> m = new LinkedHashMap<>();
+        for (String[] a : all) m.putIfAbsent(a[0], a[1]);
+        return m;
+    }
+    private Map<String, String> installed() {
+        Future<Map<String, String>> f = apps;
+        try { return f == null ? Collections.emptyMap() : f.get(4, TimeUnit.SECONDS); }
+        catch (InterruptedException | ExecutionException | TimeoutException e) { return Collections.emptyMap(); }
+    }
+    private String list() {
+        JSONArray out = new JSONArray();
+        for (Map.Entry<String, String> a : installed().entrySet())
+            try { out.put(new JSONObject().put("p", a.getKey()).put("n", a.getValue()).put("i", "https://" + ICONS + "/" + token + "/" + a.getKey())); } catch (JSONException e) { /* can't happen with text */ }
+        return out.toString();
+    }
+    private byte[] icon(String pkg) {
+        try {
+            Drawable d = getPackageManager().getApplicationIcon(pkg);
+            Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+            d.setBounds(0, 0, 128, 128); d.draw(new Canvas(b));
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+            return o.toByteArray();
+        } catch (PackageManager.NameNotFoundException e) { return null; }
+    }
+    private boolean launch(Intent i, boolean beside) {
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | (beside ? Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT : 0));
+        try { startActivity(i); return true; } catch (ActivityNotFoundException | SecurityException e) { return false; }
+    }
+
+    // ---------- permissions, files, back ----------
+    private boolean has(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
+    private boolean located() { return has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION); }
+    private static String need(String resource) {
+        return PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource) ? Manifest.permission.CAMERA : PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource) ? Manifest.permission.RECORD_AUDIO : null;
+    }
+    private void grant(PermissionRequest r) {
+        List<String> ok = new ArrayList<>();
+        for (String x : r.getResources()) { String n = need(x); if (n != null && has(n)) ok.add(x); }
+        if (ok.isEmpty()) r.deny(); else r.grant(ok.toArray(new String[0]));
+    }
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        if (code == 4 && asking != null) { PermissionRequest r = asking; asking = null; grant(r); }
+        if (code == 3 && locating != null) { locating.invoke(locatingFor, located(), false); locating = null; }
+    }
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != 2 || picking == null) return;
+        picking.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+        picking = null;
+    }
+    @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+    @Override protected void onDestroy() { work.shutdownNow(); web.destroy(); super.onDestroy(); }
+}
