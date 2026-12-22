@@ -42,12 +42,14 @@ const Titan = (() => {
     phoneSay(text, id);
   }
   // Titan's own voice (titan-voice.js) once it's been downloaded; the phone's built-in voice until then
-  const VT = typeof TitanVoice !== "undefined" && TitanVoice.ok ? TitanVoice : null; let got = load("own", false), wake = 0;
-  const ownVoice = () => VT && got && !load("phone", false), who = () => load("who", "winston"), type = () => load("type", "butler"), pace = () => load("pace", "normal");
+  const VT = typeof TitanVoice !== "undefined" && TitanVoice.ok ? TitanVoice : null; let wake = "";
+  if (!load("human", 0)) { save("human", 1); save("who", "james"); save("type", "clean"); }   // the human voice became the main one in v108
+  const got = { human: load("ownH", false), people: load("own", false) }, setNow = () => VT ? VT.setOf(who()) : "human", have = () => got[setNow()];
+  const ownVoice = () => VT && (got.human || got.people) && !load("phone", false), who = () => load("who", "james"), type = () => load("type", "clean"), pace = () => load("pace", "normal");
   const split = (text, max) => (text.replace(/[*_#“”]/g, "").replace(/📍/g, "").match(/[^.!?]+(?:[.!?]+(?=\s|$)|[.!?](?=\S)|$)+/g) || [text]).reduce((a, x) => { if (a.length && (a[a.length - 1] + x).length < max) a[a.length - 1] += x; else a.push(x); return a; }, []).map(x => x.trim()).filter(Boolean);
   function ownSay(text, id) {
     set("thinking"); let on = false; const late = setTimeout(() => { if (!on && id === speakId) { VT.stop(); phoneSay(text, id); } }, 12000);
-    VT.say(split(text, 90), who(), type(), pace(), { start() { on = true; clearTimeout(late); if (id === speakId) set("speaking"); }, done() { if (id === speakId) { set("idle"); after(id); } },
+    VT.say(split(text, 100), have() ? who() : got.human ? "james" : "winston", type(), pace(), { start() { on = true; clearTimeout(late); if (id === speakId) set("speaking"); }, done() { if (id === speakId) { set("idle"); after(id); } },
       fail(e) { clearTimeout(late); console.warn("titan voice", e); if (id === speakId && !on) phoneSay(text, id); else if (id === speakId) { set("idle"); after(id); } } });
   }
   function phoneSay(text, id) {
@@ -184,12 +186,12 @@ const Titan = (() => {
   function ring(a) {
     const late = Date.now() - a.at > 90000, text = a.what ? `Reminder: ${a.what}.` : "Your timer is finished.", full = (late ? `This was for ${clock(a.at)}. ` : "") + text;
     const d = document.createElement("div"); d.className = "ttcall"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-label", "Titan is calling");
-    d.innerHTML = `<div class="ttring"><i></i><i></i><b>T</b></div><h2>Titan</h2><p>${late ? "Missed while DREX was closed" : "is calling you"}</p><div class="ttcb"><button class="no">Dismiss</button><button class="ok">Answer</button></div>`;
+    d.innerHTML = `<div class="ttring"><i></i><i></i><b>T</b></div><h2>Titan</h2><p>${a.sub || (late ? "Missed while DREX was closed" : "is calling you")}</p><div class="ttcb"><button class="no">Dismiss</button><button class="ok">Answer</button></div>`;
     P.host().appendChild(d); const ding = () => { P.beep(740, .12, "triangle"); setTimeout(() => P.beep(990, .16, "triangle"), 160); }; ding();
     let n = 0; const iv = setInterval(() => { ding(); if (navigator.vibrate) try { navigator.vibrate([200, 100, 200]); } catch (e) {} if (++n > 20) clearInterval(iv); }, 1800);
     ringing = d; const end = () => { clearInterval(iv); d.remove(); ringing = null; };
     d.querySelector(".no").onclick = end;
-    d.querySelector(".ok").onclick = () => { clearInterval(iv); d.querySelector("p").textContent = full; d.querySelector(".ok").remove(); d.querySelector(".no").textContent = "Done"; d.querySelector(".no").onclick = () => { hush(); end(); }; const m = mine(); speak(`${m ? m + ". " : ""}${full}`); };
+    d.querySelector(".ok").onclick = () => { if (a.answer) { VT && VT.unlock(); end(); return a.answer(); } clearInterval(iv); d.querySelector("p").textContent = full; d.querySelector(".ok").remove(); d.querySelector(".no").textContent = "Done"; d.querySelector(".no").onclick = () => { hush(); end(); }; const m = mine(); speak(`${m ? m + ". " : ""}${full}`); };
   }
   const UNIT = { s: 1, m: 60, h: 3600 };
   const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fortyfive: 45, sixty: 60, half: .5 };
@@ -273,6 +275,54 @@ const Titan = (() => {
     const v = s.games.reduce((a, x) => a + x.visits, 0), on = s.games.reduce((a, x) => a + x.playing, 0), top = s.games.slice().sort((a, b) => b.visits - a.visits)[0];
     say(`Your Roblox games have ${big(v)} visit${v === 1 ? "" : "s"} in total, and ${on || "nobody"} ${on === 1 ? "person is" : on ? "people are" : "is"} playing. ${v ? top.name + " is the biggest. " : ""}Checked ${ago(s.at)}.`, [{ t: "My Games", go: () => P.app("roblox") }],
       s.games.map(x => ({ t: x.name, s: `${big(x.visits)} visits · ${x.playing} playing · ${big(x.favorites)} favourites · ${x.up} likes` })));
+  }
+
+  // ---------- Titan rings you when something needs you: the Roblox games and Instagram ----------
+  const insta = () => json(`https://raw.githubusercontent.com/${REPO}/titan-insta/insta.json?t=${Date.now() / 600000 | 0}`);
+  const DAY = 86400000, mid = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; }, told = () => load("told", {}), list3 = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+  // what's worth saying, worst first. Every item is worked out from real numbers; `job` is what Claude would be asked to do.
+  function news(s, ig, all, now = Date.now()) {   // all: you asked, so say it even if you've heard it
+    const out = [], old = all ? {} : told(), fresh = (id, days) => !old[id] || now - old[id] > days * DAY, seen = load("gseen", null);
+    const reels = ig ? ig.accounts.flatMap(a => a.posts.map(p => Object.assign({ acc: a }, p))) : [], week = reels.filter(p => p.acc.games && now - p.at < 7 * DAY).reduce((a, p) => a + p.views, 0);
+    if (s) {
+      const none = s.games.filter(g => !g.visits).map(g => g.name);
+      if (none.length && fresh("zero" + none.join(), 3)) out.push({ id: "zero" + none.join(), bad: 1, text: `${list3(none)} still ${none.length > 1 ? "have" : "has"} zero visits${week > 500 ? `, even though your game posts got ${big(week)} views this week. People are watching, but nobody is playing` : ""}.`, ask: "Want Claude to find out why?",
+        job: `Find out why my Roblox games ${list3(none)} have 0 visits${week > 500 ? ` even though my Instagram posts about them got ${week} views this week` : ""}. Check that anyone can open them (public, age settings, right links), then the game page and the first minute of play. Tell me what's wrong and fix what you can for free` });
+      s.games.filter(g => g.up + g.down >= 5 && g.down / (g.up + g.down) > .4 && fresh("votes" + g.name, 5)).forEach(g => out.push({ id: "votes" + g.name, bad: 1, text: `${g.name} is getting disliked: ${g.down} dislikes against ${g.up} likes.`, ask: "Want Claude to look for what's annoying people?", job: `My Roblox game ${g.name} has ${g.down} dislikes and ${g.up} likes. Play through its code, find what would annoy new players, and fix the worst things` }));
+      if (seen) s.games.forEach(g => { const d = g.visits - (seen[g.name] || 0); if (d > 0) out.push({ id: "up" + g.name + g.visits, text: `Good news. ${g.name} got ${big(d)} new visit${d > 1 ? "s" : ""}. That's ${big(g.visits)} in total.` }); });
+    }
+    if (ig) for (const a of ig.accounts) {
+      const r = a.posts.filter(p => p.reel).sort((x, y) => y.at - x.at), usual = mid(r.filter(p => ig.at - p.at > DAY).map(p => p.views)), last = r.slice().find(() => true);
+      if (last && ig.at - last.at > 2 * DAY && now - ig.at < 2 * DAY && fresh("quiet" + a.name, 2)) out.push({ id: "quiet" + a.name, bad: 1, text: `Nothing new has gone up on ${a.name} for ${Math.floor((ig.at - last.at) / DAY)} days.`, ask: "Want Claude to make the next Reel?", job: `Make the next Reel for my Instagram ${a.name} and show it to me before posting` });
+      const slump = r.filter(p => ig.at - p.at > .75 * DAY).slice(0, 3); if (slump.length === 3 && usual > 100 && slump.every(p => p.views < usual * .6) && fresh("slump" + a.name, 4)) out.push({ id: "slump" + a.name, bad: 1, text: `Your last 3 Reels on ${a.name} are under your usual ${big(usual)} views.`, ask: "Want Claude to work out what changed?", job: `My last 3 Reels on Instagram ${a.name} got fewer views than usual. Compare them with my best ones and tell me what to change` });
+      const top = r.filter(p => ig.at - p.at < 4 * DAY && p.views > 500 && p.views > usual * 3).sort((x, y) => y.views - x.views)[0];
+      if (top && fresh("hit" + top.url, 999)) out.push({ id: "hit" + top.url, text: `Your Reel, ${top.hook}, is taking off on ${a.name}. ${big(top.views)} views, about ${Math.round(top.views / Math.max(1, usual))} times your usual.`, ask: "Want Claude to make a part two?", job: `My Reel "${top.hook}" (${top.url}) on Instagram ${a.name} got ${top.views} views, far more than usual. Make a follow-up in the same style and show it to me before posting`, url: top.url });
+    }
+    return out.sort((x, y) => (y.bad || 0) - (x.bad || 0));
+  }
+  async function getNews(all) { const [s, ig] = await Promise.all([stats().catch(() => null), insta().catch(() => null)]); return { s, ig, n: news(s, ig, all) }; }
+  const heard = (x, s) => { const t = told(); t[x.id] = Date.now(); save("told", Object.fromEntries(Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 60))); if (s) save("gseen", Object.fromEntries(s.games.map(g => [g.name, g.visits]))); };
+  let nextLook = 0, looking = false;
+  async function lookForNews() {   // only for the owner, only while DREX is open, never at night, in a call or in a game, and at most every 6 hours
+    if (Date.now() < nextLook || looking || ringing || document.hidden || !P) return; const h = new Date().getHours();
+    if (!owner() || !load("ringme", true) || h < 8 || h >= 23 || root || onCall || Date.now() - load("rang", 0) < 6 * 3600000 || (typeof Live !== "undefined" && Live.inCall && Live.inCall()) || document.querySelector("#phone:not([hidden]) .scr.frame iframe")) { nextLook = Date.now() + 20000; return; }
+    looking = true; try { const k = await getNews(); nextLook = Date.now() + 1200000; if (k.n.length && !ringing && !root && !document.hidden) { save("rang", Date.now()); ringNews(k); } } finally { looking = false; }
+  }
+  function ringNews(k) { const x = k.n[0]; ring({ at: Date.now(), sub: x.bad ? "is calling. There's a problem" : "is calling. It's good news", answer: () => { onCall = Date.now(); callK = k; P.app("titan"); } }); }
+  // ---------- on the phone with Titan ----------
+  let onCall = 0, callK = null;
+  function talkNews(k, first) {
+    if (!k.s && !k.ig) return say("I can't reach your numbers right now. Check your internet.");
+    const x = k.n.shift(); if (!x) return say(first ? "Everything looks good. No problems with your games or Instagram." : "That's everything. Anything else you want to know?");
+    heard(x, k.s); const lead = first ? `${mine() ? cap(mine()) + ", it's" : "It's"} Titan. ${x.bad ? "We've got a problem. " : ""}` : pick(["One more thing. ", "There's another one. "]), stale = k.ig && Date.now() - k.ig.at > 1.5 * DAY && /Reel|post|gone up/.test(x.text) ? ` That's from ${ago(k.ig.at)}.` : "", more = () => talkNews(k, false);
+    if (!x.ask) { said = lead + x.text; return k.n.length ? (k.n[0].lead = 1, nextLead = lead + x.text + " ", talkNews(k, false)) : say(`${lead}${x.text} Anything else?`); }
+    pending = { yes: () => { pending = null; say("Copy that. It's ready. Tap to open Claude, then press send.", [{ t: "Open Claude", go: toClaude(x.job, true) }].concat(k.n.length ? [{ t: "What else?", alt: true, go: more }] : [])); }, no: () => { pending = null; k.n.length ? more() : say("Okay, I'll leave it."); }, voice: true };
+    say(`${lead}${x.text}${stale} ${x.ask}`, [{ t: "Yes", go: () => pending && pending.yes() }, { t: "No", alt: true, go: () => pending && pending.no() }].concat(x.url ? [{ t: "See the Reel", alt: true, go: () => go(x.url) }] : []));
+  }
+  async function instaReport() {
+    const ig = await insta().catch(() => null); if (!ig) return say("I can't reach your Instagram numbers right now.");
+    say(ig.accounts.map(a => { const r = a.posts.filter(p => p.reel), b = r.slice().sort((x, y) => y.views - x.views)[0], w = a.posts.filter(p => ig.at - p.at < 7 * DAY).reduce((z, p) => z + p.views, 0); return `${a.name} has ${big(a.followers)} follower${a.followers === 1 ? "" : "s"} and got ${big(w)} views this week${b ? `. The best Reel is ${b.hook}, with ${big(b.views)}` : ""}.`; }).join(" ") + ` Checked ${ago(ig.at)}.`, [],
+      ig.accounts.flatMap(a => [{ h: a.name }].concat(a.posts.slice().sort((x, y) => y.views - x.views).slice(0, 5).map(p => ({ t: p.hook, s: `${big(p.views)} views · ${p.likes} likes · ${ago(p.at)}`, go: () => go(p.url) })))));
   }
 
   // ---------- where people are: only what someone chose to send you ----------
@@ -433,6 +483,9 @@ const Titan = (() => {
       return say(`Tap to ask Claude: “${cap(q)}”.`, [{ t: "Ask Claude", go: toClaude(q) }]);
     }
     if (owner() && (m = /^(?:code|build|program|develop)\s+(?:me\s+)?(.{4,})$/i.exec(t))) { const q = "Build " + m[1]; return say(`Ready: “${q}”. Tap to open Claude with your DREX code, then press send.`, [{ t: "Open Claude", go: toClaude(q, true) }]); }
+    if (owner() && /^(call me|ring me|give me a call)( now)?$|^(call|ring) me about (my |the )?(games?|insta(gram)?|games? and insta(gram)?)$/.test(n)) { say("Okay, calling you now."); const k = await getNews(true); return setTimeout(() => { hush(); stopMic(); if (!ringing) k.n.length ? ringNews(k) : ring({ at: Date.now(), answer: () => { onCall = Date.now(); callK = k; P.app("titan"); } }); }, 1800); }
+    if (owner() && /^(any|are there any|what are the|is there a|what s the|got any)( new)? (problems?|issues?|news|alerts?)$|^what s wrong|^(anything|is anything) (wrong|new)/.test(n)) { const k = await getNews(true); return talkNews(k, true); }
+    if (owner() && /\b(insta|instagram|reels?|followers)\b/.test(n) && /how|my|stats|views|doing|report|check|numbers/.test(n)) return instaReport();
     if (/^(how are|how s|how is|show( me)?|what are|tell me about|check|list)( all)? (my|the|our|drex s)( own)?( roblox)? games?( doing| going| stats)?$/.test(n) || /(roblox|game) (stats|numbers|visits)|how many (visits|players|people are playing)/.test(n) && !/ does | for | on /.test(n)) return games();
     if ((m = /^(?:how(?:'s| is| many (?:visits|players) (?:does|for))|codes? for|what(?:'s| is| are) the codes? for|tell me about|(?:stats|visits|numbers) (?:for|on))\s+(.+?)(?:\s+(?:doing|going|have|has))?$/i.exec(t))) { const g = best(m[1], P.games(), x => [x.name]); if (g && g.s >= .72) return games(m[1]); }
     if ((m = /^(?:send|share|give)\s+(?:my|our)\s+location(?:\s+(?:to|with)\s+(.+))?$/i.exec(t)) || (m = /^(?:send|tell|show)\s+(.+?)\s+(?:my location|where i am)$/i.exec(t))) {
@@ -449,7 +502,7 @@ const Titan = (() => {
     // changing the voice by asking
     if (VT && (m = /^(?:use|be|talk like|sound like|speak like|switch to|change to|change (?:your |the )?voice to|use the)\s+(?:a |an |the )?(.+?)(?:\s+voice)?$/i.exec(t) || /^([a-z ]+?) voice$/i.exec(t))) {
       const q = norm(m[1]), v = VT.VOICES.find(x => norm(x.n) === q) || VT.VOICES.find(x => ` ${norm(x.d)} `.includes(` ${q} `)), k = VT.TYPES.find(x => norm(x[1]) === q || x[0] === q);
-      if (v || k) { if (v) { save("who", v.id); save("phone", false); } if (k) save("type", k[0]); return say(got ? HELLO() : "Set. Download my voices to hear it.", got ? [] : [{ t: "Get voices", go: pickVoice }]); }
+      if (v || k) { if (v) { save("who", v.id); save("phone", false); } if (k) save("type", k[0]); return say(have() ? HELLO() : "Set. Download that voice to hear it.", have() ? [] : [{ t: "Get voices", go: pickVoice }]); }
     }
     if ((m = /^(?:talk|speak|go) (slower|faster|normally|normal speed|slow|fast)$/i.exec(t))) { save("pace", /slow/i.test(m[1]) ? "slow" : /fast/i.test(m[1]) ? "fast" : "normal"); return say("How's this?"); }
     if ((m = /^call me (sir|ma'am|madam|boss|captain|by my name|my name)$/i.exec(t))) { save("callme", /name/i.test(m[1]) ? "name" : m[1].toLowerCase().replace("madam", "ma'am")); return say(`As you wish${mine() ? ", " + mine() : ""}.`); }
@@ -502,7 +555,7 @@ const Titan = (() => {
     if (/^(read|show|what are|open)( me)? my notes?$/.test(n) || n === "notes" || n === "my notes") { const a = load("notes", []); return say(a.length ? `Your notes: ${a.map((x, i) => `${i + 1}, ${x}`).join(". ")}.` : "You have no notes yet.", a.length ? [{ t: "Clear notes", alt: true, go: () => ask("Delete all your notes?", () => { save("notes", []); say("Notes cleared."); }) }] : []); }
     if ((m = /^(?:remember(?: that)?|note(?: that| down)?|make a note(?: that| to)?|take a note|write down)[ :,]+(.+)$/i.exec(t))) { save("notes", load("notes", []).concat(m[1]).slice(-30)); return say("Noted."); }
 
-    // the time, the weather, sums
+    // the time, the weather, sums 
     if (/(what|tell me).*\btime\b|^time$/.test(n) && !/ in [a-z]/.test(n)) return say(`It's ${clock(Date.now())}.`);
     if ((m = /\btime(?: is it)?(?: now)? in\s+(.+)$/i.exec(t)) && /^(what|tell|time)/.test(n)) { const x = await timeIn(m[1]).catch(() => 0); return say(x || (x === 0 ? "I can't reach that right now." : `I don't know a place called ${m[1]}.`)); }
     if (/what.*(date|day)\b|^date$/.test(n) && !/ (was|is|of) (?!it|today|the date|the day)/.test(n)) return say(`It's ${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}.`);
@@ -553,7 +606,7 @@ const Titan = (() => {
     const mid = []; for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) if (Math.hypot(...V[i].map((x, k) => x - V[j][k])) < 2.1) mid.push(V[i].map((x, k) => (x + V[j][k]) / 2));
     const N = V.concat(mid).map(p => { const l = Math.hypot(...p); return p.map(x => x / l); });
     for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) if (Math.hypot(...N[i].map((x, k) => x - N[j][k])) < .64) E.push([i, j]);
-    const COL = { idle: [255, 122, 48], listening: [70, 220, 255], thinking: [176, 120, 255], speaking: [255, 196, 84] }, now = [255, 122, 48]; let W = 0, H = 0, dpr = 1, spin = 0, last = performance.now(), lv = 0;
+    const COL = { idle: [40, 140, 255], listening: [80, 240, 160], thinking: [176, 120, 255], speaking: [150, 225, 255] }, now = [40, 140, 255]; let W = 0, H = 0, dpr = 1, spin = 0, last = performance.now(), lv = 0;
     const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; };
     size(); const ro = window.ResizeObserver ? new ResizeObserver(size) : null; ro && ro.observe(cv);
     const frame = t => {
@@ -566,7 +619,7 @@ const Titan = (() => {
       const sy = Math.sin(spin), cyy = Math.cos(spin), sx = Math.sin(.45 + (calm ? 0 : Math.sin(T * .3) * .2)), cxx = Math.cos(.45);
       const Q = N.map((p, i) => { const w = 1 + (calm ? 0 : lv * .42 * Math.sin(T * 5 + i * 1.7)), x = p[0] * w, y = p[1] * w, z = p[2] * w, x2 = x * cyy + z * sy, z2 = z * cyy - x * sy, y2 = y * cxx - z2 * sx, z3 = z2 * cxx + y * sx, s = 1 / (1.9 - z3 * .45) * 1.9; return [cx + x2 * R * s, cy + y2 * R * s, z3]; });
       c.lineCap = "round"; for (const [a, b] of E) { const z = (Q[a][2] + Q[b][2]) / 2, o = .14 + (z + 1) * .36; c.strokeStyle = `rgba(${rgb},${o})`; c.lineWidth = .7 + (z + 1) * .9; c.beginPath(); c.moveTo(Q[a][0], Q[a][1]); c.lineTo(Q[b][0], Q[b][1]); c.stroke(); }
-      for (const q of Q) { c.fillStyle = `rgba(255,${230 - 10 * (1 - q[2])},${200 + 20 * q[2]},${.25 + (q[2] + 1) * .36})`; c.beginPath(); c.arc(q[0], q[1], 1 + (q[2] + 1) * 1.2, 0, 7); c.fill(); }
+      for (const q of Q) { c.fillStyle = `rgba(${215 + 20 * q[2]},238,255,${.25 + (q[2] + 1) * .36})`; c.beginPath(); c.arc(q[0], q[1], 1 + (q[2] + 1) * 1.2, 0, 7); c.fill(); }
       const k = R * (.24 + lv * .16); g = c.createRadialGradient(cx, cy, 0, cx, cy, k); g.addColorStop(0, "#fff"); g.addColorStop(.45, `rgba(${rgb},.95)`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, k, 0, 7); c.fill();
       for (let i = 0; i < 2; i++) { const r = R * (1.42 + i * .16), a = (calm ? 0 : T * (i ? -.5 : .35)) + i, n = i ? 3 : 2; c.strokeStyle = `rgba(${rgb},${.55 - i * .22})`; c.lineWidth = i ? 1.2 : 2.4; for (let j = 0; j < n; j++) { const s = a + j * 2 * Math.PI / n; c.beginPath(); c.arc(cx, cy, r, s, s + (i ? .9 : 1.5) + lv); c.stroke(); } }
     };
@@ -578,26 +631,27 @@ const Titan = (() => {
   const HELLO = () => `This is how I sound now${mine() ? ", " + mine() : ""}. What can I do for you?`;
   let getting = -1;
   async function getVoices() {
-    if (getting >= 0) return; getting = 0; pickVoice(); const fine = await VT.use(p => { getting = p; const b = $("#tvBar i"); if (b) b.style.width = Math.round(p * 100) + "%"; const l = $("#tvPc"); if (l) l.textContent = p < 1 ? Math.round(p * 100) + "%" : "Getting ready"; });
-    getting = -1; if (fine) { got = true; save("own", true); save("phone", false); if (!gone && $("#ttList .tv")) { pickVoice(); speak(HELLO()); } } else if ($("#ttList .tv")) { pickVoice(); line2("The download didn't finish. Check your internet and try again."); }
+    if (getting >= 0) return; getting = 0; const set = setNow(); pickVoice(); const fine = await VT.use(set, p => { getting = p; const b = $("#tvBar i"); if (b) b.style.width = Math.round(p * 100) + "%"; const l = $("#tvPc"); if (l) l.textContent = p < 1 ? Math.round(p * 100) + "%" : "Getting ready"; });
+    getting = -1; if (fine) { got[set] = true; save(set === "human" ? "ownH" : "own", true); wake = set; save("phone", false); if (!gone && $("#ttList .tv")) { pickVoice(); speak(HELLO()); } } else if ($("#ttList .tv")) { pickVoice(); line2("The download didn't finish. Check your internet and try again."); }
   }
   const line2 = t => { const o = $("#ttOut"); if (o) o.textContent = t; };
   function pickVoice() {
-    byVoice = false; line(got ? "Choose how I sound." : "Tap a voice to hear it."); const l = $("#ttList"), phone = load("phone", false) || !VT, en = enVoices(), cur = voice(), opt2 = (k, now, list) => `<div class="tvopt" role="group">${list.map(([v, n]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${v === now}" class="${v === now ? "on" : ""}">${esc(n)}</button>`).join("")}</div>`;
-    l.innerHTML = `<div class="tv">${!VT ? "" : getting >= 0 ? `<div class="tvget"><b>Downloading my voices <span id="tvPc">${Math.round(getting * 100)}%</span></b><div id="tvBar"><i style="width:${getting * 100}%"></i></div><small>Keep DREX open.</small></div>` : got ? "" : `<div class="tvget"><b>Get my real voices</b><small>37 MB, one time and free. After that I sound the same on every phone.</small><button id="tvGet">Download</button></div>`}
-      ${VT ? `<h3>Voice</h3><div class="tvwho">${VT.VOICES.map(v => `<button data-who="${v.id}" aria-pressed="${!phone && who() === v.id}" class="${!phone && who() === v.id ? "on" : ""}"><b>${v.n}</b><small>${v.d}</small></button>`).join("")}</div>` : ""}
+    byVoice = false; line(have() ? "Choose how I sound." : "Tap a voice to hear it."); const l = $("#ttList"), phone = load("phone", false) || !VT, en = enVoices(), cur = voice(), opt2 = (k, now, list) => `<div class="tvopt" role="group">${list.map(([v, n]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${v === now}" class="${v === now ? "on" : ""}">${esc(n)}</button>`).join("")}</div>`;
+    l.innerHTML = `<div class="tv">${!VT ? "" : getting >= 0 ? `<div class="tvget"><b>Downloading my voices <span id="tvPc">${Math.round(getting * 100)}%</span></b><div id="tvBar"><i style="width:${getting * 100}%"></i></div><small>Keep DREX open.</small></div>` : have() ? "" : `<div class="tvget"><b>${setNow() === "human" ? "Get my human voices" : "Get the classic voices"}</b><small>${setNow() === "human" ? (got.people ? "96" : "111") + " MB, one time and free. Use Wi-Fi. Much closer to a real person." : (got.human ? "22" : "37") + " MB, one time and free. They sound more like a robot."}</small><button id="tvGet">Download</button></div>`}
+      ${VT ? `${[["human", "Human voices"], ["people", "Classic voices"]].map(([set, h]) => `<h3>${h}</h3><div class="tvwho">${VT.VOICES.filter(v => v.p === set).map(v => `<button data-who="${v.id}" aria-pressed="${!phone && who() === v.id}" class="${!phone && who() === v.id ? "on" : ""}"><b>${v.n}</b><small>${v.d}</small></button>`).join("")}</div>`).join("")}` : ""}
       <h3>Type</h3>${opt2("type", type(), VT ? VT.TYPES : [["butler", "Natural"], ["deep", "Deep"], ["robot", "Robot"]])}
       <h3>How I talk</h3>${opt2("talk", load("talk", "command"), [["command", "Command (“Copy that”)"], ["normal", "Normal"]])}
       ${SR ? `<h3>When you open me</h3>${opt2("greet", load("greet", "listen"), [["listen", "Start listening"], ["tap", "Wait for a tap"]])}` : ""}
+      ${owner() ? `<h3>Ring me about my games and Instagram</h3>${opt2("ringme", load("ringme", true) ? "on" : "off", [["on", "Ring me"], ["off", "Don't ring"]])}` : ""}
       <h3>Speed</h3>${opt2("pace", pace(), [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]])}
       <h3>I call you</h3>${opt2("callme", load("callme", "name"), [["name", "Your name"], ["sir", "Sir"], ["ma'am", "Ma'am"], ["boss", "Boss"], ["captain", "Captain"], ["none", "Nothing"]])}
       ${en.length ? `<h3>Your phone's own voices</h3><select id="tvPhone" aria-label="Your phone's own voices"><option value="">${VT ? "Don't use" : "Automatic"}</option>${en.map(v => `<option value="${esc(v.voiceURI)}" ${phone && cur && v.voiceURI === cur.voiceURI ? "selected" : ""}>${esc(v.name.replace(/^(Microsoft|Google) /, ""))} (${esc(v.lang)})</option>`).join("")}</select>` : ""}
-      ${VT ? `<small class="tvby">Voices: Piper, trained on the VCTK recordings, University of Edinburgh (CC BY 4.0). Not a copy of anyone from a film.</small>` : ""}</div>`;
-    const hearIt = () => { hush(); VT && VT.unlock(); if (load("mute", false)) { save("mute", false); paint(); } if (got || load("phone", false) || !VT) return speak(HELLO()); set("speaking"); const id = speakId; VT.sample(who(), type()).then(ms => { if (ms) setTimeout(() => { if (id === speakId) set("idle"); }, ms + 200); }, () => { set("idle"); line2("I can't play that without the internet."); }); };
+      ${VT ? `<small class="tvby">All voices are made by a computer. Human voices: Supertonic 2 by Supertone (<a href="https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE" target="_blank" rel="noopener">Open RAIL-M licence</a>; not for tricking people or pretending to be someone). Classic voices: Piper, trained on the VCTK recordings, University of Edinburgh (CC BY 4.0).</small>` : ""}</div>`;
+    const hearIt = () => { hush(); VT && VT.unlock(); if (load("mute", false)) { save("mute", false); paint(); } if (have() || load("phone", false) || !VT) return speak(HELLO()); set("speaking"); const id = speakId; VT.sample(who(), type()).then(ms => { if (ms) setTimeout(() => { if (id === speakId) set("idle"); }, ms + 200); }, () => { set("idle"); line2("I can't play that without the internet."); }); };
     const keep = l.scrollTop, redo = () => { const box = root, y = box.scrollTop; pickVoice(); box.scrollTop = y; };
     if ($("#tvGet")) $("#tvGet").onclick = () => { VT.unlock(); hush(); getVoices(); };
     l.querySelectorAll("[data-who]").forEach(b => b.onclick = () => { save("who", b.dataset.who); save("phone", false); redo(); hearIt(); });
-    l.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; save(k, b.dataset.v); redo(); if (k === "greet") return; if (k === "talk") return speak(cmdr() ? "Copy that. Command mode online." : "Okay. I'll keep it plain."); hearIt(); });
+    l.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; save(k, k === "ringme" ? b.dataset.v === "on" : b.dataset.v); redo(); if (k === "greet" || k === "ringme") return; if (k === "talk") return speak(cmdr() ? "Copy that. Command mode online." : "Okay. I'll keep it plain."); hearIt(); });
     if ($("#tvPhone")) $("#tvPhone").onchange = e => { const v = e.target.value; save("voice", v); save("phone", !!v); redo(); hearIt(); };
   }
   function open(same) {
@@ -605,10 +659,10 @@ const Titan = (() => {
     const s = P.screen("Titan", `<div class="ttbox"><div class="ttopt">${SR ? `<button id="ttFree">Hands-free</button>` : ""}<button id="ttVoice">Voices</button><button id="ttMute"></button></div>
       <button class="ttorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas><span id="ttState"></span></button>
       <div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
-      <div class="ttchips">${["Brief me", "Quiz me", "Ask me something"].concat(owner() ? ["What did Claude do?", "How are my games?", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
+      <div class="ttchips">${["Brief me", "Quiz me", "Ask me something"].concat(owner() ? ["What did Claude do?", "Any problems?", "How are my games?", "How's my Instagram?", "Call me", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
       <form class="ttform" id="ttForm">${SR ? `<button type="button" class="ttmic" id="ttTalk" aria-label="Talk to Titan"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>` : ""}<input id="ttIn" placeholder="Or type to Titan" autocomplete="off" maxlength="300" aria-label="Type to Titan"><button class="ttgo" aria-label="Send">➤</button></form>
       ${SR ? `<div class="ttnote">Your browser turns speech into text, usually on Google's or Apple's servers. DREX doesn't save it.</div>` : ""}</div>`, "titan", same, () => open(true));
-    if (VT) { VT.unlock(); if (got) VT.has().then(h => { if (!h) { got = false; save("own", false); } else if (!wake) { wake = 1; VT.use(); } }); }
+    if (VT) { VT.unlock(); const set = have() ? setNow() : got.human ? "human" : got.people ? "people" : ""; if (set) VT.has(set).then(h => { if (!h) { got[set] = false; save(set === "human" ? "ownH" : "own", false); } else if (wake !== set) { wake = set; VT.use(set); } }); }
     root = s; gone = false; pending = null; askBody = null; state = "idle"; paint(); core(s.querySelector("canvas"));
     P.onLeave(() => { gone = true; pending = null; askBody = null; stopMic(); hushSoon(); cancelAnimationFrame(raf); root = null; });
     $("#ttMic").onclick = () => { if (state === "listening") { const r = rec; if (r) try { r.stop(); } catch (e) {} return; } hush(); set("idle"); micFails = 0; byVoice = true; hello = false; startMic(); };
@@ -619,15 +673,22 @@ const Titan = (() => {
     $("#ttVoice").onclick = () => { hush(); stopMic(); byVoice = false; pickVoice(); };
     if ($("#ttFree")) $("#ttFree").onclick = () => { const f = !load("free", false); save("free", f); micFails = 0; paint(); if (f) say("Hands-free is on. Start with my name: Titan."); else { stopMic(); set("idle"); line("Hands-free is off. Tap the core to talk."); } };
     s.addEventListener("pointerdown", () => VT && VT.unlock());
+    if (onCall) {   // answered a call: a call bar with a timer, and Titan starts with the news
+      const bar = document.createElement("div"); bar.className = "ttbar"; bar.innerHTML = `<b>On a call with Titan</b><span>0:00</span><button>End call</button>`; s.querySelector(".ttopt").replaceWith(bar);
+      const t0 = onCall, tick = setInterval(() => { if (!bar.isConnected) return clearInterval(tick); const n = (Date.now() - t0) / 1000 | 0; bar.querySelector("span").textContent = `${n / 60 | 0}:${String(n % 60).padStart(2, "0")}`; }, 500);
+      bar.querySelector("button").onclick = () => { onCall = 0; hush(); P.beep(480, .2, "sine"); P.home(); }; P.onLeave(() => { onCall = 0; });
+      byVoice = !!SR; hello = !!SR; const k = callK; callK = null; if (k) { line("Connected."); return void setTimeout(() => { if (!gone && root === s) talkNews(k, true); }, 500); }
+    }
     if (same) return line(cmdr() ? "Standing by." : "Ready when you are.");
     // start-up: a rising chime, the greeting, then it listens (once you've allowed the microphone)
-    const auto = SR && load("micok", false) && load("greet", "listen") === "listen", acts = (SR && !load("micok", false) ? [{ t: "Start talking", go: () => $("#ttMic").onclick() }] : []).concat(VT && !got ? [{ t: "Choose my voice", alt: true, go: pickVoice }] : []);
+    const auto = SR && load("micok", false) && load("greet", "listen") === "listen", acts = (SR && !load("micok", false) ? [{ t: "Start talking", go: () => $("#ttMic").onclick() }] : []).concat(VT && !got.human ? [{ t: "Get the human voice", alt: true, go: pickVoice }] : []);
     byVoice = hello = !!auto; if (!load("mute", false)) [330, 494, 740].forEach((f, k) => setTimeout(() => { if (!gone) P.beep(f, .09, "sine"); }, k * 95));
     const hi = cmdr() ? `All systems online. ${pick([`Welcome back${you()}.`, `Good to see you${you()}.`, `Titan at your service${you()}.`, `Standing by${you()}.`])}` : `Hello${you()}. What do you need?`;
     line(hi, acts); const id = speakId; setTimeout(() => { if (!gone && root === s && id === speakId && state === "idle") { said = hi; speak(hi); } }, 330);
   }
   // let "Opening Trio." finish, but don't keep talking over a game
   function hushSoon() { const id = speakId; setTimeout(() => { if (id === speakId && gone) hush(); }, 900); }
-  function setup(api) { P = api; setInterval(checkAlarms, 1000); }
-  return { setup, open, ask: t => hear(t), _t: { sum, span, clockTime, sim, parseFact, answer, convert, timeIn, define, fact } };
+  function setup(api) { P = api; if (typeof PANE !== "undefined" && PANE) return;   // in Split Screen only the main phone rings
+    setInterval(checkAlarms, 1000); nextLook = Date.now() + 25000; setInterval(lookForNews, 5000); }
+  return { setup, open, ask: t => hear(t), _t: { sum, span, clockTime, sim, news, parseFact, answer, convert, timeIn, define, fact } };
 })();
