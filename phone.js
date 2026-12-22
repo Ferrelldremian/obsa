@@ -1316,7 +1316,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 117;
+  const APP_V = 118;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1349,6 +1349,7 @@ const Phone = (() => {
         <div class="sec">App</div>
         <button class="row" id="phRbx">My Roblox and Unreal games</button>
         <button class="row" id="phFresh">Get the latest version<span class="val">v${APP_V}</span></button>
+        ${Versions.ok && !PANE ? `<button class="row" id="phOld">Go back to the version before</button>` : ""}
         <div class="note">DREX phone · Calls are direct voice calls between phones. Some networks block them; messages always work.</div>`;
       s.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { setOpt("skin", b.dataset.s); skin(b.dataset.s); beep(1100, .05); draw(); });
       s.querySelectorAll("[data-dx]").forEach(b => b.onclick = () => { setOpt("dxlook", b.dataset.dx); skin(opt("skin", "tank")); beep(1100, .05); draw(); });
@@ -1369,15 +1370,27 @@ const Phone = (() => {
       on("#phAllApps", () => { setHome(APPS.filter(a => a.id !== "split").map(a => a.id)); beep(1100, .05); toast("Every app is on your home screen"); draw(); });
       on("#phEdit", () => toDrex("profile", () => { const b = document.getElementById("editProf"); b && b.click(); }));
       on("#phRbx", () => { beep(820, .05); appColors(APPS.find(a => a.id === "roblox")); robloxApp(); });
-      on("#phFresh", async () => { toast("Getting the latest version…");
-        try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
-          if (navigator.serviceWorker) { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } } catch (e) {}
-        location.reload(); });
+      on("#phFresh", () => { toast("Getting the latest version…"); Versions.latest(); });   // keeps Titan's voice
+      on("#phOld", () => { beep(820, .05); olderApp(); });
       const o = s.querySelector("#phOut"); if (o) o.onclick = async () => { await Cloud.logout(); draw(); };
       const li = s.querySelector("#phIn"); if (li) li.onclick = () => toDrex(null, () => Cloud.openAuth("login"));
       const ins = s.querySelector("#phInst"); if (ins) ins.onclick = () => toDrex("home", () => { const b = document.getElementById("installBtn"); b && b.click(); });
     };
     draw();
+  }
+
+  // ---------- older versions ----------
+  async function olderApp() {
+    const s = screen("Older versions", `<div class="note" id="ovNote">Looking for older versions…</div>`, "tt settings", false, () => olderApp()), note = t => { const n = s.querySelector("#ovNote"); if (n) n.textContent = t; };
+    let l; try { l = await Versions.list(); } catch (e) { return note("I couldn't get the list. Check your internet and try again."); }
+    if (!s.querySelector("#ovNote")) return;   // you moved on to another screen
+    if (!l.length) return note("There are no older versions to go back to.");
+    const when = d => new Date(d).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    s.innerHTML = `<div class="note" id="ovNote">You're on v${Versions.now()}. This only changes your phone. Your account, messages and Titan's voice stay.</div>` + l.map((x, i) => `${i < 2 ? `<div class="sec">${i ? "Older" : "The version before"}</div>` : ""}<button class="row ovr" data-i="${i}"><span><b>v${x.v}</b> · ${when(x.at)}<br><small>${esc(x.what)}</small></span></button>`).join("");
+    let busy = false; s.querySelectorAll("[data-i]").forEach(b => b.onclick = async () => {
+      if (busy) return; busy = true; beep(820, .05); s.scrollTop = 0; const x = l[+b.dataset.i];
+      try { await Versions.go(x, q => note(`Getting v${x.v}… ${Math.round(q * 100)}%`)); } catch (e) { busy = false; note("That didn't work, so nothing changed. Check your internet and try again."); }
+    });
   }
 
   // ---------- open / close ----------
