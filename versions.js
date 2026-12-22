@@ -12,20 +12,25 @@ const Versions = (() => {
   const ok = "caches" in window && !!(navigator.serviceWorker);
   async function pinned() { try { const r = await caches.match(KEY, { cacheName: PIN }); return r ? await r.json() : null; } catch (e) { return null; } }
   let saved = null;
-  async function list() {   // older versions, newest first: [{ v, sha, at, what }]
+  // every version, newest first: [{ v, sha, at, what, pic?, files? }]. versions.json holds the whole history, back to before DREX
+  // had numbers ("pre 1"); anything newer than that file comes from GitHub (made by tools/versions/build.py)
+  async function list() {
     if (saved) return saved;
-    const r = await fetch(`https://api.github.com/repos/${REPO}/commits?sha=main&per_page=60`); if (!r.ok) throw new Error("list " + r.status);
-    const seen = {}, out = [];
-    for (const c of await r.json()) {
-      const t = c.commit.message.split("\n")[0], m = /\(v(\d+)\)\s*$/.exec(t) || /\bv(\d{3})\b(?!\.\d)/.exec(t), v = m && +m[1];   // "... (v116)" or "Maps v118, ..."
-      if (!v || v >= now() || seen[v] || !/^[0-9a-f]{40}$/.test(c.sha)) continue; seen[v] = 1; out.push({ v, sha: c.sha, at: c.commit.committer.date, what: t.replace(/\s*\(v\d+\)\s*$/, "") });
-    }
-    return saved = out.sort((a, b) => b.v - a.v).slice(0, 8);
+    const all = await fetch(at("versions.json"), { cache: "no-cache" }).then(r => r.ok ? r.json() : [], () => []), top = Math.max(0, ...all.map(x => +x.v || 0)), out = [];
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/commits?sha=main&per_page=60`); if (!r.ok) throw new Error("list " + r.status);
+      const seen = {};
+      for (const c of await r.json()) {
+        const t = c.commit.message.split("\n")[0], m = /\(v(\d+)\)\s*$/.exec(t) || /\bv(\d{3})\b(?!\.\d)/.exec(t), v = m && +m[1];   // "... (v116)" or "Maps v118, ..."
+        if (!v || v <= top || seen[v] || !/^[0-9a-f]{40}$/.test(c.sha)) continue; seen[v] = 1; out.push({ v, sha: c.sha, at: c.commit.committer.date, what: t.replace(/\s*\(v\d+\)\s*$/, "") });
+      }
+    } catch (e) { if (!all.length) throw e; }
+    return saved = out.sort((a, b) => b.v - a.v).concat(all).filter(x => !(+x.v >= now()));
   }
   async function go(x, tell) {   // save that version's app on the phone, then open it
     if (!ok || !(await navigator.serviceWorker.getRegistration())) throw new Error("not ready");
     const raw = f => fetch(`https://raw.githubusercontent.com/${REPO}/${x.sha}/${f}`).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r; });
-    const sw = await (await raw("sw.js")).text(), names = [...(/const SHELL = \[([^\]]*)\]/.exec(sw) || [, ""])[1].matchAll(/"([^"]+)"/g)].map(m => m[1]).filter(f => TYPES[f.split(".").pop()] && f !== "versions.js");
+    const sw = x.files ? "" : await (await raw("sw.js")).text(), names = x.files || [...(/const SHELL = \[([^\]]*)\]/.exec(sw) || [, ""])[1].matchAll(/"([^"]+)"/g)].map(m => m[1]).filter(f => TYPES[f.split(".").pop()] && f !== "versions.js");
     if (!names.includes("index.html")) throw new Error("no app in that version");
     let n = 0; const got = await Promise.all(names.map(async f => { const b = await (await raw(f)).blob(); tell && tell(++n / names.length); return [f, b]; }));
     await caches.delete(PIN); const c = await caches.open(PIN);   // only once everything has arrived, so a lost connection changes nothing
@@ -38,7 +43,7 @@ const Versions = (() => {
   if (window.top === window) pinned().then(p => {
     if (!p) return; const b = document.createElement("div"); b.id = "oldver"; b.setAttribute("role", "status");
     b.style.cssText = "position:fixed;z-index:2147483000;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;align-items:center;gap:8px;white-space:nowrap;padding:6px 6px 6px 14px;border-radius:14px;background:#10202e;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 6px 20px #0008";
-    b.innerHTML = `<span>Old version v${+p.v}</span><button style="border:0;border-radius:10px;min-height:44px;padding:0 14px;background:#4cc3ff;color:#03121d;font:700 14px system-ui,sans-serif">Go to newest</button><button aria-label="Close" style="border:0;background:none;color:#fff;min-width:44px;min-height:44px;font:20px system-ui,sans-serif">&times;</button>`;
+    b.innerHTML = `<span>${/^pre \d+$/.test(p.v) ? "Old version: " + p.v : "Old version v" + (+p.v)}</span><button style="border:0;border-radius:10px;min-height:44px;padding:0 14px;background:#4cc3ff;color:#03121d;font:700 14px system-ui,sans-serif">Go to newest</button><button aria-label="Close" style="border:0;background:none;color:#fff;min-width:44px;min-height:44px;font:20px system-ui,sans-serif">&times;</button>`;
     const [a, x] = b.querySelectorAll("button"); a.onclick = () => { a.textContent = "Opening…"; latest(); }; x.onclick = () => b.remove(); document.body.appendChild(b); setTimeout(() => b.remove(), 12000);
   });
   return { ok, now, list, go, latest, pinned };

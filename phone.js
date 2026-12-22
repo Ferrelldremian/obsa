@@ -1316,7 +1316,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 121;
+  const APP_V = 122;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1349,7 +1349,7 @@ const Phone = (() => {
         <div class="sec">App</div>
         <button class="row" id="phRbx">My Roblox and Unreal games</button>
         <button class="row" id="phFresh">Get the latest version<span class="val">v${APP_V}</span></button>
-        ${Versions.ok && !PANE ? `<button class="row" id="phOld">Go back to the version before</button>` : ""}
+        ${Versions.ok && !PANE ? `<button class="row" id="phOld">See every version, back to the start</button>` : ""}
         <div class="note">DREX phone · Calls are direct voice calls between phones. Some networks block them; messages always work.</div>`;
       s.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { setOpt("skin", b.dataset.s); skin(b.dataset.s); beep(1100, .05); draw(); });
       s.querySelectorAll("[data-dx]").forEach(b => b.onclick = () => { setOpt("dxlook", b.dataset.dx); skin(opt("skin", "tank")); beep(1100, .05); draw(); });
@@ -1385,11 +1385,19 @@ const Phone = (() => {
     let l; try { l = await Versions.list(); } catch (e) { return note("I couldn't get the list. Check your internet and try again."); }
     if (!s.querySelector("#ovNote")) return;   // you moved on to another screen
     if (!l.length) return note("There are no older versions to go back to.");
-    const when = d => new Date(d).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-    s.innerHTML = `<div class="note" id="ovNote">You're on v${Versions.now()}. This only changes your phone. Your account, messages and Titan's voice stay.</div>` + l.map((x, i) => `${i < 2 ? `<div class="sec">${i ? "Older" : "The version before"}</div>` : ""}<button class="row ovr" data-i="${i}"><span><b>v${x.v}</b> · ${when(x.at)}<br><small>${esc(x.what)}</small></span></button>`).join("");
-    let busy = false; s.querySelectorAll("[data-i]").forEach(b => b.onclick = async () => {
-      if (busy) return; busy = true; beep(820, .05); s.scrollTop = 0; const x = l[+b.dataset.i];
-      try { await Versions.go(x, q => note(`Getting v${x.v}… ${Math.round(q * 100)}%`)); } catch (e) { busy = false; note("That didn't work, so nothing changed. Check your internet and try again."); }
+    const day = d => new Date(d).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" }), time = d => new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), name = x => /^pre/.test(x.v) ? cap1(x.v) : "v" + x.v;
+    function cap1(t) { return t[0].toUpperCase() + t.slice(1); }
+    let last = ""; const cards = l.map((x, i) => { const d = day(x.at), h = d === last ? "" : `<h3>${esc(d)}</h3>`; last = d;
+      return `${h}<button class="ovc" data-i="${i}"><span class="ovp">${x.pic ? `<img src="${esc(x.pic)}" alt="" loading="lazy" width="240" height="480">` : ""}</span><b>${esc(name(x))}</b><small>${esc(x.what)}</small></button>`; }).join("");
+    s.innerHTML = `<div class="note" id="ovNote">You're on v${Versions.now()}. Here are all ${l.length} older versions, back to the very first page. "Pre" versions are from before DREX had numbers.</div><div class="ovg">${cards}</div>`;
+    s.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { beep(820, .05);
+      const x = l[+b.dataset.i], d = document.createElement("div"); d.className = "ovbig"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", name(x));
+      d.innerHTML = `<div class="ovtop"><b>${esc(name(x))}</b><button class="ovx" aria-label="Close">✕</button></div>${x.pic ? `<img src="${esc(x.pic)}" alt="How ${esc(name(x))} looked">` : ""}<p>${esc(x.what)}</p><small>${esc(day(x.at))}, ${esc(time(x.at))}</small>
+        <button class="pill" id="ovGo">OPEN ${esc(name(x).toUpperCase())}</button><small id="ovMsg">Only your phone changes. Your account, messages and Titan's voice stay. Things in very old versions may not work any more.</small>`;
+      el.querySelector(".screen").appendChild(d); const shut = () => d.remove(), c0 = cleanup; cleanup = () => { c0 && c0(); shut(); };
+      d.querySelector(".ovx").onclick = () => { if (!d.busy) shut(); };
+      d.querySelector("#ovGo").onclick = async () => { if (d.busy) return; d.busy = true; const m = d.querySelector("#ovMsg");
+        try { await Versions.go(x, q => { m.textContent = `Getting ${name(x)}… ${Math.round(q * 100)}%`; }); } catch (e) { d.busy = false; m.textContent = "That didn't work, so nothing changed. Check your internet and try again."; } };
     });
   }
 
