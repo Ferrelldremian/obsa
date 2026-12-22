@@ -18,10 +18,12 @@ import java.util.List;
 
 /** Shows the two DREX group games and gives them a Bluetooth link to other phones (see Ble). */
 public class MainActivity extends Activity {
-    static final String HOST = "ferrelldremian.github.io", BASE = "/obsa/", HOME = "https://" + HOST + BASE + "games/nearby.html";
+    static final String HOST = "ferrelldremian.github.io", BASE = "/obsa/", HOME = "https://" + HOST + BASE + "games/placemap.html?world=1";
     private WebView web;
     private Ble ble;
     private ValueCallback<Uri[]> picking;
+    private GeolocationPermissions.Callback locating;
+    private String locatingFor;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -32,6 +34,7 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);   // the picture picker hands back content:// links
@@ -58,6 +61,13 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            // only our own pages may ask where the phone is, and only after Android has asked the person
+            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                if (!ours(Uri.parse(origin))) { cb.invoke(origin, false, false); return; }
+                if (canLocate()) { cb.invoke(origin, true, false); return; }
+                locating = cb; locatingFor = origin;
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 3);
+            }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (picking != null) picking.onReceiveValue(null);
                 picking = cb;
@@ -86,6 +96,17 @@ public class MainActivity extends Activity {
     private byte[] asset(String path) { try { return read(getAssets().open(path)); } catch (IOException e) { return null; } }
     private static byte[] read(InputStream in) throws IOException {
         try (InputStream i = in) { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); return o.toByteArray(); }
+    }
+
+    private boolean canLocate() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        if (code != 3 || locating == null) return;
+        locating.invoke(locatingFor, canLocate(), false);
+        locating = null;
     }
 
     /** Asks for any Bluetooth permission still missing. Returns true when everything is allowed already. */
