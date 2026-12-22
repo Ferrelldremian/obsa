@@ -59,7 +59,7 @@ public class DrexActivity extends Activity {
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " DrexApp/3");
+        s.setUserAgentString(s.getUserAgentString() + " DrexApp/4");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -80,6 +80,10 @@ public class DrexActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onJsPrompt(WebView v, String url, String message, String def, JsPromptResult result) {
+                if (message != null && message.startsWith("drex-owner:")) {   // the owner is signed in, so friend alerts come from Titan
+                    if (url != null && ours(Uri.parse(url))) getSharedPreferences(FriendService.PREFS, MODE_PRIVATE).edit().putBoolean(FriendService.OWNER, message.endsWith("1")).apply();
+                    result.confirm("ok"); return true;
+                }
                 boolean speech = message != null && (message.startsWith(HEAR) || message.startsWith(TALK) || message.startsWith(THINK));
                 if (!speech && (message == null || !message.startsWith(ASK))) return super.onJsPrompt(v, url, message, def, result);
                 if (url == null || !ours(Uri.parse(url))) { result.cancel(); return true; }

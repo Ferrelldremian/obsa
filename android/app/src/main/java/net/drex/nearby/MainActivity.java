@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
     private GeolocationPermissions.Callback locating;
     private String locatingFor;
     private Air air;
+    private Say say;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -45,6 +46,9 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);   // the picture picker hands back content:// links
         ble = new Ble(this, web);
         web.addJavascriptInterface(ble, "DrexBLE");
+        say = new Say(this, web);
+        web.addJavascriptInterface(say, "DrexSay");
+        web.addJavascriptInterface(new Alerts(), "DrexAlert");
         SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         Sensor baro = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_PRESSURE);
         if (baro != null) { air = new Air(sm, baro); web.addJavascriptInterface(air, "DrexAir"); }
@@ -61,11 +65,12 @@ public class MainActivity extends Activity {
                 Uri u = r.getUrl();
                 if (!ours(u) || !"GET".equals(r.getMethod()) || u.getPath() == null || !u.getPath().startsWith(BASE)) return null;
                 String path = u.getPath().substring(BASE.length());
-                String type = path.endsWith(".js") ? "text/javascript" : path.endsWith(".html") ? "text/html" : null;
+                String type = path.endsWith(".js") ? "text/javascript" : path.endsWith(".html") ? "text/html" : path.startsWith("cards/") && path.endsWith(".webp") ? "image/webp" : null;
                 if (type == null || path.contains("..")) return null;
-                byte[] d = fetch("https://" + HOST + BASE + path);
-                if (d == null) d = asset(path);
-                return d == null ? null : new WebResourceResponse(type, "utf-8", new ByteArrayInputStream(d));
+                boolean picture = type.startsWith("image");   // the card pictures don't change, so the ones in the app are used first
+                byte[] d = picture ? asset(path) : fetch("https://" + HOST + BASE + path);
+                if (d == null) d = picture ? null : asset(path);
+                return d == null ? null : new WebResourceResponse(type, picture ? null : "utf-8", new ByteArrayInputStream(d));
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -84,7 +89,23 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        web.loadUrl(HOME);
+        web.loadUrl(page(getIntent()));
+        FriendService.sync(this);
+    }
+    /** Tapping a friend alert opens the chat. */
+    private static String page(Intent i) { return i != null && "chat.html".equals(i.getStringExtra("page")) ? "https://" + HOST + BASE + "games/chat.html" : HOME; }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.hasExtra("page")) { ble.stop(); web.loadUrl(page(i)); } }
+
+    /** Friend alerts: Nearby Chat keeps the list, FriendService does the work. */
+    private class Alerts {
+        @JavascriptInterface public void set(String list, boolean on, boolean out) {
+            getSharedPreferences(FriendService.PREFS, MODE_PRIVATE).edit().putString(FriendService.LIST, list).putBoolean(FriendService.ON, on).putBoolean(FriendService.SAY, out).apply();
+            runOnUiThread(() -> FriendService.sync(MainActivity.this));
+        }
+        @JavascriptInterface public void ask() {
+            runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 6); else permitted(); });
+        }
+        @JavascriptInterface public void test() { runOnUiThread(() -> new android.os.Handler(getMainLooper()).postDelayed(() -> FriendService.alert(MainActivity.this, 99, "Test friend"), 3000)); }
     }
 
     private static boolean ours(Uri u) { return "https".equals(u.getScheme()) && HOST.equals(u.getHost()); }
@@ -132,6 +153,7 @@ public class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code, names, results);
+        if (code == 1 || code == 6) FriendService.sync(this);
         if (code != 3 || locating == null) return;
         locating.invoke(locatingFor, canLocate(), false);
         locating = null;
@@ -158,5 +180,5 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() {
         if (web.canGoBack()) { ble.stop(); web.goBack(); } else super.onBackPressed();
     }
-    @Override protected void onDestroy() { if (air != null) air.sm.unregisterListener(air); ble.stop(); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (air != null) air.sm.unregisterListener(air); ble.stop(); say.close(); web.destroy(); super.onDestroy(); }
 }

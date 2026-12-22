@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Werewolf at the Table — DREX</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0b0d16;color:#f2efe6;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+#app{min-height:100dvh;display:flex;flex-direction:column;gap:14px;max-width:460px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}#app[hidden]{display:none}
+body.night{background:#04050a}h1{font:400 32px/1.08 "Lilita One",system-ui;color:#ffd98a}h2{font-size:15px;font-weight:700;color:#d9d4c5}p{color:#b9b6ab}
+.top{display:flex;align-items:center;gap:8px;min-height:44px}.top b{flex:1;font-size:15px;color:#b9b6ab;font-weight:600}button{font:inherit;font-weight:700;color:#f2efe6;background:#232842;border:2px solid transparent;border-radius:12px;min-height:48px;padding:0 16px;cursor:pointer}.top button{min-height:44px;padding:0 13px;font-size:14px}
+button.go{background:#ffcb5c;color:#1f1602}button:disabled{opacity:.45}button.full{width:100%}.bot{margin-top:auto;display:grid;gap:8px}
+.ps{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ps>*{display:flex;align-items:center;gap:9px;text-align:left;background:#191d31;border:2px solid transparent;border-radius:12px;min-height:52px;padding:8px 12px;font-weight:700;overflow:hidden}.ps i{flex:0 0 12px;height:12px;border-radius:50%;background:var(--c)}.ps span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ps small{margin-left:auto;color:#9ea3b8;font-weight:600;font-size:12px}.ps .on{border-color:#ffcb5c;background:#3a3216}.ps .gone{opacity:.4}
+.deck{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.deck button{padding:0;min-height:0;background:none;border-radius:9px;position:relative;overflow:hidden;opacity:.32}.deck button.on{opacity:1;border-color:#ffcb5c}.deck img{display:block;width:100%;aspect-ratio:448/728;object-fit:cover;border-radius:7px}
+.card{align-self:center;width:min(56vw,230px);aspect-ratio:448/728;border-radius:16px;overflow:hidden;background:repeating-linear-gradient(45deg,#1b2140 0 12px,#20274b 12px 24px);border:3px solid #39406b;display:grid;place-items:center;text-align:center;font-weight:700;color:#aeb6e6;padding:0;touch-action:none}.card img{width:100%;height:100%;object-fit:cover;display:block}.card span{padding:16px}
+.mid{flex:1;display:grid;place-items:center;text-align:center;gap:10px;align-content:center}.shut{color:#3c415c;font-size:19px;font-weight:600}.moon{width:74px;height:74px;border-radius:50%;box-shadow:inset -18px -8px 0 #1d2138;margin:0 auto;opacity:.9}
+.bar{height:6px;border-radius:3px;background:#1a1e33;overflow:hidden}.bar i{display:block;height:100%;background:#ffcb5c;transform-origin:left}.clock{font:400 64px/1 "Lilita One",system-ui;color:#ffd98a;text-align:center}.info{background:#1c2340;border-radius:14px;padding:14px;text-align:center;font-weight:600;color:#f2efe6}
+.mini{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.mini div{width:84px;text-align:center;font-size:13px;font-weight:700}.mini img,.mini .bk{display:block;width:84px;height:137px;object-fit:cover;border-radius:9px;margin-bottom:4px}.mini .bk{background:repeating-linear-gradient(45deg,#1b2140 0 8px,#20274b 8px 16px);border:2px solid #39406b}.mini button{padding:0;width:84px;min-height:0;background:none;border-radius:11px}.mini button .bk{margin:0;border-width:2px;width:80px}.mini button.on .bk{border-color:#ffcb5c}
+.rows{display:grid;gap:7px}.rw{display:grid;grid-template-columns:40px 1fr auto;gap:11px;align-items:center;background:#191d31;border-radius:12px;padding:7px 12px 7px 7px}.rw img{width:40px;height:65px;object-fit:cover;border-radius:6px}.rw b{display:block}.rw small{color:#a9adbf;font-size:13px;display:block}.rw.dead{background:#3a1a20}.rw em{font-style:normal;font-weight:700;font-size:14px;color:#ff9a9a}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;padding:0 6px;font-size:14px}.seg .on{border-color:#ffcb5c;background:#3a3216}#peek{touch-action:none}#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#f2efe6;color:#14172a;font-weight:700;border-radius:12px;padding:11px 16px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;width:max-content;max-width:88vw;text-align:center}#toast.on{opacity:1}
+</style></head><body>
+<main id="app" hidden></main><div id="toast" role="status"></div>
+<script src="nearby.js"></script>
+<script>
+"use strict";
+// Werewolf at the Table: everyone sits together, each phone is one secret card, and one phone tells the story out loud.
+// The host's phone keeps the whole game (deck, swaps, votes) and sends each phone only what that player may see.
+const esc = Nearby.esc, app = document.getElementById("app"), COL = ["#ff7a59", "#5fb0ff", "#8fd36b", "#ffd66b", "#c78bff", "#ff8fc4", "#4fd6c4", "#d8a878"];
+const ROLES = {   // n: name, t: team, s: what you do. Night order is the order of STEPS
+  werewolf: { n: "Werewolf", t: "wolf", s: "Find the other Werewolves. Don't get voted out." }, minion: { n: "Minion", t: "wolf", s: "You know the Werewolves. Take the blame for them." },
+  seer: { n: "Seer", t: "town", s: "Look at one player's card, or two from the middle." }, robber: { n: "Robber", t: "town", s: "Steal a card and see your new role." },
+  troublemaker: { n: "Troublemaker", t: "town", s: "Swap two other players' cards." }, drunk: { n: "Drunk", t: "town", s: "Swap your card with one from the middle, without looking." },
+  insomniac: { n: "Insomniac", t: "town", s: "Wake up last and check if your card changed." }, hunter: { n: "Hunter", t: "town", s: "If you're voted out, so is the player you voted for." },
+  tanner: { n: "Tanner", t: "self", s: "You hate your job. You win only if you're voted out." }, villager: { n: "Villager", t: "town", s: "No power. Listen, talk and find the Werewolves." },
+};
+const STEPS = [["werewolf", "Werewolves, open your eyes, and look for each other.", "Werewolves, close your eyes."], ["minion", "Minion, open your eyes. Your phone shows you the Werewolves.", "Minion, close your eyes."],
+  ["seer", "Seer, open your eyes. Look at one player's card, or two cards from the middle.", "Seer, close your eyes."], ["robber", "Robber, open your eyes. You may steal another player's card.", "Robber, close your eyes."],
+  ["troublemaker", "Troublemaker, open your eyes. You may swap two other players' cards.", "Troublemaker, close your eyes."], ["drunk", "Drunk, open your eyes. Take a card from the middle.", "Drunk, close your eyes."],
+  ["insomniac", "Insomniac, open your eyes, and check your card.", "Insomniac, close your eyes."]];
+const PICK = ["seer", "robber", "troublemaker", "insomniac", "minion", "drunk", "hunter", "tanner"];
+const img = r => `<img src="../cards/${r}-0.webp" alt="${ROLES[r].n}" draggable="false">`, need = n => n + 3;
+let net = null, H = null, V = null, opts, sel = { p: [], c: [] }, held = false, key = "", at = 0, endAt = 0, total = 0;
+const toast = t => { if (!t) return; const e = document.getElementById("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2400); };
+const wait = ms => new Promise(r => setTimeout(r, ms)), shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const FAST = /[?&]fast=1/.test(location.search) && /^localhost$/.test(location.hostname);   // for testing
+
+// ---------- the host ----------
+const host = {
+  start(n) {
+    H = { ph: "lobby", run: 0, ps: [{ id: "me", n: n.name }], on: new Set(PICK.slice(0, 3)), mins: 4, slow: false, mid: [] };
+    n.onJoin = (id, nm) => {
+      const back = H.ph !== "lobby" && H.ps.find(p => p.gone && p.n === nm);
+      if (back) { back.id = id; back.gone = false; } else { let q = nm, k = 2; while (H.ps.some(p => p.n === q)) q = nm.slice(0, 10) + " " + k++; H.ps.push({ id, n: q, late: H.ph !== "lobby" }); }
+      host.auto(); host.push();
+    };
+    n.onLeave = id => { const p = H.ps.find(x => x.id === id); if (!p) return; if (H.ph === "lobby" || p.late) H.ps.splice(H.ps.indexOf(p), 1); else { p.gone = true; } host.auto(); host.push(); if (H.ph === "vote") host.count(); if (H.ph === "look") host.seen(); };
+    n.on((m, id) => { const p = H.ps.find(x => x.id === id); if (p) host.take(p, m); });
+    Nearby.talker.who().then(w => { H.voice = w; host.push(); }); host.push();
+  },
+  cap() { return Math.min(PICK.length, need(H.ps.filter(p => !p.late).length) - 2); },
+  auto() { if (H.ph !== "lobby" || H.own) return; const n = Math.max(3, H.ps.length); H.on = new Set(PICK.slice(0, Math.min(PICK.length, n))); },   // a good mix for this many players, until you change it
+  deck() { const n = need(Math.max(3, H.ps.length)), d = ["werewolf", "werewolf", ...PICK.filter(r => H.on.has(r)).slice(0, n - 2)]; while (d.length < n) d.push("villager"); return d; },
+  live() { return H.ps.filter(p => !p.late); },
+  take(p, m) {
+    if (p.late) return;
+    if (m.seen && H.ph === "look") { p.seen = true; host.push(); host.seen(); }
+    else if (m.act && H.ph === "night" && H.step && H.open && p.role0 === H.step && !p.done) host.act(p, m.act);
+    else if (m.vote != null && H.ph === "vote") { const v = m.vote | 0; if (v >= 0 && v < H.ps.length && H.ps[v] !== p && !H.ps[v].late) { p.vote = v; host.push(); host.count(); } }
+  },
+  seen() { if (H.ph === "look" && host.live().every(p => p.seen || p.gone)) host.night(H.run); },
+  begin() {
+    const L = host.live().filter(p => !p.gone); if (L.length < 3) return toast("You need at least 3 players.");
+    H.ps = H.ps.filter(p => !p.gone); H.ps.forEach(p => { p.late = false; }); H.run++; const d = shuffle(host.deck()); H.inplay = Object.keys(ROLES).filter(r => d.includes(r));   // always the same order, so it says nothing about who has what
+    H.ps.forEach((p, i) => Object.assign(p, { role0: d[i], role: d[i], seen: false, done: false, info: null, vote: null, log: [] })); H.mid = d.slice(H.ps.length); H.res = null; H.step = null; H.open = false;
+    H.ph = "look"; host.clock(45); host.push(); const r = H.run; host.say("Look at your card, and keep it secret. Tap ready when you know who you are."); setTimeout(() => { if (H.run === r && H.ph === "look") host.night(r); }, 45000);
+  },
+  say(t) { H.line = t; return Nearby.talker.say(t); },
+  clock(s) { H.end = Date.now() + s * 1000; H.len = s; },
+  async night(r) {
+    if (H.ph !== "look") return; H.ph = "night"; H.step = null; H.end = 0; host.push();
+    const stop = () => H.run !== r || H.ph !== "night", read = async t => { const ok = await host.say(t); host.push(); if (!ok) await wait(FAST ? 50 : 1600 + t.length * 45); };
+    await read("Night falls. Everyone, close your eyes."); await wait(FAST ? 50 : 2200);
+    for (const [role, open, close] of STEPS) {   // every card in the deck gets its turn, even if it's in the middle, so nobody can tell
+      if (stop()) return; if (!H.inplay.includes(role)) continue; H.step = role; H.open = false; host.wake(role); await read(open); if (stop()) return;
+      const s = FAST ? 1.2 : H.slow ? 16 : role === "insomniac" || role === "minion" ? 7 : 10; H.open = true; host.clock(s); host.push(); await wait(s * 1000); if (stop()) return;
+      H.open = false; H.end = 0; host.late(role); host.push(); await read(close); H.step = null; host.push(); await wait(FAST ? 30 : 1100);
+    }
+    if (stop()) return; H.ph = "day"; H.step = null; host.clock(H.mins * 60); host.push(); host.say("Morning has come. Open your eyes. Someone here is a Werewolf. Talk it out.");
+    clearInterval(H.t); let warned = false; H.t = setInterval(() => { if (H.run !== r || H.ph !== "day") return clearInterval(H.t); const left = H.end - Date.now(); if (left < 60000 && !warned && H.mins > 1) { warned = true; host.say("One minute left."); } if (left <= 0) host.vote(); }, 500);
+  },
+  wake(role) {   // what a role is told the moment it wakes
+    const P = H.ps, names = r => P.filter(p => p.role0 === r).map(p => p.n);
+    for (const p of P) if (p.role0 === role) { p.done = false; p.info = null;
+      if (role === "werewolf") { const w = names("werewolf").filter(n => n !== p.n); if (w.length) { p.info = { t: "Your fellow Werewolf is " + w.join(" and ") + "." }; p.done = true; } else p.info = { t: "You're the only Werewolf. You may look at one card from the middle." }; }
+      if (role === "minion") { const w = names("werewolf"); p.info = { t: w.length ? `The Werewol${w.length > 1 ? "ves are" : "f is"} ${w.join(" and ")}. Protect them.` : "Nobody is a Werewolf. Get someone else voted out." }; p.done = true; }
+      if (role === "insomniac") { p.info = { t: p.role === "insomniac" ? "You're still the Insomniac." : `Your card was swapped. You're the ${ROLES[p.role].n} now.`, c: [["Your card", p.role]] }; p.done = true; } }
+  },
+  act(p, a) {
+    const P = H.ps, me = P.indexOf(p), who = [...new Set((a.p || []).map(x => x | 0))].filter(i => P[i] && i !== me && !P[i].late), mid = [...new Set((a.c || []).map(x => x | 0))].filter(i => i >= 0 && i < 3);
+    if (p.role0 === "werewolf" && mid.length === 1) p.info = { t: "A card from the middle:", c: [["Middle", H.mid[mid[0]]]] };
+    else if (p.role0 === "seer" && who.length === 1 && !mid.length) { p.info = { t: `${P[who[0]].n} has:`, c: [[P[who[0]].n, P[who[0]].role]] }; p.log.push(`looked at ${P[who[0]].n}`); }
+    else if (p.role0 === "seer" && mid.length === 2 && !who.length) { p.info = { t: "Two cards from the middle:", c: mid.map(i => ["Middle", H.mid[i]]) }; p.log.push("looked at the middle"); }
+    else if (p.role0 === "robber" && who.length === 1) { const v = P[who[0]]; [p.role, v.role] = [v.role, p.role]; p.info = { t: `You stole ${v.n}'s card. You're the ${ROLES[p.role].n} now.`, c: [["Your card", p.role]] }; p.log.push(`stole from ${v.n}`); }
+    else if (p.role0 === "troublemaker" && who.length === 2) { const [x, y] = who.map(i => P[i]); [x.role, y.role] = [y.role, x.role]; p.info = { t: `You swapped ${x.n} and ${y.n}.` }; p.log.push(`swapped ${x.n} and ${y.n}`); }
+    else if (p.role0 === "drunk" && mid.length === 1) host.drink(p, mid[0]);
+    else return;
+    p.done = true; host.push();
+  },
+  drink(p, i) { [p.role, H.mid[i]] = [H.mid[i], p.role]; p.info = { t: "You swapped with a card from the middle. You don't know what you are now." }; p.done = true; p.log.push("took a card from the middle"); },
+  late(role) { if (role === "drunk") H.ps.forEach(p => { if (p.role0 === "drunk" && !p.done) host.drink(p, Math.random() * 3 | 0); }); },   // the Drunk has no choice
+  vote() { if (H.ph !== "day") return; clearInterval(H.t); H.ph = "vote"; H.end = 0; H.ps.forEach(p => { p.vote = null; }); host.push(); host.say("Time to vote. Everyone, pick who you think is a Werewolf."); },
+  count(force) {
+    if (H.ph !== "vote") return; const P = H.ps; if (!force && P.some(p => !p.late && !p.gone && p.vote == null)) return; if (force && !P.some(p => p.vote != null)) return toast("Nobody has voted yet.");
+    const n = P.map((_, i) => P.filter(p => p.vote === i).length), max = Math.max(...n), dead = new Set(max < 2 ? [] : P.map((_, i) => i).filter(i => n[i] === max));   // one vote each: nobody goes
+    for (const i of [...dead]) if (P[i].role === "hunter" && P[i].vote != null) dead.add(P[i].vote);
+    const L = P.map((p, i) => ({ p, i })).filter(x => !x.p.late), is = r => L.filter(x => x.p.role === r), wolves = is("werewolf"), wolfDead = wolves.some(x => dead.has(x.i)), tan = is("tanner").some(x => dead.has(x.i)), min = is("minion"), win = new Set();
+    if (tan) win.add("self");
+    if (wolves.length) { if (wolfDead) win.add("town"); else if (!tan) win.add("wolf"); }
+    else if (!dead.size) win.add("town"); else if (min.length) { if (min.some(x => !dead.has(x.i)) && !tan) win.add("wolf"); else if (min.some(x => dead.has(x.i))) win.add("town"); }
+    const dn = [...dead].map(i => P[i].n), title = win.has("town") && win.has("self") ? "The Village and the Tanner win" : win.has("town") ? "The Village wins" : win.has("wolf") ? "The Werewolves win" : win.has("self") ? "The Tanner wins" : "Nobody wins";
+    H.res = { title, sub: !dn.length ? "Nobody was voted out." : `${dn.join(" and ")} ${dn.length > 1 ? "were" : "was"} voted out.`, rows: L.map(({ p, i }) => [p.n, p.role0, p.role, dead.has(i) ? 1 : 0, p.vote == null ? "" : P[p.vote].n, p.log.join(", "), win.has(ROLES[p.role].t) ? 1 : 0]), mid: H.mid.slice() };
+    H.ph = "end"; host.push(); host.say(H.res.sub + " " + H.res.title + ".");
+  },
+  lobby() { H.run++; clearInterval(H.t); Nearby.talker.stop(); H.ph = "lobby"; H.ps = H.ps.filter(p => !p.gone); H.ps.forEach(p => { p.late = false; }); H.own = false; host.auto(); host.push(); },
+  view(p) {
+    const i = H.ps.indexOf(p), turn = H.ph === "night" && H.step && p.role0 === H.step, v = { ph: p.late && H.ph !== "lobby" ? "late" : H.ph, me: i, host: p.id === "me" ? 1 : 0, ps: H.ps.map(x => [x.n, x.gone ? 1 : 0, H.ph === "look" ? +!!x.seen : H.ph === "vote" ? +(x.vote != null) : 0, x.late ? 1 : 0]), left: H.end ? Math.max(0, H.end - Date.now()) : 0, len: H.len };
+    if (H.ph === "lobby") v.deck = host.deck(); if (v.ph === "late") return v;
+    if (H.ph !== "lobby" && H.ph !== "end") { v.role = p.role0; v.inplay = H.inplay; }
+    if (turn) { v.turn = H.step; v.open = +H.open; v.info = p.info; v.done = +p.done; }
+    if ((H.ph === "day" || H.ph === "vote") && p.info) v.info = p.info; if (H.ph === "vote") v.vote = p.vote; if (H.ph === "end") v.res = H.res; if (v.host) { v.line = H.line; v.voice = H.voice; }
+    return v;
+  },
+  push() { for (const p of H.ps) { if (p.gone) continue; const v = host.view(p); if (p.id === "me") show(v); else net.send({ v }, { to: p.id }); } },
+};
+const tell = m => { if (H) host.take(H.ps[0], m); else net.send(m); };
+
+// ---------- what you see ----------
+function show(v) { const k = v.ph + (v.turn || "") + (v.open || ""); if (k !== key) { key = k; sel = { p: [], c: [] }; held = false; if (v.turn && v.open && navigator.vibrate) navigator.vibrate(60); } V = v; endAt = v.left ? Date.now() + v.left : 0; total = (v.len || 1) * 1000; draw(); }
+const person = (p, i, o = {}) => `<${o.pick ? "button" : "div"} class="${p[1] ? "gone " : ""}${o.on ? "on" : ""}" ${o.pick ? `data-p="${i}"` : ""} style="--c:${COL[i % 8]}"><i></i><span>${esc(p[0])}</span>${o.note ? `<small>${o.note}</small>` : ""}</${o.pick ? "button" : "div"}>`;
+const cards = c => c && c.length ? `<div class="mini">${c.map(([n, r]) => `<div>${img(r)}${esc(n === "Middle" ? ROLES[r].n : n)}</div>`).join("")}</div>` : "";
+function draw() {
+  if (!V) return; const v = V, me = v.me, top = `<div class="top"><b>${net.code ? "Code " + net.code : "Bluetooth"}</b>${net.code && v.ph === "lobby" ? `<button id="inv">Invite</button>` : ""}<button id="bye">Leave</button></div>`; let h = top, on = {};
+  document.body.classList.toggle("night", v.ph === "night");
+  if (v.ph === "lobby") {
+    const n = v.ps.length, few = 3 - n;
+    h += `<h1>Sit around a table</h1><p>${v.host ? "Your phone tells the story, so turn the sound up and put it in the middle at night." : "Waiting for the host to start. Keep your screen hidden from the others."}</p><div class="ps">${v.ps.map((p, i) => person(p, i, { note: i === me ? "You" : i === 0 ? "Host" : "" })).join("")}</div>
+      <h2>Cards in the deck (${v.deck.length})</h2><p style="margin-top:-8px;font-size:14px">One each, and 3 face down in the middle.${v.host ? " Tap a card to add or remove it." : ""}</p><div class="deck">${["werewolf", ...PICK, "villager"].map(r => { const c = v.deck.filter(x => x === r).length; return `<button class="${c ? "on" : ""}" data-r="${r}" ${v.host && PICK.includes(r) ? "" : "disabled style='opacity:" + (c ? 1 : .32) + "'"} aria-label="${ROLES[r].n}, ${c}" aria-pressed="${!!c}">${img(r)}${c > 1 ? `<span style="position:absolute;right:4px;top:4px;background:#ffcb5c;color:#1f1602;border-radius:8px;padding:0 7px;font-size:14px">×${c}</span>` : ""}</button>`; }).join("")}</div>`;
+    if (v.host) h += `<h2>Time to talk</h2><div class="seg">${[2, 4, 6].map(m => `<button data-m="${m}" class="${H.mins === m ? "on" : ""}">${m} min</button>`).join("")}<button data-slow="1" class="${H.slow ? "on" : ""}" aria-pressed="${H.slow}">Slower night</button></div>${v.voice === "" ? `<p>This phone has no voice, so read the lines on your screen out loud.</p>` : ""}<div class="bot">${`<button class="go full" id="go" ${few > 0 ? "disabled" : ""}>${few > 0 ? `${few} more player${few > 1 ? "s" : ""} needed` : "Deal the cards"}</button>`}<button class="full" id="test">${v.voice === "titan" ? "Hear Titan" : "Test the voice"}</button></div>`;
+    on = { go: host.begin, test: () => Nearby.talker.say(v.voice === "titan" ? "Titan here. I'll be your narrator tonight." : "I'll be your narrator tonight."), inv: async () => toast(await Nearby.share(opts, net)) };
+  } else if (v.ph === "late") h += `<div class="mid"><h1>A game is on</h1><p>You'll join when the next one starts.</p></div>`;
+  else if (v.ph === "look") {
+    h += `<h1 style="text-align:center">Your secret card</h1><button class="card" id="peek" aria-label="Hold to look at your card">${held ? img(v.role) : `<span>Hold to look<br><small style="font-weight:500">Hide your screen first</small></span>`}</button><p style="text-align:center;min-height:46px">${held ? `<b style="color:#f2efe6">${ROLES[v.role].n}.</b> ${ROLES[v.role].s}` : ""}</p>
+      <div class="bot">${v.ps[me][2] ? `<p style="text-align:center">Waiting for ${v.ps.filter(p => !p[2] && !p[1] && !p[3]).map(p => esc(p[0])).join(", ") || "everyone"}</p>` : `<button class="go full" id="rdy">I know my card</button>`}</div>`; on = { rdy: () => tell({ seen: 1 }) };
+  } else if (v.ph === "night") {
+    if (!v.turn || !v.open) h = `<div class="mid" style="min-height:80dvh"><div class="moon"></div><p class="shut">${v.turn ? "Wake up in a moment" : "Eyes closed"}</p>${v.host && v.voice === "" ? `<p>${esc(v.line || "")}</p>` : ""}</div>`;
+    else {
+      const r = v.turn, W = { werewolf: { c: 1, h: "Look at one card from the middle" }, seer: { p: 1, c: 2, h: "Pick a player, or two from the middle" }, robber: { p: 1, h: "Pick someone to steal from" }, troublemaker: { p: 2, h: "Pick two players to swap" }, drunk: { c: 1, h: "Take a card from the middle" } }[r];
+      h = `<div class="bar" style="margin-top:8px"><i id="bar"></i></div><h1>${ROLES[r].n}, it's you</h1>${v.info ? `<div class="info">${esc(v.info.t)}</div>${cards(v.info.c)}` : ""}`;
+      if (!v.done && W) { const full = sel.p.length === W.p || (W.c && sel.c.length === W.c); h += `<p>${W.h}</p>${W.p ? `<div class="ps">${v.ps.map((p, i) => i === me || p[3] ? "" : person(p, i, { pick: 1, on: sel.p.includes(i) })).join("")}</div>` : ""}${W.c ? `<div class="mini">${[0, 1, 2].map(i => `<button data-c="${i}" class="${sel.c.includes(i) ? "on" : ""}" aria-label="Middle card ${i + 1}"><span class="bk"></span></button>`).join("")}</div>` : ""}<div class="bot"><button class="go full" id="act" ${full ? "" : "disabled"}>${{ werewolf: "Look", seer: "Look", robber: "Steal", troublemaker: "Swap", drunk: "Take it" }[r]}</button></div>`; on = { act: () => tell({ act: sel }) }; show.W = W; }
+      else h += `<p style="text-align:center">Close your eyes again when you're told to.</p>`;
+    }
+  } else if (v.ph === "day" || v.ph === "vote") {
+    const day = v.ph === "day"; h += day ? `<div class="clock" id="clk"></div><h1 style="text-align:center">Who is the Werewolf?</h1><p style="text-align:center">Ask, bluff and accuse. Your card may have been swapped in the night.</p>` : `<h1>Vote</h1><p>Pick who you think is a Werewolf. You can change it until everyone has voted.</p>`;
+    h += `<div class="ps">${v.ps.map((p, i) => p[3] ? "" : person(p, i, day || i === me ? { note: i === me ? "You" : "" } : { pick: 1, on: v.vote === i, note: p[2] ? "Voted" : "" })).join("")}</div>`;
+    h += `<button class="full" id="peek">${held ? `You started as the ${ROLES[v.role].n}${v.info ? ". " + esc(v.info.t) + (v.info.c || []).map(c => " " + ROLES[c[1]].n).join(",") : ""}` : "Hold to see your card again"}</button><h2>Cards in this game</h2><p style="margin-top:-8px">${v.inplay.map(r => ROLES[r].n).join(", ")}</p>`;
+    if (v.host) h += `<div class="bot"><button class="${day ? "go " : ""}full" id="nxt">${day ? "Vote now" : "Count the votes now"}</button></div>`; on = { nxt: () => day ? host.vote() : host.count(true) };
+  } else if (v.ph === "end") {
+    const r = v.res, mine = r.rows.find(x => x[0] === v.ps[me][0]); h += `<h1>${r.title}</h1><p style="margin-top:-8px">${esc(r.sub)}${mine ? ` <b style="color:${mine[6] ? "#8fe08f" : "#ff9a9a"}">You ${mine[6] ? "won" : "lost"}.</b>` : ""}</p><div class="rows">${r.rows.map(x => `<div class="rw ${x[3] ? "dead" : ""}">${img(x[2])}<span><b>${esc(x[0])}: ${ROLES[x[2]].n}</b><small>${x[1] !== x[2] ? `Started as ${ROLES[x[1]].n}. ` : ""}${x[5] ? esc(x[5][0].toUpperCase() + x[5].slice(1)) + ". " : ""}${x[4] ? "Voted for " + esc(x[4]) : "Didn't vote"}</small></span><em>${x[3] ? "Out" : ""}</em></div>`).join("")}</div><h2>In the middle</h2><div class="mini">${r.mid.map(c => `<div>${img(c)}${ROLES[c].n}</div>`).join("")}</div>`;
+    h += v.host ? `<div class="bot"><button class="go full" id="again">Play again</button><button class="full" id="lob">Change the cards</button></div>` : `<p>The host can start another game.</p>`; on = { again: () => { H.ps.forEach(p => { p.late = false; }); host.begin(); }, lob: host.lobby };
+  }
+  const y = scrollY; app.innerHTML = h; scrollTo(0, y); const $ = id => document.getElementById(id);
+  for (const k in on) if ($(k)) $(k).onclick = on[k]; if ($("bye")) $("bye").onclick = () => { if (v.ph === "lobby" || v.ph === "end" || confirm(v.host ? "End the game for everyone?" : "Leave the game?")) quit(); };
+  const pk = $("peek"); if (pk) { pk.onpointerdown = e => { e.preventDefault(); held = true; draw(); }; pk.oncontextmenu = e => e.preventDefault(); }
+  app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const i = +b.dataset.p; if (v.ph === "vote") return tell({ vote: i }); const W = show.W, k = sel.p.indexOf(i); sel.c = []; if (k >= 0) sel.p.splice(k, 1); else { sel.p.push(i); if (sel.p.length > W.p) sel.p.shift(); } draw(); });
+  app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const i = +b.dataset.c, W = show.W, k = sel.c.indexOf(i); sel.p = []; if (k >= 0) sel.c.splice(k, 1); else { sel.c.push(i); if (sel.c.length > W.c) sel.c.shift(); } draw(); });
+  if (v.host) { app.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { const r = b.dataset.r; H.own = true; if (H.on.has(r)) H.on.delete(r); else if (H.on.size >= host.cap()) return toast("The deck is full. Take one out first."); else H.on.add(r); host.push(); }); app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { H.mins = +b.dataset.m; draw(); }); const sl = app.querySelector("[data-slow]"); if (sl) sl.onclick = () => { H.slow = !H.slow; draw(); }; }
+  beat();
+}
+const letGo = () => { if (held) { held = false; draw(); } }; addEventListener("pointerup", letGo); addEventListener("pointercancel", letGo); addEventListener("blur", letGo);
+function beat() { const left = Math.max(0, endAt - Date.now()), b = document.getElementById("bar"), c = document.getElementById("clk"); if (b) b.style.transform = `scaleX(${Math.min(1, left / total)})`; if (c) { const s = Math.ceil(left / 1000); c.textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, "0")}`; } }
+setInterval(beat, 200);
+function quit(why) { if (H) { H.run++; clearInterval(H.t); } Nearby.talker.stop(); const n = net; H = V = null; net = null; key = ""; if (n) { n.onEnd = null; n.leave(); } document.body.classList.remove("night"); app.hidden = true; Nearby.menu(opts, why); }
+opts = { id: "table", title: "Werewolf at the Table", color: "#ffcb5c", help: "3 to 8 of you, sitting together. Each phone is one secret card, and one phone tells the story out loud.", hostLabel: "Start a table", hostName: "Host",
+  offline: "To play with no internet, everyone at the table", start: n => { net = n; app.hidden = false; Nearby.awake(); n.onEnd = quit; if (n.host) host.start(n); else { app.innerHTML = `<div class="mid"><p>Joining…</p></div>`; n.on(m => { if (m.v) show(m.v); }); } } };
+document.documentElement.style.setProperty("--nbg", "#0b0d16"); Nearby.menu(opts);
+</script></body></html>

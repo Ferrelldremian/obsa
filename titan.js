@@ -13,6 +13,7 @@
 const Titan = (() => {
   let P = null, root = null, state = "idle", rec = null, wantMic = false, hearing = false, pending = null, raf = 0, level = 0, speakId = 0, micFails = 0, gone = true, askBody = null, byVoice = false, soft = false;
   // inside the DREX Android app the browser's own listening and talking don't work, so the app does both (DrexActivity.java)
+  const APP4 = +(/ DrexApp\/(\d+)/.exec(navigator.userAgent) || [])[1] >= 4;
   const APP = +(/ DrexApp\/(\d+)/.exec(navigator.userAgent) || [])[1] >= 2, tellApp = q => { try { return prompt(q) || ""; } catch (e) { return ""; } };
   let ear = null, sayDone = null;
   class AppEars {
@@ -238,7 +239,7 @@ const Titan = (() => {
   function addAlarm(at, what) { save("alarms", alarms().concat({ id: Date.now() + Math.random(), at, what })); }
   const clock = d => new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   function checkAlarms() {
-    if (ringing || !P) return; const due = alarms().find(a => a.at <= Date.now()); if (!due) return;
+    if (ringing || !P || !owner()) return; const due = alarms().find(a => a.at <= Date.now()); if (!due) return;
     save("alarms", alarms().filter(a => a.id !== due.id)); ring(due);
   }
   function ring(a) {
@@ -836,6 +837,7 @@ const Titan = (() => {
     if ($("#tvPhone")) $("#tvPhone").onchange = e => { const v = e.target.value; remember(); save("voice", v); save("phone", !!v); redo(); hearIt(); };
   }
   function open(same) {
+    if (!owner()) return P.home();   // Titan only works for the owner of DREX
     shut(); gone = true; cancelAnimationFrame(raf); P.colors();
     const s = P.screen("Titan", `<div class="ttbox"><div class="ttopt">${SR ? `<button id="ttFree">Hands-free</button>` : ""}${TB && (TB.app || /Android/.test(navigator.userAgent)) ? `<button id="ttBrain">AI brain</button>` : ""}<button id="ttVoice">Voices</button><button id="ttMute"></button></div>
       <button class="ttorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas><span id="ttState"></span></button>
@@ -880,7 +882,7 @@ const Titan = (() => {
   }
 
   // ---------- the overlay: a small Titan button on top of every app, and a panel to talk to him without leaving it ----------
-  let ov = null, dot = null; const overOn = () => load("over", true);
+  let ov = null, dot = null; const overOn = () => owner() && load("over", true);
   function bubble() {
     if (!P || (typeof PANE !== "undefined" && PANE)) return;
     if (!dot) {
@@ -901,7 +903,7 @@ const Titan = (() => {
     if (!ov) return; const x = ov; ov = null; gone = true; pending = null; askBody = null; stopMic(); hushSoon(); cancelAnimationFrame(raf); root = null; state = "idle"; x.remove(); bubble();
   }
   function talk() {
-    if (ov || root || ringing || !P) return; P.beep(1180, .05, "sine");
+    if (!owner() || ov || root || ringing || !P) return; P.beep(1180, .05, "sine");
     const s = document.createElement("div"); s.id = "tov"; s.className = "titan"; s.setAttribute("role", "dialog"); s.setAttribute("aria-label", "Titan");
     s.innerHTML = `<div class="tovtop"><button class="tovorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas></button><div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="tovx"><button id="tovX" aria-label="Close Titan">✕</button><button id="tovBig" aria-label="Open the Titan app">⤢</button></div></div>
       <span id="ttState" class="tovst"></span><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
@@ -917,6 +919,13 @@ const Titan = (() => {
     // when Titan opens something from the overlay, the panel gets out of the way
     const nav = f => (...a) => { shut(); return f(...a); }, things = api.things; P = Object.assign({}, api, { app: nav(api.app), home: nav(api.home), chat: nav(api.chat), call: nav(api.call), things: () => things().map(x => Object.assign({}, x, { go: nav(x.go) })) });
     if (typeof PANE !== "undefined" && PANE) return;   // in Split Screen only the main phone rings
+    // signed in as the owner, signed out, or someone else: Titan appears or disappears straight away
+    let was = owner(); setInterval(() => { const now = owner(); if (now === was) return; was = now; if (!now) { shut(); hush(); stopMic(); if (root) P.home(); } bubble(); if (APP4) tellApp("drex-owner:" + (now ? 1 : 0)); }, 700); if (was && APP4) tellApp("drex-owner:1");
     setInterval(checkAlarms, 1000); nextLook = Date.now() + 8000; setInterval(lookForNews, 5000); if (document.body) bubble(); }
+  // Werewolf at the table borrows Titan's voice to tell the story, but only on the owner's phone. Resolves when he has finished (false: he can't speak now)
+  window.DrexNarrator = {
+    ok: async () => !!(owner() && VT && ownVoice() && have() && await VT.has(setNow())), stop: () => VT && VT.stop(),
+    say: text => new Promise(r => { const late = setTimeout(() => { VT.stop(); r(false); }, 9000); VT.say(split(text, 100), who(), type(), pace(), { start() { clearTimeout(late); }, done() { r(true); }, fail() { clearTimeout(late); r(false); } }); }),
+  };
   return { setup, open, over: { on: overOn, set: v => { save("over", !!v); if (!v) shut(); bubble(); } }, ask: t => hear(t), _t: { sum, span, clockTime, sim, news, parseFact, answer, convert, timeIn, define, fact } };
 })();
