@@ -1111,6 +1111,8 @@ const Phone = (() => {
     reflex: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
     hotline: '<path d="M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zm1 3v12h8V5zm4 13.2a1.1 1.1 0 100 2.2 1.1 1.1 0 000-2.2z" fill-rule="evenodd"/><path d="M10 8h4v2h-4zM10 12h4v2h-4z"/>',
     vaultbreakers: '<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/><path d="M12 7.5l1.3 2.8 3 .4-2.2 2.1.6 3-2.7-1.5-2.7 1.5.6-3-2.2-2.1 3-.4z" class="h"/>',
+    party: '<path d="M3 21V9l3-2 2 2V6l4-3 4 3v3l2-2 3 2v12h-6v-5a3 3 0 00-6 0v5z"/><circle cx="12" cy="9" r="1.800" class="hole"/>',
+    placemap: '<path d="M3 15l9-4.500 9 4.500-9 4.500z" class="h"/><path d="M12 1.500a5 5 0 00-5 5c0 3.500 5 8.500 5 8.500s5-5 5-8.500a5 5 0 00-5-5z"/><circle cx="12" cy="6.500" r="1.800" class="hole"/>',
     faces: '<circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="9.5" r="1.5" class="hole"/><circle cx="15.5" cy="9.5" r="1.5" class="hole"/><path d="M7.5 14c2.5 3 6.5 3 9 0" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>',
     dice: '<rect x="2" y="8" width="12" height="12" rx="3"/><rect x="10" y="3" width="12" height="12" rx="3" class="h" transform="rotate(12 16 9)"/><circle cx="6" cy="12" r="1.3" class="hole"/><circle cx="10" cy="16" r="1.3" class="hole"/>',
     dig: '<path d="M4 3c5-1 11 0 16 4l-2.4 2.4C14.5 7 10 6 5 6.6z"/><path d="M13.2 8.2l2.6 2.6L6 20.6 3.4 18z"/>',
@@ -1126,6 +1128,11 @@ const Phone = (() => {
     { id: "stack", name: "Stack", c: "#fb923c", d: "Tap to stack the blocks high" },
     { id: "runner", name: "Runner", c: "#fb7185", d: "Jump the cones, don't crash" },
     { id: "mines", name: "Mines", c: "#f59e0b", d: "Clear the board, avoid mines" },
+  ];
+  // group games: rooms for up to 8, online or over Bluetooth in the DREX Nearby Android app
+  const GROUP = [
+    { id: "party", name: "Dungeon Party", c: "#ff9a3c", d: "Drop into a friend's dungeon and fight together", tag: "2-8 PLAYERS" },
+    { id: "placemap", name: "Place Map", c: "#5fd0a5", d: "See everyone on one map, in 2D or 3D", tag: "2-8 PEOPLE" },
   ];
   const DUOS = [
     { id: "connect4", name: "Connect 4", c: "#facc15", d: "Four in a row wins", tag: "ONLINE" },
@@ -1153,6 +1160,7 @@ const Phone = (() => {
         <button class="arcg wide" data-go="duel" style="--g:#dc2626"><span class="arce">${ICONS.wolfx}</span><b>Skin Duel</b><small>1v1: put up a skin, best of 3, winner takes both.</small><i>1V1</i></button>
         <button class="arcg wide" data-go="flip" style="--g:#a855f7"><span class="arce">${ICONS.cases}</span><b>Card Flip</b><small>Flip skins into new ones and find wild cards.</small><i>SKINS</i></button></div>
       <h3 class="arch">My Roblox games</h3><div class="arcgrid one"><button class="arcg wide" data-go="roblox" style="--g:#d97706"><span class="arce">${ICONS.roblox}</span><b>Dig to the Vault &amp; Vaultbreakers</b><small>Play DREX's games on Roblox and grab the codes.</small><i>ROBLOX</i></button></div>
+      <h3 class="arch">With friends</h3><div class="arcgrid">${GROUP.map(g => card(g, `data-grp="${g.id}"`, g.tag)).join("")}</div>
       <h3 class="arch">Solo</h3><div class="arcgrid">${GAMES.map(g => card(g, `data-id="${g.id}"`, best(g.id) ? "BEST " + best(g.id) : "NEW")).join("")}${card({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic" }, `data-go="race"`, "DREX")}</div>
       <h3 class="arch">Casino · pretend CC</h3><div class="arcgrid">${CASINO.map(g => card(g, `data-cas="${g.id}"`, "CC")).join("")}</div>
       <h3 class="arch">2 players</h3><div class="arcgrid">${DUOS.map(g => card(g, `data-duo="${g.id}"`, g.tag)).join("")}</div></div>`, "arcade", same, () => arcade(true));
@@ -1166,6 +1174,7 @@ const Phone = (() => {
       if (b.dataset.go === "duel") return frame("Skin Duel", "games/duel.html");
       if (b.dataset.go === "flip") return frame("Card Flip", "games/flip.html");
       if (b.dataset.go) return frame("Gap Runner", "game.html");
+      if (b.dataset.grp) { const g = GROUP.find(x => x.id === b.dataset.grp); return frame(g.name, `games/${g.id}.html`); }
       if (b.dataset.duo) { const g = DUOS.find(x => x.id === b.dataset.duo); return frame(g.name, `games/${g.id}.html`); }
       const g = GAMES.find(x => x.id === b.dataset.id); frame(g.name, `games/${g.id}.html`);
     });
@@ -1214,7 +1223,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 92;
+  const APP_V = 93;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

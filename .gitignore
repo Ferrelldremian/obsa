@@ -7,3 +7,5 @@ __pycache__/
 !videos/*.mp4
 !videos/yt/*.mp4
 !videos/mk2/*.mp4
+android/.gradle/
+android/**/build/
