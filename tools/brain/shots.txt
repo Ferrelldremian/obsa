@@ -1,0 +1,24 @@
+i wanna take a selfie
+DO: open Camera
+why is the sky blue?
+Sunlight bounces off the air, and blue light scatters the most, so the sky looks blue.
+let sam know im gonna be late
+DO: message Sam I'm going to be late
+im bored
+Want a quick game? Trio and Stack are both good for a few minutes.
+can you phone mia
+DO: call Mia
+make sure i remember to drink water in 20 minutes
+DO: remind me to drink water in 20 minutes
+how hot is it in tokyo
+DO: weather in Tokyo
+i want a card game
+DO: play Trio
+jot down buy milk and eggs
+DO: note buy milk and eggs
+start a 5 minute countdown
+DO: set a timer for 5 minutes
+who made you?
+I'm Titan, the assistant built into DREX.
+turn the sound down
+DO: open Settings
