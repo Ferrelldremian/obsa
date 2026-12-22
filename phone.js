@@ -28,6 +28,7 @@ const Phone = (() => {
     plus: svg('<path d="M10.2 3h3.6v7.2H21v3.6h-7.2V21h-3.6v-7.2H3v-3.6h7.2z"/>'),
     wolfnet: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><circle cx="18" cy="18" r="5" class="hole"/><circle cx="18" cy="18" r="3.2"/>'),
     web: svg('<circle cx="12" cy="12" r="10"/><path class="hole" d="M7 6c2 1 3 3 2 5s-3 2-3 4 2 3 1 5c-2-1-4-4-4-8 0-3 1-5 4-6zM15 4c2 1 2 3 1 4s-1 3 1 4 3 2 2 5c2-2 3-4 3-6 0-4-3-7-7-7z"/>'),
+    titan: svg('<path d="M12 1.5l9 5.200v10.600l-9 5.200-9-5.200V6.700z"/><path class="hole" d="M12 5l6 3.500v7L12 19l-6-3.500v-7z"/><circle cx="12" cy="12" r="3.400"/>'),
     contacts: svg('<circle cx="8" cy="8" r="3.6"/><circle cx="17" cy="8" r="3"/><path d="M1.5 20c0-4.2 3-6.8 6.5-6.8s6.5 2.6 6.5 6.8z"/><path d="M15.5 13.6c3.6-.6 7 1.6 7 5.6h-6.4c0-2.4-.2-4-.6-5.6z"/>'),
     msg: svg('<path d="M12 2.5c5.8 0 10 3.9 10 8.8s-4.2 8.8-10 8.8c-1.3 0-2.5-.2-3.6-.5L3 21.5l1.6-4.6C3.2 15.3 2 13.4 2 11.3 2 6.4 6.2 2.5 12 2.5z"/><circle cx="7.5" cy="11.3" r="1.4" class="hole"/><circle cx="12" cy="11.3" r="1.4" class="hole"/><circle cx="16.5" cy="11.3" r="1.4" class="hole"/>'),
     cam: svg('<path d="M2 7.5h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13.5" r="4.6" class="hole"/><circle cx="12" cy="13.5" r="2.8"/>'),
@@ -39,6 +40,7 @@ const Phone = (() => {
     { id: "drex", name: "DREX", c: "#ff6fc8", sc: ["#e0559f", "#9c2a66"], go: () => toDrex("home") },
     { id: "wolfx", name: "Werewolf", c: "#ef4444", sc: ["#dc2626", "#7f1d1d"], go: () => wolfM() },   // every Werewolf game, the cards, cases, forge and market in one app
     { id: "web", name: "DrexNet", c: "#4da3ff", sc: ["#3a86d6", "#1d4f8c"], go: () => frame("DrexNet", "web/") },
+    { id: "titan", name: "Titan", c: "#ff8a3d", sc: ["#1b1018", "#08070b"], go: () => Titan.open() },   // the talking assistant (titan.js)
     { id: "contacts", name: "Contacts", c: "#14f0b0", sc: ["#22b98a", "#0f6e50"], go: () => contacts() },
     { id: "msg", name: "Messages", c: "#b5ff3a", sc: ["#7cc242", "#2e7d1f"], go: () => messages() },
     { id: "cam", name: "Camera", c: "#f5ef4a", sc: ["#c9b72e", "#7a6c0e"], go: () => camera() },
@@ -1270,7 +1272,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 97;
+  const APP_V = 98;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1373,6 +1375,23 @@ const Phone = (() => {
     if (!Cloud.user || !text) return "Log in first"; const { error } = await Cloud.sb.from("messages").insert({ recipient: uid, body: String(text).slice(0, 1000) }).then(r => r, e => ({ error: e }));
     if (error) return error.message || "Couldn't send"; accept(uid); pushTo(uid, "msg", text); if (typeof Missions !== "undefined") Missions.track("msg"); return "";
   }
+  // what Titan is allowed to do on this phone
+  const launchApp = id => { const a = APPS.find(x => x.id === id); appColors(a); a.go(); };
+  const gameFrame = (g, f) => () => { appColors(APPS.find(a => a.id === "arcade")); frame(g.name, f || `games/${g.id}.html`); };
+  if (typeof Titan !== "undefined") Titan.setup({
+    screen, beep, people, home, app: launchApp, colors: () => appColors(APPS.find(a => a.id === "titan")), host: () => el && !el.hidden ? el.querySelector(".screen") : document.body,
+    onLeave: fn => { const c0 = cleanup; cleanup = () => { c0 && c0(); fn(); }; },
+    online: () => typeof Live === "undefined" ? [] : [...Live.online.values()].filter(u => !Cloud.user || u.id !== Cloud.user.id),
+    chat: u => { appColors(APPS.find(a => a.id === "msg")); chat(u); }, call: (u, video) => Live.callUser(u, video ? { video: true } : undefined),
+    async message(u, text) { try { const { error } = await Cloud.sb.from("messages").insert({ recipient: u.id, body: text.slice(0, 1000) }); if (error) return false; accept(u.id); pushTo(u.id, "msg", text); if (typeof Missions !== "undefined") Missions.track("msg"); return true; } catch (e) { return false; } },
+    things() {
+      const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], maps: ["map"] };
+      const tabs = ["physics", "math", "addmath"], admin = !!(Cloud.me && Cloud.me.is_admin);
+      return APPS.filter(a => a.id !== "titan" && (a.id !== "mod" || admin)).map(a => ({ name: a.name, also: also[a.id], out: tabs.includes(a.id) ? "a new tab" : "", go: tabs.includes(a.id) ? a.go : () => launchApp(a.id) }))
+        .concat(CARDS.concat(GAMES, GROUP, DUOS).map(g => ({ name: g.name, go: gameFrame(g) })), CASINO.map(g => ({ name: g.name, go: gameFrame(g, g.f) })), [{ name: "Gap Runner", go: gameFrame({ name: "Gap Runner" }, "game.html") }, { name: "Skin Duel", go: gameFrame({ name: "Skin Duel" }, "games/duel.html") }, { name: "Card Flip", go: gameFrame({ name: "Card Flip" }, "games/flip.html") }],
+          RBX.filter(g => g.place).map(g => ({ name: g.name, out: "Roblox", go: () => window.open("https://www.roblox.com/games/" + g.place, "_blank", "noopener") })));
+    },
+  });
   return { people, quickMsg, open, close, openApp: launch, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };
 })();
 window.Phone = Phone;   // lets the map message people
