@@ -336,7 +336,7 @@ const Titan = (() => {
     say(`${lead}${x.text} ${x.ask}`, [{ t: x.bad ? "Yes, Claude fix it" : "Yes, make it", go: () => { pending = null; job(); line("Claude is open. Press send there to start.", [{ t: "What's next?", go: more }]); } }, { t: "Next", alt: true, go: more }].concat(x.url ? [{ t: "See the Reel", alt: true, go: () => go(x.url) }] : []), rows);
   }
   function tellIdea(k, lead = "") {
-    const x = k.ideas.shift(); if (!x) return say(lead + "That's all my ideas for now. I get new ones every day.", saved().length ? [{ t: "My saved ideas", go: myIdeas }] : []);
+    const x = k.ideas.shift(); if (!x) return say(lead + "That's all my ideas for now. Ask Claude to give me some new ones.", saved().length ? [{ t: "My saved ideas", go: myIdeas }] : []);
     const n = k.gave = (k.gave || 0) + 1, build = toClaude(`${x.title} (${x.game}). ${x.job}`, true, x.kind === "game" ? RBXNOTE : undefined), next = () => { pending = null; tellIdea(k); };
     const start = () => { pending = null; mark(x, "built"); build(); hush(); line(`${x.title}: Claude is open. Press send there and it starts coding.`, [{ t: "Next idea", go: next }]); };
     pending = { yes: () => say("Copy that. Tap Build it, then press send in Claude.", [{ t: "Build it", go: start }, { t: "Next idea", alt: true, go: next }]), next: 1, no: () => { mark(x, "no"); next(); }, save: () => { pending = null; mark(x, "saved"); save("ideaKeep", [x].concat(load("ideaKeep", []).filter(y => y.id !== x.id)).slice(0, 30)); say("Saved. Want another one?", [{ t: "Next idea", go: next }, { t: "No, that's all", alt: true, go: () => { pending = null; say("Okay."); } }]); pending = { yes: next, no: () => { pending = null; say("Okay."); }, voice: true }; }, voice: true };
@@ -513,7 +513,7 @@ const Titan = (() => {
     if (owner() && /^(show |what are |open |read )?(me )?my (saved )?ideas$|^saved ideas$/.test(n)) return myIdeas();
     if (owner() && /\b(ideas?|inspire me|what should (we|i) (add|make|build)|what to (add|make|build)( next)?)\b/.test(n) && !/^(remember|note|remind|message|text|tell|call|send)/.test(n)) {
       const m2 = /\b(?:for|to|about)\s+(?:the |my )?(.+)$/.exec(n), g = m2 && best(m2[1], ["Dig to the Vault", "Vaultbreakers", "Battles", "FD's Game", "DREX", "Instagram"].map(name => ({ name })), x => [x.name]), f = await ideaFile(), a = pickIdeas(f, g && g.s >= .6 ? norm(g.x.name) : "");
-      if (!f) return say("I can't reach my ideas right now. Check your internet."); return a.length ? tellIdea({ n: [], ideas: a }) : say("I'm out of new ideas for that one. I get new ones every day.", [{ t: "Any game", go: () => hear("give me an idea") }]);
+      if (!f) return say("I can't reach my ideas right now. Check your internet."); return a.length ? tellIdea({ n: [], ideas: a }) : say("I'm out of new ideas for that one.", [{ t: "Any game", go: () => hear("give me an idea") }]);
     }
     if (owner() && /\b(insta|instagram|reels?|followers)\b/.test(n) && /how|my|stats|views|doing|report|check|numbers/.test(n)) return instaReport();
     if (/^(how are|how s|how is|show( me)?|what are|tell me about|check|list)( all)? (my|the|our|drex s)( own)?( roblox)? games?( doing| going| stats)?$/.test(n) || /(roblox|game) (stats|numbers|visits)|how many (visits|players|people are playing)/.test(n) && !/ does | for | on /.test(n)) return games();
