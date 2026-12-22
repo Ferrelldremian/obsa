@@ -1,0 +1,117 @@
+{
+ "at": 1797931200000,
+ "ideas": [
+  {
+   "id": "bt-bots",
+   "game": "Battles",
+   "title": "Bots, so nobody waits alone",
+   "say": "Right now, anyone who joins Battles alone just waits for a second player. Let's add bots that fight back, so there's always a match.",
+   "job": "Add computer-controlled fighters to Battles so one player can start a match straight away. GameSettings.minimumPlayers is 2 and the main loop in GameManager waits for it. Fill up to 6 fighters with bots that use the same weapons and abilities, move and fight believably, and leave as real players join. Make them work in Free For All, Team Deathmatch, King of the Hill and Infection first, and keep Traitor for real players. Bots must not earn or give saved coins at the full rate",
+   "kind": "game"
+  },
+  {
+   "id": "fd-solo",
+   "game": "FD's Game",
+   "title": "Solo game modes",
+   "say": "The modes in FD's Game need two people, so a single visitor can't play them. Let's let one player hide, run and hunt against bots.",
+   "job": "Let one player start game modes in FD's Game against bots. Modes currently refuse to start with fewer than 2 players. Add simple bots for Hide and Seek, Hunter, Zombie Infection, Floor is Lava and Tag",
+   "kind": "game"
+  },
+  {
+   "id": "dig-start",
+   "game": "Dig to the Vault",
+   "title": "A wow moment in the first minute",
+   "say": "New players decide in about a minute if they'll stay. Let's guarantee a sparkling treasure in their first 30 blocks, with an arrow showing where to sell it.",
+   "job": "Improve the first minute of Dig to the Vault for brand new players only: a guaranteed small treasure within their first 30 blocks, a clear arrow to the mine and then to the sell point, and a first upgrade they can afford within 90 seconds. Returning players must see no change",
+   "kind": "game"
+  },
+  {
+   "id": "dig-cavein",
+   "game": "Dig to the Vault",
+   "title": "Cave-ins",
+   "say": "The ground shakes, the server gets a warning, and rocks seal off part of the mine. A trapped miner is down there, and whoever digs him out first gets paid.",
+   "job": "Add a cave-in event to Dig to the Vault every 10 to 15 minutes: a rumble and a warning, rocks refill part of the mine without trapping players inside blocks, and a trapped miner NPC to dig out within 90 seconds. Everyone who helped gets gold that scales with their prestige",
+   "kind": "game"
+  },
+  {
+   "id": "dig-race",
+   "game": "Dig to the Vault",
+   "title": "Depth Race",
+   "say": "Every 20 minutes, a race to 100 metres. Everyone starts level with the same pickaxe, and you can see who's winning as you dig.",
+   "job": "Add an opt-in Depth Race to Dig to the Vault every 20 minutes: a separate small shaft for each racer, the same basic pickaxe for all, live progress bars for every racer, and prizes for the top three. It must work with one player racing against ghost times. Saved gear and depth must not change",
+   "kind": "game"
+  },
+  {
+   "id": "bt-steal",
+   "game": "Battles",
+   "title": "Loot Fight mode",
+   "say": "A new Battles mode. Knock someone out, and you take their weapon and their ability. The winner ends up with everything.",
+   "job": "Add a Loot Fight mode to Battles: everyone starts with a weak weapon, and knocking someone out gives you their weapon and ability on top of yours, up to three. Dropping out loses the last thing you took. Add it to the mode vote with an icon and description",
+   "kind": "game"
+  },
+  {
+   "id": "bt-replay",
+   "game": "Battles",
+   "title": "Slow motion final hit",
+   "say": "When a match ends, everyone sees the last hit again in slow motion. It looks great, and people will want to clip it for Instagram.",
+   "job": "Add a slow-motion replay of the final knockout to the end of every Battles match: record the positions of nearby fighters for the last 3 seconds and play them back at a third of the speed from a good camera angle, with the winner's name. Let players skip it",
+   "kind": "game"
+  },
+  {
+   "id": "fd-blend",
+   "game": "FD's Game",
+   "title": "Blend In",
+   "say": "A crowd of fake people walks the city, and the players hide by acting just like them. The hunter only gets three shots.",
+   "job": "Add a Blend In mode to FD's Game: 25 or so NPCs walk around part of the original map, players look the same as them and hide by copying how they move, and one hunter has 3 shots. Shooting an NPC wastes one. Hidden players score by finishing small tasks. Keep it smooth on phones",
+   "kind": "game"
+  },
+  {
+   "id": "fd-chase",
+   "game": "FD's Game",
+   "title": "Police chase",
+   "say": "FD's Game already has a police car. Let's make a chase mode, with one getaway driver, everyone else in police cars, and two minutes to escape.",
+   "job": "Add a Police Chase mode to FD's Game using vehicles already in the spawn menu, including Police Victoria: one getaway driver gets a 10 second head start and must stay free for 2 minutes. Touching or boxing in the car for 3 seconds catches it. Rotate the driver each round, and respawn wrecked cars quickly",
+   "kind": "game"
+  },
+  {
+   "id": "fd-stunts",
+   "game": "FD's Game",
+   "title": "Stunt medals",
+   "say": "The stunt fields have ramps but no reason to use them. Let's add air time and flip scores, with bronze, silver and gold medals.",
+   "job": "Add stunt scoring to FD's Game: measure air time, flips and distance for spawned vehicles and builds, show the score on screen when they land, and give bronze, silver and gold medals that save between visits. Work anywhere in the world, with bonus points on the stunt fields",
+   "kind": "game"
+  },
+  {
+   "id": "vb-curse",
+   "game": "Vaultbreakers",
+   "title": "Cursed treasure",
+   "say": "A chest with loot worth five times the normal price. But once you take it, the Hunter knows where you are until you escape.",
+   "job": "Add cursed treasure to Vaultbreakers: one glowing cursed item in each raid, worth about 5 times a normal item of its level. While someone carries it they glow faintly, the Hunter comes early and tracks them, and dropping it passes the curse on. Add it to the guide",
+   "kind": "game"
+  },
+  {
+   "id": "vb-twist",
+   "game": "Vaultbreakers",
+   "title": "A new twist every day",
+   "say": "Each day the vault changes. One day it's pitch black, another day there's double gold and two Hunters. It gives people a reason to come back.",
+   "job": "Add a daily twist to Vaultbreakers raids, the same for every server and chosen from the date: for example Blackout (tiny light radius), Gold Rush (double gold, two Hunters), Glass (everyone deals and takes 50% more), Overgrown (more poison, more potions). Show today's twist and a countdown to the next one in the lobby. Story dungeons stay the same",
+   "kind": "game"
+  },
+  {
+   "id": "dx-code",
+   "game": "DREX",
+   "title": "Code Break Duel",
+   "say": "A two player game for DREX. You both set a secret code and race to crack each other's, and once per game you can send a fake clue.",
+   "job": "Add Code Break Duel to the DREX Games app for 2 players online, using games/room.js like the other online games: both set a secret 4-digit code, take turns guessing with green and yellow clues, and once per game each player can send one fake clue. Add a cover picture and its own colour",
+   "kind": "app"
+  },
+  {
+   "id": "ig-you",
+   "game": "Instagram",
+   "title": "You comment, I build it",
+   "say": "None of your game Reels have a comment yet. So ask people to comment an idea, and the next Reel shows it being built in the game.",
+   "job": "Make a Reel for my Instagram vaultbreakersroblox in the same blocky 3D style as my best ones (see tools/reels): ask viewers to comment what to add to Dig to the Vault, and show three funny examples being built. Show me the video and caption before posting anything",
+   "kind": "reel"
+  }
+ ]
+}
