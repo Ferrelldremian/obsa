@@ -2,13 +2,13 @@ plugins { id "com.android.application" }
 android {
     namespace "net.drex.nearby"
     compileSdk 34
-    defaultConfig { applicationId "net.drex.nearby"; minSdk 26; targetSdk 34; versionCode 1; versionName "1.0" }
+    defaultConfig { applicationId "net.drex.nearby"; minSdk 26; targetSdk 34; versionCode 2; versionName "1.1" }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     // a copy of the games goes inside the app, so they open with no internet
     sourceSets.main.assets.srcDirs = ["$buildDir/games"]
 }
 tasks.register("copyGames", Copy) {
-    from("../../games") { include "nearby.html", "nearby.js", "dungeon.html", "placemap.html", "places.js"; into "games" }
+    from("../../games") { include "nearby.html", "nearby.js", "dungeon.html", "placemap.html", "places.js", "tamarind.js"; into "games" }
     from("../../vendor") { include "supabase.js"; into "vendor" }
     into "$buildDir/games"
 }

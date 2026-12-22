@@ -45,7 +45,7 @@ const Phone = (() => {
     { id: "goal", name: "Missions", c: "#ff8fb1", sc: ["#e0577f", "#8c1f42"], go: () => frame("Missions", "games/missions.html") },
     { id: "mod", name: "Admin", c: "#9aa4b8", sc: ["#6b7280", "#374151"], go: () => admin() },
     { id: "arcade", name: "Games", c: "#ffd23f", sc: ["#f2b705", "#8a5a00"], go: () => arcade() },
-    { id: "maps", name: "Maps", c: "#5fd0a5", sc: ["#1f9d75", "#0d4f3b"], go: () => frame("Maps", "games/placemap.html") },
+    { id: "maps", name: "Maps", c: "#5fd0a5", sc: ["#1f9d75", "#0d4f3b"], go: () => frame("Maps", "games/placemap.html?world=1") },
     { id: "physics", name: "Physics", c: "#7c4dff", sc: ["#6a3df0", "#3a1d8c"], go: () => window.open("https://examforge.uk/join/7CC0AC8C", "_blank", "noopener") },
     { id: "math", name: "Math", c: "#2fb8ff", sc: ["#1f95d6", "#0e5a8a"], go: () => window.open("https://examforge.uk/join/21CC748D", "_blank", "noopener") },
     { id: "addmath", name: "Add Math", c: "#ff6b3d", sc: ["#e0502a", "#8a2a0e"], go: () => window.open("https://examforge.uk/join/D611821C", "_blank", "noopener") },
@@ -1266,7 +1266,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 95;
+  const APP_V = 96;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

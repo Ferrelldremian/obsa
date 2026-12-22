@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Draws the Tamarind Square map for games/placemap.html and writes games/tamarind.js.
+Shapes are traced from the mall's own directory sign (levels 1-6), scaled and turned north-up to match the real site.
+Shop names and lot numbers come from tamarindsq.com/directory (checked 22 Dec 2026). To update a shop, edit SHOPS and run this again."""
+import json, os, re
+SHOPS = """2 Monsters Shop=D1-03-08|3TD Solutions=E3-06-03,E3-06-03A|10 Creative Solutions=A-03-02,A-04-02,A-05-02|10 Gram=A-03-05,A-03-09,C-03-05|10 Pots=B-03-01|10 Thai=A-03-08|A Bite of Yunnam=D3-03-13|AACWL Tech=D2-05-09|Accolades Lounge=A-05-01|Acherkemer Resources=D3-05-06|Acumen=A-01-05|Adam & Eve Pre School=A-01-02,A-02-02|Adiwangsa=D3-05-13|After 7 Lounge=A-03-01|Afters Baker=D3-04-05|Ahorro Empire=D3-04-18|AIG Holdings=D2-05-08,E2-06-01|AJ Wonderland=E2-05-01|Aku Dan Istanbul Travel=D2-06-13|Alaminda Healthcare=C-01-03A|Alcea Coffee=A-03-06|Alfi Luxury=D3-04-09|Amirah Ali Solutions=D3-04-12|Anytime Fitness=L3M-01|Archisoft Consulting=B-04-09|Aspire Gymnastic=E1-04-01|Astana Sepadu=D3-05-11|Atma Dental=B-01-05|ATS Applied Tech=D3-05-09|Auntea Jenny=A-01-01|Avisena=A-01-12|Axis Intertrade=B-05-02|Ayam Gepuk Boss=D3-03-13A|Bakez Grocer=D3-04-10,D3-04-11|Barba Bros=D2-03-01|Barium Selat=A-02-11,A-02-12,B-02-01|Bings Cafe=D3-03-16|Bits and Blob=D3-05-17|Blue Window=C-02-02,C-02-03|Boat Noodle=D3-03-18|Bolt Studio=D3-05-01|BookXcess=L3M-04|Botanist Services=E2-05-03|Brain Freeze Vape Shop=D1-03-02|Breesa=D2-06-12|Brew Communications=E1-05-06|Bright Lab Consultancy=E1-05-07|Brightnet=C-03-06|Bunka Tei=D2-04-02|Burger King=D3-03-07|Buyu Art Academy=D2-05-03|Cafe Met=D3-04-17|Candle Lab=E3-04-10|Cantik Global=B-01-10|Catzcope=E3-05-05|Certibuild=E3-05-08|Cha Tra Mue=D1-03-03A|Chagee=D3-03-09|Chamrun Digital=D2-05-05|Clean Pro=B-01-06|Cosasco Malaysia=B-01-03A|Cove Esport=A-01-06|Cubixi Worldwide=D3-05-18|Dallas Roboter=D1-04-06,D1-04-07|Dayang Design=D2-06-15|De Creative Media=E2-06-03A|De Scale Green=E2-06-07|Diagnohab Malaysia=A-04-03A|Digital Pylot=D2-03-05,E2-04-07,E2-05-07|Dino Rex Care Centre=C-01-03|Diqih Tech=D2-04-05|Dokebi Chicken=D3-03-08|Duer Cafe=D3-03-17|Ebright=E1-04-02|eBusinessPal=D1-05-01|Eduwis=C-01-05,C-01-01|Ekuiti Mekar=B-05-09|Elite Co-Working=C-04-02|Elysian Dental Clinic=A-03-03|Emart24=B-01-01|Embun Solutions=A-04-10|Epogi Consultation=E2-06-05|Ethos Healthcare=A-04-11|EXS Synergy=B-02-05|Falih Ad Deen Academy=E2-04-02,E2-04-03|Farahs=E3-05-01|Flair Design & Events=E1-04-09|Fomema Haemodialysis=C-01-08|Four Season Noodle House=D3-03-11,D3-03-12|Fuel Shack=D1-03-01|Furu Japanese=C-03-02|Fusion Studio=D1-05-03|Gilmore House=A-01-09|Gisomo Group=D2-03-03A|Glam Fit=C-02-08,C-03-08|Glaze Eatery=A-03-03A|Global Envdk=A-05-12,C-04-06,D3-05-16|Go Learn=E3-05-03A|Green Shoots=E3-04-02|Hammerfist=E3-04-08|Hammerfist Fight Club=C-05-08|Hava Optique=D1-05-05,D1-03-07|Heartstrings Music & Arts=E3-04-03A|Herbs & Butter=D3-03-15|HLA Integrated=B-02-08|House of Oceanus=D3-04-13A|Iburuj Network=B-04-01|IFZ Oil & Gas=C-05-01|IJF Traffic=C-05-02|Ilham Chenta=D2-03-02,D2-05-07|Intl Green Training Centre=A-02-10|Green Trends Cockpit=D1-05-07|Intl Learning Academy=D2-05-11|IPInfra=D3-06-05|iTherbs.com=A-04-01|iTools=A-02-09|IX Telecom=D1-04-09,D1-04-10,D1-05-10|Jin Gwan Sunkyo=C-02-01|Jolly Kidz Care Centre=E2-04-08|Jomsayheart Nutrition=D2-04-10|JZ Airways International=E3-05-09|KAG Advisory=D2-04-07|Kanda Beauty=D1-03-09|Kaysha=A-03-12|Kedai Mari=E3-05-07|Keeklr Talents=D1-05-03A|Kick Start Self Defense=E2-05-02|KiddoScience=A-04-07|Kinofit Yoga & Fitness=A-04-08|Klinik Cyberjaya=C-01-02|Klinik Pergigian Tamarind=C-01-07|Koperasi MKM=E1-05-03|Koperasi Proton=D2-05-12|Koperasi Impian Selangor=E2-04-06,E2-05-06|Koputra=E1-04-06,E1-04-07|Kuma Journals=D2-05-16|Kurechii=B-03-02|La Bright Kids=E1-04-03|Lashington=D2-03-08|Lawa Studio=D2-05-13A|Leap Academy=D2-04-03A|Little Master=E3-04-05|Lourve Cafe & Co=D3-03-10|Lume=E3-05-06|Lutuk Technologies=D3-04-13|Makdas=C-03-01|Mareka Interior Design=D3-05-10|Masturah Law Chamber=A-02-06|Matmemorex Group=E3-06-09|Mechanikos=B-04-03A,C-05-07|Mind Mechatronic=D3-05-07|MJA Brilliant=D3-05-05|MK Curtain=A-01-03A|Mobiz Consulting=D3-05-08|Moonkicks Gymnastic=D3-04-16|Mr DIY=L3M-02|MST Engineering=B-01-03|MTC Orec=D1-05-02,D3-05-13A|Muezza Travel=E3-06-10|Murni Discovery=A-01-10|My Medlife=D1-04-01|My Optometry=D2-03-06|My Trip Global=E2-05-03A|MyNews=D2-03-10|Myrz Empire=D3-05-03|Mysoft=E3-04-09|Next Studio=D2-05-13|NHI Veterinary=A-01-07|Noir=D3-05-02|One Day MPW Sanam=D3-04-08|Orient Academy=B-01-02,B-02-09,C-02-06|Orion Child Care=A-02-03|Orion Clinic=A-01-03|Orion Preschool=A-02-05|OWL Baby & Childcare=B-03-10|Padang Ijau=C-03-03A|Kocha Lala=D2-03-10A|Pastribella=D3-04-03|PB Network=E1-06-03|PCB Development=E3-06-11|PEERS Consult=D2-06-11|Pekan Ipoh=D2-04-11|People & Pixel=D3-06-06|Petra Kencana=E1-05-09|Pilates Collective=D2-04-16|Pinewater Qasia=D2-04-06|Plnt.co=B-03-03A|Polygon Properties=D1-04-02|Prides Tour=D1-04-08|Print Here=A-02-01|Pro Sport Taekwondo=E3-05-10|Ihana Garten=E1-04-05|PXP=E2-05-08|Pyjamas Party Concept=D1-04-03A|QDees=B-01-08,B-01-09|QKids=B-03-08|Radmik Solution=D1-05-09|Radzs Hair Studio=D1-03-05|RAMS Peopletech=B-03-05|RAMS Solutions=B-03-06,B-04-06|Remssol Group=B-04-05|Republic Urut=D3-06-02|Restoran Rajo Padang=B-03-03|RF Laiyon Interactive=B-05-01|Ribuan Mutiara Cekal=D2-06-13A|Ridge Biomed=C-02-07|Rifhan Teknologi=A-04-06|RIXS Technology=D3-05-12|RLDE=C-04-03|Roll Robotics=D1-04-05,D3-04-06|RP Design Illuminazione=A-02-08|RR Medical Group=C-03-03|RunCloud=D2-04-08,D2-04-09|S.I Protech=B-02-07|Sabrina Emporium=D3-04-07|San Francisco Coffee=D2-03-03|Sand Kitchen=B-03-07|Savoir Cafe=D2-05-02|Sek. Ren. Islam Baihaqi=C-02-03A,C-02-05|Senii Empire=A-04-09|Sepohon=A-04-05|Seri Spa=E3-04-01|Shangren Malaysia=E1-06-01,E1-06-02|SheFights=D2-05-06|Shisha Town=A-01-11|Shutterstudio=E1-05-01|Simple Box=D3-05-15|Space Up Design=E2-06-03|Spectre MD=D1-05-06|Stagetec Asia=B-04-08|Stealzone=D2-04-12|Storm Technical=C-04-07|Stratagile=D2-04-03|Studio Lawa=C-04-03A|Studylab Academy=B-02-06|Sukhothai Cuisine=A-03-07|Summer Balloon & Gifts=E2-05-05|SVG Worldwide=E3-06-05,E3-06-06,E3-06-07|Synermatic=E3-05-11|Syntx=E1-05-02|Tackle Classic=D1-03-03|Tangerine Picture=B-04-03|Team C Cut=E3-04-06|Terus Tumboh=D2-04-15|Texphere=C-04-08|Thai Moment=B-01-07|Thai Tomyam Maphraw=C-01-06|The Avenue=D2-05-01|The English Studio=B-04-02|The Glass Galore=E1-06-09|The Kitchen Club=D1-04-03|The Laser Centre=E3-04-07|Timering=D2-04-01|Tinka=E1-04-08|Tinklewave=A-02-07|Toast Maker=D1-03-06|Toi Film=E2-04-01|TRAC Consulting=E1-05-08|Tujuan Gemilang=B-02-03|Unipin=A-04-03|Uniti Brick=E1-06-06|UR By Switch=D2-03-07|UX Solutions=E3-06-02|Vcyberiz=A-04-12,D1-05-08|Virtual Space Centre=D3-06-03|Virtuoso Ventures=D2-05-03A|Visiolab=C-04-01|Vortex Petro=A-01-08|Warung Geprek=D2-03-09|WD Glassbox=E3-04-11|We Rent Fashion=E1-06-07|Wonderbee=E3-06-01|X86 Network=E3-05-03|XPD Global=D2-05-15|Yang Li Guan Ren=B-03-09|Zans Pizza=A-03-10|Zen Alchemy Beautech=D3-04-01,D3-04-02|Zen Den Workspace=A-02-03A"""
+NAME = {}
+for row in SHOPS.split("|"):
+    n, lots = row.rsplit("=", 1)
+    for l in lots.split(","): assert l not in NAME, l; NAME[l] = n
+used = set()
+# Working space is the sign's Level 4 drawing (south at the top). K turns it into map units, north-up.
+S = 1000 / 710; H = round(1100 * S)
+K = lambda p: [round((750 - p[0]) * S), round((1150 - p[1]) * S)]
+flat = lambda ps: [c for p in ps for c in K(p)]
+A, B, C, D, E, GREEN, GREY, YEL, SKY = 1, 3, 5, 0, 6, 2, 7, 8, 4
+NUM = lambda n: ["01", "02", "03", "03A", "05", "06", "07", "08", "09", "10", "11", "12", "13", "13A", "15", "16", "17", "18"][n - 1]
+def room(lot, pts, col, name=None):
+    if name is None: name = NAME.get(lot, ""); used.add(lot)
+    f = flat(pts); xs, ys = f[::2], f[1::2]
+    return [name, min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys), col, f, lot]
+def strip(a, b, c, d, lots, col):   # a->b is one long side, c->d the other; one unit per lot along it
+    n = len(lots); L = lambda p, q, t: (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+    return [room(l, [L(a, b, i / n), L(a, b, (i + 1) / n), L(c, d, (i + 1) / n), L(c, d, i / n)], col) for i, l in enumerate(lots)]
+def lots(block, lv, a, b): return [f"{block}-{lv}-{NUM(i)}" for i in range(a, b + 1)]
+def blockA(lv, only=None):
+    out = []
+    for i, x in enumerate([697, 664.500, 608, 575.500, 520, 487.500, 433, 400, 345, 312, 257, 224]):
+        if only and i + 1 not in only: continue
+        w = 32.5; p = [(x, 1038), (x, 1130), (x - w, 1130), (x - w, 1038)]
+        if i == 11: p = [(x, 1038), (x, 1130), (190, 1130), (165, 1126), (157, 1098), (184, 1072), (191, 1038)]
+        out.append(room(f"A-{lv}-{NUM(i + 1)}", p, A))
+    return out
+def side(block, lv, ys, col, only=None):
+    out = []
+    for i, (b, t) in enumerate(ys):
+        if only and i + 1 not in only: continue
+        p = [(170, b), (170, t), (75, t), (75, b)]
+        if block == "B" and i == 0: p = [(170, 1026), (170, t), (75, t), (75, 1030), (98, 1060), (140, 1048), (146, 1026)]
+        out.append(room(f"{block}-{lv}-{NUM(i + 1)}", p, col))
+    return out
+BY = [(1026, 996), (994, 963), (937, 907), (905, 874), (851, 822), (820, 788), (764, 733), (731, 701), (676, 645), (643, 613)]
+CY = [(533, 503), (500, 470), (446, 415), (412, 381), (359, 327), (324, 293), (270, 240), (238, 205)]
+def abc(lv, a=None, b=None, c=None): return blockA(lv, a) + side("B", lv, BY, B, b) + side("C", lv, CY, C, c)
+def d1(lv): return strip((549, 891), (342, 891), (549, 960), (342, 960), lots("D1", lv, 1, 9), D) + [room(f"D1-{lv}-10", [(340, 912), (340, 952), (301, 987), (272, 957), (315, 912)], D)]
+def d2(lv, top=16):
+    o = [room(f"D2-{lv}-01", [(299, 873), (299, 903), (257, 943), (225, 914), (247, 897), (247, 873)], D)] + strip((319, 870), (319, 668), (247, 870), (247, 668), lots("D2", lv, 2, 10), D)
+    return o + (d2top(lv) if top == 16 else [])
+def d2top(lv): return strip((376, 668), (376, 534), (295, 668), (295, 534), lots("D2", lv, 11, 16), D)
+def d3top(lv): return strip((517, 522), (532, 652), (600, 513), (613, 643), lots("D3", lv, 1, 6), D)
+def d3low(lv): return strip((560, 655), (585, 897), (635, 642), (663, 885), lots("D3", lv, 7, 17), D) + [room(f"D3-{lv}-18", [(578, 924), (661, 914), (667, 955), (583, 963)], D)]
+def eb(lv, tails):
+    o = strip((327, 535), (327, 352), (245, 535), (245, 352), lots("E1", lv, 1, 8), E)
+    o.append(room(f"E1-{lv}-09", [(300, 352), (245, 352), (245, 335), (221, 314), (247, 283), (296, 327)] if tails else [(308, 352), (245, 352), (245, 296), (258, 302), (308, 345)], E))
+    o.append(room(f"E2-{lv}-01", [(328, 262), (335, 332), (311, 322), (264, 276), (290, 248), (312, 264)] if tails else [(328, 262), (335, 330), (322, 326), (281, 268)], E))
+    o += strip((328, 262), (486, 243), (337, 340), (494, 323), lots("E2", lv, 2, 8), E)
+    o.append(room(f"E3-{lv}-01", [(515, 240), (594, 231), (598, 263), (550, 268), (550, 274), (518, 277)], E))
+    return o + strip((518, 297), (544, 513), (600, 290), (625, 510), lots("E3", lv, 2, 11), E)
+SUITES = room("", [(65, 107), (430, 67), (437, 145), (74, 186)], GREY, "Tamarind Suites")
+BASE = flat([(65, 107), (430, 67), (470, 115), (555, 112), (560, 143), (630, 140), (628, 180), (606, 228), (674, 955), (730, 1018), (732, 1132), (190, 1134), (152, 1128), (140, 1064), (96, 1064), (70, 1034), (70, 200)])
+WALK, COURT, VOID, PARK = 0, 1, 2, 3
+SPINE = [[WALK, flat([(168, 205), (184, 205), (184, 1024), (732, 1022), (732, 1039), (186, 1039), (168, 1030)]), ""]]
+HULL = [WALK, flat([(262, 262), (598, 230), (627, 512), (668, 915), (340, 915), (299, 900), (247, 873), (247, 300)]), ""]
+def m(fx, fy): return lambda *ps: [(fx(x), fy(y)) for x, y in ps]
+M1 = m(lambda x: (x - 57) * .986 + 73, lambda y: (y - 245) * .96 + 205); M2 = m(lambda x: x - 105, lambda y: (y - 112) * .942 + 107)
+M3 = m(lambda x: x - 97, lambda y: y * .973 - 24); MM = m(lambda x: x + 5, lambda y: (y - 108) * .9706 + 107)
+M5 = m(lambda x: x * 1.01 + 19, lambda y: y * .975 + 20); M6 = m(lambda x: x - 20, lambda y: y * .975 + 2); M4 = m(lambda x: x, lambda y: y)
+def pins(M, lift, esc=(), trav=(), doors=True):
+    o = [["lift", *K(p), "Lift"] for p in M(*lift)] + [["stairs", *K(p), "Escalator"] for p in M(*esc)] + [["stairs", *K(p), "Travelator"] for p in M(*trav)]
+    return o + ([["exit", *K((712, 1100)), "Entrance A"], ["exit", *K((120, 573)), "Entrance B"], ["exit", *K((345, 88)), "Entrance C"]] if doors else [])
+P = lambda t="Car park": [PARK, BASE, t]
+grocer = M3((283, 367), (367, 367), (367, 408), (640, 396), (643, 422), (690, 420), (693, 446), (735, 444), (742, 552), (700, 557), (700, 575), (612, 586), (608, 568), (283, 556))
+food = M3((281, 558), (364, 558), (364, 618), (333, 618), (333, 673), (278, 673))
+fud = [food[0], food[1], food[2], (food[0][0], food[2][1])], [(food[0][0], food[2][1]), food[3], food[4], food[5]]
+levels = [
+    {"name": "1", "base": BASE, "flats": [P()] + SPINE, "rooms": abc("01"), "pins": pins(M1, [(175, 275), (544, 316), (174, 685), (188, 1078), (663, 1080), (611, 970)], [(150, 427), (150, 834), (434, 781)])},
+    {"name": "2", "base": BASE, "flats": [P()] + SPINE, "rooms": abc("02") + [SUITES], "pins": pins(M2, [(292, 250), (669, 315), (297, 692), (306, 1067), (769, 1070), (724, 965)], [(276, 415), (276, 830), (567, 775)], [(426, 606)])},
+    {"name": "3", "base": BASE, "flats": [P("")] + SPINE + [[WALK, flat(M3((320, 665), (715, 642), (755, 665), (780, 990), (765, 1010), (400, 1016), (398, 1038), (370, 1038), (320, 990))), ""], [WALK, flat(M3((364, 556), (608, 568), (742, 555), (745, 570), (718, 602), (480, 628), (364, 630), (364, 692), (275, 692), (275, 640))), ""], [COURT, flat(M3((443, 735), (637, 725), (653, 913), (440, 915))), "North Court"]],
+     "rooms": abc("03") + d1("03") + d2("03", 10) + [room("D2-03-10A", M3((365, 668), (430, 668), (430, 703), (365, 703)), D)] + d3low("03") + [room("L3-01", grocer, GREEN, "Village Grocer"), room("L3-02", fud[0], SKY, "Tama Food Court"), room("L3-03", fud[1], SKY, "Wallace Chicken"), SUITES],
+     "pins": pins(M3, [(307, 255), (680, 310), (298, 700), (300, 1055), (760, 1053), (700, 962)], [(525, 587), (560, 763)], [(431, 604)])},
+    {"name": "3M", "base": BASE, "flats": [P(), [WALK, flat(MM((210, 545), (365, 500), (450, 500), (455, 543), (600, 530), (640, 495), (630, 357), (560, 366), (487, 370), (650, 350), (650, 518), (608, 522), (608, 545), (293, 576), (218, 576))), ""]],
+     "rooms": [room("L3M-04", MM((155, 265), (470, 227), (487, 370), (435, 375), (447, 500), (365, 502), (350, 545), (238, 547), (232, 317), (155, 313)), SKY), room("L3M-3A, 3B, 3C", MM((437, 376), (470, 375), (525, 385), (500, 460), (502, 540), (455, 543)), E, "Eco Shop, Signature Kitchen, Big Ben"), room("L3M-02", MM((527, 380), (550, 376), (570, 388), (567, 535), (502, 540), (500, 460)), E), room("L3M-01", MM((570, 388), (600, 390), (605, 412), (632, 410), (640, 495), (605, 515), (602, 530), (567, 535)), E), SUITES],
+     "pins": pins(MM, [(170, 218), (562, 272)], [(403, 526)])},
+    {"name": "4", "base": BASE, "flats": SPINE + [HULL, [COURT, flat([(341, 357), (513, 341), (529, 500), (487, 505), (487, 523), (378, 528), (376, 510), (344, 512)]), "South Court"], [COURT, flat([(388, 548), (507, 540), (515, 642), (392, 652)]), "The Barn"], [VOID, flat([(400, 697), (455, 712), (525, 708), (545, 740), (547, 800), (510, 845), (440, 860), (400, 838), (350, 815), (347, 780), (355, 735)]), ""]],
+     "rooms": abc("04") + d1("04") + d2("04") + d3top("04") + d3low("04") + eb("04", False) + [room("Glassbox", [(416, 392), (474, 386), (476, 410), (455, 413), (468, 497), (428, 498)], YEL, "Glassbox"), SUITES],
+     "pins": pins(M4, [(200, 219), (204, 635), (213, 1004), (679, 1000), (606, 908), (578, 280)], [(400, 480), (409, 538), (512, 683)])},
+    {"name": "5", "base": BASE, "flats": SPINE + [HULL, [VOID, flat(M5((368, 525), (486, 520), (497, 690), (527, 690), (548, 880), (320, 872), (310, 690), (368, 685))), ""], [VOID, flat(M5((322, 350), (382, 343), (393, 517), (322, 517))), ""], [VOID, flat(M5((395, 342), (497, 331), (510, 495), (463, 510), (455, 377), (397, 378))), ""]],
+     "rooms": abc("05", {1, 2, 11, 12}, {1, 2, 9, 10}, {1, 2, 7, 8}) + d1("05") + d2("05") + d3top("05") + d3low("05") + eb("05", True) + [SUITES],
+     "pins": pins(M5, [(185, 208), (181, 630), (190, 1005), (658, 1007), (585, 908), (563, 268)], [(422, 482), (502, 681)])},
+    {"name": "6", "base": BASE, "flats": [[WALK, flat(M6((325, 330), (565, 288), (600, 285), (632, 540), (640, 910), (700, 905), (703, 928), (640, 935), (640, 975), (620, 975), (585, 938), (585, 912), (345, 912), (340, 550), (330, 550))), ""], [VOID, flat(M6((388, 558), (555, 547), (570, 680), (615, 885), (360, 885), (364, 705), (395, 705))), ""]],
+     "rooms": d2top("06") + d3top("06") + eb("06", True) + [SUITES], "pins": pins(M6, [(583, 290), (632, 921)], [(471, 524)], doors=False)},
+]
+TAG = {"A": (440, 1084), "B": (122, 800), "C": (122, 380), "D": (283, 760), "D ": (612, 760), "E": (286, 440), "E ": (580, 400)}
+for l in levels:
+    l["h"] = H; have = {re.match(r"[A-E]", r[7]).group() for r in l["rooms"] if re.match(r"[A-E]\d?-", r[7])}
+    l["tags"] = [["Block " + t.strip(), *K((TAG[t][0], 600) if l["name"] == "6" and t[0] == "D" else TAG[t])] for t in TAG if t.strip() in have]
+    if l["name"] == "3": l["tags"].append(["Car park", *K((400, 235))])
+gone = sorted(set(NAME) - used)
+print("rooms", [len(l["rooms"]) for l in levels], "named", sum(1 for l in levels for r in l["rooms"] if r[0]), "not on the sign:", gone)
+place = {"id": "tamarind-square", "name": "Tamarind Square", "m": 192, "geo": {"lat": 2.91995, "lon": 101.63659, "x": K((386, 608))[0], "y": K((386, 608))[1]}, "levels": levels}
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "games", "tamarind.js")
+open(out, "w").write("// Tamarind Square, Cyberjaya. Made by tools/tamarind_map.py: edit that and run it again instead of changing this file.\n(window.DREX_PLACES = window.DREX_PLACES || []).unshift(" + json.dumps(place, ensure_ascii=False, separators=(",", ":")) + ");\n")
+print(os.path.getsize(out), "bytes")
