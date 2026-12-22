@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Cheat — DREX</title></head><body>
+<script src="party.js"></script><script src="rules/cheat.js"></script>
+<script>
+"use strict";
+const R = CheatRules.R, pc = (c, x = "", at = "") => `<${at ? "button" : "div"} class="pc ${x} ${c.u % 2 ? "red" : ""}" ${at}><span style="line-height:1;text-align:center">${R[c.r]}<br><span style="font-size:.8em">${"♠♥♣♦"[c.u]}</span></span></${at ? "button" : "div"}>`;
+Party.start({ id: "cheat", title: "Cheat", color: "#ffd84d", bg: "radial-gradient(circle at 50% 40%,#d23a2e 0,#8c1c1c 55%,#430b10 100%)", min: 3, max: 6, seats: 4, bots: Party.BOTS, rules: CheatRules,
+  help: "Play cards face down and say what they are. Lie if you have to. Just don't get caught.",
+  how: ["Players take turns to play <b>aces, then 2s, then 3s</b> and so on, going back to aces after the last one.", "Put <b>1 to 4 cards</b> face down and say they are that rank. They don't have to be.", "Everyone else can call <b>Cheat!</b>", "If it was a lie, the liar picks up the <b>whole pile</b>. If it was true, the caller does.", "First to <b>get rid of every card</b> wins, if nobody catches the last play."],
+  css: `#pt .pc{flex:none;padding:0;min-height:0;color:#1b1b1f;background:#fffdf6;box-shadow:0 3px 8px #0007}#pt .pc.red{color:#d42a3c}#pt .pc.sel{box-shadow:0 0 0 3px #22c55e}#pt .pc.hit{outline:3px solid #ffd84d}.pile{position:relative;width:130px;height:112px}.pile i{position:absolute;left:36px;top:14px;width:58px;height:82px;border-radius:9px;background:repeating-linear-gradient(45deg,#1d3f8f 0 5px,#2b56b8 5px 10px);border:3px solid #fff}.rk{font:400 24px "Lilita One",system-ui}`,
+  seat: (v, i) => ({ sub: `${v.n[i]} card${v.n[i] === 1 ? "" : "s"}` }),
+  table: v => `<div class="rk">${v.phase === "play" ? "Now playing: " + R[v.rank] + "s" : `Said: ${v.last.n} × ${R[v.last.rank]}`}</div>${v.last && v.last.c ? `<div class="pcs">${v.last.c.map(c => pc(c, "new" + (c.r === v.last.rank ? "" : " hit"))).join("")}</div>` : `<div class="pile">${Array.from({ length: Math.min(9, v.pile) }, (_, k) => `<i style="transform:rotate(${(k * 47) % 50 - 25}deg)"></i>`).join("")}</div>`}<div style="font-size:13px;opacity:.9">${v.pile} in the pile</div>`,
+  hand(v) { const p = v.ui.pick || [], b = v.mine && v.phase === "play"; return v.hand.map(c => pc(c, (v.hand.length > 16 ? "t " : "s ") + (p.includes(c.id) ? "sel" : ""), `data-c="${c.id}"${b ? "" : " tabindex=-1"}`)).join(""); },
+  controls(v) { if (!v.mine) return ""; if (v.phase === "call") return `<button class="r" id="cl">Cheat!</button><button class="g" id="ok">Believe it</button>`; const n = (v.ui.pick || []).length; return `<button id="go" ${n ? "" : "disabled"}>${n ? `Play ${n} as “${R[v.rank]}${n > 1 ? "s" : ""}”` : "Tap 1 to 4 cards"}</button>`; },
+  wire(r, v, act, draw) { if (!v.mine) return; const q = s => r.querySelector(s); if (v.phase === "call") { q("#cl").onclick = () => act({ k: "call" }); q("#ok").onclick = () => act({ k: "ok" }); return; }
+    v.ui.pick = v.ui.pick || []; r.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const id = +b.dataset.c, k = v.ui.pick.indexOf(id); if (k >= 0) v.ui.pick.splice(k, 1); else if (v.ui.pick.length < 4) v.ui.pick.push(id); draw(); }); q("#go").onclick = () => act({ k: "play", c: v.ui.pick }); } });
+</script></body></html>

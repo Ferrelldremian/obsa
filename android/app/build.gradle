@@ -8,7 +8,7 @@ android {
     sourceSets.main.assets.srcDirs = ["$buildDir/games"]
 }
 tasks.register("copyGames", Copy) {
-    from("../../games") { include "nearby.html", "nearby.js", "party.html", "placemap.html", "places.js"; into "games" }
+    from("../../games") { include "nearby.html", "nearby.js", "dungeon.html", "placemap.html", "places.js"; into "games" }
     from("../../vendor") { include "supabase.js"; into "vendor" }
     into "$buildDir/games"
 }

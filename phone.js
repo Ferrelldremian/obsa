@@ -48,7 +48,7 @@ const Phone = (() => {
     { id: "math", name: "Math", c: "#2fb8ff", sc: ["#1f95d6", "#0e5a8a"], go: () => window.open("https://examforge.uk/join/21CC748D", "_blank", "noopener") },
     { id: "addmath", name: "Add Math", c: "#ff6b3d", sc: ["#e0502a", "#8a2a0e"], go: () => window.open("https://examforge.uk/join/D611821C", "_blank", "noopener") },
     { id: "vault", name: "People", c: "#4f8fe8", sc: ["#3b74c9", "#1e3f7a"], go: () => peopleApp() },
-    { id: "roblox", name: "My Roblox", c: "#fbbf24", sc: ["#d97706", "#7c2d12"], go: () => robloxApp() },
+    { id: "roblox", name: "My Games", c: "#fbbf24", sc: ["#d97706", "#7c2d12"], go: () => robloxApp() },
     { id: "gear", name: "Settings", c: "#7ab8e0", sc: ["#5b8fc7", "#2f5f96"], go: () => settings() },
   ];
   const DOCK = ["drex", "msg", "contacts", "cam"];
@@ -1111,61 +1111,69 @@ const Phone = (() => {
     reflex: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
     hotline: '<path d="M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zm1 3v12h8V5zm4 13.2a1.1 1.1 0 100 2.2 1.1 1.1 0 000-2.2z" fill-rule="evenodd"/><path d="M10 8h4v2h-4zM10 12h4v2h-4z"/>',
     vaultbreakers: '<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/><path d="M12 7.5l1.3 2.8 3 .4-2.2 2.1.6 3-2.7-1.5-2.7 1.5.6-3-2.2-2.1 3-.4z" class="h"/>',
-    party: '<path d="M3 21V9l3-2 2 2V6l4-3 4 3v3l2-2 3 2v12h-6v-5a3 3 0 00-6 0v5z"/><circle cx="12" cy="9" r="1.800" class="hole"/>',
+    dungeon: '<path d="M3 21V9l3-2 2 2V6l4-3 4 3v3l2-2 3 2v12h-6v-5a3 3 0 00-6 0v5z"/><circle cx="12" cy="9" r="1.800" class="hole"/>',
     placemap: '<path d="M3 15l9-4.500 9 4.500-9 4.500z" class="h"/><path d="M12 1.500a5 5 0 00-5 5c0 3.500 5 8.500 5 8.500s5-5 5-8.500a5 5 0 00-5-5z"/><circle cx="12" cy="6.500" r="1.800" class="hole"/>',
     faces: '<circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="9.5" r="1.5" class="hole"/><circle cx="15.5" cy="9.5" r="1.5" class="hole"/><path d="M7.5 14c2.5 3 6.5 3 9 0" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>',
     dice: '<rect x="2" y="8" width="12" height="12" rx="3"/><rect x="10" y="3" width="12" height="12" rx="3" class="h" transform="rotate(12 16 9)"/><circle cx="6" cy="12" r="1.3" class="hole"/><circle cx="10" cy="16" r="1.3" class="hole"/>',
     dig: '<path d="M4 3c5-1 11 0 16 4l-2.4 2.4C14.5 7 10 6 5 6.6z"/><path d="M13.2 8.2l2.6 2.6L6 20.6 3.4 18z"/>',
   };
   const gIcon = id => `<svg viewBox="0 0 24 24">${GI[id] || ""}</svg>`;
+  const CARDS = [
+    { id: "faces", name: "Good Face Bad Face", c: "#e6a700", d: "Pass the stack or turn one over" },
+    { id: "trio", name: "Trio", c: "#d8385e", d: "Find three matching numbers" },
+    { id: "skull", name: "Skull", c: "#74265f", d: "Bid on roses, bluff the skull" },
+    { id: "nothanks", name: "No Thanks!", c: "#0f8a86", d: "Pay a chip or take the card" },
+    { id: "cheat", name: "Cheat", c: "#e03131", d: "Lie about your cards" },
+    { id: "eights", name: "Crazy Eights", c: "#2f4bd0", d: "Match it, dump your hand" },
+  ];
   const GAMES = [
-    { id: "faces", name: "Good Face Bad Face", c: "#fde047", d: "Build a stack of good and bad faces. Turn over or pass. First to 4 good faces wins." },
-    { id: "dice", name: "Bluff Dice", c: "#f59e0b", d: "Bet on hidden dice, call out liars. Every bot has a tell." },
-    { id: "vaultbreakers", name: "Vaultbreakers 2D", c: "#fbbf24", d: "Raid the vault, loot gear, get out alive" },
-    { id: "dig", name: "Vault Digger", c: "#d97706", d: "Dig deep, outrun the lava" },
-    { id: "flappy", name: "Flappy", c: "#4ec0ca", d: "Tap to fly through the pipes" },
-    { id: "blocks", name: "Blocks", c: "#22d3ee", d: "Fill rows to clear them" },
-    { id: "stack", name: "Stack", c: "#fb923c", d: "Tap to stack the blocks high" },
-    { id: "runner", name: "Runner", c: "#fb7185", d: "Jump the cones, don't crash" },
-    { id: "mines", name: "Mines", c: "#f59e0b", d: "Clear the board, avoid mines" },
+    { id: "dice", name: "Bluff Dice", c: "#a8622c", d: "Bet on hidden dice, call out liars. Every bot has a tell." },
+    { id: "vaultbreakers", name: "Vaultbreakers 2D", c: "#1e6f8f", d: "Raid the vault, loot gear, get out alive" },
+    { id: "dig", name: "Vault Digger", c: "#9a5a2b", d: "Dig deep, outrun the lava" },
+    { id: "flappy", name: "Flappy", c: "#7a5fc9", d: "Tap to fly through the gaps" },
+    { id: "blocks", name: "Blocks", c: "#15467a", d: "Fill rows to clear them" },
+    { id: "stack", name: "Stack", c: "#e8590c", d: "Tap to stack the blocks high" },
+    { id: "runner", name: "Runner", c: "#8a3fd1", d: "Jump the cones, don't crash" },
+    { id: "mines", name: "Mines", c: "#5f8a2f", d: "Clear the board, avoid mines" },
   ];
   // group games: rooms for up to 8, online or over Bluetooth in the DREX Nearby Android app
   const GROUP = [
-    { id: "party", name: "Dungeon Party", c: "#ff9a3c", d: "Drop into a friend's dungeon and fight together", tag: "2-8 PLAYERS" },
-    { id: "placemap", name: "Place Map", c: "#5fd0a5", d: "See everyone on one map, in 2D or 3D", tag: "2-8 PEOPLE" },
+    { id: "dungeon", name: "Dungeon Party", c: "#b4531a", d: "Drop into a friend's dungeon and fight together", tag: "2-8 PLAYERS" },
+    { id: "placemap", name: "Place Map", c: "#17795a", d: "See everyone on one map, in 2D or 3D", tag: "2-8 PEOPLE" },
   ];
   const DUOS = [
-    { id: "connect4", name: "Connect 4", c: "#facc15", d: "Four in a row wins", tag: "ONLINE" },
-    { id: "clock", name: "Stop the Clock", c: "#fde047", d: "Stop closest to the time", tag: "ONLINE" },
-    { id: "checkers", name: "Checkers", c: "#f59e0b", d: "Jump and crown your pieces", tag: "ONLINE" },
-    { id: "dots", name: "Dots & Boxes", c: "#5eead4", d: "Close boxes to claim them", tag: "ONLINE" },
-    { id: "bikes", name: "Light Bikes", c: "#22d3ee", d: "Make them crash into your trail", tag: "ONLINE" },
-    { id: "hangman", name: "Hangman", c: "#fbbf24", d: "Guess your friend's word", tag: "ONLINE" },
-    { id: "reversi", name: "Reversi", c: "#4ade80", d: "Trap and flip their discs", tag: "ONLINE" },
-    { id: "hotline", name: "Hotline Raid", c: "#34d399", d: "7 rooms, 6 guests, one phone each. Lie, send the Cleaner, survive the vote.", tag: "BLUFF" },
-    { id: "gomoku", name: "Five in a Row", c: "#d9a75f", d: "Get 5 stones in a line", tag: "ONLINE" },
-    { id: "reflex", name: "Reflex Duel", c: "#4ade80", d: "Tap first when it goes green", tag: "1 PHONE" },
+    { id: "connect4", name: "Connect 4", c: "#1864d8", d: "Four in a row wins", tag: "ONLINE" },
+    { id: "clock", name: "Stop the Clock", c: "#0ca678", d: "Stop closest to the time", tag: "ONLINE" },
+    { id: "checkers", name: "Checkers", c: "#7a3f1d", d: "Jump and crown your pieces", tag: "ONLINE" },
+    { id: "dots", name: "Dots & Boxes", c: "#e0608a", d: "Close boxes to claim them", tag: "ONLINE" },
+    { id: "bikes", name: "Light Bikes", c: "#0d6f8f", d: "Make them crash into your trail", tag: "ONLINE" },
+    { id: "hangman", name: "Hangman", c: "#2b6a52", d: "Guess your friend's word", tag: "ONLINE" },
+    { id: "reversi", name: "Reversi", c: "#0b8a55", d: "Trap and flip their discs", tag: "ONLINE" },
+    { id: "hotline", name: "Hotline Raid", c: "#4b2690", d: "7 rooms, 6 guests, one phone each. Lie, send the Cleaner, survive the vote.", tag: "BLUFF" },
+    { id: "gomoku", name: "Five in a Row", c: "#b07a30", d: "Get 5 stones in a line", tag: "ONLINE" },
+    { id: "reflex", name: "Reflex Duel", c: "#e0304f", d: "Tap first when it goes green", tag: "1 PHONE" },
   ];
   const CASINO = [
-    { id: "plinko", name: "Plinko", c: "#7c3aed", d: "Drop the ball, up to 60×", f: "web/plinko.html" },
-    { id: "blackjack", name: "Blackjack", c: "#047857", d: "Beat the dealer to 21", f: "web/blackjack.html" },
-    { id: "roulette", name: "Roulette", c: "#b91c1c", d: "Red, black or one number", f: "web/roulette.html" },
-    { id: "coin", name: "Flip & Crash", c: "#15803d", d: "Coin flip and the rocket", f: "web/lucky-den.html" },
+    { id: "plinko", name: "Plinko", c: "#6a2bd9", d: "Drop the ball, up to 60×", f: "web/plinko.html" },
+    { id: "blackjack", name: "Blackjack", c: "#0e7a4d", d: "Beat the dealer to 21", f: "web/blackjack.html" },
+    { id: "roulette", name: "Roulette", c: "#9c1c2a", d: "Red, black or one number", f: "web/roulette.html" },
+    { id: "coin", name: "Flip & Crash", c: "#2757c9", d: "Coin flip and the rocket", f: "web/lucky-den.html" },
   ];
   function arcade(same) {
     const best = id => { try { return +(localStorage.getItem("drex-arcade-" + id) || 0); } catch (e) { return 0; } };
-    const card = (g, attr, tag) => `<button class="arcg" ${attr} style="--g:${g.c}"><span class="arce">${gIcon(g.id)}</span><b>${g.name}</b><small>${g.d}</small><i>${tag}</i></button>`;
+    const card = (g, attr, tag) => `<button class="arcg pic" ${attr} style="--g:${g.c}"><img src="games/covers/${g.id}.webp" alt="" loading="lazy" width="480" height="300"><b>${g.name}</b><small>${g.d}</small><i>${tag}</i></button>`;
     const s = screen("Games", `<div class="arcwrap"><div class="arctop"><button class="arclb" id="arcLb">Leaderboards</button><button class="arclb" id="arcQ">Missions</button></div>
-      <h3 class="arch">Werewolf X</h3><div class="arcgrid one"><button class="arcg wide" data-go="wolfx" style="--g:#ef4444"><span class="arce">${ICONS.wolfx}</span><b>Werewolf X</b><small>Online card game with your skins. Wins pay CC.</small><i>ONLINE</i></button>
-        <button class="arcg wide" data-go="duel" style="--g:#dc2626"><span class="arce">${ICONS.wolfx}</span><b>Skin Duel</b><small>1v1: put up a skin, best of 3, winner takes both.</small><i>1V1</i></button>
-        <button class="arcg wide" data-go="flip" style="--g:#a855f7"><span class="arce">${ICONS.cases}</span><b>Card Flip</b><small>Flip skins into new ones and find wild cards.</small><i>SKINS</i></button></div>
-      <h3 class="arch">My Roblox games</h3><div class="arcgrid one"><button class="arcg wide" data-go="roblox" style="--g:#d97706"><span class="arce">${ICONS.roblox}</span><b>Dig to the Vault &amp; Vaultbreakers</b><small>Play DREX's games on Roblox and grab the codes.</small><i>ROBLOX</i></button></div>
+      <h3 class="arch">Werewolf X</h3><div class="arcgrid one"><button class="arcg pic wide" data-go="wolfx" style="--g:#ef4444"><img src="games/covers/wolfx.webp" alt="" width="480" height="300"><b>Werewolf X</b><small>Online card game with your skins. Wins pay CC.</small><i>ONLINE</i></button>
+        <button class="arcg pic wide" data-go="duel" style="--g:#dc2626"><img src="games/covers/duel.webp" alt="" width="480" height="300"><b>Skin Duel</b><small>1v1: put up a skin, best of 3, winner takes both.</small><i>1V1</i></button>
+        <button class="arcg pic wide" data-go="flip" style="--g:#a855f7"><img src="games/covers/flip.webp" alt="" width="480" height="300"><b>Card Flip</b><small>Flip skins into new ones and find wild cards.</small><i>SKINS</i></button></div>
+      <h3 class="arch">My own games</h3><div class="arcgrid one"><button class="arcg pic wide" data-go="roblox" style="--g:#4338ca"><img src="pics/games/vb-key.webp" alt="" width="880" height="550"><b>Roblox and Unreal</b><small>All of DREX's own games, with characters and codes.</small><i>6 GAMES</i></button></div>
+      <h3 class="arch">Card games · online or bots</h3><div class="arcgrid">${CARDS.map(g => card(g, `data-card="${g.id}"`, "ONLINE")).join("")}</div>
       <h3 class="arch">With friends</h3><div class="arcgrid">${GROUP.map(g => card(g, `data-grp="${g.id}"`, g.tag)).join("")}</div>
       <h3 class="arch">Solo</h3><div class="arcgrid">${GAMES.map(g => card(g, `data-id="${g.id}"`, best(g.id) ? "BEST " + best(g.id) : "NEW")).join("")}${card({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic" }, `data-go="race"`, "DREX")}</div>
       <h3 class="arch">Casino · pretend CC</h3><div class="arcgrid">${CASINO.map(g => card(g, `data-cas="${g.id}"`, "CC")).join("")}</div>
       <h3 class="arch">2 players</h3><div class="arcgrid">${DUOS.map(g => card(g, `data-duo="${g.id}"`, g.tag)).join("")}</div></div>`, "arcade", same, () => arcade(true));
     s.querySelector("#arcQ").onclick = () => { beep(820, .05); frame("Missions", "games/missions.html"); };
-    s.querySelector("#arcLb").onclick = () => { beep(820, .05); leaderboard(GAMES[0].id); };
+    s.querySelector("#arcLb").onclick = () => { beep(820, .05); leaderboard(CARDS[0].id); };
     s.querySelectorAll(".arcg").forEach(b => b.onclick = () => {
       beep(820, .05);
       if (b.dataset.cas) { const g = CASINO.find(x => x.id === b.dataset.cas); return frame(g.name, g.f); }
@@ -1175,14 +1183,16 @@ const Phone = (() => {
       if (b.dataset.go === "flip") return frame("Card Flip", "games/flip.html");
       if (b.dataset.go) return frame("Gap Runner", "game.html");
       if (b.dataset.grp) { const g = GROUP.find(x => x.id === b.dataset.grp); return frame(g.name, `games/${g.id}.html`); }
+      if (b.dataset.card) { const g = CARDS.find(x => x.id === b.dataset.card); return frame(g.name, `games/${g.id}.html`); }
       if (b.dataset.duo) { const g = DUOS.find(x => x.id === b.dataset.duo); return frame(g.name, `games/${g.id}.html`); }
       const g = GAMES.find(x => x.id === b.dataset.id); frame(g.name, `games/${g.id}.html`);
     });
   }
   // ---------- Leaderboards: everyone's best score in each 1-player game ----------
+  const BOARD = CARDS.concat(GAMES);
   async function leaderboard(game, same) {
-    const g = GAMES.find(x => x.id === game) || GAMES[0];
-    const s = screen("Leaderboards", `<div class="lbchips">${GAMES.map(x => `<button data-id="${x.id}" class="${x.id === g.id ? "on" : ""}">${esc(x.name)}</button>`).join("")}</div><div class="lblist" id="lbL"><div class="note">Loading…</div></div>`, "arcade lb", same, () => leaderboard(g.id, true));
+    const g = BOARD.find(x => x.id === game) || BOARD[0];
+    const s = screen("Leaderboards", `<div class="lbchips">${BOARD.map(x => `<button data-id="${x.id}" class="${x.id === g.id ? "on" : ""}">${esc(x.name)}</button>`).join("")}</div><div class="lblist" id="lbL"><div class="note">Loading…</div></div>`, "arcade lb", same, () => leaderboard(g.id, true));
     s.querySelectorAll(".lbchips button").forEach(b => b.onclick = () => { beep(700, .03); leaderboard(b.dataset.id, true); });
     const on = s.querySelector(".lbchips .on"); if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
     const box = s.querySelector("#lbL");
@@ -1200,21 +1210,52 @@ const Phone = (() => {
       + `<button class="pill lbplay" id="lbPlay">PLAY ${esc(g.name.toUpperCase())}</button>`;
     box.querySelector("#lbPlay").onclick = () => { beep(820, .05); frame(g.name, `games/${g.id}.html`); };
   }
-  // ---------- My Roblox: DREX's own Roblox games, with their codes ----------
+  // ---------- My Games: DREX's own Roblox games and the Unreal Engine one, with pictures, characters and codes ----------
+  const PG = n => `pics/games/${n}.webp`;
   const RBX = [
-    { id: "dig", name: "Dig to the Vault", img: "icons/rbx-dig.jpg", place: "107112033949597", tag: "NEW",
-      d: "Dig 500m down, sell your ores, and break the golden Vault with the whole server. Then prestige for permanent bonuses.", codes: ["DIG", "VAULT", "RELEASE"] },
-    { id: "vb", name: "Vaultbreakers", img: "icons/rbx-vaultbreakers.jpg", place: "98578764390774", tag: "DUNGEONS",
-      d: "Break into the vault, grab the gold and get out alive. Squad up with friends or go solo.", codes: ["RELEASE", "VAULT"] },
+    { id: "dig", name: "Dig to the Vault", img: "icons/rbx-dig.jpg", place: "107112033949597", tag: "DIGGING", c: "#d97706",
+      d: "Dig 500m down, sell your ores, and break the golden Vault with the whole server. Then prestige for permanent bonuses.", codes: ["DIG", "VAULT", "RELEASE"],
+      pics: ["dig-vault", "dig-surface", "dig-gold", "dig-door"], chars: [["dig-miner", "The Miner", "Found Vaultium at 300m"]] },
+    { id: "vb", name: "Vaultbreakers", img: "icons/rbx-vaultbreakers.jpg", place: "98578764390774", tag: "DUNGEONS", c: "#4338ca",
+      d: "Break into the vault, grab the gold and get out alive. Squad up with friends or go solo.", codes: ["RELEASE", "VAULT"],
+      pics: ["vb-key", "vb-fight"], chars: [["vb-fighter", "Fighter", "Sturdy melee tank"], ["vb-rogue", "Rogue", "Fast, sneaky, huge burst"], ["vb-ranger", "Ranger", "Traps and volleys"], ["vb-wizard", "Wizard", "Fire and frost"], ["vb-cleric", "Cleric", "Heals and shields"], ["vb-barbarian", "Barbarian", "Rage and leap"], ["vb-warlock", "Warlock", "Drains life"], ["vb-hunter", "The Hunter", "Comes if you stay too long"], ["vb-lich", "Lich King", "Boss of the old vault"]] },
+    { id: "bt", name: "Battles", img: PG("bt-icon"), place: "99513036756871", tag: "FIGHTING", c: "#b45309",
+      d: "Everyone gets a random weapon and an ability. Fight it out in the arena, or find the traitor.", codes: [],
+      pics: ["bt-1", "bt-2", "bt-arena"], chars: [["bt-red", "Red", "Big sword"], ["bt-blue", "Blue", "Blaster"], ["bt-pink", "Pink", "Whatever she's given"]] },
+    { id: "fd", name: "FD's Game", img: PG("fd-icon"), place: "91559309335714", tag: "SANDBOX", c: "#0e7490",
+      d: "Open the spawn menu and make cars, weapons and buildings in one huge random world. Play Murder Mystery with friends.", codes: [], pics: ["fd-1", "fd-2"], chars: [] },
+    { id: "tv", name: "Bluff Tavern", img: "games/covers/dice.webp", tag: "COMING SOON", c: "#7c2d12",
+      d: "Hidden dice, big lies. Sit at a table, bet on everyone's dice and call out the liars.", codes: [], pics: [], chars: [], play: ["dice", "Try the dice game here"] },
   ];
-  function robloxApp(same) {
-    const s = screen("My Roblox", `<div class="rbxwrap">${RBX.map(g => `<div class="rbxcard">
+  // Unreal Engine version of Vaultbreakers. Screenshots: put pics/games/ue-*.webp in the repo and add their names here.
+  const UE_SHOTS = [];
+  const UI = {
+    sword: '<path d="M19 2l3 3L11 16l-3-3zM7 12l5 5-1.500 1.500-1.700-1.700L5 20.600 3.400 19l3.800-3.800-1.700-1.700z"/>', axe: '<path d="M11 3h2.500v18H11z"/><path d="M13.500 4c5-1 7 2 7 5s-2 6-7 5zM11 4C6 3 4 6 4 9s2 6 7 5z"/>', dagger: '<path d="M10.500 14V6L12 2l1.500 4v8zM7 14h10v2H7zM11 16h2v5h-2z"/>',
+    bow: '<path d="M6 2c12 3 12 17 0 20" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 2v20M2 12h17M16 9l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.500"/>', staff: '<circle cx="15" cy="6" r="4"/><path d="M13 8l2 2L6 22l-2-1.500z"/>', cross: '<path d="M10 2h4v6h6v4h-6v10h-4V12H4V8h6z"/>',
+  };
+  const UE = {
+    classes: [["Fighter", "sword", "#64748b", "Sword and greatsword", "Second Wind: heal 40%"], ["Barbarian", "axe", "#b4441c", "Greatsword only", "Rage: hit harder, take more"], ["Rogue", "dagger", "#0f766e", "Sword only, very fast", "Hide: enemies can't see you"], ["Ranger", "bow", "#4d7c0f", "Bow and sword", "Multishot: five arrows"], ["Wizard", "staff", "#6d28d9", "Staff only", "Meditate: restore 70 mana"], ["Cleric", "cross", "#b8860b", "Sword and staff", "Holy Purge: hurt skeletons, heal friends"]],
+    maps: [["The Forgotten Crypt", 1, "#57534e", "Portals always open"], ["The Sunken Halls", 3, "#166534", "Fast skulls, more treasure"], ["The Frozen Catacombs", 5, "#1e5a8c", "More archers, better loot"], ["The Infernal Depths", 8, "#9a2413", "Portals sealed until the last 4 minutes"], ["The Bone King's Hall", 12, "#4c1d95", "Champions and the best loot"]],
+    foes: ["Skeleton Swordsman", "Skeleton Archer", "Death Skull", "Skeleton Champion"], spells: ["Fireball", "Frost Nova", "Chain Lightning", "Healing Light", "Teleport"], skins: ["5 hooded robes", "Iron Sentinel", "Gold Sentinel", "Blood Red Sentinel", "Bone Walker"],
+  };
+  function robloxApp(same, tab = "rb") {
+    const strip = (p, name) => p.length ? `<div class="rbxpics">${p.map((x, i) => `<img src="${PG(x)}" alt="${esc(name)} picture ${i + 1}" loading="lazy" width="880" height="550">`).join("")}</div>` : "";
+    const chips = a => `<div class="uechips">${a.map(x => `<span>${esc(x)}</span>`).join("")}</div>`;
+    const roblox = () => RBX.map(g => `<div class="rbxcard" style="--g:${g.c}">
         <div class="rbxtop"><span class="rbximg" style="background-image:url(${g.img})"></span><div><i>${g.tag}</i><b>${esc(g.name)}</b></div></div>
-        <p>${esc(g.d)}</p>
-        <div class="rbxcodes"><small>CODES · tap to copy</small>${g.codes.map(c => `<button data-code="${c}">${c}</button>`).join("")}</div>
-        <button class="pill rbxplay" data-place="${g.place}">PLAY ON ROBLOX</button>
-        <button class="rbxshare" data-share="${g.place}" data-name="${esc(g.name)}">Share with a friend</button></div>`).join("")}
-      <div class="note">These open Roblox. The codes are typed in each game's CODES menu.</div></div>`, "tt rbx", same, () => robloxApp(true));
+        ${strip(g.pics, g.name)}<p>${esc(g.d)}</p>
+        ${g.chars.length ? `<h4>Characters</h4><div class="rbxchars">${g.chars.map(c => `<figure><img src="${PG(c[0])}" alt="" loading="lazy" width="360" height="420"><figcaption><b>${esc(c[1])}</b>${esc(c[2])}</figcaption></figure>`).join("")}</div>` : ""}
+        ${g.codes.length ? `<div class="rbxcodes"><small>CODES · tap to copy</small>${g.codes.map(c => `<button data-code="${c}">${c}</button>`).join("")}</div>` : ""}
+        ${g.place ? `<button class="pill rbxplay" data-place="${g.place}">PLAY ON ROBLOX</button><button class="rbxshare" data-share="${g.place}" data-name="${esc(g.name)}">Share with a friend</button>` : `<button class="pill rbxplay" data-game="${g.play[0]}">${esc(g.play[1])}</button>`}</div>`).join("") + `<div class="note">Pictures are promo art. Codes are typed in each game's CODES menu.</div>`;
+    const unreal = () => `<div class="rbxcard ue"><div class="uehero"><i>IN DEVELOPMENT · UNREAL ENGINE 5</i><b>Vaultbreakers</b><span>The dark one. Slow, heavy fights, real dungeons, and you lose your gear if you die.</span></div>
+        ${UE_SHOTS.length ? strip(UE_SHOTS, "Vaultbreakers Unreal") : `<div class="uesoon">Screenshots are on the way</div>`}
+        <h4>Pick your class</h4><div class="uecls">${UE.classes.map(c => `<div style="--g:${c[2]}"><svg viewBox="0 0 24 24" fill="currentColor">${UI[c[1]]}</svg><b>${c[0]}</b><small>${c[3]}</small><em>${c[4]}</em></div>`).join("")}</div>
+        <h4>Five dungeons</h4><div class="uemaps">${UE.maps.map(m => `<div style="--g:${m[2]}"><b>${m[0]}</b><small>${m[3]}</small><i>LVL ${m[1]}</i></div>`).join("")}</div>
+        <h4>Enemies</h4>${chips(UE.foes)}<h4>Wizard spells</h4>${chips(UE.spells)}<h4>Skins</h4>${chips(UE.skins)}</div>
+        <div class="note">Not out yet. The Roblox version is free to play now.</div>`;
+    const s = screen("My Games", `<div class="rbxtabs"><button data-t="rb" class="${tab === "rb" ? "on" : ""}">Roblox</button><button data-t="ue" class="${tab === "ue" ? "on" : ""}">Unreal Engine</button></div><div class="rbxwrap">${tab === "ue" ? unreal() : roblox()}</div>`, "tt rbx", same, () => robloxApp(true, tab));
+    s.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { beep(700, .04); stack[stack.length - 1] = () => robloxApp(true, b.dataset.t); robloxApp(true, b.dataset.t); });
+    s.querySelectorAll("[data-game]").forEach(b => b.onclick = () => { beep(820, .05); frame("Bluff Dice", `games/${b.dataset.game}.html`); });
     const link = id => "https://www.roblox.com/games/" + id;
     s.querySelectorAll("[data-place]").forEach(b => b.onclick = () => { beep(820, .05); window.open(link(b.dataset.place), "_blank", "noopener"); });
     s.querySelectorAll("[data-code]").forEach(b => b.onclick = async () => { beep(1100, .04);
@@ -1223,7 +1264,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 93;
+  const APP_V = 94;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1247,7 +1288,7 @@ const Phone = (() => {
         ${Cloud.user ? `<button class="row" id="phEdit">Edit profile</button><button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
         ${typeof installed === "function" && !installed() ? `<button class="row" id="phInst">Install the DREX app</button>` : ""}
         <div class="sec">App</div>
-        <button class="row" id="phRbx">My Roblox games</button>
+        <button class="row" id="phRbx">My Roblox and Unreal games</button>
         <button class="row" id="phFresh">Get the latest version<span class="val">v${APP_V}</span></button>
         <div class="note">DREX phone · Calls are direct voice calls between phones. Some networks block them; messages always work.</div>`;
       s.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { setOpt("skin", b.dataset.s); skin(b.dataset.s); beep(1100, .05); draw(); });

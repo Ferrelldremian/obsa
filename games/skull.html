@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Skull — DREX</title></head><body>
+<script src="party.js"></script><script src="rules/skull.js"></script>
+<script>
+"use strict";
+const ROSE = `<svg viewBox="0 0 40 40" class="di" aria-label="rose"><g fill="#fb4d7b"><circle cx="20" cy="11" r="8"/><circle cx="29" cy="18" r="8"/><circle cx="25.500" cy="28" r="8"/><circle cx="14.500" cy="28" r="8"/><circle cx="11" cy="18" r="8"/></g><circle cx="20" cy="20" r="7" fill="#ffd1de"/><path d="M16.500 20a3.500 3.500 0 117 0 5 5 0 01-5 4" fill="none" stroke="#c81e54" stroke-width="2" stroke-linecap="round"/></svg>`;
+const SKUL = `<svg viewBox="0 0 40 40" class="di" aria-label="skull"><path d="M20 5c-9 0-15 6-15 14 0 5 2 8 6 10v5h18v-5c4-2 6-5 6-10 0-8-6-14-15-14z" fill="#f4f0e6"/><circle cx="13.500" cy="20" r="4.200" fill="#16121c"/><circle cx="26.500" cy="20" r="4.200" fill="#16121c"/><path d="M20 24l-2.500 4h5zM16 31v3M20 31v3M24 31v3" fill="#16121c" stroke="#16121c" stroke-width="1.600"/></svg>`;
+const disc = (c, cls = "", at = "") => `<${at ? "button" : "span"} class="dc ${cls} ${c ? "f" + c : "bk"}" ${at}>${c === "r" ? ROSE : c === "s" ? SKUL : ""}</${at ? "button" : "span"}>`;
+const stackOf = (v, i) => { const u = v.up[i], n = v.down[i]; return Array.from({ length: n }, (_, k) => disc(u[k] || "", "m")).join(""); };
+Party.start({ id: "skull", title: "Skull", color: "#ff5c8a", bg: "radial-gradient(circle at 50% 40%,#3b1d3f 0,#1a0f22 60%,#0b0710 100%)", min: 3, max: 6, seats: 4, bots: Party.BOTS, rules: SkullRules,
+  help: "Three roses, one skull. Bid how many roses you can turn over, and bluff the rest.",
+  how: ["Everyone has <b>3 roses and 1 skull</b>. Each round everyone puts one card face down.", "Take turns to <b>add another card</b> or <b>bid</b>: how many roses can you turn over?", "After a bid, the others <b>bid higher or pass</b>.", "The highest bidder turns over <b>all their own cards first</b>, then the top cards of any other stacks.", "All roses? You win the bid. Hit a <b>skull</b>? You lose a card for good. No cards left and you're out.", "Win <b>2 bids</b>, or be the last one in, to win."],
+  css: `.dc{width:62px;height:62px;border-radius:50%;display:inline-grid;place-items:center;background:#2b1b33;border:3px solid #ffffff30;padding:0!important;flex:none!important;min-height:0!important}.dc.m{width:27px;height:27px;border-width:2px}.dc .di{width:78%;height:78%}.dc.fr{background:#3f1029;border-color:#fb4d7b}.dc.fs{background:#0c0a10;border-color:#f4f0e6}.dc.bk{background:repeating-conic-gradient(#7c2d5e 0 30deg,#a13a6c 30deg 60deg);border-color:#ffc2d6}
+#pt .dc.sel{outline:3px solid #22c55e}.mats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:370px}.mat{border:2px solid #ffffff26;border-radius:16px;padding:8px 10px;min-width:104px;text-align:center;font-size:12px;font-weight:700;background:#ffffff0a}.mat .st{display:flex;justify-content:center;gap:2px;margin-top:6px;min-height:27px}#pt button.mat{color:#fff;font:700 12px system-ui;cursor:pointer;border-color:#ff5c8a;background:#ff5c8a26;font-size:12px}
+.big{font:400 26px "Lilita One",system-ui}.win{color:#ffd23f;font-size:13px}.bn{display:flex;align-items:center;gap:8px;width:100%}#pt .bn .g{flex:0 0 50px}`,
+  seat: (v, i) => ({ out: !v.have[i], sub: v.have[i] ? `${v.have[i]} card${v.have[i] > 1 ? "s" : ""}${v.bidder === i ? " · bid " + v.bid : v.passed[i] && v.phase !== "put" ? " · passed" : ""}` : "out", extra: v.wins[i] ? `<span class="win">★ 1 bid won</span>` : "" }),
+  table(v) { const fl = v.mine && v.phase === "flip"; return `<div class="big">${v.bid ? "Bid: " + v.bid : v.total + " down"}</div><div class="mats">${v.seats.map((_, k) => (v.me + k) % v.seats.length).filter(i => v.have[i]).map(i => { const can = fl && i !== v.me && v.up[i].length < v.down[i]; return `<${can ? "button" : "div"} class="mat" ${can ? `data-f="${i}"` : ""}>${v.name(i)}<div class="st">${stackOf(v, i)}</div></${can ? "button" : "div"}>`; }).join("")}</div>`; },
+  hand(v) { const c = v.phase === "lose" && v.mine ? v.cards : v.hand; const put = v.mine && (v.phase === "put" || v.phase === "lose"); return (c || []).map(x => disc(x, "", put ? `data-c="${x}"` : "")).join("") || `<span style="opacity:.7;font-size:13px">No cards in hand</span>`; },
+  controls(v) {
+    if (!v.mine) return "";
+    if (v.phase === "lose") return `<div style="width:100%;text-align:center;font-weight:700">Tap a card to lose it</div>`;
+    if (v.phase === "flip") return `<div style="width:100%;text-align:center;font-weight:700">Tap a stack to turn over its top card</div>`;
+    const lo = v.bid + 1, n = Math.min(v.total, Math.max(lo, v.ui.n || lo));
+    const bid = `<div class="bn"><button class="g" id="mn" aria-label="Lower">−</button><button id="bd">Bid ${n}</button><button class="g" id="pl" aria-label="Higher">+</button></div>`;
+    if (v.phase === "bid") return bid + `<button class="g" id="ps">Pass</button>`;
+    return v.canBid ? bid + (v.hand.length ? `<div style="width:100%;text-align:center;font-size:13px;opacity:.85">or tap a card to add it</div>` : "") : `<div style="width:100%;text-align:center;font-weight:700">Tap a card to put it face down</div>`;
+  },
+  wire(r, v, act, draw) {
+    if (!v.mine) return; const q = s => r.querySelector(s), lo = v.bid + 1, n = Math.min(v.total, Math.max(lo, v.ui.n || lo));
+    r.querySelectorAll("[data-c]").forEach(b => b.onclick = () => act({ k: v.phase === "lose" ? "lose" : "put", c: b.dataset.c })); r.querySelectorAll("[data-f]").forEach(b => b.onclick = () => act({ k: "flip", p: +b.dataset.f }));
+    if (q("#bd")) { q("#bd").onclick = () => act({ k: "bid", n }); q("#mn").onclick = () => { v.ui.n = Math.max(lo, n - 1); draw(); }; q("#pl").onclick = () => { v.ui.n = Math.min(v.total, n + 1); draw(); }; } if (q("#ps")) q("#ps").onclick = () => act({ k: "pass" });
+  } });
+</script></body></html>

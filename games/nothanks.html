@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>No Thanks! — DREX</title></head><body>
+<script src="party.js"></script><script src="rules/nothanks.js"></script>
+<script>
+"use strict";
+const COL = n => `hsl(${(n - 3) * 10.300 + 160} 62% 40%)`, card = (n, c = "") => `<div class="pc nt ${c}" style="--n:${COL(n)}">${n}</div>`;
+const runs = c => c.map((n, k) => { const run = c[k - 1] === n - 1; return `<span class="nm2${run ? " run" : ""}" style="--n:${COL(n)}">${n}</span>`; }).join("");
+Party.start({ id: "nothanks", title: "No Thanks!", color: "#ffb02e", bg: "radial-gradient(circle at 50% 35%,#1aa39a 0,#0c5f66 55%,#06323c 100%)", min: 3, max: 6, seats: 4, bots: Party.BOTS, rules: NoThanksRules,
+  help: "Nobody wants the card. Pay a chip to pass, or take it with all the chips on it.",
+  how: ["Cards are <b>points, and points are bad</b>. The lowest score wins.", "On your turn, <b>pay 1 chip</b> to say no thanks, or <b>take the card</b> and every chip on it.", "If you take it, you go again with the next card. No chips left means you have to take it.", "Cards in a row only count the <b>lowest one</b>: 24, 25, 26 is just 24 points.", "Each chip you have left takes <b>1 point off</b>.", "Cards go from 3 to 35, but <b>9 are hidden away</b>, so a run may never finish. Only you can see your chips."],
+  css: `.nt{background:linear-gradient(160deg,#fff,#eaf7f5);color:var(--n);border:4px solid var(--n)}.nt.big{width:112px;height:156px;font-size:58px;border-radius:18px;border-width:7px}.mid{display:flex;align-items:center;gap:18px}.chips{display:flex;flex-wrap:wrap;width:108px;gap:4px;align-content:center;justify-content:center;font-weight:800;font-size:14px}.ch{width:20px;height:20px;border-radius:50%;background:#ffb02e;border:3px dashed #fff3d6}.nm2{background:var(--n);border-radius:5px;padding:2px 5px;font:400 14px "Lilita One",system-ui}.nm2.run{margin-left:-3px;opacity:.72;border-radius:0 5px 5px 0}.cnt{width:100%;font-size:13px}.sc{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0}.sc td{padding:5px 4px;border-top:1px solid #ffffff22;text-align:left}.sc td:last-child{text-align:right;font-weight:800}`,
+  seat: (v, i) => ({ sub: i === v.me ? "" : `${v.cards[i].length} cards`, extra: i === v.me ? `<b style="color:#ffb02e">${v.chips[i]}</b>&nbsp;chips` : runs(v.cards[i]) }),
+  table: v => `<div class="mid">${v.card ? card(v.card, "big") : ""}<div class="chips">${`<span class="ch"></span>`.repeat(Math.min(20, v.pot))}<div class="cnt">${v.pot ? v.pot + " chip" + (v.pot > 1 ? "s" : "") + " on it" : "No chips yet"}</div></div></div><div style="font-size:13px;opacity:.85">${v.left} cards left</div>`,
+  hand: v => v.cards[v.me].map((n, k, a) => card(n, "s" + (a[k - 1] === n - 1 ? " dim" : ""))).join("") || `<span style="opacity:.75;font-size:13px;padding:14px">No cards yet. That's good.</span>`,
+  controls: v => v.mine ? `<button id="no" ${v.chips[v.me] ? "" : "disabled"}>No thanks (1 chip)</button><button class="g" id="tk">Take ${v.card}${v.pot ? " + " + v.pot : ""}</button>` : "",
+  summary: v => v.score ? `<table class="sc">${v.score.map((s, i) => [s, i]).sort((a, b) => a[0] - b[0]).map(([s, i]) => `<tr><td>${v.name(i)}</td><td>${s} points</td></tr>`).join("")}</table>` : "",
+  wire(r, v, act) { if (!v.mine) return; r.querySelector("#no").onclick = () => act({ k: "no" }); r.querySelector("#tk").onclick = () => act({ k: "take" }); } });
+</script></body></html>
