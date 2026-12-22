@@ -171,6 +171,53 @@ function Config.safeValue(depth)
 	return math.floor(math.max(600, 80 * (depth + 1) ^ 1.25))
 end
 
+-- Simulator-style extras: levels, quests and the free gift chest
+Config.MAX_LEVEL = 500
+function Config.xpForLevel(level)
+	return math.floor(40 * level ^ 1.35)
+end
+function Config.levelReward(level)
+	return math.floor(150 * level ^ 1.6)
+end
+
+Config.GIFT_MINUTES = 10 -- the CLAIM ME chest refills this often
+function Config.giftReward(level, rebirths)
+	return math.floor((400 + 120 * level) * (1 + rebirths * 0.5))
+end
+
+-- Quests loop forever; goals and rewards grow each time round
+Config.Quests = {
+	{ kind = "blocks", goal = 25, text = "Dig %d blocks!" },
+	{ kind = "sell", goal = 1, text = "Sell your backpack %d time!" },
+	{ kind = "depth", goal = 15, text = "Reach %dm deep!" },
+	{ kind = "ores", goal = 20, text = "Mine %d ores!" },
+	{ kind = "tnt", goal = 3, text = "Blow up %d dynamite!" },
+	{ kind = "buy", goal = 1, text = "Buy %d upgrade in the shop!" },
+	{ kind = "blocks", goal = 150, text = "Dig %d blocks!" },
+	{ kind = "depth", goal = 40, text = "Reach %dm deep!" },
+	{ kind = "gold", goal = 5000, text = "Earn %s gold from selling!" },
+	{ kind = "super", goal = 1, text = "Use Super Dig %d time!" },
+}
+function Config.questInfo(index)
+	local n = #Config.Quests
+	local q = Config.Quests[(index - 1) % n + 1]
+	local loop = (index - 1) // n
+	local goal = q.goal
+	if q.kind == "depth" then
+		goal = math.min(goal + loop * 30, Config.MAX_DEPTH)
+	else
+		goal = math.floor(goal * (1 + loop) ^ 1.5)
+	end
+	local shown = q.kind == "gold" and Config.fmt(goal) or goal
+	return {
+		kind = q.kind,
+		goal = goal,
+		text = string.format(q.text, shown),
+		gold = math.floor(250 * (1 + index * 0.6) ^ 1.4),
+		xp = 30 + index * 10,
+	}
+end
+
 function Config.fmt(n)
 	n = math.floor(n or 0)
 	local suffixes = { "", "K", "M", "B", "T", "Qa" }

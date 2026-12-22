@@ -46,6 +46,8 @@ local RedeemRF = makeRemote("Redeem", "RemoteFunction")
 local PrestigeRE = makeRemote("Prestige")
 local PerkRE = makeRemote("BuyPerk")
 local SafeRE = makeRemote("Safe")
+local ClaimedRE = makeRemote("Claimed") -- "+1 ... claimed!" popups
+local GiftRE = makeRemote("ClaimGift")
 Remotes.Parent = ReplicatedStorage
 
 --------------------------------------------------------------------------
@@ -104,18 +106,32 @@ local function addBillboard(part, text, offset, color)
 	return bb
 end
 
-Lighting.ClockTime = 14
-Lighting.Brightness = 2
-Lighting.OutdoorAmbient = Color3.fromRGB(110, 110, 120)
+-- Bright, sunny simulator look
+Lighting.ClockTime = 13.5
+Lighting.Brightness = 3
+Lighting.Ambient = Color3.fromRGB(70, 70, 80)
+Lighting.OutdoorAmbient = Color3.fromRGB(150, 150, 165)
+Lighting.EnvironmentDiffuseScale = 1
+Lighting.EnvironmentSpecularScale = 0.4
+Lighting.ShadowSoftness = 0.3
 local bloom = Instance.new("BloomEffect")
-bloom.Intensity = 0.7
-bloom.Size = 28
-bloom.Threshold = 1.6
+bloom.Intensity = 0.5
+bloom.Size = 24
+bloom.Threshold = 1.4
 bloom.Parent = Lighting
 local cc = Instance.new("ColorCorrectionEffect")
-cc.Saturation = 0.15
-cc.Contrast = 0.05
+cc.Saturation = 0.32
+cc.Contrast = 0.08
+cc.Brightness = 0.02
 cc.Parent = Lighting
+local atmo = Instance.new("Atmosphere")
+atmo.Density = 0.25
+atmo.Offset = 0.1
+atmo.Color = Color3.fromRGB(200, 225, 255)
+atmo.Decay = Color3.fromRGB(120, 170, 230)
+atmo.Glare = 0.2
+atmo.Haze = 1
+atmo.Parent = Lighting
 
 local World = Instance.new("Folder")
 World.Name = "World"
@@ -124,9 +140,9 @@ World.Parent = workspace
 -- Ground around the shaft
 local GROUND = 420
 local side = (GROUND - N * B) / 2
-local grassColor = Color3.fromRGB(88, 160, 70)
+local grassColor = Color3.fromRGB(98, 200, 72)
 local function ground(size, pos)
-	makePart(World, { Name = "Ground", Size = size, Position = pos, Color = grassColor, Material = Enum.Material.Grass })
+	makePart(World, { Name = "Ground", Size = size, Position = pos, Color = grassColor, Material = Enum.Material.SmoothPlastic })
 end
 ground(Vector3.new(GROUND, 4, side), Vector3.new(0, TOP - 2, HALF + side / 2))
 ground(Vector3.new(GROUND, 4, side), Vector3.new(0, TOP - 2, -(HALF + side / 2)))
@@ -215,6 +231,220 @@ local howTo = makePart(World, {
 	Material = Enum.Material.Wood,
 })
 addText(howTo, Enum.NormalId.Back, "HOW TO PLAY\n⛏️ Hold click to dig\n💣 E = throw dynamite\n⚡ F = Super Dig\n🤖 Drones dig for you\n💰 Sell, upgrade, go deeper!", Color3.new(1, 1, 1), 18)
+
+--------------------------------------------------------------------------
+-- Cartoon surface: grass stripes, paths, terraces, trees, flowers, stage gate
+--------------------------------------------------------------------------
+local Deco = Instance.new("Folder")
+Deco.Name = "Scenery"
+Deco.Parent = World
+local decoRng = Random.new(7)
+local G = GROUND / 2
+local HOLE = HALF + 4
+local function deco(props)
+	props.CanCollide = props.CanCollide == true
+	props.CastShadow = props.CastShadow == true
+	props.Material = props.Material or Enum.Material.SmoothPlastic
+	return makePart(Deco, props)
+end
+
+-- lighter mowed stripes across the grass (split around the shaft)
+local STRIPE = 16
+for i = 0, GROUND / STRIPE - 1, 2 do
+	local z0 = -G + i * STRIPE
+	local zc = z0 + STRIPE / 2
+	local pieces
+	if z0 + STRIPE > -HOLE and z0 < HOLE then
+		pieces = { { -G, -HOLE }, { HOLE, G } }
+	else
+		pieces = { { -G, G } }
+	end
+	for _, pc in ipairs(pieces) do
+		deco({
+			Name = "Stripe",
+			Size = Vector3.new(pc[2] - pc[1], 0.05, STRIPE),
+			Position = Vector3.new((pc[1] + pc[2]) / 2, TOP + 0.03, zc),
+			Color = Color3.fromRGB(122, 218, 88),
+		})
+	end
+end
+
+-- dirt paths: spawn -> mine, spawn -> sell pad, and around the shaft
+local pathColor = Color3.fromRGB(232, 196, 132)
+local function path(a, b, w)
+	local mid = (a + b) / 2
+	local len = (b - a).Magnitude
+	deco({
+		Name = "Path",
+		Size = Vector3.new(w, 0.1, len + w),
+		CFrame = CFrame.lookAt(Vector3.new(mid.X, TOP + 0.06, mid.Z), Vector3.new(b.X, TOP + 0.06, b.Z)),
+		Color = pathColor,
+	})
+end
+path(Vector3.new(0, 0, HALF + 6), Vector3.new(0, 0, HALF + 110), 12)
+path(Vector3.new(-8, 0, HALF + 40), Vector3.new(-(HALF + 30), 0, HALF + 30), 8)
+path(Vector3.new(8, 0, HALF + 40), Vector3.new(HALF + 26, 0, HALF + 26), 8)
+for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+	local size = d[1] ~= 0 and Vector3.new(6, 0.1, HALF * 2 + 20) or Vector3.new(HALF * 2 + 20, 0.1, 6)
+	deco({ Name = "Path", Size = size, Position = Vector3.new(d[1] * (HALF + 7), TOP + 0.06, d[2] * (HALF + 7)), Color = pathColor })
+end
+
+-- two terrace steps around the edge: brown dirt sides with a grass cap
+local dirt = Color3.fromRGB(150, 100, 60)
+local function terraceRing(inner, h, grass)
+	local w = G - inner
+	local function step(size, pos)
+		makePart(Deco, { Name = "Terrace", Size = size, Position = pos, Color = dirt, Material = Enum.Material.SmoothPlastic })
+		makePart(Deco, {
+			Name = "TerraceGrass",
+			Size = Vector3.new(size.X + 0.2, 1.4, size.Z + 0.2),
+			Position = pos + Vector3.new(0, size.Y / 2 + 0.7, 0),
+			Color = grass,
+			Material = Enum.Material.SmoothPlastic,
+		})
+	end
+	step(Vector3.new(GROUND, h, w), Vector3.new(0, TOP + h / 2, G - w / 2))
+	step(Vector3.new(GROUND, h, w), Vector3.new(0, TOP + h / 2, -(G - w / 2)))
+	step(Vector3.new(w, h, GROUND - 2 * w), Vector3.new(G - w / 2, TOP + h / 2, 0))
+	step(Vector3.new(w, h, GROUND - 2 * w), Vector3.new(-(G - w / 2), TOP + h / 2, 0))
+end
+terraceRing(G - 44, 7, Color3.fromRGB(110, 210, 80))
+terraceRing(G - 22, 15, Color3.fromRGB(88, 190, 70))
+
+-- keep scenery off the shaft, spawn, leaderboards, pads and paths
+local function clearSpot(x, z, r)
+	if math.abs(x) < HOLE + 14 + r and math.abs(z) < HOLE + 14 + r then
+		return false -- shaft and its ring path
+	end
+	if math.abs(x) < 26 + r and z > HALF and z < HALF + 115 then
+		return false -- spawn, main path, leaderboards
+	end
+	if math.abs(math.abs(x) - (HALF + 28)) < 16 + r and math.abs(z - (HALF + 28)) < 16 + r then
+		return false -- sell pad and how-to board
+	end
+	if math.abs(x) < 34 + r and z < -HALF and z > -HALF - 34 then
+		return false -- big sign
+	end
+	if math.abs(x - 30) < 8 + r and math.abs(z - (HALF + 50)) < 7 + r then
+		return false -- gift chest
+	end
+	return math.abs(x) < G - 48 - r and math.abs(z) < G - 48 - r
+end
+
+local leafColors = {
+	Color3.fromRGB(70, 185, 60),
+	Color3.fromRGB(95, 205, 70),
+	Color3.fromRGB(255, 150, 190), -- blossom
+	Color3.fromRGB(255, 190, 70), -- autumn
+}
+local function tree(x, z)
+	local s = decoRng:NextNumber(0.8, 1.3)
+	local trunkH = 9 * s
+	makePart(Deco, {
+		Name = "TreeTrunk",
+		Size = Vector3.new(2.4 * s, trunkH, 2.4 * s),
+		Position = Vector3.new(x, TOP + trunkH / 2, z),
+		Color = Color3.fromRGB(125, 82, 50),
+		Material = Enum.Material.SmoothPlastic,
+	})
+	local leaf = decoRng:NextNumber() < 0.75 and leafColors[decoRng:NextInteger(1, 2)] or leafColors[decoRng:NextInteger(3, 4)]
+	local yaw = decoRng:NextNumber(0, math.pi)
+	for i, sz in ipairs({ 11, 8, 5 }) do
+		makePart(Deco, {
+			Name = "TreeLeaves",
+			Size = Vector3.new(sz * s, sz * 0.62 * s, sz * s),
+			CFrame = CFrame.new(x, TOP + trunkH + (i - 0.6) * 4.2 * s, z) * CFrame.Angles(0, yaw + i * 0.4, 0),
+			Color = leaf:Lerp(Color3.new(1, 1, 1), (i - 1) * 0.08),
+			Material = Enum.Material.SmoothPlastic,
+		})
+	end
+end
+local placed = 0
+for _ = 1, 400 do
+	if placed >= 46 then
+		break
+	end
+	local x, z = decoRng:NextNumber(-G, G), decoRng:NextNumber(-G, G)
+	if clearSpot(x, z, 6) then
+		tree(x, z)
+		placed += 1
+	end
+end
+-- trees along the terraces
+for i = -6, 6 do
+	for _, side in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+		if decoRng:NextNumber() < 0.55 then
+			local along = i * 28 + decoRng:NextNumber(-6, 6)
+			local x = side[1] ~= 0 and side[1] * (G - 11) or along
+			local z = side[2] ~= 0 and side[2] * (G - 11) or along
+			local s = decoRng:NextNumber(0.9, 1.4)
+			local base = TOP + 16.4
+			makePart(Deco, { Name = "TreeTrunk", Size = Vector3.new(2.6 * s, 9 * s, 2.6 * s), Position = Vector3.new(x, base + 4.5 * s, z), Color = Color3.fromRGB(125, 82, 50), Material = Enum.Material.SmoothPlastic })
+			makePart(Deco, { Name = "TreeLeaves", Size = Vector3.new(12 * s, 8 * s, 12 * s), Position = Vector3.new(x, base + 12 * s, z), Color = leafColors[decoRng:NextInteger(1, 2)], Material = Enum.Material.SmoothPlastic })
+			makePart(Deco, { Name = "TreeLeaves", Size = Vector3.new(7 * s, 5 * s, 7 * s), Position = Vector3.new(x, base + 18 * s, z), Color = leafColors[2]:Lerp(Color3.new(1, 1, 1), 0.1), Material = Enum.Material.SmoothPlastic })
+		end
+	end
+end
+
+-- flowers and bushes
+local flowerColors = {
+	Color3.fromRGB(255, 90, 110), Color3.fromRGB(255, 220, 70), Color3.fromRGB(170, 110, 255),
+	Color3.fromRGB(255, 255, 255), Color3.fromRGB(90, 170, 255),
+}
+for _ = 1, 260 do
+	local x, z = decoRng:NextNumber(-G, G), decoRng:NextNumber(-G, G)
+	if clearSpot(x, z, 1) then
+		if decoRng:NextNumber() < 0.25 then
+			local b = decoRng:NextNumber(3, 6)
+			deco({ Name = "Bush", Size = Vector3.new(b, b * 0.7, b), Position = Vector3.new(x, TOP + b * 0.35, z), Color = Color3.fromRGB(80, 175, 60), CanCollide = true })
+		else
+			deco({ Name = "FlowerStem", Size = Vector3.new(0.3, 1.4, 0.3), Position = Vector3.new(x, TOP + 0.7, z), Color = Color3.fromRGB(60, 150, 50) })
+			deco({ Name = "Flower", Size = Vector3.new(1.1, 0.5, 1.1), Position = Vector3.new(x, TOP + 1.5, z), Color = flowerColors[decoRng:NextInteger(1, #flowerColors)] })
+		end
+	end
+end
+
+-- STAGE 1 gate between the spawn and the mine
+local GATE_Z = HALF + 20
+for _, x in ipairs({ -15, 15 }) do
+	makePart(Deco, { Name = "GatePillar", Size = Vector3.new(4, 20, 4), Position = Vector3.new(x, TOP + 10, GATE_Z), Color = Color3.fromRGB(150, 150, 165), Material = Enum.Material.SmoothPlastic })
+	makePart(Deco, { Name = "GateCap", Size = Vector3.new(5.5, 1.5, 5.5), Position = Vector3.new(x, TOP + 20.75, GATE_Z), Color = Color3.fromRGB(255, 200, 60), Material = Enum.Material.SmoothPlastic })
+end
+local gateBeam = makePart(Deco, {
+	Name = "GateSign",
+	Size = Vector3.new(38, 7, 3),
+	Position = Vector3.new(0, TOP + 17, GATE_Z),
+	Color = Color3.fromRGB(60, 140, 255),
+	Material = Enum.Material.SmoothPlastic,
+})
+addText(gateBeam, Enum.NormalId.Back, "STAGE 1 ⛏️ THE MINE", Color3.new(1, 1, 1), 40)
+addText(gateBeam, Enum.NormalId.Front, "⬇️ DIG DEEPER ⬇️", Color3.new(1, 1, 1), 40)
+
+--------------------------------------------------------------------------
+-- Free gift chest: CLAIM ME every few minutes
+--------------------------------------------------------------------------
+local GIFT_POS = Vector3.new(30, TOP, HALF + 50)
+local giftModel = Instance.new("Model")
+giftModel.Name = "GiftChest"
+local giftBase = makePart(giftModel, { Name = "Base", Size = Vector3.new(7, 4, 5), Position = GIFT_POS + Vector3.new(0, 2, 0), Color = Color3.fromRGB(150, 90, 45), Material = Enum.Material.SmoothPlastic })
+makePart(giftModel, { Name = "Lid", Size = Vector3.new(7.3, 2, 5.3), Position = GIFT_POS + Vector3.new(0, 5, 0), Color = Color3.fromRGB(170, 105, 55), Material = Enum.Material.SmoothPlastic })
+makePart(giftModel, { Name = "Band", Size = Vector3.new(1.2, 6.2, 5.5), Position = GIFT_POS + Vector3.new(0, 3, 0), Color = Color3.fromRGB(255, 205, 60), Material = Enum.Material.Neon })
+makePart(giftModel, { Name = "Lock", Size = Vector3.new(1.4, 1.6, 0.6), Position = GIFT_POS + Vector3.new(0, 3.8, -2.8), Color = Color3.fromRGB(255, 230, 120), Material = Enum.Material.Neon })
+makePart(giftModel, { Name = "Pad", Size = Vector3.new(12, 0.4, 10), Position = GIFT_POS + Vector3.new(0, 0.2, 0), Color = Color3.fromRGB(255, 120, 200), Material = Enum.Material.SmoothPlastic })
+giftModel.PrimaryPart = giftBase
+giftModel.Parent = World
+local giftGlow = Instance.new("PointLight")
+giftGlow.Range = 14
+giftGlow.Brightness = 1.5
+giftGlow.Color = Color3.fromRGB(255, 210, 90)
+giftGlow.Parent = giftBase
+local giftPrompt = Instance.new("ProximityPrompt")
+giftPrompt.ActionText = "Claim gift"
+giftPrompt.ObjectText = "Free Chest"
+giftPrompt.HoldDuration = 0.3
+giftPrompt.MaxActivationDistance = 14
+giftPrompt.RequiresLineOfSight = false
+giftPrompt.Parent = giftBase
 
 -- The Vault door
 local vaultDoor = makePart(World, {
@@ -447,6 +677,12 @@ local DEFAULT = {
 	Tokens = 0,
 	Perks = {},
 	TotalEarned = 0,
+	Level = 1,
+	XP = 0,
+	Quest = 1,
+	QuestProgress = 0,
+	LastGift = 0,
+	BlocksDug = 0,
 }
 
 -- Prestige perk helpers
@@ -568,6 +804,13 @@ local function sync(player)
 	end
 	player:SetAttribute("LastGold", d.Gold)
 	player:SetAttribute("TotalEarned", d.TotalEarned)
+	player:SetAttribute("Level", d.Level)
+	player:SetAttribute("XP", d.XP)
+	player:SetAttribute("XPNext", Config.xpForLevel(d.Level))
+	player:SetAttribute("Quest", d.Quest)
+	player:SetAttribute("QuestProgress", d.QuestProgress)
+	player:SetAttribute("NextGift", d.LastGift + Config.GIFT_MINUTES * 60)
+	player:SetAttribute("BlocksDug", d.BlocksDug)
 	player:SetAttribute("Multiplier", math.floor(multiplier(player, d) * 100 + 0.5) / 100)
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then
@@ -615,6 +858,52 @@ RunService.Heartbeat:Connect(function()
 	fxQueue = {}
 end)
 
+--------------------------------------------------------------------------
+-- Levels and quests (simulator style)
+--------------------------------------------------------------------------
+local function addXP(player, d, amount)
+	if d.Level >= Config.MAX_LEVEL then
+		return
+	end
+	d.XP += amount
+	local need = Config.xpForLevel(d.Level)
+	while d.XP >= need and d.Level < Config.MAX_LEVEL do
+		d.XP -= need
+		d.Level += 1
+		local gold = math.floor(Config.levelReward(d.Level) * multiplier(player, d))
+		d.Gold += gold
+		ClaimedRE:FireClient(player, "⭐ LEVEL " .. d.Level .. "!", "+" .. Config.fmt(gold) .. " gold", "level")
+		need = Config.xpForLevel(d.Level)
+	end
+	markDirty(player)
+end
+
+local function questEvent(player, d, kind, amount)
+	local q = Config.questInfo(d.Quest)
+	if q.kind ~= kind then
+		return
+	end
+	if kind == "depth" then
+		d.QuestProgress = math.max(d.QuestProgress, amount)
+	else
+		d.QuestProgress += amount
+	end
+	if d.QuestProgress >= q.goal then
+		local gold = math.floor(q.gold * multiplier(player, d))
+		d.Gold += gold
+		d.Quest += 1
+		d.QuestProgress = 0
+		ClaimedRE:FireClient(player, "✅ QUEST COMPLETE!", "+" .. Config.fmt(gold) .. " gold  •  +" .. q.xp .. " XP", "quest")
+		addXP(player, d, q.xp)
+		-- a new depth quest may already be done
+		local nq = Config.questInfo(d.Quest)
+		if nq.kind == "depth" then
+			task.defer(questEvent, player, d, "depth", d.MaxDepth)
+		end
+	end
+	markDirty(player)
+end
+
 local function sell(player)
 	local d = data[player]
 	if not d or d.Backpack <= 0 then
@@ -626,6 +915,8 @@ local function sell(player)
 	d.BackpackValue = 0
 	markDirty(player)
 	SoldRE:FireClient(player, gold)
+	questEvent(player, d, "sell", 1)
+	questEvent(player, d, "gold", gold)
 	return gold
 end
 
@@ -1009,10 +1300,17 @@ local function collect(player, d, kind, value, item, y, pos, color, direct, from
 	if fromPick then
 		d.Charge = math.min(d.Charge + 1, Config.SUPER_DIG_COST)
 	end
+	d.BlocksDug += 1
+	addXP(player, d, (kind == "ore" or kind == "treasure" or kind == "safe") and 3 or 1)
+	questEvent(player, d, "blocks", 1)
+	if kind == "ore" then
+		questEvent(player, d, "ores", 1)
+	end
 	if y + 1 > d.MaxDepth then
 		local before = d.MaxDepth
 		d.MaxDepth = y + 1
 		checkMilestones(player, d, before, d.MaxDepth)
+		questEvent(player, d, "depth", d.MaxDepth)
 	end
 	markDirty(player)
 end
@@ -1200,6 +1498,7 @@ ThrowRE.OnServerEvent:Connect(function(player, dir)
 	dir = dir.Magnitude > 0.01 and dir.Unit or Vector3.new(0, -1, 0)
 	d.TNT -= 1
 	markDirty(player)
+	questEvent(player, d, "tnt", 1)
 
 	local tnt = Instance.new("Part")
 	tnt.Name = "TNT"
@@ -1272,6 +1571,7 @@ SuperDigRE.OnServerEvent:Connect(function(player)
 	end
 	d.Charge = 0
 	markDirty(player)
+	questEvent(player, d, "super", 1)
 	SuperDigRE:FireAllClients(root.Position, Config.SUPER_DIG_DEPTH * B)
 	ShakeRE:FireAllClients(root.Position, 2)
 	task.spawn(function()
@@ -1398,6 +1698,7 @@ BuyRE.OnServerEvent:Connect(function(player, kind, index)
 		d.Gold -= price
 		d.TNT += Config.TNT.packSize
 		markDirty(player)
+		questEvent(player, d, "buy", 1)
 		notify(player, "💣 +" .. Config.TNT.packSize .. " dynamite! Press E to throw.", "gold")
 		return
 	end
@@ -1425,6 +1726,7 @@ BuyRE.OnServerEvent:Connect(function(player, kind, index)
 	d.Gold -= item.price
 	d[field] = index
 	markDirty(player)
+	questEvent(player, d, "buy", 1)
 	notify(player, "✅ You got the " .. item.name .. "!", "gold")
 	if kind == "Drill" and player.Character then
 		buildPickaxe(player.Character, d.Drill)
@@ -1597,6 +1899,31 @@ local function onCharacter(player, char)
 		vipTag(char)
 	end
 end
+
+-- Free gift chest
+local function claimGift(player)
+	local d = data[player]
+	if not d then
+		return
+	end
+	local now = os.time()
+	local waitLeft = d.LastGift + Config.GIFT_MINUTES * 60 - now
+	if waitLeft > 0 then
+		notify(player, string.format("🎁 Next free gift in %d:%02d", waitLeft // 60, waitLeft % 60), "warn")
+		return
+	end
+	d.LastGift = now
+	local gold = math.floor(Config.giftReward(d.Level, d.Rebirths) * multiplier(player, d))
+	d.Gold += gold
+	local tnt = 2
+	d.TNT += tnt
+	ClaimedRE:FireClient(player, "🎁 FREE GIFT CLAIMED!", "+" .. Config.fmt(gold) .. " gold  •  +" .. tnt .. " 💣", "gift")
+	SoldRE:FireClient(player, gold)
+	addXP(player, d, 15)
+	markDirty(player)
+end
+giftPrompt.Triggered:Connect(claimGift)
+GiftRE.OnServerEvent:Connect(claimGift)
 
 local function onPlayerAdded(player)
 	local ls = Instance.new("Folder")
