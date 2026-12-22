@@ -129,7 +129,7 @@ const Phone = (() => {
     el.querySelector("#phHome").onclick = () => { if (el.classList.contains("inapp")) { beep(520, .05); home(); } };
     el.querySelector("#phFind").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase();
       applyHome(q); });
-    el.classList.toggle("split-on", splitOn()); theme(opt("theme", 0)); skin(opt("skin", "tank")); gear(); applyHome(); if (!PANE) drawMine(); tick(); setInterval(tick, 15000);
+    el.classList.toggle("split-on", splitOn()); theme(opt("theme", 0)); skin(opt("skin", "tank")); gear(); applyHome(); if (!PANE) drawMine(); tick(); setInterval(tick, 15000); setInterval(() => { if (tick.boss !== boss()) tick(); }, 1000);
     if (navigator.getBattery) navigator.getBattery().then(b => { const up = () => { el.querySelector(".bat i").style.setProperty("--b", Math.round(b.level * 100) + "%"); }; up(); b.onlevelchange = up; }).catch(() => {});
     addEventListener("keydown", e => {
       if (el.hidden || el.classList.contains("inapp")) return;
@@ -151,8 +151,8 @@ const Phone = (() => {
   // ---------- your own home screen: it starts empty and you pick the apps (saved on this device) ----------
   const HOME_KEY = "drex-home-apps";
   const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(HOME_KEY)); return Array.isArray(v) ? v.filter(id => id !== "split" && APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
-  // Titan is put on everyone's home screen once; if you take it off, it stays off
-  try { if (!localStorage.getItem("drex-titan-added")) { localStorage.setItem("drex-titan-added", "1"); const h = homeApps(); if (!h.includes("titan")) localStorage.setItem(HOME_KEY, JSON.stringify(["titan"].concat(h))); } } catch (e) {}
+  // Titan and Admin are only for the owner's account: nobody else sees them anywhere
+  const boss = () => !!(typeof Cloud !== "undefined" && Cloud.me && Cloud.me.is_admin), hid = a => (a.id === "titan" || a.id === "mod") && !boss();
   // Split Screen isn't an app: it's opened from Settings. The switch there adds a split button to open games.
   const splitOn = () => opt("split", false) === true;
   function setSplit(on) { setOpt("split", on); el.classList.toggle("split-on", on); }
@@ -164,12 +164,12 @@ const Phone = (() => {
     el.querySelectorAll(".home .grid .app:not(.addapp)").forEach(b => {
       const a = APPS[+b.dataset.i], k = mine.indexOf(a.id);
       // searching shows every app that matches, even ones not on your home screen
-      b.hidden = a.id === "split" || (q ? !a.name.toLowerCase().includes(q) : k < 0);
+      b.hidden = a.id === "split" || hid(a) || (q ? !a.name.toLowerCase().includes(q) : k < 0);
       b.style.order = q ? 0 : k;
     });
     const add = el.querySelector("#phAdd"); add.hidden = !!q; add.style.order = 999;
     let extra = 0; el.querySelectorAll(".myapp").forEach(b => { extra++; b.hidden = !!q && !b.textContent.toLowerCase().includes(q); });
-    el.querySelector("#phEmpty").hidden = !!q || mine.length + extra > 0;
+    el.querySelector("#phEmpty").hidden = !!q || mine.filter(id => !hid(APPS.find(a => a.id === id))).length + extra > 0;
   }
   // ---------- the apps installed on this phone (only in the DREX Android app: a website isn't allowed to see them) ----------
   const APK = "https://github.com/Ferrelldremian/obsa/releases/download/nearby/DREX-Nearby.apk";
@@ -196,7 +196,7 @@ const Phone = (() => {
     const row = a => `<button class="storeapp ${mine.includes(a.id) ? "on" : ""}" data-id="${a.id}"><span class="tile" style="${tint(a)}">${ICONS[a.id]}</span><b>${esc(a.name)}</b><i>${mine.includes(a.id) ? "On home ✓" : "Add"}</i></button>`;
     const s = screen("Add apps", `<p class="storenote">Tap an app to put it on your home screen, or tap again to take it off. New apps go at the end.</p>
       <div class="storebtns"><button class="pill" id="stAll">ADD ALL</button><button class="pill sec" id="stNone">CLEAR</button></div>
-      <div class="storelist">${APPS.filter(a => a.id !== "split").map(row).join("")}</div>${Mine.on ? `<h3 class="storeh">On this phone</h3><div class="storelist" id="stMine"></div>` : Mine.get ? `<h3 class="storeh">On this phone</h3><p class="storenote">To add apps you've already downloaded, use DREX's Android app.</p><div class="storebtns"><a class="pill" href="${APK}">GET THE ANDROID APP</a></div>` : ""}`, "store", same, () => appStore(true));
+      <div class="storelist">${APPS.filter(a => a.id !== "split" && !hid(a)).map(row).join("")}</div>${Mine.on ? `<h3 class="storeh">On this phone</h3><div class="storelist" id="stMine"></div>` : Mine.get ? `<h3 class="storeh">On this phone</h3><p class="storenote">To add apps you've already downloaded, use DREX's Android app.</p><div class="storebtns"><a class="pill" href="${APK}">GET THE ANDROID APP</a></div>` : ""}`, "store", same, () => appStore(true));
     if (Mine.on) { const all = Mine.list(), box = s.querySelector("#stMine");
       box.innerHTML = all.map((a, i) => { const on = Mine.home().includes(a.p); return `<button class="storeapp mineapp ${on ? "on" : ""}" data-k="${i}"><span class="tile"><img src="${esc(a.i)}" alt="" loading="lazy"></span><b>${esc(a.n)}</b><i>${on ? "On home ✓" : "Add"}</i></button>`; }).join("") || `<p class="storenote">Couldn't read this phone's apps. Close DREX and open it again.</p>`;
       box.querySelectorAll(".mineapp").forEach(b => b.onclick = () => { const p = all[+b.dataset.k].p, list = Mine.home(), k = list.indexOf(p); if (k < 0) list.push(p); else list.splice(k, 1);
@@ -225,7 +225,8 @@ const Phone = (() => {
     el.querySelector("#phBd-msg").textContent = dm ? dm : "";
     const on = (typeof Live !== "undefined") ? Live.online.size : 0, cb = el.querySelector("#phBd-contacts"); cb.textContent = on ? on : ""; cb.classList.toggle("live", !!on);
     questBadge();
-    const isAdm = !!(Cloud.me && Cloud.me.is_admin); el.querySelectorAll(`.app[data-i="${APPS.findIndex(a => a.id === "mod")}"]`).forEach(b => b.classList.toggle("adm-off", !isAdm));
+    const isAdm = boss(); el.querySelectorAll(".home .grid .app:not(.addapp)").forEach(b => { const id = (APPS[+b.dataset.i] || {}).id; if (id === "mod" || id === "titan") b.classList.toggle("adm-off", !isAdm); });
+    if (tick.boss !== isAdm) { tick.boss = isAdm; applyHome(); }
     streak();
   }
   // ---------- daily streak: the first time the phone opens each day ----------
@@ -1191,6 +1192,9 @@ const Phone = (() => {
   ];
   // group games: rooms for up to 8, online or over Bluetooth in the DREX Nearby Android app
   const GROUP = [
+    { id: "table", name: "Werewolf at the Table", c: "#5b4a1c", d: "Sit together. Each phone is a secret card", tag: "3-8 PLAYERS" },
+    { id: "screen", name: "Big Screen", c: "#b5502c", d: "Play on a TV with phones as gamepads", tag: "1-7 PHONES" },
+    { id: "chat", name: "Nearby Chat", c: "#15795a", d: "Message with no signal, and friend alerts", tag: "2-8 PEOPLE" },
     { id: "dungeon", name: "Dungeon Party", c: "#b4531a", d: "Drop into a friend's dungeon and fight together", tag: "2-8 PLAYERS" },
     { id: "guess", name: "Where in Tamarind", c: "#0f6b52", d: "Dropped somewhere in the mall. Guess the spot, closest wins", tag: "2-8 PLAYERS" },
     { id: "placemap", name: "Place Map", c: "#17795a", d: "See everyone on one map, in 2D or 3D", tag: "2-8 PEOPLE" },
@@ -1318,7 +1322,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 124;
+  const APP_V = 125;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1336,14 +1340,14 @@ const Phone = (() => {
         ${navigator.vibrate ? `<button class="row" id="phVib">Vibrate on taps<span class="tog ${opt("vib", false) ? "on" : ""}"></span></button>` : ""}
         <button class="row" id="phH12">12-hour clock<span class="tog ${opt("h12", false) ? "on" : ""}"></span></button>
         <button class="row" id="phCalm">Less animation<span class="tog ${opt("calm", false) ? "on" : ""}"></span></button>
-        ${PANE || typeof Titan === "undefined" ? "" : `<div class="sec">Titan</div>
+        ${PANE || typeof Titan === "undefined" || !boss() ? "" : `<div class="sec">Titan</div>
         <button class="row" id="phTitan" role="switch" aria-checked="${Titan.over.on()}">Titan button on every app<span class="tog ${Titan.over.on() ? "on" : ""}"></span></button>`}
         ${PANE ? "" : `<div class="sec">Split Screen with Claude</div>
         <button class="row" id="phClaude">Open Claude next to DREX</button>
         <button class="row" id="phSplitGo">My Claude projects and windows</button>
         <button class="row" id="phSplit" role="switch" aria-checked="${splitOn()}">Split button on games<span class="tog ${splitOn() ? "on" : ""}"></span></button>`}
         <div class="sec">Home screen</div>
-        <button class="row" id="phApps">Add or remove apps<span class="val">${homeApps().length} of ${APPS.length - 1}</span></button>
+        <button class="row" id="phApps">Add or remove apps<span class="val">${homeApps().filter(id => !hid(APPS.find(a => a.id === id))).length} of ${APPS.filter(a => a.id !== "split" && !hid(a)).length}</span></button>
         <button class="row" id="phAllApps">Put every app on the home screen</button>
         <div class="sec">Account</div>
         ${Cloud.user ? `<button class="row" id="phEdit">Edit profile</button><button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
@@ -1391,11 +1395,11 @@ const Phone = (() => {
     function cap1(t) { return t[0].toUpperCase() + t.slice(1); }
     let last = ""; const cards = l.map((x, i) => { const d = day(x.at), h = d === last ? "" : `<h3>${esc(d)}</h3>`; last = d;
       return `${h}<button class="ovc" data-i="${i}"><span class="ovp">${x.pic ? `<img src="${esc(x.pic)}" alt="" loading="lazy" width="240" height="480">` : ""}</span><b>${esc(name(x))}</b><small>${esc(x.what)}</small></button>`; }).join("");
-    s.innerHTML = `<div class="note" id="ovNote">You're on v${Versions.now()}. Here are all ${l.length} older versions, back to the very first page. "Pre" versions are from before DREX had numbers.</div><div class="ovg">${cards}</div>`;
+    s.innerHTML = `<div class="note" id="ovNote">You're on v${Versions.now()}. Here are ${boss() ? "all " : ""}${l.length} older versions, back to the very first page. "Pre" versions are from before DREX had numbers.</div><div class="ovg">${cards}</div>`;
     s.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { beep(820, .05);
       const x = l[+b.dataset.i], d = document.createElement("div"); d.className = "ovbig"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", name(x));
       d.innerHTML = `<div class="ovtop"><b>${esc(name(x))}</b><button class="ovx" aria-label="Close">✕</button></div>${x.pic ? `<img src="${esc(x.pic)}" alt="How ${esc(name(x))} looked">` : ""}<p>${esc(x.what)}</p><small>${esc(day(x.at))}, ${esc(time(x.at))}</small>
-        <button class="pill" id="ovGo">OPEN ${esc(name(x).toUpperCase())}</button><small id="ovMsg">Only your phone changes. Your account, messages and Titan's voice stay. Things in very old versions may not work any more.</small>`;
+        <button class="pill" id="ovGo">OPEN ${esc(name(x).toUpperCase())}</button><small id="ovMsg">Only your phone changes. Your account and messages stay. Things in very old versions may not work any more.</small>`;
       el.querySelector(".screen").appendChild(d); const shut = () => d.remove(), c0 = cleanup; cleanup = () => { c0 && c0(); shut(); };
       d.querySelector(".ovx").onclick = () => { if (!d.busy) shut(); };
       d.querySelector("#ovGo").onclick = async () => { if (d.busy) return; d.busy = true; const m = d.querySelector("#ovMsg");
@@ -1449,14 +1453,14 @@ const Phone = (() => {
     if (!el || el.hidden) open(true);
     appColors(APPS.find(a => a.id === "msg")); chat({ id: data.id, username: data.username, name: data.name, pic: urls[data.avatar_path] || "" });
   }
-  function launch(id, src) { if (!el || el.hidden) open(true); const a = APPS.find(x => x.id === id); if (!a) return; appColors(a); if (src) frame(a.name, src); else a.go(); }
+  function launch(id, src) { if (!el || el.hidden) open(true); const a = APPS.find(x => x.id === id); if (!a || hid(a)) return; appColors(a); if (src) frame(a.name, src); else a.go(); }
   // a message sent from inside another app, like the map; returns an error or nothing
   async function quickMsg(uid, text) {
     if (!Cloud.user || !text) return "Log in first"; const { error } = await Cloud.sb.from("messages").insert({ recipient: uid, body: String(text).slice(0, 1000) }).then(r => r, e => ({ error: e }));
     if (error) return error.message || "Couldn't send"; accept(uid); pushTo(uid, "msg", text); if (typeof Missions !== "undefined") Missions.track("msg"); return "";
   }
   // what Titan is allowed to do on this phone
-  const launchApp = id => { const a = APPS.find(x => x.id === id); appColors(a); a.go(); };
+  const launchApp = id => { const a = APPS.find(x => x.id === id); if (hid(a)) return; appColors(a); a.go(); };
   const gameFrame = (g, f) => () => { appColors(APPS.find(a => a.id === "arcade")); frame(g.name, f || `games/${g.id}.html`); };
   if (typeof Titan !== "undefined") Titan.setup({
     apk: APK, screen, beep, people, home, app: launchApp, colors: () => appColors(APPS.find(a => a.id === "titan")), host: () => el && !el.hidden ? el.querySelector(".screen") : document.body,

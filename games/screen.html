@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Big Screen — DREX</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#10141c;color:#fff;font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#tv,#pad{position:fixed;inset:0}#tv[hidden],#pad[hidden]{display:none}canvas{position:absolute;inset:0;width:100%;height:100%}
+button{font:inherit;font-weight:700;color:#fff;background:#2a3344;border:0;border-radius:12px;min-height:48px;padding:0 18px;cursor:pointer}button.go{background:#ffb238;color:#1c1200}
+#lob{position:absolute;inset:0;display:grid;grid-template-columns:minmax(260px,30vw) 1fr;gap:3.2vw;padding:3.4vh 3.4vw;align-items:center;overflow:auto;touch-action:auto}#lob[hidden]{display:none}#lob h1{font:400 clamp(38px,5.6vw,92px)/1 "Lilita One",system-ui;color:#ffb238}#lob p{color:#b9c1cf;font-size:clamp(15px,1.5vw,24px)}
+#qr{background:#fff;border-radius:18px;padding:14px;width:100%;max-width:min(320px,42vh);margin:2vh 0 1.4vh}#qr svg{display:block;width:100%;height:auto}#code{font:400 clamp(34px,4.4vw,74px)/1 "Lilita One",system-ui;letter-spacing:.08em}
+#gs{display:grid;grid-template-columns:repeat(4,1fr);gap:1vw;margin:1.4vh 0 2.4vh}#gs button{padding:0;overflow:hidden;text-align:left;border:4px solid transparent;border-radius:18px;background:#1c2330;min-height:0;display:block}#gs button.on{border-color:#ffb238}#gs svg{display:block;width:100%}#gs b{display:block;padding:9px 12px 0;font-size:clamp(15px,1.4vw,24px)}#gs small{display:block;padding:0 12px 12px;color:#b9c1cf;font-weight:500;font-size:clamp(12px,1vw,17px)}
+#pl{display:flex;flex-wrap:wrap;gap:10px;min-height:52px;margin:1vh 0 2vh}#pl span{display:flex;align-items:center;gap:9px;background:#1c2330;border-radius:12px;padding:9px 15px;font-weight:700;font-size:clamp(15px,1.4vw,24px)}#pl i{width:18px;height:18px;border-radius:50%;background:var(--c)}
+#bye{position:absolute;right:12px;top:12px;z-index:5;background:#0008;min-height:44px;font-size:14px}.row{display:flex;gap:10px}
+@media(max-width:820px){#lob{grid-template-columns:1fr;align-content:start;padding-top:64px}#gs{grid-template-columns:1fr 1fr;gap:10px}#qr{max-width:200px}}
+#pad{display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));gap:10px;background:color-mix(in srgb,var(--c) 26%,#0c0f15)}
+.ptop{display:flex;align-items:center;gap:10px}.ptop b{flex:1;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ptop i{width:20px;height:20px;border-radius:50%;background:var(--c)}.ptop button{min-height:44px;font-size:14px;background:#0006}
+#msg{text-align:center;font-weight:700;min-height:24px;font-size:17px}#ctl{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:0}#ctl[hidden],#pm[hidden]{display:none}#stick{position:relative;border-radius:26px;background:#0005;border:2px solid #ffffff1f}#stick::after{content:"MOVE";position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:13px;font-weight:700;color:#ffffff80}#nub{position:absolute;width:88px;height:88px;border-radius:50%;background:var(--c);left:50%;top:50%;margin:-44px;box-shadow:0 0 0 14px #ffffff14}
+#ab{display:grid;grid-template-rows:1.25fr 1fr;gap:12px}#ab button{border-radius:26px;font-size:22px;background:#0005;border:2px solid #ffffff1f}#ab button.d{background:var(--c);color:#10141c}#ab small{display:block;font-size:13px;font-weight:600;opacity:.75}
+#pm{flex:1;overflow:auto;touch-action:auto;display:grid;align-content:center;gap:9px;max-width:440px;width:100%;margin:0 auto}#pm button{width:100%;text-align:left;border:2px solid transparent}#pm button.on{border-color:#ffb238}#pm button.go{text-align:center}#pm p{text-align:center;color:#d6dae2}
+</style></head><body>
+<div id="tv" hidden><canvas id="cv"></canvas><div id="lob"><div><h1>Big Screen</h1><p id="how"></p><div id="qr"></div><div id="code"></div><p id="where"></p></div><div><p>Players</p><div id="pl"></div><p>Pick a game</p><div id="gs"></div><div class="row"><button class="go" id="play">Start</button></div></div></div><button id="bye">Close</button></div>
+<div id="pad" hidden><div class="ptop"><i></i><b id="pn"></b><button id="full">Full screen</button><button id="pbye">Leave</button></div><div id="msg" aria-live="polite"></div>
+<div id="ctl"><div id="stick"><div id="nub"></div></div><div id="ab"><button id="bA" data-b="1"></button><button id="bB" data-b="2"></button></div></div><div id="pm" hidden></div></div>
+<script src="../vendor/qrcode.js"></script><script src="nearby.js"></script>
+<script>
+"use strict";
+// Big Screen: a TV, laptop or tablet shows the game, and up to 7 phones are the gamepads. The big screen runs everything;
+// phones only send their stick and two buttons.
+const $ = s => document.getElementById(s), esc = Nearby.esc, W = 1600, H = 900, TAU = Math.PI * 2, CX = W / 2, CY = H / 2 + 20;
+const COL = [["#ff6b5a", "Red"], ["#4fa3ff", "Blue"], ["#5fd06f", "Green"], ["#ffd23f", "Yellow"], ["#c17bff", "Purple"], ["#ff8ad0", "Pink"], ["#3fd6cf", "Teal"]], BOTN = ["Rusty", "Pip", "Moss", "Dot"];
+const GAMES = {
+  ring: { n: "Ring Out", d: "Bump everyone off the shrinking island", a: ["Dash", "Ram them"], b: ["Brace", "Hold to stand firm"], art: '<rect width="160" height="90" fill="#123a5c"/><ellipse cx="80" cy="52" rx="56" ry="30" fill="#0c2a44"/><ellipse cx="80" cy="46" rx="56" ry="30" fill="#e8c98a"/><circle cx="66" cy="42" r="11" fill="#ff6b5a"/><circle cx="90" cy="46" r="11" fill="#4fa3ff"/><path d="M34 38h16M32 45h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' },
+  tank: { n: "Tank Yard", d: "Bounce shells off walls to hit them", a: ["Fire", "Shells bounce"], b: ["Shield", "Blocks one hit"], art: '<rect width="160" height="90" fill="#57633f"/><rect x="70" y="0" width="16" height="50" fill="#2f3725"/><g transform="rotate(-20 40 60)"><rect x="24" y="48" width="32" height="24" rx="4" fill="#5fd06f"/><rect x="40" y="57" width="34" height="6" fill="#234"/></g><path d="M84 66l26-20 22 18" stroke="#ffd23f" stroke-width="3" fill="none" stroke-dasharray="6 5"/><rect x="120" y="58" width="28" height="22" rx="4" fill="#c17bff"/>' },
+  gold: { n: "Gold Rush", d: "Grab gold, and dash to steal it", a: ["Dash", "Steal their gold"], b: ["Drop", "Leave a trap"], art: '<rect width="160" height="90" fill="#4a2f22"/><g fill="#ffd23f"><circle cx="30" cy="26" r="7"/><circle cx="58" cy="66" r="7"/><circle cx="124" cy="24" r="7"/><circle cx="136" cy="64" r="7"/></g><path d="M92 30l12 14-12 16-12-16z" fill="#5fe0ff"/><circle cx="60" cy="38" r="12" fill="#ff8ad0"/>' },
+  mix: { n: "Mix", d: "A different game every round", art: '<rect width="160" height="90" fill="#2c2350"/><circle cx="46" cy="45" r="20" fill="#e8c98a"/><rect x="66" y="30" width="30" height="30" rx="5" fill="#5fd06f"/><path d="M116 24l17 21-17 21-17-21z" fill="#ffd23f"/>' },
+};
+let net = null, opts, G = null, raf = 0, last = 0, pick = "mix", ps = [], c = null;
+const cv = $("cv"), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+// ---------- sound ----------
+let ac = null; const snd = (f, t, type = "square", v = .05, to) => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== "running") ac.resume().catch(() => {}); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, ac.currentTime); if (to) o.frequency.exponentialRampToValueAtTime(to, ac.currentTime + t); g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + t); } catch (e) {} };
+
+// ---------- the big screen ----------
+const tv = {
+  start(n) {
+    G = null; ps = []; $("tv").hidden = false; $("bye").onclick = () => { if (!G || confirm("Close the big screen for everyone?")) quit(); };
+    const url = location.href.split("?")[0] + "?room=" + n.code;
+    if (n.code) { const q = qrcode(0, "M"); q.addData(url); q.make(); $("qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $("qr").hidden = false; $("how").textContent = "Point your phone's camera at this to turn it into a gamepad."; $("code").textContent = n.code; $("where").textContent = "Or open Big Screen in DREX and type this code."; }
+    else { $("qr").hidden = true; $("how").textContent = "On each phone, open Big Screen in the DREX Nearby app and tap Find people near me."; $("code").textContent = ""; $("where").textContent = ""; }
+    $("gs").innerHTML = Object.entries(GAMES).map(([k, g]) => `<button data-g="${k}"><svg viewBox="0 0 160 90" aria-hidden="true">${g.art}</svg><b>${g.n}</b><small>${g.d}</small></button>`).join("");
+    $("gs").querySelectorAll("button").forEach(b => b.onclick = () => tv.pick(b.dataset.g)); $("play").onclick = tv.go;
+    n.onJoin = (id, nm) => { const col = COL.findIndex((_, i) => !ps.some(p => p.col === i)); let q = nm, k = 2; while (ps.some(p => p.n === q)) q = nm.slice(0, 10) + " " + k++; ps.push({ id, n: q, col, x: 0, y: 0, a: 0, b: 0, wins: 0 }); snd(660, .15, "triangle", .08, 990); tv.lobby(); tv.tell(); };
+    n.onLeave = id => { const p = ps.find(x => x.id === id); ps = ps.filter(x => x.id !== id); if (G && p) { const e = G.es.find(x => x.p === p); if (e) { e.p = null; e.bot = 1; } if (!ps.length) return tv.stop(); } tv.lobby(); tv.tell(); };
+    n.on((m, id) => { const p = ps.find(x => x.id === id); if (!p) return; if (m.i) { p.x = clamp(+m.i[0] || 0, -100, 100) / 100; p.y = clamp(+m.i[1] || 0, -100, 100) / 100; const b = m.i[2] | 0; if (b & 1 && !p.a) p.pa = 1; p.a = b & 1; p.b = b & 2 ? 1 : 0; } else if (p === ps[0]) { if (m.g && GAMES[m.g] && !G) tv.pick(m.g); if (m.go && !G) tv.go(); if (m.stop && G) tv.stop(); } });
+    tv.pick(pick); addEventListener("keydown", tv.key);
+  },
+  key(e) { if (!net || !net.host || G) return; if (e.key === "Enter") tv.go(); },
+  pick(k) { pick = k; $("gs").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.g === k); b.setAttribute("aria-pressed", b.dataset.g === k); }); tv.tell(); },
+  lobby() { $("lob").hidden = !!G; $("pl").innerHTML = ps.map((p, i) => `<span style="--c:${COL[p.col][0]}"><i></i>${esc(p.n)}${i ? "" : " picks the game"}</span>`).join("") || `<p>Nobody yet. Connect your phone and you'll show up here.</p>`; $("play").disabled = !ps.length; $("play").style.opacity = ps.length ? 1 : .45; $("play").textContent = ps.length ? ps.length > 1 ? "Start" : "Start with bots" : "Waiting for a phone"; },
+  tell(o = {}) { const g = G && GAMES[G.kind]; for (const [i, p] of ps.entries()) net.send({ s: G ? "play" : "lobby", c: p.col, n: p.n, lead: i ? 0 : 1, g: pick, A: g && g.a, B: g && g.b, ...o }, { to: p.id }); },
+  buzz(p, t, ms = 80) { if (p) net.send({ z: ms, t }, { to: p.id }); },
+  go() { if (!ps.length || G) return; ps.forEach(p => { p.wins = 0; }); G = { round: 0, es: [], bots: [] }; const n = Math.max(0, 4 - ps.length); for (let i = 0; i < n; i++) G.bots.push({ n: BOTN[i], col: COL.findIndex((_, k) => !ps.some(p => p.col === k) && !G.bots.some(b => b.col === k)), wins: 0, bot: 1 }); G.order = Object.keys(GAMES).filter(k => k !== "mix").sort(() => Math.random() - .5); tv.lobby(); tv.round(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
+  round() {
+    const all = ps.concat(G.bots), kind = pick === "mix" ? G.order[G.round % G.order.length] : pick; G.round++; Object.assign(G, { kind, t: 0, st: "ready", wait: 3.4, fx: [], shots: [], gold: [], traps: [], walls: [], R: 390, shake: 0, over: null, spawn: 0, sudden: 0 }); if (kind === "tank") G.walls = yard();
+    const spots = kind === "tank" ? [[150, 140], [W - 150, H - 100], [W - 150, 140], [150, H - 100], [CX, 130], [CX, H - 90], [150, CY]] : all.map((_, i) => [CX + Math.cos(i / all.length * TAU) * 260, CY + Math.sin(i / all.length * TAU) * 260]);
+    G.es = all.map((p, i) => ({ p: p.bot ? null : p, bot: p.bot, src: p, n: p.n, col: p.col, x: spots[i][0], y: spots[i][1], vx: 0, vy: 0, r: kind === "tank" ? 34 : 36, ang: Math.atan2(CY - spots[i][1], CX - spots[i][0]), cd: 0, cb: 0, dash: 0, hp: 3, sh: 0, gold: 0, on: 1, brace: 0, hurt: 0, i: { x: 0, y: 0, a: 0, b: 0 }, think: rnd(0, .4) })); tv.tell({ t: GAMES[kind].n }); snd(440, .12);
+  },
+  end(win) {
+    if (G.over) return; G.over = win || { none: 1 }; G.st = "end"; G.wait = 3.6; if (win) { win.src.wins++; tv.buzz(win.p, "You won the round!", 300); snd(523, .15, "triangle", .1); setTimeout(() => snd(659, .15, "triangle", .1), 130); setTimeout(() => snd(784, .35, "triangle", .1), 260); }
+    if (win && win.src.wins >= 3) { G.champ = win.src; G.wait = 7; }
+  },
+  stop() { G = null; cancelAnimationFrame(raf); c && c.clearRect(0, 0, cv.width, cv.height); tv.lobby(); tv.tell(); },
+};
+function yard() { const s = [[CX - 20, 60, 40, 190], [CX - 20, H - 210, 40, 170], [CX - 330, CY - 25, 210, 50], [CX + 120, CY - 25, 210, 50], [330, 210, 50, 150], [W - 380, 210, 50, 150], [330, H - 300, 50, 150], [W - 380, H - 300, 50, 150]]; return s.map(([x, y, w, h]) => ({ x, y, w, h })); }
+const hitWall = (x, y, r) => G.walls.find(w => x + r > w.x && x - r < w.x + w.w && y + r > w.y && y - r < w.y + w.h);
+const alive = () => G.es.filter(e => e.on), burst = (x, y, col, n = 14, v = 260) => { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), s = rnd(v * .3, v); G.fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: rnd(.3, .7), l: .7, col, r: rnd(4, 10) }); } };
+
+// ---------- computer players ----------
+function bot(e, dt) {
+  e.think -= dt; if (e.think > 0) { e.i.a = 0; return; } e.think = rnd(.12, .34); const foes = alive().filter(o => o !== e), near = foes.sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0]; let tx = CX, ty = CY; e.i.a = 0; e.i.b = 0;
+  if (G.kind === "ring") { const out = Math.hypot(e.x - CX, e.y - CY); if (near && out < G.R * .72) { tx = near.x; ty = near.y; const d = Math.hypot(tx - e.x, ty - e.y); if (d < 190 && e.cd <= 0 && Math.random() < .5) e.i.a = 1; if (near.dash > 0 && d < 150 && Math.random() < .5) e.i.b = 1; } }
+  else if (G.kind === "gold") { const g = G.gold.slice().sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) / a.v - Math.hypot(b.x - e.x, b.y - e.y) / b.v)[0]; if (g) { tx = g.x; ty = g.y; } if (near && near.gold > 5 && Math.hypot(near.x - e.x, near.y - e.y) < 200) { tx = near.x; ty = near.y; if (e.cd <= 0 && Math.random() < .4) e.i.a = 1; } if (e.gold > 6 && Math.random() < .03) e.i.b = 1; }
+  else { if (near) { tx = near.x; ty = near.y; const d = Math.hypot(tx - e.x, ty - e.y); let see = 1; for (let k = 1; k < 12; k++) if (hitWall(e.x + (tx - e.x) * k / 12, e.y + (ty - e.y) * k / 12, 6)) see = 0; const da = Math.abs(angd(e.ang, Math.atan2(ty - e.y, tx - e.x))); if (see && da < .16 && e.cd <= 0 && Math.random() < .55) e.i.a = 1; if (d < 220 && see) { tx = e.x + (tx - e.x) * .02; ty = e.y + (ty - e.y) * .02; } if (!see) { e.turn = e.turn && Math.random() < .93 ? e.turn : rnd(-1.4, 1.4); const a = Math.atan2(ty - e.y, tx - e.x) + e.turn; tx = e.x + Math.cos(a) * 200; ty = e.y + Math.sin(a) * 200; } } if (G.shots.some(s => s.o !== e && Math.hypot(s.x - e.x, s.y - e.y) < 130) && Math.random() < .3) e.i.b = 1; }
+  const d = Math.hypot(tx - e.x, ty - e.y) || 1, sp = G.kind === "tank" ? .8 : .85; e.i.x = (tx - e.x) / d * sp; e.i.y = (ty - e.y) / d * sp; if (G.kind === "tank" && d < 8) { e.i.x *= .3; e.i.y *= .3; }
+}
+const angd = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+
+// ---------- one step of the game ----------
+function step(dt) {
+  G.shake = Math.max(0, G.shake - dt * 30); for (const f of G.fx) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= .95; f.vy *= .95; } G.fx = G.fx.filter(f => f.t > 0);
+  if (G.st !== "play") { const w = Math.ceil(G.wait); G.wait -= dt; if (G.st === "ready" && Math.ceil(G.wait) !== w) snd(G.wait <= 0 ? 880 : 440, .14); if (G.wait <= 0) { if (G.st === "ready") { G.st = "play"; ps.forEach(p => { p.pa = 0; }); } else if (G.champ) return tv.stop(); else return tv.round(); } if (G.st === "ready") return; }
+  const live = G.st === "play"; if (live) G.t += dt; const es = alive();
+  for (const e of es) {
+    if (e.p) { const p = e.p; e.i.x = p.x; e.i.y = p.y; e.i.a = p.pa || 0; p.pa = 0; e.i.b = p.b; } else if (live) bot(e, dt); if (!live) e.i = { x: 0, y: 0, a: 0, b: 0 };
+    e.cd -= dt; e.cb -= dt; e.dash -= dt; e.sh -= dt; e.hurt -= dt; const m = Math.min(1, Math.hypot(e.i.x, e.i.y)), dir = Math.atan2(e.i.y, e.i.x);
+    if (G.kind === "tank") {
+      if (m > .15) { e.ang += clamp(angd(e.ang, dir), -4.6 * dt, 4.6 * dt); const go = Math.abs(angd(e.ang, dir)) < 1 ? m * 215 : 0; e.vx = Math.cos(e.ang) * go; e.vy = Math.sin(e.ang) * go; } else e.vx = e.vy = 0;
+      const nx = e.x + e.vx * dt, ny = e.y + e.vy * dt; if (!hitWall(nx, e.y, 28)) e.x = clamp(nx, 60, W - 60); if (!hitWall(e.x, ny, 28)) e.y = clamp(ny, 90, H - 45);
+      if (e.i.a && e.cd <= 0) { e.cd = .75; const x = e.x + Math.cos(e.ang) * 40, y = e.y + Math.sin(e.ang) * 40; if (!hitWall(x, y, 6)) G.shots.push({ x, y, vx: Math.cos(e.ang) * 560, vy: Math.sin(e.ang) * 560, o: e, b: 2, t: 4 }); snd(190, .16, "sawtooth", .06, 60); }
+      if (e.i.b && e.cb <= 0) { e.cb = 6; e.sh = 1.3; snd(520, .2, "sine", .07, 780); }
+    } else {
+      e.brace = G.kind === "ring" && e.i.b && e.dash <= 0 ? 1 : 0; const acc = e.brace ? 380 : 1750, f = Math.exp(-(e.brace ? 6 : e.dash > 0 ? 1.4 : 4.2) * dt); if (e.dash <= 0) { e.vx += e.i.x * acc * dt; e.vy += e.i.y * acc * dt; } e.vx *= f; e.vy *= f; if (m > .15 && e.dash <= 0) e.ang += angd(e.ang, dir) * Math.min(1, dt * 14);
+      if (e.i.a && e.cd <= 0 && !e.brace) { e.cd = 1.15; e.dash = .2; e.hit = null; const a = m > .15 ? dir : e.ang; e.ang = a; e.vx = Math.cos(a) * 980; e.vy = Math.sin(a) * 980; snd(240, .14, "triangle", .08, 520); }
+      if (G.kind === "gold" && e.i.b && e.cb <= 0 && e.gold >= 2) { e.cb = 3; e.gold -= 2; G.traps.push({ x: e.x, y: e.y, o: e, arm: .6 }); snd(300, .12); }
+      e.x += e.vx * dt; e.y += e.vy * dt; if (G.kind === "gold") { if (e.x < 60 || e.x > W - 60) e.vx *= -.5; if (e.y < 100 || e.y > H - 50) e.vy *= -.5; e.x = clamp(e.x, 60, W - 60); e.y = clamp(e.y, 100, H - 50); }
+    }
+  }
+  for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++) {
+    const a = es[i], b = es[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, o = a.r + b.r - d; if (o <= 0) continue; const nx = dx / d, ny = dy / d; if (G.kind === "tank") { if (!hitWall(a.x - nx * o / 2, a.y - ny * o / 2, 28)) { a.x -= nx * o / 2; a.y -= ny * o / 2; } if (!hitWall(b.x + nx * o / 2, b.y + ny * o / 2, 28)) { b.x += nx * o / 2; b.y += ny * o / 2; } continue; }
+    a.x -= nx * o / 2; a.y -= ny * o / 2; b.x += nx * o / 2; b.y += ny * o / 2; const v = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (v <= 0) continue; const ma = a.brace ? 3.4 : 1, mb = b.brace ? 3.4 : 1, k = 1.75 * v / (ma + mb); a.vx -= k * mb * nx; a.vy -= k * mb * ny; b.vx += k * ma * nx; b.vy += k * ma * ny;
+    if (v > 420) { G.shake = 9; burst((a.x + b.x) / 2, (a.y + b.y) / 2, "#fff", 8); snd(110, .15, "square", .08, 60); for (const [x, y] of [[a, b], [b, a]]) if (x.dash > -.1 && x.hit !== y) { x.hit = y; y.hurt = .3; tv.buzz(y.p, "", 90); if (G.kind === "gold" && y.gold) { const n = Math.ceil(y.gold / 3); y.gold -= n; for (let q = 0; q < Math.min(n, 12); q++) { const an = rnd(0, TAU); G.gold.push({ x: clamp(y.x + Math.cos(an) * rnd(60, 130), 70, W - 70), y: clamp(y.y + Math.sin(an) * rnd(60, 130), 110, H - 60), v: q === 11 ? n - 11 : 1, wait: .35 }); } } } }
+  }
+  if (G.kind === "ring") {
+    if (live) G.R = Math.max(150, 390 - Math.max(0, G.t - 6) * 6.5); for (const e of es) if (Math.hypot(e.x - CX, e.y - CY) > G.R + 14) { e.on = 0; e.fall = .6; burst(e.x, e.y, "#9fd8ff", 22, 330); snd(420, .5, "sine", .09, 80); tv.buzz(e.p, "Splash! You're out this round.", 250); }
+    if (live) { const a = alive(); if (a.length < 2) tv.end(a[0]); }
+  } else if (G.kind === "tank") {
+    for (const s of G.shots) { s.t -= dt; for (const ax of ["x", "y"]) { const o = s[ax]; s[ax] += s["v" + ax] * dt; if (hitWall(s.x, s.y, 7) || s.x < 34 || s.x > W - 34 || s.y < 64 || s.y > H - 22) { s[ax] = o; s["v" + ax] *= -1; if (--s.b < 0) s.t = 0; else { snd(700, .04, "square", .03); s.o2 = 1; } } }
+      if (live) for (const e of es) if (e.on && s.t > 0 && (e !== s.o || s.o2) && Math.hypot(e.x - s.x, e.y - s.y) < e.r) { s.t = 0; if (e.sh > 0) { snd(900, .1, "sine", .06); break; } e.hp--; e.hurt = .35; G.shake = 7; burst(s.x, s.y, "#ffb238", 12); snd(90, .22, "sawtooth", .09, 40); tv.buzz(e.p, "", 120); if (e.hp <= 0) { e.on = 0; burst(e.x, e.y, COL[e.col][0], 34, 480); tv.buzz(e.p, "Your tank is wrecked.", 300); } break; } }
+    G.shots = G.shots.filter(s => s.t > 0); if (live) { const a = alive(); if (a.length < 2) tv.end(a[0]); else if (G.t > 75) { const h = Math.max(...a.map(e => e.hp)), b = a.filter(e => e.hp === h); if (b.length === 1) tv.end(b[0]); else if (!G.sudden) { G.sudden = 1; a.forEach(e => { e.hp = 1; }); } if (G.t > 110) tv.end(null); } }
+  } else {
+    if (live) { G.spawn -= dt; if (G.spawn <= 0 && G.gold.length < 26) { G.spawn = rnd(.25, .6); const big = Math.random() < .1; G.gold.push({ x: rnd(90, W - 90), y: rnd(130, H - 80), v: big ? 5 : 1, wait: 0 }); } }
+    for (const g of G.gold) { g.wait -= dt; if (g.wait > 0 || !live) continue; const e = es.find(e => Math.hypot(e.x - g.x, e.y - g.y) < e.r + 18); if (e) { e.gold += g.v; g.got = 1; snd(g.v > 1 ? 990 : 760, .09, "triangle", .07, g.v > 1 ? 1480 : 1100); } } G.gold = G.gold.filter(g => !g.got);
+    for (const t of G.traps) { t.arm -= dt; if (t.arm > 0) continue; const e = es.find(e => e !== t.o && Math.hypot(e.x - t.x, e.y - t.y) < e.r + 20); if (e) { t.got = 1; const n = Math.min(e.gold, 4); e.gold -= n; t.o.gold += n; e.vx *= -.6; e.vy *= -.6; e.hurt = .4; G.shake = 6; burst(t.x, t.y, "#ff6b5a", 18); snd(140, .25, "sawtooth", .08, 50); tv.buzz(e.p, n ? `Trapped! ${t.o.n} took ${n} gold.` : "Trapped!", 200); } } G.traps = G.traps.filter(t => !t.got);
+    if (live && G.t > 45) { const s = es.slice().sort((a, b) => b.gold - a.gold); if (s.length < 2 || s[0].gold > s[1].gold) tv.end(s[0]); }   // a tie keeps going until someone is ahead
+  }
+}
+
+// ---------- drawing ----------
+function guy(e) {
+  const col = COL[e.col][0]; c.save(); c.translate(e.x, e.y); c.fillStyle = "#0004"; c.beginPath(); c.ellipse(5, 9, e.r, e.r * .92, 0, 0, TAU); c.fill(); c.rotate(e.ang); if (e.dash > 0) { c.fillStyle = "#ffffff55"; c.beginPath(); c.moveTo(-e.r, -22); c.lineTo(-e.r - 70, 0); c.lineTo(-e.r, 22); c.fill(); }
+  const sq = e.dash > 0 ? 1.18 : e.brace ? .92 : 1; c.scale(sq, 2 - sq); c.lineWidth = 6; c.strokeStyle = e.brace ? "#fff" : "#12151d"; c.fillStyle = e.hurt > 0 ? "#fff" : col; c.beginPath(); c.arc(0, 0, e.r, 0, TAU); c.fill(); c.stroke(); c.fillStyle = "#12151d"; c.beginPath(); c.roundRect(4, -20, 24, 40, 11); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(15, -9, 5, 0, TAU); c.arc(15, 9, 5, 0, TAU); c.fill(); c.restore();
+}
+function tank(e) {
+  const col = COL[e.col][0]; c.save(); c.translate(e.x, e.y); c.rotate(e.ang); c.fillStyle = "#0004"; c.fillRect(-32, -22, 72, 56); c.fillStyle = "#1c2018"; c.fillRect(-36, -32, 72, 14); c.fillRect(-36, 18, 72, 14); c.fillStyle = e.hurt > 0 ? "#fff" : col; c.strokeStyle = "#1c2018"; c.lineWidth = 5; c.beginPath(); c.roundRect(-32, -23, 64, 46, 7); c.fill(); c.stroke(); c.fillStyle = "#1c2018"; c.fillRect(6, -6, 42, 12); c.fillStyle = col; c.beginPath(); c.arc(-2, 0, 15, 0, TAU); c.fill(); c.stroke(); c.restore();
+  if (e.sh > 0) { c.strokeStyle = "#bfeaff"; c.lineWidth = 5; c.beginPath(); c.arc(e.x, e.y, 50, 0, TAU); c.stroke(); } for (let i = 0; i < 3; i++) { c.fillStyle = i < e.hp ? "#ff5a5a" : "#0006"; c.fillRect(e.x - 26 + i * 18, e.y + 46, 15, 7); }
+}
+const text = (t, x, y, s, col = "#fff", al = "center") => { c.font = `400 ${s}px "Lilita One",system-ui`; c.textAlign = al; c.textBaseline = "middle"; c.lineJoin = "round"; c.lineWidth = s / 6; c.strokeStyle = "#0b0e14"; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
+function draw() {
+  const w = cv.clientWidth, h = cv.clientHeight, dp = Math.min(devicePixelRatio || 1, 1.5); if (cv.width !== Math.round(w * dp) || cv.height !== Math.round(h * dp)) { cv.width = Math.round(w * dp); cv.height = Math.round(h * dp); } c = cv.getContext("2d"); const k = Math.min(cv.width / W, cv.height / H);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = { ring: "#123a5c", tank: "#3d472e", gold: "#38231a" }[G.kind]; c.fillRect(0, 0, cv.width, cv.height); c.setTransform(k, 0, 0, k, (cv.width - W * k) / 2 + rnd(-G.shake, G.shake) * k, (cv.height - H * k) / 2 + rnd(-G.shake, G.shake) * k);
+  if (G.kind === "ring") { c.strokeStyle = "#1d5079"; c.lineWidth = 5; const o = performance.now() / 900; for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(CX, CY, G.R + 40 + i * 70 + Math.sin(o + i) * 9, 0, TAU); c.stroke(); } c.fillStyle = "#0c2a44"; c.beginPath(); c.arc(CX + 6, CY + 20, G.R + 4, 0, TAU); c.fill(); c.fillStyle = "#b98f51"; c.beginPath(); c.arc(CX, CY + 9, G.R, 0, TAU); c.fill(); c.fillStyle = "#e8c98a"; c.beginPath(); c.arc(CX, CY, G.R, 0, TAU); c.fill(); c.strokeStyle = "#d3ae6b"; c.lineWidth = 7; c.beginPath(); c.arc(CX, CY, G.R * .62, 0, TAU); c.stroke(); c.beginPath(); c.arc(CX, CY, G.R * .26, 0, TAU); c.stroke(); }
+  else { c.fillStyle = G.kind === "tank" ? "#57633f" : "#4a2f22"; c.fillRect(30, 60, W - 60, H - 80); c.strokeStyle = G.kind === "tank" ? "#4d5838" : "#553728"; c.lineWidth = 4; for (let x = 130; x < W - 40; x += 100) { c.beginPath(); c.moveTo(x, 62); c.lineTo(x, H - 22); c.stroke(); } for (let y = 160; y < H - 30; y += 100) { c.beginPath(); c.moveTo(32, y); c.lineTo(W - 32, y); c.stroke(); } c.strokeStyle = G.kind === "tank" ? "#2f3725" : "#2a1810"; c.lineWidth = 12; c.strokeRect(30, 60, W - 60, H - 80); }
+  for (const q of G.walls) { c.fillStyle = "#1f2618"; c.fillRect(q.x + 5, q.y + 12, q.w, q.h); c.fillStyle = "#8a937a"; c.fillRect(q.x, q.y, q.w, q.h); c.fillStyle = "#a4ad92"; c.fillRect(q.x, q.y, q.w, q.h - 12 > 0 ? q.h - 12 : q.h); }
+  for (const t of G.traps) { c.fillStyle = "#1a0f0a"; c.beginPath(); c.arc(t.x, t.y, 24, 0, TAU); c.fill(); c.strokeStyle = COL[t.o.col][0]; c.lineWidth = 5; c.setLineDash([9, 7]); c.beginPath(); c.arc(t.x, t.y, 24, 0, TAU); c.stroke(); c.setLineDash([]); }
+  for (const g of G.gold) { c.fillStyle = "#0004"; c.beginPath(); c.arc(g.x + 3, g.y + 5, 15, 0, TAU); c.fill(); if (g.v > 1) { c.fillStyle = "#5fe0ff"; c.strokeStyle = "#0d4a5c"; c.lineWidth = 4; c.beginPath(); c.moveTo(g.x, g.y - 24); c.lineTo(g.x + 19, g.y); c.lineTo(g.x, g.y + 24); c.lineTo(g.x - 19, g.y); c.closePath(); c.fill(); c.stroke(); } else { c.fillStyle = "#ffd23f"; c.strokeStyle = "#8a6410"; c.lineWidth = 4; c.beginPath(); c.arc(g.x, g.y, 14, 0, TAU); c.fill(); c.stroke(); } }
+  for (const s of G.shots) { c.fillStyle = "#fff3c4"; c.beginPath(); c.arc(s.x, s.y, 9, 0, TAU); c.fill(); }
+  for (const e of alive()) { G.kind === "tank" ? tank(e) : guy(e); text(e.n + (G.kind === "gold" ? "  " + e.gold : ""), e.x, e.y - e.r - 22, 27); if (e.p && G.st === "ready") { c.fillStyle = "#fff"; const y = e.y - e.r - 48 + Math.sin(performance.now() / 160) * 6; c.beginPath(); c.moveTo(e.x - 13, y - 14); c.lineTo(e.x + 13, y - 14); c.lineTo(e.x, y + 4); c.fill(); } }
+  for (const f of G.fx) { c.globalAlpha = Math.min(1, f.t / .4); c.fillStyle = f.col; c.fillRect(f.x - f.r / 2, f.y - f.r / 2, f.r, f.r); } c.globalAlpha = 1;
+  const all = ps.concat(G.bots), cw = Math.min(215, (W - 300) / all.length); all.forEach((p, i) => { const x = 34 + i * cw; c.fillStyle = COL[p.col][0]; c.beginPath(); c.arc(x + 14, 29, 13, 0, TAU); c.fill(); text(p.n.slice(0, 9), x + 34, 30, 25, "#fff", "left"); for (let q = 0; q < 3; q++) { c.fillStyle = q < p.wins ? "#ffd23f" : "#0007"; c.beginPath(); c.arc(x + 14 + q * 17, 53, 6, 0, TAU); c.fill(); } });
+  if (G.st === "play" && G.kind !== "ring") text(String(Math.max(0, Math.ceil((G.kind === "gold" ? 45 : 75) - G.t))), W / 2 + (W / 2 - 190), 32, 40, "#ffd23f"); if (G.sudden && G.kind === "tank" && G.t < 79) text("Sudden death: one hit", CX, 200, 64, "#ff8a6b");
+  if (G.st === "ready") { text(GAMES[G.kind].n, CX, CY - 130, 120, "#ffb238"); text(GAMES[G.kind].d, CX, CY - 45, 42); text(String(Math.max(1, Math.ceil(G.wait))), CX, CY + 70, 130); }
+  if (G.st === "end") { const o = G.over; text(G.champ ? `${G.champ.n} wins it all` : o.none ? "Nobody wins that one" : `${o.n} wins the round`, CX, CY - 30, G.champ ? 130 : 96, o.none ? "#fff" : COL[o.col][0]); if (G.champ && Math.random() < .4) burst(rnd(200, W - 200), rnd(100, 500), COL[Math.random() * 7 | 0][0], 16, 380); }
+}
+function loop(t) { if (!G) return; let dt = Math.min(.1, (t - last) / 1000); last = t; while (dt > 0 && G) { step(Math.min(dt, 1 / 60)); dt -= 1 / 60; } if (!G) return; draw(); raf = requestAnimationFrame(loop); }
+
+// ---------- the phone ----------
+const pad = {
+  st: { x: 0, y: 0, b: 0 }, sent: "", v: {},
+  start(n) {
+    $("pad").hidden = false; $("pn").textContent = n.name; $("msg").textContent = "Look at the big screen"; pad.v = {};
+    $("pbye").onclick = () => quit(); $("full").hidden = !document.documentElement.requestFullscreen; $("full").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
+    n.on(m => { if (m.z) { if (navigator.vibrate) navigator.vibrate(m.z); if (m.t) pad.msg(m.t); return; } if (m.s) { pad.v = m; pad.draw(); if (m.t) pad.msg(m.t); } });
+    clearInterval(pad.t); let quiet = 0; pad.t = setInterval(() => { const s = pad.st, i = [Math.round(s.x * 100), Math.round(s.y * 100), s.b], k = i.join(); if (k === pad.sent && ++quiet < 15) return; quiet = 0; pad.sent = k; net.send({ i }, { lossy: "i" }); }, 33); pad.draw();
+  },
+  now() { pad.sent = ""; const s = pad.st; net && net.send({ i: [Math.round(s.x * 100), Math.round(s.y * 100), s.b] }); },   // a button press goes straight away, and is never skipped
+  msg(t) { $("msg").textContent = t; clearTimeout(pad.mt); pad.mt = setTimeout(() => { $("msg").textContent = ""; }, 3500); },
+  draw() {
+    const v = pad.v, play = v.s === "play"; $("pad").style.setProperty("--c", (COL[v.c] || ["#ffb238"])[0]); if (v.n) $("pn").textContent = v.n; $("ctl").hidden = !play; $("pm").hidden = play;
+    if (play) { $("bA").innerHTML = `<span>${v.A[0]}<small>${v.A[1]}</small></span>`; $("bB").innerHTML = `<span>${v.B[0]}<small>${v.B[1]}</small></span>`; return; }
+    $("pm").innerHTML = v.lead ? `<p>You pick the game</p>${Object.entries(GAMES).map(([k, g]) => `<button data-g="${k}" class="${k === v.g ? "on" : ""}">${g.n}</button>`).join("")}<button class="go" id="pg">Start</button>` : v.s ? `<p>You're in. ${v.g ? `Next up: <b>${GAMES[v.g].n}</b>.` : ""} The first player starts the game.</p>` : `<p>Connecting to the big screen…</p>`;
+    $("pm").querySelectorAll("[data-g]").forEach(b => b.onclick = () => net.send({ g: b.dataset.g })); if ($("pg")) $("pg").onclick = () => net.send({ go: 1 });
+  },
+};
+{ const s = $("stick"), nub = $("nub"); let id = null, ox = 0, oy = 0; const set = (x, y) => { pad.st.x = x; pad.st.y = y; };
+  s.onpointerdown = e => { if (id !== null) return; id = e.pointerId; s.setPointerCapture(id); const r = s.getBoundingClientRect(); ox = e.clientX; oy = e.clientY; nub.style.left = ox - r.left + "px"; nub.style.top = oy - r.top + "px"; };   // the stick starts wherever your thumb lands
+  s.onpointermove = e => { if (e.pointerId !== id) return; let x = (e.clientX - ox) / 62, y = (e.clientY - oy) / 62; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } nub.style.transform = `translate(${x * 46}px,${y * 46}px)`; set(x, y); };
+  const up = e => { if (e.pointerId !== id) return; id = null; nub.style.cssText = ""; set(0, 0); pad.now(); }; s.onpointerup = s.onpointercancel = up;
+  for (const b of [$("bA"), $("bB")]) { const k = +b.dataset.b, off = () => { if (!(pad.st.b & k)) return; pad.st.b &= ~k; b.classList.remove("d"); pad.now(); }; b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); pad.st.b |= k; b.classList.add("d"); pad.now(); if (navigator.vibrate) navigator.vibrate(12); }; b.onpointerup = b.onpointercancel = off; }
+  addEventListener("contextmenu", e => { if (net) e.preventDefault(); }); }
+function quit(why) { cancelAnimationFrame(raf); clearInterval(pad.t); removeEventListener("keydown", tv.key); G = null; const n = net; net = null; if (n) { n.onEnd = null; n.leave(); } $("tv").hidden = $("pad").hidden = true; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); Nearby.menu(opts, why); }
+opts = { id: "screen", title: "Big Screen", color: "#ffb238", help: "Open this on a TV, laptop or tablet. Up to 7 phones join as gamepads, and the game plays on the big screen.", hostLabel: "Use this as the big screen", hostName: "Screen",
+  offline: "To play with no internet, the tablet and every phone", start: n => { net = n; Nearby.awake(); n.onEnd = quit; if (n.host) { tv.start(n); tv.lobby(); } else pad.start(n); } };
+document.documentElement.style.setProperty("--nbg", "#10141c"); Nearby.menu(opts);
+</script></body></html>

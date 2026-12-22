@@ -1,4 +1,4 @@
-// Group rooms for DREX: one host, everyone else joins them. Used by Dungeon Party and Place Map.
+// Group rooms for DREX: one host, everyone else joins them. Used by Dungeon Party, Place Map, Werewolf at the Table, Big Screen and Nearby Chat.
 //  - online: found with a room code (Supabase realtime sets it up, then the phones talk directly over WebRTC when they can)
 //  - Bluetooth: only inside the DREX Nearby Android app, which provides window.DrexBLE (web pages can't do phone-to-phone Bluetooth)
 // Everything goes through the host: a guest's message reaches the host, the host's messages reach the guests.
@@ -175,21 +175,21 @@ const Nearby = (() => {
       <h2>Online</h2><button class="${BLE ? "" : "go "}full" id="nbH">${opts.hostLabel}</button>
       <div class="r" style="margin-top:8px"><input id="nbC" maxlength="${L}" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"><button class="s" id="nbJ">Join</button></div>
       ${opts.listed ? `<h2>Open right now</h2><div id="nbL"><div class="none">Looking…</div></div>` : ""}
-      ${BLE || !android ? "" : `<h2>Bluetooth</h2><p style="margin:0">To play with no internet, everyone nearby needs the <a href="${APK}" target="_blank" rel="noopener">DREX Nearby app</a> (Android).</p>`}</div>`;
+      ${BLE || !android ? "" : `<h2>Bluetooth</h2><p style="margin:0">${opts.offline || "To play with no internet, everyone nearby"} needs the <a href="${APK}" target="_blank" rel="noopener">DREX Nearby app</a> (Android).</p>`}</div>`;
     const $ = s => el.querySelector(s);
     const shut = () => { list && list.close(); list = null; if (scan) { BLE.stop(); scan = false; } };
     const name = () => { const n = cleanName($("#nbN").value); if (!n) { $("#nbN").focus(); $("#nbN").placeholder = "Type a name first"; return null; } store.set("drex-nearby-name", n); return n; };
     $("#nbN").oninput = () => store.set("drex-nearby-name", cleanName($("#nbN").value));
     const busy = t => { el.innerHTML = `<div class="in"><h1>${opts.title}</h1><p>${esc(t)}</p></div>`; };
-    const run = (t, go) => { const n = name(); if (!n) return; shut(); busy(t); Promise.resolve().then(() => go(n)).then(net => { el.hidden = true; opts.start(net); }, e => { bleOn = null; menu(opts, e.message); }); };
+    const run = (t, go, dflt) => { const n = dflt && !cleanName($("#nbN").value) ? dflt : name(); if (!n) return; shut(); busy(t); Promise.resolve().then(() => go(n)).then(net => { el.hidden = true; opts.start(net); }, e => { bleOn = null; menu(opts, e.message); }); };
     if (opts.solo) $("#nbS").onclick = () => { const n = name(); if (!n) return; shut(); el.hidden = true; opts.solo(n); };
-    $("#nbH").onclick = () => run("Opening your room…", n => online(opts, n, newCode(L), true));
+    $("#nbH").onclick = () => run("Opening your room…", n => online(opts, n, newCode(L), true), opts.hostName);
     const join = code => run("Joining " + code + "…", n => online(opts, n, code, false));
     const typed = () => { const c = $("#nbC").value.trim().toUpperCase(); if (c.length === L) join(c); else $("#nbC").focus(); };
     $("#nbJ").onclick = typed; $("#nbC").onkeydown = e => { if (e.key === "Enter") typed(); };
     if (BLE) {
       const perm = BLE.ready.bind(BLE), asked = go => { const why = perm(); if (why) menu(opts, why); else go(); };
-      $("#nbBH").onclick = () => asked(() => run("Starting Bluetooth…", n => bleHost(opts, n)));
+      $("#nbBH").onclick = () => asked(() => run("Starting Bluetooth…", n => bleHost(opts, n), opts.hostName));
       $("#nbBS").onclick = () => asked(() => {
         const n = name(); if (!n) return; scan = true; const seen = new Map(), box = $("#nbBL"); box.innerHTML = `<div class="none">Searching nearby…</div>`;
         bleOn = (ev, a, b) => {
@@ -219,5 +219,22 @@ const Nearby = (() => {
     try { if (navigator.share) { await navigator.share({ title: opts.title, text, url }); return ""; } } catch (e) { if (e.name === "AbortError") return ""; }
     try { await navigator.clipboard.writeText(text + " " + url); return "Link copied"; } catch (e) { return "Code: " + net.code; }
   }
-  return { menu, hide() { el.hidden = true; }, share, esc, makeNet, store, get ble() { return !!BLE; } };
+  // reads lines out loud: Titan (only on the owner's phone), else the phone's own voice. Resolves when it's done; false if there is no voice
+  const NAT = window.DrexSay || null; let saying = null, vox = null; window.DrexSay_on = () => { if (saying) { const r = saying; saying = null; r(true); } };
+  try { speechSynthesis.getVoices(); } catch (e) {}
+  const talker = {
+    async who() { try { const T = window.parent !== window && window.parent.DrexNarrator; if (T && await T.ok()) return vox = "titan"; } catch (e) {} return vox = NAT || window.speechSynthesis ? "phone" : ""; },
+    async say(text) {
+      if (vox === null) await talker.who(); talker.stop();
+      if (vox === "titan") { try { if (await window.parent.DrexNarrator.say(text)) return true; } catch (e) {} }
+      if (NAT) return new Promise(r => { saying = r; const t = setTimeout(() => { if (saying === r) { saying = null; r(true); } }, 3000 + text.length * 110); NAT.say(text, .92, .75); });
+      if (!window.speechSynthesis) return false;
+      return new Promise(r => { const u = talker.u = new SpeechSynthesisUtterance(text), en = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)), v = en.find(x => /daniel|arthur|google uk english male|ryan|george/i.test(x.name)) || en.find(x => /GB/.test(x.lang)) || en[0]; if (v) u.voice = v; u.lang = v ? v.lang : "en-GB"; u.rate = .92; u.pitch = .75;
+        const t = setTimeout(() => r(true), 3000 + text.length * 110), ok = () => { clearTimeout(t); r(true); }; u.onend = ok; u.onerror = () => { clearTimeout(t); r(false); }; speechSynthesis.speak(u); });
+    },
+    stop() { saying = null; try { if (NAT) NAT.stop(); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} },
+  };
+  let lock = null; const awake = async () => { try { if (navigator.wakeLock && document.visibilityState === "visible") lock = await navigator.wakeLock.request("screen"); } catch (e) {} };
+  document.addEventListener("visibilitychange", () => { if (lock) awake(); });
+  return { talker, awake, cleanName, menu, hide() { el.hidden = true; }, share, esc, makeNet, store, get ble() { return !!BLE; } };
 })();
