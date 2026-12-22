@@ -1,0 +1,151 @@
+-- The map: a canyon of six areas with a belt every 20 metres, and the plaza with everyone's workshop.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Rules = require(Shared:WaitForChild("Rules"))
+local Data = require(Shared:WaitForChild("RobotData"))
+local Robots = require(Shared:WaitForChild("Robots"))
+local S, hex = Rules.S, Robots.hex
+local W = { PLOTS = 12, TOP = 4 }
+local FLOOR = { { "c98a5b", "bb7b4c" }, { "f7c9b4", "e98fa3" }, { "8fd694", "ffe08a" }, { "4aa5b8", "3b8fa6" }, { "5c3540", "4c2a35" }, { "4a3b94", "3d2f80" } }
+local WALL = { { "b5653a", "8f4a2c", "d0824a" }, { "ff8aa5", "fff0e0", "5fc7c2" }, { "ff5b5b", "4b8dff", "ffd23f" }, { "2f8fae", "ff8f70", "79d7c4" }, { "5a2f36", "3b2530", "8d3a2a" }, { "5b3fc0", "8a5cf0", "2f2470" } }
+local rng = Random.new(7)
+local function r() return rng:NextNumber() end
+
+function W.build()
+	local map = Instance.new("Folder")
+	map.Name = "Map"
+	local function part(name, size, cf, c, solid, parent)
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.CFrame = name, size, cf
+		p.Color = typeof(c) == "string" and hex(c) or c
+		p.Material = Enum.Material.SmoothPlastic
+		p.Anchored = true
+		p.CanCollide = solid ~= false
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Parent = parent or map
+		return p
+	end
+	local function sign(p, face, text, c, font)
+		local g = Instance.new("SurfaceGui")
+		g.Face = face
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = 20
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Font = font or Enum.Font.FredokaOne
+		t.TextScaled = true
+		t.TextColor3 = hex(c)
+		t.Text = text
+		t.Parent = g
+		g.Parent = p
+		return t
+	end
+	-- canyon floor, in checks
+	local wide = (Rules.HALF * 2 + 8) * S
+	local cell = wide / 5
+	for row = 0, math.ceil(430 * S / cell) do
+		local z = -(row + 0.5) * cell
+		local zone = Rules.zoneAt(-z / S)
+		for col = 0, 4 do part("Floor", Vector3.new(cell, 1, cell), CFrame.new((col - 2) * cell, -0.5, z), FLOOR[zone + 1][(row + col) % 2 + 1]) end
+	end
+	-- walls of soft coloured crates
+	for z = -4, -430, -6 do
+		local zone = Rules.zoneAt(-z)
+		for _, side in ipairs({ -1, 1 }) do
+			for y = 0, 3 do
+				local c = hex(WALL[zone + 1][rng:NextInteger(1, 3)]):Lerp(Color3.new(0, 0, 0), 0.18 - y * 0.05 + r() * 0.08)
+				part("Crate", Vector3.new(9.4, 7.7, 9.4), CFrame.new(side * (Rules.HALF + 3.2 + y * 1.1 + r() * 1.4) * S, (y * 4.9 + 2.3) * S, z * S) * CFrame.Angles(0, (r() - 0.5) * 0.14, (r() - 0.5) * 0.05), c, y == 0)
+			end
+		end
+	end
+	-- belts with a tunnel at each end
+	for i = 1, Rules.LANES do
+		local z = -Rules.laneZ(i) * S
+		part("Belt", Vector3.new(Rules.HALF * 2 * S + 3, 0.7, 7.2), CFrame.new(0, 0.1, z), "2b2f3d")
+		for _, e in ipairs({ -1, 1 }) do
+			part("Edge", Vector3.new(Rules.HALF * 2 * S + 3, 0.8, 0.45), CFrame.new(0, 0.12, z + e * 3.6), "ffcf3f", false)
+			local x = e * (Rules.HALF + 0.3) * S
+			part("Tunnel", Vector3.new(2.6, 8.6, 10), CFrame.new(x, 4.3, z), "241a3d", false)
+			part("Frame", Vector3.new(3.2, 1.4, 12), CFrame.new(x, 9, z), "ffd23f", false)
+			for _, q in ipairs({ -1, 1 }) do part("Frame", Vector3.new(3.2, 9, 1.3), CFrame.new(x, 4.5, z + q * 5.4), "ffd23f", false) end
+		end
+	end
+	-- gates and scenery for each area
+	local gates = Instance.new("Folder")
+	gates.Name = "Gates"
+	gates.Parent = map
+	for i, zone in ipairs(Rules.ZONES) do
+		local z0 = -(10 + (i - 1) * 60)
+		if i > 1 then
+			local g = Instance.new("Model")
+			g.Name = "Gate" .. i
+			for _, e in ipairs({ -1, 1 }) do
+				part("Post", Vector3.new(3.2, 24, 3.2), CFrame.new(e * 17 * S, 12, z0 * S), WALL[i][1], false, g)
+				part("Ball", Vector3.new(4.4, 4.4, 4.4), CFrame.new(e * 17 * S, 24.5, z0 * S), zone.c, false, g).Shape = Enum.PartType.Ball
+			end
+			part("Bar", Vector3.new(54, 3, 2), CFrame.new(0, 21.5, z0 * S - 1), WALL[i][3], false, g)
+			local board = part("Board", Vector3.new(35, 6.4, 0.6), CFrame.new(0, 21.5, z0 * S + 0.6), "241a3d", false, g)
+			sign(board, Enum.NormalId.Back, string.upper(zone.name), zone.c)
+			g.Parent = gates
+		end
+		for k, prop in ipairs(Data.PROPS[i]) do
+			local flip = k == 2 and -1 or 1
+			for _, q in ipairs({ { -15.5, 9 }, { 15.5, 29 }, { -15.5, 49 } }) do
+				Robots.static(prop, CFrame.new((q[1] * flip + (r() - 0.5) * 2) * S, 0, (z0 - q[2] - (k == 2 and 2 or 0)) * S) * CFrame.Angles(0, r() * 0.8 - 0.4, 0), S * (1 + r() * 0.3), map, false)
+			end
+		end
+	end
+	-- the plaza
+	local TOP, LEN, HW = W.TOP, 164, 60
+	for ix = -4, 3 do for iz = 0, 10 do part("Plaza", Vector3.new(15, 6, 15), CFrame.new((ix + 0.5) * 15, TOP - 3, 2 + (iz + 0.5) * 15), (ix + iz) % 2 == 0 and "6b4fa8" or "7a5cbc") end end
+	part("Lip", Vector3.new(HW * 2, 1, 1.6), CFrame.new(0, TOP + 0.1, 2.6), "ffd23f")
+	local guard = part("Guard", Vector3.new(HW * 2, 40, 1), CFrame.new(0, TOP + 20, 1.4), "ffffff") -- invisible: nobody falls into the canyon
+	guard.Transparency = 1
+	guard.CanQuery = false
+	for _, e in ipairs({ -1, 1 }) do
+		for z = 6, LEN, 12 do for y = 0, 2 do part("Crate", Vector3.new(11, 9, 11.8), CFrame.new(e * (HW + 5.5 + y * 1.2), TOP + 4 + y * 9, z + r()) * CFrame.Angles(0, (r() - 0.5) * 0.1, 0), hex(WALL[6][rng:NextInteger(1, 3)]):Lerp(Color3.new(), 0.1 + r() * 0.12)) end end
+		for y = 0, 2 do part("Crate", Vector3.new(24, 9, 10), CFrame.new(e * 54, TOP - 1 + y * 9, -3), hex(WALL[1][y + 1]):Lerp(Color3.new(), 0.1)) end
+	end
+	local back = part("Back", Vector3.new(HW * 2 + 24, 34, 3), CFrame.new(0, TOP + 15, LEN + 4), "3f2d73")
+	local title = part("Title", Vector3.new(76, 17, 1), CFrame.new(0, TOP + 19, LEN + 2), "241a3d", false)
+	sign(title, Enum.NormalId.Front, "MAGNET FOR\nROBOTS", "ffd23f")
+	back.CanCollide = true
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Size, spawn.CFrame = Vector3.new(16, 1, 16), CFrame.new(0, TOP + 0.1, 64)
+	spawn.Color, spawn.Material = hex("ffb52e"), Enum.Material.SmoothPlastic
+	spawn.Anchored, spawn.Neutral, spawn.Duration = true, true, 0
+	spawn.TopSurface = Enum.SurfaceType.Smooth
+	spawn.Parent = map
+	-- launch spots along the front, one for each workshop
+	for i = 1, W.PLOTS do
+		local p = part("Launch" .. i, Vector3.new(0.5, 5.4, 5.4), CFrame.new((i - (W.PLOTS + 1) / 2) * 7.4, TOP + 0.05, 9) * CFrame.Angles(0, 0, math.pi / 2), i % 2 == 0 and "ff6b6b" or "ffb52e", false)
+		p.Shape = Enum.PartType.Cylinder
+	end
+	-- workshops: six down each side, twelve pads each
+	local plots = Instance.new("Folder")
+	plots.Name = "Plots"
+	plots.Parent = map
+	for i = 1, W.PLOTS do
+		local side, row = i % 2 == 1 and -1 or 1, (i - 1) // 2
+		local cf = CFrame.new(side * 42, TOP, 28 + row * 23) * CFrame.Angles(0, side == -1 and math.pi / 2 or -math.pi / 2, 0) -- the front looks at the middle of the plaza
+		local m = Instance.new("Model")
+		m.Name = "Plot" .. i
+		local base = part("Base", Vector3.new(20, 0.5, 30), cf * CFrame.new(0, 0.1, 0), "2b1f52", true, m)
+		m.PrimaryPart = base
+		for n = 1, 12 do
+			local pad = part("Pad" .. n, Vector3.new(0.5, 4.2, 4.2), cf * W.pad(n) * CFrame.new(0, -0.2, 0) * CFrame.Angles(0, 0, math.pi / 2), n % 2 == 0 and "8d70cc" or "ffb52e", false, m)
+			pad.Shape = Enum.PartType.Cylinder
+		end
+		local board = part("Board", Vector3.new(14, 3.4, 0.6), cf * CFrame.new(0, 8.6, -14.2), "241a3d", false, m)
+		for _, e in ipairs({ -1, 1 }) do part("Post", Vector3.new(0.7, 9, 0.7), cf * CFrame.new(e * 6.4, 4.4, -14.6), "ffd23f", false, m) end
+		sign(board, Enum.NormalId.Back, "EMPTY WORKSHOP", "ffd98a").Name = "Label"
+		m.Parent = plots
+	end
+	map.Parent = workspace
+	W.plots = plots
+	return map
+end
+-- where robot n stands, from the middle of a workshop. 4 rows of 3, front row nearest the plaza
+function W.pad(n) return CFrame.new(((n - 1) % 3 - 1) * 6, 0.6, 9 - ((n - 1) // 3) * 6.6) end
+function W.launch(plot) return CFrame.new(plot > 0 and (plot - (W.PLOTS + 1) / 2) * 7.4 or 0, W.TOP + 3.2, 9) end
+return W

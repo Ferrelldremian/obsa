@@ -7,6 +7,7 @@ Each folder is one Roblox experience, exported from Studio on 20 Dec 2026:
 | `dig-to-the-vault/` | ⛏️ Dig to the Vault | 4 |
 | `battles/` | Battles | 60 |
 | `fds-game/` | FD's Game (the public sandbox) | 1191 |
+| `magnet-for-robots/` | 🧲 Magnet for Robots (private, see its README) | 6 |
 | `bluff-tavern/` | 🎲 Bluff Tavern (new, not published yet; see its README) | 3 |
 
 Vaultbreakers lives separately in `roblox/`.

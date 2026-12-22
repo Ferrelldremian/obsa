@@ -1,0 +1,30 @@
+name: Publish Magnet for Robots
+
+# Builds roblox-games/magnet-for-robots and publishes it to its Roblox experience when that folder changes on main.
+# Uses the same ROBLOX_API_KEY secret as the other games. Publishing does not make the game public.
+
+on:
+  push:
+    branches: [main]
+    paths: ["roblox-games/magnet-for-robots/**"]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build place file
+        run: python3 roblox-games/magnet-for-robots/tools/build.py
+      - name: Publish to Roblox
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+        run: |
+          if [ -z "$ROBLOX_API_KEY" ]; then echo "No ROBLOX_API_KEY secret - skipping publish."; exit 0; fi
+          curl --fail-with-body -sS -X POST \
+            "https://apis.roblox.com/universes/v1/7207019886/places/87002703389836/versions?versionType=Published" \
+            -H "x-api-key: $ROBLOX_API_KEY" \
+            -H "Content-Type: application/xml" \
+            --data-binary @roblox-games/magnet-for-robots/MagnetForRobots.rbxlx
+          echo
+          echo "Published Magnet for Robots to Roblox."
