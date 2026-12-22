@@ -60,3 +60,8 @@
 html.in-pane #phone .shell { width:100%; height:100%; } html.in-pane #phone .body { padding:0 !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; } html.in-pane #phone .screen { border-radius:0 !important; }
 html.in-pane #phone .stat, html.in-pane #phone .nav, html.in-pane #phone .island, html.in-pane #phone .fsplit { display:none !important; }
 #phone .sptabs .spnew { font-size:22px; width:40px; padding:0; }
+/* apps installed on this phone */
+#phone .spi img { width:28px; height:28px; border-radius:7px; margin-left:-3px; flex:none; } #phone .spget { grid-column:1/-1; text-decoration:underline; } #phone .spget span { white-space:normal !important; }
+#phone .myapp .tile, #phone .mineapp .tile { background:none !important; box-shadow:none !important; border:0; } #phone .myapp .tile img, #phone .mineapp .tile img { width:100%; height:100%; object-fit:contain; border-radius:inherit; }
+#phone .storeh { margin:4px 16px 8px; font-size:20px; font-weight:400; } #phone .storebtns a.pill { text-decoration:none; }
+#phone .storebtns a.pill { text-align:center; }

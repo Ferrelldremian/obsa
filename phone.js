@@ -129,7 +129,7 @@ const Phone = (() => {
     el.querySelector("#phHome").onclick = () => { if (el.classList.contains("inapp")) { beep(520, .05); home(); } };
     el.querySelector("#phFind").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase();
       applyHome(q); });
-    el.classList.toggle("split-on", splitOn()); theme(opt("theme", 0)); skin(opt("skin", "tank")); gear(); applyHome(); tick(); setInterval(tick, 15000);
+    el.classList.toggle("split-on", splitOn()); theme(opt("theme", 0)); skin(opt("skin", "tank")); gear(); applyHome(); if (!PANE) drawMine(); tick(); setInterval(tick, 15000);
     if (navigator.getBattery) navigator.getBattery().then(b => { const up = () => { el.querySelector(".bat i").style.setProperty("--b", Math.round(b.level * 100) + "%"); }; up(); b.onlevelchange = up; }).catch(() => {});
     addEventListener("keydown", e => {
       if (el.hidden || el.classList.contains("inapp")) return;
@@ -171,15 +171,40 @@ const Phone = (() => {
       b.style.order = q ? 0 : k;
     });
     const add = el.querySelector("#phAdd"); add.hidden = !!q; add.style.order = 999;
-    el.querySelector("#phEmpty").hidden = !!q || mine.length > 0;
+    let extra = 0; el.querySelectorAll(".myapp").forEach(b => { extra++; b.hidden = !!q && !b.textContent.toLowerCase().includes(q); });
+    el.querySelector("#phEmpty").hidden = !!q || mine.length + extra > 0;
+  }
+  // ---------- the apps installed on this phone (only in the DREX Android app: a website isn't allowed to see them) ----------
+  const APK = "https://github.com/Ferrelldremian/obsa/releases/download/nearby/DREX-Nearby.apk";
+  const Mine = {
+    on: / DrexApp\//.test(navigator.userAgent), get: /Android/.test(navigator.userAgent) && !/ DrexApp\//.test(navigator.userAgent),
+    ask(q) { try { return this.on ? prompt("drex-apps:" + q) || "" : ""; } catch (e) { return ""; } },
+    list() { try { return JSON.parse(this.ask("list") || "[]"); } catch (e) { return []; } },
+    // beside: next to DREX in Android's own split screen
+    open(a, beside) { if (this.ask((beside ? "side:" : "open:") + a.p) !== "ok") toast(`${esc(a.n)} didn't open. It may have been removed.`); },
+    home: () => { const v = opt("phoneapps", []); return Array.isArray(v) ? v : []; },
+  };
+  function drawMine() {
+    const g = el.querySelector(".home .grid"); g.querySelectorAll(".myapp").forEach(b => b.remove()); if (!Mine.on) return;
+    const want = Mine.home(); if (!want.length) return;
+    const all = Mine.list(); want.map(p => all.find(a => a.p === p)).filter(Boolean).forEach(a => {
+      const b = document.createElement("button"); b.className = "app addapp myapp"; b.setAttribute("aria-label", a.n); b.style.order = 998;
+      b.innerHTML = `<span class="tile"><img src="${esc(a.i)}" alt=""></span><span class="lb">${esc(a.n)}</span>`;
+      b.onclick = () => { beep(660, .08, "triangle"); Mine.open(a, false); }; g.appendChild(b);
+    });
+    applyHome();
   }
   function appStore(same) {
     const mine = homeApps();
     const row = a => `<button class="storeapp ${mine.includes(a.id) ? "on" : ""}" data-id="${a.id}"><span class="tile" style="${tint(a)}">${ICONS[a.id]}</span><b>${esc(a.name)}</b><i>${mine.includes(a.id) ? "On home ✓" : "Add"}</i></button>`;
     const s = screen("Add apps", `<p class="storenote">Tap an app to put it on your home screen, or tap again to take it off. New apps go at the end.</p>
       <div class="storebtns"><button class="pill" id="stAll">ADD ALL</button><button class="pill sec" id="stNone">CLEAR</button></div>
-      <div class="storelist">${APPS.filter(a => a.id !== "split" || splitOn()).map(row).join("")}</div>`, "store", same, () => appStore(true));
-    s.querySelectorAll(".storeapp").forEach(b => b.onclick = () => {
+      <div class="storelist">${APPS.filter(a => a.id !== "split" || splitOn()).map(row).join("")}</div>${Mine.on ? `<h3 class="storeh">On this phone</h3><div class="storelist" id="stMine"></div>` : Mine.get ? `<h3 class="storeh">On this phone</h3><p class="storenote">To add apps you've already downloaded, use DREX's Android app.</p><div class="storebtns"><a class="pill" href="${APK}">GET THE ANDROID APP</a></div>` : ""}`, "store", same, () => appStore(true));
+    if (Mine.on) { const all = Mine.list(), box = s.querySelector("#stMine");
+      box.innerHTML = all.map((a, i) => { const on = Mine.home().includes(a.p); return `<button class="storeapp mineapp ${on ? "on" : ""}" data-k="${i}"><span class="tile"><img src="${esc(a.i)}" alt="" loading="lazy"></span><b>${esc(a.n)}</b><i>${on ? "On home ✓" : "Add"}</i></button>`; }).join("") || `<p class="storenote">Couldn't read this phone's apps. Close DREX and open it again.</p>`;
+      box.querySelectorAll(".mineapp").forEach(b => b.onclick = () => { const p = all[+b.dataset.k].p, list = Mine.home(), k = list.indexOf(p); if (k < 0) list.push(p); else list.splice(k, 1);
+        setOpt("phoneapps", list); drawMine(); beep(k < 0 ? 900 : 500, .04); b.classList.toggle("on", k < 0); b.querySelector("i").textContent = k < 0 ? "On home ✓" : "Add"; }); }
+    s.querySelectorAll(".storeapp:not(.mineapp)").forEach(b => b.onclick = () => {
       const id = b.dataset.id, list = homeApps(), k = list.indexOf(id);
       if (k < 0) list.push(id); else list.splice(k, 1);
       setHome(list); beep(k < 0 ? 900 : 500, .04);
@@ -1294,7 +1319,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 110;
+  const APP_V = 113;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1426,7 +1451,7 @@ const Phone = (() => {
     },
   });
   Split.setup({
-    screen, beep, exit: up, toast: t => toast(t), onLeave: fn => { const c0 = cleanup; cleanup = () => { c0 && c0(); fn(); }; },
+    mine: PANE ? { list: () => [] } : Mine, apk: APK, screen, beep, exit: up, toast: t => toast(t), onLeave: fn => { const c0 = cleanup; cleanup = () => { c0 && c0(); fn(); }; },
     // turn the app that's open now into a split screen, keeping it running
     adopt() { leave(); const s = el.querySelector("#phScr"); s.className = "scr frame split"; stack[stack.length - 1] = () => Split.open(true); title("Split Screen"); status("In Split Screen"); return s; },
     things() {

@@ -236,12 +236,13 @@ const Titan = (() => {
   const REPO = "Ferrelldremian/obsa", owner = () => !!(typeof Cloud !== "undefined" && Cloud.me && Cloud.me.is_admin);
   const go = u => window.open(u, "_blank", "noopener");
   const asked = () => load("asked", []), cap = x => x ? x[0].toUpperCase() + x.slice(1) : x;
-  function codeLink(job) {
-    const q = `${cap(job)}\n\nThis is for DREX (this repo). Start from the latest main. For app changes, raise the version in phone.js (APP_V), sw.js (cache name) and index.html (?v=), test at phone size, then push to main. Don't use anything that costs money. Finish with a short summary in plain words.`;
+  const RBXNOTE = "This is for my Roblox games in this repo. Start from the latest main and read roblox-games/README.md (or roblox/README.md for Vaultbreakers). New scripts can't be added from GitHub, so edit the ones that exist. Pushing to main publishes the live game, so check the code carefully first. Never break players' saved data. Keep it smooth on phones and don't use anything that costs money. Finish with a short summary in plain words and how to try it.";
+  function codeLink(job, note) {
+    const q = note ? `${cap(job)}.\n\n${note}` : `${cap(job)}\n\nThis is for DREX (this repo). Start from the latest main. For app changes, raise the version in phone.js (APP_V), sw.js (cache name) and index.html (?v=), test at phone size, then push to main. Don't use anything that costs money. Finish with a short summary in plain words.`;
     return `https://claude.ai/code/new?q=${encodeURIComponent(q)}&repo=${encodeURIComponent(REPO)}&branch=main`;
   }
   const askLink = q => "https://claude.ai/new?q=" + encodeURIComponent(cap(q));
-  const toClaude = (q, code) => () => { save("asked", [{ q, code: !!code, at: Date.now() }].concat(asked().filter(a => a.q !== q)).slice(0, 20)); go(code ? codeLink(q) : askLink(q)); };
+  const toClaude = (q, code, note) => () => { save("asked", [{ q, code: !!code, note, at: Date.now() }].concat(asked().filter(a => a.q !== q)).slice(0, 20)); go(code ? codeLink(q, note) : askLink(q)); };
   const ago = t => { const m = Math.max(0, Date.now() - t) / 60000; return m < 2 ? "just now" : m < 60 ? `${m | 0} minutes ago` : m < 120 ? "an hour ago" : m < 1440 ? `${m / 60 | 0} hours ago` : m < 2880 ? "yesterday" : `${m / 1440 | 0} days ago`; };
   let work = null, workAt = 0;
   async function changes() {   // what Claude has changed in DREX, from the public GitHub history
@@ -259,7 +260,7 @@ const Titan = (() => {
     const a = asked(), w = owner() ? await changes().catch(() => []) : [];
     say(a.length ? `You've sent Claude ${a.length} thing${a.length > 1 ? "s" : ""} from here. The full chats open in Claude.` : "Your chats are kept in Claude, so I can't read them here. I can open them for you.",
       [{ t: "Claude chats", go: () => go("https://claude.ai/recents") }].concat(owner() ? [{ t: "Code sessions", alt: true, go: () => go("https://claude.ai/code") }] : []),
-      (a.length ? [{ h: "Sent from Titan" }] : []).concat(a.map(x => ({ t: x.q, s: `${x.code ? "Coding job" : "Question"}, ${ago(x.at)}. Tap to send again`, go: toClaude(x.q, x.code) })), w.length ? [{ h: "What Claude changed" }] : [], w.slice(0, 8).map(row)));
+      (a.length ? [{ h: "Sent from Titan" }] : []).concat(a.map(x => ({ t: x.q, s: `${x.code ? "Coding job" : "Question"}, ${ago(x.at)}. Tap to send again`, go: toClaude(x.q, x.code, x.note) })), w.length ? [{ h: "What Claude changed" }] : [], w.slice(0, 8).map(row)));
   }
 
   // ---------- DREX's Roblox games ----------
@@ -300,25 +301,49 @@ const Titan = (() => {
     }
     return out.sort((x, y) => (y.bad || 0) - (x.bad || 0));
   }
-  async function getNews(all) { const [s, ig] = await Promise.all([stats().catch(() => null), insta().catch(() => null)]); return { s, ig, n: news(s, ig, all) }; }
+  // ideas for the games, the app and Reels: Claude refreshes them, and each one carries the full instructions for building it
+  const ideaFile = () => json(`https://raw.githubusercontent.com/${REPO}/titan-insta/ideas.json?t=${Date.now() / 600000 | 0}`).then(j => (save("ideas", j), j)).catch(() => load("ideas", null));
+  const pickIdeas = (f, want) => { const st = load("ideaSt", {}), ok = x => { const s = st[x.id]; return !s || (s.s === "no" && Date.now() - s.at > 14 * DAY); }; return ((f && f.ideas) || []).filter(x => ok(x) && (!want || norm(x.game).includes(want) || want.includes(norm(x.game)))); };
+  const mark = (x, s) => { const st = load("ideaSt", {}); st[x.id] = { s, at: Date.now(), t: x.title, g: x.game }; save("ideaSt", st); };
+  async function getNews(all) { const [s, ig, f] = await Promise.all([stats().catch(() => null), insta().catch(() => null), ideaFile()]); return { s, ig, n: news(s, ig, all), v: views(ig), ideas: pickIdeas(f) }; }
+  // Instagram views on every account, and how much they've gone up since the last time you heard them
+  function views(ig) {
+    if (!ig) return null; const was = load("iseen", null), bits = [], rows = [];
+    for (const a of ig.accounts) {
+      const w = a.posts.filter(p => ig.at - p.at < 7 * DAY).reduce((z, p) => z + p.views, 0), old = was && was.at < ig.at && was.p, up = old ? a.posts.reduce((z, p) => z + Math.max(0, p.views - (old[p.url] || 0)), 0) : 0, best = a.posts.slice().sort((x, y) => y.views - x.views)[0];
+      bits.push(`${a.name} got ${big(w)} views this week${up ? `, ${big(up)} of them since we last spoke` : ""}`); rows.push({ t: `${a.name}: ${big(w)} views this week`, s: `${up ? `${big(up)} new · ` : ""}${big(a.followers)} follower${a.followers === 1 ? "" : "s"}${best ? ` · best: ${best.hook}, ${big(best.views)}` : ""}`, go: () => go("https://www.instagram.com/" + a.name + "/") });
+    }
+    return { text: `On Instagram, ${bits.join(", and ")}.${Date.now() - ig.at > 1.5 * DAY ? ` Those numbers are from ${ago(ig.at)}.` : ""}`, rows: [{ h: "Instagram, " + ago(ig.at) }].concat(rows), heard: () => save("iseen", { at: ig.at, p: Object.fromEntries(ig.accounts.flatMap(a => a.posts.map(p => [p.url, p.views]))) }) };
+  }
   const heard = (x, s) => { const t = told(); t[x.id] = Date.now(); save("told", Object.fromEntries(Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 60))); if (s) save("gseen", Object.fromEntries(s.games.map(g => [g.name, g.visits]))); };
   let nextLook = 0, looking = false;
   async function lookForNews() {   // only for the owner, only while DREX is open, never at night, in a call or in a game, and at most every 6 hours
     if (Date.now() < nextLook || looking || ringing || document.hidden || !P) return; const h = new Date().getHours();
     if (!owner() || !load("ringme", true) || h < 8 || h >= 23 || root || onCall || Date.now() - load("rang", 0) < 6 * 3600000 || (typeof Live !== "undefined" && Live.inCall && Live.inCall()) || document.querySelector("#phone:not([hidden]) .scr.frame iframe")) { nextLook = Date.now() + 20000; return; }
-    looking = true; try { const k = await getNews(); nextLook = Date.now() + 1200000; if (k.n.length && !ringing && !root && !document.hidden) { save("rang", Date.now()); ringNews(k); } } finally { looking = false; }
+    looking = true; try { const k = await getNews(); nextLook = Date.now() + 1200000; if ((k.n.length || (Date.now() - load("rang", 0) > 20 * 3600000 && (k.v || k.ideas.length))) && !ringing && !root && !document.hidden) { save("rang", Date.now()); ringNews(k); } } finally { looking = false; }
   }
-  function ringNews(k) { const x = k.n[0]; ring({ at: Date.now(), sub: x.bad ? "is calling. There's a problem" : "is calling. It's good news", answer: () => { onCall = Date.now(); callK = k; P.app("titan"); } }); }
+  function ringNews(k) { const x = k.n[0]; ring({ at: Date.now(), sub: x && x.bad ? "is calling. There's a problem" : x ? "is calling. It's good news" : "is calling with your numbers and an idea", answer: () => { onCall = Date.now(); callK = k; P.app("titan"); } }); }
   // ---------- on the phone with Titan ----------
   let onCall = 0, callK = null;
-  function talkNews(k, first) {
-    if (!k.s && !k.ig) return say("I can't reach your numbers right now. Check your internet.");
-    const x = k.n.shift(); if (!x) return say(first ? "Everything looks good. No problems with your games or Instagram." : "That's everything. Anything else you want to know?");
-    heard(x, k.s); const lead = first ? `${mine() ? cap(mine()) + ", it's" : "It's"} Titan. ${x.bad ? "We've got a problem. " : ""}` : pick(["One more thing. ", "There's another one. "]), stale = k.ig && Date.now() - k.ig.at > 1.5 * DAY && /Reel|post|gone up/.test(x.text) ? ` That's from ${ago(k.ig.at)}.` : "", more = () => talkNews(k, false);
-    if (!x.ask) { said = lead + x.text; return k.n.length ? (k.n[0].lead = 1, nextLead = lead + x.text + " ", talkNews(k, false)) : say(`${lead}${x.text} Anything else?`); }
-    pending = { yes: () => { pending = null; say("Copy that. It's ready. Tap to open Claude, then press send.", [{ t: "Open Claude", go: toClaude(x.job, true) }].concat(k.n.length ? [{ t: "What else?", alt: true, go: more }] : [])); }, no: () => { pending = null; k.n.length ? more() : say("Okay, I'll leave it."); }, voice: true };
-    say(`${lead}${x.text}${stale} ${x.ask}`, [{ t: "Yes", go: () => pending && pending.yes() }, { t: "No", alt: true, go: () => pending && pending.no() }].concat(x.url ? [{ t: "See the Reel", alt: true, go: () => go(x.url) }] : []));
+  function talkNews(k, first) {   // views on both accounts, then news, then ideas, one at a time
+    if (!k.s && !k.ig && !(k.ideas || []).length) return say("I can't reach your numbers right now. Check your internet.");
+    let lead = first ? `${mine() ? cap(mine()) + ", it's" : "It's"} Titan. ` : "", rows = []; if (k.v) { lead += k.v.text + " "; rows = k.v.rows; k.v.heard(); k.v = null; first = true; }
+    let x = k.n.shift(); while (x && !x.ask) { heard(x, k.s); lead += x.text + " "; x = k.n.shift(); first = true; }
+    if (!x) { if ((k.ideas || []).length && !k.gave) return tellIdea(k, lead); return lead ? say(lead + "That's everything. Anything else?", [], rows) : say(k.gave ? "That's everything. Anything else you want to know?" : "No problems with your games or Instagram. Anything else?"); }
+    heard(x, k.s); lead += x.bad ? (first ? "Now, we've got a problem. " : "There's another problem. ") : first ? "" : "One more thing. ";
+    const job = toClaude(x.job, true, /Roblox/.test(x.job) ? RBXNOTE : undefined), more = () => { pending = null; talkNews(k, false); };
+    pending = { yes: () => { pending = null; say("Copy that. It's ready. Tap Build it, then press send.", [{ t: "Build it", go: job }, { t: "What's next?", alt: true, go: more }]); }, no: more, next: 1, voice: true };
+    say(`${lead}${x.text} ${x.ask}`, [{ t: x.bad ? "Yes, Claude fix it" : "Yes, make it", go: () => { pending = null; job(); line("Claude is open. Press send there to start.", [{ t: "What's next?", go: more }]); } }, { t: "Next", alt: true, go: more }].concat(x.url ? [{ t: "See the Reel", alt: true, go: () => go(x.url) }] : []), rows);
   }
+  function tellIdea(k, lead = "") {
+    const x = k.ideas.shift(); if (!x) return say(lead + "That's all my ideas for now. Ask Claude to give me some new ones.", saved().length ? [{ t: "My saved ideas", go: myIdeas }] : []);
+    const n = k.gave = (k.gave || 0) + 1, build = toClaude(`${x.title} (${x.game}). ${x.job}`, true, x.kind === "game" ? RBXNOTE : undefined), next = () => { pending = null; tellIdea(k); };
+    const start = () => { pending = null; mark(x, "built"); build(); hush(); line(`${x.title}: Claude is open. Press send there and it starts coding.`, [{ t: "Next idea", go: next }]); };
+    pending = { yes: () => say("Copy that. Tap Build it, then press send in Claude.", [{ t: "Build it", go: start }, { t: "Next idea", alt: true, go: next }]), next: 1, no: () => { mark(x, "no"); next(); }, save: () => { pending = null; mark(x, "saved"); save("ideaKeep", [x].concat(load("ideaKeep", []).filter(y => y.id !== x.id)).slice(0, 30)); say("Saved. Want another one?", [{ t: "Next idea", go: next }, { t: "No, that's all", alt: true, go: () => { pending = null; say("Okay."); } }]); pending = { yes: next, no: () => { pending = null; say("Okay."); }, voice: true }; }, voice: true };
+    say(`${lead}${n > 1 ? "Next idea" : "I've got an idea"} for ${x.game}: ${x.title}. ${x.say} Should Claude build it?`, [{ t: x.kind === "reel" ? "Make it" : "Build it", go: start }, { t: "Next idea", alt: true, go: () => { mark(x, "no"); next(); } }, { t: "Save it", alt: true, go: () => pending && pending.save && pending.save() }]);
+  }
+  const saved = () => { const st = load("ideaSt", {}); return load("ideaKeep", []).filter(x => (st[x.id] || {}).s === "saved"); };
+  function myIdeas() { const a = saved(); say(a.length ? `You saved ${a.length} idea${a.length > 1 ? "s" : ""}. Tap one to hear it again.` : "You haven't saved any ideas yet. Say: give me an idea.", a.length ? [] : [{ t: "Give me an idea", go: () => hear("give me an idea") }], a.map(x => ({ t: x.title, s: x.game, go: () => tellIdea({ n: [], ideas: [x] }) }))); }
   async function instaReport() {
     const ig = await insta().catch(() => null); if (!ig) return say("I can't reach your Instagram numbers right now.");
     say(ig.accounts.map(a => { const r = a.posts.filter(p => p.reel), b = r.slice().sort((x, y) => y.views - x.views)[0], w = a.posts.filter(p => ig.at - p.at < 7 * DAY).reduce((z, p) => z + p.views, 0); return `${a.name} has ${big(a.followers)} follower${a.followers === 1 ? "" : "s"} and got ${big(w)} views this week${b ? `. The best Reel is ${b.hook}, with ${big(b.views)}` : ""}.`; }).join(" ") + ` Checked ${ago(ig.at)}.`, [],
@@ -461,7 +486,7 @@ const Titan = (() => {
   // ---------- understanding what you said ----------
   async function run(raw) {
     const lastSaid = said; let t = raw.replace(/[’‘]/g, "'").replace(/^(?:hey |ok |okay )?titan[ ,.!]*/i, "").replace(/^(?:please|can you|could you|will you|would you|i want you to|i want to|i'd like to|let's)\s+/i, "").replace(/[.?!]+$/, "").trim(); const n = norm(t); let m;
-    if (pending) { if (/^(yes|yeah|yep|yup|sure|do it|send it|send|call|ok|okay|go ahead|confirm)\b/.test(n)) return pending.yes(); if (/^(no|nope|nah|cancel|stop|don t|do not|never mind)\b/.test(n)) return pending.no(); pending = null; }
+    if (pending) { if (pending.next && /^(stop|never mind|cancel|that s (all|it|enough)|enough|done|no more|end)\b/.test(n)) { pending = null; return say("Okay."); } if (pending.save && /^(save|keep|later|maybe later|remember)\b/.test(n)) return pending.save(); if (/^(next|another|skip|pass|what s next|what else|something else)\b/.test(n)) return pending.no(); if (/^(yes|yeah|yep|yup|sure|build|make it|fix it|do it|send it|send|call|ok|okay|go ahead|confirm)\b/.test(n)) return pending.yes(); if (/^(no|nope|nah|cancel|stop|don t|do not|never mind)\b/.test(n)) return pending.no(); pending = null; }
     if (!n || /^(hello|hi|hey|yo|sup|good (morning|afternoon|evening))$/.test(n)) return /good/.test(n) ? brief() : say(pick([`I'm here${mine() ? ", " + mine() : ""}. What do you need?`, "All systems online. Go ahead.", "Listening. What's the job?"]));
     if (/^(stop|be quiet|shut up|quiet|cancel|never mind|nothing)$/.test(n)) { hush(); set("idle"); return line(cool("Okay.")); }
     if (/^(brief me|give me (a|my) (brief|briefing|update|report)|(briefing|update|status|report|daily brief)$|what did i miss|what s (new|up|going on)|catch me up)/.test(n)) return brief();
@@ -483,8 +508,13 @@ const Titan = (() => {
       return say(`Tap to ask Claude: “${cap(q)}”.`, [{ t: "Ask Claude", go: toClaude(q) }]);
     }
     if (owner() && (m = /^(?:code|build|program|develop)\s+(?:me\s+)?(.{4,})$/i.exec(t))) { const q = "Build " + m[1]; return say(`Ready: “${q}”. Tap to open Claude with your DREX code, then press send.`, [{ t: "Open Claude", go: toClaude(q, true) }]); }
-    if (owner() && /^(call me|ring me|give me a call)( now)?$|^(call|ring) me about (my |the )?(games?|insta(gram)?|games? and insta(gram)?)$/.test(n)) { say("Okay, calling you now."); const k = await getNews(true); return setTimeout(() => { hush(); stopMic(); if (!ringing) k.n.length ? ringNews(k) : ring({ at: Date.now(), answer: () => { onCall = Date.now(); callK = k; P.app("titan"); } }); }, 1800); }
+    if (owner() && /^(call me|ring me|give me a call)( now)?$|^(call|ring) me about (my |the )?(games?|insta(gram)?|games? and insta(gram)?)$/.test(n)) { say("Okay, calling you now."); const k = await getNews(true); return setTimeout(() => { hush(); stopMic(); if (!ringing) ringNews(k); }, 1800); }
     if (owner() && /^(any|are there any|what are the|is there a|what s the|got any)( new)? (problems?|issues?|news|alerts?)$|^what s wrong|^(anything|is anything) (wrong|new)/.test(n)) { const k = await getNews(true); return talkNews(k, true); }
+    if (owner() && /^(show |what are |open |read )?(me )?my (saved )?ideas$|^saved ideas$/.test(n)) return myIdeas();
+    if (owner() && /\b(ideas?|inspire me|what should (we|i) (add|make|build)|what to (add|make|build)( next)?)\b/.test(n) && !/^(remember|note|remind|message|text|tell|call|send)/.test(n)) {
+      const m2 = /\b(?:for|to|about)\s+(?:the |my )?(.+)$/.exec(n), g = m2 && best(m2[1], ["Dig to the Vault", "Vaultbreakers", "Battles", "FD's Game", "DREX", "Instagram"].map(name => ({ name })), x => [x.name]), f = await ideaFile(), a = pickIdeas(f, g && g.s >= .6 ? norm(g.x.name) : "");
+      if (!f) return say("I can't reach my ideas right now. Check your internet."); return a.length ? tellIdea({ n: [], ideas: a }) : say("I'm out of new ideas for that one.", [{ t: "Any game", go: () => hear("give me an idea") }]);
+    }
     if (owner() && /\b(insta|instagram|reels?|followers)\b/.test(n) && /how|my|stats|views|doing|report|check|numbers/.test(n)) return instaReport();
     if (/^(how are|how s|how is|show( me)?|what are|tell me about|check|list)( all)? (my|the|our|drex s)( own)?( roblox)? games?( doing| going| stats)?$/.test(n) || /(roblox|game) (stats|numbers|visits)|how many (visits|players|people are playing)/.test(n) && !/ does | for | on /.test(n)) return games();
     if ((m = /^(?:how(?:'s| is| many (?:visits|players) (?:does|for))|codes? for|what(?:'s| is| are) the codes? for|tell me about|(?:stats|visits|numbers) (?:for|on))\s+(.+?)(?:\s+(?:doing|going|have|has))?$/i.exec(t))) { const g = best(m[1], P.games(), x => [x.name]); if (g && g.s >= .72) return games(m[1]); }
@@ -642,7 +672,7 @@ const Titan = (() => {
       <h3>Type</h3>${opt2("type", type(), VT ? VT.TYPES : [["butler", "Natural"], ["deep", "Deep"], ["robot", "Robot"]])}
       <h3>How I talk</h3>${opt2("talk", load("talk", "command"), [["command", "Command (“Copy that”)"], ["normal", "Normal"]])}
       ${SR ? `<h3>When you open me</h3>${opt2("greet", load("greet", "listen"), [["listen", "Start listening"], ["tap", "Wait for a tap"]])}` : ""}
-      ${owner() ? `<h3>Ring me about my games and Instagram</h3>${opt2("ringme", load("ringme", true) ? "on" : "off", [["on", "Ring me"], ["off", "Don't ring"]])}` : ""}
+      ${owner() ? `<h3>Ring me every day with my numbers and ideas</h3>${opt2("ringme", load("ringme", true) ? "on" : "off", [["on", "Ring me"], ["off", "Don't ring"]])}` : ""}
       <h3>Speed</h3>${opt2("pace", pace(), [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]])}
       <h3>I call you</h3>${opt2("callme", load("callme", "name"), [["name", "Your name"], ["sir", "Sir"], ["ma'am", "Ma'am"], ["boss", "Boss"], ["captain", "Captain"], ["none", "Nothing"]])}
       ${en.length ? `<h3>Your phone's own voices</h3><select id="tvPhone" aria-label="Your phone's own voices"><option value="">${VT ? "Don't use" : "Automatic"}</option>${en.map(v => `<option value="${esc(v.voiceURI)}" ${phone && cur && v.voiceURI === cur.voiceURI ? "selected" : ""}>${esc(v.name.replace(/^(Microsoft|Google) /, ""))} (${esc(v.lang)})</option>`).join("")}</select>` : ""}
@@ -659,7 +689,7 @@ const Titan = (() => {
     const s = P.screen("Titan", `<div class="ttbox"><div class="ttopt">${SR ? `<button id="ttFree">Hands-free</button>` : ""}<button id="ttVoice">Voices</button><button id="ttMute"></button></div>
       <button class="ttorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas><span id="ttState"></span></button>
       <div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
-      <div class="ttchips">${["Brief me", "Quiz me", "Ask me something"].concat(owner() ? ["What did Claude do?", "Any problems?", "How are my games?", "How's my Instagram?", "Call me", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
+      <div class="ttchips">${["Brief me", "Quiz me", "Ask me something"].concat(owner() ? ["What did Claude do?", "Call me", "Give me an idea", "Any problems?", "How are my games?", "How's my Instagram?", "My ideas", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
       <form class="ttform" id="ttForm">${SR ? `<button type="button" class="ttmic" id="ttTalk" aria-label="Talk to Titan"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>` : ""}<input id="ttIn" placeholder="Or type to Titan" autocomplete="off" maxlength="300" aria-label="Type to Titan"><button class="ttgo" aria-label="Send">➤</button></form>
       ${SR ? `<div class="ttnote">Your browser turns speech into text, usually on Google's or Apple's servers. DREX doesn't save it.</div>` : ""}</div>`, "titan", same, () => open(true));
     if (VT) { VT.unlock(); const set = have() ? setNow() : got.human ? "human" : got.people ? "people" : ""; if (set) VT.has(set).then(h => { if (!h) { got[set] = false; save(set === "human" ? "ownH" : "own", false); } else if (wake !== set) { wake = set; VT.use(set); } }); }
