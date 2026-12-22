@@ -11,7 +11,7 @@
 // phone.js hands over what it needs through Titan.setup(api).
 // =====================================================================
 const Titan = (() => {
-  let P = null, root = null, state = "idle", rec = null, wantMic = false, hearing = false, pending = null, raf = 0, level = 0, speakId = 0, micFails = 0, gone = true, askBody = null, byVoice = false;
+  let P = null, root = null, state = "idle", rec = null, wantMic = false, hearing = false, pending = null, raf = 0, level = 0, speakId = 0, micFails = 0, gone = true, askBody = null, byVoice = false, soft = false;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem("drex-titan-" + k)) ?? d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem("drex-titan-" + k, JSON.stringify(v)); } catch (e) {} };
@@ -26,30 +26,39 @@ const Titan = (() => {
   const synth = window.speechSynthesis;
   const loadVoices = () => { voices = synth ? synth.getVoices() : []; };
   if (synth) { loadVoices(); try { synth.addEventListener("voiceschanged", loadVoices); } catch (e) {} }
+  const enVoices = () => voices.filter(v => /^en/i.test(v.lang) && !/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|grandma|grandpa|rocko|shelley|sandy|flo|eddy|reed|junior|ralph|kathy|fred/i.test(v.name));
+  const MAN = /daniel|arthur|oliver|google uk english male|ryan|thomas|george|rjs|gbd|gbb|guy|david|aaron|james|male(?!.*fe)/i;
+  // the same voice every time: the one you picked, or else a British man's voice if the phone has one
   function voice() {
-    const en = voices.filter(v => /^en/i.test(v.lang)), like = r => en.find(v => r.test(v.name));
-    return like(/daniel|arthur|google uk english male|ryan|george|guy|david|aaron/i) || en.find(v => /GB/i.test(v.lang)) || en[0] || null;
+    const en = enVoices(), kept = load("voice", ""), k = kept && en.find(v => v.voiceURI === kept); if (k) return k;
+    const gb = en.filter(v => /GB|UK/i.test(v.lang + v.name)), good = a => a.find(v => MAN.test(v.name) && !/female/i.test(v.name) && /natural|enhanced|premium|online/i.test(v.name)) || a.find(v => MAN.test(v.name) && !/female/i.test(v.name));
+    return good(gb) || gb[0] || good(en) || en[0] || null;
   }
   function hush() { speakId++; if (synth) try { synth.cancel(); } catch (e) {} }
   function speak(text) {
     hush(); const id = speakId; stopMic();
     if (!synth || load("mute", false) || !text) { set("idle"); return after(id); }
-    const u = new SpeechSynthesisUtterance(text.replace(/[*_#]/g, "")); const v = voice(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
-    u.pitch = .55; u.rate = 1; speak.u = u;   // keep a reference: some browsers drop the utterance otherwise
-    let ended = false; const done = () => { if (ended) return; ended = true; clearTimeout(guard); if (id === speakId) { set("idle"); after(id); } };
-    const guard = setTimeout(done, 3000 + text.length * 110);   // some phones never say they've finished
-    u.onend = done; u.onerror = done; u.onboundary = () => { level = 1; };
-    set("speaking"); try { synth.speak(u); } catch (e) { done(); }
+    // said a sentence or two at a time, because some browsers go silent halfway through long speech
+    const v = voice(), man = v && MAN.test(v.name) && !/female/i.test(v.name), parts = (text.replace(/[*_#“”]/g, "").replace(/📍/g, "").match(/[^.!?]+(?:[.!?]+(?=\s|$)|[.!?](?=\S)|$)+/g) || [text]).reduce((a, x) => { if (a.length && (a[a.length - 1] + x).length < 170) a[a.length - 1] += x; else a.push(x); return a; }, []);
+    set("speaking"); let guard; const next = () => {
+      clearTimeout(guard); if (id !== speakId) return; const p = parts.shift(); if (!p) { set("idle"); return after(id); }
+      const u = new SpeechSynthesisUtterance(p.trim()); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
+      u.pitch = man ? .85 : .7; u.rate = 1.02; speak.u = u;   // keep a reference: some browsers drop the utterance otherwise
+      let ended = false; const done = () => { if (!ended) { ended = true; next(); } }; guard = setTimeout(done, 3500 + p.length * 110);   // some phones never say they've finished
+      u.onend = done; u.onerror = done; u.onboundary = () => { level = 1; }; try { synth.speak(u); } catch (e) { done(); }
+    }; next();
   }
   // after talking, listen again if hands-free is on or an answer is needed
-  function after(id) { setTimeout(() => { if (id === speakId && !gone && !document.hidden && SR && (load("free", false) || (pending && byVoice))) startMic(); }, 250); }
+  // if you're talking (not typing), Titan listens once more so you can just carry on, without its name
+  let openTill = 0;
+  function after(id) { if (byVoice) openTill = Date.now() + 9000; setTimeout(() => { if (id === speakId && !gone && !ringing && !document.hidden && SR && (load("free", false) || (byVoice && (pending || askBody || load("chat", true))))) startMic(true); }, 250); }
 
   // ---------- voice in ----------
-  function startMic() {
+  function startMic(auto) {
     if (!SR) { say("This browser can't listen, but you can type to me."); const i = $("#ttIn"); if (i) i.focus(); return; }
-    if (hearing) return; hush(); wantMic = true;
+    if (hearing || rec) return; hush(); wantMic = true; if (auto) P.beep(1180, .05, "sine");
     rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-    let final = ""; const me = rec;
+    let final = ""; const me = rec, began = Date.now();
     rec.onstart = () => { hearing = true; set("listening"); };
     rec.onresult = e => { let t = ""; for (const r of e.results) t += r[0].transcript; final = t; level = 1; const h = $("#ttHeard"); if (h) h.textContent = t; };
     rec.onerror = e => {
@@ -65,10 +74,11 @@ const Titan = (() => {
         wantMic = false; micFails = 0;
         const free = load("free", false), m = /^(?:hey |hi |ok |okay |yo )?(?:titan|titans|tighten|tyson)\b[ ,.!?]*(.*)$/i.exec(t);
         // hands-free only answers to its name, so it doesn't react to people talking nearby
-        if (free && !m && !pending) { const h = $("#ttHeard"); if (h) h.textContent = "Say “Titan” first"; return again(); }
-        byVoice = true; return hear(m ? m[1] || "hello" : t);
+        if (free && !m && !pending && !askBody && !(auto && began < openTill)) { const h = $("#ttHeard"); if (h) h.textContent = "Say “Titan” first"; return again(); }
+        byVoice = true; soft = !!auto && !m && !pending && !askBody; return hear(m ? m[1] || "hello" : t);
       }
-      if (load("free", false) && wantMic && micFails < 4) again();
+      if (load("free", false) && wantMic && micFails < 4) return again();
+      if (!t) byVoice = false;   // you didn't say anything more, so the chat is over
     };
     try { rec.start(); } catch (e) { hearing = false; rec = null; }
   }
@@ -84,7 +94,11 @@ const Titan = (() => {
     const a = $("#ttActs"); a.innerHTML = acts.map((x, i) => `<button data-i="${i}" class="${x.alt ? "alt" : ""}">${esc(x.t)}</button>`).join("");
     a.querySelectorAll("button").forEach(b => b.onclick = () => { P.beep(900, .04); acts[+b.dataset.i].go(); });
   }
-  function say(text, acts, rows) { line(text, acts, rows); speak(text); }
+  let nextLead = "", said = "";
+  function say(text, acts, rows) { text = nextLead + text; nextLead = ""; said = text; line(text, acts, rows); speak(text); }
+  // ask for something and use whatever you say next as the answer
+  function need(q, fn, acts) { say(q, (acts || []).concat({ t: "Never mind", alt: true, go: () => { askBody = null; hush(); line("Okay."); set("idle"); } })); askBody = fn; }
+  function yesNo(q, yes) { ask(q, yes, () => say("Okay.")); }
   // ask yes or no before doing something that reaches another person
   function ask(text, yes, no) {
     pending = { yes: () => { pending = null; yes(); }, no: () => { pending = null; no ? no() : say("Okay, I won't."); }, voice: true };
@@ -245,6 +259,91 @@ const Titan = (() => {
     say(`${uname(u)} sent you their location ${ago(m.at)}.${k > 3 ? ` That's about ${Math.round(k)} kilometres from ${p.name || "you"}.` : ""}${Date.now() - m.at > 3600000 ? " They may have moved since." : ""}`, [{ t: "Open the map", go: () => go("https://maps.google.com/?q=" + m.m[1] + "," + m.m[2]) }, { t: "Ask again", alt: true, go: askPlace(u) }]);
   }
 
+  // ---------- straight answers (Wikidata, the free fact database behind Wikipedia) ----------
+  let lastFact = null; const factBtns = (x, t) => [{ t: "Source", alt: true, go: () => go(x.url) }, { t: "Ask Claude more", alt: true, go: toClaude(t) }];
+  let topic = "";   // what we're talking about, so "how old is he?" works
+  const PR = { capital: ["P36"], president: ["P35", "P6"], "prime minister": ["P6"], king: ["P35"], queen: ["P35"], leader: ["P35", "P6"], "head of state": ["P35"], mayor: ["P6"], ceo: ["P169"], boss: ["P169"], population: ["P1082"], currency: ["P38"], money: ["P38"], language: ["P37", "P407"], languages: ["P37"], area: ["P2046"], size: ["P2046"], height: ["P2048", "P2044"], length: ["P2043"], birthday: ["P569"], husband: ["P26"], wife: ["P26"], spouse: ["P26"], partner: ["P26", "P451"], author: ["P50"], writer: ["P50"], director: ["P57"], inventor: ["P61"], founder: ["P112"], creator: ["P170", "P112", "P178"], developer: ["P178"], owner: ["P127"], continent: ["P30"], depth: ["P4511"], father: ["P22"], mother: ["P25"], genre: ["P136"], nationality: ["P27"], anthem: ["P85"], publisher: ["P123"], singer: ["P175"], artist: ["P175", "P170"], manufacturer: ["P176"], coach: ["P286"], stadium: ["P115"], symbol: ["P246"] };
+  function parseFact(t) {   // -> { of, props, kind, say }
+    let m; const r = (of, props, say, kind) => ({ of: of.replace(/^(?:the|a|an)\s+/i, "").trim(), props, say, kind });
+    if ((m = /^how old (?:is|was|are)\s+(.+)$/i.exec(t))) return r(m[1], ["P569", "P571"], null, "age");
+    if ((m = /^how (tall|high) (?:is|was|are)\s+(.+)$/i.exec(t))) return r(m[2], ["P2048", "P2044"], (n, v) => `${n} is ${v} ${m[1].toLowerCase()}.`);
+    if ((m = /^how (?:big|large) (?:is|was)\s+(.+)$/i.exec(t))) return r(m[1], ["P2046", "P1082"], (n, v, p) => p === "P1082" ? `${n} has ${v} people.` : `${n} covers ${v}.`);
+    if ((m = /^how (long|wide|deep) (?:is|was)\s+(.+)$/i.exec(t))) return r(m[2], [{ long: "P2043", wide: "P2049", deep: "P4511" }[m[1].toLowerCase()]], (n, v) => `${n} is ${v} ${m[1].toLowerCase()}.`);
+    if ((m = /^how many people (?:live|are there|are) in\s+(.+)$/i.exec(t))) return r(m[1], ["P1082"], (n, v) => `About ${v} people live in ${n}.`);
+    if ((m = /^when (?:was|were|did)\s+(.+?)\s+(born|die|died|founded|made|created|released|come out|built|invented|published|start|started|open|opened)$/i.exec(t))) { const w = m[2].toLowerCase(), b = w === "born", d = /^die/.test(w); return r(m[1], b ? ["P569"] : d ? ["P570"] : ["P577", "P571", "P575", "P1619", "P580"], (n, v) => b ? `${n} was born on ${v}.` : d ? `${n} died on ${v}.` : `${n}: ${v}.`); }
+    if ((m = /^where (?:was|were)\s+(.+?)\s+born$/i.exec(t))) return r(m[1], ["P19"], (n, v) => `${n} was born in ${v}.`);
+    if ((m = /^where (?:is|are)\s+(.+?)\s+from$/i.exec(t))) return r(m[1], ["P27", "P495", "P17"], (n, v) => `${n} is from ${v}.`);
+    if ((m = /^who (wrote|directed|invented|founded|made|created|developed|sang|sings|owns|painted|discovered|runs|leads)\s+(.+)$/i.exec(t))) { const w = m[1].toLowerCase(); return r(m[2], { wrote: ["P50", "P676", "P58"], directed: ["P57"], invented: ["P61"], founded: ["P112"], made: ["P178", "P176", "P170", "P112"], created: ["P170", "P112", "P178", "P50"], developed: ["P178", "P61"], sang: ["P175"], sings: ["P175"], owns: ["P127"], painted: ["P170"], discovered: ["P61"], runs: ["P169", "P6", "P35"], leads: ["P35", "P6", "P169"] }[w], (n, v) => `${v} ${w} ${n}.`); }
+    if ((m = /^who is\s+(.+?)\s+married to$/i.exec(t))) return r(m[1], ["P26"], (n, v) => `${n} is married to ${v}.`);
+    if ((m = /^what (?:language|languages) (?:do (?:they|people) speak|is spoken|are spoken) in\s+(.+)$/i.exec(t))) return r(m[1], ["P37"], (n, v) => `In ${n} they speak ${v}.`);
+    if ((m = /^what (?:currency|money) (?:does|do)\s+(.+?)\s+use$/i.exec(t)) || (m = /^what (?:currency|money) (?:is used|do they use) in\s+(.+)$/i.exec(t))) return r(m[1], ["P38"], (n, v) => `${n} uses the ${v}.`);
+    if ((m = /^(?:what|which) continent is\s+(.+?)\s+(?:in|on)$/i.exec(t))) return r(m[1], ["P30"], (n, v) => `${n} is in ${v}.`);
+    const K = Object.keys(PR).join("|");
+    if ((m = new RegExp(`^(?:(?:who|what)(?:'s|\\s+(?:is|are|was))\\s+|tell me |name )?(?:the\\s+)?(?:current\\s+)?(${K})\\s+(?:of|for|in)\\s+(.+)$`, "i").exec(t)) || (m = new RegExp(`^(?:(?:who|what|when)(?:'s|\\s+(?:is|are|was))\\s+)(.+?)(?:'s?)?\\s+(${K})$`, "i").exec(t)) && (m = [m[0], m[2], m[1]])) { const k = m[1].toLowerCase(); return r(m[2], PR[k], (n, v) => `The ${k === "ceo" ? "CEO" : k} of ${n} is ${v}.`); }
+    return null;
+  }
+  const WD = q => json("https://www.wikidata.org/w/api.php?format=json&origin=*&" + q);
+  const MONTHS = "January February March April May June July August September October November December".split(" ");
+  function wdDate(v) { const m = /^([+-])0*(\d+)-(\d\d)-(\d\d)/.exec(v.time), bc = m[1] === "-" ? " BC" : ""; return v.precision >= 11 ? `${+m[4]} ${MONTHS[m[3] - 1]} ${m[2]}${bc}` : v.precision === 10 ? `${MONTHS[m[3] - 1]} ${m[2]}${bc}` : `${m[2]}${bc}`; }
+  function live(cs, p) {   // the statement that's true now
+    cs = cs.filter(c => c.rank !== "deprecated" && c.mainsnak && c.mainsnak.datavalue); const now = cs.filter(c => !(c.qualifiers && c.qualifiers.P582)); if (now.length) cs = now; else if (["P35", "P6", "P169", "P26", "P286"].includes(p)) return [];
+    const top = cs.filter(c => c.rank === "preferred"); if (top.length) cs = top;
+    const when = c => { const q = c.qualifiers && (c.qualifiers.P585 || c.qualifiers.P580); return q && q[0].datavalue ? q[0].datavalue.value.time : ""; };
+    if (["P1082", "P35", "P6", "P169", "P2048", "P2044", "P2046", "P2043", "P569", "P570", "P571", "P577", "P26"].includes(p)) { cs = cs.slice().sort((a, b) => p === "P577" ? 0 : when(b).localeCompare(when(a))); if (p === "P577") cs.sort((a, b) => a.mainsnak.datavalue.value.time.localeCompare(b.mainsnak.datavalue.value.time)); return cs.slice(0, 1); }
+    return cs.slice(0, 3);
+  }
+  async function answer(f) {
+    if (/^(it|he|she|they|him|her|them|his|its|their|there|that|this|this one|that one)$/i.test(f.of)) { if (!topic) return null; f.of = topic; }
+    const s = await WD("action=wbsearchentities&language=en&uselang=en&type=item&limit=6&search=" + encodeURIComponent(f.of)); const ids = (s.search || []).map(x => x.id); if (!ids.length) return null;
+    const e = (await WD("action=wbgetentities&props=claims%7Clabels&languages=en&ids=" + ids.join("%7C"))).entities;
+    for (const p of f.props) for (const id of ids) {
+      const it = e[id], cs = it && it.claims && it.claims[p] ? live(it.claims[p], p) : []; if (!cs.length) continue;
+      const name = it.labels && it.labels.en ? it.labels.en.value : cap(f.of), vs = cs.map(c => c.mainsnak.datavalue), need = new Set();
+      vs.forEach(v => { if (v.type === "wikibase-entityid") need.add(v.value.id); if (v.type === "quantity" && v.value.unit !== "1") need.add(v.value.unit.split("/").pop()); });
+      const lab = need.size ? (await WD("action=wbgetentities&props=labels&languages=en&ids=" + [...need].join("%7C"))).entities : {}, L = i => lab[i] && lab[i].labels && lab[i].labels.en ? lab[i].labels.en.value : "";
+      const out = vs.map(v => { if (v.type === "wikibase-entityid") return L(v.value.id); if (v.type === "time") return wdDate(v.value); if (v.type === "quantity") { const n = +v.value.amount, u = v.value.unit === "1" ? "" : L(v.value.unit.split("/").pop()); return `${n >= 1e6 && !u ? `${+(n / 1e6).toFixed(1)} million` : n.toLocaleString("en-US", { maximumFractionDigits: 2 })}${u ? " " + (/s$|foot|feet/.test(u) || Math.abs(n) === 1 ? u : u.replace(/^(square |cubic )?(\w+)$/, "$1$2s")) : ""}`; } return typeof v.value === "string" ? v.value : v.value.text || ""; }).filter(Boolean);
+      if (!out.length) continue; topic = name; const one = out.length > 1 ? out.slice(0, -1).join(", ") + " and " + out[out.length - 1] : out[0], url = "https://www.wikidata.org/wiki/" + id;
+      if (f.kind === "age") {
+        const b = vs[0].value, dead = it.claims.P570 ? live(it.claims.P570, "P570")[0] : null, Y = x => +/^[+-]0*(\d+)/.exec(x.time)[1], md = x => x.precision >= 11 ? x.time.slice(6 + (x.time.length - 21), 11 + (x.time.length - 21)) : "";
+        const n = new Date(), end = dead ? dead.mainsnak.datavalue.value : { time: `+${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}T00:00:00Z`, precision: 11 }, age = Y(end) - Y(b) - (md(b) && md(end) && md(end) < md(b) ? 1 : 0), about = b.precision < 11 || end.precision < 11 ? "about " : "";
+        return { text: dead ? `${name} died on ${wdDate(end)}, aged ${about}${age}.` : `${name} is ${about}${age} years old.`, url };
+      }
+      return { text: f.say(name, one, p), url };
+    }
+    return null;
+  }
+
+  // ---------- small everyday answers ----------
+  const CONV = [[/^(?:kms?|kilomet(?:er|re)s?)$/, "miles", /^mi(?:les?)?$/, "kilometres", .621371], [/^(?:kgs?|kilos?|kilograms?)$/, "pounds", /^(?:lbs?|pounds?)$/, "kilograms", 2.204623], [/^(?:cms?|centimet(?:er|re)s?)$/, "inches", /^(?:in|inch|inches)$/, "centimetres", .393701], [/^(?:m|met(?:er|re)s?)$/, "feet", /^(?:ft|foot|feet)$/, "metres", 3.28084], [/^(?:l|lit(?:er|re)s?)$/, "US gallons", /^gallons?$/, "litres", .264172]];
+  function convert(t) {
+    let m = /^(?:what(?:'s| is)|convert|how much is)?\s*(-?\d+(?:\.\d+)?)\s*(?:degrees?\s*)?([a-z]+)\s+(?:in|to|into)\s+([a-z ]+)$/i.exec(t);
+    if (!m) { const h = /^how many\s+([a-z]+)\s+(?:is|are)\s+(?:there\s+)?(?:in\s+)?(-?\d+(?:\.\d+)?|an?)\s*([a-z]+)$/i.exec(t) || /^how many\s+([a-z]+)\s+in\s+(-?\d+(?:\.\d+)?|an?)\s*([a-z]+)$/i.exec(t); if (h) m = [0, isNaN(h[2]) ? 1 : h[2], h[3], h[1]]; }
+    if (!m || !m[3]) return null;
+    const n = +m[1], u = m[2].toLowerCase(), f = x => (+x.toFixed(2)).toLocaleString("en-US");
+    if (/^(c|celsius|centigrade)$/.test(u) && /^f/i.test(m[3])) return `${f(n * 9 / 5 + 32)} degrees Fahrenheit.`; if (/^(f|fahrenheit)$/.test(u) && /^c/i.test(m[3])) return `${f((n - 32) * 5 / 9)} degrees Celsius.`;
+    const to = m[3].toLowerCase().trim(); for (const [a, an, b, bn, k] of CONV) { if (a.test(u) && b.test(to)) return `${f(n * k)} ${an}.`; if (b.test(u) && a.test(to)) return `${f(n / k)} ${bn}.`; } return null;
+  }
+  async function timeIn(city) { const j = await json("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(city)), r = j.results && j.results[0]; return r && r.timezone ? `It's ${new Date().toLocaleString("en-GB", { timeZone: r.timezone, weekday: "long", hour: "numeric", minute: "2-digit", hour12: true })} in ${r.name}.` : null; }
+  async function define(w) { try { const j = await json("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(w)), a = j[0].meanings[0]; return `${cap(w)}, ${a.partOfSpeech}: ${a.definitions[0].definition}`; } catch (e) { return null; } }
+
+  // ---------- Titan asks you: quizzes and questions ----------
+  const QUIZ = [["What's the biggest planet in the solar system?", ["jupiter"]], ["How many legs does a spider have?", ["8", "eight"]], ["What's the capital of Japan?", ["tokyo"]], ["What gas do plants take in from the air?", ["carbon dioxide", "co2"]], ["How many sides does a hexagon have?", ["6", "six"]], ["Which is the largest ocean?", ["pacific"]], ["What's 9 times 7?", ["63", "sixty three"]], ["What's the hardest natural material?", ["diamond"]], ["Which country has the Eiffel Tower?", ["france"]], ["What do bees make?", ["honey"]], ["What's the chemical symbol for gold?", ["au", "a u"]], ["How many minutes are in two hours?", ["120", "one hundred twenty", "one hundred and twenty"]], ["Which planet is called the red planet?", ["mars"]], ["What's the capital of Malaysia?", ["kuala lumpur", "kl"]], ["What's the tallest animal?", ["giraffe"]], ["How many bones does an adult human have?", ["206", "two hundred and six", "two hundred six"]], ["What's the square root of 144?", ["12", "twelve"]], ["Which metal is liquid at room temperature?", ["mercury"]], ["Who wrote Romeo and Juliet?", ["shakespeare", "william shakespeare"]], ["What's frozen water called?", ["ice"]], ["Which country is shaped like a boot?", ["italy"]], ["How many players from one football team start on the pitch?", ["11", "eleven"]], ["What's the fastest land animal?", ["cheetah"]], ["What's the longest bone in your body?", ["femur", "thigh bone", "thigh"]], ["Which is the smallest prime number?", ["2", "two"]], ["What force pulls things to the ground?", ["gravity"]], ["What's the capital of Australia?", ["canberra"]], ["How many strings does a normal guitar have?", ["6", "six"]], ["What do you call a baby kangaroo?", ["joey"]], ["Which Dig to the Vault depth has the golden Vault?", ["500", "500m", "500 metres", "five hundred"]]];
+  function quiz(n = 0, right = 0, left = null) {
+    left = left || QUIZ.slice().sort(() => Math.random() - .5).slice(0, 5); const [q, a] = left[n];
+    return need(`${n ? "" : "Five questions. Say stop to quit. "}Question ${n + 1}. ${q}`, r => {
+      const g = norm(r).replace(/^(is it|it s|its|i think|the|a|an|um|uh)\s+/g, ""), ok = a.some(x => norm(x) === g || (x.length > 2 && ` ${g} `.includes(` ${norm(x)} `)) || (x.length > 4 && sim(x, g) >= .75)), pts = right + (ok ? 1 : 0), told = ok ? pick(["Correct.", "That's right.", "Yes."]) : `Not quite. It's ${cap(a[0])}.`;
+      if (n < 4) { nextLead = told + " "; return quiz(n + 1, pts, left); }
+      return yesNo(`${told} You got ${pts} out of 5. ${pts > 3 ? "Impressive." : pts > 1 ? "Not bad." : "We'll call that a warm-up."} Another round?`, () => quiz());
+    });
+  }
+  function askMe() {
+    const Q = []; if (!load("place", null)) Q.push(["What city are you in? I'll use it for the weather.", r => run(`my city is ${r.replace(/^(i'm in|i am in|i live in|it's|in)\s+/i, "")}`)]);
+    if (owner()) Q.push(["What should Claude build for DREX next?", r => /^(nothing|i don't know|not sure|no)/i.test(r) ? say("Fair enough. Tell me when you think of something.") : run("ask claude to add " + r.replace(/^(to )?(add|build|make)\s+/i, "").replace(/^maybe\s+/i, ""))]);
+    Q.push(["Is there anything you don't want to forget today?", r => /^(no|nope|nothing|not really)/i.test(r) ? say("Then you're free. Want a game? Just say play, and a name.") : need(`When should I remind you: ${r}?`, w => run(`remind me to ${r.replace(/^(yes|yeah),?\s*/i, "").replace(/^to\s+/i, "")} ${/\d|hour|minute/.test(w) && !/^(in|at)\b/i.test(w) ? (/min|hour|sec/i.test(w) ? "in " : "at ") : ""}${w}`))]);
+    Q.push(["Want to test yourself with a quick quiz?", r => /^(yes|yeah|yep|sure|ok|okay|go)/i.test(r) ? quiz() : say("Maybe later.")]);
+    const q = pick(Q); return need(q[0], q[1]);
+  }
+
   async function brief() {
     const h = new Date().getHours(), m = mine(), out = [`${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}${m ? ", " + m : ""}. It's ${clock(Date.now())}, ${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}.`];
     if (load("place", null)) try { const w = await weather(); if (w) out.push(w); } catch (e) {}
@@ -262,12 +361,12 @@ const Titan = (() => {
     if (!acts.length && !a.length) out.push("Nothing needs you.");
     say(out.join(" "), acts);
   }
-  const HELP = "I can call or message people on DREX, open any app or game, set timers and reminders, keep notes, check the weather, do sums and look things up. I can pass questions to Claude, tell you how the Roblox games are doing, and send your location to a friend. Try: Titan, brief me.";
+  const HELP = "I can call or message people on DREX, open any app or game, set timers and reminders, keep notes, check the weather, do sums and look things up. I can pass questions to Claude, tell you how the Roblox games are doing, and send your location to a friend. You can ask me facts, like how tall is Mount Everest, and follow up with more. Or say: quiz me.";
   const JOKES = ["I told my computer I needed a break. It said: no problem, I'll go to sleep.", "Why did the skeleton stay out of the vault? He had no body to go with.", "Why was the pickaxe so tired? It worked itself into the ground.", "I'd tell you a joke about lag, but you might not get it for a while.", "Why don't wizards use lifts? They prefer to take the spell-evator."];
 
   // ---------- understanding what you said ----------
   async function run(raw) {
-    let t = raw.replace(/[’‘]/g, "'").replace(/^(?:hey |ok |okay )?titan[ ,.!]*/i, "").replace(/^(?:please|can you|could you|will you|would you|i want you to|i want to|i'd like to|let's)\s+/i, "").replace(/[.?!]+$/, "").trim(); const n = norm(t); let m;
+    const lastSaid = said; let t = raw.replace(/[’‘]/g, "'").replace(/^(?:hey |ok |okay )?titan[ ,.!]*/i, "").replace(/^(?:please|can you|could you|will you|would you|i want you to|i want to|i'd like to|let's)\s+/i, "").replace(/[.?!]+$/, "").trim(); const n = norm(t); let m;
     if (pending) { if (/^(yes|yeah|yep|yup|sure|do it|send it|send|call|ok|okay|go ahead|confirm)\b/.test(n)) return pending.yes(); if (/^(no|nope|nah|cancel|stop|don t|do not|never mind)\b/.test(n)) return pending.no(); pending = null; }
     if (!n || /^(hello|hi|hey|yo|sup|good (morning|afternoon|evening))$/.test(n)) return /good/.test(n) ? brief() : say(pick([`I'm here${mine() ? ", " + mine() : ""}. What do you need?`, "Titan online. Go ahead.", "Listening. What's the job?"]));
     if (/^(stop|be quiet|shut up|quiet|cancel|never mind|nothing)$/.test(n)) { hush(); set("idle"); return line("Okay."); }
@@ -290,7 +389,7 @@ const Titan = (() => {
     if (/^(how are|how s|how is|show( me)?|what are|tell me about|check|list)( all)? (my|the|our|drex s)( own)?( roblox)? games?( doing| going| stats)?$/.test(n) || /(roblox|game) (stats|numbers|visits)|how many (visits|players|people are playing)/.test(n) && !/ does | for | on /.test(n)) return games();
     if ((m = /^(?:how(?:'s| is| many (?:visits|players) (?:does|for))|codes? for|what(?:'s| is| are) the codes? for|tell me about|(?:stats|visits|numbers) (?:for|on))\s+(.+?)(?:\s+(?:doing|going|have|has))?$/i.exec(t))) { const g = best(m[1], P.games(), x => [x.name]); if (g && g.s >= .72) return games(m[1]); }
     if ((m = /^(?:send|share|give)\s+(?:my|our)\s+location(?:\s+(?:to|with)\s+(.+))?$/i.exec(t)) || (m = /^(?:send|tell|show)\s+(.+?)\s+(?:my location|where i am)$/i.exec(t))) {
-      if (!signedIn()) return say("Log in to DREX first."); if (!m[1]) return say("Who should I send it to? Say: send my location to, then their name.");
+      if (!signedIn()) return say("Log in to DREX first."); if (!m[1]) return need("Who should I send it to?", r => run("send my location to " + r.replace(/^to\s+/i, "")));
       const b = best(m[1], await people(), userNames); if (!b || b.s < .7) return say(`I can't find ${m[1]} on DREX.`); return sendPlace(b.x);
     }
     if (/^where (is|are) (everyone|everybody|people|my friends|all)/.test(n) || /locations? of (people|everyone|my friends)/.test(n)) {
@@ -299,6 +398,18 @@ const Titan = (() => {
       return say(r.length ? `${r.length} ${r.length > 1 ? "people have" : "person has"} sent you their location.` : "Nobody has sent you their location yet. I only know what people choose to share with you.", [], r.map(q => ({ t: uname(q.u), s: "Sent " + ago(q.x.at), go: () => whereIs(q.u) })));
     }
     if (signedIn() && (m = /^(?:where(?:'s| is)|find|locate)\s+(.+)$/i.exec(t))) { const b = best(m[1], await people(), userNames); if (b && b.s >= .82) return whereIs(b.x); }
+
+    // Titan's own questions
+    if (/^(quiz|quiz me|give me a quiz|start a quiz|test me|trivia|play trivia|ask me (some )?(questions|trivia)|play a quiz)$/.test(n)) return quiz();
+    if (/^(ask me (something|a question|anything)|talk to me|let s (talk|chat)|chat|i m bored|bored)( with me)?$/.test(n)) return askMe();
+    if (/^(call|phone|ring|video call)( someone| somebody)?$/.test(n)) return need("Who should I call?", r => run("call " + r));
+    if (/^(message|text|send a (message|text))( someone| somebody)?$/.test(n)) return need("Who's it for?", r => run("message " + r.replace(/^to\s+/i, "")));
+    if (/^(play|open|start)( a| some)?( game| games| something)?$/.test(n)) return need("Which one? Trio, Skull and Dig are good.", r => run("play " + r.replace(/^(play|open)\s+/i, "")), [{ t: "See all games", go: () => P.app("arcade") }]);
+    if (/^how (are|r) (you|u)|^how s it going|^you okay/.test(n)) return need(pick(["Running smoothly. How about you?", "All systems fine. How are you doing?"]), r => /bad|sad|tired|not (good|great|ok)|awful|terrible|sick|stress|upset|lonely/i.test(r) ? say("I'm sorry it's a rough one. Talking to someone you trust can help. I can call or message someone for you.") : say(pick(["Good to hear.", "Glad to hear it.", "Nice. What's next?"])));
+    if (/^how old are you|when were you (made|born|built)/.test(n)) return say("I was switched on in December 2026, so I'm new here.");
+    if (/^(repeat|say (that|it) again|what did you say|pardon|sorry)$/.test(n)) return say(lastSaid || "I haven't said anything yet.");
+    if (/^(change|switch|pick|choose)( your| the)? voice|^voices?$/.test(n)) return pickVoice();
+    if (/^what s the difference|^why |^should i /.test(n) && t.length > 12) return say("That's a good one for Claude.", [{ t: "Ask Claude", go: toClaude(t) }]);
 
     // people
     if ((m = /^(?:(video)[ -]?)?(?:call|ring|phone|facetime)\s+(.+)$/i.exec(t)) && !/^(it|me|a|an)\b/i.test(m[2])) {
@@ -315,7 +426,7 @@ const Titan = (() => {
       const body = w.slice(hit.k).join(" ").replace(/^(?:saying|that says|that|to say|and say|,)\s+/i, "").trim(), u = hit.x;
       const confirm = b2 => ask(`To ${uname(u)}: “${b2}”. Send it?`, async () => { set("thinking"); const ok = await P.message(u, b2); say(ok ? `Sent to ${uname(u)}.` : "It didn't send. They may have blocked you, or you're offline.", ok ? [{ t: "Open chat", go: () => P.chat(u) }] : []); });
       if (body) return confirm(body[0].toUpperCase() + body.slice(1));
-      pending = null; askBody = confirm; return say(`What should I tell ${uname(u)}?`, [{ t: "Open chat", go: () => { askBody = null; P.chat(u); } }]), pending = { voice: true, yes: () => 0, no: () => { pending = null; askBody = null; say("Okay."); } };
+      return need(`What should I tell ${uname(u)}?`, r => confirm(cap(r)), [{ t: "Open chat", go: () => { askBody = null; P.chat(u); } }]);
     }
     if (/who (i?s )?online|anyone online/.test(n)) { if (!signedIn()) return say("Log in to DREX first."); const on = P.online(); return say(on.length ? `${on.map(uname).slice(0, 6).join(", ")} ${on.length > 1 ? "are" : "is"} online.` : "Nobody else is online right now."); }
     if (/(any|new|unread|check my|read my|my) (new )?messages?$/.test(n)) { const u = signedIn() ? Cloud.unread || 0 : 0; return say(u ? `You have ${u} unread message${u > 1 ? "s" : ""}.` : "No new messages.", [{ t: "Open Messages", go: () => P.app("msg") }]); }
@@ -324,7 +435,11 @@ const Titan = (() => {
     if (/^(cancel|delete|clear|stop) (all |my |the )*(timers?|reminders?|alarms?)/.test(n)) { save("alarms", []); return say("All timers and reminders are cleared."); }
     if (/(what|any|my|list|show).*(timers?|reminders?|alarms?)$/.test(n)) { const a = alarms().sort((x, y) => x.at - y.at); return say(a.length ? a.map(x => `${clock(x.at)}: ${x.what || "timer"}`).join(". ") + "." : "You have no reminders."); }
     if (/^(?:remind me|set (?:a |an )?(?:reminder|alarm|timer)|wake me|timer|start a timer|call me|alarm)/.test(n) || /^\w+ (minute|second|hour) timer$/.test(n)) {
-      const s = span(t), at = s ? Date.now() + s * 1000 : clockTime(t); if (!at) return say("When? Try: remind me to feed the cat in 20 minutes, or at 7 pm.");
+      const s = span(t), at = s ? Date.now() + s * 1000 : clockTime(t); if (!at) {
+        if (/timer/.test(n)) return need("For how long?", r => run("set a timer for " + r.replace(/^(for|in)\s+/i, "")));
+        const w = t.replace(/^(?:remind me|set (?:a |an )?(?:reminder|alarm)|wake me up|wake me|call me|alarm)\s*/i, "").replace(/^(to|about|for)\s+/i, ""), when = x => run(`remind me to ${w || x.what} ${/^(in|at)\b/i.test(x.r) ? "" : /min|hour|hr|sec/i.test(x.r) ? "in " : "at "}${x.r}`);
+        return w ? need("When should I remind you?", r => span(r) || clockTime("at " + r.replace(/^at\s+/i, "")) ? when({ r }) : say("I didn't catch a time. Try: in 20 minutes, or at 7 pm.")) : need("What should I remind you about?", what => run("remind me to " + what.replace(/^to\s+/i, "")));
+      }
       let what = t.replace(/^(?:remind me|set (?:a |an )?(?:reminder|alarm|timer)|wake me up|wake me|call me|start a timer|timer|alarm)\s*/i, "").replace(/\b(?:in|for)\s+(?:(?:\d+(?:\.\d+)?|[a-z]+)(?:\s+an?)?[ -]*(?:seconds?|secs?|minutes?|mins?|hours?|hrs?)\b(?:\s*and\s*)?)+/i, "").replace(/\bat \d{1,2}(?:[:. ]\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?/i, "").replace(/^\s*(?:to|about|that|for)\s+/i, "").replace(/\s+/g, " ").trim();
       if (/^(\d+|\w+)? ?(minute|second|hour)s? ?(timer)?$/i.test(what)) what = ""; what = what.replace(/\bmy\b/gi, "your").replace(/\bi\b/gi, "you").replace(/\bme\b/gi, "you");
       addAlarm(at, what); return say(`${s ? `Okay, ${spoken(s)}.` : `Okay, ${clock(at)}.`}${what ? ` I'll remind you: ${what}.` : ""} Keep DREX open so I can call you.`);
@@ -334,6 +449,7 @@ const Titan = (() => {
 
     // the time, the weather, sums
     if (/(what|tell me).*\btime\b|^time$/.test(n) && !/ in [a-z]/.test(n)) return say(`It's ${clock(Date.now())}.`);
+    if ((m = /\btime(?: is it)?(?: now)? in\s+(.+)$/i.exec(t)) && /^(what|tell|time)/.test(n)) { const x = await timeIn(m[1]).catch(() => 0); return say(x || (x === 0 ? "I can't reach that right now." : `I don't know a place called ${m[1]}.`)); }
     if (/what.*(date|day)\b|^date$/.test(n) && !/ (was|is|of) (?!it|today|the date|the day)/.test(n)) return say(`It's ${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}.`);
     if (/weather|temperature|forecast|is it (going to )?rain|will it rain|umbrella/.test(n)) {
       m = /\b(?:in|for|at)\s+(?!the\b|today|tomorrow)([a-z .'-]+?)(?:\s+(?:today|tomorrow|now))?$/i.exec(t); const w = await weather(m && m[1], /tomorrow/.test(n)).catch(() => 0);
@@ -341,6 +457,12 @@ const Titan = (() => {
     }
     if ((m = /^(?:my city is|i live in|i'm in|i am in|set my city to)\s+(.+)$/i.exec(t))) { const p = await place(m[1]).catch(() => null); if (!p) return say(`I don't know a place called ${m[1]}.`); save("place", p); return say(`Got it. I'll use ${p.name} for the weather.`); }
     const v = sum(t); if (v !== null) return say(Number.isNaN(v) ? "That can't be worked out." : `${v.toLocaleString("en-US", { maximumFractionDigits: 6 })}.`);
+    const cv = convert(t); if (cv) return say(cv);
+    if ((m = /^(?:define|what does|what's the meaning of|what is the meaning of|meaning of)\s+(?:the word\s+)?([a-z'-]+)(?:\s+mean)?$/i.exec(t))) { const d = await define(m[1]); if (d) return say(d); }
+    if ((m = /^(?:how do you )?spell\s+([a-z'-]+)$/i.exec(t))) return say(`${cap(m[1])}: ${m[1].toUpperCase().split("").join(", ")}.`);
+    t = t.replace(new RegExp(`\\b(?:his|her|its|their)\\s+(${Object.keys(PR).join("|")})$`, "i"), "the $1 of it");
+    if ((m = /^(?:and |what about |how about )(.+)$/i.exec(t)) && lastFact && !/ of it$/.test(t)) { const x = await answer(Object.assign({}, lastFact, { of: m[1].replace(/^(?:the|a|an)\s+/i, "") })).catch(() => null); if (x) return say(x.text, factBtns(x, t)); }
+    const pf = parseFact(t) || (/^(?:and|what about|how about)\s/i.test(t) && parseFact(t.replace(/^(?:and|what about|how about)\s+/i, "what is "))); if (pf) { const x = await answer(pf).catch(() => null); if (x) { lastFact = pf; return say(x.text, factBtns(x, t)); } }
     if (/flip a coin|heads or tails|toss a coin/.test(n)) return say(pick(["Heads.", "Tails."]));
     if (/roll (a |the )?(dice|die)/.test(n)) return say(`${1 + (Math.random() * 6 | 0)}.`);
     if (/joke|make me laugh|something funny/.test(n)) return say(pick(JOKES));
@@ -360,13 +482,14 @@ const Titan = (() => {
 
     // anything that sounds like a question
     if ((m = /^(?:who|what|where|when|which|why|how|tell me about|explain|define|do you know)\b(?:'s|\s+(?:is|are|was|were|does|do|did|about))?\s*(.+)$/i.exec(t))) {
-      const f = await fact(m[1].replace(/^(?:an?|the)\s+/i, "")).catch(() => 0);
-      if (f === 0) return say("I can't look that up without the internet."); if (f) return say(sim(m[1].replace(/^(?:an?|the)\s+/i, ""), f.title) >= .8 ? f.text : `The closest I found is ${f.title}. ${f.text}`, [{ t: "Ask Claude", go: toClaude(t) }, { t: "Wikipedia", alt: true, go: () => go(f.url) }]);
+      const f = await fact(m[1].replace(/^(it|he|she|they|him|her|them)$/i, x => topic || x).replace(/^(?:an?|the)\s+/i, "")).catch(() => 0);
+      if (f === 0) return say("I can't look that up without the internet."); if (f) topic = f.title; if (f) return say(sim(m[1].replace(/^(?:an?|the)\s+/i, ""), f.title) >= .8 ? f.text : `The closest I found is ${f.title}. ${f.text}`, [{ t: "Ask Claude", go: toClaude(t) }, { t: "Wikipedia", alt: true, go: () => go(f.url) }]);
     }
+    if (soft) { byVoice = false; set("idle"); again(); return line("If that was for me, start with “Titan”."); }   // probably people talking nearby
     say("I don't know that one, but Claude might.", [{ t: "Ask Claude", go: toClaude(t) }, { t: "What can you do?", alt: true, go: () => say(HELP) }]);
   }
   const run0 = run;   // when Titan has asked "what should I tell them?", the next thing you say is the message
-  run = async raw => { if (askBody) { const f = askBody; askBody = null; pending = null; if (/^(cancel|never mind|nothing|stop)\b/i.test(raw)) return say("Okay."); return f(raw[0].toUpperCase() + raw.slice(1)); } return run0(raw); };
+  run = async raw => { if (askBody) { const f = askBody; askBody = null; pending = null; if (/^(cancel|never mind|stop|quit|forget it)\b/i.test(raw)) return say("Okay."); return f(raw.replace(/[.]+$/, "")); } return run0(raw); };
 
   // ---------- the core: a slowly turning lattice that reacts to its state ----------
   function core(cv) {
@@ -396,25 +519,30 @@ const Titan = (() => {
   }
   function paint() { const f = $("#ttFree"), m = $("#ttMute"); if (f) { f.classList.toggle("on", load("free", false)); f.setAttribute("aria-pressed", load("free", false)); } if (m) { m.classList.toggle("on", !load("mute", false)); m.setAttribute("aria-pressed", !load("mute", false)); m.textContent = load("mute", false) ? "Voice off" : "Voice on"; } set(state); }
 
+  function pickVoice() {
+    const en = enVoices(), cur = voice(); if (!en.length) return say("This browser only has its own default voice.");
+    line("Pick my voice. I'll use it every time.", [], en.slice().sort((a, b) => (/GB|UK/i.test(b.lang) - /GB|UK/i.test(a.lang)) || a.name.localeCompare(b.name)).slice(0, 24).map(v => ({ t: v.name.replace(/^(Microsoft|Google) /, "").replace(/ - .*/, ""), s: `${{ "en-GB": "British", "en-US": "American", "en-AU": "Australian", "en-IN": "Indian", "en-IE": "Irish", "en-ZA": "South African" }[v.lang.replace("_", "-")] || v.lang}${cur && v.voiceURI === cur.voiceURI ? " · in use" : ""}`, go: () => { save("voice", v.voiceURI); if (load("mute", false)) { save("mute", false); paint(); } pickVoice(); speak("This is my voice now. How do I sound?"); } })));
+  }
   function open(same) {
     gone = true; cancelAnimationFrame(raf); P.colors();
-    const s = P.screen("Titan", `<div class="ttbox"><div class="ttopt">${SR ? `<button id="ttFree">Hands-free</button>` : ""}<button id="ttMute"></button></div>
+    const s = P.screen("Titan", `<div class="ttbox"><div class="ttopt">${SR ? `<button id="ttFree">Hands-free</button>` : ""}<button id="ttVoice">Change voice</button><button id="ttMute"></button></div>
       <button class="ttorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas><span id="ttState"></span></button>
       <div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
-      <div class="ttchips">${["Brief me"].concat(owner() ? ["What did Claude do?", "How are my games?", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
+      <div class="ttchips">${["Brief me", "Quiz me", "Ask me something"].concat(owner() ? ["What did Claude do?", "How are my games?", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
       <form class="ttform" id="ttForm"><input id="ttIn" placeholder="Or type to Titan" autocomplete="off" maxlength="300" aria-label="Type to Titan"><button aria-label="Send">➤</button></form>
       ${SR ? `<div class="ttnote">Your browser turns speech into text, usually on Google's or Apple's servers. DREX doesn't save it.</div>` : ""}</div>`, "titan", same, () => open(true));
     root = s; gone = false; pending = null; askBody = null; state = "idle"; paint(); core(s.querySelector("canvas"));
     P.onLeave(() => { gone = true; pending = null; askBody = null; stopMic(); hushSoon(); cancelAnimationFrame(raf); root = null; });
-    $("#ttMic").onclick = () => { if (state === "listening") { const r = rec; if (r) try { r.stop(); } catch (e) {} return; } hush(); set("idle"); micFails = 0; startMic(); };
-    $("#ttForm").onsubmit = e => { e.preventDefault(); const i = $("#ttIn"), v = i.value.trim(); if (!v) return; i.value = ""; i.blur(); hush(); stopMic(); byVoice = false; hear(v); };
-    s.querySelectorAll(".ttchips button").forEach(b => b.onclick = () => { hush(); stopMic(); byVoice = false; hear(b.textContent); });
+    $("#ttMic").onclick = () => { if (state === "listening") { const r = rec; if (r) try { r.stop(); } catch (e) {} return; } hush(); set("idle"); micFails = 0; byVoice = true; startMic(); };
+    $("#ttForm").onsubmit = e => { e.preventDefault(); const i = $("#ttIn"), v = i.value.trim(); if (!v) return; i.value = ""; i.blur(); hush(); stopMic(); byVoice = soft = false; hear(v); };
+    s.querySelectorAll(".ttchips button").forEach(b => b.onclick = () => { hush(); stopMic(); byVoice = soft = false; hear(b.textContent); });
     $("#ttMute").onclick = () => { const m = !load("mute", false); save("mute", m); if (m) { hush(); set("idle"); } paint(); if (!m) speak("Voice on."); };
+    $("#ttVoice").onclick = () => { hush(); stopMic(); byVoice = false; pickVoice(); };
     if ($("#ttFree")) $("#ttFree").onclick = () => { const f = !load("free", false); save("free", f); micFails = 0; paint(); if (f) say("Hands-free is on. Start with my name: Titan."); else { stopMic(); set("idle"); line("Hands-free is off. Tap the core to talk."); } };
     if (!same) say(pick([`Titan online${mine() ? ". Hello, " + mine() : ""}. What do you need?`, `I'm awake${mine() ? ", " + mine() : ""}. What's the job?`])); else line("Ready when you are.");
   }
   // let "Opening Trio." finish, but don't keep talking over a game
   function hushSoon() { const id = speakId; setTimeout(() => { if (id === speakId) hush(); }, 900); }
   function setup(api) { P = api; setInterval(checkAlarms, 1000); }
-  return { setup, open, ask: t => hear(t), _t: { sum, span, clockTime, sim } };
+  return { setup, open, ask: t => hear(t), _t: { sum, span, clockTime, sim, parseFact, answer, convert, timeIn, define, fact } };
 })();
