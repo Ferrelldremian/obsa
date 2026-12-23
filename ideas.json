@@ -1,22 +1,6 @@
 {
- "at": 1797931200000,
+ "at": 1798000654037,
  "ideas": [
-  {
-   "id": "bt-bots",
-   "game": "Battles",
-   "title": "Bots, so nobody waits alone",
-   "say": "Right now, anyone who joins Battles alone just waits for a second player. Let's add bots that fight back, so there's always a match.",
-   "job": "Add computer-controlled fighters to Battles so one player can start a match straight away. GameSettings.minimumPlayers is 2 and the main loop in GameManager waits for it. Fill up to 6 fighters with bots that use the same weapons and abilities, move and fight believably, and leave as real players join. Make them work in Free For All, Team Deathmatch, King of the Hill and Infection first, and keep Traitor for real players. Bots must not earn or give saved coins at the full rate",
-   "kind": "game"
-  },
-  {
-   "id": "fd-solo",
-   "game": "FD's Game",
-   "title": "Solo game modes",
-   "say": "The modes in FD's Game need two people, so a single visitor can't play them. Let's let one player hide, run and hunt against bots.",
-   "job": "Let one player start game modes in FD's Game against bots. Modes currently refuse to start with fewer than 2 players. Add simple bots for Hide and Seek, Hunter, Zombie Infection, Floor is Lava and Tag",
-   "kind": "game"
-  },
   {
    "id": "dig-start",
    "game": "Dig to the Vault",
