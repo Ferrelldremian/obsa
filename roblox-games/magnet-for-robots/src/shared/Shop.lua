@@ -1,5 +1,5 @@
 -- What can be bought with Robux. An item only shows in the game once its id is filled in (0 = not made yet).
--- Nothing here is random: every item says exactly what it gives.
+-- Nothing here is random: every item says exactly what it gives, and neither Robux nor coins can change the odds of a catch.
 local Rules = require(script.Parent:WaitForChild("Rules"))
 local M = {}
 M.PASSES = {

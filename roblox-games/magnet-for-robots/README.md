@@ -26,3 +26,5 @@ Words: every label is TextScaled inside its box (see `new` in the client), becau
 - The button to press next glows yellow (`coach` in the client): BOOST, then MIX, then QUESTS.
 - Free codes are in `Rules.CODES` (ROBOT, MAGNET), typed in under SHOP, once per player.
 - The Robux shop is on: ids are in `src/shared/Shop.lua`, prices are read from Roblox. Managed pricing and free trials are off.
+
+Luck is free: it grows with the number of robots caught (`Rules.LUCKY`). It must never be sold for Robux, coins or anything that Robux can buy, because Roblox treats that as a paid random item (the content form says there are none).

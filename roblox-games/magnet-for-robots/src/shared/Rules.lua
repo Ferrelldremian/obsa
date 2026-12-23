@@ -39,14 +39,16 @@ R.TOTAL = #R.BOTS * #R.BOTS
 local short
 function R.reachOf(l) return 40 + l * 10 end
 function R.radiusOf(l) return 2.7 + l * 0.22 end
-function R.luckOf(l) return 1 + l * 0.35 end
+-- Luck can never be bought, not even with coins: Roblox counts that as a paid random item. It grows by catching robots
+R.LUCKY = { 5, 15, 35, 65, 105, 160, 230, 320, 430, 560, 710, 880, 1080, 1300 }
+function R.luckLevel(s) local l = 0 for _, n in ipairs(R.LUCKY) do if s.caught >= n then l += 1 end end return l end
+function R.luckOf(s) return 1 + R.luckLevel(s) * 0.35 end
 function R.gripOf(l) return 1.17 ^ l end
-R.UPS = { "reach", "grip", "size", "luck", "slots" }
+R.UPS = { "reach", "grip", "size", "slots" }
 R.UP = {
 	reach = { n = "Reach", d = "Fire further down the canyon", max = 44, cost = function(l) return 55 * 1.78 ^ l end, show = function(l) return R.reachOf(l) .. " m" end, c = "ff8f5a" },
 	grip = { n = "Grip", d = "Win the tug of war faster", max = 30, cost = function(l) return 70 * 1.74 ^ l end, show = function(l) return "Power " .. (l + 1) end, c = "ffd23f" },
 	size = { n = "Magnet size", d = "A bigger magnet is easier to hit with", max = 10, cost = function(l) return 250 * 4.6 ^ l end, show = function(l) return string.format("%.1f m wide", R.radiusOf(l)) end, c = "ff6b6b" },
-	luck = { n = "Luck", d = "More big, gold and rainbow robots", max = 14, cost = function(l) return 400 * 3.5 ^ l end, show = function(l) return string.format("x%.1f", R.luckOf(l)) end, c = "c79bff" },
 	slots = { n = "Work spots", d = "More robots earning at once", max = 8, cost = function(l) return 300 * 7 ^ l end, show = function(l) return (4 + l) .. " robots" end, c = "5ad1ff" },
 }
 function R.laneZ(i) return 20 + (i - 1) * 20 end -- lanes are 1 to 24
@@ -79,11 +81,11 @@ function R.roll(id, luck, rnd) return { a = id, s = pick(lucky(R.SIZES, luck), r
 function R.odds(s) -- the real chances, shown in the robot book
 	local o = {}
 	for _, l in ipairs({ R.FIN, R.SIZES }) do
-		local w, t = lucky(l, R.luckOf(s.up.luck)), 0
+		local w, t = lucky(l, R.luckOf(s)), 0
 		for _, x in ipairs(w) do t += x.w end
 		for i = 2, #l do table.insert(o, l[i].n .. " " .. string.format("%.1f%%", w[i].w / t * 100)) end
 	end
-	return table.concat(o, ", ") .. ". A perfect shot or a gold robot doubles your luck."
+	return table.concat(o, ", ") .. ". A perfect shot doubles your luck, and a gold robot is always at least Gold. " .. (R.LUCKY[R.luckLevel(s) + 1] and "Your luck is free and goes up at " .. R.LUCKY[R.luckLevel(s) + 1] .. " catches." or "Your luck is as high as it goes.")
 end
 function R.income(b) return (R.BY[b.a].base + (b.b and R.BY[b.b].base or 0)) * (b.b and R.MIX or 1) * R.SIZES[b.s].v * R.FIN[b.f].v * (1 + 0.12 * (b.l or 0)) end
 function R.trainCost(s, b) local l = b.l or 0 return l >= R.TOP and math.huge or math.ceil(R.income(b) / (1 + 0.12 * l) * 60 * 1.17 ^ l * (1 + s.over)) end
@@ -97,7 +99,7 @@ function R.key(b) return b.b and b.a .. "+" .. b.b or b.a end
 function R.mix(x, y) return { a = x.a, b = y.a, s = math.max(x.s, y.s), f = math.max(x.f, y.f), l = (x.l or y.l) and math.max(x.l or 0, y.l or 0) or nil } end -- the first gives the head, the second the body
 function R.canMix(x, y) return x ~= nil and y ~= nil and x ~= y and not x.b and not y.b and x.a ~= y.a end
 
-function R.fresh() return { v = 1, coins = 0, total = 0, up = { reach = 0, grip = 0, size = 0, luck = 0, slots = 0 }, work = {}, bag = {}, found = {}, caught = 0, missed = 0, best = 0, over = 0, goal = 1, mixes = 0, at = 0, volts = 0, perk = { drone = 0, star = 0, sleep = 0, bag = 0, deal = 0 }, day = 0, streak = 0, quest = {}, x2 = 0, n = 0, own = {}, paid = {}, codes = {}, perfect = 0, sold = 0, trained = 0, gold = 0 } end
+function R.fresh() return { v = 1, coins = 0, total = 0, up = { reach = 0, grip = 0, size = 0, slots = 0 }, work = {}, bag = {}, found = {}, caught = 0, missed = 0, best = 0, over = 0, goal = 1, mixes = 0, at = 0, volts = 0, perk = { drone = 0, star = 0, sleep = 0, bag = 0, deal = 0 }, day = 0, streak = 0, quest = {}, x2 = 0, n = 0, own = {}, paid = {}, codes = {}, perfect = 0, sold = 0, trained = 0, gold = 0 } end
 -- Volts buy permanent perks. They come from Overdrives, quests and the daily gift
 R.PERKS = { "drone", "star", "sleep", "bag", "deal" }
 R.PERK = {

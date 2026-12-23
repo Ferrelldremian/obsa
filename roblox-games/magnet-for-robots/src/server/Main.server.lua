@@ -200,7 +200,7 @@ function Do.tug(plr, p, won)
 	p.tug = nil
 	if won == true and now() - g.at >= Rules.pullTime(g.ratio) * 0.8 then
 		local gold = g.b.f == 3
-		local got = Rules.roll(g.b.id, Rules.luckOf(p.s.up.luck) * (g.perfect and 2 or 1) * (gold and 2 or 1), rnd)
+		local got = Rules.roll(g.b.id, Rules.luckOf(p.s) * (g.perfect and 2 or 1), rnd)
 		if gold then got.f = math.max(3, got.f) end
 		p.s.caught += 1
 		if g.perfect then p.s.perfect += 1 end
@@ -480,7 +480,7 @@ task.spawn(function()
 				p.drone = (p.drone or Rules.droneTime(l)) - dt
 				if p.drone <= 0 then
 					p.drone = Rules.droneTime(l)
-					local got = Rules.roll(Rules.spawn(Rules.zoneAt(Rules.reachOf(p.s.up.reach) - 1), rnd), Rules.luckOf(p.s.up.luck), rnd)
+					local got = Rules.roll(Rules.spawn(Rules.zoneAt(Rules.reachOf(p.s.up.reach) - 1), rnd), Rules.luckOf(p.s), rnd)
 					local new = discover(p, got)
 					local kept = #p.s.work < Rules.slots(p.s) and "work" or #p.s.bag < Rules.bag(p.s) and "bag" or nil
 					if kept then table.insert(p.s[kept], got) else Rules.earn(p.s, Rules.price(p.s, got)) end

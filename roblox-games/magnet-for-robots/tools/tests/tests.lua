@@ -163,6 +163,12 @@ for _ = 1, 3 do catchOne("PUT TO WORK") end
 run(2)
 check(#last.state[1].work == 4, "four robots at work, after " .. tries .. " shots")
 check(catchOne("KEEP") or true, "a full workshop still works")
+do -- nothing you can buy may change the odds
+	local s = Rules.fresh() local o = Rules.odds(s)
+	s.coins = 1e30 for _, k in ipairs(Rules.UPS) do s.up[k] = 5 end for _, k in ipairs({ "double", "spots", "rope", "sleep" }) do s.own[k] = true end s.x2 = 9e9
+	check(Rules.odds(s) == o, "buying things never changes the odds")
+	s.caught = 40 check(Rules.odds(s) ~= o, "catching robots does")
+end
 print("menus")
 -- give coins straight on the server, as if hours had passed
 local S0
@@ -206,7 +212,7 @@ click("HUNT") click("WALK")
 check(M.walking == true, "the WALK button too")
 DUMP("plaza")
 -- a look at the later areas and a full workshop
-M.fire(remote.OnClientEvent, "state", { volts = 9, perk = { drone = 2, star = 3, sleep = 1, bag = 0, deal = 2 }, day = 0, streak = 2, quest = last.state[1].quest, x2 = 0, n = 88, own = { spots = true }, perfect = 9, sold = 9, trained = 9, gold = 2, coins = 4.8e7, up = { reach = 44, grip = 20, size = 6, luck = 7, slots = 8 }, work = {}, bag = {}, caught = 60, best = 340, over = 2, goal = 13, mixes = 6, total = 1, missed = 3, found = last.state[1].found })
+M.fire(remote.OnClientEvent, "state", { volts = 9, perk = { drone = 2, star = 3, sleep = 1, bag = 0, deal = 2 }, day = 0, streak = 2, quest = last.state[1].quest, x2 = 0, n = 88, own = { spots = true }, perfect = 9, sold = 9, trained = 9, gold = 2, coins = 4.8e7, up = { reach = 44, grip = 20, size = 6, slots = 8 }, work = {}, bag = {}, caught = 60, best = 340, over = 2, goal = 13, mixes = 6, total = 1, missed = 3, found = last.state[1].found })
 local far = {}
 for lane = 1, 24 do for k = 1, 3 do table.insert(far, { u = 9000 + lane * 10 + k, id = Rules.BOTS[Rules.zoneOfLane(lane) * 4 + (lane + k) % 4 + 1].id, lane = lane, t0 = now() - Rules.botLife(lane) * (k * 0.22 + 0.1) + 1.2, f = 1 }) end end
 me:SetAttribute("Work", JSON.encode({ { a = "donut", b = "king", s = 1, f = 1 }, { a = "cone", b = "crab", s = 1, f = 3 }, { a = "shark", b = "toaster", s = 2, f = 5 }, { a = "saucer", b = "duck", s = 1, f = 4 }, { a = "rocket", s = 1, f = 2 }, { a = "dragon", s = 1, f = 1 }, { a = "boom", b = "jack", s = 1, f = 1 }, { a = "astro", s = 1, f = 1 }, { a = "tank", s = 1, f = 1 } }))
@@ -232,7 +238,7 @@ print("second player, straight to the server")
 local p2 = M.player("Sam", 2)
 M.others[p2] = true
 local big = Rules.fresh()
-big.coins = 5e9 big.up = { reach = 31, grip = 20, size = 5, luck = 6, slots = 6 } big.at = 1.8e9 + M.clock - 7200 big.caught = 200 big.goal = 13
+big.coins = 5e9 big.up = { reach = 31, grip = 20, size = 5, slots = 6 } big.at = 1.8e9 + M.clock - 7200 big.caught = 200 big.goal = 13
 local mk = function(a, b, s, f) return { a = a, b = b, s = s, f = f } end
 big.work = { mk("donut", "king", 1, 1), mk("cone", "crab", 1, 3), mk("shark", "toaster", 3, 5), mk("saucer", "duck", 1, 4), mk("rocket", nil, 1, 2), mk("dragon", nil, 2, 1), mk("boom", "jack", 1, 1), mk("astro", nil, 1, 1), mk("tank", nil, 1, 1), mk("duck", "drill", 1, 1) }
 big.bag = { mk("king", nil, 1, 1), mk("bin", nil, 1, 1), mk("bin", nil, 2, 1) }

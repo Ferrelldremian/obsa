@@ -12,14 +12,14 @@ local function game(aim,hours)
   if #s.work<R.slots(s) then table.insert(s.work,b) else local i=R.lowest(s) if R.income(b)>R.income(s.work[i]) then if #s.bag<R.bag(s) then table.insert(s.bag,s.work[i]) else R.earn(s,R.price(s,s.work[i])) end s.work[i]=b elseif #s.bag<R.bag(s) then table.insert(s.bag,b) else R.earn(s,R.price(s,b)) s.sold+=1 end end end
  while t<hours*3600 do
   local far=math.min(R.reachOf(s.up.reach),20+(R.LANES-1)*20) local lane=math.max(1,(far-20)//20+1-(rnd()<.3 and 1 or 0)) local z=R.zoneOfLane(lane) local dt=2.4+R.flight(R.laneZ(lane))
-  if rnd()<aim then local r,pt=pull(R.ratio(z,s.up.grip)) dt+=pt if r=="won" then dt+=2.5 s.caught+=1 put(R.roll(R.spawn(z,rnd),R.luckOf(s.up.luck),rnd)) end end
+  if rnd()<aim then local r,pt=pull(R.ratio(z,s.up.grip)) dt+=pt if r=="won" then dt+=2.5 s.caught+=1 put(R.roll(R.spawn(z,rnd),R.luckOf(s),rnd)) end end
   t+=dt R.earn(s,R.rate(s)*dt)
-  if s.perk.drone>0 then drone-=dt if drone<0 then drone=R.droneTime(s.perk.drone) put(R.roll(R.spawn(z,rnd),R.luckOf(s.up.luck),rnd)) end end
+  if s.perk.drone>0 then drone-=dt if drone<0 then drone=R.droneTime(s.perk.drone) put(R.roll(R.spawn(z,rnd),R.luckOf(s),rnd)) end end
   local pure={} for _,l in ipairs({s.bag,s.work}) do for _,b in ipairs(l) do if not b.b then table.insert(pure,b) end end end table.sort(pure,function(a,b) return R.income(a)>R.income(b) end)
   local x,y=pure[1],nil for _,b in ipairs(pure) do if R.canMix(x,b) then y=b break end end
   if y and s.coins>R.mixCost(s,x,y)*1.5 then s.coins-=R.mixCost(s,x,y) for _,l in ipairs({s.work,s.bag}) do for i=#l,1,-1 do if l[i]==x or l[i]==y then table.remove(l,i) end end end s.mixes+=1 put(R.mix(x,y)) t+=6 while #s.work<R.slots(s) and #s.bag>0 do table.insert(s.work,table.remove(s.bag)) end end
   while R.GOALS[s.goal] and R.GOALS[s.goal].n(s)>=R.GOALS[s.goal].to do R.earn(s,R.GOALS[s.goal].pay) s.goal+=1 end
-  for _=1,6 do local zr=R.ratio(R.zoneAt(R.reachOf(s.up.reach)),s.up.grip) local o for _,k in ipairs(zr>.9 and {"grip","reach","slots","size","luck"} or {"reach","slots","size","luck","grip"}) do if R.upCost(s,k)<=s.coins then o=k break end end if not o then break end s.coins-=R.upCost(s,o) s.up[o]+=1 end
+  for _=1,6 do local zr=R.ratio(R.zoneAt(R.reachOf(s.up.reach)),s.up.grip) local o for _,k in ipairs(zr>.9 and {"grip","reach","slots","size"} or {"reach","slots","size","grip"}) do if R.upCost(s,k)<=s.coins then o=k break end end if not o then break end s.coins-=R.upCost(s,o) s.up[o]+=1 end
   for _=1,3 do local b for _,q in ipairs(s.work) do if not b or R.trainCost(s,q)/R.income(q)<R.trainCost(s,b)/R.income(b) then b=q end end if b and R.trainCost(s,b)<s.coins*.25 then s.coins-=R.trainCost(s,b) b.l=(b.l or 0)+1 s.trained+=1 end end
   for _=1,3 do for _,k in ipairs({"drone","star","deal","bag"}) do if R.perkCost(s,k)<=s.volts then s.volts-=R.perkCost(s,k) s.perk[k]+=1 break end end end
   mark("Overdrive "..s.over..": "..R.ZONES[R.zoneAt(R.reachOf(s.up.reach))+1].name)
