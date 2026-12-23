@@ -4,7 +4,7 @@ local raw, env, game = M.raw, M.env, M.game
 local get = function(n) return game:GetService(n) end
 M.free = true
 local shared = M.make("Folder", get("ReplicatedStorage"), "Shared")
-for _, n in ipairs({ "Rules", "RobotData", "Extra", "Robots", "Shop" }) do M.make("ModuleScript", shared, n) end
+for _, n in ipairs({ "Rules", "RobotData", "Extra", "Sights", "Robots", "Shop" }) do M.make("ModuleScript", shared, n) end
 local world = M.make("ModuleScript", get("ServerScriptService"), "World")
 M.free = false
 local runS, envS = M.side(SERVER)
