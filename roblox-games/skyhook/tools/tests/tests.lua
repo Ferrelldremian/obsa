@@ -37,10 +37,11 @@ end
 -- put the scripts where the place file puts them
 M.free = true
 local shared = M.make("Folder", get("ReplicatedStorage"), "Shared")
-for _, n in ipairs({ "Core", "Story", "Models", "Rig", "World", "Screen" }) do M.make("ModuleScript", shared, n) end
+for _, n in ipairs({ "Core", "Story", "Models", "Rig", "World", "Screen", "Hi", "Ids", "Sound" }) do M.make("ModuleScript", shared, n) end
 local server = M.make("Folder", get("ServerScriptService"), "Server")
 local main = M.make("Script", server, "Main")
 local client = M.make("LocalScript", raw[M.me].kids[2], "Client")
+if ART then local a = M.make("Folder", get("ReplicatedStorage"), "Art") for n in pairs(ART) do M.make("MeshPart", a, n) end end
 for _, k in ipairs({ "Atmosphere", "ColorCorrectionEffect" }) do M.make(k, get("Lighting"), k) end
 M.free = false
 M.disk["p1"] = JSON.encode({ open = 2, stars = { 3, 2, 0, 0, 0, 0, 0, 0 }, tapes = { "t11", "t1", "nonsense" }, ends = {}, diff = "normal", last = "", music = true })
@@ -52,6 +53,7 @@ print("server and screen start")
 env.task.spawn(function() runS("Main", main) end)
 env.task.spawn(function() runC("Client", client) end)
 run(0.5) M.enter(M.me) run(2)
+for _, e in ipairs(M.errors) do print("ERROR", e) end
 check(SK ~= nil, "the screen is running")
 local C = SK.C
 check(SK.save.open == 2 and #SK.save.tapes == 2, "saved progress came back, nonsense left out")
@@ -86,13 +88,13 @@ for _, n in ipairs(MISSIONS) do
 	DUMP(string.format("m%d-end-%s", n + 1, mode)) errors()
 end
 if #MISSIONS > 1 then
-	env.task.spawn(function() SK.menu() end) run(0.6) SK.missions() DUMP("p-missions") SK.tapes() DUMP("p-tapes") run(0.2)
+	env.task.spawn(function() SK.menu() end) run(0.6) SK.missions() DUMP("p-missions") SK.tapes() DUMP("p-tapes") SK.save.jobs = { "0.0", "0.1", "1.0", "2.2", "2.0" } SK.save.gear = { "vest" } SK.workshop(SK.missions) DUMP("p-workshop") run(0.2)
 	env.task.spawn(function() SK.go(6, true) end) run(0.6) SK.pause() DUMP("p-pause") SK.choose() DUMP("p-choice") run(0.2)
 	env.task.spawn(function() SK.go(7, true) end) run(0.6) SK.ending() run(3) DUMP("p-ending") run(40) DUMP("p-theend") errors()
 	-- the server doesn't believe nonsense
-	M.fire(get("ReplicatedStorage").Skyhook.OnServerEvent, M.me, "save", { open = 99, stars = { 9, 9, 9 }, tapes = { "x" }, diff = "god" }) M.clock += 1
+	M.fire(get("ReplicatedStorage").Skyhook.OnServerEvent, M.me, "save", { open = 99, gear = { "vest", "line" }, jobs = { "0.0", "9.9" }, stars = { 9, 9, 9 }, tapes = { "x" }, diff = "god" }) M.clock += 1
 	M.fire(get("ReplicatedStorage").Skyhook.OnServerEvent, M.me, "save", "rubbish") env.task.spawn(function() M.closing() end) run(1)
-	local d = JSON.decode(M.disk["p1"]) check(d.open <= 7 and d.stars[1] <= 3 and d.diff == "normal", "the server ignores impossible progress")
+	local d = JSON.decode(M.disk["p1"]) local cost = 0 for _, g in ipairs(d.gear) do cost += ({ vest = 2, line = 4 })[g] or 9 end check(cost <= #d.jobs and #d.jobs <= 24 and not table.find(d.jobs, "9.9"), "gear can't be had without jobs") check(d.open <= 7 and d.stars[1] <= 3 and d.diff == "normal", "the server ignores impossible progress")
 end
 errors()
 print(failed == 0 and "ALL GOOD" or failed .. " PROBLEMS")

@@ -1651,6 +1651,7 @@ end
 local f = t.f
 local d = (if _T(hyp((p.x - f.x), (p.z - f.z))) then hyp((p.x - f.x), (p.z - f.z)) else 1)
 ev(G, "yank", { n = f.n })
+G.yanks += 1
 if _T(f.boss) then
 f.stun = 4.4
 f.open = 0
@@ -1837,7 +1838,8 @@ local p = G.p
 if (((p.safe > 0) or (p.dash > 0)) or (G.st ~= "play")) then
 do return  end
 end
-d *= (G.D.dmg * (if _T(p.zip) then 0.4 else 1))
+d *= ((G.D.dmg * (if _T(p.zip) then 0.4 else 1)) * (if _T(G.gear.vest) then 0.85 else 1))
+G.took += d
 p.hp -= d
 p.hurt = 0
 ev(G, "ouch", { d = d, x = x, z = z })
@@ -1887,6 +1889,7 @@ f.open += 1.5
 end
 hurt(G, f, 60, false, 0, 0)
 else
+G.emps += 1
 f.stun = 3.6
 f.shield = false
 f.wind = 0
@@ -1942,6 +1945,7 @@ if _T(near) then
 p.mag[p.gun] += 1
 p.cool = 0.5
 ev(G, "kick", { n = near.n })
+G.kicks += 1
 if _T(near.shield) then
 near.shield = false
 ev(G, "shieldoff", { n = near.n, x = near.x, y = (near.y + 1), z = near.z })
@@ -1994,9 +1998,18 @@ head = ((not _includes({ [0] = "drone", "jet", "heli", "van", "walker", "biker",
 end end
 ev(G, "fire", { gun = p.gun, x = (ex + (dx * L)), y = (ey + (dy * L)), z = (ez + (dz * L)), who = (if _T(who) then who.n else -1) })
 if _T(who) then
-hurt(G, who, (g.dmg * (if _T(head) then 1.8 else 1)), head, dx, dz)
+if _T(head) then
+G.heads += 1
 end
-noise(G, p.x, p.z, (if (p.gun == "pistol") then 6 else 42))
+hurt(G, who, (g.dmg * (if _T(head) then (if _T(G.gear.sights) then 2.4 else 1.8) else 1)), head, dx, dz)
+end
+if (p.gun ~= "pistol") then
+noise(G, p.x, p.z, 42)
+else
+if not _T(G.gear.soles) then
+noise(G, p.x, p.z, 6)
+end
+end
 if (p.mag[p.gun] <= 0) then
 reload(G)
 end
@@ -2012,7 +2025,7 @@ p.gun = "pistol"
 ev(G, "swap")
 do return  end
 end
-p.rel = g.rel
+p.rel = (g.rel * (if _T(G.gear.hands) then 0.67 else 1))
 ev(G, "reload")
 end
 shot = function(G, x, y, z, dx, dy, dz, sp, dmg, o)
@@ -2186,7 +2199,7 @@ if not _T(f.alert) then
 local a = math.abs(wrap((math.atan2(-dx, -dz) - f.yaw)))
 local sees = (if (_T(f.los) and (d < (if _T(f.sleepy) then 7 else (if (f.kind == "sniper") then 45 else 26)))) then (((a < 1) or (d < 2.2)) or (f.kind == "drone")) else (if _T(f.los) then (d < (if _T(f.sleepy) then 7 else (if (f.kind == "sniper") then 45 else 26))) else f.los))
 if _T(sees) then
-f.sus += ((dt * (if (d < 6) then 3.2 else (if (d < 13) then 1.5 else 0.8))) * (if _T(p.focusOn) then 0.6 else 1))
+f.sus += (((dt * (if (d < 6) then 3.2 else (if (d < 13) then 1.5 else 0.8))) * (if _T(p.focusOn) then 0.6 else 1)) * (if _T(G.gear.soles) then 0.65 else 1))
 else
 f.sus = math.max(0, (f.sus - (dt * 0.35)))
 end
@@ -3266,6 +3279,7 @@ if (((Y > -0.15) and (Y < (p.h + 0.1))) and (((X * X) + (Z * Z)) < (0.3 + (if _T
 if (p.dash > 0) then
 if not _T(b.near) then
 b.near = true
+G.dodges += 1
 ev(G, "nearmiss")
 p.focus = math.min(100, (p.focus + 6))
 end
@@ -3534,6 +3548,7 @@ if ((d < (t.r + 0.7)) and (f.safe <= 0)) then
 f.hp -= (if (G.D == C.DIFF.hard) then 2 else 1)
 f.safe = 1.3
 f.chain = 0
+G.bumps += 1
 ev(G, "ouch", { d = 30, x = t.x, z = t.z })
 if (f.hp <= 0) then
 G.deaths += 1
@@ -3570,6 +3585,46 @@ C.DIFF = { easy = { n = "Easy", dmg = 0.6, hp = 0.8, acc = 0.15, busy = 2, cool 
 C.GUNS = { pistol = { n = "Pistol", dmg = 26, rate = 0.26, mag = 12, rel = 0.9, spread = 0.006 }, rifle = { n = "Rifle", dmg = 17, rate = 0.095, mag = 30, rel = 1.3, spread = 0.02, auto = true }, rocket = { n = "Launcher", dmg = 170, rate = 0.5, mag = 1, rel = 1.7, spread = 0 } }
 FOE = { tin = { hp = 66, r = 0.5, h = 1.8, sp = 3.1 }, shield = { hp = 90, r = 0.55, h = 1.8, sp = 2 }, sniper = { hp = 50, r = 0.5, h = 1.8, sp = 0 }, elite = { hp = 120, r = 0.5, h = 1.8, sp = 4.6 }, drone = { hp = 38, r = 0.55, h = 0.7, sp = 5.4, fly = true }, brute = { hp = 380, r = 0.95, h = 2.7, sp = 3.4 }, biker = { hp = 70, r = 0.8, h = 1.7, sp = 0, ride = true }, van = { hp = 420, r = 1.7, h = 2.6, sp = 0, ride = true }, jet = { hp = 150, r = 3.2, h = 2, sp = 46, fly = true }, ace = { hp = 900, r = 0.55, h = 1.95, sp = 4.4, boss = true }, deuce = { hp = 1100, r = 0.7, h = 2.1, sp = 4, boss = true }, heli = { hp = 1500, r = 2.6, h = 2.4, sp = 9, fly = true, boss = true }, walker = { hp = 2400, r = 1.9, h = 5, sp = 2.6, boss = true }, foreman = { hp = 1900, r = 1.05, h = 3, sp = 3.6, boss = true }, twin = { hp = 850, r = 0.6, h = 1.9, sp = 7, fly = true, boss = true }, vale = { hp = 2600, r = 0.55, h = 1.95, sp = 4.4, boss = true } }
 C.FOE = FOE
+C.JOBS = { [0] = { [0] = { [0] = "sneak", 4, "Take down 4 guards from behind", n = 3 }, { [0] = "heads", 5, "Land 5 headshots", n = 3 }, { [0] = "time", 180, "Finish in under 3:00", n = 3 }, n = 3 }, { [0] = { [0] = "deaths", 0, "Never go down", n = 3 }, { [0] = "took", 120, "Take less than 120 damage", n = 3 }, { [0] = "dodges", 4, "Dodge 4 shots at the last moment", n = 3 }, n = 3 }, { [0] = { [0] = "heads", 6, "Land 6 headshots", n = 3 }, { [0] = "kicks", 3, "Kick 3 robots", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, n = 3 }, { [0] = { [0] = "emps", 4, "Zap 4 robots with sparks", n = 3 }, { [0] = "heads", 8, "Land 8 headshots", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, n = 3 }, { [0] = { [0] = "yanks", 4, "Hook 4 robots off their feet", n = 3 }, { [0] = "took", 150, "Take less than 150 damage", n = 3 }, { [0] = "time", 150, "Finish in under 2:30", n = 3 }, n = 3 }, { [0] = { [0] = "deaths", 0, "Never go down", n = 3 }, { [0] = "dodges", 5, "Dodge 5 shots at the last moment", n = 3 }, { [0] = "time", 150, "Finish in under 2:30", n = 3 }, n = 3 }, { [0] = { [0] = "yanks", 3, "Hook Vale out of the air 3 times", n = 3 }, { [0] = "took", 150, "Take less than 150 damage", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, n = 3 }, { [0] = { [0] = "rings", 18, "Fly through 18 rings", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, { [0] = "bumps", 0, "Never get hit", n = 3 }, n = 3 }, n = 8 }
+C.GEAR = { [0] = { [0] = "vest", "Padded coat", "Hits hurt 15% less", 2, n = 4 }, { [0] = "hands", "Quick hands", "Reload a third faster", 2, n = 4 }, { [0] = "soles", "Soft shoes", "Pistol shots are silent and guards notice you slower", 2, n = 4 }, { [0] = "pouch", "Spark pouch", "Carry 4 sparks, and they come back faster", 3, n = 4 }, { [0] = "boots", "Spring boots", "Dodge again sooner", 3, n = 4 }, { [0] = "sights", "Sharp sights", "Headshots hit much harder", 3, n = 4 }, { [0] = "line", "Long line", "Your hook reaches further", 4, n = 4 }, { [0] = "clock", "Dot's pocket watch", "Slow motion lasts longer", 4, n = 4 }, n = 8 }
+C.job = function(G, j)
+local k = j[0]
+local n = j[1]
+if (k == "time") then
+do return (G.t < n) end
+end
+if (k == "deaths") then
+do return (G.deaths <= n) end
+end
+if (k == "took") then
+do return (G.took < n) end
+end
+if (k == "rings") then
+do return ((not not _T(G.fall)) and (G.fall.rings >= n)) end
+end
+if (k == "bumps") then
+do return (G.bumps <= n) end
+end
+if (k == "sneak") then
+do return (G.sneaks >= n) end
+end
+if (k == "heads") then
+do return (G.heads >= n) end
+end
+if (k == "kicks") then
+do return (G.kicks >= n) end
+end
+if (k == "yanks") then
+do return (G.yanks >= n) end
+end
+if (k == "emps") then
+do return (G.emps >= n) end
+end
+if (k == "dodges") then
+do return (G.dodges >= n) end
+end
+do return false end
+end
 CR = { [0] = "#c98a4b", "#b97a3e", "#d59a5a", n = 3 }
 CT = { [0] = "#d8553a", "#2f8f86", "#e0a52e", "#4a63b0", "#8d4a78", n = 5 }
 C.CHAPTERS = { [0] = gala, chase, runway, belly, roof, planes, captain, fall, n = 8 }
@@ -3581,7 +3636,10 @@ local W = C.CHAPTERS[n](o.seed)
 local D = (if _T(C.DIFF[o.diff]) then C.DIFF[o.diff] else C.DIFF.normal)
 local G = { n = n, W = W, D = D, t = 0, step = -1, st = "play", ev = { n = 0 }, tapes = { n = 0 }, deaths = 0, dark = 0, gust = 0, gustT = 8, gx = 1, warned = false, cover = false, shots = { n = 0 }, rings = { n = 0 }, beams = { n = 0 }, marks = { n = 0 }, mines = { n = 0 }, choice = "", kills = 0, rnd = (if _T(o.seed) then o.seed else 7), alarm = false, ghost = (not not _T(_find(W.steps, function(s)
 return s.stealth
-end))), slow = 1, stepT = 0, left = 0, roll = 0, laserT = 0, ride = nil, fall = nil, sneaks = 0, p = { x = W.spawn[0], y = W.spawn[1], z = W.spawn[2], vx = 0, vy = 0, vz = 0, r = 0.4, h = 1.7, yaw = W.spawn[3], pitch = 0, hp = 100, hurt = 9, ground = true, on = nil, zip = nil, gun = "pistol", guns = _slice(W.guns), mag = { pistol = 12, rifle = 30, rocket = 1 }, ammo = { pistol = 1000000000, rifle = 120, rocket = 1000000000 }, cool = 0, rel = 0, lock = nil, lockT = 0, hc = 0, safe = 0, coy = 0, dash = 0, dc = 0, dx = 0, dz = 0, focus = 60, focusOn = false, emp = 2, empT = 0, down = 0, bump = false, fell = 0 } }
+end))), slow = 1, stepT = 0, left = 0, roll = 0, laserT = 0, ride = nil, fall = nil, sneaks = 0, heads = 0, kicks = 0, yanks = 0, emps = 0, dodges = 0, took = 0, bumps = 0, gear = (if _T(o.gear) then o.gear else {  }), p = { x = W.spawn[0], y = W.spawn[1], z = W.spawn[2], vx = 0, vy = 0, vz = 0, r = 0.4, h = 1.7, yaw = W.spawn[3], pitch = 0, hp = 100, hurt = 9, ground = true, on = nil, zip = nil, gun = "pistol", guns = _slice(W.guns), mag = { pistol = 12, rifle = 30, rocket = 1 }, ammo = { pistol = 1000000000, rifle = 120, rocket = 1000000000 }, cool = 0, rel = 0, lock = nil, lockT = 0, hc = 0, safe = 0, coy = 0, dash = 0, dc = 0, dx = 0, dz = 0, focus = 60, focusOn = false, emp = 2, empT = 0, down = 0, bump = false, fell = 0 } }
+if _T(G.gear.pouch) then
+G.p.emp = 4
+end
 if (W.guns.n > 1) then
 G.p.gun = "rifle"
 end
@@ -3639,7 +3697,7 @@ local x = (h.x + h.g.x)
 local y = (h.y + h.g.y)
 local z = (h.z + h.g.z)
 local d = hyp((x - ex), (y - ey), (z - ez))
-if ((d > h.reach) or (d < 2.5)) then
+if ((d > (h.reach * (if _T(G.gear.line) then 1.2 else 1))) or (d < 2.5)) then
 continue
 end
 local k = (((((x - ex) * dx) + ((y - ey) * dy)) + ((z - ez) * dz)) / d)
@@ -3669,7 +3727,7 @@ end
 end
 local y = (f.y + (f.h * 0.55))
 local d = hyp((f.x - ex), (y - ey), (f.z - ez))
-if ((d > (if _T(f.boss) then 50 else 24)) or (d < 2.5)) then
+if ((d > (if _T(f.boss) then 50 else (if _T(G.gear.line) then 32 else 24))) or (d < 2.5)) then
 continue
 end
 local k = (((((f.x - ex) * dx) + ((y - ey) * dy)) + ((f.z - ez) * dz)) / d)
@@ -3766,7 +3824,7 @@ ev(G, "focus", { on = false })
 end
 end
 if _T(p.focusOn) then
-p.focus -= (19 * dt)
+p.focus -= ((if _T(G.gear.clock) then 13 else 19) * dt)
 if (p.focus <= 0) then
 p.focus = 0
 p.focusOn = false
@@ -3813,9 +3871,10 @@ end
 if (p.safe > 0) then
 p.safe -= dt
 end
-if (p.emp < 3) then
+local most = (if _T(G.gear.pouch) then 4 else 3)
+if (p.emp < most) then
 p.empT += dt
-if (p.empT > 22) then
+if (p.empT > (if _T(G.gear.pouch) then 16 else 22)) then
 p.empT = 0
 p.emp += 1
 ev(G, "empup")
@@ -3943,7 +4002,7 @@ p.dx = n
 p.dz = c
 end
 p.dash = 0.26
-p.dc = 0.85
+p.dc = (if _T(G.gear.boots) then 0.55 else 0.85)
 ev(G, "dodge")
 end
 if (p.dash > 0) then
@@ -4051,7 +4110,7 @@ if ((p.ammo.rifle > 230) or not _includes(p.guns, "rifle")) then
 continue
 end
 p.ammo.rifle = math.min(240, (p.ammo.rifle + 60))
-if (p.emp < 3) then
+if (p.emp < most) then
 p.emp += 1
 end
 else

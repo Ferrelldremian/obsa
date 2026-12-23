@@ -1,5 +1,10 @@
 -- Builds everyone out of ordinary parts and moves them: standing, running, aiming, winding up, rolling, getting hit, falling over.
 local Models = require(script.Parent:WaitForChild("Models"))
+local Hi = require(script.Parent:WaitForChild("Hi"))
+local Art = game:GetService("ReplicatedStorage"):FindFirstChild("Art") -- the sculpted models. Without them everything is built from plain shapes
+local KEY = {} -- a list of plain shapes -> the sculpted model that stands in for it
+local function names(t, n) for k, v in pairs(t) do if type(v) == "table" then local a = if n then n .. "." .. tostring(k) else tostring(k) KEY[v] = a names(v, a) end end end
+names(Models)
 local M = {}
 local S = 3 -- studs in a metre
 M.S = S
@@ -53,13 +58,37 @@ end
 M.shape = shape
 -- a thing made of joints. Each joint holds parts; set r.j[name] to where the joint is, then M.move(r)
 function M.new(parent)
-	local m = Instance.new("Folder")
+	local m = Instance.new("Model")
 	m.Name = "Thing"
 	m.Parent = parent
 	return { m = m, parts = {}, off = {}, joint = {}, cf = {}, j = {}, col = {}, up = {}, neon = {}, n = 0, shown = true }
 end
+function M.has(key) return Art ~= nil and Art:FindFirstChild((string.gsub(key, "%.", "_"))) ~= nil end
+-- one sculpted mesh, in studs. Returns the part and where its middle sits
+function M.mesh(key, parent, size)
+	local q = Hi[key]
+	local src = Art and Art:FindFirstChild((string.gsub(key, "%.", "_")))
+	if not src or not q then return nil end
+	local p = src:Clone()
+	p.Name = key
+	p.Size = if size then size else V(q[4], q[5], q[6]) * S
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
+	if q[7] then p.Material = Enum.Material.Neon p.Color = hex(q[7]) p.CastShadow = false end
+	p.Parent = parent
+	return p, CFrame.new(q[1] * S, q[2] * S, q[3] * S) * A(0, math.pi, 0) -- the importer turned them round
+end
 function M.add(r, name, list, glow, base)
 	r.j[name] = r.j[name] or CFrame.new()
+	local key = KEY[list]
+	if key then
+		local p, off = M.mesh(key, r.m)
+		if p then
+			r.hi = true
+			r.n += 1
+			r.parts[r.n], r.off[r.n], r.joint[r.n], r.col[r.n], r.neon[r.n] = p, if base then base * off else off, name, p.Color, glow or false
+			return
+		end
+	end
 	for _, q in ipairs(list) do
 		shape(q, r.m, function(p, off)
 			r.n += 1
@@ -80,7 +109,15 @@ function M.show(r, on)
 	r.shown = on
 	if not on then for i = 1, r.n do r.cf[i] = AWAY end workspace:BulkMoveTo(r.parts, r.cf, Enum.BulkMoveMode.FireCFrameChanged) end
 end
-function M.flash(r, on) if r.white == on then return end r.white = on for i, p in ipairs(r.parts) do p.Color = if on then WHITE else r.col[i] end end
+function M.flash(r, on)
+	if r.white == on then return end
+	r.white = on
+	if r.hi then
+		if not r.light then if not on then return end local h = Instance.new("Highlight") h.FillColor, h.FillTransparency, h.OutlineTransparency, h.DepthMode = WHITE, 0.25, 1, Enum.HighlightDepthMode.Occluded h.Parent = r.m r.light = h end
+		r.light.Enabled = on
+		return
+	end
+	for i, p in ipairs(r.parts) do p.Color = if on then WHITE else r.col[i] end end
 function M.kill(r) r.m:Destroy() end
 -- a prop that never changes shape
 function M.prop(list, parent, k, glow) local r = M.new(parent) M.add(r, "a", list, glow) if k then for i = 1, r.n do local p = r.parts[i] p.Size *= k r.off[i] = CFrame.new(r.off[i].Position * k) * r.off[i].Rotation end end return r end
@@ -197,7 +234,7 @@ function M.topple(r, f, dt, T, fx)
 	if r.die > 0 then return false end
 	fx("boom", f.x, f.y + f.h * 0.4, f.z, "ff9d5c", if r.boss then 4 else 1.2)
 	for i, p in ipairs(r.parts) do
-		if i % (if r.boss then 1 else 2) == 0 then
+		if r.hi or i % (if r.boss then 1 else 2) == 0 then
 			p.Anchored, p.CanCollide = false, true
 			p.CollisionGroup = "Bits"
 			p.AssemblyLinearVelocity = V((math.random() - 0.5) * 34, 16 + math.random() * 26, (math.random() - 0.5) * 34) * (if r.boss then 1.8 else 1)

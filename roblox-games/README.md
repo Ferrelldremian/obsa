@@ -9,7 +9,7 @@ Each folder is one Roblox experience, exported from Studio on 20 Dec 2026:
 | `fds-game/` | FD's Game (the public sandbox) | 1191 |
 | `magnet-for-robots/` | 🧲 Magnet for Robots (private, see its README) | 6 |
 | `bluff-tavern/` | 🎲 Bluff Tavern (new, not published yet; see its README) | 3 |
-| `skyhook/` | Skyhook spy missions (new, not published yet). `Skyhook.rbxlx` opens in Studio | 7 |
+| `skyhook/` | Skyhook spy missions (publishes by its own workflow). `Skyhook.rbxlx` opens in Studio | 7 |
 
 Vaultbreakers lives separately in `roblox/`.
 
