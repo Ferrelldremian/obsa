@@ -1,0 +1,10 @@
+// node tools/go/test.js: checks DREX Go's rules
+const G = require("../../games/go/core.js"), ok = (c, t) => { if (!c) { console.error("FAIL", t); process.exitCode = 1; } else console.log("ok  ", t); }, now = Date.UTC(2026, 11, 23, 4), p = [2.91995, 101.63659];
+const a = G.around(p, now), b = G.around([p[0] + .0002, p[1]], now), near = a.filter(o => o.d < 200), B = new Set(b.map(o => o.key + o.id)); ok(near.length > 5 && near.every(o => B.has(o.key + o.id)), "two phones in one place see the same characters");
+ok(!G.night(p[1], now) && G.night(p[1], now + 10 * 36e5) && G.night(p[1], Date.UTC(2026, 11, 23, 11, 5)) && !G.night(p[1], Date.UTC(2026, 11, 23, 10, 55)), "night starts at 7 pm in Malaysia");
+let empty = 0; for (let i = 0; i < 300; i++) if (!G.around([p[0] + i * .003, p[1]], now + i * 1e6, 200).some(o => o.t === "char")) empty++; ok(empty < 3, "almost nowhere is empty: " + empty + " of 300");
+const s = G.fresh(); ok(G.crate(s, "x", now) === 6 && G.crate(s, "x", now) === 0 && G.crate(s, "x", now + 46 * 6e4) === 6, "a crate opens once, then fills up again");
+s.x = 0; G.tick(s, now, "d"); s.x = 0; for (let i = 0; i <= 40; i++) G.tick(s, now + i * 60e3, "d"); ok(s.x === 10, "you never stay out of cubes, but it stops at 10"); s.x = 5; G.step(s, 49); ok(s.x === 5, "49 m is not enough"); G.step(s, 2); ok(s.x === 6, "50 m finds a cube");
+let r = G.caught(s, { id: "seer", f: 0 }); ok(r.first && r.xp === 140, "new characters pay double"); r = G.caught(s, { id: "seer", f: 2 }); ok(!r.first && r.shiny && s.got.seer[0] === 2, "a new finish is remembered"); ok(JSON.stringify(G.load(JSON.parse(JSON.stringify(s)), now)) === JSON.stringify(s), "saving and loading keeps everything");
+ok(G.ALL.every(c => G.chance(c.id, 0, 2, 1) > .3 && G.chance(c.id, 4, 2, 99) <= .95), "everyone can be caught, nobody is certain");
+for (const j of [null, 5, "x", { x: -3, got: { seer: "a", no: [1] }, keys: null }, { x: 1e9, xp: "NaN" }]) { const q = G.load(j, now); ok(q.x >= 0 && q.x <= G.FULL && q.xp === 0, "broken saves are safe"); }

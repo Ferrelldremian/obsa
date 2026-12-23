@@ -54,9 +54,9 @@ local function shape(q, k, f, i, put)
 	end
 end
 -- a prop that never moves
-function M.static(parts, cf, k, parent, solid)
+function M.static(parts, cf, k, parent, solid, glow) -- glow: { colour = true } for the colours that shine
 	local m = Instance.new("Model")
-	for i, q in ipairs(parts) do shape(q, k, 1, i, function(p, off) p.Anchored = true p.CanCollide = solid == true p.CanTouch = false p.CFrame = cf * off p.Parent = m end) end
+	for i, q in ipairs(parts) do shape(q, k, 1, i, function(p, off) p.Anchored = true p.CanCollide = solid == true p.CanTouch = false p.CFrame = cf * off if glow and glow[q[8]] then p.Material, p.CastShadow = Enum.Material.Neon, false end p.Parent = m end) end
 	m.Parent = parent
 	return m
 end

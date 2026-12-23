@@ -21,6 +21,8 @@ remote.Parent = ReplicatedStorage
 ---------------------------------------------------------------- saving
 local okStore, store = pcall(function() return DataStoreService:GetDataStore("MagnetForRobots_v1") end)
 if not okStore then store = nil end
+local tops = {} -- the best players in the world, for the boards on the plaza
+for _, k in ipairs({ "caught", "found" }) do local ok, t = pcall(function() return DataStoreService:GetOrderedDataStore("MagnetTop_" .. k .. "_v1") end) tops[k] = ok and t or nil end
 local people = {} -- player -> { s = save, plot, tug, prize, safe = saving is ok }
 
 local function pack(p) local o = table.clone(p.s) o.at, o.own, o.n = os.time(), nil, nil p.s.at = o.at return o end
@@ -28,9 +30,16 @@ local function save(plr)
 	local p = people[plr]
 	if not p or not p.safe or not store then return false end
 	local data = pack(p)
+	data.n0 = p.s.n
 	for try = 1, 3 do
 		local ok = pcall(function() store:SetAsync("u" .. plr.UserId, data) end)
-		if ok then return true end
+		if ok then
+			for k, t in pairs(tops) do
+				local n = k == "found" and data.n0 or data.caught
+				if n > 0 and p.top[k] ~= n and pcall(function() t:SetAsync(tostring(plr.UserId), n) end) then p.top[k] = n end
+			end
+			return true
+		end
 		task.wait(try)
 	end
 	return false
@@ -86,12 +95,13 @@ local function stats(plr)
 	for i, b in ipairs(p.s.work) do show[i] = { a = b.a, b = b.b, s = b.s, f = b.f } end
 	plr:SetAttribute("Work", HttpService:JSONEncode(show))
 	plr:SetAttribute("Slots", Rules.slots(p.s))
+	plr:SetAttribute("Skin", p.s.skin)
 end
 local function push(plr, withFound)
 	local p = people[plr]
 	if not p then return end
 	local s = p.s
-	remote:FireClient(plr, "state", { coins = s.coins, up = s.up, work = s.work, bag = s.bag, caught = s.caught, best = s.best, over = s.over, goal = s.goal, mixes = s.mixes, total = s.total, missed = s.missed, volts = s.volts, perk = s.perk, day = s.day, streak = s.streak, codes = s.codes, quest = s.quest, x2 = s.x2, n = s.n, own = s.own, perfect = s.perfect, sold = s.sold, trained = s.trained, gold = s.gold, found = withFound and s.found or nil })
+	remote:FireClient(plr, "state", { coins = s.coins, up = s.up, work = s.work, bag = s.bag, caught = s.caught, best = s.best, over = s.over, goal = s.goal, mixes = s.mixes, total = s.total, missed = s.missed, volts = s.volts, perk = s.perk, day = s.day, streak = s.streak, codes = s.codes, quest = s.quest, x2 = s.x2, n = s.n, own = s.own, perfect = s.perfect, sold = s.sold, trained = s.trained, gold = s.gold, boss = s.boss, skin = s.skin, found = withFound and s.found or nil })
 	stats(plr)
 end
 local function goals(plr)
@@ -143,7 +153,7 @@ local function bossEnd(won)
 		if p and hits > 0 then
 			local pay = Rules.bossPay(p.s, won)
 			Rules.earn(p.s, pay)
-			if won then p.s.volts += 2 end
+			if won then p.s.volts += 2 p.s.boss += 1 end
 			remote:FireClient(plr, "bosspay", won, pay, hits)
 			push(plr)
 		end
@@ -302,6 +312,11 @@ function Do.code(plr, p, text)
 	remote:FireClient(plr, "code", true, Rules.short(pay) .. " coins and " .. c.volts .. " Volts")
 	push(plr)
 end
+function Do.skin(plr, p, id)
+	if type(id) ~= "string" or not Rules.hasSkin(p.s, id) then return end
+	p.s.skin = id
+	push(plr)
+end
 function Do.quest(plr, p, i)
 	if (i ~= 1 and i ~= 2 and i ~= 3) or not p.s.quest.got or p.s.quest.got[i] then return end
 	local n, to = Rules.questAt(p.s, i)
@@ -409,7 +424,7 @@ local function join(plr)
 	if not plr.Parent then return end
 	local s = Rules.load(ok and data or nil)
 	Rules.newDay(s)
-	local p = { s = s, safe = ok and store ~= nil, plot = 0, budget = 30 }
+	local p = { s = s, safe = ok and store ~= nil, plot = 0, budget = 30, top = {} }
 	passes(plr, p)
 	if not plr.Parent then return end
 	if s.at > 0 then
@@ -449,6 +464,23 @@ game:BindToClose(function()
 	local t = os.clock()
 	while n > 0 and os.clock() - t < 25 do task.wait(0.2) end
 end)
+
+---------------------------------------------------------------- the boards of the best players
+local nameOf = {}
+local function boards()
+	for k, t in pairs(tops) do
+		local ok, page = pcall(function() return t:GetSortedAsync(false, 8):GetCurrentPage() end)
+		if ok then
+			for i = 1, 8 do
+				local e, b = page[i], World.boards[k]
+				if e and not nameOf[e.key] then local fine, n = pcall(function() return Players:GetNameFromUserIdAsync(tonumber(e.key)) end) nameOf[e.key] = fine and n or nil end
+				b.names[i].Text = e and i .. ".  " .. (nameOf[e.key] or "A mystery player") or i == 1 and "Nobody yet" or ""
+				b.nums[i].Text = e and tostring(e.value) or ""
+			end
+		end
+	end
+end
+task.spawn(function() task.wait(5) while true do boards() task.wait(120) end end)
 
 ---------------------------------------------------------------- the clock
 rushAt, bossAt = now() + 200, now() + 150

@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("Rules"))
 local Data = require(Shared:WaitForChild("Extra"))
 local Robots = require(Shared:WaitForChild("Robots"))
+local Sights = require(Shared:WaitForChild("Sights"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local MarketplaceService = game:GetService("MarketplaceService")
 local me = Players.LocalPlayer
@@ -444,7 +445,29 @@ function Draw.mix()
 	end
 end
 function Draw.book()
-	U.title.Text = "Robot book"
+	U.title.Text = G.magnets and "Your magnets" or "Robot book"
+	two(0, { "ROBOTS", hex(G.magnets and "8577b5" or "ffe45c"), function() G.magnets = false draw() end }, { G.fresh and "MAGNETS (NEW!)" or "MAGNETS", hex(G.magnets and "ffe45c" or "8577b5"), function() G.magnets, G.fresh = true, false draw() ui() end })
+	if G.magnets then
+		local n = 0
+		for _, q in ipairs(Rules.SKINS) do if Rules.hasSkin(st, q.id) then n += 1 end end
+		say(n .. " of " .. #Rules.SKINS .. " earned. Everyone sees the magnet you wear.", 1, WHITE, 20)
+		local g = grid(2, 4, 138, 192)
+		for i, q in ipairs(Rules.SKINS) do
+			local has, on = Rules.hasSkin(st, q.id), st.skin == q.id
+			local c = round(new("TextButton", g, { BackgroundColor3 = on and hex("5a45a0") or CARD, LayoutOrder = i, AutoButtonColor = has }), 14)
+			if on then edge(c, WHITE, 0, 3) end
+			local up = {}
+			for k, s in ipairs(Sights.SKINS[q.id]) do up[k] = table.clone(s) up[k][3] += 0.5 if not has then up[k][8] = "17112b" end end
+			snap(c, up, { Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 100) })
+			new("TextLabel", c, { Position = UDim2.new(0, 4, 0, 104), Size = UDim2.new(1, -8, 0, 24), Font = BOLD, TextSize = 20, Text = q.n })
+			new("TextLabel", c, { Position = UDim2.new(0, 6, 0, 127), Size = UDim2.new(1, -12, 0, 40), Font = BOLD, TextSize = has and 17 or 34, TextColor3 = hex(on and "9dffb0" or has and "ffe08a" or "d8cff2"), Text = on and "WEARING IT" or has and "TAP TO WEAR" or q.t })
+			if not has then
+				local bar = round(new("Frame", c, { Position = UDim2.new(0, 10, 1, -16), Size = UDim2.new(1, -20, 0, 8), BackgroundColor3 = WHITE, BackgroundTransparency = 0.8 }), 4)
+				round(new("Frame", bar, { Size = UDim2.fromScale(math.clamp(q.f(st) / q.to, 0, 1), 1), BackgroundColor3 = hex("7dffcf") }), 4)
+			elseif not on then c.Activated:Connect(function() snd("click", 1.3) remote:FireServer("skin", q.id) end) end
+		end
+		return
+	end
 	say(string.format("%d of %d discovered", Rules.count(st.found), Rules.TOTAL) .. ". Coins +" .. st.n .. "%", 1, WHITE, 22)
 	say("Every new robot or mix adds 1% to all coins, forever. " .. #Rules.BOTS .. " to catch, and each pair makes two mixes. Best catch: " .. st.best .. " m.", 2)
 	local n = 0
@@ -504,6 +527,7 @@ function ui()
 		elseif t[1] == "quest" then
 			if st.day < Rules.today() then n += 1 end
 			if st.quest.got then for i = 1, 3 do local a, b = Rules.questAt(st, i) if a >= b and not st.quest.got[i] then n += 1 end end end
+		elseif t[1] == "book" then n = G.fresh and 1 or 0
 		elseif t[1] == "work" then n = math.min(#st.bag, Rules.slots(st) - #st.work) end
 		q.dot.Visible = n > 0
 		q.dot.Text = tostring(n)
@@ -574,8 +598,8 @@ local function muzzle(plr)
 	local r = c and c:FindFirstChild("HumanoidRootPart")
 	return r and r.Position + Vector3.new(1.6, 2.4, -2) or Vector3.new(0, 9, 6)
 end
-local function magnet()
-	local m = Robots.static(Data.MAGNET, CFrame.new(), S, nil, false)
+local function magnet(skin)
+	local m = Robots.static(Sights.SKINS[skin or "classic"] or Data.MAGNET, CFrame.new(), S, nil, false, Sights.GLOW)
 	local p = new("Part", m, { Name = "Root", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false })
 	m.PrimaryPart = p
 	for _, q in ipairs(m:GetChildren()) do q.CanQuery = false end
@@ -590,8 +614,15 @@ local function ropeTo(r, a, b)
 	r.CFrame = CFrame.lookAt((a + b) / 2, b)
 end
 local FAR = CFrame.new(0, -500, 0)
-local mine, rope = magnet(), ropePart()
-mine:PivotTo(FAR)
+local mine, rope = nil, ropePart()
+local worn
+local function wear(skin) -- put the chosen magnet on the end of the rope
+	if worn == skin then return end
+	if mine then mine:Destroy() end
+	worn, mine = skin, magnet(skin)
+	mine:PivotTo(FAR)
+end
+wear("classic")
 rope.CFrame = FAR
 -- the ring on the ground, the robots' names, and the edge of your reach
 local ringP = new("Part", folder, { Name = "Ring", Shape = Enum.PartType.Cylinder, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Color = hex("ffe45c"), Transparency = 0.55, Size = Vector3.new(0.15, 8, 8), CFrame = FAR })
@@ -738,8 +769,20 @@ function On.state(s)
 	st = s
 	G.at = os.clock()
 	if old.up.reach > s.up.reach then G.aimD = 22 end
+	if not G.shot then wear(s.skin or "classic") end
+	if G.known then -- a magnet has just been earned
+		for _, q in ipairs(Rules.SKINS) do if not G.known[q.id] and Rules.hasSkin(st, q.id) then G.known[q.id], G.fresh = true, true On.newskin(q) break end end
+	else
+		G.known = {}
+		for _, q in ipairs(Rules.SKINS) do if Rules.hasSkin(st, q.id) then G.known[q.id] = true end end
+	end
 	ui()
 	draw()
+end
+function On.newskin(q)
+	if U.got.Visible or G.pull then local before = G.later G.later = function() if before then before() end On.newskin(q) end return end
+	flash("NEW MAGNET!", q.n .. ". Put it on in BOOK", hex("7dffcf"))
+	tune({ 1, 1.3, 1.6, 2, 2.6 })
 end
 function On.coins(n) st.coins = n G.at = os.clock() end
 function On.spawn(list) addBots(list) end
@@ -748,7 +791,7 @@ function On.gone(u, plr, hit)
 	task.delay(math.max(0, hit - now()), function() local e = bots[u] if e then hide(e) bots[u] = nil end end)
 end
 function On.shot(plr, x, d, t0) -- someone else's magnet
-	local m, r = magnet(), ropePart()
+	local m, r = magnet(plr:GetAttribute("Skin")), ropePart()
 	local a, b, dur = muzzle(plr), Vector3.new(x * S, 2, -d * S), Rules.flight(d)
 	local c
 	c = RunService.RenderStepped:Connect(function()
@@ -1035,6 +1078,26 @@ local dashes, places = {}, {}
 for i = 1, 60 do dashes[i] = new("Part", folder, { Name = "Dash", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.SmoothPlastic, Color = hex("59617c"), Size = Vector3.new(0.7, 0.1, 6.2), CFrame = FAR }) places[i] = FAR end
 local dust = new("Part", folder, { Name = "Dust", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Transparency = 1, Size = Vector3.new(64, 1, 70), CFrame = FAR })
 local motes = new("ParticleEmitter", dust, { Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 16, Lifetime = NumberRange.new(4, 7), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(40, 40), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(1, 0) }), LightEmission = 0.8, Rotation = NumberRange.new(0, 360) })
+local turning = {} -- the big things that turn: { about, speed, swing, at = middle, z, parts, offs, to }
+task.spawn(function()
+	for _, m in ipairs(map:WaitForChild("Spin"):GetChildren()) do
+		local at = m:GetAttribute("At")
+		local q = { about = m:GetAttribute("About"), speed = m:GetAttribute("Speed"), swing = m:GetAttribute("Swing"), at = at, z = -at.Position.Z / S, parts = {}, offs = {}, to = {} }
+		for i, p in ipairs(m:GetChildren()) do q.parts[i], q.offs[i] = p, at:Inverse() * p.CFrame end
+		table.insert(turning, q)
+	end
+end)
+local function turn(t)
+	local eye = -cam.CFrame.Position.Z / S
+	for _, q in ipairs(turning) do
+		if q.z > eye - 30 and q.z < eye + 190 or q.z < 0 and G.mode ~= "hunt" then -- only the ones near enough to see
+			local a = q.swing > 0 and math.sin(t * q.speed) * q.swing or t * q.speed % (math.pi * 2)
+			local cf = q.at * (q.about == "z" and CFrame.Angles(0, 0, a) or CFrame.Angles(0, a, 0))
+			for i, o in ipairs(q.offs) do q.to[i] = cf * o end
+			workspace:BulkMoveTo(q.parts, q.to, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+	end
+end
 local function scenery(t)
 	local focus = G.mode == "hunt" and (G.pull and -G.pull.pos.Z / S or math.min(G.aimD, Rules.reachOf(st.up.reach))) or 24
 	local first, n = math.max(1, math.floor((focus - 20) / 20)), 0
@@ -1061,6 +1124,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if G.mode == "wait" then return end
 	belts(t)
 	scenery(t)
+	turn(t)
 	megaStep(t, dt)
 	for k, q in pairs(U.tab) do -- the button to press next glows
 		if G.coach == k and G.tab ~= k then q.ring.Enabled, q.ring.Color, q.ring.Thickness = true, hex("ffe45c"), 4 + math.sin(G.T * 7) * 2.5 q.glow = true

@@ -1169,6 +1169,7 @@ const Phone = (() => {
     skyhook: '<path d="M2 9l6 1 5-7h3l-2 8 6 1 2-3h2l-1 5 1 5h-2l-2-3-6 1 2 5h-3l-5-5-6-1z" transform="translate(-1 -1)"/><path d="M4 18v2a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="2"/>',
     torches: '<path d="M12 1c1 3 5 5 5 9a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-2-1-4 1-8z"/><path d="M9.500 16h5l-1.200 7h-2.600z" class="h"/>',
     dungeon: '<path d="M3 21V9l3-2 2 2V6l4-3 4 3v3l2-2 3 2v12h-6v-5a3 3 0 00-6 0v5z"/><circle cx="12" cy="9" r="1.800" class="hole"/>',
+    go: '<path d="M12 2a7.500 7.500 0 00-7.500 7.500C4.500 15 12 22 12 22s7.500-7 7.500-12.500A7.500 7.500 0 0012 2z"/><path class="h" d="M8.300 12.500V6l2 1.800h3.400l2-1.800v6.500L12 14.800z"/>',
     xray: '<path d="M2 8V3.500A1.500 1.500 0 013.500 2H8M16 2h4.500A1.500 1.500 0 0122 3.500V8M22 16v4.500a1.500 1.500 0 01-1.500 1.500H16M8 22H3.500A1.500 1.500 0 012 20.500V16" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><circle cx="12" cy="7.500" r="2.600"/><path d="M12 11v7M8 12.500h8M8.700 15.300h6.600M9.500 19.500L12 17.500l2.500 2" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/>',
     guess: '<path d="M12 1.500a7 7 0 00-7 7c0 5 7 14 7 14s7-9 7-14a7 7 0 00-7-7z"/><path d="M9.800 7a2.200 2.200 0 114 1.200c-.7.8-1.700 1-1.700 2.300M12.100 13v.1" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="1.900" stroke-linecap="round"/>',
     placemap: '<path d="M3 15l9-4.500 9 4.500-9 4.500z" class="h"/><path d="M12 1.500a5 5 0 00-5 5c0 3.500 5 8.500 5 8.500s5-5 5-8.500a5 5 0 00-5-5z"/><circle cx="12" cy="6.500" r="1.800" class="hole"/>',
@@ -1188,6 +1189,7 @@ const Phone = (() => {
   ];
   const GAMES = [
     { id: "skyhook", name: "Skyhook", c: "#c2482f", d: "3D story in 6 chapters. A hook, a giant plane, and a secret" },
+    { id: "go", name: "DREX Go", c: "#4a35b8", d: "Walk around and catch Werewolf and game characters with your camera" },
     { id: "magnet", name: "Magnet for Robots", c: "#7a3fc8", d: "3D! Catch robots with a giant magnet, then mix two into one" },
     { id: "dice", name: "Bluff Dice", c: "#a8622c", d: "Bet on hidden dice, call out liars. Every bot has a tell." },
     { id: "vaultbreakers", name: "Vaultbreakers 2D", c: "#1e6f8f", d: "Raid the vault, loot gear, get out alive" },
@@ -1334,7 +1336,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 133;
+  const APP_V = 134;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
