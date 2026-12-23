@@ -4,7 +4,7 @@ local raw, env, game = M.raw, M.env, M.game
 local get = function(n) return game:GetService(n) end
 M.free = true
 local shared = M.make("Folder", get("ReplicatedStorage"), "Shared")
-for _, n in ipairs({ "Rules", "RobotData", "Robots" }) do M.make("ModuleScript", shared, n) end
+for _, n in ipairs({ "Rules", "RobotData", "Extra", "Robots", "Shop" }) do M.make("ModuleScript", shared, n) end
 local world = M.make("ModuleScript", get("ServerScriptService"), "World")
 M.free = false
 local runS, envS = M.side(SERVER)
@@ -58,6 +58,15 @@ local plot = W.plots:FindFirstChild("Plot4")
 local list = { { "saucer", "duck", 4 }, { "donut", "king", 1 }, { "shark", "toaster", 5 }, { "cone", "crab", 3 }, { "dragon" }, { "burger", "astro" }, { "rocket" }, { "jack", "fridge" }, { "tank" }, { "king", "diver" }, { "furnace" }, { "boom", "sat" } }
 for i, b in ipairs(list) do local p = plot:FindFirstChild("Pad" .. i).CFrame.p bot(b[1], b[2], b[3], p.X, p.Y + 0.3, p.Z, -math.pi / 2 + 0.15, 1.35) end
 plot:FindFirstChild("Label", true).Text = "DREX'S ROBOTS"
-hero(CF.new(30, 4, 60.5) * CF.Angles(0, 2, 0), 1.6)
+hero(CF.new(31, 4, 63.2) * CF.Angles(0, 2, 0), 1.6)
 shoot("shop", { 17, 13, 55 }, { 44, 7, 51.5 }, 46, SKY)
+-- 4: the robots of the two secret areas
+do
+	local cz = -392 * 1.6
+	for i, id in ipairs({ "arcade", "pumpkin", "ghost", "vampire" }) do bot(id, nil, 1, -17 + (i - 1) * 11.3, 0.6, cz - (i % 2) * 3, 0.25 - i * 0.1, 2.6) end
+	shoot("haunted", { 0, 8, cz + 34 }, { 0, 6.5, cz }, 42, { "#1c1240", "#4f8a5a" })
+	cz = -452 * 1.6
+	for i, id in ipairs({ "gummy", "lolly", "cupcake", "queen" }) do bot(id, nil, 1, -17 + (i - 1) * 11.3, 0.6, cz - (i % 2) * 3, 0.25 - i * 0.1, 2.6) end
+	shoot("candy", { 0, 8, cz + 34 }, { 0, 6.5, cz }, 42, { "#c04aa8", "#ffd6f0" })
+end
 return true

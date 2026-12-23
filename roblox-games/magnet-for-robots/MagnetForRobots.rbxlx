@@ -1,4 +1,48 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000001"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-1000</float></Properties></Item><Item class="Lighting" referent="RBX00000005"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">16:20:00</string><float name="Brightness">2.6</float><float name="EnvironmentDiffuseScale">0.6</float><float name="EnvironmentSpecularScale">0.5</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5412</R><G>0.4510</G><B>0.5961</B></Color3><Color3 name="OutdoorAmbient"><R>0.6471</R><G>0.5608</G><B>0.6902</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000002"><Properties><string name="Name">Atmosphere</string><float name="Density">0.3</float><float name="Offset">0.2</float><float name="Haze">1.6</float><float name="Glare">0.2</float><Color3 name="Color"><R>1.0000</R><G>0.6157</G><B>0.4196</B></Color3><Color3 name="Decay"><R>0.2392</R><G>0.1647</G><B>0.5255</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000003"><Properties><string name="Name">Colour</string><float name="Saturation">0.12</float><float name="Contrast">0.06</float></Properties></Item><Item class="BloomEffect" referent="RBX00000004"><Properties><string name="Name">Bloom</string><float name="Intensity">0.35</float><float name="Size">20</float><float name="Threshold">1.6</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000A"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000009"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000006"><Properties><string name="Name">RobotData</string><ProtectedString name="Source"><![CDATA[-- Made by tools/export_models.mjs from the DREX version. Don't edit by hand.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000001"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-1000</float></Properties></Item><Item class="Lighting" referent="RBX00000006"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">16:20:00</string><float name="Brightness">2.6</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5412</R><G>0.4510</G><B>0.5961</B></Color3><Color3 name="OutdoorAmbient"><R>0.6471</R><G>0.5608</G><B>0.6902</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000002"><Properties><string name="Name">Atmosphere</string><float name="Density">0.3</float><float name="Offset">0.2</float><float name="Haze">1.6</float><float name="Glare">0.2</float><Color3 name="Color"><R>1.0000</R><G>0.6157</G><B>0.4196</B></Color3><Color3 name="Decay"><R>0.2392</R><G>0.1647</G><B>0.5255</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000003"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX00000004"><Properties><string name="Name">Bloom</string><float name="Intensity">0.55</float><float name="Size">26</float><float name="Threshold">1.35</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000005"><Properties><string name="Name">Rays</string><float name="Intensity">0.09</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000D"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000C"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Extra</string><ProtectedString name="Source"><![CDATA[-- Robots and scenery only in the Roblox version: the Haunted Arcade and the Candy Reactor. Same format as RobotData.lua.
+local D = require(script.Parent:WaitForChild("RobotData"))
+local W, K, G, Y, R = "ffffff", "20242e", "8d99a8", "ffd23f", "ff4b4b"
+local function join(...) local o = {} for _, l in ipairs({ ... }) do for _, q in ipairs(l) do table.insert(o, q) end end return o end
+local function pair(f) return join(f(-1), f(1)) end
+local function many(n, f) local o = {} for i = 0, n - 1 do table.insert(o, f(i)) end return o end
+local function eyes(y, z, gap, s, c)
+	return pair(function(i) return { { "s", i * gap, y, z, s, s * 1.1, s * 0.5, c or W }, { "s", i * gap + 0.02, y, z + s * 0.22, s * 0.5, s * 0.56, s * 0.24, K }, { "s", i * gap + 0.06, y + s * 0.16, z + s * 0.32, s * 0.16, s * 0.16, s * 0.1, W } } end)
+end
+local function smile(y, z, w, c) return { { "b", 0, y, z, w, 0.07, 0.06, c or K }, { "b", -w / 2, y + 0.05, z, 0.07, 0.12, 0.06, c or K }, { "b", w / 2, y + 0.05, z, 0.07, 0.12, 0.06, c or K } } end
+local function arms(y, x, c, hand)
+	return pair(function(i) return { { "s", i * x, y, 0, 0.3, 0.3, 0.3, "4a5464" }, { "c", i * (x + 0.12), y - 0.3, 0.04, 0.15, 0.5, 0.15, c, 0, 0, i * 0.25 }, { "s", i * (x + 0.2), y - 0.6, 0.08, 0.28, 0.28, 0.28, hand or G } } end)
+end
+local function boots(c, b) return { { "c", 0, -0.24, 0, 0.24, 0.48, 0.24, c }, { "b", 0, -0.5, 0.08, 0.42, 0.24, 0.6, b } } end
+local HOVER = function(a, b) return { { "t", 0, -0.3, 0, 0.7, 0.7, 0.5, a, 1.571 }, { "t", 0, -0.52, 0, 0.45, 0.45, 0.5, b, 1.571 } } end
+local function bot(id, headH, head, bodyH, body, kind, leg) D.PARTS[id] = { headH = headH, head = head, bodyH = bodyH, body = body, kind = kind, base = kind == "hover" and 0.8 or 0.62, leg = leg, gap = kind == "hover" and 0 or 0.32 } end
+
+bot("arcade", 1.45, join({ { "b", 0, 0.6, 0, 1.25, 1.2, 1, "3b1f7a" }, { "b", 0, 1.26, 0.12, 1.35, 0.32, 1.15, "ff3d9a" }, { "b", 0, 1.26, 0.71, 1.05, 0.18, 0.04, Y }, { "b", 0, 0.66, 0.5, 1, 0.72, 0.08, K }, { "b", 0, 0.16, 0.62, 1.2, 0.14, 0.42, "5a34b0" }, { "c", -0.3, 0.32, 0.66, 0.07, 0.26, 0.07, G }, { "s", -0.3, 0.46, 0.66, 0.17, 0.17, 0.17, R }, { "s", 0.12, 0.25, 0.68, 0.15, 0.1, 0.15, "45e07b" }, { "s", 0.36, 0.25, 0.68, 0.15, 0.1, 0.15, Y } }, eyes(0.76, 0.55, 0.24, 0.26, "8dff7a"), smile(0.5, 0.56, 0.4, "8dff7a")),
+	1.15, join({ { "b", 0, 0.56, 0, 1.15, 1.1, 0.85, "3b1f7a" }, { "b", 0, 0.62, 0.44, 0.75, 0.5, 0.06, K }, { "b", -0.18, 0.6, 0.48, 0.08, 0.26, 0.04, Y }, { "b", 0.18, 0.6, 0.48, 0.08, 0.26, 0.04, Y }, { "b", 0, 0.12, 0, 1.2, 0.14, 0.9, "ff3d9a" } }, arms(0.94, 0.68, "ff3d9a", "5ad1ff")), "walk", boots("4a5464", "ff3d9a"))
+bot("pumpkin", 1.25, join(many(7, function(i) local a = i * 0.898 return { "s", math.sin(a) * 0.3, 0.52, math.cos(a) * 0.3, 0.78, 1, 0.78, i % 2 == 0 and "ff8a1f" or "f0710c" } end), { { "c", 0.03, 1.12, 0, 0.18, 0.36, 0.18, "4b8f3a", 0, 0, 0.2 }, { "b", 0, 0.32, 0.66, 0.6, 0.12, 0.1, "ffe45c" }, { "b", -0.16, 0.4, 0.68, 0.1, 0.1, 0.1, "f0710c" }, { "b", 0.14, 0.26, 0.68, 0.1, 0.1, 0.1, "f0710c" } }, pair(function(i) return { { "k", i * 0.26, 0.66, 0.6, 0.3, 0.3, 0.16, "ffe45c" } } end)),
+	1.1, join({ { "b", 0, 0.55, 0, 1.05, 1.05, 0.75, "3d2f52" }, { "b", 0, 0.98, 0, 1.25, 0.2, 0.95, "6fae3e" }, { "k", -0.45, 0.82, 0.32, 0.26, 0.4, 0.2, "6fae3e", 3.142 }, { "k", 0.1, 0.8, 0.4, 0.26, 0.44, 0.2, "6fae3e", 3.142 }, { "k", 0.48, 0.84, 0.3, 0.24, 0.36, 0.2, "6fae3e", 3.142 }, { "b", 0.2, 0.42, 0.39, 0.3, 0.3, 0.05, "ff8a1f", 0, 0, 0.2 } }, arms(0.9, 0.64, "d9b36a", "ff8a1f")), "walk", boots("d9b36a", "3d2f52"))
+bot("ghost", 1.25, join({ { "s", 0, 0.62, 0, 1.2, 1.25, 1.15, "f2f0ff" }, { "s", 0, 1.22, -0.1, 0.4, 0.4, 0.4, "f2f0ff" }, { "s", 0, 0.34, 0.54, 0.3, 0.36, 0.14, "5a3fa0" }, { "s", -0.4, 0.44, 0.46, 0.2, 0.12, 0.1, "ff9ed0" }, { "s", 0.4, 0.44, 0.46, 0.2, 0.12, 0.1, "ff9ed0" } }, eyes(0.72, 0.52, 0.22, 0.3, "c9f6ff")),
+	1.1, join({ { "s", 0, 0.7, 0, 1.15, 1.1, 1.05, "f2f0ff" }, { "c", 0, 0.4, 0, 1.1, 0.5, 1, "e4defa" }, { "b", 0, 0.82, 0.5, 0.44, 0.1, 0.1, "8a5cf0" }, { "s", 0, 0.82, 0.55, 0.14, 0.14, 0.1, Y } }, many(6, function(i) return { "s", math.sin(i * 1.047) * 0.4, 0.14, math.cos(i * 1.047) * 0.38, 0.4, 0.42, 0.4, i % 2 == 0 and "f2f0ff" or "e4defa" } end), arms(0.82, 0.62, "e4defa", "f2f0ff")), "hover", HOVER("8dff7a", "d2ffca"))
+bot("vampire", 1.35, join({ { "s", 0, 0.56, 0, 1.05, 1.12, 1, "cfe0e8" }, { "s", 0, 0.92, -0.1, 1.14, 0.62, 1.04, "191527" }, { "k", 0, 0.86, 0.4, 0.3, 0.34, 0.16, "191527", 3.142 }, { "k", -0.09, 0.2, 0.5, 0.1, 0.18, 0.08, W, 3.142 }, { "k", 0.13, 0.2, 0.5, 0.1, 0.18, 0.08, W, 3.142 }, { "b", 0.02, 0.3, 0.48, 0.4, 0.06, 0.08, "7a1030" } }, eyes(0.62, 0.44, 0.2, 0.25, "ffe27a"), pair(function(i) return { { "k", i * 0.6, 0.72, 0, 0.18, 0.5, 0.3, "cfe0e8", 0, 0, -i * 0.5 }, { "b", i * 0.21, 0.82, 0.5, 0.26, 0.07, 0.08, "191527", 0, 0, i * 0.3 } } end)),
+	1.3, join({ { "b", 0, 0.64, 0, 0.95, 1.2, 0.7, "2a2140" }, { "b", 0, 0.72, 0.36, 0.4, 0.8, 0.05, W }, { "b", 0, 1.06, 0.4, 0.34, 0.14, 0.08, R }, { "s", 0, 0.8, 0.4, 0.1, 0.1, 0.06, Y }, { "s", 0, 0.58, 0.4, 0.1, 0.1, 0.06, Y }, { "b", 0, 0.66, -0.44, 1.55, 1.4, 0.1, "8c1230", 0.1 }, { "b", 0, 0.66, -0.5, 1.6, 1.45, 0.06, "191527", 0.1 } }, pair(function(i) return { { "b", i * 0.5, 1.3, -0.24, 0.5, 0.6, 0.1, "8c1230", 0, -i * 0.5, i * 0.25 } } end), arms(1.04, 0.6, "2a2140", W)), "walk", boots("2a2140", "191527"))
+
+bot("gummy", 1.2, join({ { "s", 0, 0.56, 0, 1.15, 1.08, 1.05, "ff5470" }, { "s", 0, 0.38, 0.42, 0.55, 0.42, 0.4, "ff93a4" }, { "s", 0, 0.48, 0.62, 0.2, 0.15, 0.12, "a81c3a" } }, pair(function(i) return { { "s", i * 0.42, 1.02, 0, 0.4, 0.4, 0.3, "ff5470" }, { "s", i * 0.42, 1.02, 0.1, 0.22, 0.22, 0.2, "ff93a4" } } end), eyes(0.7, 0.44, 0.22, 0.24)),
+	1.05, join({ { "s", 0, 0.52, 0, 1.2, 1.12, 1.05, "ff5470" }, { "s", 0, 0.48, 0.24, 0.8, 0.78, 0.66, "ff93a4" } }, pair(function(i) return { { "s", i * 0.66, 0.72, 0.12, 0.4, 0.56, 0.4, "ff5470", 0, 0, i * 0.6 } } end)), "walk", { { "s", 0, -0.32, 0, 0.46, 0.66, 0.5, "ff5470" }, { "s", 0, -0.46, 0.2, 0.36, 0.34, 0.3, "ff93a4" } })
+bot("lolly", 1.5, join({ { "c", 0, 0.85, 0, 1.4, 0.34, 1.4, "ff6bd0", 1.571 }, { "c", 0, 0.85, 0.04, 1.08, 0.34, 1.08, W, 1.571 }, { "c", 0, 0.85, 0.08, 0.76, 0.34, 0.76, "ff6bd0", 1.571 }, { "c", 0, 0.12, 0, 0.16, 0.3, 0.16, W }, { "b", 0, 0.14, 0.1, 0.56, 0.24, 0.12, "5ad1ff" }, { "s", 0, 0.14, 0.18, 0.18, 0.18, 0.12, Y } }, eyes(0.92, 0.26, 0.2, 0.27), smile(0.68, 0.28, 0.3, "8a1f66")),
+	1.1, join({ { "b", 0, 0.55, 0, 1, 1.05, 0.8, "5ad1ff" }, { "b", 0, 0.32, 0.01, 1.03, 0.16, 0.82, W }, { "b", 0, 0.72, 0.01, 1.03, 0.16, 0.82, W } }, arms(0.9, 0.62, "ff6bd0", W)), "walk", boots(W, "ff6bd0"))
+bot("cupcake", 1.35, join({ { "c", 0, 0.24, 0, 1.05, 0.5, 1.05, "ffb35c" }, { "c", 0, 0.5, 0, 1.2, 0.18, 1.2, "8dffd9" }, { "s", 0, 0.64, 0, 1.25, 0.5, 1.25, "8dffd9" }, { "s", 0, 0.9, 0, 0.95, 0.46, 0.95, "a9ffe4" }, { "s", 0, 1.12, 0, 0.6, 0.4, 0.6, "c8fff0" }, { "s", 0.03, 1.36, 0, 0.28, 0.28, 0.28, R } }, many(9, function(i) return { "b", math.sin(i * 2.4) * 0.5, 0.72 + (i % 3) * 0.1, math.cos(i * 2.4) * 0.5, 0.06, 0.16, 0.06, ({ Y, "ff6bd0", "5ad1ff" })[i % 3 + 1], i, 0, i } end), eyes(0.3, 0.5, 0.22, 0.26), smile(0.1, 0.53, 0.26)),
+	1, join({ { "k", 0, 0.42, 0, 1.4, 1.5, 1.4, "ff8ac4", 3.142 }, { "c", 0, 0.86, 0, 1.1, 0.24, 1.1, "8dffd9" } }, many(10, function(i) return { "b", math.sin(i * 0.628) * 0.46, 0.62, math.cos(i * 0.628) * 0.46, 0.09, 0.4, 0.09, W, 0, i * 0.628 } end), arms(0.86, 0.62, "ff8ac4", "8dffd9")), "walk", boots("ffb35c", "ff8ac4"))
+bot("queen", 1.75, join({ { "s", 0, 0.6, 0, 1.15, 1.15, 1.05, "ffe0cf" }, { "s", 0, 0.8, -0.2, 1.35, 1.1, 1.05, "ff6bd0" }, { "s", -0.62, 0.42, -0.1, 0.5, 0.62, 0.5, "ff93dc" }, { "s", 0.62, 0.42, -0.1, 0.5, 0.62, 0.5, "ff93dc" }, { "c", 0, 1.36, 0, 0.8, 0.22, 0.8, Y } }, many(5, function(i) return { "k", math.sin(i * 1.257) * 0.33, 1.62, math.cos(i * 1.257) * 0.33, 0.22, 0.4, 0.22, Y } end), many(5, function(i) return { "s", math.sin(i * 1.257) * 0.33, 1.84, math.cos(i * 1.257) * 0.33, 0.13, 0.13, 0.13, i % 2 == 0 and "5ad1ff" or R } end), eyes(0.62, 0.46, 0.21, 0.27, W), smile(0.36, 0.5, 0.26, "d1306f")),
+	1.4, join({ { "k", 0, 0.62, 0, 1.75, 1.5, 1.6, "ff4fa8" }, { "c", 0, 0.12, 0, 1.6, 0.2, 1.5, W }, { "c", 0, 0.92, 0, 0.75, 0.6, 0.66, "ffa6d6" }, { "s", 0, 0.98, 0.34, 0.24, 0.24, 0.12, "5ad1ff" } }, many(8, function(i) return { "s", math.sin(i * 0.785) * 0.66, 0.3, math.cos(i * 0.785) * 0.62, 0.2, 0.2, 0.2, ({ Y, "8dffd9", "5ad1ff", R })[i % 4 + 1] } end), arms(1.1, 0.52, W, "ffe0cf"), { { "c", 0.86, 0.75, 0.3, 0.09, 1.3, 0.09, W }, { "c", 0.86, 1.5, 0.3, 0.5, 0.14, 0.5, "ff6bd0", 1.571 }, { "c", 0.86, 1.5, 0.34, 0.26, 0.14, 0.26, W, 1.571 } }), "hover", HOVER("ff6bd0", "ffd0f0"))
+
+D.PROPS[7] = {
+	join({ { "b", 0, 1.2, 0, 1.5, 2.4, 1.2, "3b1f7a" }, { "b", 0, 2.55, 0.1, 1.6, 0.5, 1.4, "ff3d9a" }, { "b", 0, 1.6, 0.6, 1.2, 0.9, 0.08, "8dff7a" }, { "b", 0, 0.9, 0.75, 1.4, 0.16, 0.5, "5a34b0" } }),
+	join({ { "s", 0, 0.6, 0, 1.5, 1.2, 1.5, "ff8a1f" }, { "s", 1, 0.35, 0.5, 0.9, 0.7, 0.9, "f0710c" }, { "c", 0, 1.3, 0, 0.2, 0.4, 0.2, "4b8f3a" }, { "c", -1, 1.6, 0, 0.16, 3.2, 0.16, K }, { "b", -1, 3.3, 0, 0.6, 0.7, 0.6, "ffe45c" }, { "k", -1, 3.85, 0, 0.9, 0.5, 0.9, K } }),
+}
+D.PROPS[8] = {
+	join({ { "c", 0, 1.6, 0, 0.24, 3.2, 0.24, W }, { "c", 0, 3.6, 0, 2, 0.5, 2, "ff6bd0", 1.571 }, { "c", 0, 3.6, 0.06, 1.4, 0.5, 1.4, W, 1.571 }, { "c", 0, 3.6, 0.12, 0.8, 0.5, 0.8, "ff6bd0", 1.571 } }),
+	join(many(7, function(i) return { "c", 0, 0.25 + i * 0.4, 0, 0.44, 0.4, 0.44, i % 2 == 0 and R or W } end), { { "t", 0.5, 3, 0, 1.2, 1.2, 1.6, R }, { "s", 1.1, 0.5, 0.4, 1.1, 1, 1.1, "8dffd9" }, { "s", -0.9, 0.35, 0.5, 0.8, 0.7, 0.8, Y } }),
+}
+return D
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">RobotData</string><ProtectedString name="Source"><![CDATA[-- Made by tools/export_models.mjs from the DREX version. Don't edit by hand.
 -- {shape, x, y, z, width, height, depth, colour, rotX, rotY, rotZ}: b box, c cylinder, k cone, s ball, h half ball, t ring
 local D = {}
 D.PARTS = {
@@ -38,8 +82,8 @@ D.PROPS = {
 D.MAGNET = {{"c",-0.42,0.1,0,0.34,0.8,0.34,"ff4b4b"},{"c",0.42,0.1,0,0.34,0.8,0.34,"ff4b4b"},{"c",-0.42,0.62,0,0.36,0.3,0.36,"ffffff"},{"c",0.42,0.62,0,0.36,0.3,0.36,"ffffff"},{"b",0,-0.32,0,1.18,0.36,0.36,"ff4b4b"},{"c",0,-0.62,0,0.2,0.3,0.2,"8d99a8"}}
 D.GUN = {{"c",0,0,0.35,0.34,1.5,0.34,"5b6473",1.571},{"c",0,0,-0.3,0.5,0.4,0.5,"ffd23f",1.571},{"c",0,0,1.05,0.56,0.2,0.56,"5b6473",1.571},{"b",0,-0.28,0.1,0.16,0.4,0.22,"20242e"}}
 return D
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Robots</string><ProtectedString name="Source"><![CDATA[-- Builds robots and props out of ordinary parts. Each robot has a head and a body, so any two can be mixed.
-local Data = require(script.Parent:WaitForChild("RobotData"))
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">Robots</string><ProtectedString name="Source"><![CDATA[-- Builds robots and props out of ordinary parts. Each robot has a head and a body, so any two can be mixed.
+local Data = require(script.Parent:WaitForChild("Extra"))
 local Rules = require(script.Parent:WaitForChild("Rules"))
 local M = {}
 local GOLD, CHROME, NEON = Color3.fromRGB(255, 196, 40), Color3.fromRGB(190, 208, 232), Color3.fromRGB(40, 255, 150)
@@ -198,13 +242,14 @@ function M.walk(g, t, sp) -- sp 0 = standing still
 	g.body.C0 = CFrame.new(0, bodyY, 0) * CFrame.Angles(lean, 0, tilt)
 end
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">Rules</string><ProtectedString name="Source"><![CDATA[-- Magnet for Robots: the rules, prices, names and saving format. Same numbers as the DREX version (games/magnet/core.js).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">Rules</string><ProtectedString name="Source"><![CDATA[-- Magnet for Robots: the rules, prices, names and saving format. Started from the DREX version (games/magnet/core.js), with two more areas, training, Volts, quests and daily gifts.
 local R = {}
 R.S = 1.6 -- studs for each metre
 R.HALF = 22 -- half the canyon's width in metres
 R.ZONES = {
 	{ name = "Scrapyard", c = "ff9d4d" }, { name = "Diner Drop", c = "ff6f91" }, { name = "Toy Town", c = "ffd23f" },
 	{ name = "Sunken Lab", c = "2ec4e6" }, { name = "The Forge", c = "ff4d2e" }, { name = "Star Port", c = "9b6bff" },
+	{ name = "Haunted Arcade", c = "7dff6a", over = 1 }, { name = "Candy Reactor", c = "ff7ad9", over = 2 }, -- these two open after that many Overdrives
 }
 R.RAR = { { n = "COMMON", c = "dfe6ee", w = 50, v = 1 }, { n = "UNCOMMON", c = "63e06f", w = 28, v = 2.2 }, { n = "RARE", c = "4db5ff", w = 16, v = 5 }, { n = "EPIC", c = "ff6bf2", w = 6, v = 14 } }
 local LIST = {
@@ -214,6 +259,8 @@ local LIST = {
 	{ "tank", "Bubbles", "Bubb", "les" }, { "crab", "Clawdia", "Claw", "dia" }, { "diver", "Deepak Sea", "Deep", "sea" }, { "shark", "Sharkimedes", "Shark", "imedes" },
 	{ "hammer", "Hammerick", "Hamme", "rick" }, { "furnace", "Furnando", "Furn", "ando" }, { "drill", "Drillbert", "Drill", "bit" }, { "dragon", "Dragomatic", "Drago", "matic" },
 	{ "sat", "Satellina", "Sate", "llina" }, { "astro", "Astrobud", "Astro", "bud" }, { "saucer", "Saucerella", "Saucer", "ella" }, { "king", "King Cosmo", "Cosmo", "king" },
+	{ "arcade", "Arcadius", "Arca", "dius" }, { "pumpkin", "Pumpkinator", "Pump", "kinator" }, { "ghost", "Ghostavo", "Ghosta", "boo" }, { "vampire", "Count Voltula", "Volt", "ula" },
+	{ "gummy", "Gumbert", "Gum", "mybert" }, { "lolly", "Lolly Popkins", "Lolly", "pop" }, { "cupcake", "Cupcakera", "Cup", "cakera" }, { "queen", "Queen Sugarella", "Sugar", "queen" },
 }
 R.BOTS, R.BY = {}, {}
 for i, b in ipairs(LIST) do
@@ -224,7 +271,7 @@ for i, b in ipairs(LIST) do
 end
 R.SIZES = { { n = "", v = 1, s = 1, w = 74 }, { n = "Big", v = 1.6, s = 1.22, w = 19 }, { n = "Huge", v = 2.6, s = 1.5, w = 6 }, { n = "Giant", v = 5, s = 1.85, w = 1 } }
 R.FIN = { { n = "", v = 1, w = 78 }, { n = "Chrome", v = 1.5, w = 14 }, { n = "Gold", v = 3, w = 6 }, { n = "Neon", v = 6, w = 1.7 }, { n = "Rainbow", v = 15, w = 0.3 } }
-R.LANES, R.MIX, R.KEEP, R.BAG = 18, 1.75, 25, 12
+R.LANES, R.MIX, R.KEEP, R.BAG, R.TOP = 24, 1.75, 25, 12, 60 -- TOP: the highest training level
 R.TOTAL = #R.BOTS * #R.BOTS
 
 local short
@@ -234,15 +281,17 @@ function R.luckOf(l) return 1 + l * 0.35 end
 function R.gripOf(l) return 1.17 ^ l end
 R.UPS = { "reach", "grip", "size", "luck", "slots" }
 R.UP = {
-	reach = { n = "Reach", d = "Fire further down the canyon", max = 32, cost = function(l) return 55 * 1.78 ^ l end, show = function(l) return R.reachOf(l) .. " m" end, c = "ff8f5a" },
+	reach = { n = "Reach", d = "Fire further down the canyon", max = 44, cost = function(l) return 55 * 1.78 ^ l end, show = function(l) return R.reachOf(l) .. " m" end, c = "ff8f5a" },
 	grip = { n = "Grip", d = "Win the tug of war faster", max = 30, cost = function(l) return 70 * 1.74 ^ l end, show = function(l) return "Power " .. (l + 1) end, c = "ffd23f" },
 	size = { n = "Magnet size", d = "A bigger magnet is easier to hit with", max = 10, cost = function(l) return 250 * 4.6 ^ l end, show = function(l) return string.format("%.1f m wide", R.radiusOf(l)) end, c = "ff6b6b" },
 	luck = { n = "Luck", d = "More big, gold and rainbow robots", max = 14, cost = function(l) return 400 * 3.5 ^ l end, show = function(l) return string.format("x%.1f", R.luckOf(l)) end, c = "c79bff" },
 	slots = { n = "Work spots", d = "More robots earning at once", max = 8, cost = function(l) return 300 * 7 ^ l end, show = function(l) return (4 + l) .. " robots" end, c = "5ad1ff" },
 }
-function R.laneZ(i) return 20 + (i - 1) * 20 end -- lanes are 1 to 18
-function R.zoneOfLane(i) return math.min(5, (i - 1) // 3) end
-function R.zoneAt(d) return math.clamp((d - 10) // 60, 0, 5) end
+function R.laneZ(i) return 20 + (i - 1) * 20 end -- lanes are 1 to 24
+function R.zoneOfLane(i) return math.min(7, (i - 1) // 3) end
+R.FAR = 486 -- how far you can look
+function R.maxOf(s, k) return k ~= "reach" and R.UP[k].max or s.over >= 2 and 44 or s.over >= 1 and 38 or 32 end
+function R.zoneAt(d) return math.clamp((d - 10) // 60, 0, 7) end
 function R.laneDir(i) return i % 2 == 0 and 1 or -1 end
 function R.laneSpeed(i) return 3.4 + ((i - 1) % 3) * 1.1 + R.zoneOfLane(i) * 0.35 end
 -- where a robot on a belt is, in metres from the middle. Everyone works it out from the server's clock, so all players see the same thing
@@ -257,14 +306,25 @@ local function pick(list, r)
 	for i, x in ipairs(list) do r -= x.w if r < 0 then return i end end
 	return 1
 end
-local function lucky(list, k)
+local lucky
+function lucky(list, k)
 	local o = {}
 	for i, x in ipairs(list) do o[i] = { w = x.w * (i > 1 and k ^ (0.6 + (i - 1) * 0.3) or 1) } end
 	return o
 end
 function R.spawn(zone, rnd) return R.BOTS[zone * 4 + pick(R.RAR, rnd())].id end
 function R.roll(id, luck, rnd) return { a = id, s = pick(lucky(R.SIZES, luck), rnd()), f = pick(lucky(R.FIN, luck), rnd()) } end
-function R.income(b) return (R.BY[b.a].base + (b.b and R.BY[b.b].base or 0)) * (b.b and R.MIX or 1) * R.SIZES[b.s].v * R.FIN[b.f].v end
+function R.odds(s) -- the real chances, shown in the robot book
+	local o = {}
+	for _, l in ipairs({ R.FIN, R.SIZES }) do
+		local w, t = lucky(l, R.luckOf(s.up.luck)), 0
+		for _, x in ipairs(w) do t += x.w end
+		for i = 2, #l do table.insert(o, l[i].n .. " " .. string.format("%.1f%%", w[i].w / t * 100)) end
+	end
+	return table.concat(o, ", ") .. ". A perfect shot or a gold robot doubles your luck."
+end
+function R.income(b) return (R.BY[b.a].base + (b.b and R.BY[b.b].base or 0)) * (b.b and R.MIX or 1) * R.SIZES[b.s].v * R.FIN[b.f].v * (1 + 0.12 * (b.l or 0)) end
+function R.trainCost(s, b) local l = b.l or 0 return l >= R.TOP and math.huge or math.ceil(R.income(b) / (1 + 0.12 * l) * 60 * 1.17 ^ l * (1 + s.over)) end
 function R.plain(b) return b.b and R.BY[b.a].pre .. R.BY[b.b].suf or R.BY[b.a].name end
 function R.name(b)
 	local o = {}
@@ -272,24 +332,40 @@ function R.name(b)
 	return table.concat(o, " ")
 end
 function R.key(b) return b.b and b.a .. "+" .. b.b or b.a end
-function R.mix(x, y) return { a = x.a, b = y.a, s = math.max(x.s, y.s), f = math.max(x.f, y.f) } end -- the first gives the head, the second the body
+function R.mix(x, y) return { a = x.a, b = y.a, s = math.max(x.s, y.s), f = math.max(x.f, y.f), l = (x.l or y.l) and math.max(x.l or 0, y.l or 0) or nil } end -- the first gives the head, the second the body
 function R.canMix(x, y) return x ~= nil and y ~= nil and x ~= y and not x.b and not y.b and x.a ~= y.a end
 
-function R.fresh() return { v = 1, coins = 0, total = 0, up = { reach = 0, grip = 0, size = 0, luck = 0, slots = 0 }, work = {}, bag = {}, found = {}, caught = 0, missed = 0, best = 0, over = 0, goal = 1, mixes = 0, at = 0 } end
-function R.mult(s) return 1 + s.over end
-function R.slots(s) return 4 + s.up.slots end
+function R.fresh() return { v = 1, coins = 0, total = 0, up = { reach = 0, grip = 0, size = 0, luck = 0, slots = 0 }, work = {}, bag = {}, found = {}, caught = 0, missed = 0, best = 0, over = 0, goal = 1, mixes = 0, at = 0, volts = 0, perk = { drone = 0, star = 0, sleep = 0, bag = 0, deal = 0 }, day = 0, streak = 0, quest = {}, x2 = 0, n = 0, own = {}, paid = {}, perfect = 0, sold = 0, trained = 0, gold = 0 } end
+-- Volts buy permanent perks. They come from Overdrives, quests and the daily gift
+R.PERKS = { "drone", "star", "sleep", "bag", "deal" }
+R.PERK = {
+	drone = { n = "Helper drone", d = "Catches a robot by itself", max = 6, cost = function(l) return 3 + l * 3 end, show = function(l) return l == 0 and "No drone" or "Every " .. R.droneTime(l) .. " s" end, c = "5ad1ff" },
+	star = { n = "Star power", d = "All robots earn more", max = 40, cost = function(l) return 2 + l end, show = function(l) return "+" .. l * 25 .. "%" end, c = "ffd23f" },
+	sleep = { n = "Long night", d = "Robots keep working while you're away", max = 5, cost = function(l) return 2 + l * 2 end, show = function(l) return (4 + l * 4) .. " hours" end, c = "c79bff" },
+	bag = { n = "Bigger bag", d = "Carry more robots", max = 6, cost = function(l) return 2 + l * 2 end, show = function(l) return (R.BAG + l * 6) .. " robots" end, c = "ff8f5a" },
+	deal = { n = "Bargains", d = "Boosts cost less", max = 8, cost = function(l) return 3 + l * 2 end, show = function(l) return "-" .. l * 5 .. "%" end, c = "45e07b" },
+}
+function R.droneTime(l) return 130 - l * 18 end
+function R.perkCost(s, k) local l = s.perk[k] return l >= R.PERK[k].max and math.huge or R.PERK[k].cost(l) end
+function R.voltsFor(s) return 6 + s.over * 2 + math.floor(R.lvls(s) / 40) end -- what the next Overdrive gives
+function R.lvls(s) local n = 0 for _, l in ipairs({ s.work, s.bag }) do for _, b in ipairs(l) do n += b.l or 0 end end return n end
+function R.bag(s) return R.BAG + s.perk.bag * 6 end
+function R.turbo(s) return s.x2 > os.time() end
+function R.mult(s) return (1 + s.over) * (1 + s.n * 0.01) * (1 + s.perk.star * 0.25) * (s.own.double and 2 or 1) * (R.turbo(s) and 2 or 1) end -- each robot in the book adds 1%
+function R.slots(s) return 4 + s.up.slots + (s.own.spots and 4 or 0) end
 function R.rate(s) local t = 0 for _, b in ipairs(s.work) do t += R.income(b) end return t * R.mult(s) end
-function R.mixCost(s, x, y) return math.ceil((R.income(x) + R.income(y)) * 30) * R.mult(s) end
-function R.upCost(s, k) local l = s.up[k] return l >= R.UP[k].max and math.huge or math.ceil(R.UP[k].cost(l)) end
+function R.mixCost(s, x, y) return math.ceil((R.income(x) + R.income(y)) * 30) * (1 + s.over) end
+function R.upCost(s, k) local l = s.up[k] return l >= R.maxOf(s, k) and math.huge or math.ceil(R.UP[k].cost(l) * (1 - 0.05 * s.perk.deal)) end
 function R.price(s, b) return math.ceil(R.income(b) * R.KEEP * R.mult(s)) end
 function R.earn(s, n) s.coins += n s.total += n end
-function R.canOver(s) return s.up.reach >= R.UP.reach.max end
-function R.away(s, secs) return R.rate(s) * math.clamp(secs, 0, 4 * 3600) * 0.5 end -- half pay while you're gone, up to 4 hours
+function R.canOver(s) return s.up.reach >= 32 end
+function R.away(s, secs) return R.rate(s) * math.clamp(secs, 0, (4 + s.perk.sleep * 4) * 3600) * (s.own.sleep and 1 or 0.5) end -- half pay while you're gone, up to 4 hours
 function R.count(t) local n = 0 for _ in pairs(t) do n += 1 end return n end
 function R.lowest(s) local j for i, b in ipairs(s.work) do if not j or R.income(b) < R.income(s.work[j]) then j = i end end return j end
 function R.overdrive(s)
 	local n = R.fresh()
-	for _, k in ipairs({ "found", "caught", "missed", "best", "goal", "mixes", "total" }) do n[k] = s[k] end
+	for k in pairs(n) do if k ~= "coins" and k ~= "up" and k ~= "work" and k ~= "bag" then n[k] = s[k] end end
+	n.volts += R.voltsFor(s)
 	n.over = s.over + 1
 	return n
 end
@@ -305,7 +381,7 @@ function R.tugStep(g, hold, dt, rnd)
 	local y = g.yank > 0
 	if hold then
 		g.p += dt * 0.62 / (0.55 + 0.6 * g.r) * (y and 0.25 or 1)
-		g.s += dt * (0.3 + 0.3 * g.r) * (y and 3 or 1)
+		g.s += dt * (0.3 + 0.3 * g.r) * (y and 3 or 1) * (g.gold and 0.5 or 1) -- the Golden Rope strains half as fast
 	else
 		g.s -= dt * 1.15
 		g.p -= dt * (y and 0.1 or 0.035) * math.min(1.5, 0.6 + g.r)
@@ -314,18 +390,46 @@ function R.tugStep(g, hold, dt, rnd)
 	return g.s >= 1 and "snap" or g.p <= 0 and "lost" or g.p >= 1 and "won" or nil
 end
 
-local function reach(s) return R.reachOf(s.up.reach + s.over * 32) end
-R.GOALS = {
-	{ t = "Catch a robot", n = function(s) return s.caught end, to = 1, pay = 20 }, { t = "Boost your Reach", n = function(s) return s.up.reach + s.over * 32 end, to = 1, pay = 30 },
-	{ t = "Catch 5 robots", n = function(s) return s.caught end, to = 5, pay = 60 }, { t = "Mix two robots together", n = function(s) return s.mixes end, to = 1, pay = 120 },
-	{ t = "Reach the Diner Drop (80 m)", n = reach, to = 80, pay = 250 }, { t = "Discover 8 robots", n = function(s) return R.count(s.found) end, to = 8, pay = 500 },
-	{ t = "Reach Toy Town (140 m)", n = reach, to = 140, pay = 2500 }, { t = "Mix 5 robots", n = function(s) return s.mixes end, to = 5, pay = 6000 },
-	{ t = "Reach the Sunken Lab (200 m)", n = reach, to = 200, pay = 3e4 }, { t = "Discover 25 robots", n = function(s) return R.count(s.found) end, to = 25, pay = 1e5 },
-	{ t = "Reach The Forge (260 m)", n = reach, to = 260, pay = 4e5 }, { t = "Reach the Star Port (320 m)", n = reach, to = 320, pay = 4e6 },
-	{ t = "Go into Overdrive", n = function(s) return s.over end, to = 1, pay = 1000 }, { t = "Discover 100 robots", n = function(s) return R.count(s.found) end, to = 100, pay = 1e6 },
+-- three small jobs a day, the same for everyone, and a gift that grows for seven days
+R.QUESTS = {
+	{ k = "caught", t = "Catch %d robots", to = 25 }, { k = "mixes", t = "Mix %d robots", to = 3 }, { k = "perfect", t = "Land %d perfect shots", to = 5 },
+	{ k = "trained", t = "Train robots %d times", to = 15 }, { k = "sold", t = "Sell %d robots", to = 8 }, { k = "gold", t = "Catch %d gold, neon or rainbow robots", to = 4 },
 }
-local UNITS = { "K", "M", "B", "T", "Qa", "Qi" }
+function R.today() return os.time() // 86400 end
+function R.questsOf(day) local a = day % 6 return { a + 1, (a + 1 + day // 6 % 2) % 6 + 1, (a + 3 + day // 12 % 2) % 6 + 1 } end
+function R.newDay(s) -- quest = { d = day, from = { counters when it started }, got = { claimed } }
+	local d = R.today()
+	if s.quest.d == d then return false end
+	local from, got = {}, {}
+	for i, q in ipairs(R.questsOf(d)) do from[i], got[i] = s[R.QUESTS[q].k], false end
+	s.quest = { d = d, from = from, got = got }
+	return true
+end
+function R.questAt(s, i) local q = R.QUESTS[R.questsOf(s.quest.d)[i]] return math.clamp(s[q.k] - s.quest.from[i], 0, q.to), q.to, string.format(q.t, q.to) end
+function R.questPay(s) return math.max(150, math.floor(R.rate(s) * 300)) end
+function R.gift(s) -- today's gift: number of the day (1 to 7), coins, volts
+	local n = (s.day == R.today() - 1 and s.streak or 0) % 7 + 1
+	return n, math.max(100 * n, math.floor(R.rate(s) * 120 * n)), n == 7 and 5 or n == 4 and 2 or 1
+end
+local function reach(s) return s.over > 0 and math.max(330, R.reachOf(s.up.reach)) or R.reachOf(s.up.reach) end
+R.GOALS = {
+	{ t = "Catch a robot", n = function(s) return s.caught end, to = 1, pay = 20 }, { t = "Boost your Reach", n = function(s) return s.up.reach + s.over end, to = 1, pay = 30 },
+	{ t = "Catch 5 robots", n = function(s) return s.caught end, to = 5, pay = 60 }, { t = "Mix two robots together", n = function(s) return s.mixes end, to = 1, pay = 120 },
+	{ t = "Reach the Diner Drop (80 m)", n = reach, to = 80, pay = 250 }, { t = "Discover 8 robots", n = function(s) return s.n end, to = 8, pay = 500 },
+	{ t = "Reach Toy Town (140 m)", n = reach, to = 140, pay = 2500 }, { t = "Mix 5 robots", n = function(s) return s.mixes end, to = 5, pay = 6000 },
+	{ t = "Reach the Sunken Lab (200 m)", n = reach, to = 200, pay = 3e4 }, { t = "Discover 25 robots", n = function(s) return s.n end, to = 25, pay = 1e5 },
+	{ t = "Reach The Forge (260 m)", n = reach, to = 260, pay = 4e5 }, { t = "Reach the Star Port (320 m)", n = reach, to = 320, pay = 4e6 },
+	{ t = "Go into Overdrive", n = function(s) return s.over end, to = 1, pay = 1000 }, { t = "Discover 100 robots", n = function(s) return s.n end, to = 100, pay = 1e6 },
+	{ t = "Reach the Haunted Arcade (380 m)", n = function(s) return s.over > 1 and 380 or R.reachOf(s.up.reach) end, to = 380, pay = 1e8 }, { t = "Train one robot to level 20", n = function(s) local m = 0 for _, l in ipairs({ s.work, s.bag }) do for _, b in ipairs(l) do m = math.max(m, b.l or 0) end end return m end, to = 20, pay = 1e8 },
+	{ t = "Overdrive twice", n = function(s) return s.over end, to = 2, pay = 1e5 }, { t = "Catch 300 robots", n = function(s) return s.caught end, to = 300, pay = 1e7 },
+	{ t = "Reach the Candy Reactor (440 m)", n = function(s) return R.reachOf(s.up.reach) end, to = 440, pay = 1e10 }, { t = "Discover 200 robots", n = function(s) return s.n end, to = 200, pay = 1e10 },
+	{ t = "Overdrive 5 times", n = function(s) return s.over end, to = 5, pay = 1e6 }, { t = "Mix 250 robots", n = function(s) return s.mixes end, to = 250, pay = 1e9 },
+	{ t = "Discover 400 robots", n = function(s) return s.n end, to = 400, pay = 1e11 }, { t = "Overdrive 10 times", n = function(s) return s.over end, to = 10, pay = 1e7 },
+	{ t = "Discover all 1024 robots", n = function(s) return s.n end, to = 1024, pay = 1e15 },
+}
+local UNITS = { "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No" }
 function short(n)
+	if n == math.huge then return "MAX" end
 	if n < 1000 then return n < 10 and n % 1 > 0.05 and string.format("%.1f", n) or tostring(math.floor(n)) end
 	local i = 0
 	while n >= 1000 and i < #UNITS do n /= 1000 i += 1 end
@@ -336,31 +440,58 @@ R.short = short
 local function num(x, d) return type(x) == "number" and x == x and x >= 0 and x < math.huge and x or d or 0 end
 local function bot(b)
 	if type(b) ~= "table" or not R.BY[b.a] or (b.b ~= nil and (not R.BY[b.b] or b.b == b.a)) then return nil end
-	return { a = b.a, b = b.b, s = math.clamp(math.floor(num(b.s, 1)), 1, 4), f = math.clamp(math.floor(num(b.f, 1)), 1, 5) }
+	return { a = b.a, b = b.b, s = math.clamp(math.floor(num(b.s, 1)), 1, 4), f = math.clamp(math.floor(num(b.f, 1)), 1, 5), l = num(b.l) >= 1 and math.min(R.TOP, math.floor(num(b.l))) or nil }
 end
 function R.load(j)
 	local s = R.fresh()
 	if type(j) ~= "table" then return s end
-	for _, k in ipairs({ "coins", "total", "caught", "missed", "best", "over", "mixes", "at" }) do s[k] = num(j[k]) end
+	for _, k in ipairs({ "coins", "total", "caught", "missed", "best", "over", "mixes", "at", "volts", "day", "streak", "x2", "perfect", "sold", "trained", "gold" }) do s[k] = num(j[k]) end
 	s.goal = math.max(1, math.floor(num(j.goal, 1)))
-	for k in pairs(s.up) do s.up[k] = math.min(R.UP[k].max, math.floor(num(type(j.up) == "table" and j.up[k]))) end
-	for _, q in ipairs({ { "work", R.slots(s) }, { "bag", R.BAG } }) do
+	for k in pairs(s.up) do s.up[k] = math.min(R.maxOf(s, k), math.floor(num(type(j.up) == "table" and j.up[k]))) end
+	for k in pairs(s.perk) do s.perk[k] = math.min(R.PERK[k].max, math.floor(num(type(j.perk) == "table" and j.perk[k]))) end
+	for i, v in ipairs(type(j.paid) == "table" and j.paid or {}) do if type(v) == "string" and i <= 60 then table.insert(s.paid, v) end end
+	local q = j.quest
+	if type(q) == "table" and type(q.from) == "table" and type(q.got) == "table" and #q.from == 3 and #q.got == 3 then s.quest = { d = num(q.d), from = { num(q.from[1]), num(q.from[2]), num(q.from[3]) }, got = { q.got[1] == true, q.got[2] == true, q.got[3] == true } } end
+	for _, q in ipairs({ { "work", R.slots(s) + 4 }, { "bag", R.bag(s) } }) do
 		for _, b in ipairs(type(j[q[1]]) == "table" and j[q[1]] or {}) do local g = bot(b) if g and #s[q[1]] < q[2] then table.insert(s[q[1]], g) end end
 	end
 	for k in pairs(type(j.found) == "table" and j.found or {}) do
 		local p = string.split(tostring(k), "+")
 		if R.BY[p[1]] and (not p[2] or (R.BY[p[2]] and p[1] ~= p[2])) then s.found[k] = true end
 	end
+	s.n = R.count(s.found)
 	return s
 end
 return R
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000000E"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000000D"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000B"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Magnet for Robots: server. Owns every player's robots and coins, and decides every catch. Players only say what they want to do.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">Shop</string><ProtectedString name="Source"><![CDATA[-- What can be bought with Robux. An item only shows in the game once its id is filled in (0 = not made yet).
+-- Nothing here is random: every item says exactly what it gives.
+local Rules = require(script.Parent:WaitForChild("Rules"))
+local M = {}
+M.PASSES = {
+	{ key = "double", id = 0, name = "Double Coins", d = "Every robot earns 2x, forever", robux = 199, c = "ffd23f" },
+	{ key = "spots", id = 0, name = "4 More Work Spots", d = "Four extra robots earning, forever", robux = 149, c = "5ad1ff" },
+	{ key = "rope", id = 0, name = "Golden Rope", d = "Your rope strains half as fast, forever", robux = 99, c = "ffb52e" },
+	{ key = "sleep", id = 0, name = "Night Shift", d = "Full pay while you're away, not half", robux = 129, c = "c79bff" },
+}
+M.PRODUCTS = {
+	{ key = "c1", id = 0, name = "Coin Bag", hours = 1, d = "1 hour of your robots' pay", robux = 25, c = "ffd23f" },
+	{ key = "c6", id = 0, name = "Coin Crate", hours = 6, d = "6 hours of your robots' pay", robux = 99, c = "ffb52e" },
+	{ key = "c24", id = 0, name = "Coin Truck", hours = 24, d = "A whole day of your robots' pay", robux = 249, c = "ff8f5a" },
+	{ key = "boost", id = 0, name = "30 Minute Turbo", d = "2x coins for 30 minutes. Adds up", robux = 39, c = "45e07b" },
+	{ key = "rush", id = 0, name = "Gold Rush for All", d = "25 seconds of gold robots for everyone here", robux = 59, c = "ffe45c" },
+}
+function M.coins(s, q) return math.max(2000 * q.hours, math.floor(Rules.rate(s) * 3600 * q.hours)) end
+function M.any() for _, l in ipairs({ M.PASSES, M.PRODUCTS }) do for _, p in ipairs(l) do if p.id > 0 then return true end end end return false end
+return M
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000011"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000010"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000E"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Magnet for Robots: server. Owns every player's robots and coins, and decides every catch. Players only say what they want to do.
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local DataStoreService = game:GetService("DataStoreService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("Rules"))
+local Shop = require(Shared:WaitForChild("Shop"))
 local World = require(script.Parent:WaitForChild("World"))
 
 local rng = Random.new()
@@ -377,16 +508,17 @@ local okStore, store = pcall(function() return DataStoreService:GetDataStore("Ma
 if not okStore then store = nil end
 local people = {} -- player -> { s = save, plot, tug, prize, safe = saving is ok }
 
-local function pack(p) p.s.at = os.time() return p.s end
+local function pack(p) local o = table.clone(p.s) o.at, o.own, o.n = os.time(), nil, nil p.s.at = o.at return o end
 local function save(plr)
 	local p = people[plr]
-	if not p or not p.safe or not store then return end
+	if not p or not p.safe or not store then return false end
 	local data = pack(p)
 	for try = 1, 3 do
 		local ok = pcall(function() store:SetAsync("u" .. plr.UserId, data) end)
-		if ok then return end
+		if ok then return true end
 		task.wait(try)
 	end
+	return false
 end
 
 ---------------------------------------------------------------- robots on the belts, shared by everyone
@@ -430,7 +562,7 @@ local function stats(plr)
 	local p, ls = people[plr], plr:FindFirstChild("leaderstats")
 	if not p or not ls then return end
 	ls.Coins.Value = Rules.short(p.s.coins)
-	ls.Robots.Value = Rules.count(p.s.found)
+	ls.Robots.Value = p.s.n
 	local show = {}
 	for i, b in ipairs(p.s.work) do show[i] = { a = b.a, b = b.b, s = b.s, f = b.f } end
 	plr:SetAttribute("Work", HttpService:JSONEncode(show))
@@ -440,7 +572,7 @@ local function push(plr, withFound)
 	local p = people[plr]
 	if not p then return end
 	local s = p.s
-	remote:FireClient(plr, "state", { coins = s.coins, up = s.up, work = s.work, bag = s.bag, caught = s.caught, best = s.best, over = s.over, goal = s.goal, mixes = s.mixes, total = s.total, missed = s.missed, found = withFound and s.found or nil })
+	remote:FireClient(plr, "state", { coins = s.coins, up = s.up, work = s.work, bag = s.bag, caught = s.caught, best = s.best, over = s.over, goal = s.goal, mixes = s.mixes, total = s.total, missed = s.missed, volts = s.volts, perk = s.perk, day = s.day, streak = s.streak, quest = s.quest, x2 = s.x2, n = s.n, own = s.own, perfect = s.perfect, sold = s.sold, trained = s.trained, gold = s.gold, found = withFound and s.found or nil })
 	stats(plr)
 end
 local function goals(plr)
@@ -457,6 +589,7 @@ local function discover(p, b)
 	local k = Rules.key(b)
 	local new = not p.s.found[k]
 	p.s.found[k] = true
+	if new then p.s.n += 1 end
 	return new
 end
 local function prize(plr, b, mixed)
@@ -471,7 +604,7 @@ local function settle(p)
 	local b = p.prize
 	if not b then return end
 	p.prize = nil
-	if #p.s.work < Rules.slots(p.s) then table.insert(p.s.work, b) elseif #p.s.bag < Rules.BAG then table.insert(p.s.bag, b) else Rules.earn(p.s, Rules.price(p.s, b)) end
+	if #p.s.work < Rules.slots(p.s) then table.insert(p.s.work, b) elseif #p.s.bag < Rules.bag(p.s) then table.insert(p.s.bag, b) else Rules.earn(p.s, Rules.price(p.s, b)) end
 end
 
 ---------------------------------------------------------------- what players can ask for
@@ -516,6 +649,8 @@ function Do.tug(plr, p, won)
 		local got = Rules.roll(g.b.id, Rules.luckOf(p.s.up.luck) * (g.perfect and 2 or 1) * (gold and 2 or 1), rnd)
 		if gold then got.f = math.max(3, got.f) end
 		p.s.caught += 1
+		if g.perfect then p.s.perfect += 1 end
+		if got.f > 2 then p.s.gold += 1 end
 		p.s.best = math.max(p.s.best, Rules.laneZ(g.b.lane))
 		prize(plr, got)
 	else
@@ -531,9 +666,9 @@ function Do.keep(plr, p, how)
 		local i = Rules.lowest(s)
 		local old = s.work[i]
 		s.work[i] = b
-		if #s.bag < Rules.BAG then table.insert(s.bag, old) else Rules.earn(s, Rules.price(s, old)) end
-	elseif how == "bag" and #s.bag < Rules.BAG then table.insert(s.bag, b)
-	elseif how == "sell" then Rules.earn(s, Rules.price(s, b))
+		if #s.bag < Rules.bag(s) then table.insert(s.bag, old) else Rules.earn(s, Rules.price(s, old)) end
+	elseif how == "bag" and #s.bag < Rules.bag(s) then table.insert(s.bag, b)
+	elseif how == "sell" then Rules.earn(s, Rules.price(s, b)) s.sold += 1
 	else p.prize = b settle(p) end
 	p.prize = nil
 	push(plr)
@@ -556,7 +691,7 @@ function Do.move(plr, p, list, i, key)
 	local b = find(p, list, i, key)
 	if not b then return push(plr) end
 	local to = list == "work" and "bag" or "work"
-	if #p.s[to] < (to == "bag" and Rules.BAG or Rules.slots(p.s)) then
+	if #p.s[to] < (to == "bag" and Rules.bag(p.s) or Rules.slots(p.s)) then
 		table.remove(p.s[list], i)
 		table.insert(p.s[to], b)
 	end
@@ -567,7 +702,48 @@ function Do.sell(plr, p, list, i, key)
 	if b then
 		table.remove(p.s[list], i)
 		Rules.earn(p.s, Rules.price(p.s, b))
+		p.s.sold += 1
 	end
+	push(plr)
+end
+function Do.train(plr, p, list, i, key, times)
+	local b = find(p, list, i, key)
+	if not b then return push(plr) end
+	for _ = 1, times == 10 and 10 or 1 do
+		local c = Rules.trainCost(p.s, b)
+		if p.s.coins < c then break end
+		p.s.coins -= c
+		b.l = (b.l or 0) + 1
+		p.s.trained += 1
+	end
+	push(plr)
+end
+function Do.perk(plr, p, k)
+	if type(k) ~= "string" or not Rules.PERK[k] then return end
+	local c = Rules.perkCost(p.s, k)
+	if p.s.volts < c then return end
+	p.s.volts -= c
+	p.s.perk[k] += 1
+	push(plr)
+end
+function Do.gift(plr, p)
+	if p.s.day >= Rules.today() then return end
+	local n, coins, volts = Rules.gift(p.s)
+	p.s.day, p.s.streak = Rules.today(), n
+	Rules.earn(p.s, coins)
+	p.s.volts += volts
+	remote:FireClient(plr, "gift", n, coins, volts)
+	push(plr)
+end
+function Do.quest(plr, p, i)
+	if (i ~= 1 and i ~= 2 and i ~= 3) or not p.s.quest.got or p.s.quest.got[i] then return end
+	local n, to = Rules.questAt(p.s, i)
+	if n < to then return end
+	p.s.quest.got[i] = true
+	local pay = Rules.questPay(p.s)
+	Rules.earn(p.s, pay)
+	p.s.volts += 1
+	remote:FireClient(plr, "quest", pay)
 	push(plr)
 end
 function Do.mix(plr, p, l1, i1, k1, l2, i2, k2)
@@ -582,8 +758,9 @@ function Do.mix(plr, p, l1, i1, k1, l2, i2, k2)
 end
 function Do.over(plr, p)
 	if not Rules.canOver(p.s) or p.prize or p.tug then return end
+	local volts = Rules.voltsFor(p.s)
 	p.s = Rules.overdrive(p.s)
-	remote:FireClient(plr, "over", Rules.mult(p.s))
+	remote:FireClient(plr, "over", p.s.over + 1, volts)
 	push(plr)
 end
 function Do.hello(plr, p) -- the screen is ready: send everything
@@ -604,6 +781,46 @@ remote.OnServerEvent:Connect(function(plr, what, ...)
 	if people[plr] then goals(plr) end
 end)
 
+---------------------------------------------------------------- the Robux shop. Nothing in it is random
+local passById, productById = {}, {}
+for _, q in ipairs(Shop.PASSES) do if q.id > 0 then passById[q.id] = q end end
+for _, q in ipairs(Shop.PRODUCTS) do if q.id > 0 then productById[q.id] = q end end
+local function goldRush() -- used by the clock and by the shop
+	local t = now()
+	rush, rushAt = math.max(rush, t) + 25, t + 220 + rnd() * 90
+	remote:FireAllClients("rush", rush)
+end
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(plr, id, bought)
+	local p, q = people[plr], passById[id]
+	if not p or not q or not bought then return end
+	p.s.own[q.key] = true
+	remote:FireClient(plr, "thanks", q.name)
+	push(plr)
+end)
+MarketplaceService.ProcessReceipt = function(info)
+	local wait, done = Enum.ProductPurchaseDecision.NotProcessedYet, Enum.ProductPurchaseDecision.PurchaseGranted
+	local plr = Players:GetPlayerByUserId(info.PlayerId)
+	local p, q = plr and people[plr], productById[info.ProductId]
+	if not p or not q or not p.safe then return wait end -- Roblox asks again later, so nothing paid for is lost
+	local s, key = p.s, tostring(info.PurchaseId)
+	if not table.find(s.paid, key) then
+		if q.hours then Rules.earn(s, Shop.coins(s, q))
+		elseif q.key == "boost" then s.x2 = math.max(s.x2, os.time()) + 1800
+		elseif q.key == "rush" then goldRush() end
+		table.insert(s.paid, 1, key)
+		while #s.paid > 60 do table.remove(s.paid) end
+		remote:FireClient(plr, "thanks", q.name)
+		push(plr)
+	end
+	return save(plr) and done or wait -- only done once it is safely saved
+end
+local function passes(plr, p)
+	for id, q in pairs(passById) do
+		local ok, has = pcall(function() return MarketplaceService:UserOwnsGamePassAsync(plr.UserId, id) end)
+		if ok and has then p.s.own[q.key] = true end
+	end
+end
+
 ---------------------------------------------------------------- joining and leaving
 local taken = {}
 local function plotLabel(i, text)
@@ -623,7 +840,10 @@ local function join(plr)
 	end
 	if not plr.Parent then return end
 	local s = Rules.load(ok and data or nil)
+	Rules.newDay(s)
 	local p = { s = s, safe = ok and store ~= nil, plot = 0, budget = 30 }
+	passes(plr, p)
+	if not plr.Parent then return end
 	if s.at > 0 then
 		local n = math.floor(Rules.away(s, os.time() - s.at))
 		if n >= 5 then Rules.earn(s, n) p.away = n end
@@ -670,8 +890,7 @@ task.spawn(function()
 		beltStep(dt)
 		local t = now()
 		if t > rushAt then
-			rush, rushAt = t + 25, t + 220 + rnd() * 90
-			remote:FireAllClients("rush", rush)
+			goldRush()
 		end
 		for plr, p in pairs(people) do
 			p.budget = math.min(30, p.budget + dt * 15)
@@ -687,6 +906,20 @@ task.spawn(function()
 		for plr, p in pairs(people) do
 			Rules.earn(p.s, Rules.rate(p.s) * dt)
 			goals(plr)
+			local l = p.s.perk.drone
+			if l > 0 then -- the helper drone brings one in from the furthest area you can reach
+				p.drone = (p.drone or Rules.droneTime(l)) - dt
+				if p.drone <= 0 then
+					p.drone = Rules.droneTime(l)
+					local got = Rules.roll(Rules.spawn(Rules.zoneAt(Rules.reachOf(p.s.up.reach) - 1), rnd), Rules.luckOf(p.s.up.luck), rnd)
+					local new = discover(p, got)
+					local kept = #p.s.work < Rules.slots(p.s) and "work" or #p.s.bag < Rules.bag(p.s) and "bag" or nil
+					if kept then table.insert(p.s[kept], got) else Rules.earn(p.s, Rules.price(p.s, got)) end
+					remote:FireClient(plr, "drone", got, new, kept or "sold")
+					push(plr)
+				end
+			end
+			if n % 30 == 0 and Rules.newDay(p.s) then push(plr) end
 			if n % 4 == 0 then
 				plr.leaderstats.Coins.Value = Rules.short(p.s.coins)
 				remote:FireClient(plr, "coins", p.s.coins)
@@ -695,15 +928,20 @@ task.spawn(function()
 		if n % 90 == 0 then for plr in pairs(people) do task.spawn(save, plr) end end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[-- The map: a canyon of six areas with a belt every 20 metres, and the plaza with everyone's workshop.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[-- The map: a canyon of eight areas with a belt every 20 metres, and the plaza with everyone's workshop.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("Rules"))
-local Data = require(Shared:WaitForChild("RobotData"))
+local Data = require(Shared:WaitForChild("Extra"))
 local Robots = require(Shared:WaitForChild("Robots"))
 local S, hex = Rules.S, Robots.hex
 local W = { PLOTS = 12, TOP = 4 }
-local FLOOR = { { "c98a5b", "bb7b4c" }, { "f7c9b4", "e98fa3" }, { "8fd694", "ffe08a" }, { "4aa5b8", "3b8fa6" }, { "5c3540", "4c2a35" }, { "4a3b94", "3d2f80" } }
-local WALL = { { "b5653a", "8f4a2c", "d0824a" }, { "ff8aa5", "fff0e0", "5fc7c2" }, { "ff5b5b", "4b8dff", "ffd23f" }, { "2f8fae", "ff8f70", "79d7c4" }, { "5a2f36", "3b2530", "8d3a2a" }, { "5b3fc0", "8a5cf0", "2f2470" } }
+local FLOOR = { { "c98a5b", "bb7b4c" }, { "f7c9b4", "e98fa3" }, { "8fd694", "ffe08a" }, { "4aa5b8", "3b8fa6" }, { "5c3540", "4c2a35" }, { "4a3b94", "3d2f80" }, { "3a2a5e", "2e2150" }, { "ffd3ec", "ff9fd3" } }
+local WALL = { { "b5653a", "8f4a2c", "d0824a" }, { "ff8aa5", "fff0e0", "5fc7c2" }, { "ff5b5b", "4b8dff", "ffd23f" }, { "2f8fae", "ff8f70", "79d7c4" }, { "7d4048", "563540", "b04a30" }, { "5b3fc0", "8a5cf0", "2f2470" }, { "5a34a8", "40307c", "5f9a45" }, { "ff8ac4", "fff3fa", "8dffd9" } }
+local M = Enum.Material
+local FM = { M.Sand, M.SmoothPlastic, M.Plastic, M.Sand, M.Basalt, M.DiamondPlate, M.Pavement, M.SmoothPlastic }
+local WM = { { M.CorrodedMetal, M.WoodPlanks, M.Metal }, { M.SmoothPlastic, M.Marble, M.SmoothPlastic }, { M.Plastic, M.Plastic, M.WoodPlanks }, { M.Metal, M.Marble, M.Glacier }, { M.Basalt, M.Slate, M.Brick }, { M.Metal, M.DiamondPlate, M.SmoothPlastic }, { M.Brick, M.Slate, M.WoodPlanks }, { M.SmoothPlastic, M.Marble, M.SmoothPlastic } }
+-- giant heads that look over the walls, two for each area
+local GIANTS = { { "toaster", "boom" }, { "donut", "burger" }, { "duck", "rocket" }, { "shark", "crab" }, { "dragon", "furnace" }, { "saucer", "king" }, { "ghost", "vampire" }, { "queen", "gummy" } }
 local rng = Random.new(7)
 local function r() return rng:NextNumber() end
 
@@ -740,30 +978,48 @@ function W.build()
 	-- canyon floor, in checks
 	local wide = (Rules.HALF * 2 + 8) * S
 	local cell = wide / 5
-	for row = 0, math.ceil(430 * S / cell) do
+	for row = 0, math.ceil(560 * S / cell) do
 		local z = -(row + 0.5) * cell
 		local zone = Rules.zoneAt(-z / S)
-		for col = 0, 4 do part("Floor", Vector3.new(cell, 1, cell), CFrame.new((col - 2) * cell, -0.5, z), FLOOR[zone + 1][(row + col) % 2 + 1]) end
+		for col = 0, 4 do part("Floor", Vector3.new(cell, 1, cell), CFrame.new((col - 2) * cell, -0.5, z), FLOOR[zone + 1][(row + col) % 2 + 1]).Material = FM[zone + 1] end
 	end
 	-- walls of soft coloured crates
-	for z = -4, -430, -6 do
+	for z = -4, -556, -6 do
 		local zone = Rules.zoneAt(-z)
 		for _, side in ipairs({ -1, 1 }) do
 			for y = 0, 3 do
-				local c = hex(WALL[zone + 1][rng:NextInteger(1, 3)]):Lerp(Color3.new(0, 0, 0), 0.18 - y * 0.05 + r() * 0.08)
-				part("Crate", Vector3.new(9.4, 7.7, 9.4), CFrame.new(side * (Rules.HALF + 3.2 + y * 1.1 + r() * 1.4) * S, (y * 4.9 + 2.3) * S, z * S) * CFrame.Angles(0, (r() - 0.5) * 0.14, (r() - 0.5) * 0.05), c, y == 0)
+				local n = rng:NextInteger(1, 3)
+				local c = hex(WALL[zone + 1][n]):Lerp(Color3.new(0, 0, 0), 0.18 - y * 0.05 + r() * 0.08)
+				part("Crate", Vector3.new(9.4, 7.7, 9.4), CFrame.new(side * (Rules.HALF + 3.2 + y * 1.1 + r() * 1.4) * S, (y * 4.9 + 2.3) * S, z * S) * CFrame.Angles(0, (r() - 0.5) * 0.14, (r() - 0.5) * 0.05), c, y == 0).Material = WM[zone + 1][n]
+			end
+			-- a glowing strip along the foot of the wall, and a lamp now and then
+			local x = side * (Rules.HALF - 1.1) * S
+			local glow = part("Glow", Vector3.new(0.5, 0.35, 6 * S), CFrame.new(x, 0.2, z * S), Rules.ZONES[zone + 1].c, false)
+			glow.Material, glow.CastShadow = M.Neon, false
+			if -z % 60 == 22 or -z % 60 == 52 then
+				local lx = side * (Rules.HALF - 2.4) * S
+				part("Pole", Vector3.new(0.6, 15, 0.6), CFrame.new(lx, 7.5, z * S), "2b2f3d", false).Material = M.Metal
+				part("Arm", Vector3.new(4.4, 0.5, 0.5), CFrame.new(lx - side * 2, 14.8, z * S), "2b2f3d", false).Material = M.Metal
+				local bulb = part("Bulb", Vector3.new(1.8, 1.8, 1.8), CFrame.new(lx - side * 4, 13.8, z * S), "ffe9b8", false)
+				bulb.Shape, bulb.Material = Enum.PartType.Ball, M.Neon
+				local li = Instance.new("PointLight")
+				li.Color, li.Range, li.Brightness, li.Shadows = hex(Rules.ZONES[zone + 1].c):Lerp(Color3.new(1, 1, 1), 0.45), 34, 1.4, false
+				li.Parent = bulb
 			end
 		end
 	end
 	-- belts with a tunnel at each end
 	for i = 1, Rules.LANES do
 		local z = -Rules.laneZ(i) * S
-		part("Belt", Vector3.new(Rules.HALF * 2 * S + 3, 0.7, 7.2), CFrame.new(0, 0.1, z), "2b2f3d")
+		part("Belt", Vector3.new(Rules.HALF * 2 * S + 3, 0.7, 7.2), CFrame.new(0, 0.1, z), "2b2f3d").Material = M.DiamondPlate
 		for _, e in ipairs({ -1, 1 }) do
-			part("Edge", Vector3.new(Rules.HALF * 2 * S + 3, 0.8, 0.45), CFrame.new(0, 0.12, z + e * 3.6), "ffcf3f", false)
+			part("Edge", Vector3.new(Rules.HALF * 2 * S + 3, 0.8, 0.45), CFrame.new(0, 0.12, z + e * 3.6), "ffcf3f", false).Material = M.Metal
 			local x = e * (Rules.HALF + 0.3) * S
 			part("Tunnel", Vector3.new(2.6, 8.6, 10), CFrame.new(x, 4.3, z), "241a3d", false)
 			part("Frame", Vector3.new(3.2, 1.4, 12), CFrame.new(x, 9, z), "ffd23f", false)
+			local bar = part("Light", Vector3.new(0.4, 0.5, 9.4), CFrame.new(x - e * 1.7, 8.1, z), Rules.ZONES[Rules.zoneOfLane(i) + 1].c, false)
+			bar.Material = M.Neon
+			for q = -2, 2 do part("Stripe", Vector3.new(0.15, 1.42, 1.1), CFrame.new(x - e * 1.62, 9, z + q * 2.4) * CFrame.Angles(0.5, 0, 0), "241a3d", false) end
 			for _, q in ipairs({ -1, 1 }) do part("Frame", Vector3.new(3.2, 9, 1.3), CFrame.new(x, 4.5, z + q * 5.4), "ffd23f", false) end
 		end
 	end
@@ -785,6 +1041,11 @@ function W.build()
 			sign(board, Enum.NormalId.Back, string.upper(zone.name), zone.c)
 			g.Parent = gates
 		end
+		for k, id in ipairs(GIANTS[i]) do
+			local side = (i + k) % 2 == 0 and -1 or 1
+			local g = Robots.static(Data.PARTS[id].head, CFrame.new(side * (Rules.HALF + 7) * S, 19 * S, (z0 - 14 - (k - 1) * 30) * S) * CFrame.Angles(0, -side * math.pi / 2 + side * 0.55, side * -0.06), S * 9, map, false)
+			g.Name = "Giant"
+		end
 		for k, prop in ipairs(Data.PROPS[i]) do
 			local flip = k == 2 and -1 or 1
 			for _, q in ipairs({ { -15.5, 9 }, { 15.5, 29 }, { -15.5, 49 } }) do
@@ -794,19 +1055,27 @@ function W.build()
 	end
 	-- the plaza
 	local TOP, LEN, HW = W.TOP, 164, 60
-	for ix = -4, 3 do for iz = 0, 10 do part("Plaza", Vector3.new(15, 6, 15), CFrame.new((ix + 0.5) * 15, TOP - 3, 2 + (iz + 0.5) * 15), (ix + iz) % 2 == 0 and "6b4fa8" or "7a5cbc") end end
+	for ix = -4, 3 do for iz = 0, 10 do part("Plaza", Vector3.new(15, 6, 15), CFrame.new((ix + 0.5) * 15, TOP - 3, 2 + (iz + 0.5) * 15), (ix + iz) % 2 == 0 and "6b4fa8" or "7a5cbc").Material = M.Marble end end
 	part("Lip", Vector3.new(HW * 2, 1, 1.6), CFrame.new(0, TOP + 0.1, 2.6), "ffd23f")
 	local guard = part("Guard", Vector3.new(HW * 2, 40, 1), CFrame.new(0, TOP + 20, 1.4), "ffffff") -- invisible: nobody falls into the canyon
 	guard.Transparency = 1
 	guard.CanQuery = false
 	for _, e in ipairs({ -1, 1 }) do
-		for z = 6, LEN, 12 do for y = 0, 2 do part("Crate", Vector3.new(11, 9, 11.8), CFrame.new(e * (HW + 5.5 + y * 1.2), TOP + 4 + y * 9, z + r()) * CFrame.Angles(0, (r() - 0.5) * 0.1, 0), hex(WALL[6][rng:NextInteger(1, 3)]):Lerp(Color3.new(), 0.1 + r() * 0.12)) end end
+		for z = 6, LEN, 12 do for y = 0, 2 do part("Crate", Vector3.new(11, 9, 11.8), CFrame.new(e * (HW + 5.5 + y * 1.2), TOP + 4 + y * 9, z + r()) * CFrame.Angles(0, (r() - 0.5) * 0.1, 0), hex(WALL[6][rng:NextInteger(1, 3)]):Lerp(Color3.new(), 0.1 + r() * 0.12)).Material = M.Metal end end
 		for y = 0, 2 do part("Crate", Vector3.new(24, 9, 10), CFrame.new(e * 54, TOP - 1 + y * 9, -3), hex(WALL[1][y + 1]):Lerp(Color3.new(), 0.1)) end
 	end
 	local back = part("Back", Vector3.new(HW * 2 + 24, 34, 3), CFrame.new(0, TOP + 15, LEN + 4), "3f2d73")
 	local title = part("Title", Vector3.new(76, 17, 1), CFrame.new(0, TOP + 19, LEN + 2), "241a3d", false)
 	sign(title, Enum.NormalId.Front, "MAGNET FOR\nROBOTS", "ffd23f")
 	back.CanCollide = true
+	for i = 0, 8 do -- strings of lamps over the plaza
+		for n = 0, 10 do
+			local k = n / 10
+			local q = part("Lamp", Vector3.new(1, 1, 1), CFrame.new((k - 0.5) * 112, TOP + 24 - math.sin(k * math.pi) * 6, 12 + i * 18), Rules.ZONES[(n + i) % 8 + 1].c, false)
+			q.Shape, q.Material, q.CastShadow = Enum.PartType.Ball, M.Neon, false
+		end
+	end
+	for _, q in ipairs({ { "king", -46, 0.5 }, { "dragon", 46, -0.5 } }) do Robots.static(Data.PARTS[q[1]].head, CFrame.new(q[2], TOP + 1, LEN - 6) * CFrame.Angles(0, math.pi + q[3], 0), S * 6, map, false) end
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Size, spawn.CFrame = Vector3.new(16, 1, 16), CFrame.new(0, TOP + 0.1, 64)
 	spawn.Color, spawn.Material = hex("ffb52e"), Enum.Material.SmoothPlastic
@@ -818,7 +1087,7 @@ function W.build()
 		local p = part("Launch" .. i, Vector3.new(0.5, 5.4, 5.4), CFrame.new((i - (W.PLOTS + 1) / 2) * 7.4, TOP + 0.05, 9) * CFrame.Angles(0, 0, math.pi / 2), i % 2 == 0 and "ff6b6b" or "ffb52e", false)
 		p.Shape = Enum.PartType.Cylinder
 	end
-	-- workshops: six down each side, twelve pads each
+	-- workshops: six down each side, sixteen pads each
 	local plots = Instance.new("Folder")
 	plots.Name = "Plots"
 	plots.Parent = map
@@ -829,8 +1098,8 @@ function W.build()
 		m.Name = "Plot" .. i
 		local base = part("Base", Vector3.new(20, 0.5, 30), cf * CFrame.new(0, 0.1, 0), "2b1f52", true, m)
 		m.PrimaryPart = base
-		for n = 1, 12 do
-			local pad = part("Pad" .. n, Vector3.new(0.5, 4.2, 4.2), cf * W.pad(n) * CFrame.new(0, -0.2, 0) * CFrame.Angles(0, 0, math.pi / 2), n % 2 == 0 and "8d70cc" or "ffb52e", false, m)
+		for n = 1, 16 do
+			local pad = part("Pad" .. n, Vector3.new(0.5, 3.8, 3.8), cf * W.pad(n) * CFrame.new(0, -0.2, 0) * CFrame.Angles(0, 0, math.pi / 2), n % 2 == 0 and "8d70cc" or "ffb52e", false, m)
 			pad.Shape = Enum.PartType.Cylinder
 		end
 		local board = part("Board", Vector3.new(14, 3.4, 0.6), cf * CFrame.new(0, 8.6, -14.2), "241a3d", false, m)
@@ -842,11 +1111,11 @@ function W.build()
 	W.plots = plots
 	return map
 end
--- where robot n stands, from the middle of a workshop. 4 rows of 3, front row nearest the plaza
-function W.pad(n) return CFrame.new(((n - 1) % 3 - 1) * 6, 0.6, 9 - ((n - 1) // 3) * 6.6) end
+-- where robot n stands, from the middle of a workshop. 4 rows of 4, front row nearest the plaza
+function W.pad(n) return CFrame.new(((n - 1) % 4 - 1.5) * 4.7, 0.6, 9 - ((n - 1) // 4) * 6.6) end
 function W.launch(plot) return CFrame.new(plot > 0 and (plot - (W.PLOTS + 1) / 2) * 7.4 or 0, W.TOP + 3.2, 9) end
 return W
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000011"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000010"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000F"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Magnet for Robots: everything you see and touch. Aiming, the tug of war, menus, and drawing the robots.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000014"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000013"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000012"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Magnet for Robots: everything you see and touch. Aiming, the tug of war, menus, and drawing the robots.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -858,8 +1127,10 @@ local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("Rules"))
-local Data = require(Shared:WaitForChild("RobotData"))
+local Data = require(Shared:WaitForChild("Extra"))
 local Robots = require(Shared:WaitForChild("Robots"))
+local Shop = require(Shared:WaitForChild("Shop"))
+local MarketplaceService = game:GetService("MarketplaceService")
 local me = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Magnet")
 local map = workspace:WaitForChild("Map")
@@ -901,14 +1172,37 @@ local function tune(notes) for i, n in ipairs(notes) do snd("ping", n, 0.35, (i 
 ---------------------------------------------------------------- building the screen
 local FONT, BOLD = Enum.Font.FredokaOne, Enum.Font.GothamBold
 local INK, CARD, HOT, GREEN, WHITE = hex("241a3d"), hex("33265a"), hex("ffb52e"), hex("45e07b"), Color3.new(1, 1, 1)
+-- Every word is TextScaled: it always fits its box, on any screen and with any text size setting. TextSize is only the size we aim for;
+-- the padding around the words is worked out from it.
+local function tall(o) -- how high a box is, in the units the screen was drawn in
+	local y = o.Size.Y
+	if y.Scale == 0 then return y.Offset end
+	local up = o.Parent
+	local h = up and up:IsA("GuiObject") and tall(up)
+	return h and h > 0 and h * y.Scale + y.Offset or 0
+end
 local function new(class, parent, props)
 	local o = Instance.new(class)
+	local words, h, want = o:IsA("TextLabel") or o:IsA("TextButton"), props and props.H, 18
 	if o:IsA("GuiObject") then o.BorderSizePixel = 0 o.BackgroundColor3 = INK end
-	if o:IsA("TextLabel") or o:IsA("TextButton") then o.Font = FONT o.TextColor3 = WHITE o.TextSize = 18 o.Text = "" end
+	if words then o.Font = FONT o.TextColor3 = WHITE o.Text = "" o.TextScaled = true o.TextWrapped = true end
 	if o:IsA("TextLabel") then o.BackgroundTransparency = 1 end
 	if o:IsA("TextButton") then o.AutoButtonColor = true end
-	for k, v in pairs(props or {}) do o[k] = v end
+	for k, v in pairs(props or {}) do if k == "TextSize" then want = v elseif k ~= "H" then o[k] = v end end
 	o.Parent = parent
+	if words and (o:IsA("TextLabel") or o.Text ~= "") then
+		h = h or tall(o)
+		local v = h > 0 and math.clamp((1 - want * 1.18 / h) / 2, 0, 0.42) or 0
+		local side = o.BackgroundTransparency < 1 and 0.07 or 0.005
+		local q = Instance.new("UIPadding")
+		q.PaddingTop, q.PaddingBottom, q.PaddingLeft, q.PaddingRight = UDim.new(v, 0), UDim.new(v, 0), UDim.new(side, 0), UDim.new(side, 0)
+		q.Parent = o
+	end
+	if o:IsA("TextButton") and o.BackgroundTransparency < 1 then -- a little shine
+		local q = Instance.new("UIGradient")
+		q.Color, q.Rotation = ColorSequence.new(WHITE, Color3.new(0.76, 0.74, 0.82)), 90
+		q.Parent = o
+	end
 	return o
 end
 local function round(o, r) new("UICorner", o, { CornerRadius = UDim.new(0, r or 14) }) return o end
@@ -921,18 +1215,17 @@ local function scaled(o) table.insert(scales, new("UIScale", o)) return o end
 local U = {}
 -- the whole screen is the aiming pad while you hunt
 U.pad = new("TextButton", under, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, AutoButtonColor = false, Visible = false, Active = true, Modal = true })
-U.coins = scaled(edge(round(new("Frame", gui, { Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(200, 62), BackgroundTransparency = 0.15 }), 16)))
+U.coins = scaled(edge(round(new("Frame", gui, { Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(210, 62), BackgroundTransparency = 0.15 }), 16)))
 U.coinN = new("TextLabel", U.coins, { Position = UDim2.fromOffset(44, 5), Size = UDim2.new(1, -50, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 28, Text = "0" })
 round(new("Frame", U.coins, { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = hex("ffc21f") }), 12)
 U.rate = new("TextLabel", U.coins, { Position = UDim2.fromOffset(14, 36), Size = UDim2.new(1, -20, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 14, TextColor3 = hex("ffe3a1") })
-U.goal = scaled(edge(round(new("Frame", gui, { Position = UDim2.fromOffset(12, 78), Size = UDim2.fromOffset(270, 46), BackgroundTransparency = 0.25 }), 14)))
-U.goalT = new("TextLabel", U.goal, { Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 14, TextTruncate = Enum.TextTruncate.AtEnd })
+U.goal = scaled(edge(round(new("Frame", gui, { Position = UDim2.fromOffset(12, 78), Size = UDim2.fromOffset(300, 50), BackgroundTransparency = 0.25 }), 14)))
+U.goalT = new("TextLabel", U.goal, { Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 24), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 17 })
 local track = round(new("Frame", U.goal, { Position = UDim2.new(0, 12, 1, -15), Size = UDim2.new(1, -24, 0, 7), BackgroundColor3 = WHITE, BackgroundTransparency = 0.8 }), 4)
 U.goalB = round(new("Frame", track, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = HOT }), 4)
 U.mute = scaled(edge(round(new("TextButton", gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 8), Size = UDim2.fromOffset(92, 44), BackgroundTransparency = 0.15, Text = "Sound on", TextSize = 15 }), 14)))
-U.hint = scaled(edge(round(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -104), Size = UDim2.fromOffset(0, 46), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 0.1, Font = BOLD, TextSize = 18, Visible = false }), 14), HOT, 0))
-new("UIPadding", U.hint, { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18) })
-U.flash = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.27), Size = UDim2.fromOffset(900, 110), BackgroundTransparency = 1, ZIndex = 20 }))
+U.hint = scaled(edge(round(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -104), Size = UDim2.fromOffset(400, 48), BackgroundTransparency = 0.1, Font = BOLD, TextSize = 20, Visible = false }), 14), HOT, 0))
+U.flash = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.27), Size = UDim2.fromOffset(720, 110), BackgroundTransparency = 1, ZIndex = 20 }))
 U.flashT = outline(new("TextLabel", U.flash, { Size = UDim2.new(1, 0, 0, 66), TextSize = 58, TextTransparency = 1, ZIndex = 20 }), 3)
 U.flashS = outline(new("TextLabel", U.flash, { Position = UDim2.fromOffset(0, 68), Size = UDim2.new(1, 0, 0, 30), Font = BOLD, TextSize = 21, TextTransparency = 1, ZIndex = 20 }), 2)
 local flashN = 0
@@ -955,24 +1248,26 @@ end
 local hintUntil = 0
 local function hint(t, secs)
 	U.hint.Text = t or ""
+	U.hint.Size = UDim2.fromOffset(math.clamp(#(t or "") * 11.5 + 50, 180, 690), 48)
 	U.hint.Visible = t ~= nil and t ~= ""
 	hintUntil = secs and os.clock() + secs or 0
 end
 -- buttons along the bottom
-U.tabs = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(560, 78), BackgroundTransparency = 1, Visible = false }))
+U.tabs = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(730, 82), BackgroundTransparency = 1, Visible = false }))
 new("UIListLayout", U.tabs, { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
-local TABS = { { "hunt", "HUNT", "ff6b6b" }, { "work", "WORK", "ffb52e" }, { "up", "BOOST", "45e07b" }, { "mix", "MIX", "5ad1ff" }, { "book", "BOOK", "c79bff" } }
+local TABS = { { "hunt", "HUNT", "ff6b6b" }, { "work", "WORK", "ffb52e" }, { "up", "BOOST", "45e07b" }, { "mix", "MIX", "5ad1ff" }, { "book", "BOOK", "c79bff" }, { "quest", "QUESTS", "ff9d4d" }, { "shop", "SHOP", "ffe45c" } }
 U.tab = {}
 for i, t in ipairs(TABS) do
-	local b = round(new("TextButton", U.tabs, { Size = UDim2.fromOffset(104, 74), BackgroundColor3 = hex(t[3]), TextColor3 = hex("1d1433"), Text = t[2], TextSize = 24, LayoutOrder = i }), 18)
+	local b = round(new("TextButton", U.tabs, { Size = UDim2.fromOffset(94, 80), BackgroundColor3 = hex(t[3]), LayoutOrder = i, Visible = t[1] ~= "shop" or Shop.any() }), 18)
+	local word = new("TextLabel", b, { Position = UDim2.new(0, 3, 1, -28), Size = UDim2.new(1, -6, 0, 25), TextColor3 = hex("1d1433"), Text = t[2], TextSize = 20, ZIndex = 2 })
 	local dot = round(new("TextLabel", b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -6), Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 0, BackgroundColor3 = hex("ff3b5c"), Font = BOLD, TextSize = 16, Visible = false, ZIndex = 3 }), 14)
 	local ring = new("UIStroke", b, { Color = WHITE, Thickness = 3, Enabled = false, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
-	U.tab[t[1]] = { b = b, dot = dot, ring = ring }
+	U.tab[t[1]] = { b = b, dot = dot, ring = ring, word = word }
 end
 -- how far down the canyon you're looking
-U.depth = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.46, 0), Size = UDim2.fromOffset(52, 300), ClipsDescendants = true, Visible = false }), 14), WHITE, 0.6))
+U.depth = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.46, 0), Size = UDim2.fromOffset(54, 344), ClipsDescendants = true, Visible = false }), 14), WHITE, 0.6))
 U.zone = {}
-for i, z in ipairs(Rules.ZONES) do U.zone[i] = outline(new("TextButton", U.depth, { Position = UDim2.fromScale(0, (6 - i) / 6), Size = UDim2.fromScale(1, 1 / 6), BackgroundColor3 = hex(z.c), Text = tostring(i), TextSize = 20 }), 1) end
+for i, z in ipairs(Rules.ZONES) do U.zone[i] = outline(new("TextButton", U.depth, { Position = UDim2.fromScale(0, (#Rules.ZONES - i) / #Rules.ZONES), Size = UDim2.fromScale(1, 1 / #Rules.ZONES), BackgroundColor3 = hex(z.c), Text = tostring(i), TextSize = 20 }), 1) end
 U.mark = new("Frame", U.depth, { AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(1, 0, 0, 5), BackgroundColor3 = WHITE, ZIndex = 4 })
 -- the tug of war
 U.tug = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(480, 176), BackgroundTransparency = 1, Visible = false }))
@@ -992,24 +1287,29 @@ U.x = round(new("TextButton", U.sheet, { AnchorPoint = Vector2.new(1, 0), Positi
 U.body = new("ScrollingFrame", U.sheet, { Position = UDim2.fromOffset(12, 58), Size = UDim2.new(1, -24, 1, -68), BackgroundTransparency = 1, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y })
 new("UIListLayout", U.body, { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center })
 -- what you caught
-U.got = new("Frame", gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex("1a1033"), BackgroundTransparency = 0.25, Visible = false, Active = true, ZIndex = 10 })
-U.gotBox = scaled(new("Frame", U.got, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 580), BackgroundTransparency = 1, ZIndex = 10 }))
+local over = new("ScreenGui", me.PlayerGui, { Name = "MagnetGot", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.None, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 10 })
+U.got = new("Frame", over, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex("1a1033"), BackgroundTransparency = 0.2, Visible = false, Active = true, ZIndex = 10 })
+U.gotBox = (new("Frame", U.got, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 580), BackgroundTransparency = 1, ZIndex = 10 }))
+U.gotScale = new("UIScale", U.gotBox)
+U.rays = {}
+for i = 1, 7 do U.rays[i] = new("Frame", U.gotBox, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(320, 150), Size = UDim2.fromOffset(760, 34), BackgroundTransparency = 0.86, ZIndex = 9 }) end
 U.gotRing = round(new("Frame", U.gotBox, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(300, 300), ZIndex = 10 }), 150)
-U.gotView = new("ViewportFrame", U.gotBox, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -10), Size = UDim2.fromOffset(340, 320), BackgroundTransparency = 1, Ambient = Color3.fromRGB(150, 140, 170), LightColor = Color3.fromRGB(255, 245, 225), LightDirection = Vector3.new(-0.5, -1, -0.8), ZIndex = 11 })
-U.gotNew = round(new("TextLabel", U.gotBox, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 310), Size = UDim2.fromOffset(170, 32), BackgroundTransparency = 0, BackgroundColor3 = hex("ff3b5c"), Text = "NEW ROBOT!", TextSize = 21, ZIndex = 11 }), 12)
+U.gotView = new("ViewportFrame", U.gotBox, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -10), Size = UDim2.fromOffset(340, 320), BackgroundTransparency = 1, Ambient = Color3.fromRGB(118, 110, 138), LightColor = Color3.fromRGB(255, 245, 225), LightDirection = Vector3.new(-0.5, -1, -0.8), ZIndex = 11 })
+U.gotNew = round(new("TextLabel", U.gotBox, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 310), Size = UDim2.fromOffset(270, 34), BackgroundTransparency = 0, BackgroundColor3 = hex("ff3b5c"), Text = "NEW! +1% COINS FOREVER", TextSize = 21, ZIndex = 11 }), 12)
 U.gotR = outline(new("TextLabel", U.gotBox, { Position = UDim2.fromOffset(0, 344), Size = UDim2.new(1, 0, 0, 26), TextSize = 23, ZIndex = 11 }))
-U.gotN = outline(new("TextLabel", U.gotBox, { Position = UDim2.fromOffset(0, 370), Size = UDim2.new(1, 0, 0, 56), TextSize = 50, TextScaled = true, ZIndex = 11 }), 3)
+U.gotN = outline(new("TextLabel", U.gotBox, { Position = UDim2.fromOffset(0, 370), Size = UDim2.new(1, 0, 0, 56), TextSize = 46, ZIndex = 11 }), 3)
 U.gotE = outline(new("TextLabel", U.gotBox, { Position = UDim2.fromOffset(0, 428), Size = UDim2.new(1, 0, 0, 28), Font = BOLD, TextSize = 21, TextColor3 = hex("ffe08a"), ZIndex = 11 }))
 U.gotRow = new("Frame", U.gotBox, { Position = UDim2.fromOffset(0, 472), Size = UDim2.new(1, 0, 0, 84), BackgroundTransparency = 1, ZIndex = 11 })
 new("UIListLayout", U.gotRow, { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder })
 local function fit()
 	local v = cam.ViewportSize
-	local k = math.clamp(math.min(v.Y / 660, v.X / 900), 0.45, 1.25)
-	if v.X < v.Y then k = math.clamp(v.X / 640, 0.45, 1.25) end
+	local k = math.clamp(math.min(v.Y / 580, v.X / 1000), 0.4, 1.3)
+	if v.X < v.Y then k = math.clamp(v.X / 750, 0.4, 1.3) end
+	U.gotScale.Scale = math.clamp(math.min(v.Y / 590, v.X / 670), 0.4, 1.35)
 	for _, s in ipairs(scales) do s.Scale = k end
-	local high = math.min(440, v.Y / k - 200)
+	local high = math.min(470, v.Y / k - 175)
 	U.sheet.Size = UDim2.fromOffset(620, high)
-	U.goal.Position, U.hint.Position, U.sheet.Position = UDim2.fromOffset(12, 16 + 62 * k), UDim2.new(0.5, 0, 1, -100 * k), UDim2.new(0.5, 0, 1, -98 * k)
+	U.goal.Position, U.hint.Position, U.sheet.Position = UDim2.fromOffset(12, 14 + 62 * k), UDim2.new(0.5, 0, 1, -104 * k), UDim2.new(0.5, 0, 1, -102 * k)
 end
 cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 fit()
@@ -1018,7 +1318,7 @@ fit()
 local function picture(parent, bot, props, plainSize)
 	local v = new("ViewportFrame", parent, props)
 	v.BackgroundTransparency = 1
-	v.Ambient, v.LightColor, v.LightDirection = Color3.fromRGB(165, 155, 185), Color3.fromRGB(255, 245, 225), Vector3.new(-0.5, -1, -0.8)
+	v.Ambient, v.LightColor, v.LightDirection = Color3.fromRGB(128, 120, 148), Color3.fromRGB(255, 245, 225), Vector3.new(-0.5, -1, -0.8)
 	local m = Robots.make(bot, 1, plainSize ~= false)
 	m:PivotTo(CFrame.Angles(0, 0.4, 0))
 	m.Parent = v
@@ -1027,25 +1327,68 @@ local function picture(parent, bot, props, plainSize)
 	v.CurrentCamera = c
 	return v, m
 end
+local function snap(parent, parts, props) -- a small picture of a thing that isn't a robot
+	local v = new("ViewportFrame", parent, props)
+	v.BackgroundTransparency = 1
+	v.Ambient, v.LightColor, v.LightDirection = Color3.fromRGB(140, 132, 160), Color3.fromRGB(255, 245, 225), Vector3.new(-0.5, -1, -0.8)
+	Robots.static(parts, CFrame.Angles(0, 0.45, 0), 1, v, false)
+	v.CurrentCamera = new("Camera", v, { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(0, 0.7, 3.3), Vector3.new(0, 0.5, 0)) })
+	return v
+end
+do
+	local at = { Position = UDim2.fromOffset(12, -8), Size = UDim2.new(1, -24, 1, -18) }
+	local up = {}
+	for i, q in ipairs(Data.MAGNET) do up[i] = table.clone(q) up[i][3] += 0.55 end
+	snap(U.tab.hunt.b, up, at)
+	for t, bot in pairs({ work = { a = "toaster" }, up = { a = "rocket" }, mix = { a = "donut", b = "crab" }, book = { a = "king" } }) do picture(U.tab[t].b, { a = bot.a, b = bot.b, s = 1, f = 1 }, at) end
+	snap(U.tab.quest.b, { { "b", 0, 0.42, 0, 1.05, 0.8, 1.05, "ff4b4b" }, { "b", 0, 0.86, 0, 1.2, 0.22, 1.2, "ff6b6b" }, { "b", 0, 0.5, 0, 0.24, 1, 1.24, "ffe45c" }, { "b", 0, 0.5, 0, 1.24, 1, 0.24, "ffe45c" }, { "s", -0.2, 1.08, 0, 0.42, 0.26, 0.26, "ffe45c", 0, 0, 0.5 }, { "s", 0.2, 1.08, 0, 0.42, 0.26, 0.26, "ffe45c", 0, 0, -0.5 } }, at)
+	snap(U.tab.shop.b, { { "c", 0, 0.5, 0, 1.2, 0.24, 1.2, "ffb01f", 1.571 }, { "c", 0, 0.5, 0.05, 0.92, 0.24, 0.92, "ffe27a", 1.571 }, { "b", 0, 0.5, 0.17, 0.2, 0.5, 0.08, "e08a00" } }, at)
+end
 local FCOL = { nil, "cfe0f5", "ffcf3f", "2dffab", "ff6bf2" }
 local function cell(parent, bot, order, click, on)
 	local c = round(new("TextButton", parent, { BackgroundColor3 = on and hex("5a45a0") or CARD, LayoutOrder = order, AutoButtonColor = click ~= nil }), 14)
 	if on then edge(c, WHITE, 0, 3) end
 	picture(c, bot, { Size = UDim2.new(1, 0, 1, -44) })
 	if FCOL[bot.f] then round(new("Frame", c, { Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = hex(FCOL[bot.f]) }), 7) end
-	new("TextLabel", c, { Position = UDim2.new(0, 3, 1, -46), Size = UDim2.new(1, -6, 0, 26), Font = BOLD, TextSize = 12, TextWrapped = true, Text = Rules.name(bot) })
-	new("TextLabel", c, { Position = UDim2.new(0, 0, 1, -20), Size = UDim2.new(1, 0, 0, 16), Font = BOLD, TextSize = 13, TextColor3 = hex("ffe08a"), Text = short(Rules.income(bot) * Rules.mult(st)) .. "/s" })
+	new("TextLabel", c, { Position = UDim2.new(0, 4, 1, -47), Size = UDim2.new(1, -8, 0, 28), Font = BOLD, TextSize = 24, Text = Rules.name(bot) })
+	if bot.l then outline(new("TextLabel", c, { Position = UDim2.new(1, -52, 0, 4), Size = UDim2.fromOffset(46, 18), Font = BOLD, TextSize = 15, TextColor3 = hex("9dffb0"), Text = "Lv " .. bot.l }), 1) end
+	new("TextLabel", c, { Position = UDim2.new(0, 0, 1, -20), Size = UDim2.new(1, 0, 0, 18), Font = BOLD, TextSize = 15, TextColor3 = hex("ffe08a"), Text = short(Rules.income(bot) * Rules.mult(st)) .. "/s" })
 	if click then c.Activated:Connect(click) end
 	return c
 end
-local function blank(parent, text, order) return edge(round(new("TextLabel", parent, { Font = BOLD, TextSize = 13, Text = text, TextTransparency = 0.3, LayoutOrder = order, TextWrapped = true }), 14), WHITE, 0.75) end
+local function blank(parent, text, order) return edge(round(new("TextLabel", parent, { H = 120, Font = BOLD, TextSize = 34, Text = text, TextTransparency = 0.3, LayoutOrder = order }), 14), WHITE, 0.75) end
 local function grid(order, n, w, h)
 	local f = new("Frame", U.body, { Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = order })
 	new("UIGridLayout", f, { CellSize = UDim2.fromOffset(w or 108, h or 132), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, FillDirectionMaxCells = n or 5, HorizontalAlignment = Enum.HorizontalAlignment.Center })
 	return f
 end
-local function say(text, order, c, size) return new("TextLabel", U.body, { Size = UDim2.new(1, -16, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = size and FONT or BOLD, TextSize = size or 15, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = c or hex("d8cff2"), Text = text, LayoutOrder = order }) end
+local function say(text, order, c, size)
+	local z = size or 16
+	local lines = 0
+	for _, l in ipairs(string.split(text, "\n")) do lines += math.max(1, math.ceil(#l * z * 0.56 / 580)) end
+	return new("TextLabel", U.body, { Size = UDim2.new(1, -16, 0, math.ceil(lines * z * 1.28)), Font = size and FONT or BOLD, TextSize = lines * z * 1.1, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = c or hex("d8cff2"), Text = text, LayoutOrder = order })
+end
 local function wide(text, order, c, click, off) local b = round(new("TextButton", U.body, { Size = UDim2.new(1, -16, 0, 56), BackgroundColor3 = off and hex("4a3f6b") or c, TextColor3 = off and hex("b9b0d0") or hex("06321a"), Text = text, TextSize = 24, LayoutOrder = order, AutoButtonColor = not off }), 16) b.Activated:Connect(function() if not off then click(b) end end) return b end
+
+local function two(order, ...) -- two buttons side by side: { text, colour, click, off }
+	local f = new("Frame", U.body, { Size = UDim2.new(1, -16, 0, 56), BackgroundTransparency = 1, LayoutOrder = order })
+	for i, q in ipairs({ ... }) do
+		local b = round(new("TextButton", f, { Position = UDim2.new((i - 1) * 0.5, i == 2 and 5 or 0, 0, 0), Size = UDim2.new(0.5, -5, 1, 0), BackgroundColor3 = q[4] and hex("4a3f6b") or q[2], TextColor3 = q[4] and hex("b9b0d0") or hex("06321a"), Text = q[1], TextSize = 23, AutoButtonColor = not q[4] }), 16)
+		b.Activated:Connect(function() if q[4] then snd("click", 0.7) else q[3]() end end)
+	end
+end
+local function item(order, o) -- one line in a list: o = { name, d, now, c, text, can, click, k = how full (0 to 1) }
+	local f = round(new("Frame", U.body, { Size = UDim2.new(1, -16, 0, 80), BackgroundColor3 = CARD, LayoutOrder = order }), 18)
+	round(new("Frame", f, { Position = UDim2.fromOffset(12, 13), Size = UDim2.fromOffset(12, 54), BackgroundColor3 = hex(o.c) }), 6)
+	new("TextLabel", f, { Position = UDim2.fromOffset(38, 7), Size = UDim2.new(1, -198, 0, 28), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 23, Text = o.name })
+	new("TextLabel", f, { Position = UDim2.fromOffset(38, 34), Size = UDim2.new(1, -198, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 15, TextColor3 = hex("d8cff2"), Text = o.d })
+	if o.k then
+		local bar = round(new("Frame", f, { Position = UDim2.fromOffset(38, 60), Size = UDim2.new(1, -204, 0, 9), BackgroundColor3 = WHITE, BackgroundTransparency = 0.8 }), 5)
+		round(new("Frame", bar, { Size = UDim2.fromScale(math.clamp(o.k, 0, 1), 1), BackgroundColor3 = hex(o.c) }), 5)
+	elseif o.now then new("TextLabel", f, { Position = UDim2.fromOffset(38, 54), Size = UDim2.new(1, -198, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 15, TextColor3 = hex(o.c), Text = o.now }) end
+	local b = round(new("TextButton", f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(136, 54), BackgroundColor3 = o.can and GREEN or hex("4a3f6b"), TextColor3 = o.can and hex("06321a") or hex("b9b0d0"), Text = o.text, TextSize = 24, AutoButtonColor = o.can }), 14)
+	b.Activated:Connect(function() if o.can then o.click() else snd("click", 0.7) end end)
+end
 
 ---------------------------------------------------------------- menus
 local draw, ui, stopHunt, startHunt = nil, nil, nil, nil
@@ -1065,32 +1408,75 @@ function Draw.up()
 	U.title.Text = "Boosts"
 	if Rules.canOver(st) then
 		local sure = false
-		wide("OVERDRIVE: start again with +100% coins", 0, hex("ff6bf2"), function(b)
+		wide("OVERDRIVE: start again, earn more, get " .. Rules.voltsFor(st) .. " Volts", 0, hex("ff6bf2"), function(b)
 			if not sure then sure = true b.Text = "Coins, boosts and robots go. Sure?" return end
 			send("over")
 			close()
 		end)
-		say("You keep your robot book, and every coin you earn is worth more forever.", 1)
+		local z = st.over < 2 and Rules.ZONES[7 + st.over].name
+		say("You keep your robot book, Volts and perks. All coins go from x" .. 1 + st.over .. " to x" .. 2 + st.over .. (z and ", and the " .. z .. " opens." or "."), 1)
 	end
 	for i, k in ipairs(Rules.UPS) do
 		local u, l, c = Rules.UP[k], st.up[k], Rules.upCost(st, k)
 		local top = c == math.huge
-		local f = round(new("Frame", U.body, { Size = UDim2.new(1, -16, 0, 78), BackgroundColor3 = CARD, LayoutOrder = 1 + i }), 18)
-		round(new("Frame", f, { Position = UDim2.fromOffset(12, 13), Size = UDim2.fromOffset(12, 52), BackgroundColor3 = hex(u.c) }), 6)
-		new("TextLabel", f, { Position = UDim2.fromOffset(38, 8), Size = UDim2.new(1, -190, 0, 26), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 23, Text = u.n })
-		new("TextLabel", f, { Position = UDim2.fromOffset(38, 34), Size = UDim2.new(1, -190, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 14, TextColor3 = hex("d8cff2"), Text = u.d })
-		new("TextLabel", f, { Position = UDim2.fromOffset(38, 53), Size = UDim2.new(1, -190, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 14, TextColor3 = hex(u.c), Text = u.show(l) .. (top and "" or "  >  " .. u.show(l + 1)) })
-		local can = not top and G.coins() >= c
-		local b = round(new("TextButton", f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(128, 52), BackgroundColor3 = can and GREEN or hex("4a3f6b"), TextColor3 = can and hex("06321a") or hex("b9b0d0"), Text = top and "MAX" or short(c), TextSize = 23, AutoButtonColor = can }), 14)
-		b.Activated:Connect(function()
-			if top or G.coins() < c then snd("click", 0.7) return end
+		item(1 + i, { name = u.n, d = u.d, c = u.c, now = u.show(l) .. (top and "" or "  >  " .. u.show(l + 1)), text = top and "MAX" or short(c), can = not top and G.coins() >= c, click = function()
+			if G.coins() < c then return end
 			send("buy", k)
 			snd("ping", 1.2, 0.4)
 			snd("ping", 1.6, 0.3, 0.08)
 			if k == "reach" then G.aimD = math.max(G.aimD, math.min(Rules.reachOf(l + 1) - 2, G.aimD + 10)) end
-		end)
+		end })
+	end
+	say("Perks: you have " .. st.volts .. " Volts", 10, hex("ffe45c"), 24)
+	say("Volts come from quests, daily gifts and Overdrives. Perks stay forever.", 11)
+	for i, k in ipairs(Rules.PERKS) do
+		local u, l, c = Rules.PERK[k], st.perk[k], Rules.perkCost(st, k)
+		local top = c == math.huge
+		item(11 + i, { name = u.n, d = u.d, c = u.c, now = u.show(l) .. (top and "" or "  >  " .. u.show(l + 1)), text = top and "MAX" or c .. (c == 1 and " Volt" or " Volts"), can = not top and st.volts >= c, click = function() send("perk", k) tune({ 1, 1.5, 2 }) end })
 	end
 end
+local function clockOf(n) return n >= 3600 and string.format("%d h %d min", n // 3600, n % 3600 // 60) or string.format("%d min", math.max(1, n // 60)) end
+function Draw.quest()
+	U.title.Text = "Quests"
+	local free = st.day < Rules.today()
+	local n, coins, volts = Rules.gift(st)
+	item(1, { name = "Daily gift, day " .. (free and n or st.streak) .. " of 7", c = "ff4b4b", d = free and short(coins) .. " coins and " .. volts .. (volts == 1 and " Volt" or " Volts") or "Come back tomorrow for a bigger one", now = "Day 4 has 2 Volts, day 7 has 5", text = free and "OPEN" or "DONE", can = free, click = function() send("gift") end })
+	say("Today's jobs. New ones in " .. clockOf(86400 - os.time() % 86400), 2, WHITE, 20)
+	if st.quest.got then
+		for i = 1, 3 do
+			local have, to, text = Rules.questAt(st, i)
+			local done = have >= to
+			item(2 + i, { name = text, c = ({ "5ad1ff", "45e07b", "ff6bf2" })[i], d = math.floor(have) .. " of " .. to .. ". Pays " .. short(Rules.questPay(st)) .. " coins and 1 Volt", k = have / to, text = st.quest.got[i] and "DONE" or done and "CLAIM" or "NOT YET", can = done and not st.quest.got[i], click = function() send("quest", i) end })
+		end
+	end
+	local g = Rules.GOALS[st.goal]
+	if g then
+		say(string.format("Big goal %d of %d", st.goal, #Rules.GOALS), 8, WHITE, 20)
+		item(9, { name = g.t, c = "ffd23f", d = "Pays " .. short(g.pay) .. " coins by itself", k = g.n(st) / g.to, text = math.floor(math.clamp(g.n(st) / g.to, 0, 1) * 100) .. "%", can = false })
+	end
+end
+local prices = {}
+function Draw.shop()
+	U.title.Text = "Shop"
+	local R = utf8.char(0xE002) -- the Robux sign
+	if Rules.turbo(st) then say("Turbo is on: 2x coins for " .. clockOf(st.x2 - os.time()), 0, hex("9dffb0"), 20) end
+	say("Everything here is optional, and nothing is random.", 1)
+	for i, q in ipairs(Shop.PASSES) do if q.id > 0 then
+		local has = st.own[q.key] == true
+		item(1 + i, { name = q.name, d = q.d, c = q.c, text = has and "OWNED" or R .. " " .. (prices[q.id] or q.robux), can = not has, click = function() MarketplaceService:PromptGamePassPurchase(me, q.id) end })
+	end end
+	for i, q in ipairs(Shop.PRODUCTS) do if q.id > 0 then
+		item(10 + i, { name = q.name, d = q.d, now = q.hours and "Right now: " .. short(Shop.coins(st, q)) .. " coins" or nil, c = q.c, text = R .. " " .. (prices[q.id] or q.robux), can = true, click = function() MarketplaceService:PromptProductPurchase(me, q.id) end })
+	end end
+end
+task.spawn(function() -- the real prices, straight from Roblox
+	for list, kind in pairs({ PASSES = Enum.InfoType.GamePass, PRODUCTS = Enum.InfoType.Product }) do
+		for _, q in ipairs(Shop[list]) do if q.id > 0 then
+			local ok, info = pcall(function() return MarketplaceService:GetProductInfo(q.id, kind) end)
+			if ok and info and info.PriceInRobux then prices[q.id] = info.PriceInRobux end
+		end end
+	end
+end)
 function Draw.work()
 	U.title.Text = "Workshop"
 	if G.one then
@@ -1099,12 +1485,16 @@ function Draw.work()
 		if b and Rules.key(b) == G.one[3] then
 			local f = new("Frame", U.body, { Size = UDim2.new(1, -16, 0, 170), BackgroundTransparency = 1, LayoutOrder = 1 })
 			picture(f, b, { Size = UDim2.fromOffset(180, 170) })
-			new("TextLabel", f, { Position = UDim2.fromOffset(200, 30), Size = UDim2.new(1, -200, 0, 40), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 30, TextWrapped = true, Text = Rules.name(b) })
-			new("TextLabel", f, { Position = UDim2.fromOffset(200, 76), Size = UDim2.new(1, -200, 0, 50), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = BOLD, TextSize = 16, TextColor3 = hex("d8cff2"), Text = "Earns " .. short(Rules.income(b) * Rules.mult(st)) .. " a second" .. (b.b and "\n" .. Rules.BY[b.a].name .. " + " .. Rules.BY[b.b].name or "") })
-			local room = list == "bag" and #st.work < Rules.slots(st) or list == "work" and #st.bag < Rules.BAG
-			wide(list == "bag" and (room and "PUT TO WORK" or "WORK SPOTS FULL") or room and "PUT IN BAG" or "BAG FULL", 2, GREEN, function() send("move", list, i, G.one[3]) snd("click") G.one = nil end, not room)
-			wide("SELL  +" .. short(Rules.price(st, b)), 3, HOT, function() send("sell", list, i, G.one[3]) snd("ping", 1.5) G.one = nil end)
-			wide("BACK", 4, hex("8d7fc0"), function() G.one = nil draw() end)
+			new("TextLabel", f, { Position = UDim2.fromOffset(200, 30), Size = UDim2.new(1, -200, 0, 40), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 30, Text = Rules.name(b) })
+			new("TextLabel", f, { Position = UDim2.fromOffset(200, 76), Size = UDim2.new(1, -200, 0, 66), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = BOLD, TextSize = 52, TextColor3 = hex("d8cff2"), Text = "Earns " .. short(Rules.income(b) * Rules.mult(st)) .. " a second\nLevel " .. (b.l or 0) .. " of " .. Rules.TOP .. (b.b and "\n" .. Rules.BY[b.a].name .. " + " .. Rules.BY[b.b].name or "") })
+			local room = list == "bag" and #st.work < Rules.slots(st) or list == "work" and #st.bag < Rules.bag(st)
+			local c = Rules.trainCost(st, b)
+			local top = c == math.huge
+			local function train(n) return function() send("train", list, i, G.one[3], n) snd("ping", 1.3) snd("ping", 1.7, 0.3, 0.07) end end
+			two(2, { top and "FULLY TRAINED" or "TRAIN  " .. short(c), hex("5ad1ff"), train(1), top or G.coins() < c }, { "TRAIN x10", hex("5ad1ff"), train(10), top or G.coins() < c })
+			two(3, { list == "bag" and (room and "PUT TO WORK" or "WORK SPOTS FULL") or room and "PUT IN BAG" or "BAG FULL", GREEN, function() send("move", list, i, G.one[3]) snd("click") G.one = nil end, not room }, { "SELL  +" .. short(Rules.price(st, b)), HOT, function() send("sell", list, i, G.one[3]) snd("ping", 1.5) G.one = nil end })
+			say("Each level adds 12% to what it earns. A mix keeps the higher level of the two.", 4)
+			wide("BACK", 5, hex("8d7fc0"), function() G.one = nil draw() end)
 			return
 		end
 		G.one = nil
@@ -1113,11 +1503,11 @@ function Draw.work()
 	for i, b in ipairs(st.work) do cell(g, b, i, function() G.one = { "work", i, Rules.key(b) } snd("click") draw() end) end
 	for i = #st.work + 1, Rules.slots(st) do blank(g, "Empty spot", i) end
 	if #st.bag > 0 then
-		say(string.format("In your bag (%d of %d)", #st.bag, Rules.BAG), 2, WHITE, 20)
+		say(string.format("In your bag (%d of %d)", #st.bag, Rules.bag(st)), 2, WHITE, 20)
 		local h = grid(3)
 		for i, b in ipairs(st.bag) do cell(h, b, i, function() G.one = { "bag", i, Rules.key(b) } snd("click") draw() end) end
 	end
-	say("Tap a robot to move it or sell it. The ones at work also stand in your workshop on the plaza.", 4)
+	say("Tap a robot to train it, move it or sell it. The ones at work also stand in your workshop on the plaza.", 4)
 end
 function Draw.mix()
 	U.title.Text = "Robot mixer"
@@ -1157,8 +1547,8 @@ function Draw.mix()
 end
 function Draw.book()
 	U.title.Text = "Robot book"
-	say(string.format("%d of %d discovered", Rules.count(st.found), Rules.TOTAL), 1, WHITE, 22)
-	say("24 robots to catch, and every pair makes two mixes. Best catch: " .. st.best .. " m.", 2)
+	say(string.format("%d of %d discovered", Rules.count(st.found), Rules.TOTAL) .. ". Coins +" .. st.n .. "%", 1, WHITE, 22)
+	say("Every new robot or mix adds 1% to all coins, forever. " .. #Rules.BOTS .. " to catch, and each pair makes two mixes. Best catch: " .. st.best .. " m.", 2)
 	local n = 0
 	for i, z in ipairs(Rules.ZONES) do
 		say(z.name, 3 + i * 2, hex(z.c), 20)
@@ -1170,12 +1560,13 @@ function Draw.book()
 			end
 		end
 	end
+	say("Your chances on each catch: " .. Rules.odds(st), 200)
 	local mixes = {}
 	for k in pairs(st.found) do if string.find(k, "+", 1, true) then table.insert(mixes, k) end end
 	if #mixes > 0 then
 		table.sort(mixes)
-		say("Your mixes", 30, hex("7dffcf"), 20)
-		local g = grid(31)
+		say("Your mixes", 60, hex("7dffcf"), 20)
+		local g = grid(61)
 		for i = 1, math.min(40, #mixes) do local p = string.split(mixes[i], "+") cell(g, { a = p[1], b = p[2], s = 1, f = 1 }, i) end
 	end
 end
@@ -1190,20 +1581,24 @@ end
 function G.coins() return st.coins + Rules.rate(st) * (os.clock() - (G.at or os.clock())) end
 function ui()
 	local hunting = G.mode == "hunt"
-	local free = (hunting or G.mode == "walk") and not G.pull
+	local free = (hunting or G.mode == "walk") and not G.pull and not U.got.Visible
 	U.tabs.Visible = free
 	U.goal.Visible = free and not G.tab and Rules.GOALS[st.goal] ~= nil
-	U.depth.Visible = hunting and not G.pull
+	U.depth.Visible = hunting and not G.pull and not U.got.Visible
+	U.mute.Visible = not U.got.Visible
 	U.pad.Visible = hunting
 	for _, t in ipairs(TABS) do
 		local q, n = U.tab[t[1]], 0
 		q.ring.Enabled = t[1] == (G.tab or (hunting and "hunt" or ""))
-		if t[1] == "up" then for _, k in ipairs(Rules.UPS) do if Rules.upCost(st, k) <= G.coins() then n += 1 end end
+		if t[1] == "up" then for _, k in ipairs(Rules.UPS) do if Rules.upCost(st, k) <= G.coins() then n += 1 end end for _, k in ipairs(Rules.PERKS) do if Rules.perkCost(st, k) <= st.volts then n += 1 end end
+		elseif t[1] == "quest" then
+			if st.day < Rules.today() then n += 1 end
+			if st.quest.got then for i = 1, 3 do local a, b = Rules.questAt(st, i) if a >= b and not st.quest.got[i] then n += 1 end end end
 		elseif t[1] == "work" then n = math.min(#st.bag, Rules.slots(st) - #st.work) end
 		q.dot.Visible = n > 0
 		q.dot.Text = tostring(n)
 	end
-	U.tab.hunt.b.Text = hunting and "WALK" or "HUNT"
+	U.tab.hunt.word.Text = hunting and "WALK" or "HUNT"
 	for i, b in ipairs(U.zone) do local no = Rules.laneZ(i * 3 - 2) > Rules.reachOf(st.up.reach) b.BackgroundTransparency = no and 0.65 or 0 b.TextTransparency = no and 0.5 or 0 end
 	local g = Rules.GOALS[st.goal]
 	if g then
@@ -1224,7 +1619,7 @@ U.mute.Activated:Connect(function() muted = not muted U.mute.Text = muted and "S
 for i, b in ipairs(U.zone) do
 	b.Activated:Connect(function()
 		local d, z = Rules.laneZ(i * 3 - 2), Rules.ZONES[i]
-		if d > Rules.reachOf(st.up.reach) then flash(z.name, "Boost your Reach to " .. d .. " m to get here", hex(z.c)) snd("click", 0.6) return end
+		if d > Rules.reachOf(st.up.reach) then flash(z.name, (z.over or 0) > st.over and "Opens after " .. z.over .. (z.over == 1 and " Overdrive" or " Overdrives") or "Boost your Reach to " .. d .. " m to get here", hex(z.c)) snd("click", 0.6) return end
 		G.aimD = d
 		snd("click")
 	end)
@@ -1289,8 +1684,8 @@ rope.CFrame = FAR
 local ringP = new("Part", folder, { Name = "Ring", Shape = Enum.PartType.Cylinder, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Color = hex("ffe45c"), Transparency = 0.55, Size = Vector3.new(0.15, 8, 8), CFrame = FAR })
 local dotP = new("Part", folder, { Name = "Dot", Shape = Enum.PartType.Cylinder, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Color = WHITE, Size = Vector3.new(0.2, 1.2, 1.2), CFrame = FAR })
 local limit = new("Part", folder, { Name = "Limit", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.ForceField, Color = hex("ff4b5f"), Transparency = 0.4, Size = Vector3.new(Rules.HALF * 2 * S, 5, 0.3), CFrame = FAR })
-local tooFar = new("BillboardGui", ringP, { Size = UDim2.fromOffset(260, 60), StudsOffsetWorldSpace = Vector3.new(0, 7, 0), AlwaysOnTop = true, Enabled = false })
-outline(new("TextLabel", tooFar, { Size = UDim2.fromScale(1, 1), Text = "TOO FAR\nBoost your Reach", TextSize = 20, TextColor3 = hex("ff8a95") }))
+local tooFar = new("BillboardGui", ringP, { Size = UDim2.new(12, 0, 3, 0), StudsOffsetWorldSpace = Vector3.new(0, 7, 0), AlwaysOnTop = true, Enabled = false })
+outline(new("TextLabel", tooFar, { Size = UDim2.fromScale(1, 1), H = 60, Text = "TOO FAR\nBoost your Reach", TextSize = 50, TextColor3 = hex("ff8a95") }))
 local function fire()
 	if G.mode ~= "hunt" or G.shot or G.pull or G.tab or U.got.Visible then return end
 	local d = math.min(G.aimD, Rules.reachOf(st.up.reach))
@@ -1314,7 +1709,7 @@ local function dragTo(p)
 	local dx, dy, k = p.X - g.x, p.Y - g.y, math.min(cam.ViewportSize.X, 520)
 	g.x, g.y = p.X, p.Y
 	G.aimX = math.clamp(G.aimX + dx * 30 / k, -20, 20)
-	G.aimD = math.clamp(G.aimD * math.exp(-dy * 0.0042) - dy * 0.02, 14, math.min(366, Rules.reachOf(st.up.reach) + 24))
+	G.aimD = math.clamp(G.aimD * math.exp(-dy * 0.0042) - dy * 0.02, 14, math.min(Rules.FAR, Rules.reachOf(st.up.reach) + 24))
 end
 local function press(i) return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch end
 U.pad.InputBegan:Connect(function(i)
@@ -1347,9 +1742,9 @@ local function hide(e) if e.rig then e.rig.m:Destroy() e.rig = nil end end
 local function tag(e)
 	local q, r = Rules.BY[e.b.id], nil
 	r = Rules.RAR[q.rar]
-	local g = new("BillboardGui", e.rig.root, { Name = "Tag", Size = UDim2.fromOffset(200, 44), StudsOffsetWorldSpace = Vector3.new(0, e.rig.tall + 1.6, 0), AlwaysOnTop = true, MaxDistance = 90 })
-	outline(new("TextLabel", g, { Size = UDim2.fromScale(1, 0.55), TextSize = 19, TextColor3 = hex(e.b.f == 3 and "ffd23f" or r.c), Text = (e.b.f == 3 and "GOLD " or "") .. (st.found[e.b.id] and q.name or "???") }))
-	outline(new("TextLabel", g, { Position = UDim2.fromScale(0, 0.55), Size = UDim2.fromScale(1, 0.45), Font = BOLD, TextSize = 13, TextColor3 = hex(r.c), Text = r.n }), 1)
+	local g = new("BillboardGui", e.rig.root, { Name = "Tag", Size = UDim2.new(6.4, 0, 1.9, 0), StudsOffsetWorldSpace = Vector3.new(0, e.rig.tall + 1.2, 0), AlwaysOnTop = true, MaxDistance = 130 })
+	outline(new("TextLabel", g, { H = 24, Size = UDim2.fromScale(1, 0.58), TextSize = 20, TextColor3 = hex(e.b.f == 3 and "ffd23f" or r.c), Text = (e.b.f == 3 and "GOLD " or "") .. (st.found[e.b.id] and q.name or "???") }))
+	outline(new("TextLabel", g, { H = 18, Position = UDim2.fromScale(0, 0.58), Size = UDim2.fromScale(1, 0.42), Font = BOLD, TextSize = 14, TextColor3 = hex(r.c), Text = r.n }), 1)
 end
 local function belts(t)
 	local focus = G.mode == "hunt" and G.aimD or 0
@@ -1396,7 +1791,7 @@ local function shopOf(plr)
 		for i, b in ipairs(list) do
 			local pad = m:FindFirstChild("Pad" .. i)
 			if pad then
-				local r = Robots.make(b, 0.95, true)
+				local r = Robots.make(b, 0.88, true)
 				r.Parent = folder
 				local g = Robots.rig(r)
 				local face = m.PrimaryPart.CFrame.Rotation
@@ -1416,7 +1811,7 @@ function On.start(plot, list, rush, away, safe)
 	G.plot, G.rush, G.mode = plot, rush, "walk"
 	addBots(list)
 	if away > 0 then flash("WELCOME BACK!", "Your robots made " .. short(away) .. " coins", hex("ffe45c")) tune({ 1, 1.25, 1.5 }) end
-	if not safe then hint("Saving isn't working right now, so this visit won't be kept", 12) elseif st.caught == 0 then hint("Tap HUNT to catch your first robot") end
+	if not safe then hint("Saving isn't working right now, so this visit won't be kept", 12) elseif st.caught == 0 then hint("Tap HUNT to catch your first robot") elseif st.day < Rules.today() then hint("Your daily gift is waiting in QUESTS", 8) end
 	ui()
 end
 function On.state(s)
@@ -1455,7 +1850,14 @@ function On.goal(t, pay)
 	tune({ 1.2, 1.5, 1.8, 2.4 })
 end
 function On.rush(untilT) G.rush = untilT flash("GOLD RUSH!", "Every robot walking in is gold for 25 seconds", hex("ffd23f")) tune({ 1.5, 1.8, 2.2, 3, 2.2, 3 }) end
-function On.over(m) flash("OVERDRIVE!", "Coins x" .. m .. " from now on", hex("ff9bf6")) tune({ 0.75, 1, 1.25, 1.5, 2, 2.5, 3 }) end
+function On.gift(n, coins, volts) flash("DAY " .. n .. " GIFT!", short(coins) .. " coins and " .. volts .. (volts == 1 and " Volt" or " Volts"), hex("ffe45c")) tune({ 1, 1.25, 1.5, 2 }) end
+function On.quest(pay) flash("QUEST DONE!", short(pay) .. " coins and 1 Volt", hex("9dffb0")) tune({ 1.2, 1.5, 1.8, 2.4 }) end
+function On.thanks(name) flash("THANK YOU!", name .. " is yours", hex("ffe45c")) tune({ 1, 1.25, 1.5, 2, 2.5 }) end
+function On.drone(b, new, where)
+	if new then st.found[Rules.key(b)] = true end
+	if not U.hint.Visible and not G.pull and not U.got.Visible then hint("Your drone caught " .. Rules.name(b) .. (where == "sold" and " and sold it" or where == "bag" and ". It's in your bag" or ". It's at work"), 3.5) end
+end
+function On.over(m, volts) flash("OVERDRIVE!", "Coins x" .. m .. " from now on, and " .. volts .. " Volts", hex("ff9bf6")) tune({ 0.75, 1, 1.25, 1.5, 2, 2.5, 3 }) end
 function On.prize(b, isNew, mixed)
 	st.found[Rules.key(b)] = true
 	for _, o in ipairs(U.gotView:GetChildren()) do o:Destroy() end
@@ -1468,21 +1870,23 @@ function On.prize(b, isNew, mixed)
 	local r = b.b and { n = "NEW MIX", c = "7dffcf" } or Rules.RAR[Rules.BY[b.a].rar]
 	U.gotRing.BackgroundColor3 = hex(FCOL[b.f] or r.c):Lerp(INK, 0.35)
 	U.gotNew.Visible = isNew
+	for _, q in ipairs(U.rays) do q.BackgroundColor3 = hex(FCOL[b.f] or r.c) end
 	U.gotR.Text, U.gotR.TextColor3 = r.n, hex(r.c)
 	U.gotN.Text = Rules.name(b)
 	U.gotE.Text = "Earns " .. short(Rules.income(b) * Rules.mult(st)) .. " a second"
 	local n = 0
 	local function choice(text, small, c, how)
 		n += 1
-		local q = round(new("TextButton", U.gotRow, { Size = UDim2.fromOffset(196, 80), BackgroundColor3 = c, LayoutOrder = n, ZIndex = 11 }), 18)
-		new("TextLabel", q, { Position = UDim2.fromOffset(0, small and 10 or 22), Size = UDim2.new(1, 0, 0, 34), TextColor3 = hex("06221a"), TextSize = 25, Text = text, ZIndex = 12 })
-		if small then new("TextLabel", q, { Position = UDim2.fromOffset(6, 45), Size = UDim2.new(1, -12, 0, 22), Font = BOLD, TextColor3 = hex("06221a"), TextSize = 14, Text = small, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 12 }) end
+		local q = round(new("TextButton", U.gotRow, { Size = UDim2.fromOffset(204, 80), BackgroundColor3 = c, LayoutOrder = n, ZIndex = 11 }), 18)
+		new("TextLabel", q, { Position = UDim2.fromOffset(10, small and 10 or 22), Size = UDim2.new(1, -20, 0, 36), TextColor3 = hex("06221a"), TextSize = 25, Text = text, ZIndex = 12 })
+		if small then new("TextLabel", q, { Position = UDim2.fromOffset(6, 45), Size = UDim2.new(1, -12, 0, 22), Font = BOLD, TextColor3 = hex("06221a"), TextSize = 14, Text = small, ZIndex = 12 }) end
 		q.Activated:Connect(function()
 			if not U.got.Visible then return end
 			send("keep", how)
 			snd("ping", how == "sell" and 1.8 or 1.1)
 			U.got.Visible = false
 			G.prize = nil
+			ui()
 			local later = G.later
 			G.later = nil
 			if later then later() end
@@ -1490,7 +1894,7 @@ function On.prize(b, isNew, mixed)
 			if mixed then open("mix") else ui() end
 		end)
 	end
-	local full, room = #st.work >= Rules.slots(st), #st.bag < Rules.BAG
+	local full, room = #st.work >= Rules.slots(st), #st.bag < Rules.bag(st)
 	-- the caught robots of a mix have already left their spots, so the newest numbers matter here
 	if not full then choice("PUT TO WORK", nil, GREEN, "work")
 	else
@@ -1550,7 +1954,7 @@ local function shotStep(dt)
 		local at = g.pos + Vector3.new(0, g.rig.tall + 0.9, 0)
 		mine:PivotTo(CFrame.new(at) * CFrame.Angles(math.pi, 0, math.sin(G.T * 20) * 0.1))
 		ropeTo(rope, M, at)
-		rope.Color = hex(g.st.s > 0.75 and "ff4b4b" or g.st.s > 0.45 and "ffb52e" or "fff2c4")
+		rope.Color = hex(g.st.s > 0.75 and "ff4b4b" or g.st.s > 0.45 and "ffb52e" or g.st.gold and "ffd23f" or "fff2c4")
 		U.pb.Size, U.sb.Size = UDim2.fromScale(math.clamp(g.st.p, 0, 1), 1), UDim2.fromScale(math.clamp(g.st.s, 0, 1), 1)
 		local stop = y or g.st.s > 0.72
 		U.pull.BackgroundColor3 = stop and hex("ff3b4f") or G.hold and hex("ffd98a") or HOT
@@ -1572,6 +1976,7 @@ local function shotStep(dt)
 			if t then t:Destroy() end
 			G.shot = nil
 			G.pull = { rig = e.rig, st = Rules.tug(h.ratio, rnd), k = 0, x0 = Rules.botX(h.b, s.t0 + s.dur) * S, z0 = -Rules.laneZ(h.b.lane) * S }
+			G.pull.st.gold = st.own.rope == true
 			G.pull.pos = Vector3.new(G.pull.x0, 0.5, G.pull.z0)
 			G.hold = false
 			flash(h.perfect and "PERFECT!" or "GOT IT!", h.perfect and "Double luck" or nil, hex(h.perfect and "ffe45c" or "9dffb0"))
@@ -1599,7 +2004,7 @@ local function shotStep(dt)
 end
 
 ---------------------------------------------------------------- camera and light
-local AIR = { { "3d2a86", "ff9d6b" }, { "8a5ad8", "ffb3c4" }, { "4f9fe8", "cdeeff" }, { "1b6fa0", "7fe0e0" }, { "5a1f2c", "ff7a45" }, { "241a6a", "b48bff" } }
+local AIR = { { "3d2a86", "ff9d6b" }, { "8a5ad8", "ffb3c4" }, { "4f9fe8", "cdeeff" }, { "1b6fa0", "7fe0e0" }, { "5a1f2c", "ff7a45" }, { "241a6a", "b48bff" }, { "10261c", "5fae62" }, { "b04a9a", "ffc6ea" } }
 local atmo = Lighting:FindFirstChildOfClass("Atmosphere") or new("Atmosphere", Lighting, { Density = 0.3, Offset = 0.2, Haze = 1.6, Glare = 0.2 })
 local gates = map:WaitForChild("Gates")
 local function camera(dt)
@@ -1638,10 +2043,33 @@ local function camera(dt)
 		ringP.Size = Vector3.new(0.15, r, r)
 		ringP.CFrame, dotP.CFrame = at, at
 		ringP.Color = hex(far and "ff5b6b" or "ffe45c")
-		limit.CFrame = st.up.reach < 32 and CFrame.new(0, 2.5, (-reach - 3.4) * S) or FAR
+		limit.CFrame = st.up.reach < 44 and CFrame.new(0, 2.5, (-reach - 3.4) * S) or FAR
 	else ringP.CFrame, dotP.CFrame, limit.CFrame = FAR, FAR, FAR end
 	tooFar.Enabled = aim and far
-	U.mark.Position = UDim2.fromScale(0, 1 - math.clamp((G.aimD - 10) / 360, 0, 0.99))
+	U.mark.Position = UDim2.fromScale(0, 1 - math.clamp((G.aimD - 10) / (#Rules.ZONES * 60), 0, 0.99))
+end
+
+-- belts that really move, and something in the air that suits the area
+local dashes, places = {}, {}
+for i = 1, 60 do dashes[i] = new("Part", folder, { Name = "Dash", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.SmoothPlastic, Color = hex("59617c"), Size = Vector3.new(0.7, 0.1, 6.2), CFrame = FAR }) places[i] = FAR end
+local dust = new("Part", folder, { Name = "Dust", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Transparency = 1, Size = Vector3.new(64, 1, 70), CFrame = FAR })
+local motes = new("ParticleEmitter", dust, { Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 16, Lifetime = NumberRange.new(4, 7), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(40, 40), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(1, 0) }), LightEmission = 0.8, Rotation = NumberRange.new(0, 360) })
+local function scenery(t)
+	local focus = G.mode == "hunt" and (G.pull and -G.pull.pos.Z / S or math.min(G.aimD, Rules.reachOf(st.up.reach))) or 24
+	local first, n = math.max(1, math.floor((focus - 20) / 20)), 0
+	for lane = first, math.min(Rules.LANES, first + 5) do
+		local v, dir = Rules.laneSpeed(lane), Rules.laneDir(lane)
+		for i = 0, 9 do
+			n += 1
+			local x = ((t * v + i * 4.6) % 46 - 23) * dir
+			places[n] = math.abs(x) < Rules.HALF - 0.5 and CFrame.new(x * S, 0.46, -Rules.laneZ(lane) * S) * CFrame.Angles(0, dir * 0.5, 0) or FAR
+		end
+	end
+	for i = n + 1, 60 do places[i] = FAR end
+	workspace:BulkMoveTo(dashes, places, Enum.BulkMoveMode.FireCFrameChanged)
+	local zone = Rules.zoneAt(focus)
+	dust.CFrame = CFrame.new(0, 1, -(focus + 12) * S)
+	if G.mote ~= zone then G.mote = zone motes.Color = ColorSequence.new(hex(Rules.ZONES[zone + 1].c)) end
 end
 
 local slowT, uiT = 0, 0
@@ -1651,6 +2079,8 @@ RunService.RenderStepped:Connect(function(dt)
 	local t = now()
 	if G.mode == "wait" then return end
 	belts(t)
+	scenery(t)
+	if U.got.Visible then for i, q in ipairs(U.rays) do q.Rotation = (G.T * 16 + i * 180 / 7) % 360 end end
 	shotStep(dt)
 	camera(dt)
 	local r = root()
@@ -1666,7 +2096,7 @@ RunService.RenderStepped:Connect(function(dt)
 	uiT -= dt
 	if uiT <= 0 then
 		uiT = 0.5
-		U.rate.Text = short(Rules.rate(st)) .. " a second" .. (st.over > 0 and "  x" .. Rules.mult(st) or "")
+		U.rate.Text = short(Rules.rate(st)) .. " a second" .. (Rules.turbo(st) and "  2x " .. clockOf(st.x2 - os.time()) or "")
 		local n = 0
 		for _, k in ipairs(Rules.UPS) do if Rules.upCost(st, k) <= c then n += 1 end end
 		if n ~= G.can then G.can = n if G.tab == "up" then draw() end ui() end

@@ -36,15 +36,15 @@ function DUMP(name)
 		local c = p.BackgroundColor3 or p.Color local t = p.TextColor3
 		if typeof(c) ~= "Color3" then c = nil end
 		local rgb = function(q) return q and string.format('"rgb(%d,%d,%d)"', q.R * 255, q.G * 255, q.B * 255) or "null" end
-		return string.format('{"c":"%s","pos":%s,"size":%s,"a":[%s,%s],"bg":%s,"bt":%s,"t":%s,"tc":%s,"tt":%s,"ts":%s,"scaled":%s,"xa":"%s","ya":"%s","z":%s,"order":%s,"r":%s,"th":%s,"en":%s,"s":%s,"cell":%s,"pad":%s,"auto":"%s","clip":%s,"font":"%s","wrap":%s,"max":%s,"kids":[%s]}', r.c, u2(p.Position and p.Position.X and typeof(p.Position.X) == "UDim" and p.Position or nil), u2(p.Size and typeof(p.Size) == "UDim2" and p.Size or nil), n(p.AnchorPoint and p.AnchorPoint.X or 0), n(p.AnchorPoint and p.AnchorPoint.Y or 0), rgb(c), n(p.BackgroundTransparency or p.Transparency and type(p.Transparency) == "number" and p.Transparency or 0), JSON.encode(p.Text or ""), rgb(t), n(p.TextTransparency or 0), n(p.TextSize or 14), tostring(p.TextScaled == true), p.TextXAlignment and p.TextXAlignment.Name or "Center", p.TextYAlignment and p.TextYAlignment.Name or "Center", p.ZIndex or 1, p.LayoutOrder or 0, p.CornerRadius and n(p.CornerRadius.Offset) or 0, n(p.Thickness or 0), tostring(p.Enabled ~= false), n(p.Scale or 1), u2(p.CellSize), typeof(p.Padding) == "UDim" and n(p.Padding.Offset) or p.CellPadding and n(p.CellPadding.X.Offset) or p.PaddingLeft and n(p.PaddingLeft.Offset) or 0, p.AutomaticSize and p.AutomaticSize.Name or "None", tostring(p.ClipsDescendants == true or r.c == "ScrollingFrame"), p.Font and p.Font.Name or "", tostring(p.TextWrapped == true), p.FillDirectionMaxCells or 0, table.concat(kids, ","))
+		return string.format('{"c":"%s","pos":%s,"size":%s,"a":[%s,%s],"bg":%s,"bt":%s,"t":%s,"tc":%s,"tt":%s,"ts":%s,"scaled":%s,"pt":%s,"pl":%s,"xa":"%s","ya":"%s","z":%s,"order":%s,"r":%s,"th":%s,"en":%s,"s":%s,"cell":%s,"pad":%s,"auto":"%s","clip":%s,"font":"%s","wrap":%s,"max":%s,"kids":[%s]}', r.c, u2(p.Position and p.Position.X and typeof(p.Position.X) == "UDim" and p.Position or nil), u2(p.Size and typeof(p.Size) == "UDim2" and p.Size or nil), n(p.AnchorPoint and p.AnchorPoint.X or 0), n(p.AnchorPoint and p.AnchorPoint.Y or 0), rgb(c), n(p.BackgroundTransparency or p.Transparency and type(p.Transparency) == "number" and p.Transparency or 0), JSON.encode(p.Text or ""), rgb(t), n(p.TextTransparency or 0), n(p.TextSize or 14), tostring(p.TextScaled == true), p.PaddingTop and n(p.PaddingTop.Scale) or 0, p.PaddingLeft and n(p.PaddingLeft.Scale) or 0, p.TextXAlignment and p.TextXAlignment.Name or "Center", p.TextYAlignment and p.TextYAlignment.Name or "Center", p.ZIndex or 1, p.LayoutOrder or 0, p.CornerRadius and n(p.CornerRadius.Offset) or 0, n(p.Thickness or 0), tostring(p.Enabled ~= false), n(p.Scale or 1), u2(p.CellSize), typeof(p.Padding) == "UDim" and n(p.Padding.Offset) or p.CellPadding and n(p.CellPadding.X.Offset) or 0, p.AutomaticSize and p.AutomaticSize.Name or "None", tostring(p.ClipsDescendants == true or r.c == "ScrollingFrame"), p.Font and p.Font.Name or "", tostring(p.TextWrapped == true), p.FillDirectionMaxCells or 0, table.concat(kids, ","))
 	end
 	local cam = get("Workspace").CurrentCamera
-	dumpFile(name, string.format('{"cam":{"p":[%s,%s,%s],"r":[%s],"fov":%s},"parts":[%s],"boards":[%s],"gui":%s}', n(cam.CFrame.p.X), n(cam.CFrame.p.Y), n(cam.CFrame.p.Z), table.concat(cam.CFrame.r, ","), raw[cam].p.FieldOfView or 70, table.concat(P, ","), table.concat(boards, ","), go(raw[M.me].kids[1]:FindFirstChild("Magnet"))))
+	dumpFile(name, string.format('{"cam":{"p":[%s,%s,%s],"r":[%s],"fov":%s},"parts":[%s],"boards":[%s],"gui":%s}', n(cam.CFrame.p.X), n(cam.CFrame.p.Y), n(cam.CFrame.p.Z), table.concat(cam.CFrame.r, ","), raw[cam].p.FieldOfView or 70, table.concat(P, ","), table.concat(boards, ","), '{"kids":[' .. go(raw[M.me].kids[1]:FindFirstChild("Magnet")) .. "," .. go(raw[M.me].kids[1]:FindFirstChild("MagnetGot")) .. "]}"))
 end
 -- put the scripts where the place file puts them
 M.free = true
 local shared = M.make("Folder", get("ReplicatedStorage"), "Shared")
-for _, n in ipairs({ "Rules", "RobotData", "Robots" }) do M.make("ModuleScript", shared, n) end
+for _, n in ipairs({ "Rules", "RobotData", "Extra", "Robots", "Shop" }) do M.make("ModuleScript", shared, n) end
 local server = M.make("Folder", get("ServerScriptService"), "Server")
 M.make("ModuleScript", server, "World")
 local main = M.make("Script", server, "Main")
@@ -59,7 +59,8 @@ run(1)
 local parts = 0
 for _, o in ipairs(get("Workspace"):GetDescendants()) do if o:IsA("BasePart") then parts += 1 end end
 print("  map parts: " .. parts)
-check(parts > 1000 and parts < 9000, "the map has a sensible number of parts")
+errors()
+check(parts > 1000 and parts < 11000, "the map has a sensible number of parts")
 print("a player joins")
 M.enter(M.me)
 env.task.spawn(function() runC("Client", client) end)
@@ -181,15 +182,26 @@ DUMP("work")
 click("MIX") run(1)
 click("BOOK") run(1)
 if DUMP then DUMP("book") end
+click("QUESTS") run(1)
+local cg = last.state[1].coins
+DUMP("quests")
+click("OPEN") run(1)
+check(last.gift and last.state[1].volts == 1 and last.state[1].coins >= cg + 100, "the daily gift gives coins and a Volt")
+check(text("DONE"), "and only once a day")
+remote:FireServer("gift") run(0.5) check(last.state[1].volts == 1, "asking the server again changes nothing")
+click("SHOP") run(1)
+DUMP("shop")
+check(has("Double Coins") and has("Gold Rush for All"), "the shop shows its things")
+check(#M.errors == 0, "no errors in the menus")
 click("X")
 check(M.walking == true, "opening a menu lets you walk again")
 click("HUNT") click("WALK")
 check(M.walking == true, "the WALK button too")
 DUMP("plaza")
 -- a look at the later areas and a full workshop
-M.fire(remote.OnClientEvent, "state", { coins = 4.8e7, up = { reach = 32, grip = 20, size = 6, luck = 7, slots = 8 }, work = {}, bag = {}, caught = 60, best = 340, over = 0, goal = 13, mixes = 6, total = 1, missed = 3, found = last.state[1].found })
+M.fire(remote.OnClientEvent, "state", { volts = 9, perk = { drone = 2, star = 3, sleep = 1, bag = 0, deal = 2 }, day = 0, streak = 2, quest = last.state[1].quest, x2 = 0, n = 88, own = { spots = true }, perfect = 9, sold = 9, trained = 9, gold = 2, coins = 4.8e7, up = { reach = 44, grip = 20, size = 6, luck = 7, slots = 8 }, work = {}, bag = {}, caught = 60, best = 340, over = 2, goal = 13, mixes = 6, total = 1, missed = 3, found = last.state[1].found })
 local far = {}
-for lane = 1, 18 do for k = 1, 3 do table.insert(far, { u = 9000 + lane * 10 + k, id = Rules.BOTS[Rules.zoneOfLane(lane) * 4 + (lane + k) % 4 + 1].id, lane = lane, t0 = now() - Rules.botLife(lane) * (k * 0.22 + 0.1) + 1.2, f = 1 }) end end
+for lane = 1, 24 do for k = 1, 3 do table.insert(far, { u = 9000 + lane * 10 + k, id = Rules.BOTS[Rules.zoneOfLane(lane) * 4 + (lane + k) % 4 + 1].id, lane = lane, t0 = now() - Rules.botLife(lane) * (k * 0.22 + 0.1) + 1.2, f = 1 }) end end
 me:SetAttribute("Work", JSON.encode({ { a = "donut", b = "king", s = 1, f = 1 }, { a = "cone", b = "crab", s = 1, f = 3 }, { a = "shark", b = "toaster", s = 2, f = 5 }, { a = "saucer", b = "duck", s = 1, f = 4 }, { a = "rocket", s = 1, f = 2 }, { a = "dragon", s = 1, f = 1 }, { a = "boom", b = "jack", s = 1, f = 1 }, { a = "astro", s = 1, f = 1 }, { a = "tank", s = 1, f = 1 } }))
 run(1)
 raw[get("Workspace").CurrentCamera].p.CFrame = env.CFrame.lookAt(env.Vector3.new(-14, 17, 34), env.Vector3.new(-42, 6, 26))
@@ -198,7 +210,8 @@ raw[get("Workspace").CurrentCamera].p.CFrame = env.CFrame.lookAt(env.Vector3.new
 DUMP("plaza3")
 click("HUNT")
 M.fire(remote.OnClientEvent, "spawn", far)
-for z = 2, 6 do click(tostring(z)) run(1.4) if z % 2 == 0 then DUMP("zone" .. z) end end
+for z = 2, 8 do for _, o in ipairs(gui:GetDescendants()) do if o:IsA("TextButton") and raw[o].p.Text == tostring(z) then M.fire(o.Activated) end end run(1.4) DUMP("zone" .. z) end
+click("BOOST") run(0.6) DUMP("perks") click("X") click("HUNT")
 click("WALK")
 print("saving")
 local saved = JSON.encode(last.state[1].work)
@@ -260,8 +273,38 @@ if to2.hit then
 end
 ask("buy", "reach")
 check(to2.state[1].up.reach == 32 or to2.state[1].coins < Rules.upCost(big, "reach"), "reach " .. to2.state[1].up.reach .. " of 32")
+-- training, perks, quests, the drone and the Robux shop
+do
+	local s2, b = to2.state[1], to2.state[1].work[2]
+	local inc, k = Rules.income(b), Rules.key(b)
+	ask("train", "work", 2, k, 10)
+	check(to2.state[1].work[2].l == 10 and Rules.income(to2.state[1].work[2]) > inc * 2.1, "ten levels of training")
+	ask("train", "work", 2, "wrong", 10) ask("perk", "drone") ask("perk", {}) ask("quest", 1) ask("quest", 9) ask("quest", {})
+	check(to2.state[1].perk.drone == 0 and to2.state[1].volts == 0, "nothing for free")
+	local MS, call = get("MarketplaceService"), M.callbacks.ProcessReceipt
+	local Shop = envS.require(shared.Shop)
+	local ids = {} for _, l in ipairs({ Shop.PASSES, Shop.PRODUCTS }) do for _, q in ipairs(l) do ids[q.key] = q.id end end
+	local rate = Rules.rate(to2.state[1])
+	M.fire(MS.PromptGamePassPurchaseFinished, p2, ids.double, false) run(0.3)
+	check(not to2.state[1].own.double, "closing the Robux window gives nothing")
+	M.fire(MS.PromptGamePassPurchaseFinished, p2, ids.double, true) run(0.3)
+	check(math.abs(Rules.rate(to2.state[1]) / rate - 2) < 0.01, "Double Coins doubles")
+	local c1, out = to2.state[1].coins, nil
+	local function buy(key, id) out = nil env.task.spawn(function() out = call({ PlayerId = 2, ProductId = ids[key], PurchaseId = id }) end) run(1) return out and out.Name end
+	check(buy("c1", "r1") == "PurchaseGranted" and to2.state[1].coins > c1 + Rules.rate(to2.state[1]) * 3500, "a Coin Bag is an hour of pay")
+	local c2 = to2.state[1].coins
+	check(buy("c1", "r1") == "PurchaseGranted" and to2.state[1].coins - c2 < c2 * 0.5 and string.find(M.disk.u2, "r1", 1, true), "the same receipt is never paid twice, and is saved")
+	M.noStore = true local r = buy("boost", "r2") run(8) check(out and out.Name == "NotProcessedYet", "if saving fails Roblox is asked to try again") M.noStore = false
+	check(buy("boost", "r2") == "PurchaseGranted" and Rules.turbo(to2.state[1]), "turbo works")
+	check(math.abs(to2.state[1].x2 - (1.8e9 + M.clock) - 1800) < 30, "and is only added once")
+	check(buy("rush", "r3") == "PurchaseGranted" and to2.rush, "a bought Gold Rush is for everyone")
+	check(string.find(M.disk.u2, '"own"', 1, true) == nil, "passes are asked from Roblox, not kept in the save")
+end
 ask("over")
-if to2.state[1].up.reach == 0 then check(to2.state[1].over == 1 and #to2.state[1].work == 0 and to2.start, "Overdrive starts again with double coins") end
+check(to2.over and to2.over[2] >= 6, "Overdrive gives Volts")
+ask("perk", "drone") to2.drone = nil run(125)
+check(to2.drone ~= nil, "the drone brings a robot: " .. (to2.drone and Rules.name(to2.drone[1]) or "nothing"))
+if to2.state[1].up.reach == 0 then check(to2.state[1].over == 1 and #to2.state[1].work <= 2 and to2.state[1].own.double, "Overdrive starts again and keeps what was paid for") end
 print("Gold Rush and a long run")
 run(260, 0.1)
 check(to2.rush ~= nil, "a Gold Rush came")

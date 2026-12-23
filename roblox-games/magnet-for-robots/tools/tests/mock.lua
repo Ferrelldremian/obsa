@@ -81,6 +81,7 @@ local OK = { float = "number", double = "number", int = "number", int64 = "numbe
 local Methods, make = {}, nil
 local function setProp(o, r, k, v)
 	local p = find(r.c, k)
+	if p and p.t == "Callback" then assert(realtype(v) == "function") M.callbacks = M.callbacks or {} M.callbacks[k] = v return end
 	if not p or p.t ~= "Property" then err(r.c .. " has no property " .. tostring(k)) end
 	if p.ro and not M.free then err(r.c .. "." .. k .. " can't be written by a script") end
 	local want, got = OK[p.v] or p.v, typeof2(v)
@@ -174,6 +175,13 @@ end
 function Methods.FireClient(o, plr, ...) M.sent += 1 if M.others[plr] then return end local a = table.pack(...) for i = 1, a.n do a[i] = copy(a[i]) end task.delay(0.05, function() M.fire(o.OnClientEvent, table.unpack(a, 1, a.n)) end) end
 function Methods.FireAllClients(o, ...) Methods.FireClient(o, M.me, ...) end
 function Methods.FireServer(o, ...) local a = table.pack(...) for i = 1, a.n do a[i] = copy(a[i]) end task.delay(0.05, function() M.fire(o.OnServerEvent, M.me, table.unpack(a, 1, a.n)) end) end
+M.owned = {}
+function Methods.UserOwnsGamePassAsync(_, u, id) task.wait(0.05) return M.owned[u .. ":" .. id] == true end
+function Methods.GetProductInfo(_, id, kind) assert(typeof2(kind) == "EnumItem") task.wait(0.05) return { PriceInRobux = id } end
+function Methods.PromptGamePassPurchase(_, p, id) M.prompt = id end
+function Methods.PromptProductPurchase(_, p, id) M.prompt = id end
+function Methods.GetPlayerByUserId(o, id) for _, p in ipairs(Methods.GetPlayers(o)) do if raw[p].p.UserId == id then return p end end end
+function Methods.BulkMoveTo(_, l, c, m) assert(#l == #c and typeof2(m) == "EnumItem") for i, p in ipairs(l) do assert(typeof2(c[i]) == "CFrame") raw[p].p.CFrame = c[i] end end
 function Methods.BindToClose(_, f) M.closing = f end
 M.disk = {}
 function Methods.GetDataStore(_, n) return { GetAsync = function(_, k) task.wait(0.1) if M.noStore then error("store down") end return M.disk[k] and JSON.decode(M.disk[k]) end, SetAsync = function(_, k, v) task.wait(0.1) if M.noStore then error("store down") end M.disk[k] = JSON.encode(v) end } end

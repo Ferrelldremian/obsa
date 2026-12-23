@@ -4,11 +4,16 @@ Fire a giant magnet at robots, win the tug of war, put them to work, and mix any
 Experience 7207019886, place 87002703389836 (an old private practice game called "Loop", reused on 22 Dec 2026). **Private** until the owner says otherwise.
 Pushing changes in this folder to `main` publishes it (`.github/workflows/roblox-magnet-publish.yml`).
 
-- `src/shared/Rules.lua` rules, prices, names, saving format (same numbers as `games/magnet/core.js`)
+- `src/shared/Rules.lua` rules, prices, names, saving format (started from `games/magnet/core.js`; now has 8 areas, 32 robots, training, Volts and perks, daily gift, quests, 25 goals)
 - `src/shared/RobotData.lua` the robots, made by `node tools/export_models.mjs` from `games/magnet/models.js`. `Robots.lua` builds them from parts
+- `src/shared/Extra.lua` the 8 robots and scenery of the Haunted Arcade and Candy Reactor (Roblox only)
+- `src/shared/Shop.lua` the Robux shop. Put each pass or product id in here once it is made on the Creator Dashboard; 0 = hidden. Nothing random is sold
 - `src/server/World.lua` the map. `Main.server.lua` the game: the server owns all coins and robots and decides every catch
 - `src/client/Client.client.lua` aiming, the tug of war, menus, drawing
 - `python3 tools/build.py` makes `MagnetForRobots.rbxlx`
 - `tools/tests/run.mjs` plays the game outside Roblox in the real Luau engine, checking every name against Roblox's API list. `view.py` draws what it looked like
 
 The tests can't replace playing it in Roblox: physics, sounds, real saving and speed on phones are only seen there.
+
+Words: every label is TextScaled inside its box (see `new` in the client), because Roblox's text size setting makes plain TextSize words bigger than their boxes.
+`node tools/tests/pace.mjs /tmp/lu` plays 14 hours to check the pace: first Overdrive about 80 min, second about 200, sixth about 10 hours.

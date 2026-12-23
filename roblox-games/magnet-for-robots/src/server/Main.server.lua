@@ -2,9 +2,11 @@
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local DataStoreService = game:GetService("DataStoreService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("Rules"))
+local Shop = require(Shared:WaitForChild("Shop"))
 local World = require(script.Parent:WaitForChild("World"))
 
 local rng = Random.new()
@@ -21,16 +23,17 @@ local okStore, store = pcall(function() return DataStoreService:GetDataStore("Ma
 if not okStore then store = nil end
 local people = {} -- player -> { s = save, plot, tug, prize, safe = saving is ok }
 
-local function pack(p) p.s.at = os.time() return p.s end
+local function pack(p) local o = table.clone(p.s) o.at, o.own, o.n = os.time(), nil, nil p.s.at = o.at return o end
 local function save(plr)
 	local p = people[plr]
-	if not p or not p.safe or not store then return end
+	if not p or not p.safe or not store then return false end
 	local data = pack(p)
 	for try = 1, 3 do
 		local ok = pcall(function() store:SetAsync("u" .. plr.UserId, data) end)
-		if ok then return end
+		if ok then return true end
 		task.wait(try)
 	end
+	return false
 end
 
 ---------------------------------------------------------------- robots on the belts, shared by everyone
@@ -74,7 +77,7 @@ local function stats(plr)
 	local p, ls = people[plr], plr:FindFirstChild("leaderstats")
 	if not p or not ls then return end
 	ls.Coins.Value = Rules.short(p.s.coins)
-	ls.Robots.Value = Rules.count(p.s.found)
+	ls.Robots.Value = p.s.n
 	local show = {}
 	for i, b in ipairs(p.s.work) do show[i] = { a = b.a, b = b.b, s = b.s, f = b.f } end
 	plr:SetAttribute("Work", HttpService:JSONEncode(show))
@@ -84,7 +87,7 @@ local function push(plr, withFound)
 	local p = people[plr]
 	if not p then return end
 	local s = p.s
-	remote:FireClient(plr, "state", { coins = s.coins, up = s.up, work = s.work, bag = s.bag, caught = s.caught, best = s.best, over = s.over, goal = s.goal, mixes = s.mixes, total = s.total, missed = s.missed, found = withFound and s.found or nil })
+	remote:FireClient(plr, "state", { coins = s.coins, up = s.up, work = s.work, bag = s.bag, caught = s.caught, best = s.best, over = s.over, goal = s.goal, mixes = s.mixes, total = s.total, missed = s.missed, volts = s.volts, perk = s.perk, day = s.day, streak = s.streak, quest = s.quest, x2 = s.x2, n = s.n, own = s.own, perfect = s.perfect, sold = s.sold, trained = s.trained, gold = s.gold, found = withFound and s.found or nil })
 	stats(plr)
 end
 local function goals(plr)
@@ -101,6 +104,7 @@ local function discover(p, b)
 	local k = Rules.key(b)
 	local new = not p.s.found[k]
 	p.s.found[k] = true
+	if new then p.s.n += 1 end
 	return new
 end
 local function prize(plr, b, mixed)
@@ -115,7 +119,7 @@ local function settle(p)
 	local b = p.prize
 	if not b then return end
 	p.prize = nil
-	if #p.s.work < Rules.slots(p.s) then table.insert(p.s.work, b) elseif #p.s.bag < Rules.BAG then table.insert(p.s.bag, b) else Rules.earn(p.s, Rules.price(p.s, b)) end
+	if #p.s.work < Rules.slots(p.s) then table.insert(p.s.work, b) elseif #p.s.bag < Rules.bag(p.s) then table.insert(p.s.bag, b) else Rules.earn(p.s, Rules.price(p.s, b)) end
 end
 
 ---------------------------------------------------------------- what players can ask for
@@ -160,6 +164,8 @@ function Do.tug(plr, p, won)
 		local got = Rules.roll(g.b.id, Rules.luckOf(p.s.up.luck) * (g.perfect and 2 or 1) * (gold and 2 or 1), rnd)
 		if gold then got.f = math.max(3, got.f) end
 		p.s.caught += 1
+		if g.perfect then p.s.perfect += 1 end
+		if got.f > 2 then p.s.gold += 1 end
 		p.s.best = math.max(p.s.best, Rules.laneZ(g.b.lane))
 		prize(plr, got)
 	else
@@ -175,9 +181,9 @@ function Do.keep(plr, p, how)
 		local i = Rules.lowest(s)
 		local old = s.work[i]
 		s.work[i] = b
-		if #s.bag < Rules.BAG then table.insert(s.bag, old) else Rules.earn(s, Rules.price(s, old)) end
-	elseif how == "bag" and #s.bag < Rules.BAG then table.insert(s.bag, b)
-	elseif how == "sell" then Rules.earn(s, Rules.price(s, b))
+		if #s.bag < Rules.bag(s) then table.insert(s.bag, old) else Rules.earn(s, Rules.price(s, old)) end
+	elseif how == "bag" and #s.bag < Rules.bag(s) then table.insert(s.bag, b)
+	elseif how == "sell" then Rules.earn(s, Rules.price(s, b)) s.sold += 1
 	else p.prize = b settle(p) end
 	p.prize = nil
 	push(plr)
@@ -200,7 +206,7 @@ function Do.move(plr, p, list, i, key)
 	local b = find(p, list, i, key)
 	if not b then return push(plr) end
 	local to = list == "work" and "bag" or "work"
-	if #p.s[to] < (to == "bag" and Rules.BAG or Rules.slots(p.s)) then
+	if #p.s[to] < (to == "bag" and Rules.bag(p.s) or Rules.slots(p.s)) then
 		table.remove(p.s[list], i)
 		table.insert(p.s[to], b)
 	end
@@ -211,7 +217,48 @@ function Do.sell(plr, p, list, i, key)
 	if b then
 		table.remove(p.s[list], i)
 		Rules.earn(p.s, Rules.price(p.s, b))
+		p.s.sold += 1
 	end
+	push(plr)
+end
+function Do.train(plr, p, list, i, key, times)
+	local b = find(p, list, i, key)
+	if not b then return push(plr) end
+	for _ = 1, times == 10 and 10 or 1 do
+		local c = Rules.trainCost(p.s, b)
+		if p.s.coins < c then break end
+		p.s.coins -= c
+		b.l = (b.l or 0) + 1
+		p.s.trained += 1
+	end
+	push(plr)
+end
+function Do.perk(plr, p, k)
+	if type(k) ~= "string" or not Rules.PERK[k] then return end
+	local c = Rules.perkCost(p.s, k)
+	if p.s.volts < c then return end
+	p.s.volts -= c
+	p.s.perk[k] += 1
+	push(plr)
+end
+function Do.gift(plr, p)
+	if p.s.day >= Rules.today() then return end
+	local n, coins, volts = Rules.gift(p.s)
+	p.s.day, p.s.streak = Rules.today(), n
+	Rules.earn(p.s, coins)
+	p.s.volts += volts
+	remote:FireClient(plr, "gift", n, coins, volts)
+	push(plr)
+end
+function Do.quest(plr, p, i)
+	if (i ~= 1 and i ~= 2 and i ~= 3) or not p.s.quest.got or p.s.quest.got[i] then return end
+	local n, to = Rules.questAt(p.s, i)
+	if n < to then return end
+	p.s.quest.got[i] = true
+	local pay = Rules.questPay(p.s)
+	Rules.earn(p.s, pay)
+	p.s.volts += 1
+	remote:FireClient(plr, "quest", pay)
 	push(plr)
 end
 function Do.mix(plr, p, l1, i1, k1, l2, i2, k2)
@@ -226,8 +273,9 @@ function Do.mix(plr, p, l1, i1, k1, l2, i2, k2)
 end
 function Do.over(plr, p)
 	if not Rules.canOver(p.s) or p.prize or p.tug then return end
+	local volts = Rules.voltsFor(p.s)
 	p.s = Rules.overdrive(p.s)
-	remote:FireClient(plr, "over", Rules.mult(p.s))
+	remote:FireClient(plr, "over", p.s.over + 1, volts)
 	push(plr)
 end
 function Do.hello(plr, p) -- the screen is ready: send everything
@@ -248,6 +296,46 @@ remote.OnServerEvent:Connect(function(plr, what, ...)
 	if people[plr] then goals(plr) end
 end)
 
+---------------------------------------------------------------- the Robux shop. Nothing in it is random
+local passById, productById = {}, {}
+for _, q in ipairs(Shop.PASSES) do if q.id > 0 then passById[q.id] = q end end
+for _, q in ipairs(Shop.PRODUCTS) do if q.id > 0 then productById[q.id] = q end end
+local function goldRush() -- used by the clock and by the shop
+	local t = now()
+	rush, rushAt = math.max(rush, t) + 25, t + 220 + rnd() * 90
+	remote:FireAllClients("rush", rush)
+end
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(plr, id, bought)
+	local p, q = people[plr], passById[id]
+	if not p or not q or not bought then return end
+	p.s.own[q.key] = true
+	remote:FireClient(plr, "thanks", q.name)
+	push(plr)
+end)
+MarketplaceService.ProcessReceipt = function(info)
+	local wait, done = Enum.ProductPurchaseDecision.NotProcessedYet, Enum.ProductPurchaseDecision.PurchaseGranted
+	local plr = Players:GetPlayerByUserId(info.PlayerId)
+	local p, q = plr and people[plr], productById[info.ProductId]
+	if not p or not q or not p.safe then return wait end -- Roblox asks again later, so nothing paid for is lost
+	local s, key = p.s, tostring(info.PurchaseId)
+	if not table.find(s.paid, key) then
+		if q.hours then Rules.earn(s, Shop.coins(s, q))
+		elseif q.key == "boost" then s.x2 = math.max(s.x2, os.time()) + 1800
+		elseif q.key == "rush" then goldRush() end
+		table.insert(s.paid, 1, key)
+		while #s.paid > 60 do table.remove(s.paid) end
+		remote:FireClient(plr, "thanks", q.name)
+		push(plr)
+	end
+	return save(plr) and done or wait -- only done once it is safely saved
+end
+local function passes(plr, p)
+	for id, q in pairs(passById) do
+		local ok, has = pcall(function() return MarketplaceService:UserOwnsGamePassAsync(plr.UserId, id) end)
+		if ok and has then p.s.own[q.key] = true end
+	end
+end
+
 ---------------------------------------------------------------- joining and leaving
 local taken = {}
 local function plotLabel(i, text)
@@ -267,7 +355,10 @@ local function join(plr)
 	end
 	if not plr.Parent then return end
 	local s = Rules.load(ok and data or nil)
+	Rules.newDay(s)
 	local p = { s = s, safe = ok and store ~= nil, plot = 0, budget = 30 }
+	passes(plr, p)
+	if not plr.Parent then return end
 	if s.at > 0 then
 		local n = math.floor(Rules.away(s, os.time() - s.at))
 		if n >= 5 then Rules.earn(s, n) p.away = n end
@@ -314,8 +405,7 @@ task.spawn(function()
 		beltStep(dt)
 		local t = now()
 		if t > rushAt then
-			rush, rushAt = t + 25, t + 220 + rnd() * 90
-			remote:FireAllClients("rush", rush)
+			goldRush()
 		end
 		for plr, p in pairs(people) do
 			p.budget = math.min(30, p.budget + dt * 15)
@@ -331,6 +421,20 @@ task.spawn(function()
 		for plr, p in pairs(people) do
 			Rules.earn(p.s, Rules.rate(p.s) * dt)
 			goals(plr)
+			local l = p.s.perk.drone
+			if l > 0 then -- the helper drone brings one in from the furthest area you can reach
+				p.drone = (p.drone or Rules.droneTime(l)) - dt
+				if p.drone <= 0 then
+					p.drone = Rules.droneTime(l)
+					local got = Rules.roll(Rules.spawn(Rules.zoneAt(Rules.reachOf(p.s.up.reach) - 1), rnd), Rules.luckOf(p.s.up.luck), rnd)
+					local new = discover(p, got)
+					local kept = #p.s.work < Rules.slots(p.s) and "work" or #p.s.bag < Rules.bag(p.s) and "bag" or nil
+					if kept then table.insert(p.s[kept], got) else Rules.earn(p.s, Rules.price(p.s, got)) end
+					remote:FireClient(plr, "drone", got, new, kept or "sold")
+					push(plr)
+				end
+			end
+			if n % 30 == 0 and Rules.newDay(p.s) then push(plr) end
 			if n % 4 == 0 then
 				plr.leaderstats.Coins.Value = Rules.short(p.s.coins)
 				remote:FireClient(plr, "coins", p.s.coins)

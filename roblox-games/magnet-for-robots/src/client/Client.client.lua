@@ -10,8 +10,10 @@ local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("Rules"))
-local Data = require(Shared:WaitForChild("RobotData"))
+local Data = require(Shared:WaitForChild("Extra"))
 local Robots = require(Shared:WaitForChild("Robots"))
+local Shop = require(Shared:WaitForChild("Shop"))
+local MarketplaceService = game:GetService("MarketplaceService")
 local me = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Magnet")
 local map = workspace:WaitForChild("Map")
@@ -53,14 +55,37 @@ local function tune(notes) for i, n in ipairs(notes) do snd("ping", n, 0.35, (i 
 ---------------------------------------------------------------- building the screen
 local FONT, BOLD = Enum.Font.FredokaOne, Enum.Font.GothamBold
 local INK, CARD, HOT, GREEN, WHITE = hex("241a3d"), hex("33265a"), hex("ffb52e"), hex("45e07b"), Color3.new(1, 1, 1)
+-- Every word is TextScaled: it always fits its box, on any screen and with any text size setting. TextSize is only the size we aim for;
+-- the padding around the words is worked out from it.
+local function tall(o) -- how high a box is, in the units the screen was drawn in
+	local y = o.Size.Y
+	if y.Scale == 0 then return y.Offset end
+	local up = o.Parent
+	local h = up and up:IsA("GuiObject") and tall(up)
+	return h and h > 0 and h * y.Scale + y.Offset or 0
+end
 local function new(class, parent, props)
 	local o = Instance.new(class)
+	local words, h, want = o:IsA("TextLabel") or o:IsA("TextButton"), props and props.H, 18
 	if o:IsA("GuiObject") then o.BorderSizePixel = 0 o.BackgroundColor3 = INK end
-	if o:IsA("TextLabel") or o:IsA("TextButton") then o.Font = FONT o.TextColor3 = WHITE o.TextSize = 18 o.Text = "" end
+	if words then o.Font = FONT o.TextColor3 = WHITE o.Text = "" o.TextScaled = true o.TextWrapped = true end
 	if o:IsA("TextLabel") then o.BackgroundTransparency = 1 end
 	if o:IsA("TextButton") then o.AutoButtonColor = true end
-	for k, v in pairs(props or {}) do o[k] = v end
+	for k, v in pairs(props or {}) do if k == "TextSize" then want = v elseif k ~= "H" then o[k] = v end end
 	o.Parent = parent
+	if words and (o:IsA("TextLabel") or o.Text ~= "") then
+		h = h or tall(o)
+		local v = h > 0 and math.clamp((1 - want * 1.18 / h) / 2, 0, 0.42) or 0
+		local side = o.BackgroundTransparency < 1 and 0.07 or 0.005
+		local q = Instance.new("UIPadding")
+		q.PaddingTop, q.PaddingBottom, q.PaddingLeft, q.PaddingRight = UDim.new(v, 0), UDim.new(v, 0), UDim.new(side, 0), UDim.new(side, 0)
+		q.Parent = o
+	end
+	if o:IsA("TextButton") and o.BackgroundTransparency < 1 then -- a little shine
+		local q = Instance.new("UIGradient")
+		q.Color, q.Rotation = ColorSequence.new(WHITE, Color3.new(0.76, 0.74, 0.82)), 90
+		q.Parent = o
+	end
 	return o
 end
 local function round(o, r) new("UICorner", o, { CornerRadius = UDim.new(0, r or 14) }) return o end
@@ -73,18 +98,17 @@ local function scaled(o) table.insert(scales, new("UIScale", o)) return o end
 local U = {}
 -- the whole screen is the aiming pad while you hunt
 U.pad = new("TextButton", under, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, AutoButtonColor = false, Visible = false, Active = true, Modal = true })
-U.coins = scaled(edge(round(new("Frame", gui, { Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(200, 62), BackgroundTransparency = 0.15 }), 16)))
+U.coins = scaled(edge(round(new("Frame", gui, { Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(210, 62), BackgroundTransparency = 0.15 }), 16)))
 U.coinN = new("TextLabel", U.coins, { Position = UDim2.fromOffset(44, 5), Size = UDim2.new(1, -50, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 28, Text = "0" })
 round(new("Frame", U.coins, { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = hex("ffc21f") }), 12)
 U.rate = new("TextLabel", U.coins, { Position = UDim2.fromOffset(14, 36), Size = UDim2.new(1, -20, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 14, TextColor3 = hex("ffe3a1") })
-U.goal = scaled(edge(round(new("Frame", gui, { Position = UDim2.fromOffset(12, 78), Size = UDim2.fromOffset(270, 46), BackgroundTransparency = 0.25 }), 14)))
-U.goalT = new("TextLabel", U.goal, { Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 14, TextTruncate = Enum.TextTruncate.AtEnd })
+U.goal = scaled(edge(round(new("Frame", gui, { Position = UDim2.fromOffset(12, 78), Size = UDim2.fromOffset(300, 50), BackgroundTransparency = 0.25 }), 14)))
+U.goalT = new("TextLabel", U.goal, { Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 24), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 17 })
 local track = round(new("Frame", U.goal, { Position = UDim2.new(0, 12, 1, -15), Size = UDim2.new(1, -24, 0, 7), BackgroundColor3 = WHITE, BackgroundTransparency = 0.8 }), 4)
 U.goalB = round(new("Frame", track, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = HOT }), 4)
 U.mute = scaled(edge(round(new("TextButton", gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 8), Size = UDim2.fromOffset(92, 44), BackgroundTransparency = 0.15, Text = "Sound on", TextSize = 15 }), 14)))
-U.hint = scaled(edge(round(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -104), Size = UDim2.fromOffset(0, 46), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 0.1, Font = BOLD, TextSize = 18, Visible = false }), 14), HOT, 0))
-new("UIPadding", U.hint, { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18) })
-U.flash = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.27), Size = UDim2.fromOffset(900, 110), BackgroundTransparency = 1, ZIndex = 20 }))
+U.hint = scaled(edge(round(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -104), Size = UDim2.fromOffset(400, 48), BackgroundTransparency = 0.1, Font = BOLD, TextSize = 20, Visible = false }), 14), HOT, 0))
+U.flash = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.27), Size = UDim2.fromOffset(720, 110), BackgroundTransparency = 1, ZIndex = 20 }))
 U.flashT = outline(new("TextLabel", U.flash, { Size = UDim2.new(1, 0, 0, 66), TextSize = 58, TextTransparency = 1, ZIndex = 20 }), 3)
 U.flashS = outline(new("TextLabel", U.flash, { Position = UDim2.fromOffset(0, 68), Size = UDim2.new(1, 0, 0, 30), Font = BOLD, TextSize = 21, TextTransparency = 1, ZIndex = 20 }), 2)
 local flashN = 0
@@ -107,24 +131,26 @@ end
 local hintUntil = 0
 local function hint(t, secs)
 	U.hint.Text = t or ""
+	U.hint.Size = UDim2.fromOffset(math.clamp(#(t or "") * 11.5 + 50, 180, 690), 48)
 	U.hint.Visible = t ~= nil and t ~= ""
 	hintUntil = secs and os.clock() + secs or 0
 end
 -- buttons along the bottom
-U.tabs = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(560, 78), BackgroundTransparency = 1, Visible = false }))
+U.tabs = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(730, 82), BackgroundTransparency = 1, Visible = false }))
 new("UIListLayout", U.tabs, { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
-local TABS = { { "hunt", "HUNT", "ff6b6b" }, { "work", "WORK", "ffb52e" }, { "up", "BOOST", "45e07b" }, { "mix", "MIX", "5ad1ff" }, { "book", "BOOK", "c79bff" } }
+local TABS = { { "hunt", "HUNT", "ff6b6b" }, { "work", "WORK", "ffb52e" }, { "up", "BOOST", "45e07b" }, { "mix", "MIX", "5ad1ff" }, { "book", "BOOK", "c79bff" }, { "quest", "QUESTS", "ff9d4d" }, { "shop", "SHOP", "ffe45c" } }
 U.tab = {}
 for i, t in ipairs(TABS) do
-	local b = round(new("TextButton", U.tabs, { Size = UDim2.fromOffset(104, 74), BackgroundColor3 = hex(t[3]), TextColor3 = hex("1d1433"), Text = t[2], TextSize = 24, LayoutOrder = i }), 18)
+	local b = round(new("TextButton", U.tabs, { Size = UDim2.fromOffset(94, 80), BackgroundColor3 = hex(t[3]), LayoutOrder = i, Visible = t[1] ~= "shop" or Shop.any() }), 18)
+	local word = new("TextLabel", b, { Position = UDim2.new(0, 3, 1, -28), Size = UDim2.new(1, -6, 0, 25), TextColor3 = hex("1d1433"), Text = t[2], TextSize = 20, ZIndex = 2 })
 	local dot = round(new("TextLabel", b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -6), Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 0, BackgroundColor3 = hex("ff3b5c"), Font = BOLD, TextSize = 16, Visible = false, ZIndex = 3 }), 14)
 	local ring = new("UIStroke", b, { Color = WHITE, Thickness = 3, Enabled = false, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
-	U.tab[t[1]] = { b = b, dot = dot, ring = ring }
+	U.tab[t[1]] = { b = b, dot = dot, ring = ring, word = word }
 end
 -- how far down the canyon you're looking
-U.depth = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.46, 0), Size = UDim2.fromOffset(52, 300), ClipsDescendants = true, Visible = false }), 14), WHITE, 0.6))
+U.depth = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.46, 0), Size = UDim2.fromOffset(54, 344), ClipsDescendants = true, Visible = false }), 14), WHITE, 0.6))
 U.zone = {}
-for i, z in ipairs(Rules.ZONES) do U.zone[i] = outline(new("TextButton", U.depth, { Position = UDim2.fromScale(0, (6 - i) / 6), Size = UDim2.fromScale(1, 1 / 6), BackgroundColor3 = hex(z.c), Text = tostring(i), TextSize = 20 }), 1) end
+for i, z in ipairs(Rules.ZONES) do U.zone[i] = outline(new("TextButton", U.depth, { Position = UDim2.fromScale(0, (#Rules.ZONES - i) / #Rules.ZONES), Size = UDim2.fromScale(1, 1 / #Rules.ZONES), BackgroundColor3 = hex(z.c), Text = tostring(i), TextSize = 20 }), 1) end
 U.mark = new("Frame", U.depth, { AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(1, 0, 0, 5), BackgroundColor3 = WHITE, ZIndex = 4 })
 -- the tug of war
 U.tug = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(480, 176), BackgroundTransparency = 1, Visible = false }))
@@ -144,24 +170,29 @@ U.x = round(new("TextButton", U.sheet, { AnchorPoint = Vector2.new(1, 0), Positi
 U.body = new("ScrollingFrame", U.sheet, { Position = UDim2.fromOffset(12, 58), Size = UDim2.new(1, -24, 1, -68), BackgroundTransparency = 1, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y })
 new("UIListLayout", U.body, { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center })
 -- what you caught
-U.got = new("Frame", gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex("1a1033"), BackgroundTransparency = 0.25, Visible = false, Active = true, ZIndex = 10 })
-U.gotBox = scaled(new("Frame", U.got, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 580), BackgroundTransparency = 1, ZIndex = 10 }))
+local over = new("ScreenGui", me.PlayerGui, { Name = "MagnetGot", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.None, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 10 })
+U.got = new("Frame", over, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex("1a1033"), BackgroundTransparency = 0.2, Visible = false, Active = true, ZIndex = 10 })
+U.gotBox = (new("Frame", U.got, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 580), BackgroundTransparency = 1, ZIndex = 10 }))
+U.gotScale = new("UIScale", U.gotBox)
+U.rays = {}
+for i = 1, 7 do U.rays[i] = new("Frame", U.gotBox, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(320, 150), Size = UDim2.fromOffset(760, 34), BackgroundTransparency = 0.86, ZIndex = 9 }) end
 U.gotRing = round(new("Frame", U.gotBox, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(300, 300), ZIndex = 10 }), 150)
-U.gotView = new("ViewportFrame", U.gotBox, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -10), Size = UDim2.fromOffset(340, 320), BackgroundTransparency = 1, Ambient = Color3.fromRGB(150, 140, 170), LightColor = Color3.fromRGB(255, 245, 225), LightDirection = Vector3.new(-0.5, -1, -0.8), ZIndex = 11 })
-U.gotNew = round(new("TextLabel", U.gotBox, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 310), Size = UDim2.fromOffset(170, 32), BackgroundTransparency = 0, BackgroundColor3 = hex("ff3b5c"), Text = "NEW ROBOT!", TextSize = 21, ZIndex = 11 }), 12)
+U.gotView = new("ViewportFrame", U.gotBox, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -10), Size = UDim2.fromOffset(340, 320), BackgroundTransparency = 1, Ambient = Color3.fromRGB(118, 110, 138), LightColor = Color3.fromRGB(255, 245, 225), LightDirection = Vector3.new(-0.5, -1, -0.8), ZIndex = 11 })
+U.gotNew = round(new("TextLabel", U.gotBox, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 310), Size = UDim2.fromOffset(270, 34), BackgroundTransparency = 0, BackgroundColor3 = hex("ff3b5c"), Text = "NEW! +1% COINS FOREVER", TextSize = 21, ZIndex = 11 }), 12)
 U.gotR = outline(new("TextLabel", U.gotBox, { Position = UDim2.fromOffset(0, 344), Size = UDim2.new(1, 0, 0, 26), TextSize = 23, ZIndex = 11 }))
-U.gotN = outline(new("TextLabel", U.gotBox, { Position = UDim2.fromOffset(0, 370), Size = UDim2.new(1, 0, 0, 56), TextSize = 50, TextScaled = true, ZIndex = 11 }), 3)
+U.gotN = outline(new("TextLabel", U.gotBox, { Position = UDim2.fromOffset(0, 370), Size = UDim2.new(1, 0, 0, 56), TextSize = 46, ZIndex = 11 }), 3)
 U.gotE = outline(new("TextLabel", U.gotBox, { Position = UDim2.fromOffset(0, 428), Size = UDim2.new(1, 0, 0, 28), Font = BOLD, TextSize = 21, TextColor3 = hex("ffe08a"), ZIndex = 11 }))
 U.gotRow = new("Frame", U.gotBox, { Position = UDim2.fromOffset(0, 472), Size = UDim2.new(1, 0, 0, 84), BackgroundTransparency = 1, ZIndex = 11 })
 new("UIListLayout", U.gotRow, { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder })
 local function fit()
 	local v = cam.ViewportSize
-	local k = math.clamp(math.min(v.Y / 660, v.X / 900), 0.45, 1.25)
-	if v.X < v.Y then k = math.clamp(v.X / 640, 0.45, 1.25) end
+	local k = math.clamp(math.min(v.Y / 580, v.X / 1000), 0.4, 1.3)
+	if v.X < v.Y then k = math.clamp(v.X / 750, 0.4, 1.3) end
+	U.gotScale.Scale = math.clamp(math.min(v.Y / 590, v.X / 670), 0.4, 1.35)
 	for _, s in ipairs(scales) do s.Scale = k end
-	local high = math.min(440, v.Y / k - 200)
+	local high = math.min(470, v.Y / k - 175)
 	U.sheet.Size = UDim2.fromOffset(620, high)
-	U.goal.Position, U.hint.Position, U.sheet.Position = UDim2.fromOffset(12, 16 + 62 * k), UDim2.new(0.5, 0, 1, -100 * k), UDim2.new(0.5, 0, 1, -98 * k)
+	U.goal.Position, U.hint.Position, U.sheet.Position = UDim2.fromOffset(12, 14 + 62 * k), UDim2.new(0.5, 0, 1, -104 * k), UDim2.new(0.5, 0, 1, -102 * k)
 end
 cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 fit()
@@ -170,7 +201,7 @@ fit()
 local function picture(parent, bot, props, plainSize)
 	local v = new("ViewportFrame", parent, props)
 	v.BackgroundTransparency = 1
-	v.Ambient, v.LightColor, v.LightDirection = Color3.fromRGB(165, 155, 185), Color3.fromRGB(255, 245, 225), Vector3.new(-0.5, -1, -0.8)
+	v.Ambient, v.LightColor, v.LightDirection = Color3.fromRGB(128, 120, 148), Color3.fromRGB(255, 245, 225), Vector3.new(-0.5, -1, -0.8)
 	local m = Robots.make(bot, 1, plainSize ~= false)
 	m:PivotTo(CFrame.Angles(0, 0.4, 0))
 	m.Parent = v
@@ -179,25 +210,68 @@ local function picture(parent, bot, props, plainSize)
 	v.CurrentCamera = c
 	return v, m
 end
+local function snap(parent, parts, props) -- a small picture of a thing that isn't a robot
+	local v = new("ViewportFrame", parent, props)
+	v.BackgroundTransparency = 1
+	v.Ambient, v.LightColor, v.LightDirection = Color3.fromRGB(140, 132, 160), Color3.fromRGB(255, 245, 225), Vector3.new(-0.5, -1, -0.8)
+	Robots.static(parts, CFrame.Angles(0, 0.45, 0), 1, v, false)
+	v.CurrentCamera = new("Camera", v, { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(0, 0.7, 3.3), Vector3.new(0, 0.5, 0)) })
+	return v
+end
+do
+	local at = { Position = UDim2.fromOffset(12, -8), Size = UDim2.new(1, -24, 1, -18) }
+	local up = {}
+	for i, q in ipairs(Data.MAGNET) do up[i] = table.clone(q) up[i][3] += 0.55 end
+	snap(U.tab.hunt.b, up, at)
+	for t, bot in pairs({ work = { a = "toaster" }, up = { a = "rocket" }, mix = { a = "donut", b = "crab" }, book = { a = "king" } }) do picture(U.tab[t].b, { a = bot.a, b = bot.b, s = 1, f = 1 }, at) end
+	snap(U.tab.quest.b, { { "b", 0, 0.42, 0, 1.05, 0.8, 1.05, "ff4b4b" }, { "b", 0, 0.86, 0, 1.2, 0.22, 1.2, "ff6b6b" }, { "b", 0, 0.5, 0, 0.24, 1, 1.24, "ffe45c" }, { "b", 0, 0.5, 0, 1.24, 1, 0.24, "ffe45c" }, { "s", -0.2, 1.08, 0, 0.42, 0.26, 0.26, "ffe45c", 0, 0, 0.5 }, { "s", 0.2, 1.08, 0, 0.42, 0.26, 0.26, "ffe45c", 0, 0, -0.5 } }, at)
+	snap(U.tab.shop.b, { { "c", 0, 0.5, 0, 1.2, 0.24, 1.2, "ffb01f", 1.571 }, { "c", 0, 0.5, 0.05, 0.92, 0.24, 0.92, "ffe27a", 1.571 }, { "b", 0, 0.5, 0.17, 0.2, 0.5, 0.08, "e08a00" } }, at)
+end
 local FCOL = { nil, "cfe0f5", "ffcf3f", "2dffab", "ff6bf2" }
 local function cell(parent, bot, order, click, on)
 	local c = round(new("TextButton", parent, { BackgroundColor3 = on and hex("5a45a0") or CARD, LayoutOrder = order, AutoButtonColor = click ~= nil }), 14)
 	if on then edge(c, WHITE, 0, 3) end
 	picture(c, bot, { Size = UDim2.new(1, 0, 1, -44) })
 	if FCOL[bot.f] then round(new("Frame", c, { Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = hex(FCOL[bot.f]) }), 7) end
-	new("TextLabel", c, { Position = UDim2.new(0, 3, 1, -46), Size = UDim2.new(1, -6, 0, 26), Font = BOLD, TextSize = 12, TextWrapped = true, Text = Rules.name(bot) })
-	new("TextLabel", c, { Position = UDim2.new(0, 0, 1, -20), Size = UDim2.new(1, 0, 0, 16), Font = BOLD, TextSize = 13, TextColor3 = hex("ffe08a"), Text = short(Rules.income(bot) * Rules.mult(st)) .. "/s" })
+	new("TextLabel", c, { Position = UDim2.new(0, 4, 1, -47), Size = UDim2.new(1, -8, 0, 28), Font = BOLD, TextSize = 24, Text = Rules.name(bot) })
+	if bot.l then outline(new("TextLabel", c, { Position = UDim2.new(1, -52, 0, 4), Size = UDim2.fromOffset(46, 18), Font = BOLD, TextSize = 15, TextColor3 = hex("9dffb0"), Text = "Lv " .. bot.l }), 1) end
+	new("TextLabel", c, { Position = UDim2.new(0, 0, 1, -20), Size = UDim2.new(1, 0, 0, 18), Font = BOLD, TextSize = 15, TextColor3 = hex("ffe08a"), Text = short(Rules.income(bot) * Rules.mult(st)) .. "/s" })
 	if click then c.Activated:Connect(click) end
 	return c
 end
-local function blank(parent, text, order) return edge(round(new("TextLabel", parent, { Font = BOLD, TextSize = 13, Text = text, TextTransparency = 0.3, LayoutOrder = order, TextWrapped = true }), 14), WHITE, 0.75) end
+local function blank(parent, text, order) return edge(round(new("TextLabel", parent, { H = 120, Font = BOLD, TextSize = 34, Text = text, TextTransparency = 0.3, LayoutOrder = order }), 14), WHITE, 0.75) end
 local function grid(order, n, w, h)
 	local f = new("Frame", U.body, { Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = order })
 	new("UIGridLayout", f, { CellSize = UDim2.fromOffset(w or 108, h or 132), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, FillDirectionMaxCells = n or 5, HorizontalAlignment = Enum.HorizontalAlignment.Center })
 	return f
 end
-local function say(text, order, c, size) return new("TextLabel", U.body, { Size = UDim2.new(1, -16, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = size and FONT or BOLD, TextSize = size or 15, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = c or hex("d8cff2"), Text = text, LayoutOrder = order }) end
+local function say(text, order, c, size)
+	local z = size or 16
+	local lines = 0
+	for _, l in ipairs(string.split(text, "\n")) do lines += math.max(1, math.ceil(#l * z * 0.56 / 580)) end
+	return new("TextLabel", U.body, { Size = UDim2.new(1, -16, 0, math.ceil(lines * z * 1.28)), Font = size and FONT or BOLD, TextSize = lines * z * 1.1, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = c or hex("d8cff2"), Text = text, LayoutOrder = order })
+end
 local function wide(text, order, c, click, off) local b = round(new("TextButton", U.body, { Size = UDim2.new(1, -16, 0, 56), BackgroundColor3 = off and hex("4a3f6b") or c, TextColor3 = off and hex("b9b0d0") or hex("06321a"), Text = text, TextSize = 24, LayoutOrder = order, AutoButtonColor = not off }), 16) b.Activated:Connect(function() if not off then click(b) end end) return b end
+
+local function two(order, ...) -- two buttons side by side: { text, colour, click, off }
+	local f = new("Frame", U.body, { Size = UDim2.new(1, -16, 0, 56), BackgroundTransparency = 1, LayoutOrder = order })
+	for i, q in ipairs({ ... }) do
+		local b = round(new("TextButton", f, { Position = UDim2.new((i - 1) * 0.5, i == 2 and 5 or 0, 0, 0), Size = UDim2.new(0.5, -5, 1, 0), BackgroundColor3 = q[4] and hex("4a3f6b") or q[2], TextColor3 = q[4] and hex("b9b0d0") or hex("06321a"), Text = q[1], TextSize = 23, AutoButtonColor = not q[4] }), 16)
+		b.Activated:Connect(function() if q[4] then snd("click", 0.7) else q[3]() end end)
+	end
+end
+local function item(order, o) -- one line in a list: o = { name, d, now, c, text, can, click, k = how full (0 to 1) }
+	local f = round(new("Frame", U.body, { Size = UDim2.new(1, -16, 0, 80), BackgroundColor3 = CARD, LayoutOrder = order }), 18)
+	round(new("Frame", f, { Position = UDim2.fromOffset(12, 13), Size = UDim2.fromOffset(12, 54), BackgroundColor3 = hex(o.c) }), 6)
+	new("TextLabel", f, { Position = UDim2.fromOffset(38, 7), Size = UDim2.new(1, -198, 0, 28), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 23, Text = o.name })
+	new("TextLabel", f, { Position = UDim2.fromOffset(38, 34), Size = UDim2.new(1, -198, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 15, TextColor3 = hex("d8cff2"), Text = o.d })
+	if o.k then
+		local bar = round(new("Frame", f, { Position = UDim2.fromOffset(38, 60), Size = UDim2.new(1, -204, 0, 9), BackgroundColor3 = WHITE, BackgroundTransparency = 0.8 }), 5)
+		round(new("Frame", bar, { Size = UDim2.fromScale(math.clamp(o.k, 0, 1), 1), BackgroundColor3 = hex(o.c) }), 5)
+	elseif o.now then new("TextLabel", f, { Position = UDim2.fromOffset(38, 54), Size = UDim2.new(1, -198, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 15, TextColor3 = hex(o.c), Text = o.now }) end
+	local b = round(new("TextButton", f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(136, 54), BackgroundColor3 = o.can and GREEN or hex("4a3f6b"), TextColor3 = o.can and hex("06321a") or hex("b9b0d0"), Text = o.text, TextSize = 24, AutoButtonColor = o.can }), 14)
+	b.Activated:Connect(function() if o.can then o.click() else snd("click", 0.7) end end)
+end
 
 ---------------------------------------------------------------- menus
 local draw, ui, stopHunt, startHunt = nil, nil, nil, nil
@@ -217,32 +291,75 @@ function Draw.up()
 	U.title.Text = "Boosts"
 	if Rules.canOver(st) then
 		local sure = false
-		wide("OVERDRIVE: start again with +100% coins", 0, hex("ff6bf2"), function(b)
+		wide("OVERDRIVE: start again, earn more, get " .. Rules.voltsFor(st) .. " Volts", 0, hex("ff6bf2"), function(b)
 			if not sure then sure = true b.Text = "Coins, boosts and robots go. Sure?" return end
 			send("over")
 			close()
 		end)
-		say("You keep your robot book, and every coin you earn is worth more forever.", 1)
+		local z = st.over < 2 and Rules.ZONES[7 + st.over].name
+		say("You keep your robot book, Volts and perks. All coins go from x" .. 1 + st.over .. " to x" .. 2 + st.over .. (z and ", and the " .. z .. " opens." or "."), 1)
 	end
 	for i, k in ipairs(Rules.UPS) do
 		local u, l, c = Rules.UP[k], st.up[k], Rules.upCost(st, k)
 		local top = c == math.huge
-		local f = round(new("Frame", U.body, { Size = UDim2.new(1, -16, 0, 78), BackgroundColor3 = CARD, LayoutOrder = 1 + i }), 18)
-		round(new("Frame", f, { Position = UDim2.fromOffset(12, 13), Size = UDim2.fromOffset(12, 52), BackgroundColor3 = hex(u.c) }), 6)
-		new("TextLabel", f, { Position = UDim2.fromOffset(38, 8), Size = UDim2.new(1, -190, 0, 26), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 23, Text = u.n })
-		new("TextLabel", f, { Position = UDim2.fromOffset(38, 34), Size = UDim2.new(1, -190, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 14, TextColor3 = hex("d8cff2"), Text = u.d })
-		new("TextLabel", f, { Position = UDim2.fromOffset(38, 53), Size = UDim2.new(1, -190, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 14, TextColor3 = hex(u.c), Text = u.show(l) .. (top and "" or "  >  " .. u.show(l + 1)) })
-		local can = not top and G.coins() >= c
-		local b = round(new("TextButton", f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(128, 52), BackgroundColor3 = can and GREEN or hex("4a3f6b"), TextColor3 = can and hex("06321a") or hex("b9b0d0"), Text = top and "MAX" or short(c), TextSize = 23, AutoButtonColor = can }), 14)
-		b.Activated:Connect(function()
-			if top or G.coins() < c then snd("click", 0.7) return end
+		item(1 + i, { name = u.n, d = u.d, c = u.c, now = u.show(l) .. (top and "" or "  >  " .. u.show(l + 1)), text = top and "MAX" or short(c), can = not top and G.coins() >= c, click = function()
+			if G.coins() < c then return end
 			send("buy", k)
 			snd("ping", 1.2, 0.4)
 			snd("ping", 1.6, 0.3, 0.08)
 			if k == "reach" then G.aimD = math.max(G.aimD, math.min(Rules.reachOf(l + 1) - 2, G.aimD + 10)) end
-		end)
+		end })
+	end
+	say("Perks: you have " .. st.volts .. " Volts", 10, hex("ffe45c"), 24)
+	say("Volts come from quests, daily gifts and Overdrives. Perks stay forever.", 11)
+	for i, k in ipairs(Rules.PERKS) do
+		local u, l, c = Rules.PERK[k], st.perk[k], Rules.perkCost(st, k)
+		local top = c == math.huge
+		item(11 + i, { name = u.n, d = u.d, c = u.c, now = u.show(l) .. (top and "" or "  >  " .. u.show(l + 1)), text = top and "MAX" or c .. (c == 1 and " Volt" or " Volts"), can = not top and st.volts >= c, click = function() send("perk", k) tune({ 1, 1.5, 2 }) end })
 	end
 end
+local function clockOf(n) return n >= 3600 and string.format("%d h %d min", n // 3600, n % 3600 // 60) or string.format("%d min", math.max(1, n // 60)) end
+function Draw.quest()
+	U.title.Text = "Quests"
+	local free = st.day < Rules.today()
+	local n, coins, volts = Rules.gift(st)
+	item(1, { name = "Daily gift, day " .. (free and n or st.streak) .. " of 7", c = "ff4b4b", d = free and short(coins) .. " coins and " .. volts .. (volts == 1 and " Volt" or " Volts") or "Come back tomorrow for a bigger one", now = "Day 4 has 2 Volts, day 7 has 5", text = free and "OPEN" or "DONE", can = free, click = function() send("gift") end })
+	say("Today's jobs. New ones in " .. clockOf(86400 - os.time() % 86400), 2, WHITE, 20)
+	if st.quest.got then
+		for i = 1, 3 do
+			local have, to, text = Rules.questAt(st, i)
+			local done = have >= to
+			item(2 + i, { name = text, c = ({ "5ad1ff", "45e07b", "ff6bf2" })[i], d = math.floor(have) .. " of " .. to .. ". Pays " .. short(Rules.questPay(st)) .. " coins and 1 Volt", k = have / to, text = st.quest.got[i] and "DONE" or done and "CLAIM" or "NOT YET", can = done and not st.quest.got[i], click = function() send("quest", i) end })
+		end
+	end
+	local g = Rules.GOALS[st.goal]
+	if g then
+		say(string.format("Big goal %d of %d", st.goal, #Rules.GOALS), 8, WHITE, 20)
+		item(9, { name = g.t, c = "ffd23f", d = "Pays " .. short(g.pay) .. " coins by itself", k = g.n(st) / g.to, text = math.floor(math.clamp(g.n(st) / g.to, 0, 1) * 100) .. "%", can = false })
+	end
+end
+local prices = {}
+function Draw.shop()
+	U.title.Text = "Shop"
+	local R = utf8.char(0xE002) -- the Robux sign
+	if Rules.turbo(st) then say("Turbo is on: 2x coins for " .. clockOf(st.x2 - os.time()), 0, hex("9dffb0"), 20) end
+	say("Everything here is optional, and nothing is random.", 1)
+	for i, q in ipairs(Shop.PASSES) do if q.id > 0 then
+		local has = st.own[q.key] == true
+		item(1 + i, { name = q.name, d = q.d, c = q.c, text = has and "OWNED" or R .. " " .. (prices[q.id] or q.robux), can = not has, click = function() MarketplaceService:PromptGamePassPurchase(me, q.id) end })
+	end end
+	for i, q in ipairs(Shop.PRODUCTS) do if q.id > 0 then
+		item(10 + i, { name = q.name, d = q.d, now = q.hours and "Right now: " .. short(Shop.coins(st, q)) .. " coins" or nil, c = q.c, text = R .. " " .. (prices[q.id] or q.robux), can = true, click = function() MarketplaceService:PromptProductPurchase(me, q.id) end })
+	end end
+end
+task.spawn(function() -- the real prices, straight from Roblox
+	for list, kind in pairs({ PASSES = Enum.InfoType.GamePass, PRODUCTS = Enum.InfoType.Product }) do
+		for _, q in ipairs(Shop[list]) do if q.id > 0 then
+			local ok, info = pcall(function() return MarketplaceService:GetProductInfo(q.id, kind) end)
+			if ok and info and info.PriceInRobux then prices[q.id] = info.PriceInRobux end
+		end end
+	end
+end)
 function Draw.work()
 	U.title.Text = "Workshop"
 	if G.one then
@@ -251,12 +368,16 @@ function Draw.work()
 		if b and Rules.key(b) == G.one[3] then
 			local f = new("Frame", U.body, { Size = UDim2.new(1, -16, 0, 170), BackgroundTransparency = 1, LayoutOrder = 1 })
 			picture(f, b, { Size = UDim2.fromOffset(180, 170) })
-			new("TextLabel", f, { Position = UDim2.fromOffset(200, 30), Size = UDim2.new(1, -200, 0, 40), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 30, TextWrapped = true, Text = Rules.name(b) })
-			new("TextLabel", f, { Position = UDim2.fromOffset(200, 76), Size = UDim2.new(1, -200, 0, 50), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = BOLD, TextSize = 16, TextColor3 = hex("d8cff2"), Text = "Earns " .. short(Rules.income(b) * Rules.mult(st)) .. " a second" .. (b.b and "\n" .. Rules.BY[b.a].name .. " + " .. Rules.BY[b.b].name or "") })
-			local room = list == "bag" and #st.work < Rules.slots(st) or list == "work" and #st.bag < Rules.BAG
-			wide(list == "bag" and (room and "PUT TO WORK" or "WORK SPOTS FULL") or room and "PUT IN BAG" or "BAG FULL", 2, GREEN, function() send("move", list, i, G.one[3]) snd("click") G.one = nil end, not room)
-			wide("SELL  +" .. short(Rules.price(st, b)), 3, HOT, function() send("sell", list, i, G.one[3]) snd("ping", 1.5) G.one = nil end)
-			wide("BACK", 4, hex("8d7fc0"), function() G.one = nil draw() end)
+			new("TextLabel", f, { Position = UDim2.fromOffset(200, 30), Size = UDim2.new(1, -200, 0, 40), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 30, Text = Rules.name(b) })
+			new("TextLabel", f, { Position = UDim2.fromOffset(200, 76), Size = UDim2.new(1, -200, 0, 66), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = BOLD, TextSize = 52, TextColor3 = hex("d8cff2"), Text = "Earns " .. short(Rules.income(b) * Rules.mult(st)) .. " a second\nLevel " .. (b.l or 0) .. " of " .. Rules.TOP .. (b.b and "\n" .. Rules.BY[b.a].name .. " + " .. Rules.BY[b.b].name or "") })
+			local room = list == "bag" and #st.work < Rules.slots(st) or list == "work" and #st.bag < Rules.bag(st)
+			local c = Rules.trainCost(st, b)
+			local top = c == math.huge
+			local function train(n) return function() send("train", list, i, G.one[3], n) snd("ping", 1.3) snd("ping", 1.7, 0.3, 0.07) end end
+			two(2, { top and "FULLY TRAINED" or "TRAIN  " .. short(c), hex("5ad1ff"), train(1), top or G.coins() < c }, { "TRAIN x10", hex("5ad1ff"), train(10), top or G.coins() < c })
+			two(3, { list == "bag" and (room and "PUT TO WORK" or "WORK SPOTS FULL") or room and "PUT IN BAG" or "BAG FULL", GREEN, function() send("move", list, i, G.one[3]) snd("click") G.one = nil end, not room }, { "SELL  +" .. short(Rules.price(st, b)), HOT, function() send("sell", list, i, G.one[3]) snd("ping", 1.5) G.one = nil end })
+			say("Each level adds 12% to what it earns. A mix keeps the higher level of the two.", 4)
+			wide("BACK", 5, hex("8d7fc0"), function() G.one = nil draw() end)
 			return
 		end
 		G.one = nil
@@ -265,11 +386,11 @@ function Draw.work()
 	for i, b in ipairs(st.work) do cell(g, b, i, function() G.one = { "work", i, Rules.key(b) } snd("click") draw() end) end
 	for i = #st.work + 1, Rules.slots(st) do blank(g, "Empty spot", i) end
 	if #st.bag > 0 then
-		say(string.format("In your bag (%d of %d)", #st.bag, Rules.BAG), 2, WHITE, 20)
+		say(string.format("In your bag (%d of %d)", #st.bag, Rules.bag(st)), 2, WHITE, 20)
 		local h = grid(3)
 		for i, b in ipairs(st.bag) do cell(h, b, i, function() G.one = { "bag", i, Rules.key(b) } snd("click") draw() end) end
 	end
-	say("Tap a robot to move it or sell it. The ones at work also stand in your workshop on the plaza.", 4)
+	say("Tap a robot to train it, move it or sell it. The ones at work also stand in your workshop on the plaza.", 4)
 end
 function Draw.mix()
 	U.title.Text = "Robot mixer"
@@ -309,8 +430,8 @@ function Draw.mix()
 end
 function Draw.book()
 	U.title.Text = "Robot book"
-	say(string.format("%d of %d discovered", Rules.count(st.found), Rules.TOTAL), 1, WHITE, 22)
-	say("24 robots to catch, and every pair makes two mixes. Best catch: " .. st.best .. " m.", 2)
+	say(string.format("%d of %d discovered", Rules.count(st.found), Rules.TOTAL) .. ". Coins +" .. st.n .. "%", 1, WHITE, 22)
+	say("Every new robot or mix adds 1% to all coins, forever. " .. #Rules.BOTS .. " to catch, and each pair makes two mixes. Best catch: " .. st.best .. " m.", 2)
 	local n = 0
 	for i, z in ipairs(Rules.ZONES) do
 		say(z.name, 3 + i * 2, hex(z.c), 20)
@@ -322,12 +443,13 @@ function Draw.book()
 			end
 		end
 	end
+	say("Your chances on each catch: " .. Rules.odds(st), 200)
 	local mixes = {}
 	for k in pairs(st.found) do if string.find(k, "+", 1, true) then table.insert(mixes, k) end end
 	if #mixes > 0 then
 		table.sort(mixes)
-		say("Your mixes", 30, hex("7dffcf"), 20)
-		local g = grid(31)
+		say("Your mixes", 60, hex("7dffcf"), 20)
+		local g = grid(61)
 		for i = 1, math.min(40, #mixes) do local p = string.split(mixes[i], "+") cell(g, { a = p[1], b = p[2], s = 1, f = 1 }, i) end
 	end
 end
@@ -342,20 +464,24 @@ end
 function G.coins() return st.coins + Rules.rate(st) * (os.clock() - (G.at or os.clock())) end
 function ui()
 	local hunting = G.mode == "hunt"
-	local free = (hunting or G.mode == "walk") and not G.pull
+	local free = (hunting or G.mode == "walk") and not G.pull and not U.got.Visible
 	U.tabs.Visible = free
 	U.goal.Visible = free and not G.tab and Rules.GOALS[st.goal] ~= nil
-	U.depth.Visible = hunting and not G.pull
+	U.depth.Visible = hunting and not G.pull and not U.got.Visible
+	U.mute.Visible = not U.got.Visible
 	U.pad.Visible = hunting
 	for _, t in ipairs(TABS) do
 		local q, n = U.tab[t[1]], 0
 		q.ring.Enabled = t[1] == (G.tab or (hunting and "hunt" or ""))
-		if t[1] == "up" then for _, k in ipairs(Rules.UPS) do if Rules.upCost(st, k) <= G.coins() then n += 1 end end
+		if t[1] == "up" then for _, k in ipairs(Rules.UPS) do if Rules.upCost(st, k) <= G.coins() then n += 1 end end for _, k in ipairs(Rules.PERKS) do if Rules.perkCost(st, k) <= st.volts then n += 1 end end
+		elseif t[1] == "quest" then
+			if st.day < Rules.today() then n += 1 end
+			if st.quest.got then for i = 1, 3 do local a, b = Rules.questAt(st, i) if a >= b and not st.quest.got[i] then n += 1 end end end
 		elseif t[1] == "work" then n = math.min(#st.bag, Rules.slots(st) - #st.work) end
 		q.dot.Visible = n > 0
 		q.dot.Text = tostring(n)
 	end
-	U.tab.hunt.b.Text = hunting and "WALK" or "HUNT"
+	U.tab.hunt.word.Text = hunting and "WALK" or "HUNT"
 	for i, b in ipairs(U.zone) do local no = Rules.laneZ(i * 3 - 2) > Rules.reachOf(st.up.reach) b.BackgroundTransparency = no and 0.65 or 0 b.TextTransparency = no and 0.5 or 0 end
 	local g = Rules.GOALS[st.goal]
 	if g then
@@ -376,7 +502,7 @@ U.mute.Activated:Connect(function() muted = not muted U.mute.Text = muted and "S
 for i, b in ipairs(U.zone) do
 	b.Activated:Connect(function()
 		local d, z = Rules.laneZ(i * 3 - 2), Rules.ZONES[i]
-		if d > Rules.reachOf(st.up.reach) then flash(z.name, "Boost your Reach to " .. d .. " m to get here", hex(z.c)) snd("click", 0.6) return end
+		if d > Rules.reachOf(st.up.reach) then flash(z.name, (z.over or 0) > st.over and "Opens after " .. z.over .. (z.over == 1 and " Overdrive" or " Overdrives") or "Boost your Reach to " .. d .. " m to get here", hex(z.c)) snd("click", 0.6) return end
 		G.aimD = d
 		snd("click")
 	end)
@@ -441,8 +567,8 @@ rope.CFrame = FAR
 local ringP = new("Part", folder, { Name = "Ring", Shape = Enum.PartType.Cylinder, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Color = hex("ffe45c"), Transparency = 0.55, Size = Vector3.new(0.15, 8, 8), CFrame = FAR })
 local dotP = new("Part", folder, { Name = "Dot", Shape = Enum.PartType.Cylinder, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Color = WHITE, Size = Vector3.new(0.2, 1.2, 1.2), CFrame = FAR })
 local limit = new("Part", folder, { Name = "Limit", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.ForceField, Color = hex("ff4b5f"), Transparency = 0.4, Size = Vector3.new(Rules.HALF * 2 * S, 5, 0.3), CFrame = FAR })
-local tooFar = new("BillboardGui", ringP, { Size = UDim2.fromOffset(260, 60), StudsOffsetWorldSpace = Vector3.new(0, 7, 0), AlwaysOnTop = true, Enabled = false })
-outline(new("TextLabel", tooFar, { Size = UDim2.fromScale(1, 1), Text = "TOO FAR\nBoost your Reach", TextSize = 20, TextColor3 = hex("ff8a95") }))
+local tooFar = new("BillboardGui", ringP, { Size = UDim2.new(12, 0, 3, 0), StudsOffsetWorldSpace = Vector3.new(0, 7, 0), AlwaysOnTop = true, Enabled = false })
+outline(new("TextLabel", tooFar, { Size = UDim2.fromScale(1, 1), H = 60, Text = "TOO FAR\nBoost your Reach", TextSize = 50, TextColor3 = hex("ff8a95") }))
 local function fire()
 	if G.mode ~= "hunt" or G.shot or G.pull or G.tab or U.got.Visible then return end
 	local d = math.min(G.aimD, Rules.reachOf(st.up.reach))
@@ -466,7 +592,7 @@ local function dragTo(p)
 	local dx, dy, k = p.X - g.x, p.Y - g.y, math.min(cam.ViewportSize.X, 520)
 	g.x, g.y = p.X, p.Y
 	G.aimX = math.clamp(G.aimX + dx * 30 / k, -20, 20)
-	G.aimD = math.clamp(G.aimD * math.exp(-dy * 0.0042) - dy * 0.02, 14, math.min(366, Rules.reachOf(st.up.reach) + 24))
+	G.aimD = math.clamp(G.aimD * math.exp(-dy * 0.0042) - dy * 0.02, 14, math.min(Rules.FAR, Rules.reachOf(st.up.reach) + 24))
 end
 local function press(i) return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch end
 U.pad.InputBegan:Connect(function(i)
@@ -499,9 +625,9 @@ local function hide(e) if e.rig then e.rig.m:Destroy() e.rig = nil end end
 local function tag(e)
 	local q, r = Rules.BY[e.b.id], nil
 	r = Rules.RAR[q.rar]
-	local g = new("BillboardGui", e.rig.root, { Name = "Tag", Size = UDim2.fromOffset(200, 44), StudsOffsetWorldSpace = Vector3.new(0, e.rig.tall + 1.6, 0), AlwaysOnTop = true, MaxDistance = 90 })
-	outline(new("TextLabel", g, { Size = UDim2.fromScale(1, 0.55), TextSize = 19, TextColor3 = hex(e.b.f == 3 and "ffd23f" or r.c), Text = (e.b.f == 3 and "GOLD " or "") .. (st.found[e.b.id] and q.name or "???") }))
-	outline(new("TextLabel", g, { Position = UDim2.fromScale(0, 0.55), Size = UDim2.fromScale(1, 0.45), Font = BOLD, TextSize = 13, TextColor3 = hex(r.c), Text = r.n }), 1)
+	local g = new("BillboardGui", e.rig.root, { Name = "Tag", Size = UDim2.new(6.4, 0, 1.9, 0), StudsOffsetWorldSpace = Vector3.new(0, e.rig.tall + 1.2, 0), AlwaysOnTop = true, MaxDistance = 130 })
+	outline(new("TextLabel", g, { H = 24, Size = UDim2.fromScale(1, 0.58), TextSize = 20, TextColor3 = hex(e.b.f == 3 and "ffd23f" or r.c), Text = (e.b.f == 3 and "GOLD " or "") .. (st.found[e.b.id] and q.name or "???") }))
+	outline(new("TextLabel", g, { H = 18, Position = UDim2.fromScale(0, 0.58), Size = UDim2.fromScale(1, 0.42), Font = BOLD, TextSize = 14, TextColor3 = hex(r.c), Text = r.n }), 1)
 end
 local function belts(t)
 	local focus = G.mode == "hunt" and G.aimD or 0
@@ -548,7 +674,7 @@ local function shopOf(plr)
 		for i, b in ipairs(list) do
 			local pad = m:FindFirstChild("Pad" .. i)
 			if pad then
-				local r = Robots.make(b, 0.95, true)
+				local r = Robots.make(b, 0.88, true)
 				r.Parent = folder
 				local g = Robots.rig(r)
 				local face = m.PrimaryPart.CFrame.Rotation
@@ -568,7 +694,7 @@ function On.start(plot, list, rush, away, safe)
 	G.plot, G.rush, G.mode = plot, rush, "walk"
 	addBots(list)
 	if away > 0 then flash("WELCOME BACK!", "Your robots made " .. short(away) .. " coins", hex("ffe45c")) tune({ 1, 1.25, 1.5 }) end
-	if not safe then hint("Saving isn't working right now, so this visit won't be kept", 12) elseif st.caught == 0 then hint("Tap HUNT to catch your first robot") end
+	if not safe then hint("Saving isn't working right now, so this visit won't be kept", 12) elseif st.caught == 0 then hint("Tap HUNT to catch your first robot") elseif st.day < Rules.today() then hint("Your daily gift is waiting in QUESTS", 8) end
 	ui()
 end
 function On.state(s)
@@ -607,7 +733,14 @@ function On.goal(t, pay)
 	tune({ 1.2, 1.5, 1.8, 2.4 })
 end
 function On.rush(untilT) G.rush = untilT flash("GOLD RUSH!", "Every robot walking in is gold for 25 seconds", hex("ffd23f")) tune({ 1.5, 1.8, 2.2, 3, 2.2, 3 }) end
-function On.over(m) flash("OVERDRIVE!", "Coins x" .. m .. " from now on", hex("ff9bf6")) tune({ 0.75, 1, 1.25, 1.5, 2, 2.5, 3 }) end
+function On.gift(n, coins, volts) flash("DAY " .. n .. " GIFT!", short(coins) .. " coins and " .. volts .. (volts == 1 and " Volt" or " Volts"), hex("ffe45c")) tune({ 1, 1.25, 1.5, 2 }) end
+function On.quest(pay) flash("QUEST DONE!", short(pay) .. " coins and 1 Volt", hex("9dffb0")) tune({ 1.2, 1.5, 1.8, 2.4 }) end
+function On.thanks(name) flash("THANK YOU!", name .. " is yours", hex("ffe45c")) tune({ 1, 1.25, 1.5, 2, 2.5 }) end
+function On.drone(b, new, where)
+	if new then st.found[Rules.key(b)] = true end
+	if not U.hint.Visible and not G.pull and not U.got.Visible then hint("Your drone caught " .. Rules.name(b) .. (where == "sold" and " and sold it" or where == "bag" and ". It's in your bag" or ". It's at work"), 3.5) end
+end
+function On.over(m, volts) flash("OVERDRIVE!", "Coins x" .. m .. " from now on, and " .. volts .. " Volts", hex("ff9bf6")) tune({ 0.75, 1, 1.25, 1.5, 2, 2.5, 3 }) end
 function On.prize(b, isNew, mixed)
 	st.found[Rules.key(b)] = true
 	for _, o in ipairs(U.gotView:GetChildren()) do o:Destroy() end
@@ -620,21 +753,23 @@ function On.prize(b, isNew, mixed)
 	local r = b.b and { n = "NEW MIX", c = "7dffcf" } or Rules.RAR[Rules.BY[b.a].rar]
 	U.gotRing.BackgroundColor3 = hex(FCOL[b.f] or r.c):Lerp(INK, 0.35)
 	U.gotNew.Visible = isNew
+	for _, q in ipairs(U.rays) do q.BackgroundColor3 = hex(FCOL[b.f] or r.c) end
 	U.gotR.Text, U.gotR.TextColor3 = r.n, hex(r.c)
 	U.gotN.Text = Rules.name(b)
 	U.gotE.Text = "Earns " .. short(Rules.income(b) * Rules.mult(st)) .. " a second"
 	local n = 0
 	local function choice(text, small, c, how)
 		n += 1
-		local q = round(new("TextButton", U.gotRow, { Size = UDim2.fromOffset(196, 80), BackgroundColor3 = c, LayoutOrder = n, ZIndex = 11 }), 18)
-		new("TextLabel", q, { Position = UDim2.fromOffset(0, small and 10 or 22), Size = UDim2.new(1, 0, 0, 34), TextColor3 = hex("06221a"), TextSize = 25, Text = text, ZIndex = 12 })
-		if small then new("TextLabel", q, { Position = UDim2.fromOffset(6, 45), Size = UDim2.new(1, -12, 0, 22), Font = BOLD, TextColor3 = hex("06221a"), TextSize = 14, Text = small, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 12 }) end
+		local q = round(new("TextButton", U.gotRow, { Size = UDim2.fromOffset(204, 80), BackgroundColor3 = c, LayoutOrder = n, ZIndex = 11 }), 18)
+		new("TextLabel", q, { Position = UDim2.fromOffset(10, small and 10 or 22), Size = UDim2.new(1, -20, 0, 36), TextColor3 = hex("06221a"), TextSize = 25, Text = text, ZIndex = 12 })
+		if small then new("TextLabel", q, { Position = UDim2.fromOffset(6, 45), Size = UDim2.new(1, -12, 0, 22), Font = BOLD, TextColor3 = hex("06221a"), TextSize = 14, Text = small, ZIndex = 12 }) end
 		q.Activated:Connect(function()
 			if not U.got.Visible then return end
 			send("keep", how)
 			snd("ping", how == "sell" and 1.8 or 1.1)
 			U.got.Visible = false
 			G.prize = nil
+			ui()
 			local later = G.later
 			G.later = nil
 			if later then later() end
@@ -642,7 +777,7 @@ function On.prize(b, isNew, mixed)
 			if mixed then open("mix") else ui() end
 		end)
 	end
-	local full, room = #st.work >= Rules.slots(st), #st.bag < Rules.BAG
+	local full, room = #st.work >= Rules.slots(st), #st.bag < Rules.bag(st)
 	-- the caught robots of a mix have already left their spots, so the newest numbers matter here
 	if not full then choice("PUT TO WORK", nil, GREEN, "work")
 	else
@@ -702,7 +837,7 @@ local function shotStep(dt)
 		local at = g.pos + Vector3.new(0, g.rig.tall + 0.9, 0)
 		mine:PivotTo(CFrame.new(at) * CFrame.Angles(math.pi, 0, math.sin(G.T * 20) * 0.1))
 		ropeTo(rope, M, at)
-		rope.Color = hex(g.st.s > 0.75 and "ff4b4b" or g.st.s > 0.45 and "ffb52e" or "fff2c4")
+		rope.Color = hex(g.st.s > 0.75 and "ff4b4b" or g.st.s > 0.45 and "ffb52e" or g.st.gold and "ffd23f" or "fff2c4")
 		U.pb.Size, U.sb.Size = UDim2.fromScale(math.clamp(g.st.p, 0, 1), 1), UDim2.fromScale(math.clamp(g.st.s, 0, 1), 1)
 		local stop = y or g.st.s > 0.72
 		U.pull.BackgroundColor3 = stop and hex("ff3b4f") or G.hold and hex("ffd98a") or HOT
@@ -724,6 +859,7 @@ local function shotStep(dt)
 			if t then t:Destroy() end
 			G.shot = nil
 			G.pull = { rig = e.rig, st = Rules.tug(h.ratio, rnd), k = 0, x0 = Rules.botX(h.b, s.t0 + s.dur) * S, z0 = -Rules.laneZ(h.b.lane) * S }
+			G.pull.st.gold = st.own.rope == true
 			G.pull.pos = Vector3.new(G.pull.x0, 0.5, G.pull.z0)
 			G.hold = false
 			flash(h.perfect and "PERFECT!" or "GOT IT!", h.perfect and "Double luck" or nil, hex(h.perfect and "ffe45c" or "9dffb0"))
@@ -751,7 +887,7 @@ local function shotStep(dt)
 end
 
 ---------------------------------------------------------------- camera and light
-local AIR = { { "3d2a86", "ff9d6b" }, { "8a5ad8", "ffb3c4" }, { "4f9fe8", "cdeeff" }, { "1b6fa0", "7fe0e0" }, { "5a1f2c", "ff7a45" }, { "241a6a", "b48bff" } }
+local AIR = { { "3d2a86", "ff9d6b" }, { "8a5ad8", "ffb3c4" }, { "4f9fe8", "cdeeff" }, { "1b6fa0", "7fe0e0" }, { "5a1f2c", "ff7a45" }, { "241a6a", "b48bff" }, { "10261c", "5fae62" }, { "b04a9a", "ffc6ea" } }
 local atmo = Lighting:FindFirstChildOfClass("Atmosphere") or new("Atmosphere", Lighting, { Density = 0.3, Offset = 0.2, Haze = 1.6, Glare = 0.2 })
 local gates = map:WaitForChild("Gates")
 local function camera(dt)
@@ -790,10 +926,33 @@ local function camera(dt)
 		ringP.Size = Vector3.new(0.15, r, r)
 		ringP.CFrame, dotP.CFrame = at, at
 		ringP.Color = hex(far and "ff5b6b" or "ffe45c")
-		limit.CFrame = st.up.reach < 32 and CFrame.new(0, 2.5, (-reach - 3.4) * S) or FAR
+		limit.CFrame = st.up.reach < 44 and CFrame.new(0, 2.5, (-reach - 3.4) * S) or FAR
 	else ringP.CFrame, dotP.CFrame, limit.CFrame = FAR, FAR, FAR end
 	tooFar.Enabled = aim and far
-	U.mark.Position = UDim2.fromScale(0, 1 - math.clamp((G.aimD - 10) / 360, 0, 0.99))
+	U.mark.Position = UDim2.fromScale(0, 1 - math.clamp((G.aimD - 10) / (#Rules.ZONES * 60), 0, 0.99))
+end
+
+-- belts that really move, and something in the air that suits the area
+local dashes, places = {}, {}
+for i = 1, 60 do dashes[i] = new("Part", folder, { Name = "Dash", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.SmoothPlastic, Color = hex("59617c"), Size = Vector3.new(0.7, 0.1, 6.2), CFrame = FAR }) places[i] = FAR end
+local dust = new("Part", folder, { Name = "Dust", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Transparency = 1, Size = Vector3.new(64, 1, 70), CFrame = FAR })
+local motes = new("ParticleEmitter", dust, { Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 16, Lifetime = NumberRange.new(4, 7), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(40, 40), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(1, 0) }), LightEmission = 0.8, Rotation = NumberRange.new(0, 360) })
+local function scenery(t)
+	local focus = G.mode == "hunt" and (G.pull and -G.pull.pos.Z / S or math.min(G.aimD, Rules.reachOf(st.up.reach))) or 24
+	local first, n = math.max(1, math.floor((focus - 20) / 20)), 0
+	for lane = first, math.min(Rules.LANES, first + 5) do
+		local v, dir = Rules.laneSpeed(lane), Rules.laneDir(lane)
+		for i = 0, 9 do
+			n += 1
+			local x = ((t * v + i * 4.6) % 46 - 23) * dir
+			places[n] = math.abs(x) < Rules.HALF - 0.5 and CFrame.new(x * S, 0.46, -Rules.laneZ(lane) * S) * CFrame.Angles(0, dir * 0.5, 0) or FAR
+		end
+	end
+	for i = n + 1, 60 do places[i] = FAR end
+	workspace:BulkMoveTo(dashes, places, Enum.BulkMoveMode.FireCFrameChanged)
+	local zone = Rules.zoneAt(focus)
+	dust.CFrame = CFrame.new(0, 1, -(focus + 12) * S)
+	if G.mote ~= zone then G.mote = zone motes.Color = ColorSequence.new(hex(Rules.ZONES[zone + 1].c)) end
 end
 
 local slowT, uiT = 0, 0
@@ -803,6 +962,8 @@ RunService.RenderStepped:Connect(function(dt)
 	local t = now()
 	if G.mode == "wait" then return end
 	belts(t)
+	scenery(t)
+	if U.got.Visible then for i, q in ipairs(U.rays) do q.Rotation = (G.T * 16 + i * 180 / 7) % 360 end end
 	shotStep(dt)
 	camera(dt)
 	local r = root()
@@ -818,7 +979,7 @@ RunService.RenderStepped:Connect(function(dt)
 	uiT -= dt
 	if uiT <= 0 then
 		uiT = 0.5
-		U.rate.Text = short(Rules.rate(st)) .. " a second" .. (st.over > 0 and "  x" .. Rules.mult(st) or "")
+		U.rate.Text = short(Rules.rate(st)) .. " a second" .. (Rules.turbo(st) and "  2x " .. clockOf(st.x2 - os.time()) or "")
 		local n = 0
 		for _, k in ipairs(Rules.UPS) do if Rules.upCost(st, k) <= c then n += 1 end end
 		if n ~= G.can then G.can = n if G.tab == "up" then draw() end ui() end

@@ -1,5 +1,5 @@
 -- Builds robots and props out of ordinary parts. Each robot has a head and a body, so any two can be mixed.
-local Data = require(script.Parent:WaitForChild("RobotData"))
+local Data = require(script.Parent:WaitForChild("Extra"))
 local Rules = require(script.Parent:WaitForChild("Rules"))
 local M = {}
 local GOLD, CHROME, NEON = Color3.fromRGB(255, 196, 40), Color3.fromRGB(190, 208, 232), Color3.fromRGB(40, 255, 150)

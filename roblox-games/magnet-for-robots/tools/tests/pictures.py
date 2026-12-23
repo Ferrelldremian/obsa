@@ -17,7 +17,7 @@ const C=new T.PerspectiveCamera(d.fov,W/H,.5,2000);C.position.copy(F);C.lookAt(O
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]); g = b.new_page(viewport={"width": 1920, "height": 1080}); g.on("pageerror", lambda e: print("ERROR", e)); g.set_default_timeout(120000)
     g.route("**/rbx-art.html", lambda r: r.fulfill(body=PAGE, content_type="text/html")); g.route("**/tmp-lilita.woff2", lambda r: r.fulfill(path=os.environ.get("LILITA", "/tmp/lilita/node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2"))); g.goto("http://localhost:8765/rbx-art.html"); g.wait_for_function("window.ok")
-    for n, W, H in (("icon", 1024, 1024), ("shot", 1920, 1080), ("mix", 1920, 1080), ("shop", 1920, 1080)):
+    for n, W, H in (("icon", 1024, 1024), ("shot", 1920, 1080), ("mix", 1920, 1080), ("shop", 1920, 1080), ("haunted", 1920, 1080), ("candy", 1920, 1080)):
         g.set_viewport_size({"width": W, "height": H}); g.evaluate("([d,w,h])=>show(d,w,h)", [json.load(open(f"/tmp/mg-art-{n}.json")), W, H]); im = Image.open(io.BytesIO(g.screenshot())).convert("RGB")
         if n == "icon": im = im.resize((512, 512), Image.LANCZOS)
         im.save(f"{ART}/{n}.png")

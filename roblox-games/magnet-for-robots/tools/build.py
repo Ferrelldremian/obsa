@@ -16,9 +16,9 @@ def scripts(folder):
     return "".join(out)
 doc = "".join([
     item("Workspace", "Workspace", '<bool name="StreamingEnabled">false</bool>' + num("FallenPartsDestroyHeight", -1000)),
-    item("Lighting", "Lighting", '<token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">16:20:00</string>' + num("Brightness", 2.6) + num("EnvironmentDiffuseScale", .6) + num("EnvironmentSpecularScale", .5) + num("ShadowSoftness", .25) + color("Ambient", "8a7398") + color("OutdoorAmbient", "a58fb0"),
+    item("Lighting", "Lighting", '<token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">16:20:00</string>' + num("Brightness", 2.6) + num("EnvironmentDiffuseScale", .7) + num("EnvironmentSpecularScale", .8) + num("ShadowSoftness", .25) + color("Ambient", "8a7398") + color("OutdoorAmbient", "a58fb0"),
          item("Atmosphere", "Atmosphere", num("Density", .3) + num("Offset", .2) + num("Haze", 1.6) + num("Glare", .2) + color("Color", "ff9d6b") + color("Decay", "3d2a86"))
-         + item("ColorCorrectionEffect", "Colour", num("Saturation", .12) + num("Contrast", .06)) + item("BloomEffect", "Bloom", num("Intensity", .35) + num("Size", 20) + num("Threshold", 1.6))),
+         + item("ColorCorrectionEffect", "Colour", num("Saturation", .16) + num("Contrast", .1)) + item("BloomEffect", "Bloom", num("Intensity", .55) + num("Size", 26) + num("Threshold", 1.35)) + item("SunRaysEffect", "Rays", num("Intensity", .09) + num("Spread", .8))),
     item("ReplicatedStorage", "ReplicatedStorage", "", item("Folder", "Shared", "", scripts("src/shared"))),
     item("ServerScriptService", "ServerScriptService", "", item("Folder", "Server", "", scripts("src/server"))),
     item("StarterPlayer", "StarterPlayer", "", item("StarterPlayerScripts", "StarterPlayerScripts", "", scripts("src/client"))),
