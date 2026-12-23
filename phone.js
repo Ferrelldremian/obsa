@@ -1188,7 +1188,7 @@ const Phone = (() => {
     { id: "eights", name: "Crazy Eights", c: "#2f4bd0", d: "Match it, dump your hand" },
   ];
   const GAMES = [
-    { id: "skyhook", name: "Skyhook", c: "#c2482f", d: "3D story in 6 chapters. A hook, a giant plane, and a secret" },
+    { id: "skyhook", name: "Skyhook", c: "#c2482f", d: "3D spy story. 8 missions, 7 bosses and a hook" },
     { id: "go", name: "DREX Go", c: "#4a35b8", d: "Walk around and catch Werewolf and game characters with your camera" },
     { id: "magnet", name: "Magnet for Robots", c: "#7a3fc8", d: "3D! Catch robots with a giant magnet, then mix two into one" },
     { id: "dice", name: "Bluff Dice", c: "#a8622c", d: "Bet on hidden dice, call out liars. Every bot has a tell." },
@@ -1336,7 +1336,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 134;
+  const APP_V = 135;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
