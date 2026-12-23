@@ -4,7 +4,7 @@ Moods: dread (slow, heartbeat), chase (drums, pulsing strings), wonder (warm pad
 import json, os, sys, zlib
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, fftconvolve
-HERE = os.path.dirname(os.path.abspath(__file__)); name, d = sys.argv[1:3]; ep = json.load(open(f"{HERE}/episodes/{name}.json")); tl = json.load(open(f"{d}/lines.json")); vo, SR = sf.read(f"{d}/vo.wav"); n = len(vo); TOT = n / SR; rng = np.random.default_rng(zlib.crc32(name.encode()))
+HERE = os.path.dirname(os.path.abspath(__file__)); name, d = sys.argv[1:3]; ep = json.load(open(os.environ.get("EPFILE") or f"{HERE}/episodes/{name}.json")); tl = json.load(open(f"{d}/lines.json")); vo, SR = sf.read(f"{d}/vo.wav"); n = len(vo); TOT = n / SR; rng = np.random.default_rng(zlib.crc32(name.encode()))
 t_ = lambda s: np.arange(int(s * SR)) / SR; noise = lambda s: rng.normal(0, 1, int(s * SR))
 def filt(x, lo=None, hi=None, o=2): return sosfilt(butter(o, [lo, hi] if lo and hi else (hi or lo), "band" if lo and hi else "low" if hi else "high", fs=SR, output="sos"), x)
 def env(x, a=.005, k=5.): m = len(x); e = np.exp(-np.linspace(0, k, m)); i = max(1, int(a * SR)); e[:i] *= np.linspace(0, 1, i)[:len(e[:i])]; j = min(m, int(.01 * SR)); e[-j:] *= np.linspace(1, 0, j); return x * e
@@ -95,6 +95,15 @@ for a, m, b in secs:
             if i % 4 == 2: [add(mus, pluck(root + 12 + k, .3), t, .2, .2) for k in (0, 3, 7)]
             if [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0][i % 16]: add(mus, pluck(root + 24 + [0, 3, 2, 0, -2, 3, 7, 0][i % 8], .35), t, .24, -.25)
             if i % 2: add(mus, tick(), t, .16)
+    elif m == "party":   # bright, four on the floor
+        bp = 60 / 126; ch = [0, 7, 9, 5]
+        for i in range(int(s / (bp / 2))):
+            t = a + i * bp / 2; r = root + 3 + ch[i // 8 % 4]; r -= 12 * (r > root + 9); third = 3 if ch[i // 8 % 4] == 9 else 4
+            if i % 2 == 0: add(mus, drum(50, .45), t, .75)
+            if i % 4 == 2: add(mus, env(filt(noise(.18), 900, 6000), .001, 9), t, .42)
+            if i % 2: add(mus, tick(), t, .34, .2); [add(mus, pluck(r + 12 + k, .28), t, .2, (k - 4) * .06) for k in (0, third, 7)]
+            add(mus, pluck(r - 12, .3), t, .5 if i % 2 else .3)
+            if [1, 0, 1, 1, 0, 1, 1, 0][i % 8]: add(mus, bell(root + 27 + [0, 4, 7, 12, 9, 7, 4, 7][(i * 3) % 8], .5), t, .13, .3 * (-1) ** i)
     elif m == "epic":
         bp = 60 / 88
         for i in range(int(s / bp) + 1): 
