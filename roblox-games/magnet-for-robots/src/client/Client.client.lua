@@ -106,6 +106,14 @@ U.goal = scaled(edge(round(new("Frame", gui, { Position = UDim2.fromOffset(12, 7
 U.goalT = new("TextLabel", U.goal, { Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 24), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 17 })
 local track = round(new("Frame", U.goal, { Position = UDim2.new(0, 12, 1, -15), Size = UDim2.new(1, -24, 0, 7), BackgroundColor3 = WHITE, BackgroundTransparency = 0.8 }), 4)
 U.goalB = round(new("Frame", track, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = HOT }), 4)
+-- the Mega Bot's health, at the top
+U.boss = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(330, 62), BackgroundTransparency = 0.1, Visible = false }), 16), hex("ff4b5f"), 0, 3))
+U.bossN = new("TextLabel", U.boss, { Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -24, 0, 28), TextSize = 23, TextColor3 = hex("ff9aa5") })
+do
+	local q = round(new("Frame", U.boss, { Position = UDim2.fromOffset(12, 35), Size = UDim2.new(1, -24, 0, 18), BackgroundColor3 = WHITE, BackgroundTransparency = 0.8, ClipsDescendants = true }), 9)
+	U.bossB = round(new("Frame", q, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex("ff4b5f") }), 9)
+	U.bossT = outline(new("TextLabel", q, { Size = UDim2.fromScale(1, 1), Font = BOLD, TextSize = 14, ZIndex = 3 }), 1)
+end
 U.mute = scaled(edge(round(new("TextButton", gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 8), Size = UDim2.fromOffset(92, 44), BackgroundTransparency = 0.15, Text = "Sound on", TextSize = 15 }), 14)))
 U.hint = scaled(edge(round(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -104), Size = UDim2.fromOffset(400, 48), BackgroundTransparency = 0.1, Font = BOLD, TextSize = 20, Visible = false }), 14), HOT, 0))
 U.flash = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.27), Size = UDim2.fromOffset(720, 110), BackgroundTransparency = 1, ZIndex = 20 }))
@@ -192,6 +200,7 @@ local function fit()
 	for _, s in ipairs(scales) do s.Scale = k end
 	local high = math.min(470, v.Y / k - 175)
 	U.sheet.Size = UDim2.fromOffset(620, high)
+	U.boss.Position = v.X < v.Y and UDim2.new(0.5, 0, 0, 24 + 116 * k) or UDim2.new(0.5, 0, 0, 8)
 	U.goal.Position, U.hint.Position, U.sheet.Position = UDim2.fromOffset(12, 14 + 62 * k), UDim2.new(0.5, 0, 1, -104 * k), UDim2.new(0.5, 0, 1, -102 * k)
 end
 cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
@@ -725,6 +734,51 @@ function On.shot(plr, x, d, t0) -- someone else's magnet
 		ropeTo(r, a, p)
 	end)
 end
+-- the Mega Bot
+local mega -- { b, rig, name }
+local function megaGone() if mega then mega.rig.m:Destroy() mega = nil end U.boss.Visible = false end
+function On.boss(b)
+	megaGone()
+	local q = Rules.BOSSES[b.i]
+	local m = Robots.make({ a = q.a, s = 1, f = 1 }, Rules.BOSS.size)
+	m.Parent = folder
+	mega = { b = b, rig = Robots.rig(m), name = q.n, shake = 0 }
+	U.bossN.Text = q.n
+	if not U.got.Visible and not G.pull then flash("MEGA BOT!", G.mode == "hunt" and "Fire at it with everyone! " .. "Win 2 Volts" or "Tap HUNT and fire at it. Win 2 Volts", hex("ff9aa5")) end
+	tune({ 0.5, 0.6, 0.5, 0.75 })
+end
+function On.bosshp(hp)
+	if not mega then return end
+	mega.b.hp = hp
+	mega.shake = 0.35
+	burst(mega.rig.root.Position + Vector3.new(0, mega.rig.tall * 0.6, 4), { "ffd23f", "ff4b4b" }, 6)
+end
+function On.hitboss() if G.shot then G.shot.miss, G.shot.boss = true, true end end
+function On.bossend(won)
+	if mega and won then
+		local p = mega.rig.root.Position
+		for i = 1, 5 do task.delay(i * 0.12, function() burst(p + Vector3.new(rnd() * 12 - 6, rnd() * 12 + 2, rnd() * 6), { "ffd23f", "ffffff", "ff4b4b", "5ad1ff" }, 16) snd("thud", 0.5 + i * 0.1, 0.6) end) end
+		G.shake = 0.6
+	end
+	megaGone()
+end
+function On.bosspay(won, pay, hits)
+	if U.got.Visible or G.pull then G.later = function() On.bosspay(won, pay, hits) end return end
+	flash(won and "MEGA BOT DOWN!" or "IT GOT AWAY!", (won and short(pay) .. " coins and 2 Volts" or short(pay) .. " coins for trying") .. ", " .. hits .. (hits == 1 and " hit" or " hits"), hex(won and "ffe45c" or "ffd9b0"))
+	tune(won and { 1, 1.25, 1.5, 2, 2.5, 3 } or { 1, 0.8 })
+end
+local function megaStep(t, dt)
+	if not mega then return end
+	local left = mega.b.till - t
+	if left < -4 then megaGone() return end
+	local x = Rules.bossX(mega.b, t)
+	mega.shake = math.max(0, mega.shake - dt)
+	mega.rig.root.CFrame = CFrame.new(x * S + math.sin(t * 60) * mega.shake * 1.6, 0.1, -Rules.BOSS.d * S) * CFrame.Angles(0, math.cos((t - mega.b.t0) * 0.55) * 0.5, 0)
+	Robots.walk(mega.rig, t * 0.45, 1)
+	U.boss.Visible = not U.got.Visible and not G.pull and not G.tab
+	U.bossB.Size = UDim2.fromScale(math.clamp(mega.b.hp / mega.b.max, 0, 1), 1)
+	U.bossT.Text = string.format("%d of %d   %d s", math.max(0, mega.b.hp), mega.b.max, math.max(0, math.ceil(left)))
+end
 function On.miss() if G.shot then G.shot.miss = true end end
 function On.hit(b, perfect, ratio) if G.shot then G.shot.hit = { b = b, perfect = perfect, ratio = ratio } else send("tug", false) end end
 function On.goal(t, pay)
@@ -872,9 +926,10 @@ local function shotStep(dt)
 				s.back = 0
 				burst(s.to, { "c9b6a0" }, 10)
 				snd("thud", 1.3, 0.4)
+				if s.boss then flash("BOOM!", nil, hex("ffe45c")) snd("thud", 0.6, 0.7) G.shake = 0.35 end
 				local close = math.huge
 				for _, e in pairs(bots) do if math.abs(Rules.laneZ(e.b.lane) - s.d) < 6 then close = math.min(close, math.abs(Rules.botX(e.b, s.t0 + s.dur) - s.to.X / S)) end end
-				flash(close < Rules.radiusOf(st.up.size) + 2.4 and "SO CLOSE!" or "MISS", nil, hex("ffd9b0"))
+				if not s.boss then flash(close < Rules.radiusOf(st.up.size) + 2.4 and "SO CLOSE!" or "MISS", nil, hex("ffd9b0")) end
 				if st.caught < 2 then hint("Robots keep walking, so aim just in front of one", 6) end
 			end
 			s.back += dt / 0.32
@@ -963,6 +1018,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if G.mode == "wait" then return end
 	belts(t)
 	scenery(t)
+	megaStep(t, dt)
 	if U.got.Visible then for i, q in ipairs(U.rays) do q.Rotation = (G.T * 16 + i * 180 / 7) % 360 end end
 	shotStep(dt)
 	camera(dt)

@@ -41,6 +41,10 @@ local live, lanes, uid = {}, {}, 0
 for i = 1, Rules.LANES do lanes[i] = { bots = {}, wait = rnd() * 2 } end
 local rush, rushAt = 0, 0 -- Gold Rush: until when, and when the next one starts
 
+local boss -- { i = which one, t0, till, hp, max, who = { player = hits } }
+local bossAt = math.huge
+local function bossInfo() return { i = boss.i, t0 = boss.t0, till = boss.till, hp = boss.hp, max = boss.max } end
+
 local function topLane()
 	local far = 40
 	for _, p in pairs(people) do far = math.max(far, Rules.reachOf(p.s.up.reach)) end
@@ -122,6 +126,36 @@ local function settle(p)
 	if #p.s.work < Rules.slots(p.s) then table.insert(p.s.work, b) elseif #p.s.bag < Rules.bag(p.s) then table.insert(p.s.bag, b) else Rules.earn(p.s, Rules.price(p.s, b)) end
 end
 
+---------------------------------------------------------------- the Mega Bot
+local function bossStart()
+	local n = 0
+	for _ in pairs(people) do n += 1 end
+	local hp = Rules.bossHp(math.max(1, n))
+	boss = { i = rng:NextInteger(1, #Rules.BOSSES), t0 = now(), till = now() + Rules.BOSS.secs, hp = hp, max = hp, who = {} }
+	remote:FireAllClients("boss", bossInfo())
+end
+local function bossEnd(won)
+	local b = boss
+	boss, bossAt = nil, now() + Rules.BOSS.wait
+	remote:FireAllClients("bossend", won)
+	for plr, hits in pairs(b.who) do
+		local p = people[plr]
+		if p and hits > 0 then
+			local pay = Rules.bossPay(p.s, won)
+			Rules.earn(p.s, pay)
+			if won then p.s.volts += 2 end
+			remote:FireClient(plr, "bosspay", won, pay, hits)
+			push(plr)
+		end
+	end
+end
+local function bossHit(plr)
+	boss.who[plr] = (boss.who[plr] or 0) + 1
+	boss.hp -= 1
+	remote:FireAllClients("bosshp", boss.hp, plr)
+	if boss.hp <= 0 then bossEnd(true) end
+end
+
 ---------------------------------------------------------------- what players can ask for
 local Do = {}
 local function finite(x) return type(x) == "number" and x == x and math.abs(x) < 1e12 end
@@ -144,6 +178,11 @@ function Do.fire(plr, p, x, d, t0)
 		end
 	end
 	for _, o in ipairs(Players:GetPlayers()) do if o ~= plr then remote:FireClient(o, "shot", plr, x, d, t0) end end
+	if boss and t < boss.till and math.sqrt((Rules.bossX(boss, hit) - x) ^ 2 + (Rules.BOSS.d - d) ^ 2) < Rules.BOSS.reach + r * 0.4 then
+		remote:FireClient(plr, "hitboss")
+		bossHit(plr)
+		return
+	end
 	if not best then
 		p.s.missed += 1
 		remote:FireClient(plr, "miss")
@@ -284,6 +323,7 @@ function Do.hello(plr, p) -- the screen is ready: send everything
 	local all = {}
 	for _, b in pairs(live) do table.insert(all, b) end
 	remote:FireClient(plr, "start", p.plot, all, rush, p.away or 0, p.safe)
+	if boss then remote:FireClient(plr, "boss", bossInfo()) end
 	push(plr, true)
 end
 remote.OnServerEvent:Connect(function(plr, what, ...)
@@ -398,7 +438,7 @@ game:BindToClose(function()
 end)
 
 ---------------------------------------------------------------- the clock
-rushAt = now() + 200
+rushAt, bossAt = now() + 200, now() + 150
 task.spawn(function()
 	while true do
 		local dt = task.wait(0.25)
@@ -407,6 +447,7 @@ task.spawn(function()
 		if t > rushAt then
 			goldRush()
 		end
+		if boss then if t > boss.till then bossEnd(false) end elseif t > bossAt then if next(people) then bossStart() else bossAt = t + 60 end end
 		for plr, p in pairs(people) do
 			p.budget = math.min(30, p.budget + dt * 15)
 			if p.tug and t - p.tug.at > 45 then p.tug = nil end

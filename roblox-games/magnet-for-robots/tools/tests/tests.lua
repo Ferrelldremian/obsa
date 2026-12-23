@@ -212,6 +212,8 @@ click("HUNT")
 M.fire(remote.OnClientEvent, "spawn", far)
 for z = 2, 8 do for _, o in ipairs(gui:GetDescendants()) do if o:IsA("TextButton") and raw[o].p.Text == tostring(z) then M.fire(o.Activated) end end run(1.4) DUMP("zone" .. z) end
 click("BOOST") run(0.6) DUMP("perks") click("X") click("HUNT")
+M.fire(remote.OnClientEvent, "boss", { i = 1, t0 = now() - 1, till = now() + 60, hp = 17, max = 24 })
+for _, o in ipairs(gui:GetDescendants()) do if o:IsA("TextButton") and raw[o].p.Text == "1" then M.fire(o.Activated) end end run(2) DUMP("boss")
 click("WALK")
 print("saving")
 local saved = JSON.encode(last.state[1].work)
@@ -305,6 +307,21 @@ check(to2.over and to2.over[2] >= 6, "Overdrive gives Volts")
 ask("perk", "drone") to2.drone = nil run(125)
 check(to2.drone ~= nil, "the drone brings a robot: " .. (to2.drone and Rules.name(to2.drone[1]) or "nothing"))
 if to2.state[1].up.reach == 0 then check(to2.state[1].over == 1 and #to2.state[1].work <= 2 and to2.state[1].own.double, "Overdrive starts again and keeps what was paid for") end
+print("the Mega Bot")
+do
+	local seenHp = 0
+	remote.OnClientEvent:Connect(function(w) if w == "bosshp" then seenHp += 1 end end)
+	to2.boss = nil
+	for _ = 1, 500 do if to2.boss then break end run(1, 0.1) end
+	check(to2.boss ~= nil, "a Mega Bot comes: " .. (to2.boss and Rules.BOSSES[to2.boss[1].i].n .. ", " .. to2.boss[1].hp .. " hits needed" or ""))
+	local b, v = to2.boss[1], to2.state[1].volts
+	to2.bosspay = nil
+	M.fire(remote.OnServerEvent, p2, "fire", Rules.bossX(b, now()) + 15, 30, now()) run(1.5)
+	check(seenHp == 0, "firing beside it does nothing")
+	for _ = 1, 60 do if to2.bosspay then break end M.fire(remote.OnServerEvent, p2, "fire", Rules.bossX(b, now() + Rules.flight(30)), 30, now()) run(1.1) if to2.hit then ask("tug", false) to2.hit = nil end end
+	check(to2.bosspay and to2.bosspay[1] == true and to2.state[1].volts >= v + 2, "it goes down after " .. seenHp .. " hits, and pays 2 Volts")
+	run(30)
+end
 print("Gold Rush and a long run")
 run(260, 0.1)
 check(to2.rush ~= nil, "a Gold Rush came")

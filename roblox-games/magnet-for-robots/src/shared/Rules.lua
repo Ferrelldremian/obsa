@@ -27,6 +27,12 @@ for i, b in ipairs(LIST) do
 end
 R.SIZES = { { n = "", v = 1, s = 1, w = 74 }, { n = "Big", v = 1.6, s = 1.22, w = 19 }, { n = "Huge", v = 2.6, s = 1.5, w = 6 }, { n = "Giant", v = 5, s = 1.85, w = 1 } }
 R.FIN = { { n = "", v = 1, w = 78 }, { n = "Chrome", v = 1.5, w = 14 }, { n = "Gold", v = 3, w = 6 }, { n = "Neon", v = 6, w = 1.7 }, { n = "Rainbow", v = 15, w = 0.3 } }
+-- the Mega Bot: a giant that walks between the first two belts. Everyone fires at it together
+R.BOSS = { d = 30, secs = 75, wait = 420, size = 7.4, reach = 5.2 }
+R.BOSSES = { { a = "dragon", n = "MEGA DRAGOMATIC" }, { a = "shark", n = "MEGA SHARKIMEDES" }, { a = "king", n = "MEGA COSMO" }, { a = "vampire", n = "MEGA VOLTULA" }, { a = "burger", n = "MEGA BURGATRON" }, { a = "queen", n = "MEGA SUGARELLA" } }
+function R.bossX(b, t) return math.sin((t - b.t0) * 0.55) * 11 end
+function R.bossHp(players) return 14 + 10 * players end
+function R.bossPay(s, won) return math.max(won and 400 or 100, math.floor(R.rate(s) * (won and 300 or 60))) end
 R.LANES, R.MIX, R.KEEP, R.BAG, R.TOP = 24, 1.75, 25, 12, 60 -- TOP: the highest training level
 R.TOTAL = #R.BOTS * #R.BOTS
 

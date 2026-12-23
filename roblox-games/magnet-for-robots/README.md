@@ -15,5 +15,7 @@ Pushing changes in this folder to `main` publishes it (`.github/workflows/roblox
 
 The tests can't replace playing it in Roblox: physics, sounds, real saving and speed on phones are only seen there.
 
+Mega Bot: every 7 minutes a giant robot walks out for 75 seconds and the whole server fires at it (`BOSS` in Rules). Everyone who hit it gets coins, and 2 Volts if it goes down.
+
 Words: every label is TextScaled inside its box (see `new` in the client), because Roblox's text size setting makes plain TextSize words bigger than their boxes.
 `node tools/tests/pace.mjs /tmp/lu` plays 14 hours to check the pace: first Overdrive about 80 min, second about 200, sixth about 10 hours.
