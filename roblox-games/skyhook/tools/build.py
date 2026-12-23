@@ -29,7 +29,9 @@ doc = "".join([
          + item("ColorCorrectionEffect", "Colour", num("Saturation", .06) + num("Contrast", .05)) + item("BloomEffect", "Bloom", num("Intensity", .22) + num("Size", 18) + num("Threshold", 2)) + item("SunRaysEffect", "Rays", num("Intensity", .1) + num("Spread", .8))),
     item("ReplicatedStorage", "ReplicatedStorage", "", item("Folder", "Shared", "", scripts("src/shared")) + item("Folder", "Art", "", meshes())),
     item("ServerScriptService", "ServerScriptService", "", item("Folder", "Server", "", scripts("src/server"))),
-    item("StarterPlayer", "StarterPlayer", "", item("StarterPlayerScripts", "StarterPlayerScripts", "", scripts("src/client"))),
+    item("StarterPlayer", "StarterPlayer", "", item("StarterPlayerScripts", "StarterPlayerScripts", "", scripts("src/client")
+        # empty stand-ins: there is no walking character here, and Roblox's own controls would hold on to the mouse
+        + item("LocalScript", "PlayerScriptsLoader", '<ProtectedString name="Source">-- not used</ProtectedString>') + item("ModuleScript", "PlayerModule", '<ProtectedString name="Source">return {}</ProtectedString>'))),
 ])
 out = '<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">' + doc + "</roblox>"
 (ROOT / "Skyhook.rbxlx").write_text(out); print("wrote", len(out), "bytes")

@@ -167,7 +167,7 @@ for i = 1, 5 do rings[i] = {} for n = 1, 24 do rings[i][n] = neon("ff9a3c", 0.25
 for i = 1, 3 do beams[i] = neon("ff3b2f") aims[i] = neon("ff2f2f", 0.3) end
 for i = 1, 12 do lasers[i] = { neon("ffd0c8"), neon("ff2a1e", 0.6) } end
 local rope = part(fxFolder, V(1, 1, 1), AWAY, "ffd23f", Enum.Material.SmoothPlastic, false)
-local function trace(a, b, c) ti = ti % 14 + 1 local t = tracer[ti] t.t = 0.08 t.p.Color = hex(c) line(t.p, a, b, 0.09) end
+local function trace(a, b, c) ti = ti % 14 + 1 local t = tracer[ti] t.t = 0.08 t.p.Color = hex(c) line(t.p, a + (b - a).Unit * min(2.5, (b - a).Magnitude * 0.3), b, 0.05) end
 
 ---------------------------------------------------------------- the mission on the stage
 local G, W, map, figs, picks, hooks, cars, mines = nil, nil, nil, {}, {}, {}, {}, {}

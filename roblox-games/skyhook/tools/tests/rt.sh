@@ -1,0 +1,1 @@
+cd /home/claude/obsa && python3 roblox-games/skyhook/tools/build.py >/dev/null; M=$1 timeout 280 node roblox-games/skyhook/tools/tests/run.mjs /home/claude/lu ${2:-1280} ${3:-720} 2>&1 | cut -c1-600 | tail -${4:-30}

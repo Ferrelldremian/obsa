@@ -29,8 +29,8 @@ function M.build(vp, fall)
 	local u = math.clamp(math.min(vp.X, vp.Y) / 400, 0.8, 1.6)
 	local wide = vp.X > vp.Y
 	M.u, M.wide = u, wide
-	H.hurt = new("Frame", { Size = U2(1, 0, 1, 0), BackgroundColor3 = hex("d8281e"), BackgroundTransparency = 1, BorderSizePixel = 0 }, g)
-	H.slow = new("Frame", { Size = U2(1, 0, 1, 0), BackgroundColor3 = hex("0f8f9a"), BackgroundTransparency = 1, BorderSizePixel = 0 }, g)
+	H.hurt = new("Frame", { Position = U2(0, -200, 0, -200), Size = U2(1, 400, 1, 400), BackgroundColor3 = hex("d8281e"), BackgroundTransparency = 1, BorderSizePixel = 0 }, g)
+	H.slow = new("Frame", { Position = U2(0, -200, 0, -200), Size = U2(1, 400, 1, 400), BackgroundColor3 = hex("0f8f9a"), BackgroundTransparency = 1, BorderSizePixel = 0 }, g)
 	H.marks = new("Frame", { Size = U2(1, 0, 1, 0), BackgroundTransparency = 1 }, g)
 	-- the job, written on a cargo label
 	local job = round(box(g, { 0, 10 * u }, { 0, 8 * u }, { 0, 236 * u }, { 0, 44 * u }, PAPER), UDim.new(0, 5))

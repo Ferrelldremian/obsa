@@ -2,8 +2,7 @@
 "paint": {
 "ColorMapContent": "138433398918066",
 "MetalnessMapContent": "98783448672031",
-"RoughnessMapContent": "128556486698304",
-"TexturePackContent": "91041036971156"
+"RoughnessMapContent": "128556486698304"
 },
 "meshes": {
 "ACE_arm": [

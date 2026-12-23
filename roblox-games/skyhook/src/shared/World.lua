@@ -1,6 +1,7 @@
 -- Builds a mission out of parts from the same plans the DREX version uses, with its sky, sea or clouds.
 local Rig = require(script.Parent:WaitForChild("Rig"))
 local Models = require(script.Parent:WaitForChild("Models"))
+local Ids = require(script.Parent:WaitForChild("Ids"))
 local Lighting = game:GetService("Lighting")
 local M = {}
 local S, hex, A, V = Rig.S, Rig.hex, CFrame.Angles, Vector3.new
@@ -8,20 +9,30 @@ local Mat = Enum.Material
 local MAT = { [0] = Mat.SmoothPlastic, Mat.Metal, Mat.WoodPlanks, Mat.SmoothPlastic, Mat.Neon, Mat.Asphalt, Mat.DiamondPlate, Mat.Metal, Mat.SmoothPlastic, Mat.Glass }
 -- time of day, brightness, ambient, outdoor light, air colour, far air colour, density, haze, glare, exposure, cloud light, cloud dark
 local SKY = {
-	[0] = { 16.7, 3.4, "9a8ac0", "b8a2cc", "ffb08a", "c8609a", 0.36, 5, 0.6, 0.3, "ffd9c0", "b0789a" },
-	[1] = { 14, 1.1, "a4a6c8", "8a8cb0", "8088b0", "40446a", 0.2, 0, 0, 0.3, "ffb27a", "5b4a80" },
-	[2] = { 16.6, 3.6, "a294c4", "c0aece", "ffc49a", "d8709a", 0.34, 4.6, 0.6, 0.25, "fff0dc", "e8a8a8" },
-	[3] = { 16.9, 3.2, "9a80c4", "ac8ccc", "ff9a7a", "7a3aa8", 0.36, 5.4, 0.5, 0.3, "ffb8a0", "9a5aa8" },
-	[4] = { 10, 3.2, "a0bccc", "c4dcea", "cfe6f2", "7fb4d8", 0.3, 1.6, 0, 0.2, "ffffff", "cfe2ee" },
-	[5] = { 21.5, 1.8, "7a82b8", "7680ba", "4a5cae", "2a3688", 0.36, 3, 0, 0.4, "8a98dc", "2a3570" },
-	[6] = { 16.8, 3.6, "a48cc4", "bea0c8", "ffae88", "c05a98", 0.33, 4.6, 0.6, 0.3, "ffc4a4", "9a6498" },
+	[0] = { 16.7, 3.1, "8f86b8", "ae9cc6", "ffa98c", "b45a9c", 0.24, 1.1, 0, 0.12, "ffd9c0", "b0789a" },
+	[1] = { 14, 1.1, "a4a6c8", "8a8cb0", "8088b0", "40446a", 0.2, 0, 0, 0.25, "ffb27a", "5b4a80" },
+	[2] = { 16.6, 3.3, "988cbc", "b6a6c8", "ffb898", "c8609a", 0.22, 0.9, 0, 0.1, "fff0dc", "e8a8a8" },
+	[3] = { 16.9, 3, "9078bc", "a484c6", "ff9a7a", "7a3aa8", 0.25, 1.1, 0, 0.15, "ffb8a0", "9a5aa8" },
+	[4] = { 10, 3, "9cb8c8", "c0d8e6", "cfe6f2", "7fb4d8", 0.24, 0.6, 0, 0.1, "ffffff", "cfe2ee" },
+	[5] = { 21.5, 1.8, "7a82b8", "7680ba", "4a5cae", "2a3688", 0.24, 0.8, 0, 0.35, "8a98dc", "2a3570" },
+	[6] = { 16.8, 3.3, "9a86bc", "b498c0", "ffa888", "b45a98", 0.22, 0.9, 0, 0.12, "ffc4a4", "9a6498" },
 }
 local function light(n)
 	local k = SKY[n]
 	Lighting.ClockTime, Lighting.Brightness, Lighting.ExposureCompensation = k[1], k[2], k[10]
 	Lighting.Ambient, Lighting.OutdoorAmbient = hex(k[3]), hex(k[4])
 	local a = Lighting:FindFirstChildOfClass("Atmosphere")
-	local land = workspace:FindFirstChildOfClass("Terrain")
+	local want = if n == 5 or n == 1 then "Night" elseif n == 4 then "Morning" else "Sunset"
+	local sky = Lighting:FindFirstChildOfClass("Sky")
+	if Ids.SKY and Ids.SKY[want] and (not sky or sky.Name ~= want) then -- our own painted skies
+		if sky then sky:Destroy() end
+		sky = Instance.new("Sky")
+		sky.Name = want
+		for k, id in pairs(Ids.SKY[want]) do sky["Skybox" .. k] = id end
+		sky.CelestialBodiesShown, sky.StarCount = false, 0
+		sky.Parent = Lighting
+	end
+	local land = if sky then nil else workspace:FindFirstChildOfClass("Terrain")
 	if land then
 		local c = land:FindFirstChildOfClass("Clouds")
 		if not c then c = Instance.new("Clouds") c.Parent = land end
@@ -70,7 +81,7 @@ local function box(parent, x, y, z, w, h, d, c, k, rot, solid)
 		if m then m.CFrame = at * A(0, if long then 0 else math.pi / 2, 0) m.Color = p.Color m.Material = Mat.Metal p.Transparency = 1 p.CastShadow = false return end
 	end
 	p.CastShadow = big > 0.4
-	if here and big > 5 and (k == 0 or k == 1 or k == 8) then p.Material = if h < math.min(w, d) * 0.5 then here[2] else here[1] end
+	if here and big > 5 and (k == 0 or k == 1 or k == 8) and (math.max(h, math.min(w, d)) > 2.4) then p.Material = if h < math.min(w, d) * 0.5 then here[2] else here[1] end
 	if k == 4 then p.CastShadow = false if big > 1 and big < 5 then local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness = p.Color, 16, 0.22 l.Shadows = false l.Parent = p end
 	elseif k == 9 then p.Transparency = 0.45 p.Reflectance = 0.1
 	elseif k == 2 and math.min(w, h, d) > 0.9 then -- a crate gets a frame
