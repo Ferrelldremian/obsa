@@ -23,9 +23,12 @@ local sin, cos, clamp, rnd, pi, min, max, abs = math.sin, math.cos, math.clamp, 
 local function hyp(x, y) return math.sqrt(x * x + y * y) end
 local TOUCH = UIS.TouchEnabled and not UIS.KeyboardEnabled
 local MISSIONS, TAPES = C.CHAPTERS.n, 12
-local save = { open = 0, stars = { 0, 0, 0, 0, 0, 0, 0, 0 }, tapes = {}, ends = {}, diff = "normal", last = "", music = true }
+local save = { open = 0, stars = { 0, 0, 0, 0, 0, 0, 0, 0 }, tapes = {}, ends = {}, diff = "normal", last = "", music = true, jobs = {}, gear = {} }
 local muted, auto, sens = false, true, 1
-local function send() remote:FireServer("save", { open = save.open, stars = save.stars, tapes = save.tapes, ends = save.ends, diff = save.diff, last = save.last, music = save.music }) end
+local function send() remote:FireServer("save", { open = save.open, stars = save.stars, tapes = save.tapes, ends = save.ends, diff = save.diff, last = save.last, music = save.music, jobs = save.jobs, gear = save.gear }) end
+local function gearOf(id) for i = 0, C.GEAR.n - 1 do if C.GEAR[i][0] == id then return C.GEAR[i] end end end
+local function tokens() local n = #save.jobs for _, id in ipairs(save.gear) do local g = gearOf(id) n -= if g then g[3] else 0 end return n end
+local function tokenText() local n = tokens() return n .. (if n == 1 then " token" else " tokens") end
 local function stars() local n = 0 for _, v in ipairs(save.stars) do n += v end return n end
 
 local gui, over = Instance.new("ScreenGui"), Instance.new("ScreenGui")
@@ -470,6 +473,23 @@ end
 ---------------------------------------------------------------- what just happened
 local PEW = { [0] = { "snap", 1.5 }, { "ping", 1.8 }, { "snap", 0.8 }, { "snap", 2 }, { "rocket", 1.3 }, { "whoosh", 1.8 } }
 local GUN = { pistol = { "snap", 2.2, 0.25 }, rifle = { "snap", 1.15, 0.45 }, rocket = { "rocket", 0.9, 0.7 } }
+local fresh = {}
+-- the three side jobs of a mission, as lines on a page
+local function jobLines(l, n)
+	for i = 0, C.JOBS[n].n - 1 do local id = n .. "." .. i table.insert(l, { say = (if table.find(save.jobs, id) then "✓ " else "○ ") .. C.JOBS[n][i][2] .. (if fresh[id] then "   +1 token" else "") }) end
+end
+-- Dot sells gear for the tokens that side jobs pay
+local workshop
+function workshop(back)
+	local l = { { title = "Dot's workshop" }, { say = "You have " .. tokenText() .. ". Side jobs pay one each." } }
+	for i = 0, C.GEAR.n - 1 do
+		local g = C.GEAR[i]
+		local have = table.find(save.gear, g[0]) ~= nil
+		table.insert(l, { text = g[1], small = (if have then "Yours" else g[3] .. " tokens") .. "\n" .. g[2], h = 62, size = 20, c = if have then nil else Screen.PAPER, ghost = have or tokens() < g[3], off = not have and tokens() < g[3], go = function() if have or tokens() < g[3] then return end table.insert(save.gear, g[0]) send() snd("ping", 1.5, 0.5) workshop(back) end })
+	end
+	table.insert(l, { text = "Back", ghost = true, size = 20, h = 50, go = back })
+	Screen.page(l, true)
+end
 local hint, won, choose, bossFilm, startFilm = {}, nil, nil, nil, nil
 local function hitmark(kill) view.hitT = 0.14 for _, b in ipairs(Screen.hud.hit:GetChildren()) do b.BackgroundColor3 = if kill then Screen.CORAL else Color3.new(1, 1, 1) end end
 local function events()
@@ -641,7 +661,8 @@ end
 function go(n, nofilm)
 	hush() after = nil hint = {} held = false view.vf, view.vh = 0, 0
 	Screen.close()
-	stage(C.start(n, { diff = save.diff, silent = save.last == "pull", seed = 5 + math.floor(os.clock() * 1000) % 9999 }))
+	local kit = {} for _, id in ipairs(save.gear) do kit[id] = 1 end
+	stage(C.start(n, { gear = kit, diff = save.diff, silent = save.last == "pull", seed = 5 + math.floor(os.clock() * 1000) % 9999 }))
 	mode = "play" I.yaw = view.yaw
 	if nofilm then endFilm() return end
 	hudOn(false)
@@ -654,7 +675,9 @@ function pause()
 	if mode == "play" and film then return end
 	mode = "pause"
 	hudOn(false)
-	local l = { { title = "Paused" }, { say = "Mission " .. G.n + 1 .. ": " .. Story.SUB[G.n] }, { text = "Keep playing", go = function() mode = "play" Screen.close() hudOn(true) end } }
+	local l = { { title = "Paused" }, { say = "Mission " .. G.n + 1 .. ": " .. Story.SUB[G.n] } }
+	jobLines(l, G.n)
+	table.insert(l, { text = "Keep playing", go = function() mode = "play" Screen.close() hudOn(true) end })
 	for _, q in ipairs(options(pause)) do table.insert(l, q) end
 	if TOUCH then table.insert(l, { text = "Fire by itself", small = if auto then "On" else "Off", ghost = true, size = 20, h = 50, go = function() auto = not auto pause() end }) end
 	table.insert(l, { text = "Start this mission again", ghost = true, size = 20, h = 50, go = function() go(G.n) end })
@@ -667,6 +690,8 @@ function won()
 	local k = C.stars(G)
 	save.stars[n + 1] = max(save.stars[n + 1] or 0, k)
 	save.open = max(save.open, min(MISSIONS - 1, n + 1))
+	fresh = {}
+	for i = 0, C.JOBS[n].n - 1 do local id = n .. "." .. i if C.job(G, C.JOBS[n][i]) and not table.find(save.jobs, id) then table.insert(save.jobs, id) fresh[id] = true end end
 	send()
 	mode = "won"
 	for i, q in ipairs({ 1, 1.26, 1.5 }) do snd("ping", q, 0.4, i * 0.1) end
@@ -677,7 +702,10 @@ function result(n, k)
 	local st = false
 	for i = 0, W.steps.n - 1 do if W.steps[i].stealth then st = true end end
 	local t = string.format("%d:%02d", G.t // 60, G.t % 60)
-	Screen.page({ { title = Story.SUB[n] }, { say = "Mission " .. n + 1 .. " done" .. (if st then (if G.ghost then ". Nobody saw you!" else ". They saw you") else "") }, { stars = k }, { say = "Time " .. t .. ". Knocked down " .. G.deaths .. "." .. (if W.tapes.n > 0 then " Tapes " .. G.tapes.n .. " of " .. W.tapes.n .. "." else "") .. (if k < 3 then " For all 3 stars, find every tape and go down " .. (if W.planes or W.ride then "twice" else "once") .. " at most." else ""), lines = if k < 3 then 3 else 1 }, { text = "Next mission", small = Story.SUB[n + 1], go = function() go(n + 1) end }, { text = "Play it again", ghost = true, size = 20, h = 50, go = function() go(n) end }, { text = "Menu", ghost = true, size = 20, h = 50, go = function() menu() end } }, true)
+	local l = { { title = Story.SUB[n] }, { say = "Mission " .. n + 1 .. " done" .. (if st then (if G.ghost then ". Nobody saw you!" else ". They saw you") else "") }, { stars = k }, { say = "Time " .. t .. ". Knocked down " .. G.deaths .. "." .. (if W.tapes.n > 0 then " Tapes " .. G.tapes.n .. " of " .. W.tapes.n .. "." else "") .. (if k < 3 then " For all 3 stars, find every tape and go down " .. (if W.planes or W.ride then "twice" else "once") .. " at most." else ""), lines = if k < 3 then 3 else 1 } }
+	jobLines(l, n)
+	for _, q in ipairs({ { text = "Next mission", small = Story.SUB[n + 1], go = function() go(n + 1) end }, { text = "Dot's workshop", small = tokenText(), ghost = true, size = 20, h = 50, go = function() workshop(function() result(n, k) end) end }, { row = { { text = "Play it again", on = false, go = function() go(n) end }, { text = "Menu", on = false, go = function() menu() end } } } }) do table.insert(l, q) end
+	Screen.page(l, true)
 end
 function choose()
 	mode = "choice"
@@ -705,9 +733,10 @@ function theEnd(c)
 	Screen.page({ { title = ENDN[c][1] }, { say = ENDN[c][2], lines = 2 }, { say = "Endings found: " .. #save.ends .. " of 3. Tapes: " .. #save.tapes .. " of " .. TAPES .. ". Stars: " .. stars() .. " of " .. MISSIONS * 3 .. ".", lines = 2 }, { say = if table.find(save.ends, "ask") then "You've seen the best one." else "One ending only opens when you've heard all " .. TAPES .. " tapes.", lines = 2 }, { text = "Choose again", small = "Mission 7", go = function() go(6) end }, { text = "Menu", ghost = true, size = 20, h = 50, go = function() menu() end } }, false, true)
 end
 local SAYS = { [0] = "Sneak into the villa", "A motorbike and a lot of bullets", "The Gatekeeper", "Inside Goliath", "The Hornet", "Nine planes and the Swifts", "Captain Vale", "No parachute" }
+local function jobsDone(n) local d = 0 for i = 0, C.JOBS[n].n - 1 do if table.find(save.jobs, n .. "." .. i) then d += 1 end end return d end
 local function missions()
 	local l = { { title = "Missions" } }
-	for i = 0, MISSIONS - 1 do local lock = i > save.open table.insert(l, { text = i + 1 .. ". " .. (if lock then "Locked" else Story.SUB[i]), small = if lock then "Finish mission " .. i else (save.stars[i + 1] or 0) .. " of 3 stars\n" .. SAYS[i], off = lock, c = Screen.PAPER, h = 54, size = 22, go = function() go(i) end }) end
+	for i = 0, MISSIONS - 1 do local lock = i > save.open table.insert(l, { text = i + 1 .. ". " .. (if lock then "Locked" else Story.SUB[i]), small = if lock then "Finish mission " .. i else "Stars " .. (save.stars[i + 1] or 0) .. "/3  Jobs " .. jobsDone(i) .. "/3\n" .. SAYS[i], off = lock, c = Screen.PAPER, h = 54, size = 22, go = function() go(i) end }) end
 	table.insert(l, { text = "Back", ghost = true, size = 20, h = 50, go = function() menu(true) end })
 	Screen.page(l, true)
 end
@@ -727,7 +756,7 @@ function menu(keep)
 	local new = stars() == 0
 	Screen.page({ { title = "SKYHOOK", size = 84 }, { say = "One courier, one hook, and a man who owns the sky.", lines = 2 }, { text = if new then "Start the story" elseif all then "Play again" else "Continue", small = if new then "8 missions" else "Mission " .. (if all then 1 else n + 1) .. "\n" .. Story.SUB[if all then 0 else n], go = function() go(if all then 0 else n) end },
 		{ row = { { text = "Easy", on = save.diff == "easy", go = function() save.diff = "easy" send() menu(true) end }, { text = "Agent", on = save.diff == "normal", go = function() save.diff = "normal" send() menu(true) end }, { text = "Legend", on = save.diff == "hard", go = function() save.diff = "hard" send() menu(true) end } } },
-		{ row = { { text = "Missions", on = false, go = missions }, { text = "Tapes " .. #save.tapes .. "/" .. TAPES, on = false, go = tapes }, { text = "Settings", on = false, go = settings } } } }, false, true)
+		{ row = { { text = "Missions", on = false, go = missions }, { text = "Tapes " .. #save.tapes .. "/" .. TAPES, on = false, go = tapes }, { text = "Settings", on = false, go = settings } } }, { text = "Dot's workshop", small = tokenText(), ghost = true, size = 20, h = 48, go = function() workshop(function() menu(true) end) end } }, false, true)
 end
 
 ---------------------------------------------------------------- the clock
@@ -786,4 +815,4 @@ local started = false
 local function start() if started then return end started = true while cam.ViewportSize.X < 50 do task.wait() end menu() end -- the screen has no size for the first moment
 remote.OnClientEvent:Connect(function(what, d) if what == "load" then for k in pairs(save) do if d[k] ~= nil then save[k] = d[k] end end if started then if mode == "menu" then menu(true) end else start() end end end)
 task.delay(6, start)
-if _G.SkyTest then _G.SkyTest({ C = C, view = view, I = I, joy = joy, save = save, get = function() return G, mode, film end, go = function(n, f) go(n, f) end, tick = tick, menu = function() menu() end, missions = missions, tapes = tapes, stage = stage, film = function(v) film = v end, pause = function() pause() end, choose = function() choose() end, ending = function() ending() end }) end -- only the tests use this
+if _G.SkyTest then _G.SkyTest({ C = C, view = view, I = I, joy = joy, save = save, get = function() return G, mode, film end, go = function(n, f) go(n, f) end, tick = tick, menu = function() menu() end, missions = missions, tapes = tapes, workshop = workshop, stage = stage, film = function(v) film = v end, pause = function() pause() end, choose = function() choose() end, ending = function() ending() end }) end -- only the tests use this

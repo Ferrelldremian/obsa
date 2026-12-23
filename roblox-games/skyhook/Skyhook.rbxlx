@@ -1651,6 +1651,7 @@ end
 local f = t.f
 local d = (if _T(hyp((p.x - f.x), (p.z - f.z))) then hyp((p.x - f.x), (p.z - f.z)) else 1)
 ev(G, "yank", { n = f.n })
+G.yanks += 1
 if _T(f.boss) then
 f.stun = 4.4
 f.open = 0
@@ -1837,7 +1838,8 @@ local p = G.p
 if (((p.safe > 0) or (p.dash > 0)) or (G.st ~= "play")) then
 do return  end
 end
-d *= (G.D.dmg * (if _T(p.zip) then 0.4 else 1))
+d *= ((G.D.dmg * (if _T(p.zip) then 0.4 else 1)) * (if _T(G.gear.vest) then 0.85 else 1))
+G.took += d
 p.hp -= d
 p.hurt = 0
 ev(G, "ouch", { d = d, x = x, z = z })
@@ -1887,6 +1889,7 @@ f.open += 1.5
 end
 hurt(G, f, 60, false, 0, 0)
 else
+G.emps += 1
 f.stun = 3.6
 f.shield = false
 f.wind = 0
@@ -1942,6 +1945,7 @@ if _T(near) then
 p.mag[p.gun] += 1
 p.cool = 0.5
 ev(G, "kick", { n = near.n })
+G.kicks += 1
 if _T(near.shield) then
 near.shield = false
 ev(G, "shieldoff", { n = near.n, x = near.x, y = (near.y + 1), z = near.z })
@@ -1994,9 +1998,18 @@ head = ((not _includes({ [0] = "drone", "jet", "heli", "van", "walker", "biker",
 end end
 ev(G, "fire", { gun = p.gun, x = (ex + (dx * L)), y = (ey + (dy * L)), z = (ez + (dz * L)), who = (if _T(who) then who.n else -1) })
 if _T(who) then
-hurt(G, who, (g.dmg * (if _T(head) then 1.8 else 1)), head, dx, dz)
+if _T(head) then
+G.heads += 1
 end
-noise(G, p.x, p.z, (if (p.gun == "pistol") then 6 else 42))
+hurt(G, who, (g.dmg * (if _T(head) then (if _T(G.gear.sights) then 2.4 else 1.8) else 1)), head, dx, dz)
+end
+if (p.gun ~= "pistol") then
+noise(G, p.x, p.z, 42)
+else
+if not _T(G.gear.soles) then
+noise(G, p.x, p.z, 6)
+end
+end
 if (p.mag[p.gun] <= 0) then
 reload(G)
 end
@@ -2012,7 +2025,7 @@ p.gun = "pistol"
 ev(G, "swap")
 do return  end
 end
-p.rel = g.rel
+p.rel = (g.rel * (if _T(G.gear.hands) then 0.67 else 1))
 ev(G, "reload")
 end
 shot = function(G, x, y, z, dx, dy, dz, sp, dmg, o)
@@ -2186,7 +2199,7 @@ if not _T(f.alert) then
 local a = math.abs(wrap((math.atan2(-dx, -dz) - f.yaw)))
 local sees = (if (_T(f.los) and (d < (if _T(f.sleepy) then 7 else (if (f.kind == "sniper") then 45 else 26)))) then (((a < 1) or (d < 2.2)) or (f.kind == "drone")) else (if _T(f.los) then (d < (if _T(f.sleepy) then 7 else (if (f.kind == "sniper") then 45 else 26))) else f.los))
 if _T(sees) then
-f.sus += ((dt * (if (d < 6) then 3.2 else (if (d < 13) then 1.5 else 0.8))) * (if _T(p.focusOn) then 0.6 else 1))
+f.sus += (((dt * (if (d < 6) then 3.2 else (if (d < 13) then 1.5 else 0.8))) * (if _T(p.focusOn) then 0.6 else 1)) * (if _T(G.gear.soles) then 0.65 else 1))
 else
 f.sus = math.max(0, (f.sus - (dt * 0.35)))
 end
@@ -3266,6 +3279,7 @@ if (((Y > -0.15) and (Y < (p.h + 0.1))) and (((X * X) + (Z * Z)) < (0.3 + (if _T
 if (p.dash > 0) then
 if not _T(b.near) then
 b.near = true
+G.dodges += 1
 ev(G, "nearmiss")
 p.focus = math.min(100, (p.focus + 6))
 end
@@ -3534,6 +3548,7 @@ if ((d < (t.r + 0.7)) and (f.safe <= 0)) then
 f.hp -= (if (G.D == C.DIFF.hard) then 2 else 1)
 f.safe = 1.3
 f.chain = 0
+G.bumps += 1
 ev(G, "ouch", { d = 30, x = t.x, z = t.z })
 if (f.hp <= 0) then
 G.deaths += 1
@@ -3570,6 +3585,46 @@ C.DIFF = { easy = { n = "Easy", dmg = 0.6, hp = 0.8, acc = 0.15, busy = 2, cool 
 C.GUNS = { pistol = { n = "Pistol", dmg = 26, rate = 0.26, mag = 12, rel = 0.9, spread = 0.006 }, rifle = { n = "Rifle", dmg = 17, rate = 0.095, mag = 30, rel = 1.3, spread = 0.02, auto = true }, rocket = { n = "Launcher", dmg = 170, rate = 0.5, mag = 1, rel = 1.7, spread = 0 } }
 FOE = { tin = { hp = 66, r = 0.5, h = 1.8, sp = 3.1 }, shield = { hp = 90, r = 0.55, h = 1.8, sp = 2 }, sniper = { hp = 50, r = 0.5, h = 1.8, sp = 0 }, elite = { hp = 120, r = 0.5, h = 1.8, sp = 4.6 }, drone = { hp = 38, r = 0.55, h = 0.7, sp = 5.4, fly = true }, brute = { hp = 380, r = 0.95, h = 2.7, sp = 3.4 }, biker = { hp = 70, r = 0.8, h = 1.7, sp = 0, ride = true }, van = { hp = 420, r = 1.7, h = 2.6, sp = 0, ride = true }, jet = { hp = 150, r = 3.2, h = 2, sp = 46, fly = true }, ace = { hp = 900, r = 0.55, h = 1.95, sp = 4.4, boss = true }, deuce = { hp = 1100, r = 0.7, h = 2.1, sp = 4, boss = true }, heli = { hp = 1500, r = 2.6, h = 2.4, sp = 9, fly = true, boss = true }, walker = { hp = 2400, r = 1.9, h = 5, sp = 2.6, boss = true }, foreman = { hp = 1900, r = 1.05, h = 3, sp = 3.6, boss = true }, twin = { hp = 850, r = 0.6, h = 1.9, sp = 7, fly = true, boss = true }, vale = { hp = 2600, r = 0.55, h = 1.95, sp = 4.4, boss = true } }
 C.FOE = FOE
+C.JOBS = { [0] = { [0] = { [0] = "sneak", 4, "Take down 4 guards from behind", n = 3 }, { [0] = "heads", 5, "Land 5 headshots", n = 3 }, { [0] = "time", 180, "Finish in under 3:00", n = 3 }, n = 3 }, { [0] = { [0] = "deaths", 0, "Never go down", n = 3 }, { [0] = "took", 120, "Take less than 120 damage", n = 3 }, { [0] = "dodges", 4, "Dodge 4 shots at the last moment", n = 3 }, n = 3 }, { [0] = { [0] = "heads", 6, "Land 6 headshots", n = 3 }, { [0] = "kicks", 3, "Kick 3 robots", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, n = 3 }, { [0] = { [0] = "emps", 4, "Zap 4 robots with sparks", n = 3 }, { [0] = "heads", 8, "Land 8 headshots", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, n = 3 }, { [0] = { [0] = "yanks", 4, "Hook 4 robots off their feet", n = 3 }, { [0] = "took", 150, "Take less than 150 damage", n = 3 }, { [0] = "time", 150, "Finish in under 2:30", n = 3 }, n = 3 }, { [0] = { [0] = "deaths", 0, "Never go down", n = 3 }, { [0] = "dodges", 5, "Dodge 5 shots at the last moment", n = 3 }, { [0] = "time", 150, "Finish in under 2:30", n = 3 }, n = 3 }, { [0] = { [0] = "yanks", 3, "Hook Vale out of the air 3 times", n = 3 }, { [0] = "took", 150, "Take less than 150 damage", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, n = 3 }, { [0] = { [0] = "rings", 18, "Fly through 18 rings", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, { [0] = "bumps", 0, "Never get hit", n = 3 }, n = 3 }, n = 8 }
+C.GEAR = { [0] = { [0] = "vest", "Padded coat", "Hits hurt 15% less", 2, n = 4 }, { [0] = "hands", "Quick hands", "Reload a third faster", 2, n = 4 }, { [0] = "soles", "Soft shoes", "Pistol shots are silent and guards notice you slower", 2, n = 4 }, { [0] = "pouch", "Spark pouch", "Carry 4 sparks, and they come back faster", 3, n = 4 }, { [0] = "boots", "Spring boots", "Dodge again sooner", 3, n = 4 }, { [0] = "sights", "Sharp sights", "Headshots hit much harder", 3, n = 4 }, { [0] = "line", "Long line", "Your hook reaches further", 4, n = 4 }, { [0] = "clock", "Dot's pocket watch", "Slow motion lasts longer", 4, n = 4 }, n = 8 }
+C.job = function(G, j)
+local k = j[0]
+local n = j[1]
+if (k == "time") then
+do return (G.t < n) end
+end
+if (k == "deaths") then
+do return (G.deaths <= n) end
+end
+if (k == "took") then
+do return (G.took < n) end
+end
+if (k == "rings") then
+do return ((not not _T(G.fall)) and (G.fall.rings >= n)) end
+end
+if (k == "bumps") then
+do return (G.bumps <= n) end
+end
+if (k == "sneak") then
+do return (G.sneaks >= n) end
+end
+if (k == "heads") then
+do return (G.heads >= n) end
+end
+if (k == "kicks") then
+do return (G.kicks >= n) end
+end
+if (k == "yanks") then
+do return (G.yanks >= n) end
+end
+if (k == "emps") then
+do return (G.emps >= n) end
+end
+if (k == "dodges") then
+do return (G.dodges >= n) end
+end
+do return false end
+end
 CR = { [0] = "#c98a4b", "#b97a3e", "#d59a5a", n = 3 }
 CT = { [0] = "#d8553a", "#2f8f86", "#e0a52e", "#4a63b0", "#8d4a78", n = 5 }
 C.CHAPTERS = { [0] = gala, chase, runway, belly, roof, planes, captain, fall, n = 8 }
@@ -3581,7 +3636,10 @@ local W = C.CHAPTERS[n](o.seed)
 local D = (if _T(C.DIFF[o.diff]) then C.DIFF[o.diff] else C.DIFF.normal)
 local G = { n = n, W = W, D = D, t = 0, step = -1, st = "play", ev = { n = 0 }, tapes = { n = 0 }, deaths = 0, dark = 0, gust = 0, gustT = 8, gx = 1, warned = false, cover = false, shots = { n = 0 }, rings = { n = 0 }, beams = { n = 0 }, marks = { n = 0 }, mines = { n = 0 }, choice = "", kills = 0, rnd = (if _T(o.seed) then o.seed else 7), alarm = false, ghost = (not not _T(_find(W.steps, function(s)
 return s.stealth
-end))), slow = 1, stepT = 0, left = 0, roll = 0, laserT = 0, ride = nil, fall = nil, sneaks = 0, p = { x = W.spawn[0], y = W.spawn[1], z = W.spawn[2], vx = 0, vy = 0, vz = 0, r = 0.4, h = 1.7, yaw = W.spawn[3], pitch = 0, hp = 100, hurt = 9, ground = true, on = nil, zip = nil, gun = "pistol", guns = _slice(W.guns), mag = { pistol = 12, rifle = 30, rocket = 1 }, ammo = { pistol = 1000000000, rifle = 120, rocket = 1000000000 }, cool = 0, rel = 0, lock = nil, lockT = 0, hc = 0, safe = 0, coy = 0, dash = 0, dc = 0, dx = 0, dz = 0, focus = 60, focusOn = false, emp = 2, empT = 0, down = 0, bump = false, fell = 0 } }
+end))), slow = 1, stepT = 0, left = 0, roll = 0, laserT = 0, ride = nil, fall = nil, sneaks = 0, heads = 0, kicks = 0, yanks = 0, emps = 0, dodges = 0, took = 0, bumps = 0, gear = (if _T(o.gear) then o.gear else {  }), p = { x = W.spawn[0], y = W.spawn[1], z = W.spawn[2], vx = 0, vy = 0, vz = 0, r = 0.4, h = 1.7, yaw = W.spawn[3], pitch = 0, hp = 100, hurt = 9, ground = true, on = nil, zip = nil, gun = "pistol", guns = _slice(W.guns), mag = { pistol = 12, rifle = 30, rocket = 1 }, ammo = { pistol = 1000000000, rifle = 120, rocket = 1000000000 }, cool = 0, rel = 0, lock = nil, lockT = 0, hc = 0, safe = 0, coy = 0, dash = 0, dc = 0, dx = 0, dz = 0, focus = 60, focusOn = false, emp = 2, empT = 0, down = 0, bump = false, fell = 0 } }
+if _T(G.gear.pouch) then
+G.p.emp = 4
+end
 if (W.guns.n > 1) then
 G.p.gun = "rifle"
 end
@@ -3639,7 +3697,7 @@ local x = (h.x + h.g.x)
 local y = (h.y + h.g.y)
 local z = (h.z + h.g.z)
 local d = hyp((x - ex), (y - ey), (z - ez))
-if ((d > h.reach) or (d < 2.5)) then
+if ((d > (h.reach * (if _T(G.gear.line) then 1.2 else 1))) or (d < 2.5)) then
 continue
 end
 local k = (((((x - ex) * dx) + ((y - ey) * dy)) + ((z - ez) * dz)) / d)
@@ -3669,7 +3727,7 @@ end
 end
 local y = (f.y + (f.h * 0.55))
 local d = hyp((f.x - ex), (y - ey), (f.z - ez))
-if ((d > (if _T(f.boss) then 50 else 24)) or (d < 2.5)) then
+if ((d > (if _T(f.boss) then 50 else (if _T(G.gear.line) then 32 else 24))) or (d < 2.5)) then
 continue
 end
 local k = (((((f.x - ex) * dx) + ((y - ey) * dy)) + ((f.z - ez) * dz)) / d)
@@ -3766,7 +3824,7 @@ ev(G, "focus", { on = false })
 end
 end
 if _T(p.focusOn) then
-p.focus -= (19 * dt)
+p.focus -= ((if _T(G.gear.clock) then 13 else 19) * dt)
 if (p.focus <= 0) then
 p.focus = 0
 p.focusOn = false
@@ -3813,9 +3871,10 @@ end
 if (p.safe > 0) then
 p.safe -= dt
 end
-if (p.emp < 3) then
+local most = (if _T(G.gear.pouch) then 4 else 3)
+if (p.emp < most) then
 p.empT += dt
-if (p.empT > 22) then
+if (p.empT > (if _T(G.gear.pouch) then 16 else 22)) then
 p.empT = 0
 p.emp += 1
 ev(G, "empup")
@@ -3943,7 +4002,7 @@ p.dx = n
 p.dz = c
 end
 p.dash = 0.26
-p.dc = 0.85
+p.dc = (if _T(G.gear.boots) then 0.55 else 0.85)
 ev(G, "dodge")
 end
 if (p.dash > 0) then
@@ -4051,7 +4110,7 @@ if ((p.ammo.rifle > 230) or not _includes(p.guns, "rifle")) then
 continue
 end
 p.ammo.rifle = math.min(240, (p.ammo.rifle + 60))
-if (p.emp < 3) then
+if (p.emp < most) then
 p.emp += 1
 end
 else
@@ -5090,7 +5149,8 @@ if not ok then store = nil end
 local data, busy = {}, {}
 local ENDS = { dot = true, pull = true, ask = true }
 local DIFF = { easy = true, normal = true, hard = true }
-local function fresh() return { open = 0, stars = { 0, 0, 0, 0, 0, 0, 0, 0 }, tapes = {}, ends = {}, diff = "normal", last = "", music = true } end
+local function fresh() return { open = 0, stars = { 0, 0, 0, 0, 0, 0, 0, 0 }, tapes = {}, ends = {}, diff = "normal", last = "", music = true, jobs = {}, gear = {} } end
+local PRICE = { vest = 2, hands = 2, soles = 2, pouch = 3, boots = 3, sights = 3, line = 4, clock = 4 } -- the same prices as GEAR in Core.lua
 -- never trust what a screen sends: only sensible values get in, and progress only goes up
 local function whole(v, lo, hi) return typeof(v) == "number" and v == v and v % 1 == 0 and v >= lo and v <= hi end
 local function merge(d, n)
@@ -5099,6 +5159,11 @@ local function merge(d, n)
 	if typeof(n.stars) == "table" then for i = 1, MISSIONS do if whole(n.stars[i], 0, 3) and i <= d.open + 1 then d.stars[i] = math.max(d.stars[i], n.stars[i]) end end end
 	if typeof(n.tapes) == "table" then for i = 1, TAPES do local t = "t" .. i if table.find(n.tapes, t) and not table.find(d.tapes, t) then table.insert(d.tapes, t) end end end
 	if typeof(n.ends) == "table" then for e in pairs(ENDS) do if table.find(n.ends, e) and not table.find(d.ends, e) then table.insert(d.ends, e) end end end
+	if typeof(n.jobs) == "table" then for m = 0, d.open do for i = 0, 2 do local id = m .. "." .. i if table.find(n.jobs, id) and not table.find(d.jobs, id) then table.insert(d.jobs, id) end end end end
+	if typeof(n.gear) == "table" then for id, cost in pairs(PRICE) do
+		local spent = 0 for _, g in ipairs(d.gear) do spent += PRICE[g] end
+		if table.find(n.gear, id) and not table.find(d.gear, id) and spent + cost <= #d.jobs then table.insert(d.gear, id) end
+	end end
 	if DIFF[n.diff] then d.diff = n.diff end
 	if ENDS[n.last] then d.last = n.last end
 	if typeof(n.music) == "boolean" then d.music = n.music end
@@ -5108,7 +5173,7 @@ local function save(plr)
 	local d = data[plr]
 	if not d or not d.loaded or not d.dirty or not store or busy[plr] then return end
 	busy[plr], d.dirty = true, false
-	local copy = { open = d.open, stars = d.stars, tapes = d.tapes, ends = d.ends, diff = d.diff, last = d.last, music = d.music }
+	local copy = { open = d.open, stars = d.stars, tapes = d.tapes, ends = d.ends, diff = d.diff, last = d.last, music = d.music, jobs = d.jobs, gear = d.gear }
 	local good = pcall(function() store:SetAsync("p" .. plr.UserId, copy) end)
 	if not good then d.dirty = true end
 	busy[plr] = nil
@@ -5126,7 +5191,7 @@ local function join(plr)
 	s.Name, s.Value = "Stars", total(d)
 	s.Parent = board
 	board.Parent = plr
-	remote:FireClient(plr, "load", { open = d.open, stars = d.stars, tapes = d.tapes, ends = d.ends, diff = d.diff, last = d.last, music = d.music, saved = got })
+	remote:FireClient(plr, "load", { open = d.open, stars = d.stars, tapes = d.tapes, ends = d.ends, diff = d.diff, last = d.last, music = d.music, jobs = d.jobs, gear = d.gear, saved = got })
 end
 local last = {}
 remote.OnServerEvent:Connect(function(plr, what, n)
@@ -5170,9 +5235,12 @@ local sin, cos, clamp, rnd, pi, min, max, abs = math.sin, math.cos, math.clamp, 
 local function hyp(x, y) return math.sqrt(x * x + y * y) end
 local TOUCH = UIS.TouchEnabled and not UIS.KeyboardEnabled
 local MISSIONS, TAPES = C.CHAPTERS.n, 12
-local save = { open = 0, stars = { 0, 0, 0, 0, 0, 0, 0, 0 }, tapes = {}, ends = {}, diff = "normal", last = "", music = true }
+local save = { open = 0, stars = { 0, 0, 0, 0, 0, 0, 0, 0 }, tapes = {}, ends = {}, diff = "normal", last = "", music = true, jobs = {}, gear = {} }
 local muted, auto, sens = false, true, 1
-local function send() remote:FireServer("save", { open = save.open, stars = save.stars, tapes = save.tapes, ends = save.ends, diff = save.diff, last = save.last, music = save.music }) end
+local function send() remote:FireServer("save", { open = save.open, stars = save.stars, tapes = save.tapes, ends = save.ends, diff = save.diff, last = save.last, music = save.music, jobs = save.jobs, gear = save.gear }) end
+local function gearOf(id) for i = 0, C.GEAR.n - 1 do if C.GEAR[i][0] == id then return C.GEAR[i] end end end
+local function tokens() local n = #save.jobs for _, id in ipairs(save.gear) do local g = gearOf(id) n -= if g then g[3] else 0 end return n end
+local function tokenText() local n = tokens() return n .. (if n == 1 then " token" else " tokens") end
 local function stars() local n = 0 for _, v in ipairs(save.stars) do n += v end return n end
 
 local gui, over = Instance.new("ScreenGui"), Instance.new("ScreenGui")
@@ -5617,6 +5685,23 @@ end
 ---------------------------------------------------------------- what just happened
 local PEW = { [0] = { "snap", 1.5 }, { "ping", 1.8 }, { "snap", 0.8 }, { "snap", 2 }, { "rocket", 1.3 }, { "whoosh", 1.8 } }
 local GUN = { pistol = { "snap", 2.2, 0.25 }, rifle = { "snap", 1.15, 0.45 }, rocket = { "rocket", 0.9, 0.7 } }
+local fresh = {}
+-- the three side jobs of a mission, as lines on a page
+local function jobLines(l, n)
+	for i = 0, C.JOBS[n].n - 1 do local id = n .. "." .. i table.insert(l, { say = (if table.find(save.jobs, id) then "✓ " else "○ ") .. C.JOBS[n][i][2] .. (if fresh[id] then "   +1 token" else "") }) end
+end
+-- Dot sells gear for the tokens that side jobs pay
+local workshop
+function workshop(back)
+	local l = { { title = "Dot's workshop" }, { say = "You have " .. tokenText() .. ". Side jobs pay one each." } }
+	for i = 0, C.GEAR.n - 1 do
+		local g = C.GEAR[i]
+		local have = table.find(save.gear, g[0]) ~= nil
+		table.insert(l, { text = g[1], small = (if have then "Yours" else g[3] .. " tokens") .. "\n" .. g[2], h = 62, size = 20, c = if have then nil else Screen.PAPER, ghost = have or tokens() < g[3], off = not have and tokens() < g[3], go = function() if have or tokens() < g[3] then return end table.insert(save.gear, g[0]) send() snd("ping", 1.5, 0.5) workshop(back) end })
+	end
+	table.insert(l, { text = "Back", ghost = true, size = 20, h = 50, go = back })
+	Screen.page(l, true)
+end
 local hint, won, choose, bossFilm, startFilm = {}, nil, nil, nil, nil
 local function hitmark(kill) view.hitT = 0.14 for _, b in ipairs(Screen.hud.hit:GetChildren()) do b.BackgroundColor3 = if kill then Screen.CORAL else Color3.new(1, 1, 1) end end
 local function events()
@@ -5788,7 +5873,8 @@ end
 function go(n, nofilm)
 	hush() after = nil hint = {} held = false view.vf, view.vh = 0, 0
 	Screen.close()
-	stage(C.start(n, { diff = save.diff, silent = save.last == "pull", seed = 5 + math.floor(os.clock() * 1000) % 9999 }))
+	local kit = {} for _, id in ipairs(save.gear) do kit[id] = 1 end
+	stage(C.start(n, { gear = kit, diff = save.diff, silent = save.last == "pull", seed = 5 + math.floor(os.clock() * 1000) % 9999 }))
 	mode = "play" I.yaw = view.yaw
 	if nofilm then endFilm() return end
 	hudOn(false)
@@ -5801,7 +5887,9 @@ function pause()
 	if mode == "play" and film then return end
 	mode = "pause"
 	hudOn(false)
-	local l = { { title = "Paused" }, { say = "Mission " .. G.n + 1 .. ": " .. Story.SUB[G.n] }, { text = "Keep playing", go = function() mode = "play" Screen.close() hudOn(true) end } }
+	local l = { { title = "Paused" }, { say = "Mission " .. G.n + 1 .. ": " .. Story.SUB[G.n] } }
+	jobLines(l, G.n)
+	table.insert(l, { text = "Keep playing", go = function() mode = "play" Screen.close() hudOn(true) end })
 	for _, q in ipairs(options(pause)) do table.insert(l, q) end
 	if TOUCH then table.insert(l, { text = "Fire by itself", small = if auto then "On" else "Off", ghost = true, size = 20, h = 50, go = function() auto = not auto pause() end }) end
 	table.insert(l, { text = "Start this mission again", ghost = true, size = 20, h = 50, go = function() go(G.n) end })
@@ -5814,6 +5902,8 @@ function won()
 	local k = C.stars(G)
 	save.stars[n + 1] = max(save.stars[n + 1] or 0, k)
 	save.open = max(save.open, min(MISSIONS - 1, n + 1))
+	fresh = {}
+	for i = 0, C.JOBS[n].n - 1 do local id = n .. "." .. i if C.job(G, C.JOBS[n][i]) and not table.find(save.jobs, id) then table.insert(save.jobs, id) fresh[id] = true end end
 	send()
 	mode = "won"
 	for i, q in ipairs({ 1, 1.26, 1.5 }) do snd("ping", q, 0.4, i * 0.1) end
@@ -5824,7 +5914,10 @@ function result(n, k)
 	local st = false
 	for i = 0, W.steps.n - 1 do if W.steps[i].stealth then st = true end end
 	local t = string.format("%d:%02d", G.t // 60, G.t % 60)
-	Screen.page({ { title = Story.SUB[n] }, { say = "Mission " .. n + 1 .. " done" .. (if st then (if G.ghost then ". Nobody saw you!" else ". They saw you") else "") }, { stars = k }, { say = "Time " .. t .. ". Knocked down " .. G.deaths .. "." .. (if W.tapes.n > 0 then " Tapes " .. G.tapes.n .. " of " .. W.tapes.n .. "." else "") .. (if k < 3 then " For all 3 stars, find every tape and go down " .. (if W.planes or W.ride then "twice" else "once") .. " at most." else ""), lines = if k < 3 then 3 else 1 }, { text = "Next mission", small = Story.SUB[n + 1], go = function() go(n + 1) end }, { text = "Play it again", ghost = true, size = 20, h = 50, go = function() go(n) end }, { text = "Menu", ghost = true, size = 20, h = 50, go = function() menu() end } }, true)
+	local l = { { title = Story.SUB[n] }, { say = "Mission " .. n + 1 .. " done" .. (if st then (if G.ghost then ". Nobody saw you!" else ". They saw you") else "") }, { stars = k }, { say = "Time " .. t .. ". Knocked down " .. G.deaths .. "." .. (if W.tapes.n > 0 then " Tapes " .. G.tapes.n .. " of " .. W.tapes.n .. "." else "") .. (if k < 3 then " For all 3 stars, find every tape and go down " .. (if W.planes or W.ride then "twice" else "once") .. " at most." else ""), lines = if k < 3 then 3 else 1 } }
+	jobLines(l, n)
+	for _, q in ipairs({ { text = "Next mission", small = Story.SUB[n + 1], go = function() go(n + 1) end }, { text = "Dot's workshop", small = tokenText(), ghost = true, size = 20, h = 50, go = function() workshop(function() result(n, k) end) end }, { row = { { text = "Play it again", on = false, go = function() go(n) end }, { text = "Menu", on = false, go = function() menu() end } } } }) do table.insert(l, q) end
+	Screen.page(l, true)
 end
 function choose()
 	mode = "choice"
@@ -5852,9 +5945,10 @@ function theEnd(c)
 	Screen.page({ { title = ENDN[c][1] }, { say = ENDN[c][2], lines = 2 }, { say = "Endings found: " .. #save.ends .. " of 3. Tapes: " .. #save.tapes .. " of " .. TAPES .. ". Stars: " .. stars() .. " of " .. MISSIONS * 3 .. ".", lines = 2 }, { say = if table.find(save.ends, "ask") then "You've seen the best one." else "One ending only opens when you've heard all " .. TAPES .. " tapes.", lines = 2 }, { text = "Choose again", small = "Mission 7", go = function() go(6) end }, { text = "Menu", ghost = true, size = 20, h = 50, go = function() menu() end } }, false, true)
 end
 local SAYS = { [0] = "Sneak into the villa", "A motorbike and a lot of bullets", "The Gatekeeper", "Inside Goliath", "The Hornet", "Nine planes and the Swifts", "Captain Vale", "No parachute" }
+local function jobsDone(n) local d = 0 for i = 0, C.JOBS[n].n - 1 do if table.find(save.jobs, n .. "." .. i) then d += 1 end end return d end
 local function missions()
 	local l = { { title = "Missions" } }
-	for i = 0, MISSIONS - 1 do local lock = i > save.open table.insert(l, { text = i + 1 .. ". " .. (if lock then "Locked" else Story.SUB[i]), small = if lock then "Finish mission " .. i else (save.stars[i + 1] or 0) .. " of 3 stars\n" .. SAYS[i], off = lock, c = Screen.PAPER, h = 54, size = 22, go = function() go(i) end }) end
+	for i = 0, MISSIONS - 1 do local lock = i > save.open table.insert(l, { text = i + 1 .. ". " .. (if lock then "Locked" else Story.SUB[i]), small = if lock then "Finish mission " .. i else "Stars " .. (save.stars[i + 1] or 0) .. "/3  Jobs " .. jobsDone(i) .. "/3\n" .. SAYS[i], off = lock, c = Screen.PAPER, h = 54, size = 22, go = function() go(i) end }) end
 	table.insert(l, { text = "Back", ghost = true, size = 20, h = 50, go = function() menu(true) end })
 	Screen.page(l, true)
 end
@@ -5874,7 +5968,7 @@ function menu(keep)
 	local new = stars() == 0
 	Screen.page({ { title = "SKYHOOK", size = 84 }, { say = "One courier, one hook, and a man who owns the sky.", lines = 2 }, { text = if new then "Start the story" elseif all then "Play again" else "Continue", small = if new then "8 missions" else "Mission " .. (if all then 1 else n + 1) .. "\n" .. Story.SUB[if all then 0 else n], go = function() go(if all then 0 else n) end },
 		{ row = { { text = "Easy", on = save.diff == "easy", go = function() save.diff = "easy" send() menu(true) end }, { text = "Agent", on = save.diff == "normal", go = function() save.diff = "normal" send() menu(true) end }, { text = "Legend", on = save.diff == "hard", go = function() save.diff = "hard" send() menu(true) end } } },
-		{ row = { { text = "Missions", on = false, go = missions }, { text = "Tapes " .. #save.tapes .. "/" .. TAPES, on = false, go = tapes }, { text = "Settings", on = false, go = settings } } } }, false, true)
+		{ row = { { text = "Missions", on = false, go = missions }, { text = "Tapes " .. #save.tapes .. "/" .. TAPES, on = false, go = tapes }, { text = "Settings", on = false, go = settings } } }, { text = "Dot's workshop", small = tokenText(), ghost = true, size = 20, h = 48, go = function() workshop(function() menu(true) end) end } }, false, true)
 end
 
 ---------------------------------------------------------------- the clock
@@ -5933,5 +6027,5 @@ local started = false
 local function start() if started then return end started = true while cam.ViewportSize.X < 50 do task.wait() end menu() end -- the screen has no size for the first moment
 remote.OnClientEvent:Connect(function(what, d) if what == "load" then for k in pairs(save) do if d[k] ~= nil then save[k] = d[k] end end if started then if mode == "menu" then menu(true) end else start() end end end)
 task.delay(6, start)
-if _G.SkyTest then _G.SkyTest({ C = C, view = view, I = I, joy = joy, save = save, get = function() return G, mode, film end, go = function(n, f) go(n, f) end, tick = tick, menu = function() menu() end, missions = missions, tapes = tapes, stage = stage, film = function(v) film = v end, pause = function() pause() end, choose = function() choose() end, ending = function() ending() end }) end -- only the tests use this
+if _G.SkyTest then _G.SkyTest({ C = C, view = view, I = I, joy = joy, save = save, get = function() return G, mode, film end, go = function(n, f) go(n, f) end, tick = tick, menu = function() menu() end, missions = missions, tapes = tapes, workshop = workshop, stage = stage, film = function(v) film = v end, pause = function() pause() end, choose = function() choose() end, ending = function() ending() end }) end -- only the tests use this
 ]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX000000D1"><Properties><string name="Name">PlayerScriptsLoader</string><ProtectedString name="Source">-- not used</ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000000D2"><Properties><string name="Name">PlayerModule</string><ProtectedString name="Source">return {}</ProtectedString></Properties></Item></Item></Item></roblox>

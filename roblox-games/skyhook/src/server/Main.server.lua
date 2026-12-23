@@ -12,7 +12,8 @@ if not ok then store = nil end
 local data, busy = {}, {}
 local ENDS = { dot = true, pull = true, ask = true }
 local DIFF = { easy = true, normal = true, hard = true }
-local function fresh() return { open = 0, stars = { 0, 0, 0, 0, 0, 0, 0, 0 }, tapes = {}, ends = {}, diff = "normal", last = "", music = true } end
+local function fresh() return { open = 0, stars = { 0, 0, 0, 0, 0, 0, 0, 0 }, tapes = {}, ends = {}, diff = "normal", last = "", music = true, jobs = {}, gear = {} } end
+local PRICE = { vest = 2, hands = 2, soles = 2, pouch = 3, boots = 3, sights = 3, line = 4, clock = 4 } -- the same prices as GEAR in Core.lua
 -- never trust what a screen sends: only sensible values get in, and progress only goes up
 local function whole(v, lo, hi) return typeof(v) == "number" and v == v and v % 1 == 0 and v >= lo and v <= hi end
 local function merge(d, n)
@@ -21,6 +22,11 @@ local function merge(d, n)
 	if typeof(n.stars) == "table" then for i = 1, MISSIONS do if whole(n.stars[i], 0, 3) and i <= d.open + 1 then d.stars[i] = math.max(d.stars[i], n.stars[i]) end end end
 	if typeof(n.tapes) == "table" then for i = 1, TAPES do local t = "t" .. i if table.find(n.tapes, t) and not table.find(d.tapes, t) then table.insert(d.tapes, t) end end end
 	if typeof(n.ends) == "table" then for e in pairs(ENDS) do if table.find(n.ends, e) and not table.find(d.ends, e) then table.insert(d.ends, e) end end end
+	if typeof(n.jobs) == "table" then for m = 0, d.open do for i = 0, 2 do local id = m .. "." .. i if table.find(n.jobs, id) and not table.find(d.jobs, id) then table.insert(d.jobs, id) end end end end
+	if typeof(n.gear) == "table" then for id, cost in pairs(PRICE) do
+		local spent = 0 for _, g in ipairs(d.gear) do spent += PRICE[g] end
+		if table.find(n.gear, id) and not table.find(d.gear, id) and spent + cost <= #d.jobs then table.insert(d.gear, id) end
+	end end
 	if DIFF[n.diff] then d.diff = n.diff end
 	if ENDS[n.last] then d.last = n.last end
 	if typeof(n.music) == "boolean" then d.music = n.music end
@@ -30,7 +36,7 @@ local function save(plr)
 	local d = data[plr]
 	if not d or not d.loaded or not d.dirty or not store or busy[plr] then return end
 	busy[plr], d.dirty = true, false
-	local copy = { open = d.open, stars = d.stars, tapes = d.tapes, ends = d.ends, diff = d.diff, last = d.last, music = d.music }
+	local copy = { open = d.open, stars = d.stars, tapes = d.tapes, ends = d.ends, diff = d.diff, last = d.last, music = d.music, jobs = d.jobs, gear = d.gear }
 	local good = pcall(function() store:SetAsync("p" .. plr.UserId, copy) end)
 	if not good then d.dirty = true end
 	busy[plr] = nil
@@ -48,7 +54,7 @@ local function join(plr)
 	s.Name, s.Value = "Stars", total(d)
 	s.Parent = board
 	board.Parent = plr
-	remote:FireClient(plr, "load", { open = d.open, stars = d.stars, tapes = d.tapes, ends = d.ends, diff = d.diff, last = d.last, music = d.music, saved = got })
+	remote:FireClient(plr, "load", { open = d.open, stars = d.stars, tapes = d.tapes, ends = d.ends, diff = d.diff, last = d.last, music = d.music, jobs = d.jobs, gear = d.gear, saved = got })
 end
 local last = {}
 remote.OnServerEvent:Connect(function(plr, what, n)
