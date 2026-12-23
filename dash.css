@@ -1,0 +1,33 @@
+/* Dashboard (dash.js): the same look in every phone style */
+#phone .scr.dash, #phone.skin-gta5 .scr.tt.dash, #phone.skin-gta6 .scr.tt.dash { background:#140d17; color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+#phone .dash button, #phone .dash a { font:inherit; color:inherit; text-decoration:none; -webkit-tap-highlight-color:transparent; text-shadow:none; }
+#phone .dash .dtop { display:flex; gap:8px; padding:12px 14px 6px; }
+#phone .dash .dtabs, #phone .dash .dseg { display:flex; flex:1; gap:4px; background:#2a1d2f; border-radius:13px; padding:4px; }
+#phone .dash .dtabs button, #phone .dash .dseg button { flex:1; border:0; background:none; border-radius:10px; min-height:40px; padding:4px 6px; font-size:15px; font-weight:700; color:#cfc2d4; }
+#phone .dash .dtabs button.on, #phone .dash .dseg button.on { background:#fff; color:#2a0d1a; }
+#phone .dash .dre { width:48px; border:0; border-radius:13px; background:#2a1d2f; display:grid; place-items:center; } #phone .dash .dre svg { width:22px; fill:#fff; } #phone .dash .dre.spin svg { animation:dspin 1s linear infinite; }
+@keyframes dspin { to { transform:rotate(360deg); } } @media (prefers-reduced-motion:reduce) { #phone .dash .dre.spin svg { animation:none; } }
+#phone .dash .dat { padding:0 18px 8px; font-size:13px; color:#b8aabd; min-height:26px; }
+#phone .dash .dbody { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:2px 14px 24px; display:flex; flex-direction:column; gap:12px; position:relative; } #phone .dash .dbody > * { flex:none; }
+#phone .dash .dseg { flex:none; }
+#phone .dash .dts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+#phone .dash .dt { background:#231829; border-radius:16px; padding:13px 14px; } #phone .dash .dt small { display:block; font-size:14px; color:#d9cdde; font-weight:600; } #phone .dash .dt b { display:block; font-size:32px; line-height:1.15; font-weight:800; letter-spacing:-.02em; } #phone .dash .dt span { font-size:13px; color:#b8aabd; }
+#phone .dash .dc { background:#1b1320; border-radius:18px; padding:14px 16px; box-shadow:inset 0 0 0 1px #2d2033; } #phone .dash h3 { margin:0; font-size:17px; font-weight:750; color:#fff; } #phone .dash .dc > p { margin:8px 0 0; font-size:15px; color:#cfc2d4; }
+#phone .dash .dh { display:flex; justify-content:space-between; align-items:center; gap:10px; } #phone .dash .dlink { border:0; background:none; padding:10px 0 10px 10px; margin:-8px 0; font-size:14px; font-weight:700; color:#ff9db8; white-space:nowrap; }
+#phone .dash .dot { display:inline-block; width:12px; height:12px; border-radius:4px; margin-right:8px; }
+#phone .dash .dread { display:flex; flex-wrap:wrap; gap:3px 14px; margin:8px 0 10px; font-size:14px; color:#d9cdde; } #phone .dash .dread b { flex-basis:100%; font-size:16px; color:#fff; } #phone .dash .dread i, #phone .dash .dp i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; } #phone .dash .dread u { text-decoration:none; color:#fff; font-weight:700; }
+#phone .dash .dsvg { display:block; width:100%; height:auto; touch-action:pan-y; } #phone .dash svg, #phone .dash svg path, #phone .dash svg text { stroke:none; }
+#phone .dash .dsvg line { stroke:#34273a; } #phone .dash .dsvg text { fill:#b8aabd; font-size:11.500px; font-family:inherit; } #phone .dash .dsvg g { opacity:.62; } #phone .dash .dsvg g.on { opacity:1; }
+#phone .dash .dtip { font-size:13px !important; color:#b8aabd !important; }
+#phone .dash .dtab { max-height:280px; overflow:auto; } #phone .dash table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; } #phone .dash th { position:sticky; top:0; background:#1b1320; font-size:12px; color:#cfc2d4; text-align:right; padding:6px 4px; overflow-wrap:anywhere; } #phone .dash td { text-align:right; padding:7px 4px; border-top:1px solid #2d2033; } #phone .dash th:first-child, #phone .dash td:first-child { text-align:left; white-space:nowrap; }
+#phone .dash .dg, #phone .dash .dp { display:flex; align-items:center; gap:12px; width:100%; border:0; background:none; text-align:left; padding:10px 0; min-height:60px; border-bottom:1px solid #2d2033; } #phone .dash .dg:last-child, #phone .dash .dp:last-child { border-bottom:0; padding-bottom:2px; }
+#phone .dash .dic { width:46px; height:46px; flex:none; border-radius:12px; background:#33243a center/cover no-repeat; } #phone .dash .dic.big { width:60px; height:60px; border-radius:15px; }
+#phone .dash .dn { flex:1; min-width:0; } #phone .dash .dn b { display:block; font-size:16px; font-weight:700; line-height:1.25; } #phone .dash .dn small, #phone .dash .dv small, #phone .dash .dgt small { font-size:13px; color:#b8aabd; } #phone .dash .dp .dn b { font-size:15px; font-weight:650; }
+#phone .dash .dv { text-align:right; flex:none; } #phone .dash .dv b { display:block; font-size:19px; font-weight:800; line-height:1.2; }
+#phone .dash .rank { width:20px; flex:none; font-size:15px; font-weight:800; color:#b8aabd; }
+#phone .dash .dgt { display:flex; gap:12px; align-items:center; }
+#phone .dash .d4 { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:12px 0 6px; } #phone .dash .d4 b { display:block; font-size:21px; font-weight:800; } #phone .dash .d4 small { display:block; font-size:12.500px; line-height:1.25; color:#b8aabd; }
+#phone .dash em { font-style:normal; font-size:14px; color:#b8aabd; } #phone .dash em.up { color:#6fe0a4; } #phone .dash em.dn { color:#ff9d8f; }
+#phone .dash .dbtn { display:block; width:100%; margin-top:12px; min-height:46px; border:0; border-radius:13px; background:#7d1538; font-size:16px; font-weight:700; color:#fff; }
+#phone .dash .dc > .dseg { margin:10px 0 2px; } #phone .dash .dc > .dseg button { font-size:14px; }
+#phone .dash .dfoot { margin:2px 6px 0; font-size:13px; line-height:1.45; color:#b8aabd; }

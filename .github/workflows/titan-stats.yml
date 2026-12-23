@@ -1,10 +1,10 @@
 name: Titan game stats
 
-# Every 3 hours, saves the public visits / playing / likes of DREX's Roblox games
-# to stats.json on the titan-data branch, where the Titan app reads them.
+# Every hour, saves the public visits / playing / likes of DREX's Roblox games
+# to stats.json on the titan-data branch, where the Titan and Dashboard apps read them.
 on:
   schedule:
-    - cron: "23 */3 * * *"
+    - cron: "23 * * * *"
   push:
     branches: [main]
     paths: ["tools/titan/**", "titan.js", ".github/workflows/titan-stats.yml"]
@@ -20,7 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir -p /tmp/out && python3 tools/titan/stats.py /tmp/out/stats.json
+      - name: Collect the numbers and add today to the history
+        run: |   # if a branch can't be fetched this stops, so the history is never lost
+          mkdir -p /tmp/out && git fetch -q --depth 1 origin titan-data && (git show FETCH_HEAD:history.json > /tmp/out/history.json || true)
+          git fetch -q --depth 1 origin titan-insta && git show FETCH_HEAD:insta.json > /tmp/insta.json
+          python3 tools/titan/stats.py /tmp/out/stats.json /tmp/out/history.json /tmp/insta.json
       - name: Check that Titan's fact answers still work
         if: github.event_name != 'schedule'
         run: node tools/titan/check.js /tmp/out/facts.txt

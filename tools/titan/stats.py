@@ -1,6 +1,7 @@
-# Collects public numbers about DREX's Roblox games for Titan. Writes stats.json. No key needed: this is what anyone sees on the game page.
-import json, sys, time, urllib.request
-GAMES = [("Dig to the Vault", "107112033949597"), ("Vaultbreakers", "98578764390774"), ("Battles", "99513036756871"), ("FD's Game", "91559309335714")]
+# Collects public numbers about DREX's Roblox games for Titan. Writes stats.json, and history.json with one line a day (visits of each game, Instagram followers) for the Dashboard app. No key needed: this is what anyone sees on the game page.
+# python3 stats.py <stats.json> <history.json: the old one, updated in place> <insta.json>
+import datetime, json, os, sys, time, urllib.request
+GAMES = [("Magnet for Robots", "87002703389836"), ("Dig to the Vault", "107112033949597"), ("Vaultbreakers", "98578764390774"), ("Battles", "99513036756871"), ("FD's Game", "91559309335714")]
 def get(url):
     for n in range(4):
         try:
@@ -12,7 +13,15 @@ uni = {name: str(get(f"https://apis.roblox.com/universes/v1/places/{place}/unive
 ids = ",".join(uni.values())
 info = {str(g["id"]): g for g in get(f"https://games.roblox.com/v1/games?universeIds={ids}")["data"]}
 votes = {str(v["id"]): v for v in get(f"https://games.roblox.com/v1/games/votes?universeIds={ids}")["data"]}
-out = [{"name": n, "visits": info[u]["visits"], "playing": info[u]["playing"], "favorites": info[u].get("favoritedCount", 0), "updated": info[u]["updated"],
+place = dict(GAMES)
+out = [{"name": n, "place": place[n], "visits": info[u]["visits"], "playing": info[u]["playing"], "favorites": info[u].get("favoritedCount", 0), "updated": info[u]["updated"],
         "up": votes.get(u, {}).get("upVotes", 0), "down": votes.get(u, {}).get("downVotes", 0)} for n, u in uni.items() if u in info]
 if not out: sys.exit("no games came back")
 json.dump({"at": int(time.time() * 1000), "games": out}, open(sys.argv[1], "w"), indent=1); print(json.dumps(out, indent=1))
+
+if len(sys.argv) > 3:
+    old = json.load(open(sys.argv[2])) if os.path.getsize(sys.argv[2]) else {}
+    today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime("%Y-%m-%d")   # Malaysia's day
+    line = {"d": today, "g": {g["name"]: g["visits"] for g in out}, "ig": {a["name"]: a["followers"] for a in json.load(open(sys.argv[3]))["accounts"]}}
+    days = [x for x in old.get("days", []) if x["d"] != today] + [line]
+    json.dump({"days": days[-400:]}, open(sys.argv[2], "w"), indent=0)

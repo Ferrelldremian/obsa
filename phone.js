@@ -31,6 +31,7 @@ const Phone = (() => {
     wolfnet: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><circle cx="18" cy="18" r="5" class="hole"/><circle cx="18" cy="18" r="3.2"/>'),
     web: svg('<circle cx="12" cy="12" r="10"/><path class="hole" d="M7 6c2 1 3 3 2 5s-3 2-3 4 2 3 1 5c-2-1-4-4-4-8 0-3 1-5 4-6zM15 4c2 1 2 3 1 4s-1 3 1 4 3 2 2 5c2-2 3-4 3-6 0-4-3-7-7-7z"/>'),
     titan: svg('<path d="M12 1.5l9 5.200v10.600l-9 5.200-9-5.200V6.700z"/><path class="hole" d="M12 5l6 3.500v7L12 19l-6-3.500v-7z"/><circle cx="12" cy="12" r="3.400"/>'),
+    dash: svg('<path d="M3 13h4.500v8H3zM9.750 3h4.500v18h-4.500zM16.500 8.500H21V21h-4.500z"/>'),
     contacts: svg('<circle cx="8" cy="8" r="3.6"/><circle cx="17" cy="8" r="3"/><path d="M1.5 20c0-4.2 3-6.8 6.5-6.8s6.5 2.6 6.5 6.8z"/><path d="M15.5 13.6c3.6-.6 7 1.6 7 5.6h-6.4c0-2.4-.2-4-.6-5.6z"/>'),
     msg: svg('<path d="M12 2.5c5.8 0 10 3.9 10 8.8s-4.2 8.8-10 8.8c-1.3 0-2.5-.2-3.6-.5L3 21.5l1.6-4.6C3.2 15.3 2 13.4 2 11.3 2 6.4 6.2 2.5 12 2.5z"/><circle cx="7.5" cy="11.3" r="1.4" class="hole"/><circle cx="12" cy="11.3" r="1.4" class="hole"/><circle cx="16.5" cy="11.3" r="1.4" class="hole"/>'),
     cam: svg('<path d="M2 7.5h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13.5" r="4.6" class="hole"/><circle cx="12" cy="13.5" r="2.8"/>'),
@@ -44,6 +45,7 @@ const Phone = (() => {
     { id: "split", name: "Split Screen", c: "#5f7a1c", sc: ["#14161b", "#0b0c0f"], ic: "#fff", go: () => Split.open() },   // several apps at once (split.js)
     { id: "web", name: "DrexNet", c: "#1763e6", sc: ["#1a5fd6", "#0c2f7a"], ic: "#fff", go: () => frame("DrexNet", "web/") },
     { id: "titan", name: "Titan", c: "#0e141d", sc: ["#0a1420", "#04070c"], ic: "#4cc3ff", go: () => Titan.open() },   // the talking assistant (titan.js)
+    { id: "dash", name: "Dashboard", c: "#7d1538", sc: ["#4a1026", "#140d17"], ic: "#fff", go: () => Dash.open() },   // games and Instagram numbers (dash.js)
     { id: "contacts", name: "Contacts", c: "#0a9d63", sc: ["#0d9a62", "#06492f"], ic: "#fff", go: () => contacts() },
     { id: "msg", name: "Messages", c: "#b5ff3a", sc: ["#7cc242", "#2e7d1f"], lt: 1, go: () => messages() },
     { id: "cam", name: "Camera", c: "#f1f4f8", sc: ["#7f8a9a", "#39424f"], ic: "#1b2430", lt: 1, go: () => camera() },
@@ -153,8 +155,9 @@ const Phone = (() => {
   // ---------- your own home screen: it starts empty and you pick the apps (saved on this device) ----------
   const HOME_KEY = "drex-home-apps";
   const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(HOME_KEY)); return Array.isArray(v) ? v.filter(id => id !== "split" && APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
-  // Titan and Admin are only for the owner's account: nobody else sees them anywhere
-  const boss = () => !!(typeof Cloud !== "undefined" && Cloud.me && Cloud.me.is_admin), hid = a => (a.id === "titan" || a.id === "mod") && !boss();
+  // Titan, Dashboard and Admin are only for the owner's account: nobody else sees them anywhere
+  const MINE = ["titan", "dash", "mod"];
+  const boss = () => !!(typeof Cloud !== "undefined" && Cloud.me && Cloud.me.is_admin), hid = a => MINE.includes(a.id) && !boss();
   // Split Screen isn't an app: it's opened from Settings. The switch there adds a split button to open games.
   const splitOn = () => opt("split", false) === true;
   function setSplit(on) { setOpt("split", on); el.classList.toggle("split-on", on); }
@@ -227,8 +230,10 @@ const Phone = (() => {
     el.querySelector("#phBd-msg").textContent = dm ? dm : "";
     const on = (typeof Live !== "undefined") ? Live.online.size : 0, cb = el.querySelector("#phBd-contacts"); cb.textContent = on ? on : ""; cb.classList.toggle("live", !!on);
     questBadge();
-    const isAdm = boss(); el.querySelectorAll(".home .grid .app:not(.addapp)").forEach(b => { const id = (APPS[+b.dataset.i] || {}).id; if (id === "mod" || id === "titan") b.classList.toggle("adm-off", !isAdm); });
-    if (tick.boss !== isAdm) { tick.boss = isAdm; applyHome(); }
+    const isAdm = boss(); el.querySelectorAll(".home .grid .app:not(.addapp)").forEach(b => { const id = (APPS[+b.dataset.i] || {}).id; if (MINE.includes(id)) b.classList.toggle("adm-off", !isAdm); });
+    if (tick.boss !== isAdm) { tick.boss = isAdm;
+      if (isAdm && !PANE && !opt("dash-added", false)) { setOpt("dash-added", true); if (homeApps().length && !homeApps().includes("dash")) setHome([...homeApps(), "dash"]); }   // it puts itself on the owner's home screen once
+      applyHome(); }
     streak();
   }
   // ---------- daily streak: the first time the phone opens each day ----------
@@ -1285,6 +1290,8 @@ const Phone = (() => {
   // ---------- My Games: DREX's own Roblox games and the Unreal Engine one, with pictures, characters and codes ----------
   const PG = n => `pics/games/${n}.webp`;
   const RBX = [
+    { id: "mg", name: "Magnet for Robots", img: PG("mg-icon"), place: "87002703389836", tag: "ROBOTS", c: "#be185d",
+      d: "Fire a giant magnet, win the tug of war and put your robots to work. Mix any two into a new one and beat the Mega Bot with the whole server.", codes: ["ROBOT", "MAGNET"], pics: ["mg-1", "mg-2", "mg-3", "mg-4"], chars: [] },
     { id: "dig", name: "Dig to the Vault", img: "icons/rbx-dig.jpg", place: "107112033949597", tag: "DIGGING", c: "#d97706",
       d: "Dig 500m down, sell your ores, and break the golden Vault with the whole server. Then prestige for permanent bonuses.", codes: ["DIG", "VAULT", "RELEASE"],
       pics: ["dig-vault", "dig-surface", "dig-gold", "dig-door"], chars: [["dig-miner", "The Miner", "Found Vaultium at 300m"]] },
@@ -1336,7 +1343,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 135;
+  const APP_V = 136;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1486,19 +1493,20 @@ const Phone = (() => {
     // locations people sent you in a chat (the database only gives you your own messages)
     async shared(u) { try { let q = Cloud.sb.from("messages").select("sender, body, created_at").eq("recipient", Cloud.user.id).ilike("body", "%maps.google.com/?q=%"); if (u) q = q.eq("sender", u.id); const { data } = await q.order("created_at", { ascending: false }).limit(u ? 3 : 60); return (data || []).map(m => ({ from: m.sender, body: m.body, at: Date.parse(m.created_at) })); } catch (e) { return []; } },
     things() {
-      const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], maps: ["map"], radio: ["walkie talkie", "cb radio", "road radio", "voice chat"] };
+      const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], dash: ["my dashboard", "stats", "my stats", "my numbers"], maps: ["map"], radio: ["walkie talkie", "cb radio", "road radio", "voice chat"] };
       const tabs = ["physics", "math", "addmath"], admin = !!(Cloud.me && Cloud.me.is_admin);
-      return APPS.filter(a => a.id !== "titan" && (a.id !== "mod" || admin)).map(a => ({ name: a.name, also: also[a.id], out: tabs.includes(a.id) ? "a new tab" : "", go: tabs.includes(a.id) ? a.go : () => launchApp(a.id) }))
+      return APPS.filter(a => a.id !== "titan" && (!MINE.includes(a.id) || admin)).map(a => ({ name: a.name, also: also[a.id], out: tabs.includes(a.id) ? "a new tab" : "", go: tabs.includes(a.id) ? a.go : () => launchApp(a.id) }))
         .concat(CARDS.concat(GAMES, GROUP, DUOS).map(g => ({ name: g.name, go: gameFrame(g) })), CASINO.map(g => ({ name: g.name, go: gameFrame(g, g.f) })), [{ name: "Gap Runner", go: gameFrame({ name: "Gap Runner" }, "game.html") }, { name: "Skin Duel", go: gameFrame({ name: "Skin Duel" }, "games/duel.html") }, { name: "Card Flip", go: gameFrame({ name: "Card Flip" }, "games/flip.html") }],
           RBX.filter(g => g.place).map(g => ({ name: g.name, out: "Roblox", go: () => window.open("https://www.roblox.com/games/" + g.place, "_blank", "noopener") })));
     },
   });
+  if (typeof Dash !== "undefined") Dash.setup({ screen, beep, games: () => RBX, onLeave: fn => { const c0 = cleanup; cleanup = () => { c0 && c0(); fn(); }; } });
   Split.setup({
     mine: PANE ? { list: () => [] } : Mine, apk: APK, screen, beep, exit: up, toast: t => toast(t), onLeave: fn => { const c0 = cleanup; cleanup = () => { c0 && c0(); fn(); }; },
     // turn the app that's open now into a split screen, keeping it running
     adopt() { leave(); const s = el.querySelector("#phScr"); s.className = "scr frame split"; stack[stack.length - 1] = () => Split.open(true); title("Split Screen"); status("In Split Screen"); return s; },
     things() {
-      const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1", radio: "games/radio.html" }, no = ["split", "titan", "mod", "physics", "math", "addmath", "vault"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
+      const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1", radio: "games/radio.html" }, no = ["split", "titan", "dash", "mod", "physics", "math", "addmath", "vault"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
       return APPS.filter(a => !no.includes(a.id)).map(a => ({ g: "Apps", n: a.name, c: a.c, src: own[a.id] || "./?pane=" + a.id }))
         .concat(APPS.filter(a => ["physics", "math", "addmath"].includes(a.id)).map(a => ({ g: "School", n: a.name, c: a.c, src: { physics: "https://examforge.uk/join/7CC0AC8C", math: "https://examforge.uk/join/21CC748D", addmath: "https://examforge.uk/join/D611821C" }[a.id] })))
         .concat(g(GAMES, "Solo games"), [{ g: "Solo games", n: "Gap Runner", c: "#ffa53a", src: "game.html" }], g(CARDS, "Card games"), g(GROUP.filter(x => x.id !== "placemap").concat(DUOS), "With friends"), g(CASINO, "Casino, pretend CC"),
