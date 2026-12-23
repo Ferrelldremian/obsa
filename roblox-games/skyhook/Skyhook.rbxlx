@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000001"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-1000</float></Properties></Item><Item class="Lighting" referent="RBX00000006"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">17:20:00</string><float name="Brightness">2.6</float><float name="EnvironmentDiffuseScale">0.75</float><float name="EnvironmentSpecularScale">0.6</float><float name="ShadowSoftness">0.15</float><Color3 name="Ambient"><R>0.5412</R><G>0.4784</G><B>0.6588</B></Color3><Color3 name="OutdoorAmbient"><R>0.6275</R><G>0.5412</G><B>0.7216</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000002"><Properties><string name="Name">Atmosphere</string><float name="Density">0.3</float><float name="Offset">0.1</float><float name="Haze">2</float><float name="Glare">0.3</float><Color3 name="Color"><R>1.0000</R><G>0.6157</G><B>0.5412</B></Color3><Color3 name="Decay"><R>0.4157</R><G>0.2471</G><B>0.5961</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000003"><Properties><string name="Name">Colour</string><float name="Saturation">0.14</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX00000004"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">24</float><float name="Threshold">1.3</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000005"><Properties><string name="Name">Rays</string><float name="Intensity">0.1</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000E"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000D"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Core</string><ProtectedString name="Source"><![CDATA[--!strict-off
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000001"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-1000</float></Properties></Item><Item class="Lighting" referent="RBX00000006"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">17:20:00</string><float name="Brightness">2.6</float><float name="EnvironmentDiffuseScale">0.75</float><float name="EnvironmentSpecularScale">0.6</float><float name="ShadowSoftness">0.15</float><Color3 name="Ambient"><R>0.5412</R><G>0.4784</G><B>0.6588</B></Color3><Color3 name="OutdoorAmbient"><R>0.6275</R><G>0.5412</G><B>0.7216</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000002"><Properties><string name="Name">Atmosphere</string><float name="Density">0.3</float><float name="Offset">0.1</float><float name="Haze">2</float><float name="Glare">0.3</float><Color3 name="Color"><R>1.0000</R><G>0.6157</G><B>0.5412</B></Color3><Color3 name="Decay"><R>0.4157</R><G>0.2471</G><B>0.5961</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000003"><Properties><string name="Name">Colour</string><float name="Saturation">0.06</float><float name="Contrast">0.05</float></Properties></Item><Item class="BloomEffect" referent="RBX00000004"><Properties><string name="Name">Bloom</string><float name="Intensity">0.22</float><float name="Size">18</float><float name="Threshold">2</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000005"><Properties><string name="Name">Rays</string><float name="Intensity">0.1</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000E"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000D"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Core</string><ProtectedString name="Source"><![CDATA[--!strict-off
 -- Made by tools/translate.mjs from games/skyhook/. Don't edit this file: change the JavaScript and run it again.
 local function _T(v) return v ~= nil and v ~= false and v ~= 0 and v ~= "" end
 local function _S(v) if v == 0 then return "0" end return tostring(v) end
@@ -4521,17 +4521,18 @@ function M.sweep() for _, m in pairs(M.marks) do if not m.on then m.f.Visible = 
 -- pages: a column of words and buttons on top of everything
 function M.page(items, dark, bottom)
 	M.close()
+	M.last = { items, dark, bottom }
 	local vp = workspace.CurrentCamera.ViewportSize
 	local u = math.clamp(math.min(vp.X / 390, vp.Y / 430), 0.6, 1.7)
 	local back = new("Frame", { Name = "Page", Size = U2(1, 0, 1, 0), BackgroundColor3 = INK, BackgroundTransparency = if dark then 0.1 else 0.62, BorderSizePixel = 0, Active = true }, M.over)
 	local col = new("ScrollingFrame", { Size = U2(0, math.min(440 * u, vp.X * 0.94), 1, 0), Position = U2(0.5, 0, 0, 0), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = U2(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y }, back)
 	local tall = 36 * u
 	for _, q in ipairs(items) do tall += 9 * u + (if q.title then (q.size or 38) * 1.16 elseif q.say then (q.lines or 1) * 23 elseif q.stars then 40 elseif q.row then 48 else q.h or 58) * u end
-	new("UIListLayout", { Padding = UDim.new(0, 9 * u), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = if tall > vp.Y then Enum.VerticalAlignment.Top elseif bottom then Enum.VerticalAlignment.Bottom else Enum.VerticalAlignment.Center }, col)
-	pad(col, 6 * u, 18 * u)
+	new("UIListLayout", { Padding = UDim.new(0, 9 * u), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Top }, col)
+	pad(col, 6 * u, 18 * u).UIPadding.PaddingTop = UDim.new(0, math.max(18 * u, if bottom then vp.Y - tall else (vp.Y - tall) / 2 + 18 * u))
 	local function button(parent, q, size, order)
 		local on = q.on
-		local b = round(new("TextButton", { Text = "", AutoButtonColor = not q.off, Active = true, BackgroundColor3 = if on == nil then (q.c or SUN) else (if on then PAPER else PAPER), BackgroundTransparency = if q.ghost or on == false then 0.84 else 0, BorderSizePixel = 0, Size = size, LayoutOrder = order }, parent), UDim.new(0, 7))
+		local b = round(new("TextButton", { Text = "", AutoButtonColor = not q.off, Active = true, Modal = true, --[[ Modal lets the mouse go free ]] BackgroundColor3 = if on == nil then (q.c or SUN) else (if on then PAPER else PAPER), BackgroundTransparency = if q.ghost or on == false then 0.84 else 0, BorderSizePixel = 0, Size = size, LayoutOrder = order }, parent), UDim.new(0, 7))
 		local col2 = if q.ghost or on == false then PAPER else INK
 		local two = q.small ~= nil
 		local a = label(b, q.text, (q.size or 25) * u, col2, HEAD, if q.center then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left) a.Size, a.Position = U2(if two then 0.6 else 1, -24 * u, 1, -10 * u), U2(0, 12 * u, 0, 5 * u)
@@ -4552,6 +4553,7 @@ function M.page(items, dark, bottom)
 	end
 	M.open = back
 end
+function M.fit() if M.open and M.last then M.page(M.last[1], M.last[2], M.last[3]) end end -- the screen changed size
 function M.close() if M.open then M.open:Destroy() M.open = nil end end
 function M.film(small, big, skip)
 	M.endfilm()
@@ -4613,7 +4615,7 @@ local SKY = {
 	[2] = { 17.3, 3, "8a7aa8", "b09ac0", "ffb48c", "b05a98", 0.27, 1.9, 0.4, 0.1, "fff0dc", "e8a8a8" },
 	[3] = { 17.9, 2.4, "7a5fa8", "8f70b8", "ff7a6a", "4a2a90", 0.33, 2.6, 0.3, 0.15, "ffa890", "9a5aa8" },
 	[4] = { 9, 3, "8fb0c4", "c4dcea", "cfe6f2", "7fb4d8", 0.3, 1.2, 0, 0.05, "ffffff", "cfe2ee" },
-	[5] = { 21.5, 1.6, "5a64a0", "5f6cb0", "3a4a90", "141a4a", 0.3, 1, 0, 0.35, "6a78bc", "2a3570" },
+	[5] = { 21.5, 1.5, "6a70a0", "6a74aa", "3a4a90", "1c2560", 0.34, 2, 0, 0.2, "6a78bc", "2a3570" },
 	[6] = { 17.6, 2.9, "8a6fa8", "a886b8", "ff9a78", "8a3f98", 0.3, 2.3, 0.4, 0.1, "ffb08c", "9a6498" },
 }
 local function light(n)
@@ -4654,7 +4656,7 @@ local function box(parent, x, y, z, w, h, d, c, k, rot, solid)
 	local p = part(parent, V(w, h, d) * S, at, c, MAT[k], solid)
 	local big = math.max(w, h, d)
 	p.CastShadow = big > 0.4
-	if k == 4 then p.CastShadow = false if big > 1 and big < 5 then local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness = p.Color, 26, 0.7 l.Shadows = false l.Parent = p end
+	if k == 4 then p.CastShadow = false if big > 1 and big < 5 then local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness = p.Color, 16, 0.22 l.Shadows = false l.Parent = p end
 	elseif k == 9 then p.Transparency = 0.45 p.Reflectance = 0.1
 	elseif k == 2 and math.min(w, h, d) > 0.9 then -- a crate gets a frame
 		local e, t = 0.14, 0.05
@@ -4697,7 +4699,7 @@ function M.build(W, folder)
 		local p = part(folder, V(1, 1, 1), CFrame.new(q[0] * S, q[1] * S, q[2] * S), "ffffff", Mat.SmoothPlastic, false)
 		p.Transparency = 1
 		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness, l.Shadows = hex(string.gsub(q[3], "#", "")), 60, 1.6, false
+		l.Color, l.Range, l.Brightness, l.Shadows = hex(string.gsub(q[3], "#", "")), 46, 0.42, false
 		l.Parent = p
 		table.insert(G.puffs, { lamp = l })
 	end
@@ -4983,7 +4985,7 @@ local function stage(g)
 	L.Name = "Loose"
 	L.Parent = folder
 	for i = 0, G.foes.n - 1 do figs[i] = Rig.figure(G.foes[i].kind, L) Rig.show(figs[i], false) end
-	local function pick(t, k) local r = Rig.prop(if Models.THINGS[k] then Models.THINGS[k] else Models.MORE[k], L) local p = part(L, V(0.5, 0.5, 0.5), AWAY, "ffffff", Enum.Material.SmoothPlastic, false) p.Transparency = 1 local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness = hex(if k == "tape" then "7fe3c4" else "ffd23f"), 9, 1.6 l.Parent = p table.insert(picks, { t = t, r = r, p = p }) end
+	local function pick(t, k) local r = Rig.prop(if Models.THINGS[k] then Models.THINGS[k] else Models.MORE[k], L) local p = part(L, V(0.5, 0.5, 0.5), AWAY, "ffffff", Enum.Material.SmoothPlastic, false) p.Transparency = 1 local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness = hex(if k == "tape" then "7fe3c4" else "ffd23f"), 9, 0.7 l.Parent = p table.insert(picks, { t = t, r = r, p = p }) end
 	for i = 0, W.tapes.n - 1 do pick(W.tapes[i], "tape") end
 	for i = 0, W.items.n - 1 do pick(W.items[i], W.items[i].kind) end
 	if W.key then pick(W.key, "key") end
@@ -5553,12 +5555,16 @@ RunService.RenderStepped:Connect(function(dt)
 	if mode ~= "pause" then band(os.clock(), heat > 0.4 and mode == "play") end
 	draw(dt)
 	if (mode == "play" or mode == "won") and not film then hud(dt) end
-	local lock = playing() and not TOUCH and not UIS.GamepadEnabled
-	if playing() and UIS.MouseEnabled and UIS.KeyboardEnabled then lock = true end
-	UIS.MouseBehavior = if lock then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
-	UIS.MouseIconEnabled = not lock
 end)
-cam:GetPropertyChangedSignal("ViewportSize"):Connect(function() if G and mode ~= "menu" then Screen.build(cam.ViewportSize, W.fall) end end)
+-- the mouse: held in the middle while playing, free on every page. Last in the frame, so Roblox's own camera can't change it back
+local function mouse()
+	local lock = playing() and not TOUCH and (not UIS.GamepadEnabled or UIS.MouseEnabled and UIS.KeyboardEnabled)
+	local want = if lock then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
+	if UIS.MouseBehavior ~= want then UIS.MouseBehavior = want end
+	if UIS.MouseIconEnabled ~= not lock then UIS.MouseIconEnabled = not lock end
+end
+pcall(function() RunService:BindToRenderStep("SkyMouse", Enum.RenderPriority.Last.Value, mouse) end)
+cam:GetPropertyChangedSignal("ViewportSize"):Connect(function() if G and cam.ViewportSize.X > 50 then if mode ~= "menu" then Screen.build(cam.ViewportSize, W.fall) end Screen.fit() end end)
 -- a pause button, always in the corner
 local pb = Screen.new("TextButton", { Text = "II", Font = Enum.Font.GothamBold, TextScaled = true, TextColor3 = Screen.PAPER, BackgroundColor3 = Screen.INK, BackgroundTransparency = 0.25, BorderSizePixel = 0, Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -10, 0, 8), AnchorPoint = Vector2.new(1, 0) })
 Screen.new("UICorner", { CornerRadius = UDim.new(0, 8) }, pb) Screen.new("UIPadding", { PaddingTop = UDim.new(0, 13), PaddingBottom = UDim.new(0, 13) }, pb)
@@ -5567,7 +5573,7 @@ pb.Parent = pg
 pb.Activated:Connect(function() if playing() then pause() end end)
 RunService.Heartbeat:Connect(function() pg.Enabled = playing() end)
 local started = false
-local function start() if started then return end started = true menu() end
+local function start() if started then return end started = true while cam.ViewportSize.X < 50 do task.wait() end menu() end -- the screen has no size for the first moment
 remote.OnClientEvent:Connect(function(what, d) if what == "load" then for k in pairs(save) do if d[k] ~= nil then save[k] = d[k] end end if started then if mode == "menu" then menu(true) end else start() end end end)
 task.delay(6, start)
 if _G.SkyTest then _G.SkyTest({ C = C, view = view, I = I, joy = joy, save = save, get = function() return G, mode, film end, go = function(n, f) go(n, f) end, tick = tick, menu = function() menu() end, missions = missions, tapes = tapes, stage = stage, film = function(v) film = v end, pause = function() pause() end, choose = function() choose() end, ending = function() ending() end }) end -- only the tests use this

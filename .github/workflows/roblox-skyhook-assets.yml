@@ -1,0 +1,14 @@
+name: Upload Skyhook models and sounds
+# Only runs on the skyhook-assets branch. Puts the files named in roblox-games/skyhook/art/upload.txt on the owner's Roblox account.
+on:
+  push:
+    branches: [skyhook-assets]
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+        run: python3 roblox-games/skyhook/tools/upload.py $(cat roblox-games/skyhook/art/upload.txt)

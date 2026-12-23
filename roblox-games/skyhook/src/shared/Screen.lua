@@ -122,17 +122,18 @@ function M.sweep() for _, m in pairs(M.marks) do if not m.on then m.f.Visible = 
 -- pages: a column of words and buttons on top of everything
 function M.page(items, dark, bottom)
 	M.close()
+	M.last = { items, dark, bottom }
 	local vp = workspace.CurrentCamera.ViewportSize
 	local u = math.clamp(math.min(vp.X / 390, vp.Y / 430), 0.6, 1.7)
 	local back = new("Frame", { Name = "Page", Size = U2(1, 0, 1, 0), BackgroundColor3 = INK, BackgroundTransparency = if dark then 0.1 else 0.62, BorderSizePixel = 0, Active = true }, M.over)
 	local col = new("ScrollingFrame", { Size = U2(0, math.min(440 * u, vp.X * 0.94), 1, 0), Position = U2(0.5, 0, 0, 0), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = U2(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y }, back)
 	local tall = 36 * u
 	for _, q in ipairs(items) do tall += 9 * u + (if q.title then (q.size or 38) * 1.16 elseif q.say then (q.lines or 1) * 23 elseif q.stars then 40 elseif q.row then 48 else q.h or 58) * u end
-	new("UIListLayout", { Padding = UDim.new(0, 9 * u), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = if tall > vp.Y then Enum.VerticalAlignment.Top elseif bottom then Enum.VerticalAlignment.Bottom else Enum.VerticalAlignment.Center }, col)
-	pad(col, 6 * u, 18 * u)
+	new("UIListLayout", { Padding = UDim.new(0, 9 * u), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Top }, col)
+	pad(col, 6 * u, 18 * u).UIPadding.PaddingTop = UDim.new(0, math.max(18 * u, if bottom then vp.Y - tall else (vp.Y - tall) / 2 + 18 * u))
 	local function button(parent, q, size, order)
 		local on = q.on
-		local b = round(new("TextButton", { Text = "", AutoButtonColor = not q.off, Active = true, BackgroundColor3 = if on == nil then (q.c or SUN) else (if on then PAPER else PAPER), BackgroundTransparency = if q.ghost or on == false then 0.84 else 0, BorderSizePixel = 0, Size = size, LayoutOrder = order }, parent), UDim.new(0, 7))
+		local b = round(new("TextButton", { Text = "", AutoButtonColor = not q.off, Active = true, Modal = true, --[[ Modal lets the mouse go free ]] BackgroundColor3 = if on == nil then (q.c or SUN) else (if on then PAPER else PAPER), BackgroundTransparency = if q.ghost or on == false then 0.84 else 0, BorderSizePixel = 0, Size = size, LayoutOrder = order }, parent), UDim.new(0, 7))
 		local col2 = if q.ghost or on == false then PAPER else INK
 		local two = q.small ~= nil
 		local a = label(b, q.text, (q.size or 25) * u, col2, HEAD, if q.center then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left) a.Size, a.Position = U2(if two then 0.6 else 1, -24 * u, 1, -10 * u), U2(0, 12 * u, 0, 5 * u)
@@ -153,6 +154,7 @@ function M.page(items, dark, bottom)
 	end
 	M.open = back
 end
+function M.fit() if M.open and M.last then M.page(M.last[1], M.last[2], M.last[3]) end end -- the screen changed size
 function M.close() if M.open then M.open:Destroy() M.open = nil end end
 function M.film(small, big, skip)
 	M.endfilm()

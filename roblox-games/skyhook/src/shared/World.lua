@@ -13,7 +13,7 @@ local SKY = {
 	[2] = { 17.3, 3, "8a7aa8", "b09ac0", "ffb48c", "b05a98", 0.27, 1.9, 0.4, 0.1, "fff0dc", "e8a8a8" },
 	[3] = { 17.9, 2.4, "7a5fa8", "8f70b8", "ff7a6a", "4a2a90", 0.33, 2.6, 0.3, 0.15, "ffa890", "9a5aa8" },
 	[4] = { 9, 3, "8fb0c4", "c4dcea", "cfe6f2", "7fb4d8", 0.3, 1.2, 0, 0.05, "ffffff", "cfe2ee" },
-	[5] = { 21.5, 1.6, "5a64a0", "5f6cb0", "3a4a90", "141a4a", 0.3, 1, 0, 0.35, "6a78bc", "2a3570" },
+	[5] = { 21.5, 1.5, "6a70a0", "6a74aa", "3a4a90", "1c2560", 0.34, 2, 0, 0.2, "6a78bc", "2a3570" },
 	[6] = { 17.6, 2.9, "8a6fa8", "a886b8", "ff9a78", "8a3f98", 0.3, 2.3, 0.4, 0.1, "ffb08c", "9a6498" },
 }
 local function light(n)
@@ -54,7 +54,7 @@ local function box(parent, x, y, z, w, h, d, c, k, rot, solid)
 	local p = part(parent, V(w, h, d) * S, at, c, MAT[k], solid)
 	local big = math.max(w, h, d)
 	p.CastShadow = big > 0.4
-	if k == 4 then p.CastShadow = false if big > 1 and big < 5 then local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness = p.Color, 26, 0.7 l.Shadows = false l.Parent = p end
+	if k == 4 then p.CastShadow = false if big > 1 and big < 5 then local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness = p.Color, 16, 0.22 l.Shadows = false l.Parent = p end
 	elseif k == 9 then p.Transparency = 0.45 p.Reflectance = 0.1
 	elseif k == 2 and math.min(w, h, d) > 0.9 then -- a crate gets a frame
 		local e, t = 0.14, 0.05
@@ -97,7 +97,7 @@ function M.build(W, folder)
 		local p = part(folder, V(1, 1, 1), CFrame.new(q[0] * S, q[1] * S, q[2] * S), "ffffff", Mat.SmoothPlastic, false)
 		p.Transparency = 1
 		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness, l.Shadows = hex(string.gsub(q[3], "#", "")), 60, 1.6, false
+		l.Color, l.Range, l.Brightness, l.Shadows = hex(string.gsub(q[3], "#", "")), 46, 0.42, false
 		l.Parent = p
 		table.insert(G.puffs, { lamp = l })
 	end

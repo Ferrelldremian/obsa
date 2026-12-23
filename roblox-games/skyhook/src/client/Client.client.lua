@@ -164,7 +164,7 @@ local function stage(g)
 	L.Name = "Loose"
 	L.Parent = folder
 	for i = 0, G.foes.n - 1 do figs[i] = Rig.figure(G.foes[i].kind, L) Rig.show(figs[i], false) end
-	local function pick(t, k) local r = Rig.prop(if Models.THINGS[k] then Models.THINGS[k] else Models.MORE[k], L) local p = part(L, V(0.5, 0.5, 0.5), AWAY, "ffffff", Enum.Material.SmoothPlastic, false) p.Transparency = 1 local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness = hex(if k == "tape" then "7fe3c4" else "ffd23f"), 9, 1.6 l.Parent = p table.insert(picks, { t = t, r = r, p = p }) end
+	local function pick(t, k) local r = Rig.prop(if Models.THINGS[k] then Models.THINGS[k] else Models.MORE[k], L) local p = part(L, V(0.5, 0.5, 0.5), AWAY, "ffffff", Enum.Material.SmoothPlastic, false) p.Transparency = 1 local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness = hex(if k == "tape" then "7fe3c4" else "ffd23f"), 9, 0.7 l.Parent = p table.insert(picks, { t = t, r = r, p = p }) end
 	for i = 0, W.tapes.n - 1 do pick(W.tapes[i], "tape") end
 	for i = 0, W.items.n - 1 do pick(W.items[i], W.items[i].kind) end
 	if W.key then pick(W.key, "key") end
@@ -734,12 +734,16 @@ RunService.RenderStepped:Connect(function(dt)
 	if mode ~= "pause" then band(os.clock(), heat > 0.4 and mode == "play") end
 	draw(dt)
 	if (mode == "play" or mode == "won") and not film then hud(dt) end
-	local lock = playing() and not TOUCH and not UIS.GamepadEnabled
-	if playing() and UIS.MouseEnabled and UIS.KeyboardEnabled then lock = true end
-	UIS.MouseBehavior = if lock then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
-	UIS.MouseIconEnabled = not lock
 end)
-cam:GetPropertyChangedSignal("ViewportSize"):Connect(function() if G and mode ~= "menu" then Screen.build(cam.ViewportSize, W.fall) end end)
+-- the mouse: held in the middle while playing, free on every page. Last in the frame, so Roblox's own camera can't change it back
+local function mouse()
+	local lock = playing() and not TOUCH and (not UIS.GamepadEnabled or UIS.MouseEnabled and UIS.KeyboardEnabled)
+	local want = if lock then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
+	if UIS.MouseBehavior ~= want then UIS.MouseBehavior = want end
+	if UIS.MouseIconEnabled ~= not lock then UIS.MouseIconEnabled = not lock end
+end
+pcall(function() RunService:BindToRenderStep("SkyMouse", Enum.RenderPriority.Last.Value, mouse) end)
+cam:GetPropertyChangedSignal("ViewportSize"):Connect(function() if G and cam.ViewportSize.X > 50 then if mode ~= "menu" then Screen.build(cam.ViewportSize, W.fall) end Screen.fit() end end)
 -- a pause button, always in the corner
 local pb = Screen.new("TextButton", { Text = "II", Font = Enum.Font.GothamBold, TextScaled = true, TextColor3 = Screen.PAPER, BackgroundColor3 = Screen.INK, BackgroundTransparency = 0.25, BorderSizePixel = 0, Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -10, 0, 8), AnchorPoint = Vector2.new(1, 0) })
 Screen.new("UICorner", { CornerRadius = UDim.new(0, 8) }, pb) Screen.new("UIPadding", { PaddingTop = UDim.new(0, 13), PaddingBottom = UDim.new(0, 13) }, pb)
@@ -748,7 +752,7 @@ pb.Parent = pg
 pb.Activated:Connect(function() if playing() then pause() end end)
 RunService.Heartbeat:Connect(function() pg.Enabled = playing() end)
 local started = false
-local function start() if started then return end started = true menu() end
+local function start() if started then return end started = true while cam.ViewportSize.X < 50 do task.wait() end menu() end -- the screen has no size for the first moment
 remote.OnClientEvent:Connect(function(what, d) if what == "load" then for k in pairs(save) do if d[k] ~= nil then save[k] = d[k] end end if started then if mode == "menu" then menu(true) end else start() end end end)
 task.delay(6, start)
 if _G.SkyTest then _G.SkyTest({ C = C, view = view, I = I, joy = joy, save = save, get = function() return G, mode, film end, go = function(n, f) go(n, f) end, tick = tick, menu = function() menu() end, missions = missions, tapes = tapes, stage = stage, film = function(v) film = v end, pause = function() pause() end, choose = function() choose() end, ending = function() ending() end }) end -- only the tests use this

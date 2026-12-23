@@ -18,7 +18,7 @@ doc = "".join([
     item("Workspace", "Workspace", '<bool name="StreamingEnabled">false</bool>' + num("FallenPartsDestroyHeight", -1000)),
     item("Lighting", "Lighting", '<token name="Technology">4</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">17:20:00</string>' + num("Brightness", 2.6) + num("EnvironmentDiffuseScale", .75) + num("EnvironmentSpecularScale", .6) + num("ShadowSoftness", .15) + color("Ambient", "8a7aa8") + color("OutdoorAmbient", "a08ab8"),
          item("Atmosphere", "Atmosphere", num("Density", .3) + num("Offset", .1) + num("Haze", 2) + num("Glare", .3) + color("Color", "ff9d8a") + color("Decay", "6a3f98"))
-         + item("ColorCorrectionEffect", "Colour", num("Saturation", .14) + num("Contrast", .1)) + item("BloomEffect", "Bloom", num("Intensity", .5) + num("Size", 24) + num("Threshold", 1.3)) + item("SunRaysEffect", "Rays", num("Intensity", .1) + num("Spread", .8))),
+         + item("ColorCorrectionEffect", "Colour", num("Saturation", .06) + num("Contrast", .05)) + item("BloomEffect", "Bloom", num("Intensity", .22) + num("Size", 18) + num("Threshold", 2)) + item("SunRaysEffect", "Rays", num("Intensity", .1) + num("Spread", .8))),
     item("ReplicatedStorage", "ReplicatedStorage", "", item("Folder", "Shared", "", scripts("src/shared"))),
     item("ServerScriptService", "ServerScriptService", "", item("Folder", "Server", "", scripts("src/server"))),
     item("StarterPlayer", "StarterPlayer", "", item("StarterPlayerScripts", "StarterPlayerScripts", "", scripts("src/client"))),
