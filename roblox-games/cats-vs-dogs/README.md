@@ -19,4 +19,6 @@ A 1v1 game with 12 modes, 19 weapons, 8 small maps and 10 pets. Everything is bu
 
 `python3 tools/build.py` writes `CatsVsDogs.rbxlx`. `node tools/tests/run.mjs <folder with luau-web and API-Dump.json> 851 393` plays every mode against a bot outside Roblox and must end with ALL GOOD; `tools/tests/view.py 851x393` draws what it saw. Real Roblox physics can only be checked in Studio.
 
+**Lava Island** is Drex's own Studio map ("Dogs and Cats", terrain). It joins the 8 maps only when the scripts run inside that place. The lava hurts and throws you up.
+
 Not published. There is no publish workflow for this folder on purpose.

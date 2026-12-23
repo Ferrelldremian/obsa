@@ -32,6 +32,7 @@ D.WEAPONS = {
 }
 D.WEAPON = {}
 for i, w in ipairs(D.WEAPONS) do D.WEAPON[w.id] = w w.i = i end
+D.WEAPON.lava = { id = "lava", n = "the lava", kind = "hazard", t = 0, dmg = 16, knock = 0, lift = 62, c = "ff6a2a", m = {} } -- the floor on Lava Island
 D.RARE = { [0] = { "BASIC", "8d99a8" }, { "COMMON", "6fd08a" }, { "RARE", "4bb3ff" }, { "EPIC", "ff8a3c" } }
 -- KOs with a weapon paint it: { KOs, name, colour }
 D.PAINT = { { 0, "Normal" }, { 10, "Silver", "cfe0f5" }, { 30, "Gold", "ffcf3f" }, { 80, "Galaxy", "b06bff" } }
@@ -239,8 +240,12 @@ M.LIST = {
 		mid = { { "c", 0, 0.1, 0, 18, 0.2, 18, "a8d8ff", 0, 0, 0, "i" }, { "b", 0, 2, 15, 2, 4, 9, "ffffff" }, { "b", 0, 2, -15, 2, 4, 9, "ffffff" } },
 		deco = join(N(12, function(i) local x, z = -78 + i * 14, i % 2 == 0 and -46 or -58 return { { "c", x, -2, z, 2.4, 8, 2.4, "6b4a33" }, { "k", x, 6, z, 15, 12, 15, "2f7f5f" }, { "k", x, 13, z, 11, 10, 11, "2f7f5f" }, { "k", x, 16.6, z, 6, 6, 6, W } } end), { { "b", 0, -8, 0, 200, 4, 150, "e4eefb" } }) },
 }
+-- Drex's own map: the lava island he made in Studio. It is terrain, so it is copied from the place itself (only there if the place has it).
+-- from/to: which terrain cells to copy (1 cell is 4 studs). mid: the middle of the island, which becomes 0,0,0
+M.OWN = { id = "lava", n = "Lava Island", own = true, sky = { "ffd9c0", "ff9e78", 17.2 }, from = { -62, -8, 33 }, to = { 28, 15, 90 }, mid = { -76, 16, 244 }, hx = 138, hz = 72, spawn = Vector3.new(-111, 4.4, -41), chest = Vector3.new(-111, 1, -26), fast = 1.25 }
 M.BY = {}
 for i, m in ipairs(M.LIST) do M.BY[m.id] = m m.i = i end
+M.BY.lava = M.OWN
 M.SPAWN = Vector3.new(-35, 3.2, 0)
 M.CHEST = Vector3.new(-31, 0, -8)
 return M
@@ -348,14 +353,14 @@ local matches, slots, uid = {}, {}, 0
 local queue = {}
 local function tell(m, ...) for _, f in ipairs(m.f) do if f.plr and people[f.plr] and people[f.plr].match == m then remote:FireClient(f.plr, ...) end end end
 local function view(m) -- everything a screen needs to draw the match
-	local o = { slot = m.slot, mode = m.mode.id, map = m.map.id, phase = m.phase, till = m.till, round = m.round, at = m.arena.at.Position, f = {}, ready = { m.chest[1].ready, m.chest[2].ready }, boost = m.boost and m.boost[1] or "", boostN = m.boost and m.boost[2] or "", next = m.nextBoost or 0 }
+	local o = { slot = m.slot, mode = m.mode.id, map = m.map.id, phase = m.phase, till = m.till, round = m.round, at = m.arena.at.Position, chest = m.arena.chest, f = {}, ready = { m.chest[1].ready, m.chest[2].ready }, boost = m.boost and m.boost[1] or "", boostN = m.boost and m.boost[2] or "", next = m.nextBoost or 0 }
 	for i, f in ipairs(m.f) do o.f[i] = { id = f.plr and f.plr.UserId or 0, name = f.name, pet = f.pet.id, hp = f.hp, max = f.max, score = math.floor(f.score), out = f.out } end
 	return o
 end
 local function sync(m) tell(m, "match", view(m)) end
 local function bag(f) if f.plr then local a = {} for i = 1, 3 do a[i] = f.slots[i] and f.ammo[f.slots[i]] or 0 end remote:FireClient(f.plr, "bag", { f.slots[1] or "", f.slots[2] or "", f.slots[3] or "" }, f.cur, a, f.reload and f.reload - now() or 0) end end
 local function kick(f, v) if f.plr then remote:FireClient(f.plr, "kick", v) elseif f.root then f.root.AssemblyLinearVelocity = v f.push, f.stun = v, now() + 0.3 end end
-local function speed(m, f) local k = f.slowTill > now() and 0.5 or 1 if m.boost and m.boost[1] == "speed" then k *= 1.6 end return m.phase == "count" and 0 or WALK * k end
+local function speed(m, f) local k = f.slowTill > now() and 0.5 or 1 if m.boost and m.boost[1] == "speed" then k *= 1.6 end return m.phase == "count" and 0 or WALK * (m.map.fast or 1) * k end
 local function pace(m, f) if f.hum and f.hum.Parent then local s = speed(m, f) if f.hum.WalkSpeed ~= s then f.hum.WalkSpeed = s end local j = m.phase == "count" and 0 or 52 if f.hum.JumpPower ~= j then f.hum.UseJumpPower = true f.hum.JumpPower = j end end end
 
 local function place(m, f)
@@ -439,7 +444,7 @@ local function ko(m, f, how)
 	f.out, f.hp = true, 0
 	foe.kos += 1
 	local w = f.lastW
-	if foe.plr and people[foe.plr] and w and how ~= "fell" then local k = people[foe.plr].s.kos k[w] = (k[w] or 0) + 1 end
+	if foe.plr and people[foe.plr] and w and w ~= "lava" and how ~= "fell" then local k = people[foe.plr].s.kos k[w] = (k[w] or 0) + 1 end
 	tell(m, "ko", f.side, how or w or "", f.root and f.root.Position or Vector3.zero)
 	if f.hum then f.hum.PlatformStand = true end
 	local win = m.mode.win
@@ -466,7 +471,7 @@ local function hurt(m, by, f, dmg, w, dir, pos)
 	if w.slow then f.slowTill = now() + w.slow pace(m, f) end
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	flat = flat.Magnitude > 0.01 and flat.Unit or Vector3.zero
-	if w.knock > 0 then kick(f, flat * w.knock * push2 + Vector3.new(0, math.min(60, w.knock * 0.42 * push2) + (w.lift or 0), 0)) end
+	if w.knock > 0 or w.lift then kick(f, flat * w.knock * push2 + Vector3.new(0, math.min(60, w.knock * 0.42 * push2) + (w.lift or 0), 0)) end
 	tell(m, "hit", f.side, math.max(0, math.ceil(f.hp)), math.floor(dmg + 0.5), pos or f.root.Position, w.id)
 	if f.hp <= 0 then ko(m, f) end
 end
@@ -474,7 +479,7 @@ end
 ---------------------------------------------------------------- shooting
 local function wall(m, a, d)
 	local q = RaycastParams.new()
-	q.FilterType, q.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { m.arena.folder }
+	q.FilterType, q.FilterDescendantsInstances = Enum.RaycastFilterType.Include, m.map.own and { m.arena.folder, workspace.Terrain } or { m.arena.folder }
 	return workspace:Raycast(a, d, q)
 end
 local function touch(a, b, f, r) -- does the line from a to b pass through a fighter? returns how far along, 0 to 1
@@ -610,14 +615,14 @@ local function think(m, f, dt)
 		local side = Vector3.new(-dir.Z, 0, dir.X) * math.sin(t * 1.7 + f.seed) * 9 * L.dodge
 		goal = clear and me + dir * (flat.Magnitude - want) + side or me + dir * 12 + side * 1.4
 	end
-	local HX, HZ = Maps.HX - (m.mode.open and 8 or 3), Maps.HZ - (m.mode.open and 7 or 3)
+	local HX, HZ = (m.map.hx or Maps.HX) - (m.mode.open and 8 or 3), (m.map.hz or Maps.HZ) - (m.mode.open and 7 or 3)
 	goal = Vector3.new(math.clamp(goal.X, at.X - HX, at.X + HX), me.Y, math.clamp(goal.Z, at.Z - HZ, at.Z + HZ))
 	-- round corners: ask for a path now and then, and follow it
 	if t > f.pathAt then
 		f.pathAt = t + 0.7
 		local target = goal
 		task.spawn(function()
-			local path = PathfindingService:CreatePath({ AgentRadius = 2.2, AgentHeight = 5, AgentCanJump = true })
+			local path = PathfindingService:CreatePath({ AgentRadius = 2.2, AgentHeight = 5, AgentCanJump = true, Costs = { CrackedLava = math.huge } })
 			local ok = pcall(function() path:ComputeAsync(me, target) end)
 			f.path = ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or nil
 			f.step = 2
@@ -689,6 +694,10 @@ local function step(m, dt)
 		if not f.out and f.root and f.root.Parent then
 			local p = f.root.Position
 			if p.Y < at.Y - 12 then ko(m, f, "fell") if m.phase ~= "fight" then return end end
+			if m.map.own and t > (f.burn or 0) then
+				local low = wall(m, p, Vector3.new(0, -4.2, 0))
+				if low and low.Material == Enum.Material.CrackedLava then f.burn = t + 0.45 hurt(m, m.f[3 - i], f, Data.WEAPON.lava.dmg, Data.WEAPON.lava, Vector3.zero) if m.phase ~= "fight" then return end end
+			end
 			if f.slowTill > 0 and f.slowTill <= t then f.slowTill = 0 pace(m, f) end
 			if not m.mode.noChest and not f.opening then
 				for c = 1, 2 do
@@ -755,7 +764,7 @@ local function begin(modeId, a, b, map)
 	if not slot then return false end
 	local mode = Data.MODE[modeId] or pick(Data.MODES)
 	local id = map
-	if not id then repeat id = pick(Maps.LIST).id until id ~= lastMap end
+	if not id then repeat id = World.own and rnd() < 0.25 and "lava" or pick(Maps.LIST).id until id ~= lastMap and not (id == "lava" and mode.open) end
 	lastMap = id
 	local m = { slot = slot, mode = mode, map = Maps.BY[id], phase = "load", till = now() + 3, round = 0, f = {}, shots = {}, treats = {}, chest = { { ready = 0 }, { ready = 0 } }, again = {}, bot = b == nil }
 	slots[slot] = m
@@ -997,12 +1006,31 @@ local function sign(parent, size, cf, text, color, bg, face)
 end
 W.sign = sign
 
+-- Drex's map is terrain: keep a copy, and put one down wherever a match needs it
+local T = workspace.Terrain
+local copy
+pcall(function()
+	if T:CountCells() > 100 then local o = Maps.OWN copy = T:CopyRegion(Region3int16.new(Vector3int16.new(table.unpack(o.from)), Vector3int16.new(table.unpack(o.to)))) end
+end)
+W.own = copy ~= nil
+local function island(at, folder)
+	local o = Maps.OWN
+	local move = at.Position - Vector3.new(table.unpack(o.mid)) -- always a whole number of cells
+	T:PasteRegion(copy, Vector3int16.new(o.from[1] + move.X / 4, o.from[2] + move.Y / 4, o.from[3] + move.Z / 4), true)
+	local trees = workspace:FindFirstChild("Foliage")
+	for _, t in ipairs(trees and trees:GetChildren() or {}) do
+		local p = t:IsA("PVInstance") and t:GetPivot()
+		if p and p.Position.Z > 140 then local c = t:Clone() c:PivotTo(p + move) c.Parent = folder end
+	end
+	folder.Destroying:Connect(function() T:FillBlock(at * CFrame.new(8, 0, 4), Vector3.new(400, 120, 260), Enum.Material.Air) end)
+end
+
 ---------------------------------------------------------------- an arena. side 1 is at -x, side 2 at +x
 function W.arena(id, at, open)
 	local map = Maps.BY[id]
 	local folder = Instance.new("Folder")
 	folder.Name = "Arena"
-	local HX, HZ = Maps.HX, Maps.HZ
+	local HX, HZ = map.hx or Maps.HX, map.hz or Maps.HZ
 	local function block(size, pos, c, look, clear)
 		local p = Instance.new("Part")
 		p.Anchored, p.Size, p.CFrame = true, size, at * CFrame.new(pos)
@@ -1013,28 +1041,32 @@ function W.arena(id, at, open)
 		p.Parent = folder
 		return p
 	end
+	if not map.own then
 	Kit.static({ { "b", 0, -1, 0, HX * 2, 2, HZ * 2, map.floor[1], 0, 0, 0, map.floor[2] }, { "b", 0, -4, 0, HX * 2 - 3, 4, HZ * 2 - 3, map.floor[3] }, { "b", 0, -8, 0, HX * 2 - 14, 4, HZ * 2 - 12, map.floor[3] } }, at, 1, folder, true)
+	else island(at, folder) end
 	local turn = at * CFrame.Angles(0, math.pi, 0)
+	if not map.own then
 	Kit.static(map.half, at, 1, folder, true)
 	Kit.static(map.half, turn, 1, folder, true)
 	Kit.static(map.mid, at, 1, folder, true)
 	Kit.static(map.deco, at, 1, folder, false)
+	end
 	if open then -- Sumo: a glowing edge, and nothing to stop you
 		for _, s in ipairs({ -1, 1 }) do block(Vector3.new(HX * 2, 0.3, 1.4), Vector3.new(0, 0.05, s * (HZ - 0.7)), "ff4b5f", Enum.Material.Neon) block(Vector3.new(1.4, 0.3, HZ * 2), Vector3.new(s * (HX - 0.7), 0.05, 0), "ff4b5f", Enum.Material.Neon) end
 	else
-		local c, look = map.rail[1], map.rail[2]
+		local c, look = map.rail and map.rail[1], map.rail and map.rail[2]
 		local rails = {}
 		for _, s in ipairs({ -1, 1 }) do table.insert(rails, { "b", 0, 1.5, s * (HZ - 0.5), HX * 2, 3, 1, c, 0, 0, 0, look }) table.insert(rails, { "b", s * (HX - 0.5), 1.5, 0, 1, 3, HZ * 2 - 2, c, 0, 0, 0, look }) end
-		Kit.static(rails, at, 1, folder, true)
+		if map.rail then Kit.static(rails, at, 1, folder, true) end
 		for _, s in ipairs({ -1, 1 }) do block(Vector3.new(HX * 2, 70, 1), Vector3.new(0, 35, s * (HZ + 0.4)), nil, nil, true) block(Vector3.new(1, 70, HZ * 2), Vector3.new(s * (HX + 0.4), 35, 0), nil, nil, true) end
 		block(Vector3.new(HX * 2, 1, HZ * 2), Vector3.new(0, 70, 0), nil, nil, true)
 	end
 	local out = { folder = folder, at = at, map = map, spawn = {}, chest = {} }
 	for side = 1, 2 do
 		local base = side == 1 and at or turn
-		local p = base * Maps.SPAWN
+		local p = base * (map.spawn or Maps.SPAWN)
 		out.spawn[side] = CFrame.lookAt(p, Vector3.new(at.Position.X, p.Y, at.Position.Z))
-		local c = base * CFrame.new(Maps.CHEST) * CFrame.Angles(0, -math.pi / 2, 0) -- the front looks at the middle
+		local c = base * CFrame.new(map.chest or Maps.CHEST) * CFrame.Angles(0, -math.pi / 2, 0) -- the front looks at the middle
 		local col, dark = side == 1 and "ff7aa8" or "4b8dff", side == 1 and "c94f7f" or "2b5fc0"
 		local box = Kit.static({ { "b", 0, 0.15, 0, 7, 0.3, 6, "ffe45c", 0, 0, 0, "n" }, { "b", 0, 1.3, 0, 4.6, 2.2, 3, "a8703f", 0, 0, 0, "w" }, { "b", 1.6, 1.3, 0, 0.5, 2.3, 3.1, col }, { "b", -1.6, 1.3, 0, 0.5, 2.3, 3.1, col }, { "b", 0, 2.3, 0, 4.7, 0.3, 3.1, dark } }, c, 1, folder, false)
 		box.Name = "Chest" .. side
@@ -1494,9 +1526,9 @@ local function chestSigns()
 	for i = 1, 2 do
 		local a = Instance.new("Part")
 		a.Anchored, a.Transparency, a.CanCollide, a.CanQuery, a.Size = true, 1, false, false, Vector3.new(0.2, 0.2, 0.2)
-		a.CFrame = CFrame.new(m.at) * CFrame.Angles(0, i == 1 and 0 or math.pi, 0) * CFrame.new(Maps.CHEST + Vector3.new(0, 6.4, 0))
+		a.CFrame = CFrame.new(m.chest[i] + Vector3.new(0, 5.4, 0))
 		a.Parent = fx
-		local g = new("BillboardGui", a, { Size = UDim2.fromScale(8, 2.6), AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 90 })
+		local g = new("BillboardGui", a, { Size = UDim2.fromScale(8, 2.6), AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 260 })
 		signs[i] = { a = a, t = outline(new("TextLabel", g, { Size = UDim2.fromScale(1, 1), TextColor3 = hex("ffe45c") }), 2) }
 	end
 end
@@ -1548,7 +1580,7 @@ local function foe() if not m or not side then return nil end local f = m.f[3 - 
 local function rootOf(c) return c and c:FindFirstChild("HumanoidRootPart") end
 local function cast(a, d)
 	local q = RaycastParams.new()
-	q.FilterType, q.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { arena() or workspace }
+	q.FilterType, q.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { arena() or workspace, workspace.Terrain }
 	return workspace:Raycast(a, d, q)
 end
 local function aimPoint()
@@ -1684,7 +1716,7 @@ function On.chest(c, who, id, ready)
 	m.ready[c] = ready
 	G.lidT = G.lidT or {} G.lidT[c] = G.T
 	snd("snap", 0.8, 0.5)
-	burst(CFrame.new(m.at) * CFrame.Angles(0, c == 1 and 0 or math.pi, 0) * Maps.CHEST + Vector3.new(0, 3, 0), 12, { hex("ffe45c"), CAT, DOG }, 16, 0.7)
+	burst(m.chest[c] + Vector3.new(0, 2, 0), 12, { hex("ffe45c"), CAT, DOG }, 16, 0.7)
 	if who == side then G.reel, G.reelAt, G.reelN = id, G.T, 0 U.reel.Visible = true end
 end
 function On.shot(who, id, from, list)

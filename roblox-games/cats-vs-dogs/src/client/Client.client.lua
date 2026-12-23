@@ -391,9 +391,9 @@ local function chestSigns()
 	for i = 1, 2 do
 		local a = Instance.new("Part")
 		a.Anchored, a.Transparency, a.CanCollide, a.CanQuery, a.Size = true, 1, false, false, Vector3.new(0.2, 0.2, 0.2)
-		a.CFrame = CFrame.new(m.at) * CFrame.Angles(0, i == 1 and 0 or math.pi, 0) * CFrame.new(Maps.CHEST + Vector3.new(0, 6.4, 0))
+		a.CFrame = CFrame.new(m.chest[i] + Vector3.new(0, 5.4, 0))
 		a.Parent = fx
-		local g = new("BillboardGui", a, { Size = UDim2.fromScale(8, 2.6), AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 90 })
+		local g = new("BillboardGui", a, { Size = UDim2.fromScale(8, 2.6), AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 260 })
 		signs[i] = { a = a, t = outline(new("TextLabel", g, { Size = UDim2.fromScale(1, 1), TextColor3 = hex("ffe45c") }), 2) }
 	end
 end
@@ -445,7 +445,7 @@ local function foe() if not m or not side then return nil end local f = m.f[3 - 
 local function rootOf(c) return c and c:FindFirstChild("HumanoidRootPart") end
 local function cast(a, d)
 	local q = RaycastParams.new()
-	q.FilterType, q.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { arena() or workspace }
+	q.FilterType, q.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { arena() or workspace, workspace.Terrain }
 	return workspace:Raycast(a, d, q)
 end
 local function aimPoint()
@@ -581,7 +581,7 @@ function On.chest(c, who, id, ready)
 	m.ready[c] = ready
 	G.lidT = G.lidT or {} G.lidT[c] = G.T
 	snd("snap", 0.8, 0.5)
-	burst(CFrame.new(m.at) * CFrame.Angles(0, c == 1 and 0 or math.pi, 0) * Maps.CHEST + Vector3.new(0, 3, 0), 12, { hex("ffe45c"), CAT, DOG }, 16, 0.7)
+	burst(m.chest[c] + Vector3.new(0, 2, 0), 12, { hex("ffe45c"), CAT, DOG }, 16, 0.7)
 	if who == side then G.reel, G.reelAt, G.reelN = id, G.T, 0 U.reel.Visible = true end
 end
 function On.shot(who, id, from, list)

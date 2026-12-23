@@ -42,8 +42,12 @@ M.LIST = {
 		mid = { { "c", 0, 0.1, 0, 18, 0.2, 18, "a8d8ff", 0, 0, 0, "i" }, { "b", 0, 2, 15, 2, 4, 9, "ffffff" }, { "b", 0, 2, -15, 2, 4, 9, "ffffff" } },
 		deco = join(N(12, function(i) local x, z = -78 + i * 14, i % 2 == 0 and -46 or -58 return { { "c", x, -2, z, 2.4, 8, 2.4, "6b4a33" }, { "k", x, 6, z, 15, 12, 15, "2f7f5f" }, { "k", x, 13, z, 11, 10, 11, "2f7f5f" }, { "k", x, 16.6, z, 6, 6, 6, W } } end), { { "b", 0, -8, 0, 200, 4, 150, "e4eefb" } }) },
 }
+-- Drex's own map: the lava island he made in Studio. It is terrain, so it is copied from the place itself (only there if the place has it).
+-- from/to: which terrain cells to copy (1 cell is 4 studs). mid: the middle of the island, which becomes 0,0,0
+M.OWN = { id = "lava", n = "Lava Island", own = true, sky = { "ffd9c0", "ff9e78", 17.2 }, from = { -62, -8, 33 }, to = { 28, 15, 90 }, mid = { -76, 16, 244 }, hx = 138, hz = 72, spawn = Vector3.new(-111, 4.4, -41), chest = Vector3.new(-111, 1, -26), fast = 1.25 }
 M.BY = {}
 for i, m in ipairs(M.LIST) do M.BY[m.id] = m m.i = i end
+M.BY.lava = M.OWN
 M.SPAWN = Vector3.new(-35, 3.2, 0)
 M.CHEST = Vector3.new(-31, 0, -8)
 return M

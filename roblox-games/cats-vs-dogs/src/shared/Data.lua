@@ -32,6 +32,7 @@ D.WEAPONS = {
 }
 D.WEAPON = {}
 for i, w in ipairs(D.WEAPONS) do D.WEAPON[w.id] = w w.i = i end
+D.WEAPON.lava = { id = "lava", n = "the lava", kind = "hazard", t = 0, dmg = 16, knock = 0, lift = 62, c = "ff6a2a", m = {} } -- the floor on Lava Island
 D.RARE = { [0] = { "BASIC", "8d99a8" }, { "COMMON", "6fd08a" }, { "RARE", "4bb3ff" }, { "EPIC", "ff8a3c" } }
 -- KOs with a weapon paint it: { KOs, name, colour }
 D.PAINT = { { 0, "Normal" }, { 10, "Silver", "cfe0f5" }, { 30, "Gold", "ffcf3f" }, { 80, "Galaxy", "b06bff" } }

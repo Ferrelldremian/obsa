@@ -102,14 +102,14 @@ local matches, slots, uid = {}, {}, 0
 local queue = {}
 local function tell(m, ...) for _, f in ipairs(m.f) do if f.plr and people[f.plr] and people[f.plr].match == m then remote:FireClient(f.plr, ...) end end end
 local function view(m) -- everything a screen needs to draw the match
-	local o = { slot = m.slot, mode = m.mode.id, map = m.map.id, phase = m.phase, till = m.till, round = m.round, at = m.arena.at.Position, f = {}, ready = { m.chest[1].ready, m.chest[2].ready }, boost = m.boost and m.boost[1] or "", boostN = m.boost and m.boost[2] or "", next = m.nextBoost or 0 }
+	local o = { slot = m.slot, mode = m.mode.id, map = m.map.id, phase = m.phase, till = m.till, round = m.round, at = m.arena.at.Position, chest = m.arena.chest, f = {}, ready = { m.chest[1].ready, m.chest[2].ready }, boost = m.boost and m.boost[1] or "", boostN = m.boost and m.boost[2] or "", next = m.nextBoost or 0 }
 	for i, f in ipairs(m.f) do o.f[i] = { id = f.plr and f.plr.UserId or 0, name = f.name, pet = f.pet.id, hp = f.hp, max = f.max, score = math.floor(f.score), out = f.out } end
 	return o
 end
 local function sync(m) tell(m, "match", view(m)) end
 local function bag(f) if f.plr then local a = {} for i = 1, 3 do a[i] = f.slots[i] and f.ammo[f.slots[i]] or 0 end remote:FireClient(f.plr, "bag", { f.slots[1] or "", f.slots[2] or "", f.slots[3] or "" }, f.cur, a, f.reload and f.reload - now() or 0) end end
 local function kick(f, v) if f.plr then remote:FireClient(f.plr, "kick", v) elseif f.root then f.root.AssemblyLinearVelocity = v f.push, f.stun = v, now() + 0.3 end end
-local function speed(m, f) local k = f.slowTill > now() and 0.5 or 1 if m.boost and m.boost[1] == "speed" then k *= 1.6 end return m.phase == "count" and 0 or WALK * k end
+local function speed(m, f) local k = f.slowTill > now() and 0.5 or 1 if m.boost and m.boost[1] == "speed" then k *= 1.6 end return m.phase == "count" and 0 or WALK * (m.map.fast or 1) * k end
 local function pace(m, f) if f.hum and f.hum.Parent then local s = speed(m, f) if f.hum.WalkSpeed ~= s then f.hum.WalkSpeed = s end local j = m.phase == "count" and 0 or 52 if f.hum.JumpPower ~= j then f.hum.UseJumpPower = true f.hum.JumpPower = j end end end
 
 local function place(m, f)
@@ -193,7 +193,7 @@ local function ko(m, f, how)
 	f.out, f.hp = true, 0
 	foe.kos += 1
 	local w = f.lastW
-	if foe.plr and people[foe.plr] and w and how ~= "fell" then local k = people[foe.plr].s.kos k[w] = (k[w] or 0) + 1 end
+	if foe.plr and people[foe.plr] and w and w ~= "lava" and how ~= "fell" then local k = people[foe.plr].s.kos k[w] = (k[w] or 0) + 1 end
 	tell(m, "ko", f.side, how or w or "", f.root and f.root.Position or Vector3.zero)
 	if f.hum then f.hum.PlatformStand = true end
 	local win = m.mode.win
@@ -220,7 +220,7 @@ local function hurt(m, by, f, dmg, w, dir, pos)
 	if w.slow then f.slowTill = now() + w.slow pace(m, f) end
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	flat = flat.Magnitude > 0.01 and flat.Unit or Vector3.zero
-	if w.knock > 0 then kick(f, flat * w.knock * push2 + Vector3.new(0, math.min(60, w.knock * 0.42 * push2) + (w.lift or 0), 0)) end
+	if w.knock > 0 or w.lift then kick(f, flat * w.knock * push2 + Vector3.new(0, math.min(60, w.knock * 0.42 * push2) + (w.lift or 0), 0)) end
 	tell(m, "hit", f.side, math.max(0, math.ceil(f.hp)), math.floor(dmg + 0.5), pos or f.root.Position, w.id)
 	if f.hp <= 0 then ko(m, f) end
 end
@@ -228,7 +228,7 @@ end
 ---------------------------------------------------------------- shooting
 local function wall(m, a, d)
 	local q = RaycastParams.new()
-	q.FilterType, q.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { m.arena.folder }
+	q.FilterType, q.FilterDescendantsInstances = Enum.RaycastFilterType.Include, m.map.own and { m.arena.folder, workspace.Terrain } or { m.arena.folder }
 	return workspace:Raycast(a, d, q)
 end
 local function touch(a, b, f, r) -- does the line from a to b pass through a fighter? returns how far along, 0 to 1
@@ -364,14 +364,14 @@ local function think(m, f, dt)
 		local side = Vector3.new(-dir.Z, 0, dir.X) * math.sin(t * 1.7 + f.seed) * 9 * L.dodge
 		goal = clear and me + dir * (flat.Magnitude - want) + side or me + dir * 12 + side * 1.4
 	end
-	local HX, HZ = Maps.HX - (m.mode.open and 8 or 3), Maps.HZ - (m.mode.open and 7 or 3)
+	local HX, HZ = (m.map.hx or Maps.HX) - (m.mode.open and 8 or 3), (m.map.hz or Maps.HZ) - (m.mode.open and 7 or 3)
 	goal = Vector3.new(math.clamp(goal.X, at.X - HX, at.X + HX), me.Y, math.clamp(goal.Z, at.Z - HZ, at.Z + HZ))
 	-- round corners: ask for a path now and then, and follow it
 	if t > f.pathAt then
 		f.pathAt = t + 0.7
 		local target = goal
 		task.spawn(function()
-			local path = PathfindingService:CreatePath({ AgentRadius = 2.2, AgentHeight = 5, AgentCanJump = true })
+			local path = PathfindingService:CreatePath({ AgentRadius = 2.2, AgentHeight = 5, AgentCanJump = true, Costs = { CrackedLava = math.huge } })
 			local ok = pcall(function() path:ComputeAsync(me, target) end)
 			f.path = ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or nil
 			f.step = 2
@@ -443,6 +443,10 @@ local function step(m, dt)
 		if not f.out and f.root and f.root.Parent then
 			local p = f.root.Position
 			if p.Y < at.Y - 12 then ko(m, f, "fell") if m.phase ~= "fight" then return end end
+			if m.map.own and t > (f.burn or 0) then
+				local low = wall(m, p, Vector3.new(0, -4.2, 0))
+				if low and low.Material == Enum.Material.CrackedLava then f.burn = t + 0.45 hurt(m, m.f[3 - i], f, Data.WEAPON.lava.dmg, Data.WEAPON.lava, Vector3.zero) if m.phase ~= "fight" then return end end
+			end
 			if f.slowTill > 0 and f.slowTill <= t then f.slowTill = 0 pace(m, f) end
 			if not m.mode.noChest and not f.opening then
 				for c = 1, 2 do
@@ -509,7 +513,7 @@ local function begin(modeId, a, b, map)
 	if not slot then return false end
 	local mode = Data.MODE[modeId] or pick(Data.MODES)
 	local id = map
-	if not id then repeat id = pick(Maps.LIST).id until id ~= lastMap end
+	if not id then repeat id = World.own and rnd() < 0.25 and "lava" or pick(Maps.LIST).id until id ~= lastMap and not (id == "lava" and mode.open) end
 	lastMap = id
 	local m = { slot = slot, mode = mode, map = Maps.BY[id], phase = "load", till = now() + 3, round = 0, f = {}, shots = {}, treats = {}, chest = { { ready = 0 }, { ready = 0 } }, again = {}, bot = b == nil }
 	slots[slot] = m

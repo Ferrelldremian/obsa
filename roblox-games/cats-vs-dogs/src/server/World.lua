@@ -23,12 +23,31 @@ local function sign(parent, size, cf, text, color, bg, face)
 end
 W.sign = sign
 
+-- Drex's map is terrain: keep a copy, and put one down wherever a match needs it
+local T = workspace.Terrain
+local copy
+pcall(function()
+	if T:CountCells() > 100 then local o = Maps.OWN copy = T:CopyRegion(Region3int16.new(Vector3int16.new(table.unpack(o.from)), Vector3int16.new(table.unpack(o.to)))) end
+end)
+W.own = copy ~= nil
+local function island(at, folder)
+	local o = Maps.OWN
+	local move = at.Position - Vector3.new(table.unpack(o.mid)) -- always a whole number of cells
+	T:PasteRegion(copy, Vector3int16.new(o.from[1] + move.X / 4, o.from[2] + move.Y / 4, o.from[3] + move.Z / 4), true)
+	local trees = workspace:FindFirstChild("Foliage")
+	for _, t in ipairs(trees and trees:GetChildren() or {}) do
+		local p = t:IsA("PVInstance") and t:GetPivot()
+		if p and p.Position.Z > 140 then local c = t:Clone() c:PivotTo(p + move) c.Parent = folder end
+	end
+	folder.Destroying:Connect(function() T:FillBlock(at * CFrame.new(8, 0, 4), Vector3.new(400, 120, 260), Enum.Material.Air) end)
+end
+
 ---------------------------------------------------------------- an arena. side 1 is at -x, side 2 at +x
 function W.arena(id, at, open)
 	local map = Maps.BY[id]
 	local folder = Instance.new("Folder")
 	folder.Name = "Arena"
-	local HX, HZ = Maps.HX, Maps.HZ
+	local HX, HZ = map.hx or Maps.HX, map.hz or Maps.HZ
 	local function block(size, pos, c, look, clear)
 		local p = Instance.new("Part")
 		p.Anchored, p.Size, p.CFrame = true, size, at * CFrame.new(pos)
@@ -39,28 +58,32 @@ function W.arena(id, at, open)
 		p.Parent = folder
 		return p
 	end
+	if not map.own then
 	Kit.static({ { "b", 0, -1, 0, HX * 2, 2, HZ * 2, map.floor[1], 0, 0, 0, map.floor[2] }, { "b", 0, -4, 0, HX * 2 - 3, 4, HZ * 2 - 3, map.floor[3] }, { "b", 0, -8, 0, HX * 2 - 14, 4, HZ * 2 - 12, map.floor[3] } }, at, 1, folder, true)
+	else island(at, folder) end
 	local turn = at * CFrame.Angles(0, math.pi, 0)
+	if not map.own then
 	Kit.static(map.half, at, 1, folder, true)
 	Kit.static(map.half, turn, 1, folder, true)
 	Kit.static(map.mid, at, 1, folder, true)
 	Kit.static(map.deco, at, 1, folder, false)
+	end
 	if open then -- Sumo: a glowing edge, and nothing to stop you
 		for _, s in ipairs({ -1, 1 }) do block(Vector3.new(HX * 2, 0.3, 1.4), Vector3.new(0, 0.05, s * (HZ - 0.7)), "ff4b5f", Enum.Material.Neon) block(Vector3.new(1.4, 0.3, HZ * 2), Vector3.new(s * (HX - 0.7), 0.05, 0), "ff4b5f", Enum.Material.Neon) end
 	else
-		local c, look = map.rail[1], map.rail[2]
+		local c, look = map.rail and map.rail[1], map.rail and map.rail[2]
 		local rails = {}
 		for _, s in ipairs({ -1, 1 }) do table.insert(rails, { "b", 0, 1.5, s * (HZ - 0.5), HX * 2, 3, 1, c, 0, 0, 0, look }) table.insert(rails, { "b", s * (HX - 0.5), 1.5, 0, 1, 3, HZ * 2 - 2, c, 0, 0, 0, look }) end
-		Kit.static(rails, at, 1, folder, true)
+		if map.rail then Kit.static(rails, at, 1, folder, true) end
 		for _, s in ipairs({ -1, 1 }) do block(Vector3.new(HX * 2, 70, 1), Vector3.new(0, 35, s * (HZ + 0.4)), nil, nil, true) block(Vector3.new(1, 70, HZ * 2), Vector3.new(s * (HX + 0.4), 35, 0), nil, nil, true) end
 		block(Vector3.new(HX * 2, 1, HZ * 2), Vector3.new(0, 70, 0), nil, nil, true)
 	end
 	local out = { folder = folder, at = at, map = map, spawn = {}, chest = {} }
 	for side = 1, 2 do
 		local base = side == 1 and at or turn
-		local p = base * Maps.SPAWN
+		local p = base * (map.spawn or Maps.SPAWN)
 		out.spawn[side] = CFrame.lookAt(p, Vector3.new(at.Position.X, p.Y, at.Position.Z))
-		local c = base * CFrame.new(Maps.CHEST) * CFrame.Angles(0, -math.pi / 2, 0) -- the front looks at the middle
+		local c = base * CFrame.new(map.chest or Maps.CHEST) * CFrame.Angles(0, -math.pi / 2, 0) -- the front looks at the middle
 		local col, dark = side == 1 and "ff7aa8" or "4b8dff", side == 1 and "c94f7f" or "2b5fc0"
 		local box = Kit.static({ { "b", 0, 0.15, 0, 7, 0.3, 6, "ffe45c", 0, 0, 0, "n" }, { "b", 0, 1.3, 0, 4.6, 2.2, 3, "a8703f", 0, 0, 0, "w" }, { "b", 1.6, 1.3, 0, 0.5, 2.3, 3.1, col }, { "b", -1.6, 1.3, 0, 0.5, 2.3, 3.1, col }, { "b", 0, 2.3, 0, 4.7, 0.3, 3.1, dark } }, c, 1, folder, false)
 		box.Name = "Chest" .. side
