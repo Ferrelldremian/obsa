@@ -27,6 +27,8 @@ const Dash = (() => {
     const A = accs(), all = [...new Set(A.flatMap(a => (a.daily || []).map(x => x.d)))].sort().slice(-span);
     return all.map(d => ({ d, v: A.map(a => ((a.daily || []).find(x => x.d === d) || {}).v || 0), l: A.map(a => ((a.daily || []).find(x => x.d === d) || {}).l || 0) }));
   }
+  // "last 28 days", or the day it stops at if the daily numbers have fallen behind
+  const when = () => { const L = days(), d = L.length && L[L.length - 1].d; return d && Date.now() - Date.parse(d) > 3.5 * DAY ? `${span} days up to ${day(d, { day: "numeric", month: "short" })}` : `last ${span} days`; };
   const sum = (l, f) => l.reduce((z, x) => z + f(x), 0), games = () => (D.stats && D.stats.games) || [];
   // how much a game's visits grew since the oldest saved day in the last week
   function grown(name) { const h = ((D.hist && D.hist.days) || []).filter(x => x.g && name in x.g).slice(-8); return h.length > 1 ? [h[h.length - 1].g[name] - h[0].g[name], (Date.parse(h[h.length - 1].d) - Date.parse(h[0].d)) / DAY] : null; }
@@ -59,7 +61,7 @@ const Dash = (() => {
 
   function pageAll() {
     const L = days(), A = accs(), G = games(), v = sum(L, x => sum(x.v, y => y)), l = sum(L, x => sum(x.l, y => y)), f = sum(A, a => a.followers || 0), vis = sum(G, g => g.visits), on = sum(G, g => g.playing);
-    return `${spans()}<div class="dts">${tile(D.ig ? big(v) : "?", "Instagram views", `last ${span} days`)}${tile(D.ig ? big(l) : "?", "Instagram likes", `last ${span} days`)}${tile(D.ig ? big(f) : "?", "Followers", `on ${A.length} accounts`)}${tile(D.stats ? big(vis) : "?", "Roblox visits", on ? `${full(on)} playing now` : `in ${G.length} games`)}</div>
+    return `${spans()}<div class="dts">${tile(D.ig ? big(v) : "?", "Instagram views", when())}${tile(D.ig ? big(l) : "?", "Instagram likes", when())}${tile(D.ig ? big(f) : "?", "Followers", `on ${A.length} accounts`)}${tile(D.stats ? big(vis) : "?", "Roblox visits", on ? `${full(on)} playing now` : `in ${G.length} games`)}</div>
       ${chart()}
       <section class="dc"><h3>My Roblox games</h3>${G.length ? G.slice().sort((a, b) => b.playing - a.playing || b.visits - a.visits).map(row).join("") : "<p>The game numbers aren't ready yet.</p>"}</section>
       <section class="dc"><h3>Best posts, last ${span} days</h3>${posts().sort((a, b) => b.views - a.views).slice(0, 3).map(post).join("") || "<p>No posts in this time.</p>"}</section>`;
