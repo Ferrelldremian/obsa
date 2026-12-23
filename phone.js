@@ -1166,6 +1166,7 @@ const Phone = (() => {
     reflex: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
     hotline: '<path d="M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zm1 3v12h8V5zm4 13.2a1.1 1.1 0 100 2.2 1.1 1.1 0 000-2.2z" fill-rule="evenodd"/><path d="M10 8h4v2h-4zM10 12h4v2h-4z"/>',
     vaultbreakers: '<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/><path d="M12 7.5l1.3 2.8 3 .4-2.2 2.1.6 3-2.7-1.5-2.7 1.5.6-3-2.2-2.1 3-.4z" class="h"/>',
+    skyhook: '<path d="M2 9l6 1 5-7h3l-2 8 6 1 2-3h2l-1 5 1 5h-2l-2-3-6 1 2 5h-3l-5-5-6-1z" transform="translate(-1 -1)"/><path d="M4 18v2a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="2"/>',
     torches: '<path d="M12 1c1 3 5 5 5 9a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-2-1-4 1-8z"/><path d="M9.500 16h5l-1.200 7h-2.600z" class="h"/>',
     dungeon: '<path d="M3 21V9l3-2 2 2V6l4-3 4 3v3l2-2 3 2v12h-6v-5a3 3 0 00-6 0v5z"/><circle cx="12" cy="9" r="1.800" class="hole"/>',
     xray: '<path d="M2 8V3.500A1.500 1.500 0 013.500 2H8M16 2h4.500A1.500 1.500 0 0122 3.500V8M22 16v4.500a1.500 1.500 0 01-1.500 1.500H16M8 22H3.500A1.500 1.500 0 012 20.500V16" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><circle cx="12" cy="7.500" r="2.600"/><path d="M12 11v7M8 12.500h8M8.700 15.300h6.600M9.500 19.500L12 17.500l2.500 2" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/>',
@@ -1186,6 +1187,7 @@ const Phone = (() => {
     { id: "eights", name: "Crazy Eights", c: "#2f4bd0", d: "Match it, dump your hand" },
   ];
   const GAMES = [
+    { id: "skyhook", name: "Skyhook", c: "#c2482f", d: "3D story in 6 chapters. A hook, a giant plane, and a secret" },
     { id: "magnet", name: "Magnet for Robots", c: "#7a3fc8", d: "3D! Catch robots with a giant magnet, then mix two into one" },
     { id: "dice", name: "Bluff Dice", c: "#a8622c", d: "Bet on hidden dice, call out liars. Every bot has a tell." },
     { id: "vaultbreakers", name: "Vaultbreakers 2D", c: "#1e6f8f", d: "Raid the vault, loot gear, get out alive" },
@@ -1332,7 +1334,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 132;
+  const APP_V = 133;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

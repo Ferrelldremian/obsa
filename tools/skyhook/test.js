@@ -1,0 +1,28 @@
+// Plays all of Skyhook without a screen, with a computer player using the same controls you have:  node tools/skyhook/test.js [chapter 1-6] [easy|normal|hard] [rounds]
+const C = require("../../games/skyhook/core.js"), S = require("../../games/skyhook/story.js"), hyp = Math.hypot, only = +process.argv[2] || 0, diff = process.argv[3] || "normal", rounds = +process.argv[4] || 1;
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+function play(n, log, skill = .8) {
+  const G = C.start(n, { diff }), I = { mx: 0, mz: 0, yaw: G.p.yaw, pitch: 0, assist: .09 }, said = new Set(); let w = 0, step = -1, T = 0, stuck = 0, best = 1e9, deaths = 0; const times = [];
+  const aim = (x, y, z, dt, sp = 5) => { const p = G.p, dx = x - p.x, dy = y - p.y - C.EYE, dz = z - p.z, a = wrap(Math.atan2(-dx, -dz) - I.yaw), b = Math.atan2(dy, hyp(dx, dz)) - I.pitch; I.yaw += Math.max(-sp * dt, Math.min(sp * dt, a)); I.pitch += Math.max(-sp * dt, Math.min(sp * dt, b)); return Math.abs(a) + Math.abs(b); };
+  while (G.st === "play" && T < 60 * 60 * 14) {
+    T++; const dt = 1 / 60, p = G.p; I.fire = I.jump = I.hook = I.swap = I.reload = false; I.mx = I.mz = 0;
+    if (G.fall) { const f = G.fall, t = G.W.things.filter(o => !o.done && o.k === "ring").sort((a, b) => a.d - b.d)[0] || { x: 0, z: 0 }; I.mx = (t.x - f.x) * .5; I.mz = -(t.z - f.z) * .5; C.step(G, I, dt); for (const e of G.ev) if (e.t === "say") e.ids.forEach(i => said.add(i)); G.ev.length = 0; continue; }
+    const s = G.W.steps[G.step]; if (G.step !== step || G.deaths !== deaths) { if (G.step !== step) times.push((G.t).toFixed(0)); step = G.step; deaths = G.deaths; w = 0; best = 1e9; stuck = 0; if (deaths > 40) break; }
+    const jets = G.foes.some(f => f.st === "idle" && f.kind === "jet") && p.guns.includes("rocket"), see = G.foes.filter(f => f.st === "idle" && f.kind !== "jet" && hyp(f.x - p.x, f.z - p.z) < 40 && C.see(G, p.x, p.y + C.EYE, p.z, f.x, f.y + f.h * .6, f.z)).sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0];
+    const way = s.way || [], o = way[Math.min(w, way.length - 1)]; let busy = false;
+    if (p.guns.includes("rocket") && !jets && p.gun === "rocket") I.swap = "rifle"; if (jets && p.gun !== "rocket") I.swap = "rocket";
+    if (jets) { const j = G.foes.filter(f => f.st === "idle" && f.kind === "jet" && f.y > -50).sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0]; if (j) { aim(j.x, j.y, j.z, dt, 4); if (p.lockT > .6) I.fire = true; busy = true; } }
+    else if (see && !p.zip && !(s.time && w > 0) && !(G.n === 3 && s.on && G.stepT > 7)) { const q = aim(see.x, see.y + see.h * .6, see.z, dt, 5); if (see.kind === "vale" && see.mode === "fly" && see.stun <= 0) { if (q < .1) I.hook = T % 60 === 0; } else if (q < .13 && T % 60 < 60 * skill) I.fire = p.gun === "rifle" || T % 16 === 0; busy = true; const d = hyp(see.x - p.x, see.z - p.z); I.mx = Math.sin(T / 45) * .8; if (see.kind === "brute" && d < 7) I.mz = -1; if (p.ammo.rifle < 1 && p.gun === "rifle" && p.mag.rifle < 1) I.swap = "pistol"; }
+    if (!busy && o) {
+      if (o[0] === "hook") { const h = G.W.hooks.filter(h => h.on && (!o[1] || h.id === o[1]) && h.z + h.g.z < p.z + 6 && (o[1] || hyp(h.x + h.g.x - p.x, h.y + h.g.y - p.y, h.z + h.g.z - p.z) > 4)).sort((a, b) => b.z + b.g.z - a.z - a.g.z)[0]; if (p.zip) { if (!I.z) I.z = 1; } else if (I.z) { I.z = 0; w++; } else if (h) { aim(h.x + h.g.x, h.y + h.g.y, h.z + h.g.z, dt, 5); const t = C.target(G); if (t && t.h === h) I.hook = T % 10 === 0; stuck += dt; if (stuck > 12) { log && console.log("  hook won't reach: chapter", n + 1, "step", step, h.id, p.x.toFixed(1), p.y.toFixed(1), p.z.toFixed(1), t && t.h && t.h.id); return { ok: false, G, step }; } } }
+      else if (o[0] === "face") { if (aim(o[1], p.y + 1, o[2], dt) < .05) w++; }
+      else { const [x, z] = [o[0] + (G.p.on && G.p.on.n ? G.p.on.x : 0), o[1] + (G.p.on && G.p.on.n ? G.p.on.z : 0)], d = hyp(x - p.x, z - p.z); if (d < .7) { if (w < way.length - 1 || s.loop) { w = (w + 1) % way.length; best = 1e9; stuck = 0; } } else { aim(x, p.y + C.EYE, z, dt, 6); I.mz = Math.abs(wrap(Math.atan2(p.x - x, p.z - z) - I.yaw)) < .5 ? 1 : 0; if (d < best - .05) { best = d; stuck = 0; } else stuck += dt; if (stuck > 1.2 && stuck < 6 && T % 40 === 0) I.jump = true; if (stuck > 14) { log && console.log("  stuck: chapter", n + 1, "step", step, "point", w, o, "at", p.x.toFixed(1), p.y.toFixed(1), p.z.toFixed(1)); return { ok: false, G, step }; } } }
+    }
+    const zs = [G.gust && !G.cover ? -G.gx : 0]; if (zs[0] && !busy) { const c = Math.cos(I.yaw); I.mx += zs[0] * c; }
+    C.step(G, I, dt); for (const e of G.ev) if (e.t === "say") { e.ids.forEach(i => { if (!S.L[i]) throw Error("no line " + i); said.add(i); }); } G.ev.length = 0;
+  }
+  const ok = G.st === "won" || G.st === "choice"; if (log) console.log(`chapter ${n + 1} ${ok ? "finished" : "NOT FINISHED at step " + G.step + " " + JSON.stringify(G.W.steps[G.step].goal)} in ${G.t.toFixed(0)}s, ${G.deaths} falls, ${G.fall ? G.fall.rings + " rings" : G.kills + " robots, health " + G.p.hp.toFixed(0)}  [${times}]`); if (!ok && log) console.log("  at", G.p.x.toFixed(1), G.p.y.toFixed(1), G.p.z.toFixed(1), G.foes.filter(f => f.st === "idle").map(f => f.kind + f.tag + " " + [f.x, f.y, f.z, f.hp].map(v => v.toFixed(0))));
+  return { ok, G, said };
+}
+let bad = 0; for (let n = 0; n < 6; n++) { if (only && only !== n + 1) continue; let ok = 0, d = 0, t = 0; for (let r = 0; r < rounds; r++) { const o = play(n, rounds < 4); ok += o.ok; d += o.G.deaths; t += o.G.t; } if (rounds > 1) console.log(`chapter ${n + 1}: ${ok}/${rounds} finished, ${(d / rounds).toFixed(1)} falls, ${(t / rounds).toFixed(0)}s`); bad += rounds - ok; }
+process.exitCode = bad ? 1 : 0;
