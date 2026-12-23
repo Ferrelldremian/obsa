@@ -60,6 +60,8 @@ local gunLevel = {}        -- Gun Game: [player] = ladder index
 local result = nil         -- { text = "...", winners = { players } } once someone has won
 local hill = nil           -- King of the Hill zone part
 local juggernaut = nil
+local bots = {}            -- bot modes: [model] = { hum, root, next, swap, side }
+local botInfo = { left = 0, beaten = 0, wave = 0 }
 local secret = {}          -- Traitor mode: [player] = "Traitor" | "Innocent" | "Detective" (server only)
 
 -- Traitor list the weapon code can read; ServerStorage never reaches players
@@ -262,6 +264,13 @@ local function refreshInfo()
 		modeInfo.Value = juggernaut and ("🛡 Juggernaut: %s - take them down!"):format(juggernaut.DisplayName) or ""
 	elseif m == "Infection" then
 		modeInfo.Value = ("🧟 Zombies %d  vs  %d Survivors"):format(countTeam("Zombie"), countTeam("Survivor"))
+	elseif mode.bots == "brawl" then
+		modeInfo.Value = ("🤖 Bots beaten: %d/%d"):format(botInfo.beaten, botInfo.goal or 0)
+	elseif mode.bots == "waves" then
+		modeInfo.Value = ("🌊 Wave %d  ·  %d bots left"):format(botInfo.wave, botInfo.left)
+	elseif mode.bots == "boss" then
+		local b = botInfo.boss
+		modeInfo.Value = b and ("🦾 Boss Bot: %d / %d health"):format(math.max(0, math.ceil(b.Health)), b.MaxHealth) or ""
 	elseif m == "Traitor" then
 		modeInfo.Value = ("🕵 %d alive  ·  trust nobody"):format(#activePlayers)
 	else
@@ -299,7 +308,7 @@ local function checkPlayerCount()
 		elseif #activePlayers == 1 then
 			finish(activePlayers[1].DisplayName .. " wins!", { activePlayers[1] })
 		end
-	elseif #activePlayers == 1 then
+	elseif not mode.bots and #activePlayers == 1 then
 		finish(activePlayers[1].DisplayName .. " wins - everyone else left!", { activePlayers[1] })
 	end
 	refreshInfo()
@@ -382,7 +391,11 @@ local function onDeath(player, humanoid)
 		return
 	end
 
-	if m == "Free For All" then
+	if mode.bots == "waves" and #activePlayers == 1 then
+		finish(("🌊 You reached wave %d and beat %d bots!"):format(botInfo.wave, botInfo.beaten), {})
+		return
+	end
+	if m == "Free For All" or mode.bots == "waves" then
 		removeActivePlayer(player)
 		task.wait(2)
 		respawnPlayerInLobby(player)
@@ -538,6 +551,241 @@ local function onHill(player)
 	return Vector3.new(d.X, 0, d.Z).Magnitude <= 13 and math.abs(d.Y) < 12
 end
 
+---------------------------------------------------------------------
+-- Computer fighters
+---------------------------------------------------------------------
+local BOT_NAMES = { "Bolt", "Rusty", "Gizmo", "Sprocket", "Clank", "Pixel", "Turbo", "Dozer", "Zippy", "Tank" }
+local BOT_COLORS = { Color3.fromRGB(255, 95, 80), Color3.fromRGB(255, 170, 50), Color3.fromRGB(150, 110, 255), Color3.fromRGB(60, 200, 170), Color3.fromRGB(255, 120, 190) }
+
+local function clearBots()
+	for model in pairs(bots) do model:Destroy() end
+	bots = {}
+	botInfo = { left = 0, beaten = 0, wave = 0 }
+end
+
+-- a robot made of blocks. k = how big it is (the boss is 2.6)
+local function makeBot(k, health, speed, color)
+	local model = Instance.new("Model")
+	model.Name = BOT_NAMES[math.random(1, #BOT_NAMES)] .. " (bot)"
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = Vector3.new(2, 2, 1.4) * k
+	root.Transparency = 1
+	root.Parent = model
+	local function piece(name, size, at, c, look)
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Color = name, size * k, c
+		p.Material = look or Enum.Material.SmoothPlastic
+		p.CanCollide, p.Massless = false, true
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0 = root, p, CFrame.new(at * k)
+		w.Parent = p
+		p.Parent = model
+		return p
+	end
+	local dark, eye = Color3.fromRGB(45, 48, 62), Color3.fromRGB(120, 255, 240)
+	piece("Torso", Vector3.new(2, 2, 1.2), Vector3.new(0, 0, 0), color)
+	piece("Belly", Vector3.new(1.2, 0.9, 0.2), Vector3.new(0, 0.1, -0.65), dark)
+	piece("Light", Vector3.new(0.4, 0.4, 0.2), Vector3.new(0, 0.1, -0.75), eye, Enum.Material.Neon)
+	piece("Head", Vector3.new(1.6, 1.2, 1.3), Vector3.new(0, 1.7, 0), color)
+	piece("Visor", Vector3.new(1.3, 0.4, 0.2), Vector3.new(0, 1.75, -0.65), eye, Enum.Material.Neon)
+	piece("Aerial", Vector3.new(0.15, 0.7, 0.15), Vector3.new(0.4, 2.6, 0), dark)
+	piece("AerialTip", Vector3.new(0.35, 0.35, 0.35), Vector3.new(0.4, 3, 0), eye, Enum.Material.Neon)
+	for _, s in ipairs({ -1, 1 }) do
+		piece("Leg", Vector3.new(0.8, 2, 0.9), Vector3.new(s * 0.5, -2, 0), dark)
+		piece("Arm", Vector3.new(0.7, 0.7, 2), Vector3.new(s * 1.4, 0.4, -0.6), color)
+	end
+	piece("Gun", Vector3.new(0.6, 0.6, 1.6), Vector3.new(1.4, 0.5, -2.1), dark)
+	local hum = Instance.new("Humanoid")
+	hum.RigType = Enum.HumanoidRigType.R15
+	hum.HipHeight = 2 * k
+	hum.RequiresNeck, hum.BreakJointsOnDeath = false, false
+	hum.MaxHealth, hum.Health, hum.WalkSpeed = health, health, speed
+	hum.UseJumpPower, hum.JumpPower = true, 52
+	hum.Parent = model
+	model.PrimaryPart = root
+	return model, root, hum
+end
+
+local botDied -- defined below
+
+local function addBot(boss)
+	if not matchRunning or result then return end
+	local level = math.min(6, botInfo.wave + math.floor(botInfo.beaten / 6))
+	local health = boss and 700 + 500 * #activePlayers or 60 + level * 8
+	local model, root, hum = makeBot(boss and 2.6 or 1, health, boss and 13 or 13 + level * 0.6, boss and Color3.fromRGB(255, 70, 90) or BOT_COLORS[math.random(1, #BOT_COLORS)])
+	if boss then model.Name = "BOSS BOT" end
+	-- start at the spawn point that is furthest from everybody
+	local best, bestD = randomSpawn(), -1
+	for _, s in ipairs(arenaSpawns) do
+		local near = math.huge
+		for _, p in ipairs(activePlayers) do
+			local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			if r then near = math.min(near, (r.Position - s.Position).Magnitude) end
+		end
+		near += math.random() * 25
+		if near > bestD then best, bestD = s, near end
+	end
+	model:PivotTo(CFrame.new(best.Position + Vector3.new(math.random(-3, 3), boss and 10 or 4.5, math.random(-3, 3))))
+	model.Parent = workspace
+	pcall(function() root:SetNetworkOwner(nil) end)
+	bots[model] = { hum = hum, root = root, boss = boss, level = level, next = os.clock() + 2, path = 0, side = math.random() * 6, last = root.Position, stuck = 0 }
+	if boss then botInfo.boss = hum end
+	hum.Died:Connect(function() botDied(model) end)
+end
+
+local function startWave()
+	botInfo.wave += 1
+	botInfo.left = 2 + botInfo.wave + #activePlayers
+	botInfo.toCome = botInfo.left
+	battleFeed:FireAllClients("note", "🌊 Wave " .. botInfo.wave .. ": " .. botInfo.left .. " bots!")
+	-- a little health back between waves
+	if botInfo.wave > 1 then
+		for _, p in ipairs(activePlayers) do
+			local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			if h and h.Health > 0 then h.Health = math.min(h.MaxHealth, h.Health + 40) end
+		end
+	end
+end
+
+botDied = function(model)
+	local b = bots[model]
+	if not b then return end
+	bots[model] = nil
+	local killer = getKiller(b.hum)
+	task.delay(1.2, function() model:Destroy() end)
+	if not matchRunning then return end
+	botInfo.beaten += 1
+	botInfo.left = math.max(0, botInfo.left - 1)
+	if killer then
+		addStat(killer, "Coins", b.boss and 60 or gameSettings.coinsPerBot)
+		battleFeed:FireAllClients("kill", killer.DisplayName, model.Name)
+	end
+	if mode.bots == "boss" and b.boss then
+		for _, p in ipairs(activePlayers) do addStat(p, "Coins", 25) end
+		finish("🦾 The Boss Bot is down!", {})
+	elseif mode.bots == "brawl" and botInfo.beaten >= botInfo.goal then
+		for _, p in ipairs(activePlayers) do addStat(p, "Coins", 25) end
+		finish("🤖 You beat all " .. botInfo.goal .. " bots!", {})
+	elseif mode.bots == "waves" and botInfo.left == 0 then
+		for _, p in ipairs(activePlayers) do addStat(p, "Coins", 5 + botInfo.wave * 2) end
+		botInfo.nextWave = os.clock() + 4
+	end
+	refreshInfo()
+end
+
+local function botBeam(from, to, color, wide)
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+	p.Material, p.Color = Enum.Material.Neon, color
+	local d = (to - from).Magnitude
+	p.Size = Vector3.new(wide, wide, math.max(0.1, d))
+	p.CFrame = CFrame.lookAt(from, to) * CFrame.new(0, 0, -d / 2)
+	p.Parent = workspace
+	task.delay(0.1, function() p:Destroy() end)
+end
+
+local function botThink(model, b)
+	local now, me = os.clock(), b.root.Position
+	-- fell off the map: put it back, so nobody wins by waiting
+	if me.Y < (botInfo.floor or -400) then
+		b.root.AssemblyLinearVelocity = Vector3.zero
+		model:PivotTo(CFrame.new(randomSpawn().Position + Vector3.new(0, b.boss and 10 or 4.5, 0)))
+		return
+	end
+	-- who is closest?
+	local target, dist
+	for _, p in ipairs(activePlayers) do
+		local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		if r and h and h.Health > 0 then
+			local d = (r.Position - me).Magnitude
+			if not dist or d < dist then target, dist = p, d end
+		end
+	end
+	if not target then return end
+	local char = target.Character
+	local at = char.HumanoidRootPart.Position
+	local eye = me + Vector3.new(0, b.boss and 3 or 1.5, 0)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip = {}
+	for m in pairs(bots) do table.insert(skip, m) end
+	params.FilterDescendantsInstances = skip
+	local hit = workspace:Raycast(eye, (at - eye).Unit * math.min(dist + 2, 140), params)
+	local sees = hit ~= nil and hit.Instance:IsDescendantOf(char)
+	-- moving: keep a fighting distance and step from side to side, or find a way round
+	local want = b.boss and 12 or 26
+	if sees then
+		local flat = Vector3.new(at.X - me.X, 0, at.Z - me.Z)
+		if flat.Magnitude > 0.5 then
+			local dir = flat.Unit
+			b.hum:MoveTo(me + dir * (flat.Magnitude - want) + Vector3.new(-dir.Z, 0, dir.X) * math.sin(now * 1.3 + b.side) * 8)
+		end
+		b.way = nil
+	else
+		if now > b.path then
+			b.path = now + 1.2
+			task.spawn(function()
+				local path = game:GetService("PathfindingService"):CreatePath({ AgentRadius = b.boss and 4 or 2, AgentHeight = b.boss and 12 or 5, AgentCanJump = true })
+				local ok = pcall(function() path:ComputeAsync(me, at) end)
+				if ok and path.Status == Enum.PathStatus.Success then b.way, b.step = path:GetWaypoints(), 2 else b.way = nil end
+			end)
+		end
+		local q = b.way and b.way[b.step]
+		if q and (Vector3.new(q.Position.X, me.Y, q.Position.Z) - me).Magnitude < 4 then b.step += 1 q = b.way[b.step] end
+		if q and q.Action == Enum.PathWaypointAction.Jump then b.hum.Jump = true end
+		b.hum:MoveTo(q and q.Position or at)
+	end
+	if (me - b.last).Magnitude < 0.5 and dist > want + 6 then
+		b.stuck += 1
+		if b.stuck > 4 then b.hum.Jump = true b.stuck = 0 b.side += 2 end
+	else
+		b.stuck = 0
+	end
+	b.last = me
+	-- shooting: bots miss a lot at first and get better
+	if not sees or now < b.next then return end
+	b.next = now + (b.boss and 1.1 or math.max(0.7, 1.5 - b.level * 0.1))
+	if char:FindFirstChildOfClass("ForceField") then return end
+	local gun = eye + (at - eye).Unit * 2
+	if math.random() < math.clamp((b.boss and 0.65 or 0.4 + b.level * 0.05) - dist / 400, 0.15, 0.8) then
+		botBeam(gun, at, Color3.fromRGB(255, 90, 90), b.boss and 0.8 or 0.25)
+		char:FindFirstChildOfClass("Humanoid"):TakeDamage(b.boss and 16 or 6 + b.level * 0.5)
+	else
+		botBeam(gun, at + Vector3.new(math.random(-4, 4), math.random(1, 4), math.random(-4, 4)), Color3.fromRGB(255, 170, 170), 0.15)
+	end
+end
+
+-- four times a second while a bot mode is on
+local function botTick()
+	if not matchRunning or result then return end
+	local alive = 0
+	for model, b in pairs(bots) do
+		if b.hum.Health > 0 and b.root.Parent then
+			alive += 1
+			local ok, err = pcall(botThink, model, b)
+			if not ok then warn("Bot: " .. tostring(err)) end
+		elseif not b.root.Parent then
+			bots[model] = nil -- it fell out of the map
+			b.hum:Destroy()
+			if mode.bots == "waves" then botInfo.toCome += 1 end
+			if b.boss then botInfo.again = true end
+		end
+	end
+	if os.clock() < (botInfo.from or 0) then return end
+	local most = math.min(8, 2 + #activePlayers * 2)
+	if mode.bots == "brawl" then
+		if alive < math.min(most, botInfo.goal - botInfo.beaten) then addBot() end
+	elseif mode.bots == "boss" then
+		if not botInfo.boss or botInfo.again then botInfo.again = nil addBot(true) end
+	elseif mode.bots == "waves" then
+		if botInfo.nextWave and os.clock() > botInfo.nextWave then botInfo.nextWave = nil startWave() refreshInfo() end
+		if (botInfo.toCome or 0) > 0 and alive < most + 2 then botInfo.toCome -= 1 addBot() end
+	end
+end
+
 -- runs once a second while a match is on
 local function modeTick()
 	if not matchRunning or result then return end
@@ -625,6 +873,21 @@ function PlayerManager.sendPlayersToMatch()
 	end
 
 	if m == "King of the Hill" then hill = makeHill() end
+
+	clearBots()
+	if mode.bots then
+		botInfo.goal = (mode.target or 0) * #everyone
+		botInfo.floor = math.huge
+		for _, s in ipairs(allSpawns) do botInfo.floor = math.min(botInfo.floor, s.Position.Y - 60) end
+		botInfo.from = os.clock() + 2.5 -- time to look around first
+		if mode.bots == "waves" then botInfo.nextWave = botInfo.from end
+		task.spawn(function()
+			while matchRunning and mode.bots do
+				botTick()
+				task.wait(0.25)
+			end
+		end)
+	end
 
 	if m == "Traitor" then
 		local traitors = math.max(1, math.floor(#everyone / 4))
@@ -726,6 +989,12 @@ function PlayerManager.timeUp()
 	elseif m == "Traitor" then
 		winners = innocentsLeft()
 		text = "⏰ Time's up - the Traitors failed! (" .. traitorNames() .. ")"
+	elseif mode.bots == "waves" then
+		text = ("🌊 You survived to wave %d and beat %d bots!"):format(botInfo.wave, botInfo.beaten)
+	elseif mode.bots == "brawl" then
+		text = ("🤖 You beat %d of %d bots"):format(botInfo.beaten, botInfo.goal or 0)
+	elseif mode.bots == "boss" then
+		text = "🦾 The Boss Bot got away!"
 	elseif m == "Juggernaut" then
 		if juggernaut and isActive(juggernaut) then
 			winners = { juggernaut }
@@ -783,6 +1052,7 @@ end
 
 function PlayerManager.resetPlayers()
 	matchRunning = false
+	clearBots()
 	if hill then hill:Destroy(); hill = nil end
 	secret = {}
 	traitorSet:ClearAllChildren()

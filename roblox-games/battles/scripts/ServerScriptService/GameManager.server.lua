@@ -886,6 +886,9 @@ while true do
 	end
 
 	playerManager.setMode(chosen)
+	if #Players:GetPlayers() < (chosen.minPlayers or 0) then
+		for _, q in ipairs(gameSettings.modes) do if q.bots then chosen = q break end end
+	end -- somebody left during the vote
 	displayManager.updateStatus(chosen.icon .. " " .. chosen.name .. " - get ready!")
 	print("Intermission over. Mode: " .. chosen.name)
 	task.wait(gameSettings.transitionTime)
