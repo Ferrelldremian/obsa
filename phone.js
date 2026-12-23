@@ -1292,6 +1292,8 @@ const Phone = (() => {
   const RBX = [
     { id: "mg", name: "Magnet for Robots", img: PG("mg-icon"), place: "87002703389836", tag: "ROBOTS", c: "#be185d",
       d: "Fire a giant magnet, win the tug of war and put your robots to work. Mix any two into a new one and beat the Mega Bot with the whole server.", codes: ["ROBOT", "MAGNET"], pics: ["mg-1", "mg-2", "mg-3", "mg-4"], chars: [] },
+    { id: "sk", name: "Skyhook", img: PG("sk-icon"), place: "124758117988603", tag: "SPY STORY", c: "#2f8f86",
+      d: "You're a courier with a grapple hook, and Captain Vale owns the sky. Eight spy missions, big robot bosses, side jobs and three endings. For ages 16 and up on Roblox.", codes: [], pics: ["sk-1", "sk-2", "sk-3", "sk-4"], chars: [] },
     { id: "dig", name: "Dig to the Vault", img: "icons/rbx-dig.jpg", place: "107112033949597", tag: "DIGGING", c: "#d97706",
       d: "Dig 500m down, sell your ores, and break the golden Vault with the whole server. Then prestige for permanent bonuses.", codes: ["DIG", "VAULT", "RELEASE"],
       pics: ["dig-vault", "dig-surface", "dig-gold", "dig-door"], chars: [["dig-miner", "The Miner", "Found Vaultium at 300m"]] },
@@ -1299,7 +1301,7 @@ const Phone = (() => {
       d: "Break into the vault, grab the gold and get out alive. Squad up with friends or go solo.", codes: ["RELEASE", "VAULT"],
       pics: ["vb-key", "vb-fight"], chars: [["vb-fighter", "Fighter", "Sturdy melee tank"], ["vb-rogue", "Rogue", "Fast, sneaky, huge burst"], ["vb-ranger", "Ranger", "Traps and volleys"], ["vb-wizard", "Wizard", "Fire and frost"], ["vb-cleric", "Cleric", "Heals and shields"], ["vb-barbarian", "Barbarian", "Rage and leap"], ["vb-warlock", "Warlock", "Drains life"], ["vb-hunter", "The Hunter", "Comes if you stay too long"], ["vb-lich", "Lich King", "Boss of the old vault"]] },
     { id: "bt", name: "Battles", img: PG("bt-icon"), place: "99513036756871", tag: "FIGHTING", c: "#b45309",
-      d: "Everyone gets a random weapon and an ability. Fight it out in the arena, or find the traitor.", codes: [],
+      d: "Everyone gets a random weapon and an ability. Fight it out in the arena, find the traitor, or play the bot modes on your own.", codes: [],
       pics: ["bt-1", "bt-2", "bt-arena"], chars: [["bt-red", "Red", "Big sword"], ["bt-blue", "Blue", "Blaster"], ["bt-pink", "Pink", "Whatever she's given"]] },
     { id: "fd", name: "FD's Game", img: PG("fd-icon"), place: "91559309335714", tag: "SANDBOX", c: "#0e7490",
       d: "Open the spawn menu and make cars, weapons and buildings in one huge random world. Play Murder Mystery with friends.", codes: [], pics: ["fd-1", "fd-2"], chars: [] },
@@ -1343,7 +1345,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 139;
+  const APP_V = 140;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
