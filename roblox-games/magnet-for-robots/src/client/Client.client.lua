@@ -341,6 +341,12 @@ function Draw.quest()
 			item(2 + i, { name = text, c = ({ "5ad1ff", "45e07b", "ff6bf2" })[i], d = math.floor(have) .. " of " .. to .. ". Pays " .. short(Rules.questPay(st)) .. " coins and 1 Volt", k = have / to, text = st.quest.got[i] and "DONE" or done and "CLAIM" or "NOT YET", can = done and not st.quest.got[i], click = function() send("quest", i) end })
 		end
 	end
+	say("Got a code? Type it here", 20, WHITE, 20)
+	local f = new("Frame", U.body, { Size = UDim2.new(1, -16, 0, 56), BackgroundTransparency = 1, LayoutOrder = 21 })
+	local box = round(new("TextBox", f, { Size = UDim2.new(1, -150, 1, 0), BackgroundColor3 = CARD, TextColor3 = WHITE, PlaceholderText = "CODE", PlaceholderColor3 = hex("b9b0d0"), Text = "", Font = FONT, TextScaled = true, ClearTextOnFocus = true }), 14)
+	new("UIPadding", box, { PaddingTop = UDim.new(0.24, 0), PaddingBottom = UDim.new(0.24, 0) })
+	local ok = round(new("TextButton", f, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 138, 1, 0), BackgroundColor3 = GREEN, TextColor3 = hex("06321a"), Text = "USE", TextSize = 24 }), 14)
+	ok.Activated:Connect(function() if box.Text ~= "" then send("code", box.Text) snd("click") end end)
 	local g = Rules.GOALS[st.goal]
 	if g then
 		say(string.format("Big goal %d of %d", st.goal, #Rules.GOALS), 8, WHITE, 20)
@@ -471,6 +477,18 @@ function draw()
 end
 -- coins go up smoothly between messages from the server
 function G.coins() return st.coins + Rules.rate(st) * (os.clock() - (G.at or os.clock())) end
+-- which button a new player should press next, and why
+local function coach()
+	if G.mode == "wait" or st.over > 0 then return nil end
+	local c = G.coins()
+	if st.up.reach == 0 and st.caught > 0 and c >= Rules.upCost(st, "reach") then return "up", "Tap BOOST and buy more Reach" end
+	if st.mixes == 0 and st.up.reach > 0 then
+		local l = {}
+		for _, k in ipairs({ "bag", "work" }) do for _, b in ipairs(st[k]) do if not b.b then table.insert(l, b) end end end
+		for i, x in ipairs(l) do for j = i + 1, #l do if Rules.canMix(x, l[j]) and c >= Rules.mixCost(st, x, l[j]) then return "mix", "Tap MIX to put two robots together" end end end
+	end
+	if st.caught >= 5 and st.day < Rules.today() then return "quest", "Tap QUESTS for your daily gift" end
+end
 function ui()
 	local hunting = G.mode == "hunt"
 	local free = (hunting or G.mode == "walk") and not G.pull and not U.got.Visible
@@ -490,6 +508,9 @@ function ui()
 		q.dot.Visible = n > 0
 		q.dot.Text = tostring(n)
 	end
+	local say1
+	G.coach, say1 = coach()
+	if G.coach and G.coach ~= G.coached and free and not G.tab then G.coached = G.coach hint(say1, 6) end
 	U.tab.hunt.word.Text = hunting and "WALK" or "HUNT"
 	for i, b in ipairs(U.zone) do local no = Rules.laneZ(i * 3 - 2) > Rules.reachOf(st.up.reach) b.BackgroundTransparency = no and 0.65 or 0 b.TextTransparency = no and 0.5 or 0 end
 	local g = Rules.GOALS[st.goal]
@@ -534,7 +555,7 @@ function startHunt()
 	pcall(function() GuiService.TouchControlsEnabled = false end)
 	cam.CameraType = Enum.CameraType.Scriptable
 	G.cp, G.cl = cam.CFrame.Position, cam.CFrame.Position + cam.CFrame.LookVector * 60
-	if st.caught < 2 then hint("Drag to aim. Let go to fire your magnet") end
+	if st.caught < 3 then hint("Drag the yellow ring onto the green spot, then let go") end
 	ui()
 end
 function stopHunt()
@@ -576,10 +597,15 @@ rope.CFrame = FAR
 local ringP = new("Part", folder, { Name = "Ring", Shape = Enum.PartType.Cylinder, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Color = hex("ffe45c"), Transparency = 0.55, Size = Vector3.new(0.15, 8, 8), CFrame = FAR })
 local dotP = new("Part", folder, { Name = "Dot", Shape = Enum.PartType.Cylinder, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Color = WHITE, Size = Vector3.new(0.2, 1.2, 1.2), CFrame = FAR })
 local limit = new("Part", folder, { Name = "Limit", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.ForceField, Color = hex("ff4b5f"), Transparency = 0.4, Size = Vector3.new(Rules.HALF * 2 * S, 5, 0.3), CFrame = FAR })
+local lead = new("Part", folder, { Name = "Lead", Shape = Enum.PartType.Cylinder, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Color = hex("45e07b"), Transparency = 0.35, Size = Vector3.new(0.3, 5.5, 5.5), CFrame = FAR })
+local leadTag = new("BillboardGui", lead, { Size = UDim2.new(8, 0, 2, 0), StudsOffsetWorldSpace = Vector3.new(0, 3, 0), AlwaysOnTop = true, Enabled = false })
+outline(new("TextLabel", leadTag, { H = 40, Size = UDim2.fromScale(1, 1), Text = "AIM HERE", TextSize = 34, TextColor3 = hex("9dffb0") }))
 local tooFar = new("BillboardGui", ringP, { Size = UDim2.new(12, 0, 3, 0), StudsOffsetWorldSpace = Vector3.new(0, 7, 0), AlwaysOnTop = true, Enabled = false })
 outline(new("TextLabel", tooFar, { Size = UDim2.fromScale(1, 1), H = 60, Text = "TOO FAR\nBoost your Reach", TextSize = 50, TextColor3 = hex("ff8a95") }))
 local function fire()
 	if G.mode ~= "hunt" or G.shot or G.pull or G.tab or U.got.Visible then return end
+	-- a beginner who lets go near the green spot gets it exactly
+	if G.lead and math.abs(G.lead.x - G.aimX) < 6 and math.abs(G.lead.d - G.aimD) < 9 then G.aimX, G.aimD = G.lead.x, G.lead.d end
 	local d = math.min(G.aimD, Rules.reachOf(st.up.reach))
 	local t0 = now()
 	G.shot = { t0 = t0, dur = Rules.flight(d), from = muzzle(), to = Vector3.new(G.aimX * S, 2, -d * S), d = d }
@@ -703,7 +729,7 @@ function On.start(plot, list, rush, away, safe)
 	G.plot, G.rush, G.mode = plot, rush, "walk"
 	addBots(list)
 	if away > 0 then flash("WELCOME BACK!", "Your robots made " .. short(away) .. " coins", hex("ffe45c")) tune({ 1, 1.25, 1.5 }) end
-	if not safe then hint("Saving isn't working right now, so this visit won't be kept", 12) elseif st.caught == 0 then hint("Tap HUNT to catch your first robot") elseif st.day < Rules.today() then hint("Your daily gift is waiting in QUESTS", 8) end
+	if not safe then hint("Saving isn't working right now, so this visit won't be kept", 12) elseif st.caught == 0 then task.delay(1.5, function() if G.mode == "walk" and not G.tab and st.caught == 0 then startHunt() end end) elseif st.day < Rules.today() then hint("Your daily gift is waiting in QUESTS", 8) end
 	ui()
 end
 function On.state(s)
@@ -789,6 +815,7 @@ end
 function On.rush(untilT) G.rush = untilT flash("GOLD RUSH!", "Every robot walking in is gold for 25 seconds", hex("ffd23f")) tune({ 1.5, 1.8, 2.2, 3, 2.2, 3 }) end
 function On.gift(n, coins, volts) flash("DAY " .. n .. " GIFT!", short(coins) .. " coins and " .. volts .. (volts == 1 and " Volt" or " Volts"), hex("ffe45c")) tune({ 1, 1.25, 1.5, 2 }) end
 function On.quest(pay) flash("QUEST DONE!", short(pay) .. " coins and 1 Volt", hex("9dffb0")) tune({ 1.2, 1.5, 1.8, 2.4 }) end
+function On.code(good, text) flash(good and "CODE USED!" or "HMM", text, hex(good and "9dffb0" or "ffd9b0")) if good then tune({ 1, 1.25, 1.5, 2 }) else snd("click", 0.6) end end
 function On.thanks(name) flash("THANK YOU!", name .. " is yours", hex("ffe45c")) tune({ 1, 1.25, 1.5, 2, 2.5 }) end
 function On.drone(b, new, where)
 	if new then st.found[Rules.key(b)] = true end
@@ -930,7 +957,7 @@ local function shotStep(dt)
 				local close = math.huge
 				for _, e in pairs(bots) do if math.abs(Rules.laneZ(e.b.lane) - s.d) < 6 then close = math.min(close, math.abs(Rules.botX(e.b, s.t0 + s.dur) - s.to.X / S)) end end
 				if not s.boss then flash(close < Rules.radiusOf(st.up.size) + 2.4 and "SO CLOSE!" or "MISS", nil, hex("ffd9b0")) end
-				if st.caught < 2 then hint("Robots keep walking, so aim just in front of one", 6) end
+				if st.caught < 2 then hint("Put the yellow ring on the green spot, then let go", 6) end
 			end
 			s.back += dt / 0.32
 			local p = s.to:Lerp(M, math.min(1, s.back))
@@ -984,6 +1011,22 @@ local function camera(dt)
 		limit.CFrame = st.up.reach < 44 and CFrame.new(0, 2.5, (-reach - 3.4) * S) or FAR
 	else ringP.CFrame, dotP.CFrame, limit.CFrame = FAR, FAR, FAR end
 	tooFar.Enabled = aim and far
+	-- the first catches: show where the nearest robot will be when the magnet lands
+	G.lead = nil
+	if aim and st.caught < 6 then
+		local t, close = now(), 1e9
+		for _, e in pairs(bots) do
+			local z = Rules.laneZ(e.b.lane)
+			if z <= reach then
+				local x = Rules.botX(e.b, t + Rules.flight(z))
+				local q = math.abs(x - G.aimX) + math.abs(z - G.aimD) * 1.5 - (G.leadU == e.b.u and 6 or 0)
+				if math.abs(x) < 17 and q < close then close = q G.lead = { x = x, d = z, u = e.b.u } end
+			end
+		end
+		G.leadU = G.lead and G.lead.u
+	end
+	lead.CFrame = G.lead and CFrame.new(G.lead.x * S, 0.7, -G.lead.d * S) * CFrame.Angles(0, 0, math.pi / 2) or FAR
+	leadTag.Enabled = G.lead ~= nil and st.caught < 3
 	U.mark.Position = UDim2.fromScale(0, 1 - math.clamp((G.aimD - 10) / (#Rules.ZONES * 60), 0, 0.99))
 end
 
@@ -1019,6 +1062,10 @@ RunService.RenderStepped:Connect(function(dt)
 	belts(t)
 	scenery(t)
 	megaStep(t, dt)
+	for k, q in pairs(U.tab) do -- the button to press next glows
+		if G.coach == k and G.tab ~= k then q.ring.Enabled, q.ring.Color, q.ring.Thickness = true, hex("ffe45c"), 4 + math.sin(G.T * 7) * 2.5 q.glow = true
+		elseif q.glow then q.glow = nil q.ring.Color, q.ring.Thickness = WHITE, 3 q.ring.Enabled = k == (G.tab or (G.mode == "hunt" and "hunt" or "")) end
+	end
 	if U.got.Visible then for i, q in ipairs(U.rays) do q.Rotation = (G.T * 16 + i * 180 / 7) % 360 end end
 	shotStep(dt)
 	camera(dt)

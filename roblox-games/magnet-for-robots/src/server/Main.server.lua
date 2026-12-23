@@ -91,7 +91,7 @@ local function push(plr, withFound)
 	local p = people[plr]
 	if not p then return end
 	local s = p.s
-	remote:FireClient(plr, "state", { coins = s.coins, up = s.up, work = s.work, bag = s.bag, caught = s.caught, best = s.best, over = s.over, goal = s.goal, mixes = s.mixes, total = s.total, missed = s.missed, volts = s.volts, perk = s.perk, day = s.day, streak = s.streak, quest = s.quest, x2 = s.x2, n = s.n, own = s.own, perfect = s.perfect, sold = s.sold, trained = s.trained, gold = s.gold, found = withFound and s.found or nil })
+	remote:FireClient(plr, "state", { coins = s.coins, up = s.up, work = s.work, bag = s.bag, caught = s.caught, best = s.best, over = s.over, goal = s.goal, mixes = s.mixes, total = s.total, missed = s.missed, volts = s.volts, perk = s.perk, day = s.day, streak = s.streak, codes = s.codes, quest = s.quest, x2 = s.x2, n = s.n, own = s.own, perfect = s.perfect, sold = s.sold, trained = s.trained, gold = s.gold, found = withFound and s.found or nil })
 	stats(plr)
 end
 local function goals(plr)
@@ -190,7 +190,7 @@ function Do.fire(plr, p, x, d, t0)
 	end
 	drop(best)
 	local zone = Rules.zoneOfLane(best.lane)
-	p.tug = { b = best, at = hit, perfect = bd < r * 0.33, ratio = Rules.ratio(zone, p.s.up.grip) }
+	p.tug = { b = best, at = hit, perfect = bd < r * 0.33, ratio = Rules.pullRatio(p.s, zone) }
 	remote:FireAllClients("gone", best.u, plr, hit)
 	remote:FireClient(plr, "hit", best, p.tug.perfect, p.tug.ratio)
 end
@@ -287,6 +287,19 @@ function Do.gift(plr, p)
 	Rules.earn(p.s, coins)
 	p.s.volts += volts
 	remote:FireClient(plr, "gift", n, coins, volts)
+	push(plr)
+end
+function Do.code(plr, p, text)
+	if type(text) ~= "string" or #text > 20 then return end
+	local k = string.upper((string.gsub(text, "%s", "")))
+	local c = Rules.CODES[k]
+	if not c then return remote:FireClient(plr, "code", false, "That code doesn't exist") end
+	if p.s.codes[k] then return remote:FireClient(plr, "code", false, "You've used that one already") end
+	local pay = Rules.codePay(p.s, c)
+	p.s.codes[k] = true
+	Rules.earn(p.s, pay)
+	p.s.volts += c.volts
+	remote:FireClient(plr, "code", true, Rules.short(pay) .. " coins and " .. c.volts .. " Volts")
 	push(plr)
 end
 function Do.quest(plr, p, i)

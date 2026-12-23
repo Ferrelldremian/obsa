@@ -97,7 +97,7 @@ function R.key(b) return b.b and b.a .. "+" .. b.b or b.a end
 function R.mix(x, y) return { a = x.a, b = y.a, s = math.max(x.s, y.s), f = math.max(x.f, y.f), l = (x.l or y.l) and math.max(x.l or 0, y.l or 0) or nil } end -- the first gives the head, the second the body
 function R.canMix(x, y) return x ~= nil and y ~= nil and x ~= y and not x.b and not y.b and x.a ~= y.a end
 
-function R.fresh() return { v = 1, coins = 0, total = 0, up = { reach = 0, grip = 0, size = 0, luck = 0, slots = 0 }, work = {}, bag = {}, found = {}, caught = 0, missed = 0, best = 0, over = 0, goal = 1, mixes = 0, at = 0, volts = 0, perk = { drone = 0, star = 0, sleep = 0, bag = 0, deal = 0 }, day = 0, streak = 0, quest = {}, x2 = 0, n = 0, own = {}, paid = {}, perfect = 0, sold = 0, trained = 0, gold = 0 } end
+function R.fresh() return { v = 1, coins = 0, total = 0, up = { reach = 0, grip = 0, size = 0, luck = 0, slots = 0 }, work = {}, bag = {}, found = {}, caught = 0, missed = 0, best = 0, over = 0, goal = 1, mixes = 0, at = 0, volts = 0, perk = { drone = 0, star = 0, sleep = 0, bag = 0, deal = 0 }, day = 0, streak = 0, quest = {}, x2 = 0, n = 0, own = {}, paid = {}, codes = {}, perfect = 0, sold = 0, trained = 0, gold = 0 } end
 -- Volts buy permanent perks. They come from Overdrives, quests and the daily gift
 R.PERKS = { "drone", "star", "sleep", "bag", "deal" }
 R.PERK = {
@@ -157,6 +157,11 @@ R.QUESTS = {
 	{ k = "caught", t = "Catch %d robots", to = 25 }, { k = "mixes", t = "Mix %d robots", to = 3 }, { k = "perfect", t = "Land %d perfect shots", to = 5 },
 	{ k = "trained", t = "Train robots %d times", to = 15 }, { k = "sold", t = "Sell %d robots", to = 8 }, { k = "gold", t = "Catch %d gold, neon or rainbow robots", to = 4 },
 }
+-- free codes: coins are minutes of pay, with a minimum
+R.CODES = { ROBOT = { min = 500, mins = 20, volts = 3 }, MAGNET = { min = 300, mins = 10, volts = 2 } }
+function R.codePay(s, c) return math.max(c.min, math.floor(R.rate(s) * 60 * c.mins)) end
+-- the first few catches are gentle
+function R.pullRatio(s, zone) return R.ratio(zone, s.up.grip) * (s.caught < 1 and 0.4 or s.caught < 4 and 0.65 or 1) end
 function R.today() return os.time() // 86400 end
 function R.questsOf(day) local a = day % 6 return { a + 1, (a + 1 + day // 6 % 2) % 6 + 1, (a + 3 + day // 12 % 2) % 6 + 1 } end
 function R.newDay(s) -- quest = { d = day, from = { counters when it started }, got = { claimed } }
@@ -212,6 +217,7 @@ function R.load(j)
 	for k in pairs(s.up) do s.up[k] = math.min(R.maxOf(s, k), math.floor(num(type(j.up) == "table" and j.up[k]))) end
 	for k in pairs(s.perk) do s.perk[k] = math.min(R.PERK[k].max, math.floor(num(type(j.perk) == "table" and j.perk[k]))) end
 	for i, v in ipairs(type(j.paid) == "table" and j.paid or {}) do if type(v) == "string" and i <= 60 then table.insert(s.paid, v) end end
+	for k in pairs(type(j.codes) == "table" and j.codes or {}) do if R.CODES[k] then s.codes[k] = true end end
 	local q = j.quest
 	if type(q) == "table" and type(q.from) == "table" and type(q.got) == "table" and #q.from == 3 and #q.got == 3 then s.quest = { d = num(q.d), from = { num(q.from[1]), num(q.from[2]), num(q.from[3]) }, got = { q.got[1] == true, q.got[2] == true, q.got[3] == true } } end
 	for _, q in ipairs({ { "work", R.slots(s) + 4 }, { "bag", R.bag(s) } }) do

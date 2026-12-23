@@ -72,7 +72,7 @@ local function text(t, root) for _, o in ipairs((root or gui):GetDescendants()) 
 local function has(t) for _, o in ipairs(gui:GetDescendants()) do if (o:IsA("TextButton") or o:IsA("TextLabel")) and string.find(raw[o].p.Text or "", t, 1, true) then return o end end end
 local function seen(o) while o and o ~= gui do if raw[o].p.Visible == false then return false end o = o.Parent end return true end
 local function click(t) local b = text(t) if not b then error("no button " .. t) end while b and not b:IsA("TextButton") do b = b.Parent end if not seen(b) then error(t .. " is hidden") end M.fire(b.Activated) run(0.4) end
-check(text("HUNT") and seen(text("HUNT")), "the HUNT button is there")
+check(text("WALK") and seen(text("WALK")), "a new player starts hunting straight away")
 local remote = get("ReplicatedStorage").Magnet
 local pad = gui.Parent.PlayerGui.MagnetAim:GetChildren()[1]
 local me = M.me
@@ -100,7 +100,6 @@ local function shootAt(maxLane, wild)
 	return true
 end
 print("hunting")
-click("HUNT")
 check(raw[get("Workspace").CurrentCamera].p.CameraType == env.Enum.CameraType.Scriptable, "the camera moves to the canyon")
 check(M.walking == false, "walking stops while aiming")
 run(1)
@@ -189,6 +188,14 @@ click("OPEN") run(1)
 check(last.gift and last.state[1].volts == 1 and last.state[1].coins >= cg + 100, "the daily gift gives coins and a Volt")
 check(text("DONE"), "and only once a day")
 remote:FireServer("gift") run(0.5) check(last.state[1].volts == 1, "asking the server again changes nothing")
+do
+	local box for _, o in ipairs(gui:GetDescendants()) do if raw[o].c == "TextBox" then box = o end end
+	local v = last.state[1].volts
+	box.Text = " robot " M.fire(text("USE").Activated) run(1)
+	check(last.code and last.code[1] == true and last.state[1].volts == v + 3, "the code ROBOT works: " .. (last.code and last.code[2] or ""))
+	remote:FireServer("code", "ROBOT") run(0.5) check(last.code[1] == false and last.state[1].volts == v + 3, "but only once")
+	remote:FireServer("code", {}) remote:FireServer("code", "nope") run(0.5) check(last.code[1] == false, "a made up code does nothing")
+end
 click("SHOP") run(1)
 DUMP("shop")
 check(has("Double Coins") and has("Gold Rush for All"), "the shop shows its things")

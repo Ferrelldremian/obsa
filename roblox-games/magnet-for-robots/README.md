@@ -19,3 +19,10 @@ Mega Bot: every 7 minutes a giant robot walks out for 75 seconds and the whole s
 
 Words: every label is TextScaled inside its box (see `new` in the client), because Roblox's text size setting makes plain TextSize words bigger than their boxes.
 `node tools/tests/pace.mjs /tmp/lu` plays 14 hours to check the pace: first Overdrive about 80 min, second about 200, sixth about 10 hours.
+
+## Easy start, codes and the shop (23 Dec 2026)
+
+- New players go straight into hunting. For the first 6 catches a green spot shows where to aim and pulls a close shot onto it (`G.lead`), and the first pulls are gentle (`Rules.pullRatio`).
+- The button to press next glows yellow (`coach` in the client): BOOST, then MIX, then QUESTS.
+- Free codes are in `Rules.CODES` (ROBOT, MAGNET), typed in under SHOP, once per player.
+- The Robux shop is on: ids are in `src/shared/Shop.lua`, prices are read from Roblox. Managed pricing and free trials are off.
