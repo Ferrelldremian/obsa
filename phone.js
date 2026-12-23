@@ -1166,6 +1166,7 @@ const Phone = (() => {
     reflex: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
     hotline: '<path d="M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zm1 3v12h8V5zm4 13.2a1.1 1.1 0 100 2.2 1.1 1.1 0 000-2.2z" fill-rule="evenodd"/><path d="M10 8h4v2h-4zM10 12h4v2h-4z"/>',
     vaultbreakers: '<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/><path d="M12 7.5l1.3 2.8 3 .4-2.2 2.1.6 3-2.7-1.5-2.7 1.5.6-3-2.2-2.1 3-.4z" class="h"/>',
+    torches: '<path d="M12 1c1 3 5 5 5 9a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-2-1-4 1-8z"/><path d="M9.500 16h5l-1.200 7h-2.600z" class="h"/>',
     dungeon: '<path d="M3 21V9l3-2 2 2V6l4-3 4 3v3l2-2 3 2v12h-6v-5a3 3 0 00-6 0v5z"/><circle cx="12" cy="9" r="1.800" class="hole"/>',
     guess: '<path d="M12 1.500a7 7 0 00-7 7c0 5 7 14 7 14s7-9 7-14a7 7 0 00-7-7z"/><path d="M9.800 7a2.200 2.200 0 114 1.200c-.7.8-1.700 1-1.700 2.300M12.100 13v.1" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="1.900" stroke-linecap="round"/>',
     placemap: '<path d="M3 15l9-4.500 9 4.500-9 4.500z" class="h"/><path d="M12 1.500a5 5 0 00-5 5c0 3.500 5 8.500 5 8.500s5-5 5-8.500a5 5 0 00-5-5z"/><circle cx="12" cy="6.500" r="1.800" class="hole"/>',
@@ -1196,6 +1197,7 @@ const Phone = (() => {
   ];
   // group games: rooms for up to 8, online or over Bluetooth in the DREX Nearby Android app
   const GROUP = [
+    { id: "torches", name: "Torches Out", c: "#4a2a63", d: "3D! Escape the dungeon, or be the hunter. Alone or with friends", tag: "1-5 PLAYERS" },
     { id: "radio", name: "Road Radio", c: "#a35f12", d: "Hold to talk like truckers, or a group voice chat", tag: "2-8 PEOPLE" },
     { id: "line", name: "Dead Line", c: "#8f2f20", d: "Locked rooms, one phone each. Lie, scam, survive", tag: "3-8 PLAYERS" },
     { id: "table", name: "Werewolf at the Table", c: "#5b4a1c", d: "Sit together. Each phone is a secret card", tag: "3-8 PLAYERS" },
@@ -1328,7 +1330,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 129;
+  const APP_V = 130;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
