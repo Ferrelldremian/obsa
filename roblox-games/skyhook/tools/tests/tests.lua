@@ -37,10 +37,11 @@ end
 -- put the scripts where the place file puts them
 M.free = true
 local shared = M.make("Folder", get("ReplicatedStorage"), "Shared")
-for _, n in ipairs({ "Core", "Story", "Models", "Rig", "World", "Screen" }) do M.make("ModuleScript", shared, n) end
+for _, n in ipairs({ "Core", "Story", "Models", "Rig", "World", "Screen", "Hi", "Ids", "Sound" }) do M.make("ModuleScript", shared, n) end
 local server = M.make("Folder", get("ServerScriptService"), "Server")
 local main = M.make("Script", server, "Main")
 local client = M.make("LocalScript", raw[M.me].kids[2], "Client")
+if ART then local a = M.make("Folder", get("ReplicatedStorage"), "Art") for n in pairs(ART) do M.make("MeshPart", a, n) end end
 for _, k in ipairs({ "Atmosphere", "ColorCorrectionEffect" }) do M.make(k, get("Lighting"), k) end
 M.free = false
 M.disk["p1"] = JSON.encode({ open = 2, stars = { 3, 2, 0, 0, 0, 0, 0, 0 }, tapes = { "t11", "t1", "nonsense" }, ends = {}, diff = "normal", last = "", music = true })
@@ -52,6 +53,7 @@ print("server and screen start")
 env.task.spawn(function() runS("Main", main) end)
 env.task.spawn(function() runC("Client", client) end)
 run(0.5) M.enter(M.me) run(2)
+for _, e in ipairs(M.errors) do print("ERROR", e) end
 check(SK ~= nil, "the screen is running")
 local C = SK.C
 check(SK.save.open == 2 and #SK.save.tapes == 2, "saved progress came back, nonsense left out")

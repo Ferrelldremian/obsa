@@ -68,8 +68,12 @@ local function band(now, hot)
 end
 -- voices: Roblox reads the lines out loud where it can. The words are always on the screen
 local WHOVOICE = { dot = { "5", 1.1, 1.08 }, wren = { "2", 1, 1.06 }, vale = { "9", 0.8, 1 }, tin = { "10", 0.6, 1.1 }, mar = { "4", 0.92, 0.96 } }
+-- the real voices: one long recording, and a list of where each line is
+local Ids, Cut = require(Shared:WaitForChild("Ids")), require(Shared:WaitForChild("Sound"))
+local voice
+if Ids.VOICES ~= "" then voice = Instance.new("Sound") voice.Name, voice.SoundId, voice.Volume, voice.PlaybackRegionsEnabled, voice.Parent = "Voices", Ids.VOICES, 1.6, true, SoundService end
 local speak
-pcall(function()
+if not voice then pcall(function()
 	local out = Instance.new("AudioDeviceOutput")
 	out.Parent = SoundService
 	speak = Instance.new("AudioTextToSpeech")
@@ -77,10 +81,10 @@ pcall(function()
 	speak.Parent = SoundService
 	local w = Instance.new("Wire")
 	w.SourceInstance, w.TargetInstance, w.Parent = speak, out, out
-end)
+end) end
 local queue, talking, talkT = {}, nil, 0
 local function say(ids) for i = 0, ids.n - 1 do if ids[i] ~= "" and Story.L[ids[i]] then table.insert(queue, ids[i]) end end end
-local function hush() queue, talking = {}, nil if speak then pcall(function() speak:Pause() end) end local H = Screen.hud if H.who then H.who.Text, H.said.Text = "", "" end end
+local function hush() queue, talking = {}, nil if voice then voice:Stop() end if speak then pcall(function() speak:Pause() end) end local H = Screen.hud if H.who then H.who.Text, H.said.Text = "", "" end end
 local function talk(dt)
 	local H = Screen.hud
 	if not H.who then return end
@@ -92,7 +96,30 @@ local function talk(dt)
 	talking, talkT = id, 1.1 + #l[1] * 0.064
 	H.who.Text, H.who.TextColor3, H.said.Text = w[0], hex(string.gsub(w[1], "#", "")), l[1]
 	snd("click", 1.4, 0.15)
+	local c = Cut.VOICE[id]
+	if voice and c then talkT = c[2] - c[1] + 0.28 if not muted then voice.PlaybackRegion = NumberRange.new(c[1], c[2]) voice.TimePosition = c[1] voice:Play() end end
 	if speak and not muted then local v = WHOVOICE[l[0]] task.spawn(function() pcall(function() speak.VoiceId, speak.Pitch, speak.Speed = v[1], v[2], v[3] speak.Text = l[1] speak:Play() end) end) end
+end
+
+-- the music: seven pieces inside two recordings. One fades into the next, and it steps back when somebody talks
+local tunes, playingNow = {}, nil
+if Ids.MUSIC1 ~= "" then
+	for k, q in pairs(Cut.MUSIC) do
+		local s = Instance.new("Sound")
+		s.Name, s.SoundId, s.Volume, s.Looped, s.PlaybackRegionsEnabled = "Music " .. k, if q[1] == 1 then Ids.MUSIC1 else Ids.MUSIC2, 0, true, true
+		s.PlaybackRegion, s.LoopRegion = NumberRange.new(q[2], q[3]), NumberRange.new(q[2], q[3])
+		s.Parent = SoundService
+		tunes[k] = { s = s, v = 0, from = q[2] }
+	end
+end
+local TUNE = { gala = "gala", chase = "chase", runway = "sneak", belly = "sneak", roof = "sky", planes = "sky", captain = "vale", fall = "sky" }
+local function music(dt, want, loud)
+	if muted or not save.music then want = nil end
+	if want ~= playingNow then playingNow = want local t = tunes[want or ""] if t and t.v <= 0.01 then t.s.TimePosition = t.from t.s:Play() end end
+	for k, t in pairs(tunes) do
+		local to = if k == want then loud * (if talking then 0.45 else 1) else 0
+		if t.v ~= to then t.v = if math.abs(to - t.v) < 0.004 then to else t.v + (to - t.v) * math.min(1, dt * (if k == want then 2.5 else 3.5)) t.s.Volume = t.v if t.v == 0 and k ~= want then t.s:Stop() end end
+	end
 end
 
 ---------------------------------------------------------------- sparks, smoke and flying light
@@ -731,7 +758,11 @@ RunService.RenderStepped:Connect(function(dt)
 	if after then afterT -= dt if afterT <= 0 and not (mode == "won" and (talking or #queue > 0) and afterT > (if G.choice ~= "" then -14 else -4)) then local f = after after = nil f() end end
 	if mode == "end" and not talking and #queue == 0 and T - chute.t0 > 7 then theEnd(chute.c) end
 	if mode ~= "pause" and not (film and mode ~= "end") then talk(dt) end
-	if mode ~= "pause" then band(os.clock(), heat > 0.4 and mode == "play") end
+	if next(tunes) then
+		local w = if mode == "menu" then "gala" elseif mode == "end" or mode == "over" then "home" else TUNE[G.W.id]
+		if mode ~= "menu" and mode ~= "end" and mode ~= "over" then for i = 0, G.foes.n - 1 do local f = G.foes[i] if f.boss and f.st == "idle" and f.alert then w = if f.kind == "vale" then "vale" else "boss" break end end end
+		music(dt, w, if mode == "pause" then 0.12 elseif mode == "menu" then 0.4 else 0.32 + min(1, heat) * 0.1)
+	elseif mode ~= "pause" then band(os.clock(), heat > 0.4 and mode == "play") end
 	draw(dt)
 	if (mode == "play" or mode == "won") and not film then hud(dt) end
 end)

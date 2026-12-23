@@ -8,19 +8,25 @@ local Mat = Enum.Material
 local MAT = { [0] = Mat.SmoothPlastic, Mat.Metal, Mat.WoodPlanks, Mat.SmoothPlastic, Mat.Neon, Mat.Asphalt, Mat.DiamondPlate, Mat.Metal, Mat.SmoothPlastic, Mat.Glass }
 -- time of day, brightness, ambient, outdoor light, air colour, far air colour, density, haze, glare, exposure, cloud light, cloud dark
 local SKY = {
-	[0] = { 17.75, 2.6, "7a6a98", "9a86b0", "ff9d8a", "6a3f98", 0.31, 2.3, 0.35, 0.1, "ffc9a8", "b0789a" },
-	[1] = { 14, 1.1, "9a9cc0", "8a8cb0", "8088b0", "40446a", 0.2, 0, 0, 0.15, "ffb27a", "5b4a80" },
-	[2] = { 17.3, 3, "8a7aa8", "b09ac0", "ffb48c", "b05a98", 0.27, 1.9, 0.4, 0.1, "fff0dc", "e8a8a8" },
-	[3] = { 17.9, 2.4, "7a5fa8", "8f70b8", "ff7a6a", "4a2a90", 0.33, 2.6, 0.3, 0.15, "ffa890", "9a5aa8" },
-	[4] = { 9, 3, "8fb0c4", "c4dcea", "cfe6f2", "7fb4d8", 0.3, 1.2, 0, 0.05, "ffffff", "cfe2ee" },
-	[5] = { 21.5, 1.5, "6a70a0", "6a74aa", "3a4a90", "1c2560", 0.34, 2, 0, 0.2, "6a78bc", "2a3570" },
-	[6] = { 17.6, 2.9, "8a6fa8", "a886b8", "ff9a78", "8a3f98", 0.3, 2.3, 0.4, 0.1, "ffb08c", "9a6498" },
+	[0] = { 16.7, 3.4, "9a8ac0", "b8a2cc", "ffb08a", "c8609a", 0.36, 5, 0.6, 0.3, "ffd9c0", "b0789a" },
+	[1] = { 14, 1.1, "a4a6c8", "8a8cb0", "8088b0", "40446a", 0.2, 0, 0, 0.3, "ffb27a", "5b4a80" },
+	[2] = { 16.6, 3.6, "a294c4", "c0aece", "ffc49a", "d8709a", 0.34, 4.6, 0.6, 0.25, "fff0dc", "e8a8a8" },
+	[3] = { 16.9, 3.2, "9a80c4", "ac8ccc", "ff9a7a", "7a3aa8", 0.36, 5.4, 0.5, 0.3, "ffb8a0", "9a5aa8" },
+	[4] = { 10, 3.2, "a0bccc", "c4dcea", "cfe6f2", "7fb4d8", 0.3, 1.6, 0, 0.2, "ffffff", "cfe2ee" },
+	[5] = { 21.5, 1.8, "7a82b8", "7680ba", "4a5cae", "2a3688", 0.36, 3, 0, 0.4, "8a98dc", "2a3570" },
+	[6] = { 16.8, 3.6, "a48cc4", "bea0c8", "ffae88", "c05a98", 0.33, 4.6, 0.6, 0.3, "ffc4a4", "9a6498" },
 }
 local function light(n)
 	local k = SKY[n]
 	Lighting.ClockTime, Lighting.Brightness, Lighting.ExposureCompensation = k[1], k[2], k[10]
 	Lighting.Ambient, Lighting.OutdoorAmbient = hex(k[3]), hex(k[4])
 	local a = Lighting:FindFirstChildOfClass("Atmosphere")
+	local land = workspace:FindFirstChildOfClass("Terrain")
+	if land then
+		local c = land:FindFirstChildOfClass("Clouds")
+		if not c then c = Instance.new("Clouds") c.Parent = land end
+		c.Cover, c.Density, c.Color = if n == 5 then 0.45 else 0.62, 0.55, hex(k[11])
+	end
 	if a then a.Color, a.Decay, a.Density, a.Haze, a.Glare = hex(k[5]), hex(k[6]), k[7], k[8], k[9] end
 end
 M.light = light
@@ -37,6 +43,8 @@ local function part(parent, size, cf, c, mat, solid, class)
 end
 M.part = part
 local DARK = "2b2a45"
+-- what big plain surfaces are made of in each mission: walls, then floors
+local FEEL, here = { gala = { Mat.Plaster, Mat.Marble }, chase = { Mat.Rock, Mat.Asphalt }, runway = { Mat.Concrete, Mat.Concrete }, belly = { Mat.Metal, Mat.Metal }, roof = { Mat.Metal, Mat.Metal }, planes = { Mat.Metal, Mat.Metal }, captain = { Mat.Wood, Mat.Fabric } }, nil
 -- one box of the plan. k says what it looks like
 local function box(parent, x, y, z, w, h, d, c, k, rot, solid)
 	c = string.gsub(c, "#", "")
@@ -53,7 +61,16 @@ local function box(parent, x, y, z, w, h, d, c, k, rot, solid)
 	end
 	local p = part(parent, V(w, h, d) * S, at, c, MAT[k], solid)
 	local big = math.max(w, h, d)
+	if k == 2 and math.min(w, h, d) > 0.9 then -- a crate
+		local m = Rig.mesh("CRATE", parent, V(w, h, d) * S)
+		if m then m.CFrame = at p.Transparency = 1 p.CastShadow = false return end
+	elseif k == 7 and h > 2 then -- a shipping container
+		local long = w > d
+		local m = Rig.mesh("W.container", parent, V(if long then w else d, h, if long then d else w) * S)
+		if m then m.CFrame = at * A(0, if long then 0 else math.pi / 2, 0) m.Color = p.Color m.Material = Mat.Metal p.Transparency = 1 p.CastShadow = false return end
+	end
 	p.CastShadow = big > 0.4
+	if here and big > 5 and (k == 0 or k == 1 or k == 8) then p.Material = if h < math.min(w, d) * 0.5 then here[2] else here[1] end
 	if k == 4 then p.CastShadow = false if big > 1 and big < 5 then local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness = p.Color, 16, 0.22 l.Shadows = false l.Parent = p end
 	elseif k == 9 then p.Transparency = 0.45 p.Reflectance = 0.1
 	elseif k == 2 and math.min(w, h, d) > 0.9 then -- a crate gets a frame
@@ -87,8 +104,16 @@ function M.build(W, folder)
 		return fold[gn]
 	end
 	local none = CFrame.new()
+	here = FEEL[W.id]
 	for i = 0, W.boxes.n - 1 do local b = W.boxes[i] box(home(b.gn), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, b.c, b.k, none, not b.ghost) end
-	for i = 0, W.decor.n - 1 do local b = W.decor[i] box(home(b.gn), b.x, b.y, b.z, b.w, b.h, b.d, b.c, b.k, A(b.rx, b.ry, b.rz), false) if i % 300 == 299 then task.wait() end end
+	for i = 0, W.decor.n - 1 do
+		local b = W.decor[i]
+		if W.id == "chase" and b.w == 1 and b.h == 4 and b.c == "#5a3424" then -- a palm tree by the road
+			local m, off = Rig.mesh("W.palm", home(b.gn))
+			if m then m.Size *= 1.35 m.CFrame = CFrame.new(b.x * S, (b.y - 2.4) * S, b.z * S) * A(0, b.z * 1.7, 0) * CFrame.new(off.Position * 1.35) continue end
+		elseif W.id == "chase" and b.w > 3.39 and b.w < 3.41 and Rig.has("W.palm") then continue end
+		box(home(b.gn), b.x, b.y, b.z, b.w, b.h, b.d, b.c, b.k, A(b.rx, b.ry, b.rz), false) if i % 300 == 299 then task.wait() end
+	end
 	-- the parts that move together (doors, planes, Goliath)
 	for gn, f in pairs(fold) do if gn ~= "" then local l, c, o = {}, {}, {} for _, p in ipairs(f:GetDescendants()) do if p:IsA("BasePart") then table.insert(l, p) table.insert(c, p.CFrame) table.insert(o, p.CFrame) end end G.groups[gn] = { parts = l, from = c, to = o, x = 0, y = 0, z = 0 } end end
 	light(W.sky)

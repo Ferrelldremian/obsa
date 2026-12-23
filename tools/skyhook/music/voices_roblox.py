@@ -1,0 +1,8 @@
+"""Puts every spoken line into one file for Roblox (it allows only a few sound uploads a month) and notes where each starts and ends."""
+import glob, os, subprocess, numpy as np, json; V = os.path.dirname(os.path.abspath(__file__)) + "/../../../games/skyhook/v/"; SR = 32000; al = []; pos = SR // 2; al.append(np.zeros(pos)); D = {}
+for f in sorted(glob.glob(V + "*.mp3")):
+    x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", f, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True).stdout, "<f4").copy(); l = np.abs(x) > .012; i = np.nonzero(l)[0]
+    if len(i): x = x[max(0, i[0] - 900):i[-1] + 2600]
+    r = np.sqrt((x[np.abs(x) > .02] ** 2).mean()) if (np.abs(x) > .02).any() else 1; x = np.tanh(x * .2 / r) * .95; D[os.path.basename(f)[:-4]] = [round(pos / SR, 3), round((pos + len(x)) / SR, 3)]; al += [x, np.zeros(int(SR * .12))]; pos += len(x) + int(SR * .12)
+a = np.concatenate(al); print(len(D), "lines", round(len(a) / SR), "s"); p = subprocess.run(f"ffmpeg -y -loglevel error -f f32le -ar {SR} -ac 1 -i - -c:a libvorbis -q:a 5 /tmp/mu/SkyhookVoices.ogg", shell=True, input=a.astype("<f4").tobytes()); json.dump(D, open("/tmp/mu/voices.json", "w"))
+L = json.load(open("/tmp/mu/loops.json")); o = ["-- Made by tools/skyhook/music/voices_roblox.py. Where each line and each piece of music is inside the uploaded sounds.", "return { VOICE = {"] + [f"\t{k} = {{ {a}, {b} }}," for k, (a, b) in D.items()] + ["}, MUSIC = {"] + [f"\t{k} = {{ {n}, {a}, {b} }}," for k, (n, a, b) in L.items()] + ["} }"]; open(V + "../../../roblox-games/skyhook/src/shared/Sound.lua", "w").write("\n".join(o) + "\n")

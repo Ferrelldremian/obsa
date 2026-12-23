@@ -4,6 +4,7 @@ function Methods.RegisterCollisionGroup() end
 function Methods.CollisionGroupSetCollidable() end
 function Methods.SetCoreGuiEnabled(_, t, v) assert(typeof2(t) == "EnumItem" and realtype(v) == "boolean") end
 function Methods.Pause() end
+function Methods.Stop() end
 M.free = true
 raw[get("UserInputService")].p.TouchEnabled, raw[get("UserInputService")].p.KeyboardEnabled, raw[get("UserInputService")].p.MouseEnabled = TOUCHY, not TOUCHY, not TOUCHY
 M.free = false
