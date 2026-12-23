@@ -75,13 +75,14 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
-            // Road Radio: only our own pages may use the microphone, and only after Android has asked the person
+            // Road Radio uses the microphone and X-Ray the camera: only our own pages may, one at a time, and only after Android has asked the person
             @Override public void onPermissionRequest(android.webkit.PermissionRequest r) {
                 runOnUiThread(() -> {
-                    if (!ours(r.getOrigin()) || r.getResources().length != 1 || !android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r.getResources()[0])) { r.deny(); return; }
-                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { r.grant(r.getResources()); return; }
+                    String need = r.getResources().length == 1 ? needs(r.getResources()[0]) : null;
+                    if (!ours(r.getOrigin()) || need == null) { r.deny(); return; }
+                    if (checkSelfPermission(need) == PackageManager.PERMISSION_GRANTED) { r.grant(r.getResources()); return; }
                     if (talking != null) talking.deny();
-                    talking = r; requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 7);
+                    talking = r; requestPermissions(new String[]{need}, 7);
                 });
             }
             @Override public void onPermissionRequestCanceled(android.webkit.PermissionRequest r) { if (talking == r) talking = null; }
@@ -162,10 +163,13 @@ public class MainActivity extends Activity {
         return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
             || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
+    private static String needs(String resource) {
+        return android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource) ? Manifest.permission.RECORD_AUDIO : android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource) ? Manifest.permission.CAMERA : null;
+    }
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code, names, results);
         if (code == 1 || code == 6) FriendService.sync(this);
-        if (code == 7 && talking != null) { android.webkit.PermissionRequest r = talking; talking = null; if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) r.grant(r.getResources()); else r.deny(); }
+        if (code == 7 && talking != null) { android.webkit.PermissionRequest r = talking; talking = null; if (checkSelfPermission(needs(r.getResources()[0])) == PackageManager.PERMISSION_GRANTED) r.grant(r.getResources()); else r.deny(); }
         if (code != 3 || locating == null) return;
         locating.invoke(locatingFor, canLocate(), false);
         locating = null;

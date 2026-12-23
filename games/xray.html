@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>X-Ray — DREX</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow:hidden;background:#05090d;color:#eaf6fb;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+button{font:inherit;font-weight:700;border:0;cursor:pointer;color:inherit}[hidden]{display:none!important}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#05090d}#cam.xray{filter:grayscale(1) invert(1) contrast(1.5) brightness(.5)}#cam.night{filter:grayscale(1) brightness(1.5) contrast(1.35)}#cam.heat{filter:url(#hf)}
+#tint{position:fixed;inset:0;pointer-events:none;mix-blend-mode:multiply}#tint.xray{background:#5fc3f2}#tint.night{background:#4dff6a}
+#cv{position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 10px 0;display:flex;gap:8px;align-items:flex-start;z-index:3;pointer-events:none}#hud>*{pointer-events:auto}.sp{flex:1;pointer-events:none!important}
+.chip{background:#071017d9;border-radius:12px;padding:0 13px;min-height:46px;display:flex;align-items:center;gap:7px;font-weight:700;white-space:nowrap}#seen.off{color:#ffb38a}#clk{font-variant-numeric:tabular-nums}
+#say{position:fixed;left:12px;right:12px;top:calc(66px + env(safe-area-inset-top));text-align:center;font-weight:700;font-size:17px;text-shadow:0 1px 6px #000,0 0 2px #000;z-index:2;pointer-events:none}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:3;align-items:flex-end;pointer-events:none}#bar>*{pointer-events:auto}#rad{width:118px;height:118px;flex:none;pointer-events:none!important}
+.col{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}.rw{display:flex;gap:8px}.rw .gh{flex:1;padding:0 6px}
+.go{background:#6fd8ff;color:#04202c;border-radius:14px;min-height:54px;font-size:18px;padding:0 16px}.go:disabled{opacity:.45}.gh{background:#122430e6;border-radius:14px;min-height:50px;padding:0 14px}.bad{background:#ff6a4d;color:#2a0700}
+#pn{position:fixed;inset:0;background:#05090d;z-index:8;overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 18px 28px;touch-action:pan-y}#pn.see{background:#05090de8}#pn .in{max-width:430px;margin:0 auto}#pn h1{font:400 38px/1.08 "Lilita One",system-ui;color:#6fd8ff}#pn p{color:#a9c0cc;margin:6px 0 12px}#pn .code{font:400 48px/1.1 "Lilita One",system-ui;letter-spacing:.1em;color:#fff}#pn h2{font-size:16px;margin:20px 0 8px}
+.li{display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid #ffffff1f;font-weight:600}.li span{flex:1;min-width:0}.li small{color:#9ab3c0;font-weight:500}.li i{width:12px;height:12px;border-radius:50%;flex:none}
+.op{display:flex;gap:6px}.op button{flex:1;background:#122430;border-radius:12px;min-height:50px;padding:5px 6px;font-size:15px;line-height:1.2}.op button.on{background:#6fd8ff;color:#04202c}.op button:disabled:not(.on){opacity:.5}
+#pn .go,#pn .gh{width:100%;margin-top:10px}#toast{position:fixed;left:50%;bottom:calc(220px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#071017f2;border-radius:12px;padding:9px 14px;font-weight:600;z-index:9;max-width:84vw;text-align:center;transition:opacity .3s;opacity:0;pointer-events:none}#toast.on{opacity:1}#pn:not([hidden])~#toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}#pn #st,#pn #se{position:sticky;bottom:0;box-shadow:0 0 0 8px #05090d}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hf" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".33 .5 .17 0 0 .33 .5 .17 0 0 .33 .5 .17 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".03 .16 .5 .9 1 1"/><feFuncG type="table" tableValues=".02 .04 .06 .32 .72 1"/><feFuncB type="table" tableValues=".16 .45 .5 .18 .1 .75"/></feComponentTransfer></filter></svg>
+<video id="cam" class="xray" playsinline muted autoplay></video><div id="tint" class="xray"></div><canvas id="cv" aria-label="Where the other players are"></canvas>
+<div id="hud" hidden><button class="chip" id="bX" aria-label="Leave">✕</button><button class="chip" id="seen"></button><div class="sp"></div><div class="chip" id="clk" role="timer" hidden></div></div><div id="say" role="status" hidden></div>
+<div id="bar" hidden><canvas id="rad" aria-hidden="true"></canvas><div class="col"><button class="go bad" id="bC" hidden>I'm caught</button><div class="rw"><button class="gh" id="bV">X-ray look</button><button class="gh" id="bS">Sound off</button></div><div class="rw"><button class="gh" id="bL">Line up</button><button class="gh" id="bF">Floor 0</button></div></div></div>
+<div id="pn" hidden></div><div id="toast" role="status"></div>
+<script src="nearby.js"></script>
+<script>
+"use strict";
+// X-Ray: see where your friends are through walls. Nothing here can really look through a wall: every player who joins sends the room where they are,
+// and each phone draws the others where they should be behind its own camera picture. Only people in the room can be seen, and nobody is in it without joining.
+//  - "steps" (inside): everyone starts on one spot, pointing the same way; after that each phone counts its owner's steps and turns
+//  - "gps" (outside): satellites and the compass
+const $ = id => document.getElementById(id), esc = Nearby.esc, COL = ["#6fd8ff", "#ffd24a", "#ff8f6b", "#8ff08a", "#e7a2ff", "#ff7fae", "#b9c7ff", "#f4f4ee"], STEP = .7, FLOOR = 4, D = Math.PI / 180, MAXP = 8;
+const num = (v, a, b, d = null) => { if (v == null || v === "") return d; v = +v; return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d; }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+let net = null, me = "", G = null, toastT = 0, lastTell = 0;
+const toast = (t, ms = 3000) => { $("toast").textContent = t; $("toast").classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("on"), ms); };
+const buzz = v => { try { navigator.vibrate && navigator.vibrate(v); } catch (e) {} };
+
+// ---------- this phone: which way the camera points, steps and place ----------
+const S = { on: false, motion: false, cam: false, gps: false, right: [1, 0, 0], up: [0, 0, 1], fwd: [0, 1, 0], yaw: 0, off: 0, ios: null, abs: false, rel: false, x: 0, y: 0, f: 0, la: null, lo: null, acc: 0, n: 0, moved: 0, err: "", set: false };
+const heading = () => wrap(S.yaw - S.off);
+function aim(al, be, ga) { // turns the phone's three angles into where its camera, its right side and its top point (x east, y north, z up)
+  const a = al * D, b = be * D, g = ga * D, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+  let r = [ca * cg - sa * sb * sg, sa * cg + ca * sb * sg, -cb * sg], u = [-sa * cb, ca * cb, sb]; const f = [-(ca * sg + sa * sb * cg), -(sa * sg - ca * sb * cg), -cb * cg];
+  const o = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * D; if (o) { const c = Math.cos(o), s = Math.sin(o), r0 = r; r = r0.map((v, i) => v * c - u[i] * s); u = u.map((v, i) => v * c + r0[i] * s); }
+  S.right = r; S.up = u; S.fwd = f; const w = Math.abs(f[2]) > .8 ? (f[2] < 0 ? u : u.map(v => -v)) : f; S.yaw = Math.atan2(w[0], w[1]);   // held flat, "forward" is the top of the phone
+}
+const turned = e => {
+  if (e.alpha == null) return; const abs = e.type === "deviceorientationabsolute" || e.absolute === true && !("webkitCompassHeading" in e);
+  if (G && G.o.m === "gps") { if (abs) S.abs = true; else if (S.abs) return; } else { if (!abs) S.rel = true; else if (S.rel) return; }
+  S.motion = true; aim(e.alpha, e.beta || 0, e.gamma || 0);
+  if (G && G.o.m === "gps" && e.webkitCompassHeading != null && e.webkitCompassHeading >= 0 && Math.abs(e.beta || 0) < 50) { const want = wrap(-e.alpha * D - e.webkitCompassHeading * D); S.off = S.ios == null ? want : wrap(S.off + wrap(want - S.off) * .06); S.ios = 1; }   // iPhones only give north for the top of the phone, so it's learnt whenever the phone isn't upright
+};
+let ma = 9.8, high = false, lastStep = 0;
+const shake = e => { const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; const m = Math.hypot(a.x, a.y, a.z); ma += (m - ma) * .05; const v = m - ma, now = Date.now(); if (v > 1.3 && !high && now - lastStep > 320) { high = true; lastStep = now; step(); } else if (v < .3) high = false; };
+function step(k = STEP) { S.moved = Date.now(); if (!G || G.o.m !== "steps" || !S.set || G.st !== "live") return; const h = heading(); S.x += Math.sin(h) * k; S.y += Math.cos(h) * k; S.n++; }
+let watch = 0;
+const fixed = p => { const c = p.coords, w = S.la == null ? 1 : Math.max(.15, Math.min(.8, 6 / Math.max(6, c.accuracy || 30))); const old = [S.la, S.lo]; S.la = S.la == null ? c.latitude : S.la + (c.latitude - S.la) * w; S.lo = S.lo == null ? c.longitude : S.lo + (c.longitude - S.lo) * w; S.acc = c.accuracy || 30; S.gps = true; S.set = true; if (old[0] != null && Math.hypot((S.la - old[0]) * 111320, (S.lo - old[1]) * 111320) > .6) S.moved = Date.now(); };
+async function sensors() { // has to run straight from a tap, because iPhones only ask then
+  const ask = []; for (const E of [window.DeviceOrientationEvent, window.DeviceMotionEvent]) if (E && E.requestPermission) ask.push(E.requestPermission().catch(() => "denied"));
+  const cam = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false }).catch(() => null) : null;
+  if (G && G.o.m === "gps") locate();
+  const okM = (await Promise.all(ask)).every(v => v === "granted"); if (okM) { addEventListener("deviceorientationabsolute", turned); addEventListener("deviceorientation", turned); addEventListener("devicemotion", shake); }
+  const s = await cam; if (!net) { if (s) s.getTracks().forEach(t => t.stop()); return; } if (s) { $("cam").srcObject = s; $("cam").play().catch(() => {}); S.cam = true; }
+  await new Promise(f => setTimeout(f, 500)); S.on = true; S.err = [!s && "The camera is off, so you'll see a dark view instead.", !S.motion && "This phone isn't sharing its motion sensors. Drag to look around instead."].filter(Boolean).join(" "); Nearby.awake();
+}
+function locate() { if (watch || !navigator.geolocation) return; watch = navigator.geolocation.watchPosition(fixed, () => { if (!S.gps) toast("Your location is off, so nobody can see you. Allow it in your phone's settings.", 5000); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 }); }
+function stopAll() { removeEventListener("deviceorientationabsolute", turned); removeEventListener("deviceorientation", turned); removeEventListener("devicemotion", shake); if (watch) navigator.geolocation.clearWatch(watch); watch = 0; const s = $("cam").srcObject; if (s) s.getTracks().forEach(t => t.stop()); $("cam").srcObject = null; Object.assign(S, { on: false, motion: false, cam: false, gps: false, off: 0, ios: null, abs: false, rel: false, x: 0, y: 0, f: 0, la: null, lo: null, n: 0, set: false, err: "" }); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && $("cam").srcObject) $("cam").play().catch(() => {}); });
+
+// ---------- everyone in the room ----------
+const plr = id => G && G.p.get(id), mine = () => plr(me), others = () => G ? [...G.p.values()].filter(q => q.id !== me) : [], nameOf = id => { const q = plr(id); return id === me ? "You" : q ? q.n : "Player"; };
+let hidden = false;
+const myState = () => ({ x: Math.round(S.x * 10) / 10, y: Math.round(S.y * 10) / 10, la: S.la, lo: S.lo, a: Math.round(S.acc), f: S.f, h: Math.round(heading() * 100) / 100, w: Date.now() - S.moved < 1200 ? 1 : 0, s: S.set && !hidden ? 1 : 0, on: S.on ? 1 : 0, n: Math.min(999, S.n) });
+function take(q, m) { q.x = num(m.x, -5000, 5000, 0); q.y = num(m.y, -5000, 5000, 0); q.la = num(m.la, -90, 90); q.lo = num(m.lo, -180, 180); q.a = num(m.a, 0, 9999, 0); q.f = num(m.f, -40, 40, 0) | 0; q.h = num(m.h, -7, 7, 0); q.w = m.w ? 1 : 0; q.s = m.s ? 1 : 0; q.on = m.on ? 1 : 0; q.k = num(m.n, 0, 999, 0); q.at = Date.now() - (num(m.ag, 0, 600, 0) * 1000); if (!q.s) { q.x = q.y = 0; q.la = q.lo = null; q.vx = null; } }
+const gap = () => net && net.kind === "online" ? 250 : 700;   // Bluetooth is slower
+function tell() {
+  if (!net || !G || Date.now() - lastTell < gap()) return; lastTell = Date.now(); const m = myState(); if (hidden || !m.s) { m.x = m.y = 0; m.la = m.lo = null; } const q = mine(); if (q) take(q, m);
+  if (!net.host) return net.send({ t: "p", ...m });
+  // a player only gets the positions they're allowed to see, so nobody can peek by looking at the messages
+  for (const id of net.peers.keys()) { if (!plr(id)) continue; net.send({ t: "all", p: [...G.p.values()].filter(q => q.id !== id).map(q => { const ok = q.s && maySee(id, q.id); return [q.id, ok ? { x: q.x, y: q.y, la: q.la, lo: q.lo, a: q.a, f: q.f, h: q.h, w: q.w, s: 1, on: q.on, n: q.k, ag: Math.round((Date.now() - q.at) / 1000) } : { s: 0, on: q.on, ag: Math.round((Date.now() - q.at) / 1000) }]; }) }, { to: id }); }
+}
+const pulse = () => { const e = (G.t0 && Date.now() - G.t0) || 0; return e % 15000 < 4000; };
+function maySee(a, b) { if (G.st !== "live" || G.o.g !== "hunt" || !G.ph) return true; const h = G.hunter; if (G.ph === "over") return true; const A = plr(a); if (G.ph === "hide") return a !== h; if (a === h) return pulse() && !(plr(b) || {}).out; return b !== h || A && A.out || near(a, b) < 12; }
+const near = (a, b) => { const A = plr(a), B = plr(b); if (!A || !B || !A.s || !B.s) return 1e9; const d = rel(A, B); return d ? Math.hypot(d[0], d[1], d[2]) : 1e9; };
+function rel(A, B) { if (G.o.m === "gps") { if (A.la == null || B.la == null) return null; const c = Math.cos(A.la * D); return [(B.lo - A.lo) * 111320 * c, (B.la - A.la) * 110574, (B.f - A.f) * FLOOR]; } return [B.x - A.x, B.y - A.y, (B.f - A.f) * FLOOR]; }
+
+// ---------- drawing ----------
+const cv = $("cv"), g = cv.getContext("2d"), rc = $("rad"), rg = rc.getContext("2d"); let W = 1, H = 1;
+const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); rc.width = rc.height = 118 * d; rg.setTransform(d, 0, 0, d, 0, 0); }; addEventListener("resize", size); size();
+let look = "xray", drag = [0, 0];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function place3(d) { const F = H / 2 / Math.tan(33 * D), b = Math.atan2(d[0], d[1]) + S.off, r = Math.hypot(d[0], d[1]), v = [Math.sin(b) * r, Math.cos(b) * r, d[2]], f = dot(v, S.fwd), x = dot(v, S.right), y = dot(v, S.up); return { f, x: W / 2 + x / f * F, y: H / 2 - y / f * F, sx: x, sy: y, F }; }
+function bones(x, y, h, c, t, walk, face, al) { // a glowing skeleton, feet at x,y and h tall
+  const u = h / 100, sw = walk ? Math.sin(t * 7) : Math.sin(t * 1.3) * .08, turn = Math.max(.34, Math.abs(Math.cos(face)));
+  g.save(); g.translate(x, y); g.scale(u, u); g.globalAlpha = al; g.lineCap = g.lineJoin = "round";
+  const L = (p, w) => { g.beginPath(); p.forEach(([a, b], i) => i ? g.lineTo(a * turn, -b) : g.moveTo(a * turn, -b)); g.lineWidth = w; g.stroke(); };
+  const lg = s => [[s * 5, 49], [s * 6 + s * sw * 5, 27 + Math.max(0, sw * s) * 4], [s * 6 + s * sw * 9, 3 + Math.max(0, sw * s) * 5]], ar = s => [[s * 11, 80], [s * 14 - s * sw * 5, 64], [s * 14 - s * sw * 10, 50 + Math.abs(sw) * 4]];
+  g.shadowColor = c; g.shadowBlur = Math.min(30, 14 * u); g.strokeStyle = c + "55"; g.fillStyle = c + "44"; for (const s of [-1, 1]) { L(lg(s), 9); L(ar(s), 6.5); } g.beginPath(); g.moveTo(-11 * turn, -82); g.quadraticCurveTo(0, -88, 11 * turn, -82); g.lineTo(8 * turn, -47); g.lineTo(-8 * turn, -47); g.closePath(); g.fill(); g.beginPath(); g.ellipse(0, -93, 7.5 * Math.max(.75, turn), 8.5, 0, 0, 7); g.fill();
+  g.shadowBlur = Math.min(12, 5 * u); g.strokeStyle = "#f4fcff"; g.fillStyle = "#f4fcff"; for (const s of [-1, 1]) { L(lg(s), 2.4); L(ar(s), 1.9); const k = lg(s)[2]; L([k, [k[0] + s * 3.500, k[1] - 1.500]], 2); }
+  L([[0, 85], [0, 50]], 2.1); L([[-11, 80], [0, 82], [11, 80]], 1.8); L([[-6, 52], [0, 48], [6, 52], [4, 46], [0, 47], [-4, 46], [-6, 52]], 1.8); for (let i = 0; i < 5; i++) { const w = 8.5 - Math.abs(i - 1.500) * .9, yy = 77 - i * 4.4; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, -yy); g.quadraticCurveTo(s * w * 1.250 * turn, -yy - .5, s * w * .55 * turn, -yy + 4); g.lineWidth = 1.2; g.stroke(); } }
+  g.beginPath(); g.ellipse(0, -94.500, 5.600 * Math.max(.75, turn), 6, 0, 0, 7); g.fill(); g.fillRect(-3 * turn, -90.500, 6 * turn, 4.500); g.fillStyle = "#07202c"; g.shadowBlur = 0; if (Math.cos(face) < .3) { for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 2.300 * turn, -94, 1.600 * turn, 1.800, 0, 0, 7); g.fill(); } g.fillRect(-2.200 * turn, -88.300, 4.400 * turn, .7); } g.restore();
+}
+const far = d => d < 2 ? "right here" : d < 10 ? `about ${Math.round(d)} m` : d < 100 ? `about ${Math.round(d / 5) * 5} m` : d < 1000 ? `about ${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`;
+const nearest = { d: 1e9, on: false };
+function frame(ms) {
+  requestAnimationFrame(frame); if (!G || G.st !== "live") return; const t = ms / 1000; g.clearRect(0, 0, W, H); tell(); clockUi();
+  if (!S.cam) { g.fillStyle = "#061019"; g.fillRect(0, 0, W, H); g.strokeStyle = "#2a5a70"; g.lineWidth = 1; for (let i = 0; i < 24; i++) { const a = i * 15 * D, p = place3([Math.sin(a) * 30, Math.cos(a) * 30, -1.5]), q = place3([Math.sin(a) * 2, Math.cos(a) * 2, -1.5]); if (p.f > .2 && q.f > .2) { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); } } for (const r of [5, 10, 20, 30]) { g.beginPath(); let on = false; for (let i = 0; i <= 72; i++) { const a = i * 5 * D, p = place3([Math.sin(a) * r, Math.cos(a) * r, -1.5]); if (p.f > .3) { on ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); on = true; } else on = false; } g.stroke(); } }
+  g.fillStyle = "#bfeaff14"; for (let y = t * 40 % 4; y < H; y += 4) g.fillRect(0, y, W, 1); const sy = t * .22 % 1 * (H + 160) - 80, gr = g.createLinearGradient(0, sy - 80, 0, sy); gr.addColorStop(0, "#6fd8ff00"); gr.addColorStop(1, "#6fd8ff26"); g.fillStyle = gr; g.fillRect(0, sy - 80, W, 80);
+  const m = mine(), list = []; nearest.d = 1e9; nearest.on = false; const my = { x: S.x, y: S.y, la: S.la, lo: S.lo, f: S.f };
+  if (S.set) for (const q of others()) { if (!q.s || net.host && !maySee(me, q.id)) { q.vx = null; continue; } const d = rel(my, q); if (!d) continue; const e = Math.min(1, (t - (q.vt || t)) * 5); q.vt = t; if (q.vx == null || Math.hypot(d[0] - q.vx, d[1] - q.vy) > 60) { q.vx = d[0]; q.vy = d[1]; } q.vx += (d[0] - q.vx) * e; q.vy += (d[1] - q.vy) * e; list.push([q, Math.hypot(q.vx, q.vy), [q.vx, q.vy, d[2]]]); }
+  list.sort((a, b) => b[1] - a[1]); let el = 0;
+  for (const [q, d, v] of list) {
+    const c = COL[q.c % 8], old = Date.now() - q.at > 6000, dd = Math.max(1.3, d), k = d < 1.3 ? 1.3 / Math.max(.05, d) : 1, p = place3([v[0] * k, v[1] * k, v[2] - 1.5]), h = Math.max(54, Math.min(H * 1.25, 1.7 / dd * p.F)), al = old ? .35 : 1, on = p.f > .1 && p.x > -h * .06 && p.x < W + h * .06 && p.y > 40 && p.y - h < H - 60, lab = (q.id === G.hunter && G.o.g === "hunt" ? "HUNTER " : "") + q.n, sub = old ? "lost signal" : far(d) + (v[2] ? `, ${Math.abs(v[2] / FLOOR)} floor${Math.abs(v[2] / FLOOR) > 1 ? "s" : ""} ${v[2] > 0 ? "up" : "down"}` : "");
+    if (d < nearest.d) { nearest.d = d; nearest.on = on; }
+    if (on) { bones(p.x, p.y, h, c, t + q.c, q.w && !old, q.h - Math.atan2(v[0], v[1]), al); const ty = Math.max(118, Math.min(H - 190, p.y - h - 14)), tx = Math.max(70, Math.min(W - 70, p.x)); g.textAlign = "center"; g.font = "800 17px system-ui"; g.lineWidth = 5; g.lineJoin = "round"; g.strokeStyle = "#04101a"; g.strokeText(lab, tx, ty - 16); g.fillStyle = c; g.fillText(lab, tx, ty - 16); g.font = "600 14px system-ui"; g.strokeText(sub, tx, ty + 2); g.fillStyle = "#fff"; g.fillText(sub, tx, ty + 2); }
+    else { const left = p.f > .1 ? p.sx < 0 && p.x < 0 : p.sx < 0, vert = p.f > .1 && p.x >= 0 && p.x <= W, x = vert ? Math.max(40, Math.min(W - 40, p.x)) : left ? 26 : W - 26, y = vert ? (p.y - h > H / 2 ? H - 200 : 128) : 170 + el++ * 54, a = vert ? (y < H / 2 ? -Math.PI / 2 : Math.PI / 2) : left ? Math.PI : 0; g.save(); g.globalAlpha = al; g.translate(x, y); g.save(); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(15, 0); g.lineTo(-7, -12); g.lineTo(-2, 0); g.lineTo(-7, 12); g.closePath(); g.fill(); g.restore(); g.textAlign = vert ? "center" : left ? "left" : "right"; g.lineWidth = 4; g.strokeStyle = "#04101a"; const ox = vert ? 0 : left ? 22 : -22, oy = vert ? 28 : -2; g.font = "700 14px system-ui"; g.strokeText(lab, ox, oy); g.fillStyle = c; g.fillText(lab, ox, oy); g.font = "600 13px system-ui"; g.strokeText(sub, ox, oy + 16); g.fillStyle = "#fff"; g.fillText(sub, ox, oy + 16); g.restore(); }
+  }
+  radar(list, t);
+}
+function radar(list, t) {
+  const R = 56; rg.clearRect(0, 0, 118, 118); rg.save(); rg.translate(59, 59); rg.fillStyle = "#061722e0"; rg.beginPath(); rg.arc(0, 0, R + 2, 0, 7); rg.fill(); const top = Math.max(10, ...list.map(q => q[1])), rng = [10, 20, 40, 80, 160, 320, 640, 1e4].find(v => v >= top) || 1e5; rg.strokeStyle = "#3b7f9b"; rg.lineWidth = 1; for (const k of [1, .5]) { rg.beginPath(); rg.arc(0, 0, R * k, 0, 7); rg.stroke(); }
+  rg.fillStyle = "#6fd8ff30"; rg.beginPath(); rg.moveTo(0, 0); rg.arc(0, 0, R, -Math.PI / 2 - .35, -Math.PI / 2 + .35); rg.closePath(); rg.fill(); const a = t * 2 % (Math.PI * 2); rg.strokeStyle = "#9fe9ff"; rg.beginPath(); rg.moveTo(0, 0); rg.lineTo(Math.cos(a) * R, Math.sin(a) * R); rg.stroke(); const hd = heading();
+  for (const [q, d, v] of list) { const b = Math.atan2(v[0], v[1]) - hd, r = Math.min(R - 4, d / rng * R); rg.fillStyle = COL[q.c % 8]; rg.beginPath(); rg.arc(Math.sin(b) * r, -Math.cos(b) * r, 5, 0, 7); rg.fill(); } rg.fillStyle = "#fff"; rg.beginPath(); rg.moveTo(0, -6); rg.lineTo(4.500, 5); rg.lineTo(-4.500, 5); rg.closePath(); rg.fill(); rg.fillStyle = "#a9d4e6"; rg.font = "600 10px system-ui"; rg.textAlign = "center"; rg.fillText(rng >= 1000 ? rng / 1000 + " km" : rng + " m", 0, R - 6); rg.restore();
+}
+requestAnimationFrame(frame);
+// the ping gets quicker as the nearest person gets closer
+let ac = null, sound = false; function ping() { let w = 900; if (G && G.st === "live" && sound && ac && nearest.d < 1e8) { w = Math.max(160, Math.min(2200, nearest.d * 70)); const o = ac.createOscillator(), v = ac.createGain(); o.type = "sine"; o.frequency.value = nearest.on ? 1250 : 760; v.gain.setValueAtTime(.16, ac.currentTime); v.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .13); o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + .14); } setTimeout(ping, w); } ping();
+$("bS").onclick = () => { sound = !sound; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} $("bS").textContent = sound ? "Sound on" : "Sound off"; };
+const LOOK = { xray: "X-ray look", heat: "Heat look", night: "Night look", plain: "Plain camera" }; $("bV").onclick = () => { const k = Object.keys(LOOK); look = k[(k.indexOf(look) + 1) % k.length]; $("bV").textContent = LOOK[look]; $("cam").className = $("tint").className = look; };
+$("seen").onclick = () => { if (G && G.o.g === "hunt" && G.ph && G.ph !== "over") return toast("You can't hide yourself during a hunt. Tap ✕ to leave."); hidden = !hidden; ui(); toast(hidden ? "Nobody can see you now." : "Everyone in this room can see you."); };
+$("bF").onclick = () => panel(`<h1>Your floor</h1><p>Phones can't tell which floor you're on. If you go up or down stairs, set it here. The floor you started on is 0.</p><div class="op"><button data-f="-1">Down one</button><button class="on" disabled>Floor ${S.f}</button><button data-f="1">Up one</button></div><button class="go" id="cl">Done</button>`, el => { el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { S.f = Math.max(-20, Math.min(60, S.f + +b.dataset.f)); $("bF").onclick(); ui(); }); });
+$("bX").onclick = () => { if (confirm("Leave this room?")) quit(); };
+// drag to look and arrow keys to walk: for phones with no sensors, and for trying it on a computer
+let pd = null; cv.onpointerdown = e => { pd = [e.clientX, e.clientY]; }; cv.onpointermove = e => { if (!pd || S.motion) return; drag[0] -= (e.clientX - pd[0]) * .2; drag[1] = Math.max(-60, Math.min(60, drag[1] + (e.clientY - pd[1]) * .2)); pd = [e.clientX, e.clientY]; aim(-drag[0], 90 + drag[1], 0); }; cv.onpointerup = cv.onpointercancel = () => { pd = null; }; aim(0, 90, 0);
+addEventListener("keydown", e => { if (S.motion || !G || G.st !== "live") return; if (e.key === "ArrowUp") step(); else if (e.key === "ArrowDown") step(-STEP); else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { drag[0] += e.key === "ArrowLeft" ? -6 : 6; aim(-drag[0], 90 + drag[1], 0); } });
+
+// ---------- screens ----------
+function panel(html, after, see = true) { const el = $("pn"); el.className = see ? "see" : ""; el.hidden = false; el.innerHTML = `<div class="in">${html}</div>`; const c = $("cl"); if (c) c.onclick = () => { el.hidden = true; }; after && after(el); }
+const OPT = [["m", "Where are you playing?", [["steps", "Inside<br><small>counts steps</small>"], ["gps", "Outside<br><small>uses GPS</small>"]]], ["g", "What are you playing?", [["free", "Just look"], ["hunt", "Hunt<br><small>hide and seek</small>"]]]];
+function lobby() {
+  if (!G) return; const on = [...G.p.values()], ok = on.length > 1; $("hud").hidden = $("bar").hidden = $("say").hidden = true;
+  panel(`<h1>X-Ray</h1><p>See where your friends are through the walls. Their phones share where they are with this room, and yours draws them in the right place.</p>
+    ${net.code ? `<div class="code">${esc(net.code)}</div><button class="gh" id="sh">Invite friends</button>` : `<p>Friends open DREX Nearby and tap Find people near me.</p>`}
+    <h2>In this room, ${on.length} of ${MAXP}</h2>${on.map(q => `<div class="li"><i style="background:${COL[q.c % 8]}"></i><span>${esc(q.id === me ? q.n + " (you)" : q.n)}</span><small>${(q.id === me ? S.on : q.on) ? "Ready" : "Sensors off"}</small></div>`).join("")}
+    ${OPT.map(([k, t, v]) => `<h2>${t}</h2><div class="op">${v.map(([x, n]) => `<button data-o="${k}" data-v="${x}" class="${G.o[k] === x ? "on" : ""}" aria-pressed="${G.o[k] === x}" ${net.host ? "" : "disabled"}>${n}</button>`).join("")}</div>`).join("")}
+    <p style="margin-top:14px">${G.o.m === "steps" ? "Everyone starts standing together. It slowly drifts as you walk, so line up again now and then." : "GPS can be 5 to 20 m off, and worse near tall buildings."}</p>
+    ${S.on ? (S.err ? `<p>${esc(S.err)}</p>` : "") : `<button class="go" id="se">Turn on my camera and sensors</button><p>Only people in this room can see where you are. It stops when you leave. The camera picture never leaves your phone.</p>`}
+    ${S.on ? (net.host ? `<button class="go" id="st" ${ok ? "" : "disabled"}>${ok ? "Start" : "Waiting for 1 more person"}</button>` : `<p>The host starts it.</p>`) : ""}<button class="gh" id="lvb">Leave</button>`, el => {
+    if ($("sh")) $("sh").onclick = async () => { const t = await Nearby.share(opts, net); if (t) toast(t); }; $("lvb").onclick = () => quit(); if ($("st")) $("st").onclick = () => ready();
+    if ($("se")) $("se").onclick = async () => { $("se").disabled = true; $("se").textContent = "Turning on…"; await sensors(); if (!net) return; const q = mine(); if (q) q.on = 1; lastTell = 0; tell(); if (G.st === "lobby") lobby(); else if (G.st === "live") live(); };
+    el.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { G.o[b.dataset.o] = b.dataset.v; if (G.o.m === "gps" && S.on) locate(); roster(); lobby(); }); }, false);
+}
+function ready() { // the host: everyone gets into place first
+  const wait = [...G.p.values()].filter(q => !(q.id === me ? S.on : q.on)).map(q => q.n); G.st = "set"; roster(); showSet(wait);
+}
+function showSet(wait = []) {
+  $("hud").hidden = $("bar").hidden = true; const st = G.o.m === "steps";
+  panel(`<h1>${st ? "Stand together" : "Get ready"}</h1><p style="font-size:18px;color:#fff">${st ? "Everyone stands on the same spot, side by side. Hold your phones up and <b>all point them at the same thing</b>, like one door." : "Hold your phone flat for a moment so it can find north, then hold it up."}</p><p>Walk, don't run. Look up from your phone, stay off roads, and never use it on stairs.</p>${wait.length ? `<p>${esc(wait.join(", "))} ${wait.length > 1 ? "haven't" : "hasn't"} turned on their sensors yet. They can join in later.</p>` : ""}${net.host ? `<button class="go" id="g1">Everyone's ready</button><button class="gh" id="g2">Back</button>` : `<p>Keep still. The host starts it.</p>`}`, () => { if ($("g1")) $("g1").onclick = () => { const h = G.o.g === "hunt" ? [...G.p.keys()][Math.random() * G.p.size | 0] : ""; G.hunter = h; for (const q of G.p.values()) q.out = 0; net.send({ t: "go", h }); go(h); }; if ($("g2")) $("g2").onclick = () => { G.st = "lobby"; roster(); lobby(); }; });
+}
+function go(h) { if (!G) return; G.st = "count"; G.hunter = h || ""; for (const q of G.p.values()) q.out = 0; let n = 3; const run = () => { if (!G || G.st !== "count") return; if (n) { panel(`<h1 style="font-size:120px;text-align:center;margin-top:20vh">${n}</h1><p style="text-align:center;font-size:18px">${G.o.m === "steps" ? "Keep pointing the same way" : "Here we go"}</p>`); buzz(30); n--; return setTimeout(run, 1000); } if (!S.on) { G.st = "live"; hunt("hide", G.o.g === "hunt"); return lobby(); } if (G.o.m === "steps") zero(0, 0, 0, 0); else { S.f = 0; if (S.ios == null) S.off = 0; } G.st = "live"; hunt("hide", G.o.g === "hunt"); live(); buzz([60, 40, 120]); }; run(); }
+function zero(x, y, f, h) { S.off = wrap(S.yaw - h); S.x = x; S.y = y; S.f = f; S.n = 0; S.set = true; }
+function live() { if (!S.on) return lobby(); $("hud").hidden = $("bar").hidden = false; $("pn").hidden = true; ui(); if (!S.set && G.o.m === "steps") lineup(); if (S.err) toast(S.err, 5000); }
+function ui() { if (!G) return; $("seen").classList.toggle("off", hidden); $("seen").textContent = hidden ? "You're hidden" : "They can see you"; $("bF").textContent = "Floor " + S.f; $("bL").hidden = G.o.m !== "steps"; }
+function lineup() { const o = others().filter(q => q.s && (!net.host || maySee(me, q.id))); panel(`<h1>Line up again</h1><p>Steps drift after a while. Walk up to a friend, stand right next to them, and <b>point your phone the same way as theirs</b>. Then tap their name.</p>${o.map(q => `<button class="gh" data-q="${esc(q.id)}" style="color:${COL[q.c % 8]}">${esc(q.n)}</button>`).join("") || "<p>Nobody is showing right now.</p>"}<button class="go" id="cl">Not now</button>`, el => el.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { const q = plr(b.dataset.q); if (!q || !q.s) return toast("They've stopped sharing."); zero(q.x, q.y, q.f, q.h); $("pn").hidden = true; ui(); toast("Lined up with " + q.n); })); }
+$("bL").onclick = lineup;
+
+// ---------- the hunt: one hunter, everyone else hides. The hunter's x-ray only works in short bursts ----------
+const HIDE = 45, HUNT = 300;
+function hunt(ph, on = true, left) { if (!on) { G.ph = ""; return; } G.ph = ph; G.t0 = Date.now(); G.end = Date.now() + (left || (ph === "hide" ? HIDE : HUNT)) * 1000; if (ph === "hunt") buzz([200, 80, 200]); }
+let warned = 0, pul = false;
+function clockUi() {
+  const ck = $("clk"), sy = $("say"), bc = $("bC"); if (!G.ph) { ck.hidden = bc.hidden = true; const w = G.o.m === "gps" && !S.set ? "Finding where you are…" : !others().length ? "Nobody else is here yet." : S.set && !others().some(q => q.s) ? "Nobody is sharing where they are right now." : ""; sy.hidden = !w; if (sy.textContent !== w) sy.textContent = w; return; } const I = me === G.hunter, m = mine() || {}, s = Math.max(0, Math.ceil((G.end - Date.now()) / 1000)); ck.hidden = sy.hidden = G.ph === "over"; const tx = (s / 60 | 0) + ":" + String(s % 60).padStart(2, "0"); if (ck.textContent !== tx) ck.textContent = tx;
+  bc.hidden = I || !!m.out || G.ph !== "hunt"; const p = pulse(), t = G.ph === "hide" ? (I ? "You're the hunter. Close your eyes and wait." : `Hide! ${nameOf(G.hunter)} is the hunter.`) : m.out ? "You're caught. You can see everyone now." : I ? (p ? "X-ray is ON" : `X-ray charging, ${Math.ceil((15000 - (Date.now() - G.t0) % 15000) / 1000)}`) : near(me, G.hunter) < 12 ? "The hunter is close!" : "Stay hidden. You'll see the hunter if they get close.";
+  if (sy.textContent !== t) sy.textContent = t; if (G.ph === "hunt" && I && p && !pul) buzz(80); pul = p; if (G.ph === "hunt" && !I && !m.out && near(me, G.hunter) < 12 && Date.now() - warned > 3000) { warned = Date.now(); buzz([40, 60, 40]); }
+  if (net.host && s <= 0) { if (G.ph === "hide") { hunt("hunt"); net.send({ t: "ph", ph: "hunt" }); } else if (G.ph === "hunt") finish(); }
+}
+$("bC").onclick = () => { if (net.host) caught(me); else net.send({ t: "out" }); };
+function caught(id) { const q = plr(id); if (!q || q.out || G.ph !== "hunt" || id === G.hunter) return; q.out = 1; net.send({ t: "got", id }); got(id); if ([...G.p.values()].every(z => z.out || z.id === G.hunter)) finish(); }
+function got(id) { const q = plr(id); if (q) { q.out = 1; toast(id === me ? "You're caught!" : q.n + " is caught!"); buzz(120); } }
+function finish() { const safe = [...G.p.values()].filter(q => !q.out && q.id !== G.hunter).map(q => q.id); net.send({ t: "over", safe }); over(safe); }
+function over(safe) { G.ph = "over"; $("bC").hidden = true; const w = me === G.hunter ? !safe.length : safe.includes(me); panel(`<h1>${w ? "You win!" : safe.length ? (safe.length === 1 ? esc(nameOf(safe[0])) + " got away!" : "The hiders win!") : esc(nameOf(G.hunter)) + " caught everyone!"}</h1><p>${safe.length ? "Never caught: " + safe.map(i => esc(nameOf(i))).join(", ") + "." : "Nobody got away this time."}</p>${net.host ? `<button class="go" id="ag">Back to the room</button>` : `<p>The host can start another one.</p>`}<button class="gh" id="cl">Keep looking around</button>`, () => { if ($("ag")) $("ag").onclick = () => { G.st = "lobby"; G.ph = ""; roster(); lobby(); }; }); }
+
+// ---------- the room ----------
+function quit(why) { if (net) { net.onEnd = null; net.leave(); } net = null; G = null; hidden = false; stopAll(); for (const i of ["hud", "bar", "say", "pn"]) $(i).hidden = true; g.clearRect(0, 0, W, H); try { history.replaceState(null, "", location.pathname + location.search.replace(/[?&]room=[^&]*/, "")); } catch (e) {} Nearby.menu(opts, why); }
+const blank = (id, n, c) => ({ id, n, c, x: 0, y: 0, la: null, lo: null, a: 0, f: 0, h: 0, w: 0, s: 0, on: 0, k: 0, at: Date.now(), out: 0 });
+function roster() { if (!net || !net.host) return; const p = [...G.p.values()].map(q => [q.id, q.n, q.c, q.out, q.id === me ? S.on ? 1 : 0 : q.on]); for (const id of net.peers.keys()) net.send({ t: "lob", you: id, p, o: G.o, st: G.st, h: G.hunter, ph: G.ph, left: G.ph ? Math.max(1, Math.round((G.end - Date.now()) / 1000)) : 0 }, { to: id }); net.setInfo(G.st === "lobby" ? "In the lobby" : "Looking around"); }
+const show = () => { if (!G) return; if (G.st === "lobby") lobby(); };
+function startHost(n) {
+  net = n; me = "host"; G = { st: "lobby", o: { m: "steps", g: "free" }, p: new Map([["host", blank("host", n.name, 0)]]), hunter: "", ph: "", t0: 0, end: 0 };
+  const add = (id, nm) => { if (plr(id)) return; const u = new Set([...G.p.values()].map(q => q.c)); const q = blank(id, nm, Math.max(0, COL.findIndex((_, i) => !u.has(i)))); if (G.ph === "hide" || G.ph === "hunt") q.out = 1; G.p.set(id, q); };
+  n.on((m, from) => { if (!G || !n.peers.has(from)) return; if (m.t === "hi") { add(from, n.peers.get(from)); roster(); show(); } else if (!plr(from)) return; else if (m.t === "p") { const q = plr(from), was = q.on; take(q, m); if (was !== q.on) { roster(); show(); } } else if (m.t === "out") caught(from); });
+  n.onJoin = (id, nm) => { add(id, nm); toast(nm + " joined"); roster(); show(); };
+  n.onLeave = (id, nm) => { if (!plr(id)) return; G.p.delete(id); toast(nm + " left"); roster(); show(); if (G.ph === "hide" || G.ph === "hunt") { if (id === G.hunter || G.p.size < 2 || [...G.p.values()].every(z => z.out || z.id === G.hunter)) finish(); } };
+  for (const [id, nm] of n.peers) add(id, nm); n.onEnd = quit; n.setInfo("In the lobby"); lobby();
+}
+function startGuest(n) {
+  net = n; me = ""; G = null; let heard = false; panel(`<h1>X-Ray</h1><p>Joining the room…</p>`, null, false); const hi = i => { if (heard || net !== n) return; if (i > 12) return quit("The host didn't answer."); n.send({ t: "hi" }); setTimeout(hi, 1200, i + 1); }; hi(0);
+  n.on(m => { if (net !== n || !m) return;
+    if (m.t === "lob") { if (!Array.isArray(m.p) || !m.o) return; heard = true; me = String(m.you); const first = !G, was = first ? "" : G.st, old = first ? new Map() : G.p; if (first) G = { st: "lobby", o: {}, p: old, hunter: "", ph: "", t0: 0, end: 0 }; const o = { m: m.o.m === "gps" ? "gps" : "steps", g: m.o.g === "hunt" ? "hunt" : "free" }; if (o.m === "gps" && S.on) { G.o = o; locate(); } G.o = o; G.p = new Map(m.p.slice(0, MAXP).map(q => { const id = String(q[0]), z = old.get(id) || blank(id, "", 0); z.n = Nearby.cleanName(q[1]) || "Player"; z.c = num(q[2], 0, 7, 0) | 0; z.out = q[3] ? 1 : 0; z.on = q[4] ? 1 : 0; return [id, z]; }));
+      if (m.st === "lobby") { G.st = "lobby"; G.ph = ""; lobby(); } else if (m.st === "set") { G.st = "set"; S.on ? showSet() : lobby(); } else if (first) { G.st = "live"; G.hunter = String(m.h || ""); if (m.ph && m.ph !== "over") hunt(m.ph === "hunt" ? "hunt" : "hide", true, num(m.left, 1, 600, 60)); live(); } else if (G.st === "live" && !S.on) lobby(); }
+    else if (!G) return; else if (m.t === "all") { if (Array.isArray(m.p)) for (const e of m.p.slice(0, MAXP)) { const q = plr(String(e[0])); if (q && q.id !== me && e[1]) take(q, e[1]); } } else if (m.t === "go") go(String(m.h || "")); else if (m.t === "ph") { if (G.st === "live") hunt("hunt"); } else if (m.t === "got") got(String(m.id)); else if (m.t === "over") { if (Array.isArray(m.safe)) over(m.safe.map(String)); } });
+  n.onEnd = quit; const k = setInterval(() => { if (net !== n) return clearInterval(k); if (G && G.st !== "live") tell(); }, 1000);
+}
+setInterval(() => { if (net && net.host && G && G.st !== "live") tell(); }, 1000);
+const opts = { id: "xray", title: "X-Ray", color: "#6fd8ff", help: "See where your friends are through the walls. Everyone joins the same room, and each phone shares where it is with that room only. For 2 to 8 people.", hostLabel: "Start a room", roomWord: "room", listed: false, solo: null, start: n => n.host ? startHost(n) : startGuest(n) };
+document.documentElement.style.setProperty("--nbg", "#05090d"); Nearby.menu(opts);
+</script></body></html>

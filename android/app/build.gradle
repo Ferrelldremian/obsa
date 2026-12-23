@@ -2,7 +2,7 @@ plugins { id "com.android.application"; id "org.jetbrains.kotlin.android" }
 android {
     namespace "net.drex.nearby"
     compileSdk 34
-    defaultConfig { applicationId "net.drex.nearby"; minSdk 26; targetSdk 34; versionCode 16; versionName "2.2"; testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    defaultConfig { applicationId "net.drex.nearby"; minSdk 26; targetSdk 34; versionCode 17; versionName "2.3"; testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // the x86 copy is only for testing in an emulator
         ndk { abiFilters(*(project.hasProperty("emulator") ? ["x86_64"] : ["arm64-v8a"])) } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
@@ -16,7 +16,7 @@ dependencies {
     androidTestImplementation "androidx.test.ext:junit:1.2.1"
 }
 tasks.register("copyGames", Copy) {
-    from("../../games") { include "nearby.html", "nearby.js", "dungeon.html", "table.html", "line.html", "radio.html", "screen.html", "chat.html", "placemap.html", "guess.html", "places.js", "tamarind.js", "tamarind_nav.js", "route.js", "real3d.js"; into "games" }
+    from("../../games") { include "nearby.html", "nearby.js", "dungeon.html", "table.html", "line.html", "radio.html", "screen.html", "chat.html", "placemap.html", "guess.html", "xray.html", "places.js", "tamarind.js", "tamarind_nav.js", "route.js", "real3d.js"; into "games" }
     from("../../vendor") { include "supabase.js", "qrcode.js"; into "vendor" }
     from("../../cards") { include "werewolf-0.webp", "minion-0.webp", "seer-0.webp", "robber-0.webp", "troublemaker-0.webp", "drunk-0.webp", "insomniac-0.webp", "hunter-0.webp", "tanner-0.webp", "villager-0.webp"; into "cards" }
     into "$buildDir/games"

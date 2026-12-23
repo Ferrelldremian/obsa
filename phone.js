@@ -1168,6 +1168,7 @@ const Phone = (() => {
     vaultbreakers: '<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/><path d="M12 7.5l1.3 2.8 3 .4-2.2 2.1.6 3-2.7-1.5-2.7 1.5.6-3-2.2-2.1 3-.4z" class="h"/>',
     torches: '<path d="M12 1c1 3 5 5 5 9a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-2-1-4 1-8z"/><path d="M9.500 16h5l-1.200 7h-2.600z" class="h"/>',
     dungeon: '<path d="M3 21V9l3-2 2 2V6l4-3 4 3v3l2-2 3 2v12h-6v-5a3 3 0 00-6 0v5z"/><circle cx="12" cy="9" r="1.800" class="hole"/>',
+    xray: '<path d="M2 8V3.500A1.500 1.500 0 013.500 2H8M16 2h4.500A1.500 1.500 0 0122 3.500V8M22 16v4.500a1.500 1.500 0 01-1.500 1.500H16M8 22H3.500A1.500 1.500 0 012 20.500V16" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><circle cx="12" cy="7.500" r="2.600"/><path d="M12 11v7M8 12.500h8M8.700 15.300h6.600M9.500 19.500L12 17.500l2.500 2" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/>',
     guess: '<path d="M12 1.500a7 7 0 00-7 7c0 5 7 14 7 14s7-9 7-14a7 7 0 00-7-7z"/><path d="M9.800 7a2.200 2.200 0 114 1.200c-.7.8-1.700 1-1.700 2.300M12.100 13v.1" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="1.900" stroke-linecap="round"/>',
     placemap: '<path d="M3 15l9-4.500 9 4.500-9 4.500z" class="h"/><path d="M12 1.500a5 5 0 00-5 5c0 3.500 5 8.500 5 8.500s5-5 5-8.500a5 5 0 00-5-5z"/><circle cx="12" cy="6.500" r="1.800" class="hole"/>',
     faces: '<circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="9.5" r="1.5" class="hole"/><circle cx="15.5" cy="9.5" r="1.5" class="hole"/><path d="M7.5 14c2.5 3 6.5 3 9 0" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>',
@@ -1204,6 +1205,7 @@ const Phone = (() => {
     { id: "screen", name: "Big Screen", c: "#b5502c", d: "Play on a TV with phones as gamepads", tag: "1-7 PHONES" },
     { id: "chat", name: "Nearby Chat", c: "#15795a", d: "Message with no signal, and friend alerts", tag: "2-8 PEOPLE" },
     { id: "dungeon", name: "Dungeon Party", c: "#b4531a", d: "Drop into a friend's dungeon and fight together", tag: "2-8 PLAYERS" },
+    { id: "xray", name: "X-Ray", c: "#0d5f7f", d: "See where your friends are through the walls, or play a hunt", tag: "2-8 PEOPLE" },
     { id: "guess", name: "Where in Tamarind", c: "#0f6b52", d: "Dropped somewhere in the mall. Guess the spot, closest wins", tag: "2-8 PLAYERS" },
     { id: "placemap", name: "Place Map", c: "#17795a", d: "See everyone on one map, in 2D or 3D", tag: "2-8 PEOPLE" },
   ];
