@@ -676,7 +676,7 @@ task.spawn(function()
 	mpanel.Parent = gui
 	fitScale(mpanel, 460, 420)
 	label(mpanel, "GAME MODES", UDim2.new(0, 260, 0, 34), UDim2.new(0, 14, 0, 6), 24, Color3.fromRGB(200, 150, 255), Enum.Font.GothamBlack).TextXAlignment = Enum.TextXAlignment.Left
-	label(mpanel, "Pick one - everyone votes. Needs 2+ players.", UDim2.new(1, -28, 0, 18), UDim2.new(0, 14, 0, 40), 13, Color3.fromRGB(190, 190, 200), Enum.Font.Gotham).TextXAlignment = Enum.TextXAlignment.Left
+	label(mpanel, "Pick one. If friends are here, everyone votes.", UDim2.new(1, -28, 0, 18), UDim2.new(0, 14, 0, 40), 13, Color3.fromRGB(190, 190, 200), Enum.Font.Gotham).TextXAlignment = Enum.TextXAlignment.Left
 	local mclose = button(mpanel, "✖", UDim2.new(0, 34, 0, 34), UDim2.new(1, -44, 0, 8), Color3.fromRGB(180, 50, 50))
 	mclose.Activated:Connect(function() mpanel.Visible = false end)
 	modesBtn.Activated:Connect(function() mpanel.Visible = not mpanel.Visible end)
@@ -706,7 +706,7 @@ task.spawn(function()
 			local d = label(row, bits[3], UDim2.new(1, -150, 0, 30), UDim2.new(0, 50, 0, 25), 12, Color3.fromRGB(190, 190, 200), Enum.Font.Gotham)
 			d.TextXAlignment = Enum.TextXAlignment.Left
 			d.TextYAlignment = Enum.TextYAlignment.Top
-			local go = button(row, "Vote", UDim2.new(0, 80, 0, 36), UDim2.new(1, -90, 0.5, -18), BLUE)
+			local go = button(row, "Play", UDim2.new(0, 80, 0, 36), UDim2.new(1, -90, 0.5, -18), BLUE)
 			go.Activated:Connect(function()
 				modeRemote:FireServer("propose", bits[1])
 				mpanel.Visible = false
