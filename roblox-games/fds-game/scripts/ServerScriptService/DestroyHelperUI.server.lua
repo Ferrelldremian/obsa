@@ -1585,8 +1585,8 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------------
--- GAME MODES  -- tap "Modes", pick one, everyone votes. Needs 2+ players.
---   Hide and Seek, Prop Hunt, Hunter, Zombie Infection, Floor is Lava, Tag
+-- GAME MODES  -- tap "Modes", pick one, everyone votes.
+--   Alone or together: Zombie Night, Star Hunt, Floor is Lava. 2+ players: Hide and Seek, Prop Hunt, Hunter, Zombie Infection, Floor is Lava, Tag
 -- During a mode: no teleports, no spawning, builder only in Floor is Lava.
 -- Rounds are played on the original map (the endless world is off limits).
 ---------------------------------------------------------------------
@@ -1603,14 +1603,17 @@ task.spawn(function()
 	statusValue.Name = "FDModeStatus"
 	statusValue.Parent = ReplicatedStorage
 
+	-- min: how many players it needs (2 if it doesn't say)
 	local MODES = {
-		{ name = "Hide and Seek", icon = "🙈", time = 180, hide = 30, desc = "Seekers count to 30, then find everyone. Found hiders join the seekers." },
-		{ name = "Prop Hunt", icon = "🗑", time = 180, hide = 30, desc = "Hiders turn into props. Hunters shoot props - but missing hurts." },
-		{ name = "Hunter", icon = "🎯", time = 150, hide = 10, desc = "One hunter with a rifle. Everyone else runs and hides." },
-		{ name = "Zombie Infection", icon = "🧟", time = 180, hide = 8, desc = "Zombies infect by touch. Humans have blasters. Survive!" },
-		{ name = "Floor is Lava", icon = "🌋", time = 150, hide = 0, desc = "The lava rises. Climb buildings or build up to survive." },
-		{ name = "Tag", icon = "🏃", time = 120, hide = 3, desc = "Don't be IT. Whoever was IT the least time wins." },
-		{ name = "Murder Mystery", icon = "🔪", time = 180, hide = 6, desc = "One secret Murderer, one secret Sheriff. Act innocent, read people, don't shoot the wrong one." },
+		{ name = "Zombie Night", icon = "🌙", time = 270, hide = 5, min = 1, desc = "Alone or together. Blast 6 waves of zombies. Each wave is bigger." },
+		{ name = "Star Hunt", icon = "⭐", time = 120, hide = 0, min = 1, desc = "Alone or together. Stars are hidden all over the map. Grab them before time runs out!" },
+		{ name = "Hide and Seek", icon = "🙈", time = 180, hide = 30, desc = "2+ players. Seekers count to 30, then find everyone. Found hiders join the seekers." },
+		{ name = "Prop Hunt", icon = "🗑", time = 180, hide = 30, desc = "2+ players. Hiders turn into props. Hunters shoot props - but missing hurts." },
+		{ name = "Hunter", icon = "🎯", time = 150, hide = 10, desc = "2+ players. One hunter with a rifle. Everyone else runs and hides." },
+		{ name = "Zombie Infection", icon = "🧟", time = 180, hide = 8, desc = "2+ players. Zombies infect by touch. Humans have blasters. Survive!" },
+		{ name = "Floor is Lava", icon = "🌋", time = 150, hide = 0, min = 1, desc = "Alone or together. The lava rises. Climb buildings or build up to survive." },
+		{ name = "Tag", icon = "🏃", time = 120, hide = 3, desc = "2+ players. Don't be IT. Whoever was IT the least time wins." },
+		{ name = "Murder Mystery", icon = "🔪", time = 180, hide = 6, desc = "2+ players. One secret Murderer, one secret Sheriff. Act innocent, read people, don't shoot the wrong one." },
 	}
 	local byName = {}
 	local menu = {}
@@ -1902,6 +1905,220 @@ task.spawn(function()
 		return ra and rb and (ra.Position - rb.Position).Magnitude <= dist
 	end
 
+	-- Zombie Night: computer zombies, so one player is enough ------------
+	local function groundAt(x, z, fromY) -- the first solid thing under a point
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { box }
+		return workspace:Raycast(Vector3.new(x, fromY, z), Vector3.new(0, -400, 0), params)
+	end
+	local function makeZombie(at, hp, speed, big)
+		local m = Instance.new("Model")
+		m.Name = big and "Big Zombie" or "Zombie"
+		local k = big and 1.6 or 1
+		local root = Instance.new("Part")
+		root.Name, root.Size, root.Transparency = "HumanoidRootPart", Vector3.new(2, 2, 1) * k, 1
+		root.CFrame = CFrame.new(at + Vector3.new(0, 3 * k, 0))
+		root.Parent = m
+		local function limb(name, size, off, color)
+			local p = Instance.new("Part")
+			p.Name, p.Size, p.Color, p.Material = name, size * k, color, Enum.Material.SmoothPlastic
+			p.CanCollide, p.Massless = false, true
+			p.CFrame = root.CFrame * CFrame.new(off * k)
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1, w.Parent = root, p, p
+			p.Parent = m
+			return p
+		end
+		local skin, shirt, jeans = Color3.fromRGB(110, 170, 90), Color3.fromRGB(90, 70, 110), Color3.fromRGB(50, 60, 90)
+		limb("Torso", Vector3.new(2, 2, 1), Vector3.zero, shirt)
+		local head = limb("Head", Vector3.new(1.3, 1.3, 1.3), Vector3.new(0, 1.65, 0), skin)
+		for _, s in ipairs({ -1, 1 }) do
+			limb("Arm", Vector3.new(0.9, 0.9, 2.2), Vector3.new(s * 1.45, 0.5, -1), skin)
+			limb("Leg", Vector3.new(0.95, 2, 1), Vector3.new(s * 0.5, -2, 0), jeans)
+			limb("Eye", Vector3.new(0.3, 0.3, 0.1), Vector3.new(s * 0.3, 1.75, -0.67), Color3.fromRGB(255, 60, 60)).Material = Enum.Material.Neon
+		end
+		local hum = Instance.new("Humanoid")
+		hum.RigType, hum.HipHeight, hum.RequiresNeck, hum.BreakJointsOnDeath = Enum.HumanoidRigType.R15, 2 * k, false, false
+		hum.MaxHealth, hum.Health, hum.WalkSpeed = hp, hp, speed
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		hum.Parent = m
+		m.PrimaryPart = root
+		-- a health bar over the head
+		local bar = Instance.new("BillboardGui")
+		bar.Size, bar.StudsOffset, bar.MaxDistance = UDim2.fromScale(3 * k, 0.35), Vector3.new(0, 1.6 * k, 0), 120
+		bar.Parent = head
+		local back = Instance.new("Frame")
+		back.Size, back.BackgroundColor3, back.BorderSizePixel = UDim2.fromScale(1, 1), Color3.fromRGB(30, 30, 30), 0
+		back.Parent = bar
+		local fill = Instance.new("Frame")
+		fill.Size, fill.BackgroundColor3, fill.BorderSizePixel = UDim2.fromScale(1, 1), Color3.fromRGB(110, 230, 90), 0
+		fill.Parent = back
+		hum.HealthChanged:Connect(function(h) fill.Size = UDim2.fromScale(math.clamp(h / hp, 0, 1), 1) end)
+		m.Parent = workspace
+		pcall(function() root:SetNetworkOwner(nil) end)
+		return { m = m, root = root, hum = hum, big = big, stuck = 0, last = at, bite = 0, pathAt = 0 }
+	end
+	local WAVES = 6
+	local function spawnZombie(d)
+		local list = withRole("Human")
+		if #list == 0 then return end
+		local p = rootOf(list[math.random(1, #list)]).Position
+		local floor = FDShared.groundY or 0
+		local at = spawnSpot().Position - Vector3.new(0, 5, 0)
+		for _ = 1, 14 do -- on the street, not on a roof, and not right on top of anyone
+			local a, far = math.random() * 6.283, math.random(38, 75)
+			local x, z = p.X + math.cos(a) * far, p.Z + math.sin(a) * far
+			if inArea(Vector3.new(x, 0, z)) then
+				local hit = groundAt(x, z, math.max(p.Y, floor) + 60)
+				if hit and math.abs(hit.Position.Y - floor) < 5 then at = hit.Position break end
+			end
+		end
+		local big = d.wave % 3 == 0 and d.toCome == 1
+		local z = makeZombie(at, big and 250 + 60 * round.count or 30 + d.wave * 8, big and 9 or 8 + d.wave, big)
+		d.zombies[z] = true
+	end
+	LOGIC["Zombie Night"] = {
+		setup = function(list)
+			for _, p in ipairs(list) do setRole(p, "Human") end
+			round.data = { zombies = {}, wave = 0, toCome = 0, nextAt = 0, kos = {} }
+		end,
+		tick = function()
+			local d, now = round.data, os.clock()
+			local people = withRole("Human")
+			if #people == 0 then
+				for _, p in ipairs(Players:GetPlayers()) do if role(p) == "Human" then return nil end end -- still coming back
+				return LOGIC["Zombie Night"].allOut(), nil
+			end
+			if now < round.hideUntil then d.note = "Get ready!" return nil end
+			local left = 0
+			for z in pairs(d.zombies) do
+				if z.hum.Health <= 0 or not z.root.Parent or z.root.Position.Y < (FDShared.groundY or 0) - 60 then
+					d.zombies[z] = nil
+					if z.root.Parent then
+						for _, p in ipairs(z.m:GetDescendants()) do if p:IsA("BasePart") and p ~= z.root then p.Color = Color3.fromRGB(60, 90, 55) p.Transparency = 0.4 end end
+						z.root.CanCollide = false
+					end
+					game:GetService("Debris"):AddItem(z.m, 0.6)
+				else left += 1 end
+			end
+			if d.toCome == 0 and left == 0 then
+				if d.wave >= WAVES then return "🌙 You survived all " .. WAVES .. " waves!", "Human" end
+				d.wave += 1
+				d.toCome = 3 + math.floor(d.wave * 1.6) + (round.count - 1) * 2
+				d.nextAt = now + (d.wave == 1 and 0 or 4)
+				for _, p in ipairs(people) do local h = humOf(p) h.Health = math.min(h.MaxHealth, h.Health + 40) end
+				announce("🌙 WAVE " .. d.wave .. (d.wave % 3 == 0 and "  -  a BIG one is coming!" or ""), Color3.fromRGB(150, 255, 130))
+			end
+			if d.toCome > 0 and now >= d.nextAt and left < 12 then
+				spawnZombie(d)
+				d.toCome -= 1
+				d.nextAt = now + 0.7
+			end
+			for z in pairs(d.zombies) do
+				local me = z.root.Position
+				local best, far = nil, math.huge
+				for _, p in ipairs(people) do local q = (rootOf(p).Position - me).Magnitude if q < far then best, far = p, q end end
+				if best then
+					local goal = rootOf(best).Position
+					if far > 12 and now > z.pathAt then -- walk round buildings
+						z.pathAt = now + 1 + math.random() * 0.5
+						task.spawn(function()
+							local path = game:GetService("PathfindingService"):CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = true })
+							local ok = pcall(function() path:ComputeAsync(me, goal) end)
+							z.path = ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or nil
+							z.step = 2
+						end)
+					end
+					local go = goal
+					if far > 12 and z.path and z.path[z.step] then
+						local q = z.path[z.step]
+						if (Vector3.new(q.Position.X, me.Y, q.Position.Z) - me).Magnitude < 4 then z.step += 1 q = z.path[z.step] end
+						if q then go = q.Position if q.Action == Enum.PathWaypointAction.Jump then z.hum.Jump = true end end
+					end
+					z.hum:MoveTo(go)
+					if (me - z.last).Magnitude < 0.4 and far > 6 then z.stuck += 1 if z.stuck > 4 then z.stuck = 0 z.hum.Jump = true end else z.stuck = 0 end
+					z.last = me
+					if far < (z.big and 7.5 or 5) and now > z.bite then
+						z.bite = now + 1.2
+						humOf(best):TakeDamage(z.big and 25 or 10)
+					end
+				end
+			end
+			d.note = "Wave " .. d.wave .. " of " .. WAVES .. "  Zombies: " .. left + d.toCome
+			return nil
+		end,
+		timeUp = function() return "Morning came on wave " .. round.data.wave .. " of " .. WAVES .. ". So close!", nil end,
+		died = function() return "The zombies got you!" end,
+		allOut = function() return "The zombies win on wave " .. math.max(1, round.data.wave) .. " of " .. WAVES end,
+		cleanup = function() for z in pairs(round.data.zombies or {}) do z.m:Destroy() end end,
+	}
+
+	-- Star Hunt ----------------------------------------------------------
+	LOGIC["Star Hunt"] = {
+		setup = function(list)
+			for _, p in ipairs(list) do setRole(p, "Player") end
+			local mn, mx = FDShared.mapMin or Vector3.new(-200, 0, -200), FDShared.mapMax or Vector3.new(200, 0, 200)
+			local floor, c = FDShared.groundY or 0, spawnSpot().Position
+			local d = { stars = {}, got = {}, total = 12 + (#list - 1) * 4 }
+			round.data = d
+			for i = 1, d.total do
+				local at
+				for _ = 1, 20 do -- near enough to run to, and somewhere you can stand
+					local a, far = math.random() * 6.283, 20 + math.random() * 160
+					local x, z = math.clamp(c.X + math.cos(a) * far, mn.X + 5, mx.X - 5), math.clamp(c.Z + math.sin(a) * far, mn.Z + 5, mx.Z - 5)
+					local hit = groundAt(x, z, floor + 45)
+					if hit and hit.Position.Y > floor - 6 and hit.Position.Y < floor + 22 and hit.Normal.Y > 0.7 then at = hit.Position break end
+				end
+				at = at or c + Vector3.new(i * 3 - 18, -4, 12)
+				local s = Instance.new("Part")
+				s.Name, s.Shape, s.Size, s.Material, s.Color = "Star", Enum.PartType.Ball, Vector3.new(3, 3, 3), Enum.Material.Neon, Color3.fromRGB(255, 215, 60)
+				s.Anchored, s.CanCollide, s.CanQuery = true, false, false
+				s.CFrame = CFrame.new(at + Vector3.new(0, 3, 0))
+				local glow = Instance.new("PointLight")
+				glow.Color, glow.Range, glow.Brightness = s.Color, 14, 3
+				glow.Parent = s
+				local tag = Instance.new("BillboardGui") -- seen through walls, so nobody is stuck on the last one
+				tag.Size, tag.AlwaysOnTop, tag.MaxDistance = UDim2.fromOffset(26, 26), true, 110
+				tag.Parent = s
+				local t = Instance.new("TextLabel")
+				t.Size, t.BackgroundTransparency, t.TextScaled, t.Text = UDim2.fromScale(1, 1), 1, true, "⭐"
+				t.Parent = tag
+				s.Parent = workspace
+				d.stars[s] = true
+			end
+		end,
+		tick = function()
+			local d, left = round.data, 0
+			for s in pairs(d.stars) do
+				local taken
+				for _, p in ipairs(withRole("Player")) do if (rootOf(p).Position - s.Position).Magnitude < 6 then taken = p break end end
+				if taken then
+					d.stars[s] = nil
+					s:Destroy()
+					d.got[taken] = (d.got[taken] or 0) + 1
+					tell(taken, "⭐ " .. d.got[taken] .. (d.got[taken] == 1 and " star" or " stars"), Color3.fromRGB(255, 220, 80))
+				else left += 1 end
+			end
+			d.note = "Stars left: " .. left
+			if left == 0 then return LOGIC["Star Hunt"].best("All the stars are found! ", true) end
+			return nil
+		end,
+		best = function(text, all)
+			local d, top, n = round.data, nil, 0
+			for p, k in pairs(d.got) do if p.Parent == Players and k > n then top, n = p, k end end
+			if not top then return text .. "Nobody found a star.", nil end
+			if round.count < 2 then -- alone, you have to find every one to win
+				if all then addWin(top) return "⭐ You found all " .. d.total .. " stars in " .. math.floor(os.clock() - round.started) .. " seconds!", nil end
+				return text .. "You found " .. n .. " of " .. d.total .. ".", nil
+			end
+			addWin(top)
+			return text .. top.DisplayName .. " wins with " .. n .. "!", nil
+		end,
+		timeUp = function() return LOGIC["Star Hunt"].best("Time's up! ", false) end,
+		cleanup = function() for s in pairs(round.data.stars or {}) do s:Destroy() end end,
+	}
+
 	-- Hide and Seek -----------------------------------------------------
 	LOGIC["Hide and Seek"] = {
 		setup = function(list)
@@ -2030,6 +2247,7 @@ task.spawn(function()
 		end,
 		timeUp = function() return "Survivors win!", "Player" end,
 		died = function() return "You fell in the lava!" end,
+		allOut = function() return "The lava got everyone!" end,
 		cleanup = function()
 			if round.data.lava then round.data.lava:Destroy() end
 			FDShared.allowBuild = false
@@ -2251,7 +2469,7 @@ task.spawn(function()
 			if p.Character then table.insert(list, p) end
 		end
 		round.count = #list
-		if #list < 2 then
+		if #list < (mode.min or 2) then
 			announce("Not enough players for " .. modeName, Color3.fromRGB(255, 120, 120))
 			round = nil
 			FDShared.roundActive, FDShared.roundMode = false, nil
@@ -2322,7 +2540,7 @@ task.spawn(function()
 			end
 			local parts = {}
 			for _, r in ipairs(counts) do table.insert(parts, r .. "s: " .. seen[r]) end
-			statusValue.Value = ("%s %s  ·  %s %d:%02d  ·  %s"):format(mode.icon, modeName:upper(), hiding and "Hiding" or "Time", left // 60, left % 60, table.concat(parts, "  "))
+			statusValue.Value = ("%s %s  ·  %s %d:%02d  ·  %s"):format(mode.icon, modeName:upper(), hiding and (mode.min and "Starts in" or "Hiding") or "Time", left // 60, left % 60, round.data.note or table.concat(parts, "  "))
 
 			if okTick and result then
 				endRound(result, winnerRole)
@@ -2334,7 +2552,7 @@ task.spawn(function()
 				return
 			end
 			if #participants() < 1 then
-				endRound("Everyone left", nil)
+				endRound(logic.allOut and logic.allOut() or "Everyone left", nil)
 				return
 			end
 		end
@@ -2401,8 +2619,8 @@ task.spawn(function()
 		if cmd == "propose" and type(a) == "string" and byName[a] then
 			if round then tell(player, "A round is already running") return end
 			if vote then tell(player, "A vote is already happening") return end
-			if #Players:GetPlayers() < 2 then tell(player, "Game modes need at least 2 players - invite a friend!") return end
-			if lastProposal[player] and os.clock() - lastProposal[player] < 45 then tell(player, "Wait a bit before starting another vote") return end
+			if #Players:GetPlayers() < (byName[a].min or 2) then tell(player, a .. " needs 2 players. Alone, try Zombie Night, Star Hunt or Floor is Lava!") return end
+			if #Players:GetPlayers() > 1 and lastProposal[player] and os.clock() - lastProposal[player] < 45 then tell(player, "Wait a bit before starting another vote") return end
 			lastProposal[player] = os.clock()
 			vote = { mode = a, yes = { [player] = true }, no = {}, endsAt = os.clock() + 15 }
 			remote:FireAllClients("vote", a, player.DisplayName, 15, byName[a].desc)
