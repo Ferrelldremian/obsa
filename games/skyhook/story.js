@@ -2,8 +2,31 @@
 (function (root) {
   const WHO = { dot: ["DOT", "#ffd23f"], wren: ["WREN", "#ffffff"], vale: ["CAPTAIN VALE", "#ff6f4f"], tin: ["TIN CREW", "#9fd3e6"], mar: ["DR MARLOW, ON TAPE", "#7fe3c4"] };
   const L = {
-    // 1. the runway
-    a0: ["dot", "Evening, Wren. See the fat plane at the end of the runway? That's Goliath."],
+    // 1. the gala
+    n0: ["dot", "Good evening, Wren. You look expensive."],
+    n1: ["wren", "I look like a waiter. Where am I going, Dot?"],
+    n2: ["dot", "That villa belongs to Captain Vale. His flight plan is in the vault. I want it."],
+    n3: ["dot", "Stay out of their sight. If you get behind one, take him down quietly."],
+    n4: ["dot", "The casino. Everyone in here is armed, even the ones holding drinks."],
+    n5: ["dot", "Lasers. Watch the rhythm. Jump the low ones."],
+    n6: ["vale", "A courier, in my house. Ace, Deuce. See our guest out."],
+    n7: ["dot", "One throws, one charges. Let the big one miss, then hit him."],
+    n8: ["dot", "Out of the window! There's a wire. Trust me."],
+    n9: ["wren", "I hate it when you say that."],
+    n10: ["dot", "Got you a motorbike. It's stolen. Everything's stolen. Drive!"],
+    // 2. the chase
+    o0: ["dot", "Goliath takes off at sunset. You've got one road and ten minutes."],
+    o1: ["wren", "And three friends behind me."],
+    o2: ["dot", "Then shoot them. Politely."],
+    o3: ["dot", "Big van up ahead. It's dropping mines."],
+    o4: ["dot", "Small problem. The bridge is out."],
+    o5: ["wren", "That is not a small problem!"],
+    o6: ["wren", "I made it! Two more vans. Of course."],
+    o7: ["dot", "Helicopter! When it drops low, hook it and pull!"],
+    o8: ["wren", "Did you see that? Dot, tell me you saw that."],
+    o9: ["dot", "I saw it. There's the airfield. Now, quietly."],
+    // 3. the runway
+    a0: ["dot", "See the fat plane at the end of the runway? That's Goliath."],
     a1: ["wren", "It's the size of a town. What are we stealing?"],
     a2: ["dot", "Not stealing. Collecting. One small box, number nineteen."],
     a3: ["dot", "Walk up to the gate. And try to look like a crate."],
@@ -14,6 +37,8 @@
     a8: ["dot", "Uh, Wren? Goliath's engines just started. It's leaving early!"],
     a9: ["wren", "Then I'm catching it. Which ring?"],
     a10: ["dot", "The tower, then the tail ramp. Go, go, go!"],
+    a12: ["dot", "What is that? Wren, that gate just stood up."],
+    a13: ["dot", "Jump over the beam. When its chest opens, that's your chance. Hook it!"],
     a11: ["wren", "I'm on. I think I left my stomach on the runway."],
     // 2. the belly
     b0: ["dot", "You're in the belly. Box nineteen is in the vault at the front."],
@@ -22,7 +47,7 @@
     b3: ["dot", "Good. There's a rifle in the next bay. Say thank you to the nice robots."],
     b4: ["wren", "The lights just went out."],
     b5: ["dot", "That wasn't me. Drones. Listen for the buzzing."],
-    b6: ["dot", "Something big is walking around in there. When it lifts its fists, move."],
+    b6: ["dot", "That's the Foreman. He can't steer. Make him run into something."],
     b7: ["dot", "This is it. Stand by the vault and I'll work the lock."],
     b8: ["dot", "Almost. They heard it. Hold them off!"],
     b9: ["wren", "Dot. The box is empty."],
@@ -40,6 +65,7 @@
     c7: ["dot", "Last one! Keep going to the front."],
     c8: ["vale", "You're good. She picked well. She always does."],
     c9: ["dot", "He's sealed the front hatch. New plan. You see those little planes?"],
+    c11: ["dot", "That's the Hornet. Vale's own helicopter. Knock it out of my sky."],
     c10: ["wren", "No. No, Dot. Absolutely not."],
     // 4. plane to plane
     d0: ["dot", "Go around, plane to plane, and come in through his window."],
@@ -50,6 +76,7 @@
     d5: ["wren", "Dot. Is that true?"],
     d6: ["dot", "Yes. But he left out the why. Please, just get to the window."],
     d7: ["dot", "The tanker won't sink. Catch your breath. Then shoot something."],
+    d9: ["dot", "Two jetpacks, straight at you. Wait for one to dive, then hook it."],
     d8: ["wren", "I see his window. I'm coming in."],
     // 5. the cockpit
     e0: ["vale", "Mind the glass."],
@@ -79,6 +106,8 @@
     i2: ["dot", "Bits of plane coming past. Steer around them!"],
     i3: ["dot", "There's the parachute! Get under it, get under it!"],
     i4: ["dot", "Got it. Pull, Wren, pull!"],
+    i5: ["vale", "You think I don't own a parachute? Give me that box!"],
+    i6: ["wren", "Goodbye, Captain."],
     j0: ["wren", "No radio. Just wind. All right. Find the parachute."],
     j1: ["vale", "Tin crew, if you see a courier falling, wave."],
     j3: ["wren", "There. There it is!"],
@@ -93,7 +122,7 @@
     m2: ["wren", "So. You can go anywhere now."],
     m3: ["dot", "I know. I'd like to stay on dispatch, if the job's still open."],
     m4: ["dot", "Oh, and Wren? There's a train. Tonight. It's enormous."],
-    // the ten tapes
+    // the twelve tapes
     t1: ["mar", "Tape one. She flew her first plane today. She asked me if clouds hurt."],
     t2: ["mar", "Tape two. The crew call her the autopilot. She'd like to be called Dot."],
     t3: ["mar", "Tape three. Captain Vale runs the fleet now. He doesn't say please to her."],
@@ -103,11 +132,13 @@
     t7: ["mar", "Tape seven. She said no. A machine said no to him."],
     t8: ["mar", "Tape eight. She put all four planes in the sea instead. Nobody was on them. Nobody was hurt."],
     t9: ["mar", "Tape nine. He'll come for the switch now. So I left the door open for her, and she ran."],
+    t11: ["mar", "Tape eleven. Vale sent me flowers. The card said, nobody quits."],
+    t12: ["mar", "Tape twelve. She asked me what a birthday is. So I gave her one. It's today."],
     t10: ["mar", "Tape ten. If you find her, don't tell her what to do. Ask her what she wants."],
     // short shouts
     x1: ["tin", "Contact."], x2: ["tin", "There. There. There."], x3: ["tin", "Remove the courier."], x4: ["tin", "Oh no."], x5: ["tin", "Falling."],
     y1: ["dot", "Wren! Up you get. I've put you back a bit."], y2: ["dot", "That looked like it hurt. Again?"], y3: ["dot", "I caught you. Barely. Go again."], y4: ["wren", "Ow. Okay. Again."],
   };
-  const SUB = ["The Runway", "The Belly", "The Roof", "Plane to Plane", "The Captain", "The Long Fall"];
+  const SUB = ["The Gala", "The Chase", "The Runway", "The Belly", "The Roof", "Plane to Plane", "The Captain", "The Long Fall"];
   const API = { WHO, L, SUB }; if (typeof module !== "undefined") module.exports = API; else root.SkyStory = API;
 })(typeof window !== "undefined" ? window : globalThis);
