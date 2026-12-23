@@ -1,0 +1,1894 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000001"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-1000</float></Properties></Item><Item class="Lighting" referent="RBX00000006"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">14:30:00</string><float name="Brightness">2.6</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.6039</R><G>0.5804</G><B>0.6745</B></Color3><Color3 name="OutdoorAmbient"><R>0.7059</R><G>0.7686</G><B>0.8471</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000002"><Properties><string name="Name">Atmosphere</string><float name="Density">0.24</float><float name="Offset">0.2</float><float name="Haze">1.1</float><float name="Glare">0.2</float><Color3 name="Color"><R>0.7843</R><G>0.9020</G><B>1.0000</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000003"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX00000004"><Properties><string name="Name">Bloom</string><float name="Intensity">0.55</float><float name="Size">26</float><float name="Threshold">1.35</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000005"><Properties><string name="Name">Rays</string><float name="Intensity">0.09</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000B"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000A"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Cats vs Dogs: every weapon, game mode and pet. Change numbers here to change the game.
+local D = {}
+local K, W, G, Y, R, B, P, O = "20242e", "ffffff", "8d99a8", "ffd23f", "ff4b4b", "4b8dff", "ff8ac4", "ff9130"
+local function N(n, f) local o = {} for i = 0, n - 1 do for _, q in ipairs(f(i)) do table.insert(o, q) end end return o end
+local function join(...) local o = {} for _, l in ipairs({ ... }) do for _, q in ipairs(l) do table.insert(o, q) end end return o end
+
+---------------------------------------------------------------- weapons
+-- kind: melee swings, gun shoots something that flies, ray hits at once, lob explodes
+-- t: 1 common, 2 rare, 3 epic. Both chests always give the same rarity, so nobody is just luckier
+-- rate: seconds between hits. knock: how far it pushes. clip: shots before reloading. m: the model, held at 0,0,0 and pointing to -z
+D.WEAPONS = {
+	{ id = "paws", n = "Paws", kind = "melee", t = 0, dmg = 10, rate = 0.42, range = 8, knock = 14, d = "Always with you", m = {} },
+	{ id = "claws", n = "Claw Gloves", kind = "melee", t = 1, dmg = 14, rate = 0.26, range = 8.5, knock = 8, d = "Very fast scratches", m = join({ { "b", 0, 0, 0, 0.9, 0.7, 0.9, P } }, N(3, function(i) return { { "k", (i - 1) * 0.3, 0.1, -0.95, 0.2, 1.2, 0.2, "e8edf3", -1.571, 0, 0, "m" } } end)) },
+	{ id = "bone", n = "Bone Club", kind = "melee", t = 1, dmg = 25, rate = 0.55, range = 9.5, knock = 36, d = "A solid whack", m = { { "c", 0, 0, -1.4, 0.45, 3.2, 0.45, "fff6e4", 1.571 }, { "s", 0.26, 0, -3, 0.75, 0.75, 0.75, "fff6e4" }, { "s", -0.26, 0, -3, 0.75, 0.75, 0.75, "fff6e4" }, { "s", 0.2, 0, 0.2, 0.55, 0.55, 0.55, "fff6e4" }, { "s", -0.2, 0, 0.2, 0.55, 0.55, 0.55, "fff6e4" } } },
+	{ id = "stick", n = "Fetch Stick", kind = "melee", t = 1, dmg = 19, rate = 0.48, range = 14, knock = 22, d = "The longest reach", m = { { "c", 0, 0, -1.9, 0.32, 6, 0.32, "8a5a3c", 1.571, 0, 0, "w" }, { "k", 0, 0, -5.2, 0.6, 1, 0.6, "c98b52", -1.571 }, { "s", 0.3, 0.3, -3.4, 0.7, 0.2, 0.9, "5fae3a", 0, 0.5 } } },
+	{ id = "fish", n = "Swordfish", kind = "melee", t = 2, dmg = 27, rate = 0.42, range = 11, knock = 26, d = "Sharp end first", m = { { "s", 0, 0, -1.1, 0.9, 1.1, 2.6, "5b8bd9" }, { "s", 0, -0.2, -1.1, 0.8, 0.8, 2.3, "dfe9f5" }, { "k", 0, 0, -3.5, 0.3, 2.6, 0.3, "b9c6d6", -1.571 }, { "k", 0, 0.7, -0.9, 0.16, 0.8, 0.9, "3f6bb5" }, { "k", 0, 0, 0.6, 0.2, 0.9, 1.2, "3f6bb5", 1.571 }, { "s", 0.36, 0.15, -1.9, 0.2, 0.24, 0.24, K }, { "s", -0.36, 0.15, -1.9, 0.2, 0.24, 0.24, K } } },
+	{ id = "bonk", n = "Big Bonk", kind = "melee", t = 3, dmg = 52, rate = 0.95, range = 11, knock = 78, d = "Slow. Sends them flying", m = { { "c", 0, 0, -1.4, 0.4, 4, 0.4, "8a5a3c", 1.571, 0, 0, "w" }, { "c", 0, 0, -3.6, 1.7, 2.8, 1.7, R, 0, 0, 1.571 }, { "c", 1.45, 0, -3.6, 1.9, 0.35, 1.9, Y, 0, 0, 1.571 }, { "c", -1.45, 0, -3.6, 1.9, 0.35, 1.9, Y, 0, 0, 1.571 } } },
+	{ id = "sling", n = "Slingshot", kind = "gun", t = 1, dmg = 21, rate = 0.42, speed = 150, grav = 40, clip = 12, knock = 12, size = 0.7, c = G, d = "Simple and steady", m = { { "c", 0, -0.3, 0, 0.35, 1.4, 0.35, "8a5a3c" }, { "c", 0.35, 0.7, 0, 0.3, 1.1, 0.3, "8a5a3c", 0, 0, -0.5 }, { "c", -0.35, 0.7, 0, 0.3, 1.1, 0.3, "8a5a3c", 0, 0, 0.5 }, { "b", 0, 1.05, 0.25, 1.2, 0.12, 0.12, R } } },
+	{ id = "water", n = "Water Blaster", kind = "gun", t = 1, dmg = 5, rate = 0.08, speed = 95, grav = 60, clip = 55, knock = 9, size = 0.6, spread = 2, c = "7fd8ff", d = "Pushes them away", m = { { "b", 0, 0, -0.5, 0.7, 0.8, 2.2, "2ec4e6" }, { "c", 0, 0.65, 0, 0.8, 1.2, 0.8, "ff8a3c", 1.571 }, { "c", 0, 0.05, -1.9, 0.35, 0.8, 0.35, Y, 1.571 }, { "b", 0, -0.55, 0.1, 0.4, 0.8, 0.5, "1a7f9c" } } },
+	{ id = "bubble", n = "Bubble Gun", kind = "gun", t = 1, dmg = 11, rate = 0.24, speed = 62, grav = -4, clip = 18, knock = 6, lift = 34, size = 1.8, c = "c9f0ff", glass = true, d = "Bubbles lift them up", m = { { "b", 0, 0, -0.4, 0.7, 0.7, 1.5, "b98aff" }, { "t", 0, 0.1, -1.5, 1.3, 1.3, 0.8, P }, { "s", 0, 0.7, 0, 0.9, 0.9, 0.9, "8fe8ff", 0, 0, 0, "l" }, { "b", 0, -0.55, 0.1, 0.4, 0.7, 0.5, "7d5cff" } } },
+	{ id = "yarn", n = "Yarn Blaster", kind = "gun", t = 2, dmg = 15, rate = 0.19, speed = 165, grav = 14, clip = 22, knock = 9, size = 0.9, c = "ff6f9f", d = "Quick yarn balls", m = { { "b", 0, 0, -0.5, 0.75, 0.75, 2.2, "6f7f94" }, { "s", 0, 0.75, 0.1, 1.2, 1.2, 1.2, "ff6f9f" }, { "t", 0, 0.75, 0.1, 1.35, 1.35, 0.6, "ff9bbd", 0.5, 0.6 }, { "c", 0, 0, -1.9, 0.5, 0.9, 0.5, K, 1.571 }, { "b", 0, -0.6, 0.2, 0.4, 0.8, 0.5, K } } },
+	{ id = "kibble", n = "Kibble Cannon", kind = "gun", t = 2, dmg = 8, pellets = 7, rate = 0.8, speed = 170, grav = 10, life = 0.32, clip = 6, knock = 11, size = 0.55, spread = 7, c = "b5713a", d = "Deadly up close", m = { { "c", 0, 0.1, -0.9, 0.95, 2.6, 0.95, "d9534a", 1.571 }, { "c", 0, 0.1, -2.2, 1.25, 0.4, 1.25, Y, 1.571 }, { "b", 0, -0.35, 0.5, 0.5, 0.7, 1.4, "8a5a3c", 0.3, 0, 0, "w" } } },
+	{ id = "bow", n = "Feather Bow", kind = "gun", t = 2, dmg = 38, rate = 0.8, speed = 215, grav = 26, clip = 8, knock = 22, size = 0.5, long = 3, c = "fff6e4", d = "One good shot", m = { { "c", 0, 0.9, -0.3, 0.3, 1.9, 0.3, "a8703f", -0.35 }, { "c", 0, -0.9, -0.3, 0.3, 1.9, 0.3, "a8703f", 0.35 }, { "c", 0, 0, 0.12, 0.07, 3.4, 0.07, W }, { "s", 0, 1.9, 0, 0.2, 0.9, 0.5, B }, { "s", 0, -1.9, 0, 0.2, 0.9, 0.5, R } } },
+	{ id = "disc", n = "Frisbee", kind = "gun", t = 2, dmg = 27, rate = 0.62, speed = 105, grav = 0, back = true, clip = 8, knock = 24, size = 2, flat = true, c = "ff5f4a", d = "Comes back for a second hit", m = { { "c", 0, 0, -0.9, 2.2, 0.25, 2.2, "ff5f4a" }, { "c", 0, 0.08, -0.9, 1.2, 0.25, 1.2, Y } } },
+	{ id = "ice", n = "Ice Cream Blaster", kind = "gun", t = 2, dmg = 13, rate = 0.27, speed = 120, grav = 24, clip = 16, knock = 5, slow = 1.6, size = 1.1, c = "b8f0ff", d = "Slows them down", m = { { "k", 0, 0, -0.3, 1.1, 2.2, 1.1, "e0a458", 1.571 }, { "s", 0, 0, -1.6, 1.3, 1.3, 1.3, P }, { "s", 0, 0.7, -1.4, 1, 1, 1, "8dffd9" }, { "s", 0, 1.3, -1.4, 0.35, 0.35, 0.35, R } } },
+	{ id = "zap", n = "Static Sweater", kind = "ray", t = 2, dmg = 23, rate = 0.45, range = 34, clip = 12, knock = 8, c = "8dff7a", wide = 2.6, d = "Zaps. Hard to miss, short range", m = { { "b", 0, 0, -0.4, 1.1, 1, 1.3, "7d5cff", 0, 0, 0, "f" }, { "c", 0.3, 0.1, -1.4, 0.16, 1, 0.16, G, 1.571 }, { "c", -0.3, 0.1, -1.4, 0.16, 1, 0.16, G, 1.571 }, { "s", 0.3, 0.1, -2, 0.4, 0.4, 0.4, "8dff7a", 0, 0, 0, "n" }, { "s", -0.3, 0.1, -2, 0.4, 0.4, 0.4, "8dff7a", 0, 0, 0, "n" } } },
+	{ id = "squeak", n = "Squeaky Bombs", kind = "lob", t = 2, dmg = 42, splash = 11, rate = 0.85, speed = 78, grav = 90, fuse = 1.3, bounce = 0.5, clip = 4, knock = 48, size = 1.5, c = Y, d = "Bounce, then boom", m = { { "s", 0, 0, -0.6, 1.4, 1.4, 1.4, Y }, { "s", 0, 0.75, -0.6, 0.5, 0.4, 0.5, R }, { "s", 0.3, 0.2, -1.2, 0.25, 0.3, 0.2, K }, { "s", -0.3, 0.2, -1.2, 0.25, 0.3, 0.2, K } } },
+	{ id = "mud", n = "Mud Mortar", kind = "lob", t = 2, dmg = 31, splash = 13, rate = 0.95, speed = 95, grav = 95, slow = 1.4, clip = 5, knock = 26, size = 1.4, c = "6b4428", d = "Big messy splash", m = { { "c", 0, 0.1, -0.7, 1.2, 2.2, 1.2, "5f7a3a", 1.571 }, { "c", 0, 0.1, -1.9, 1.5, 0.4, 1.5, "42562a", 1.571 }, { "b", 0, -0.6, 0.1, 0.4, 0.8, 0.5, K } } },
+	{ id = "tennis", n = "Ball Machine", kind = "gun", t = 3, dmg = 10, rate = 0.09, speed = 170, grav = 18, clip = 45, knock = 6, size = 0.8, spread = 2.4, c = "d6f03a", d = "So many tennis balls", m = { { "b", 0, 0, -0.4, 1.1, 1.1, 1.8, "2f8f63" }, { "c", 0, 1, 0, 1.2, 0.9, 1.2, "dfe9f5", 0, 0, 0, "l" }, { "s", 0.2, 1, 0.1, 0.5, 0.5, 0.5, "d6f03a" }, { "s", -0.2, 1.05, -0.1, 0.5, 0.5, 0.5, "d6f03a" }, { "c", 0, 0, -1.7, 0.7, 1, 0.7, K, 1.571 }, { "b", 0, -0.8, 0.2, 0.4, 0.7, 0.5, K } } },
+	{ id = "laser", n = "Laser Pointer", kind = "ray", t = 3, dmg = 46, rate = 1.05, range = 260, clip = 5, knock = 16, c = "ff3b5c", wide = 1.5, zoom = 34, d = "Chase THIS. Aim and zoom", m = { { "c", 0, 0, -0.8, 0.5, 3, 0.5, K, 1.571 }, { "c", 0, 0, -2.35, 0.6, 0.3, 0.6, G, 1.571 }, { "s", 0, 0, -2.5, 0.35, 0.35, 0.35, "ff3b5c", 0, 0, 0, "n" }, { "c", 0, 0.55, -0.5, 0.4, 1.3, 0.4, "4a5464", 1.571 }, { "b", 0, 0.28, -0.1, 0.2, 0.3, 0.3, R } } },
+	{ id = "rocket", n = "Fireworks", kind = "lob", t = 3, dmg = 50, splash = 11, rate = 1, speed = 118, grav = 0, clip = 4, knock = 62, size = 1.1, long = 2, c = R, d = "Boom with colours", m = { { "c", 0, 0.2, -0.6, 1.1, 3.4, 1.1, "4b3778", 1.571 }, { "c", 0, 0.2, -2.3, 1.4, 0.4, 1.4, P, 1.571 }, { "k", 0, 0.2, -2.7, 0.7, 0.9, 0.7, R, -1.571 }, { "c", 0, 0.2, 1.1, 1.3, 0.4, 1.3, Y, 1.571 }, { "b", 0, -0.6, 0, 0.4, 0.8, 0.5, K } } },
+}
+D.WEAPON = {}
+for i, w in ipairs(D.WEAPONS) do D.WEAPON[w.id] = w w.i = i end
+D.RARE = { [0] = { "BASIC", "8d99a8" }, { "COMMON", "6fd08a" }, { "RARE", "4bb3ff" }, { "EPIC", "ff8a3c" } }
+-- KOs with a weapon paint it: { KOs, name, colour }
+D.PAINT = { { 0, "Normal" }, { 10, "Silver", "cfe0f5" }, { 30, "Gold", "ffcf3f" }, { 80, "Galaxy", "b06bff" } }
+function D.paintOf(kos) local n = 1 for i, p in ipairs(D.PAINT) do if (kos or 0) >= p[1] then n = i end end return n end
+
+---------------------------------------------------------------- game modes
+-- win: "ko" first to `to` round wins, "steps" climb the ladder, "hill" seconds in the middle, "treats" collect them, "fall" first to `to`, only falling counts
+local function kinds(...) local ok = {} for _, k in ipairs({ ... }) do ok[k] = true end return function(w) return w.t > 0 and ok[w.kind] end end
+local function only(...) local ok = {} for _, k in ipairs({ ... }) do ok[k] = true end return function(w) return ok[w.id] == true end end
+D.MODES = {
+	{ id = "classic", n = "Classic Duel", d = "Any weapon can come out. First to 3 wins.", win = "ko", to = 3, hp = 100, c = "ff8a3c", icon = "bone", pool = function(w) return w.t > 0 end },
+	{ id = "claws", n = "Claws Out", d = "Close range only. No shooting!", win = "ko", to = 3, hp = 110, c = "ff5f8f", icon = "claws", pool = kinds("melee") },
+	{ id = "sniper", n = "Long Shot", d = "Bows, slingshots and lasers. Aim well.", win = "ko", to = 3, hp = 100, c = "4bb3ff", icon = "laser", pool = only("bow", "laser", "sling") },
+	{ id = "boom", n = "Boom Boom", d = "Everything explodes.", win = "ko", to = 3, hp = 130, c = "e0483f", icon = "rocket", pool = kinds("lob") },
+	{ id = "onehit", n = "One Hit", d = "One hit and you're out. First to 5.", win = "ko", to = 5, hp = 1, c = "b06bff", icon = "bow", pool = only("bow", "sling", "laser", "disc", "bone", "stick") },
+	{ id = "ladder", n = "Weapon Ladder", d = "Every KO gives the next weapon. Finish all 7.", win = "steps", to = 7, hp = 90, c = "2ec4a0", icon = "tennis", ladder = { "tennis", "rocket", "yarn", "kibble", "bow", "bone", "paws" }, noChest = true },
+	{ id = "sumo", n = "Sumo", d = "No walls. Knock them off the edge!", win = "fall", to = 3, hp = 100, c = "ffb52e", icon = "bonk", pool = only("bonk", "bone", "bubble", "water", "disc", "squeak"), open = true, push = 1.55 },
+	{ id = "hill", n = "King of the Yard", d = "Stand in the ring for 25 seconds.", win = "hill", to = 25, hp = 100, c = "45c97b", icon = "yarn", pool = function(w) return w.t > 0 end, back = 3 },
+	{ id = "treats", n = "Treat Rush", d = "Grab 12 treats first. KOs steal 2.", win = "treats", to = 12, hp = 80, c = "d99a4e", icon = "ice", pool = function(w) return w.t > 0 end, back = 3 },
+	{ id = "moon", n = "Moon Paws", d = "Low gravity. Huge jumps.", win = "ko", to = 3, hp = 100, c = "5a6bd9", icon = "bubble", pool = function(w) return w.t > 0 and w.id ~= "bubble" end, gravity = 62 },
+	{ id = "chaos", n = "Chaos", d = "The rules change every 8 seconds.", win = "ko", to = 3, hp = 120, c = "ff4fd8", icon = "zap", pool = function(w) return w.t > 0 end, chaos = true },
+	{ id = "loadout", n = "My Loadout", d = "Bring 3 weapons from your inventory.", win = "ko", to = 3, hp = 110, c = "6f7f94", icon = "fish", loadout = true, noChest = true },
+}
+D.MODE = {}
+for i, m in ipairs(D.MODES) do D.MODE[m.id] = m m.i = i end
+D.CHAOS = { { "speed", "SUPER SPEED" }, { "moon", "MOON GRAVITY" }, { "swap", "WEAPON SWAP" }, { "double", "DOUBLE DAMAGE" }, { "gift", "EPIC GIFTS" }, { "slip", "BIG KNOCKBACK" } }
+-- what can come out of a chest in a mode, by rarity. If a mode has none of a rarity, the nearest one is used
+function D.pool(mode, tier)
+	for _, t in ipairs({ tier, tier - 1, tier + 1, tier - 2, tier + 2 }) do
+		local o = {}
+		for _, w in ipairs(D.WEAPONS) do if w.t == t and mode.pool(w) then table.insert(o, w.id) end end
+		if #o > 0 then return o end
+	end
+	return { "bone" }
+end
+D.TIERS = { 1, 1, 1, 2, 2, 2, 2, 3, 3 } -- how often each rarity comes up
+
+---------------------------------------------------------------- pets. Earned with coins from playing, never sold. Looks only
+D.PETS = {
+	{ id = "mochi", side = 1, n = "Mochi", d = "Ginger, always hungry", c = "f2913d", b = "ffe3bd", a = "c9661c", eye = "5fae3a", price = 0 },
+	{ id = "shadow", side = 1, n = "Shadow", d = "You never hear her", c = "34313f", b = "5a566a", a = "1f1d28", eye = "ffd23f", price = 150 },
+	{ id = "duchess", side = 1, n = "Duchess", d = "Too fancy for mud", c = "fbf6ef", b = "ffffff", a = "e7d8c9", eye = "4aa8ff", price = 300 },
+	{ id = "patches", side = 1, n = "Patches", d = "Nine lives, three colours", c = "fff4e4", b = "ffffff", a = "3a3440", eye = "46b98a", price = 600 },
+	{ id = "bubblegum", side = 1, n = "Bubblegum", d = "Not a natural colour", c = "ff8ac4", b = "ffe0f0", a = "c94f92", eye = "7d5cff", price = 1200 },
+	{ id = "biscuit", side = 2, n = "Biscuit", d = "Short legs, big heart", c = "e59a4b", b = "fff6e6", a = "c47a30", eye = "4a2f1c", up = true, price = 0 },
+	{ id = "dot", side = 2, n = "Dot", d = "Counts her spots", c = "fbfbfb", b = "ffffff", a = "26242c", eye = "4a2f1c", price = 150 },
+	{ id = "tank", side = 2, n = "Tank", d = "Slow to anger. Sort of", c = "b98a63", b = "f4e2cb", a = "8d6442", eye = "3a2618", price = 300 },
+	{ id = "frost", side = 2, n = "Frost", d = "Howls at the fridge", c = "6f7f94", b = "f7fbff", a = "46536a", eye = "58c8ff", up = true, price = 600 },
+	{ id = "minty", side = 2, n = "Minty", d = "Smells very fresh", c = "7fe0c0", b = "eafff8", a = "3fae90", eye = "2b5f8f", price = 1200 },
+}
+D.PET = {}
+for i, p in ipairs(D.PETS) do D.PET[p.id] = p p.i = i end
+-- what a player wears on top of their own avatar: ears on the head, a tail on the back
+function D.ears(p)
+	if p.side == 1 then return { { "k", 0.42, 0.82, 0, 0.62, 0.78, 0.34, p.c, 0, 0, -0.22 }, { "k", -0.42, 0.82, 0, 0.62, 0.78, 0.34, p.c, 0, 0, 0.22 }, { "k", 0.42, 0.78, -0.1, 0.36, 0.52, 0.22, "ff9db0", 0, 0, -0.22 }, { "k", -0.42, 0.78, -0.1, 0.36, 0.52, 0.22, "ff9db0", 0, 0, 0.22 } } end
+	if p.up then return { { "k", 0.44, 0.86, 0, 0.6, 0.96, 0.32, p.a, 0, 0, -0.24 }, { "k", -0.44, 0.86, 0, 0.6, 0.96, 0.32, p.a, 0, 0, 0.24 }, { "k", 0.44, 0.82, -0.1, 0.34, 0.64, 0.2, "ff9db0", 0, 0, -0.24 }, { "k", -0.44, 0.82, -0.1, 0.34, 0.64, 0.2, "ff9db0", 0, 0, 0.24 } } end
+	return { { "s", 0.72, 0.12, 0, 0.36, 1, 0.6, p.a, 0, 0, 0.16 }, { "s", -0.72, 0.12, 0, 0.36, 1, 0.6, p.a, 0, 0, -0.16 } }
+end
+function D.tail(p)
+	if p.side == 1 then return N(5, function(i) return { { "s", math.sin(i * 0.6) * 0.16, i * 0.36, 0.2 + math.sin(i * 0.6) * 0.5, 0.36, 0.56, 0.36, i == 4 and p.b or p.c } } end) end
+	return N(4, function(i) return { { "s", 0, i * 0.3, 0.2 + i * 0.14, 0.44, 0.5, 0.44, i == 3 and p.b or p.c } } end)
+end
+-- a whole pet, for the computer player, the lobby and pictures. Feet at 0, looks to -z, 5 tall
+function D.body(p)
+	local cat = p.side == 1
+	return join({ { "s", 0, 1.9, 0, 2.1, 2.6, 1.9, p.c }, { "s", 0, 1.8, -0.4, 1.5, 2, 1.5, p.b }, { "c", 0, 2.95, 0, 1.45, 0.28, 1.4, cat and "ff5f8f" or "3f8cff" }, { "s", 0, 2.75, -0.78, 0.42, 0.42, 0.42, Y } },
+		N(2, function(i) local s = i * 2 - 1 return { { "s", s * 0.6, 0.5, -0.1, 0.8, 1, 1.05, p.c }, { "s", s * 0.6, 0.28, -0.4, 0.82, 0.55, 1.1, p.b }, { "s", s * 1.05, 2.1, -0.3, 0.6, 1.4, 0.65, p.c, 0.5, 0, s * 0.3 } } end))
+end
+function D.head(p)
+	local cat = p.side == 1
+	local l = { { "s", 0, 0, 0, 2.5, 2.2, 2.2, p.c }, { "s", 0, -0.35, -0.95, cat and 1 or 1.15, 0.75, cat and 0.6 or 1.15, p.b }, { "s", 0, cat and -0.16 or -0.1, cat and -1.24 or -1.5, cat and 0.28 or 0.5, 0.26, 0.24, cat and "ff9db0" or K } }
+	for _, s in ipairs({ -1, 1 }) do table.insert(l, { "s", s * 0.55, 0.22, -0.92, 0.62, 0.72, 0.3, W }) table.insert(l, { "s", s * 0.55, 0.22, -1.03, 0.44, 0.54, 0.22, p.eye }) table.insert(l, { "s", s * 0.55, 0.22, -1.1, cat and 0.18 or 0.28, 0.4, 0.16, K }) table.insert(l, { "s", s * 0.55 + 0.1, 0.36, -1.18, 0.13, 0.13, 0.08, W }) end
+	for _, q in ipairs(D.ears(p)) do local e = table.clone(q) e[2] *= 1.6 e[3] = e[3] * 1.45 e[5] *= 1.6 e[6] *= 1.6 e[7] *= 1.6 table.insert(l, e) end
+	return l
+end
+
+---------------------------------------------------------------- saving and rewards
+function D.fresh() return { coins = 0, wins = 0, games = 0, streak = 0, best = 0, kos = {}, mw = {}, pets = { mochi = true, biscuit = true }, cat = "mochi", dog = "biscuit", load = { "yarn", "bone", "squeak" }, seen = 0 } end
+local function num(v, max) v = tonumber(v) return v and v == v and math.clamp(math.floor(v), 0, max or 1e9) or 0 end
+function D.load(j) -- anything saved is checked, so a broken save can never break the game
+	local s = D.fresh()
+	if type(j) ~= "table" then return s end
+	for _, k in ipairs({ "coins", "wins", "games", "streak", "best", "seen" }) do s[k] = num(j[k]) end
+	if type(j.kos) == "table" then for id, n in pairs(j.kos) do if D.WEAPON[id] then s.kos[id] = num(n) end end end
+	if type(j.mw) == "table" then for id, n in pairs(j.mw) do if D.MODE[id] then s.mw[id] = num(n) end end end
+	if type(j.pets) == "table" then for id, v in pairs(j.pets) do if D.PET[id] and v == true then s.pets[id] = true end end end
+	if D.PET[j.cat] and s.pets[j.cat] and D.PET[j.cat].side == 1 then s.cat = j.cat end
+	if D.PET[j.dog] and s.pets[j.dog] and D.PET[j.dog].side == 2 then s.dog = j.dog end
+	if D.goodLoad(j.load) then s.load = { j.load[1], j.load[2], j.load[3] } end
+	return s
+end
+function D.goodLoad(l)
+	if type(l) ~= "table" or #l ~= 3 then return false end
+	local seen, epic = {}, 0
+	for _, id in ipairs(l) do local w = type(id) == "string" and D.WEAPON[id] if not w or w.t == 0 or seen[id] then return false end seen[id] = true if w.t == 3 then epic += 1 end end
+	return epic <= 1 -- one epic at most, so loadouts stay fair
+end
+return D
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
+-- One shape: { kind, x, y, z, width, height, depth, colour, turnX, turnY, turnZ, look }
+-- kind: b block, c cylinder (stands up), s ball or egg, k pyramid, t ring. look: a letter from LOOK below
+local M = {}
+local hexes = {}
+local function hex(c) local h = hexes[c] if not h then h = Color3.fromHex(c) hexes[c] = h end return h end
+M.hex = hex
+local LOOK = { w = Enum.Material.WoodPlanks, g = Enum.Material.Grass, m = Enum.Material.Metal, n = Enum.Material.Neon, f = Enum.Material.Fabric, i = Enum.Material.Ice, r = Enum.Material.Brick, a = Enum.Material.Sand, l = Enum.Material.Glass, o = Enum.Material.Marble, x = Enum.Material.ForceField }
+function M.shape(q, k, put)
+	local t, x, y, z, w, h, d, c = q[1], q[2] * k, q[3] * k, q[4] * k, q[5] * k, q[6] * k, q[7] * k, q[8]
+	local at = CFrame.new(x, y, z) * CFrame.Angles(q[9] or 0, q[10] or 0, q[11] or 0)
+	local function part(class, size, cf)
+		local p = Instance.new(class)
+		p.Size = Vector3.new(math.max(0.05, size.X), math.max(0.05, size.Y), math.max(0.05, size.Z))
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Material = LOOK[q[12]] or Enum.Material.SmoothPlastic
+		if q[12] == "l" then p.Transparency = 0.45 end
+		p.CastShadow = q[12] ~= "n" and math.max(size.X, size.Y, size.Z) > 0.7
+		p.Color = hex(c)
+		put(p, cf)
+		return p
+	end
+	if t == "b" then part("Part", Vector3.new(w, h, d), at)
+	elseif t == "c" then part("Part", Vector3.new(h, w, d), at * CFrame.Angles(0, 0, math.pi / 2)).Shape = Enum.PartType.Cylinder
+	elseif t == "s" then
+		local p = part("Part", Vector3.new(w, h, d), at)
+		if w == h and h == d then p.Shape = Enum.PartType.Ball
+		else local m = Instance.new("SpecialMesh") m.MeshType = Enum.MeshType.Sphere m.Parent = p end
+	elseif t == "k" then
+		for n = 0, 3 do
+			local a, b = w / 2, d / 2
+			if n % 2 == 1 then a, b = b, a end
+			part("CornerWedgePart", Vector3.new(a, h, b), at * CFrame.Angles(0, n * math.pi / 2, 0) * CFrame.new(-a / 2, 0, b / 2))
+		end
+	elseif t == "t" then
+		local n, thick = w > 6 and 14 or 8, 0.1 * (w + d)
+		for s = 0, n - 1 do
+			local g = s / n * 2 * math.pi
+			part("Part", Vector3.new(0.4 * math.pi * (w + h) / n * 1.18, thick, thick), at * CFrame.new(math.cos(g) * 0.4 * w, math.sin(g) * 0.4 * h, 0) * CFrame.Angles(0, 0, g + math.pi / 2)).Shape = Enum.PartType.Cylinder
+		end
+	end
+end
+-- scenery: never moves
+function M.static(list, cf, k, parent, solid)
+	local m = Instance.new("Model")
+	for _, q in ipairs(list) do M.shape(q, k or 1, function(p, off) p.Anchored = true p.CanCollide = solid == true p.CanQuery = solid == true p.CanTouch = false p.CFrame = cf * off p.Parent = m end) end
+	m.Parent = parent
+	return m
+end
+-- worn or held: every piece is stuck to `to` and weighs nothing
+function M.stick(list, to, off, k, parent, paint)
+	local out = {}
+	for _, q in ipairs(list) do M.shape(q, k or 1, function(p, at)
+		p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.Anchored = false, false, false, true, false
+		if paint then paint(p) end
+		p.CFrame = to.CFrame * off * at
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0 = to, p, off * at
+		w.Parent = p
+		p.Parent = parent
+		table.insert(out, p)
+	end) end
+	return out
+end
+return M
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">Maps</string><ProtectedString name="Source"><![CDATA[-- Eight small arenas. `half` is one side; the other side is the same turned around, so both players get exactly the same map.
+-- The middle is 0,0,0 and the floor's top is at 0. Player 1 starts at -x. Shapes as in Kit.lua, in studs.
+local M = {}
+local W, K, G, Y, R, B, P = "ffffff", "20242e", "8d99a8", "ffd23f", "ff4b4b", "4b8dff", "ff8ac4"
+local function N(n, f) local o = {} for i = 0, n - 1 do for _, q in ipairs(f(i)) do table.insert(o, q) end end return o end
+local function join(...) local o = {} for _, l in ipairs({ ... }) do for _, q in ipairs(l) do table.insert(o, q) end end return o end
+local function tree(x, z, k, c, c2, y) y = y or 0 return { { "c", x, y + 3 * k, z, 1.6 * k, 6 * k, 1.6 * k, "7a5236", 0, 0, 0, "w" }, { "s", x, y + 8 * k, z, 8 * k, 7 * k, 8 * k, c }, { "s", x + 2 * k, y + 10.5 * k, z + 1, 5 * k, 5 * k, 5 * k, c2 }, { "s", x - 2.4 * k, y + 9.5 * k, z - 1, 5 * k, 4.6 * k, 5 * k, c2 } } end
+M.HX, M.HZ = 40, 25
+-- sky: { top light, haze, clock time }. floor: { colour, look }. rail: the low wall around the edge (Sumo takes it away)
+-- half: solid things on player 1's side. mid: solid things in the middle. deco: far scenery you can't touch. step: ways up
+M.LIST = {
+	{ id = "garden", n = "Back Garden", sky = { "cfe8ff", "bfe0ff", 14 }, floor = { "6cc04a", "g", "5a3f2a" }, rail = { "fff4e0", "w" },
+		half = join({ { "b", -17, 3.5, -12, 11, 7, 8, "d9534a", 0, 0, 0, "w" }, { "b", -17, 7.6, -14.2, 13, 0.8, 6, "8a3a32", -0.5 }, { "b", -17, 7.6, -9.8, 13, 0.8, 6, "8a3a32", 0.5 }, { "c", -11.4, 2.6, -12, 4, 0.3, 4, K, 0, 0, 1.571 }, { "b", -10, 1.6, 12, 7, 3.2, 3, "c98b52", 0, 0.3, 0, "w" }, { "b", -27, 1.4, 4, 3, 2.8, 9, "3f8f45", 0, 0, 0, "g" }, { "s", -11, 1, -20, 4, 4, 4, "d6f03a" } }),
+		mid = { { "b", 0, 2.4, 11, 1.2, 4.8, 13, "fff4e0", 0, 0, 0, "w" }, { "b", 0, 2.4, -11, 1.2, 4.8, 13, "fff4e0", 0, 0, 0, "w" }, { "c", 0, 0.4, 0, 9, 0.8, 9, "d9c19a", 0, 0, 0, "o" } },
+		deco = join(tree(-30, -40, 1.8, "3f9f45", "58bb55", -4), tree(26, -42, 2, "3a9440", "52b34f", -4), tree(34, 40, 1.7, "3f9f45", "58bb55", -4), tree(-24, 42, 1.9, "3a9440", "52b34f", -4), N(15, function(i) return { { "b", -84 + i * 12, -1, -50.5, 3, 9, 1, "fff4e0", 0, 0, 0, "w" }, { "b", -84 + i * 12, 1, -50, 12, 1.2, 0.6, "fff4e0", 0, 0, 0, "w" } } end), { { "b", 0, -7, 0, 190, 4, 150, "7bcf57", 0, 0, 0, "g" }, { "b", 0, 9, -62, 34, 24, 18, "ffe9c9" }, { "b", -9, 24, -62, 22, 1.6, 22, "d9534a", 0, 0, 0.6 }, { "b", 9, 24, -62, 22, 1.6, 22, "d9534a", 0, 0, -0.6 }, { "b", -9, 11, -52.8, 6, 6, 0.6, "bfe8ff", 0, 0, 0, "n" }, { "b", 9, 11, -52.8, 6, 6, 0.6, "bfe8ff", 0, 0, 0, "n" } }) },
+	{ id = "kitchen", n = "Kitchen Counter", sky = { "fff0dc", "ffe2c0", 15 }, floor = { "e8edf3", "o", "7a4a32" }, rail = { "c98b52", "w" },
+		half = join({ { "c", -21, 3.6, 12, 9, 7.2, 9, "3fb6c9" }, { "s", -21, 8, 12, 8, 3, 8, "2b8c9e" }, { "s", -21, 9.8, 12, 1.6, 1.6, 1.6, K }, { "c", -15.6, 5, 12, 1.6, 5, 1.6, "2b8c9e", 0, 0, -0.9 }, { "b", -18, 0.6, -11, 16, 1.2, 10, "c98b52", 0, 0.12, 0, "w" }, { "b", -18, 2.6, -11, 6, 3, 6, "ffd98a", 0, 0.5 }, { "s", -9, 2, 19, 4, 4, 4, R }, { "c", -29, 1.6, -3, 4, 3.2, 4, W } }, N(3, function(i) return { { "c", -8, 0.35 + i * 0.7, -4 + i * 0.2, 6 - i * 0.4, 0.7, 6 - i * 0.4, i % 2 == 0 and W or "9fd8ff" } } end)),
+		mid = { { "c", 0, 3, 0, 4, 6, 4, G, 0, 0, 0, "m" }, { "c", 0, 6.2, 0, 4.6, 0.6, 4.6, K, 0, 0, 0, "m" }, { "b", 0, 1, 17, 3, 2, 9, "b5653a" }, { "b", 0, 1, -17, 3, 2, 9, "b5653a" } },
+		deco = { { "b", 0, 14, -56, 150, 60, 4, "ffe4c9" }, { "b", -34, 22, -52, 26, 26, 6, "8a5a3c", 0, 0, 0, "w" }, { "b", 34, 22, -52, 26, 26, 6, "8a5a3c", 0, 0, 0, "w" }, { "b", 0, 20, -53.6, 24, 20, 1, "bfe8ff", 0, 0, 0, "n" }, { "b", 0, -26, 0, 160, 2, 120, "b98a63", 0, 0, 0, "w" }, { "c", 58, 16, -30, 16, 46, 16, "dfe9f5", 0, 0, 0, "m" } } },
+	{ id = "roofs", n = "Rooftops", sky = { "8f9aff", "e07a9a", 18.3 }, floor = { "8a4a48", "r", "4a2a30" }, rail = { "a8503f", "r" },
+		half = join({ { "b", -18, 4, -13, 6, 8, 6, "a8503f", 0, 0, 0, "r" }, { "b", -18, 8.4, -13, 7, 0.8, 7, "6a3a30" }, { "b", -24, 1.5, 10, 8, 3, 5, G, 0, 0, 0, "m" }, { "c", -24, 3.3, 10, 4, 0.6, 4, K, 0, 0, 0, "m" }, { "b", -10, 1.2, 15, 3, 2.4, 12, "6a3a30", 0, 0, 0, "r" }, { "b", -9, 1.5, -4, 4, 3, 4, "c98b52", 0, 0.4, 0, "w" } }),
+		mid = { { "b", 0, 3.5, 0, 3, 7, 12, "a8503f", 0, 0, 0, "r" }, { "b", 0, 7.4, 0, 4, 0.8, 13, "6a3a30" }, { "b", 0, 1, 20, 8, 2, 3, G, 0, 0, 0, "m" }, { "b", 0, 1, -20, 8, 2, 3, G, 0, 0, 0, "m" } },
+		deco = join(N(14, function(i) local x = -84 + i * 13 return { { "b", x, -6 + i % 4 * 5, -58 - i % 3 * 9, 11, 46 + i % 5 * 8, 11, ({ "3a3f7a", "4a3f78", "2f3a6b" })[i % 3 + 1] }, { "b", x - 2.5, 6 + i % 4 * 5, -52.3 - i % 3 * 9, 2, 2.6, 0.4, "ffc45c", 0, 0, 0, "n" }, { "b", x + 2.5, 0 + i % 4 * 5, -52.3 - i % 3 * 9, 2, 2.6, 0.4, "ffc45c", 0, 0, 0, "n" } } end), { { "b", 0, -40, 0, 74, 62, 44, "5a2f38", 0, 0, 0, "r" }, { "s", 50, 60, -110, 26, 26, 26, "fff3d0", 0, 0, 0, "n" } }) },
+	{ id = "living", n = "Living Room", sky = { "ffe6d0", "ffd9b8", 16 }, floor = { "b5713a", "w", "6b4630" }, rail = { "8a5a3c", "w" },
+		half = join({ { "b", -22, 2.4, 14, 17, 4.8, 8, "4b6fd6", 0, 0, 0, "f" }, { "b", -22, 6, 18.4, 17, 6, 3, "3f5fbd", 0, 0, 0, "f" }, { "b", -29.6, 4, 14, 3, 5, 8, "3f5fbd", 0, 0, 0, "f" }, { "b", -26, 5.6, 14, 5, 1.6, 5, Y, 0.1, 0.4, 0, "f" }, { "s", -9, 2.4, 16, 4.8, 4.8, 4.8, "ff6f9f" } }, N(4, function(i) return { { "b", -20 + i % 2 * 0.8, 0.7 + i * 1.4, -13, 9 - i * 0.6, 1.4, 6.4, ({ R, "45b08a", Y, "9b6bff" })[i + 1], 0, i * 0.25 } } end), { { "b", -8, 1.5, -18, 6, 3, 3, "e59a4b", 0, 0.5 } }),
+		mid = { { "c", 0, 0.12, 0, 26, 0.24, 26, "c9304a", 0, 0, 0, "f" }, { "c", 0, 0.2, 0, 17, 0.24, 17, "ffe0c0", 0, 0, 0, "f" }, { "b", 0, 4.2, 0, 9, 0.8, 9, "8a5a3c", 0, 0, 0, "w" }, { "c", 3.6, 1.9, 3.6, 0.9, 3.8, 0.9, "6b4630", 0, 0, 0, "w" }, { "c", -3.6, 1.9, 3.6, 0.9, 3.8, 0.9, "6b4630", 0, 0, 0, "w" }, { "c", 3.6, 1.9, -3.6, 0.9, 3.8, 0.9, "6b4630", 0, 0, 0, "w" }, { "c", -3.6, 1.9, -3.6, 0.9, 3.8, 0.9, "6b4630", 0, 0, 0, "w" } },
+		deco = { { "b", 0, 20, -52, 150, 54, 3, "f0d9c0" }, { "b", 0, 20, -49, 40, 24, 2, K }, { "b", 0, 20, -47.8, 37, 21, 0.6, "4fd2ff", 0, 0, 0, "n" }, { "c", -48, 16, -34, 2, 40, 2, G }, { "k", -48, 40, -34, 18, 14, 18, "ffe0a0", 0, 0, 0, "n" }, { "b", 0, -8, 0, 170, 2, 130, "8a5a3c", 0, 0, 0, "w" }, { "b", 54, 18, -38, 20, 46, 10, "6b4630", 0, 0, 0, "w" } } },
+	{ id = "bath", n = "Bath Time", sky = { "dff6ff", "c9f0ff", 13 }, floor = { "f4fbff", "o", "9fd8ff" }, rail = { "ffffff", "o" },
+		half = join({ { "s", -21, 3, -12, 8, 6, 10, Y }, { "s", -21, 7.6, -15, 6, 6, 6, Y }, { "s", -21, 7, -18.6, 3, 1.4, 2.6, "ff8f3a" }, { "s", -19, 8.6, -17.4, 0.9, 1.1, 0.7, K }, { "s", -23, 8.6, -17.4, 0.9, 1.1, 0.7, K }, { "b", -18, 1.6, 13, 9, 3.2, 5, P, 0, 0.35 }, { "c", -28, 3.6, 6, 4.4, 7.2, 4.4, "2ec4a0" }, { "c", -28, 7.8, 6, 2.4, 1.2, 2.4, W }, { "b", -9, 1.2, 18, 7, 2.4, 4, "ffe45c", 0, -0.2, 0, "f" }, { "b", -9, 1.2, -5, 3, 2.4, 6, "7fd8ff" } }),
+		mid = { { "c", 0, 0.3, 0, 12, 0.6, 12, "7fd8ff", 0, 0, 0, "l" }, { "s", 0, 2, 13, 5, 4, 5, W }, { "s", 2.4, 1.4, 16, 4, 3, 4, W }, { "s", 0, 2, -13, 5, 4, 5, W }, { "s", -2.4, 1.4, -16, 4, 3, 4, W } },
+		deco = join(N(9, function(i) return { { "b", -64 + i * 16, 18, -50, 15.4, 15.4, 1, i % 2 == 0 and "bfeaff" or "e6f8ff", 0, 0, 0, "o" }, { "b", -64 + i * 16, 34, -50, 15.4, 15.4, 1, i % 2 == 1 and "bfeaff" or "e6f8ff", 0, 0, 0, "o" }, { "b", -64 + i * 16, 2, -50, 15.4, 15.4, 1, i % 2 == 1 and "bfeaff" or "e6f8ff", 0, 0, 0, "o" } } end), N(16, function(i) return { { "s", math.sin(i * 2.4) * 56, -8 + i % 5 * 1.4, math.cos(i * 2.4) * 40, 9, 9, 9, "ffffff" } } end), { { "b", 0, -14, 0, 190, 2, 140, "8fdcff", 0, 0, 0, "l" }, { "c", 44, 24, -42, 3, 30, 3, G, 0, 0, 0, "m" }, { "c", 37, 38, -42, 3, 16, 3, G, 0, 0, 1.571, "m" }, { "c", 30, 36, -42, 8, 3, 8, G, 0, 0, 0, "m" } }) },
+	{ id = "space", n = "Space Kennel", sky = { "7a6bff", "2a2060", 0 }, floor = { "3a4470", "m", "23284a" }, rail = { "2dffab", "n" },
+		half = join({ { "b", -19, 2.5, 11, 8, 5, 8, "5a6bd9", 0, 0.785 }, { "b", -19, 5.2, 11, 5, 0.5, 5, "2dffab", 0, 0.785, 0, "n" }, { "c", -20, 4, -12, 6, 8, 6, "dfe9f5", 0, 0, 0, "m" }, { "s", -20, 8, -12, 6, 5, 6, "8fe8ff", 0, 0, 0, "l" }, { "b", -9, 1.4, -17, 8, 2.8, 2, "8a5cf0", 0, 0, 0, "m" }, { "b", -9, 1.4, 6, 2, 2.8, 8, "8a5cf0", 0, 0, 0, "m" }, { "s", -29, 1.6, -2, 3.2, 3.2, 3.2, "ff8f5a" } }),
+		mid = { { "c", 0, 1.2, 0, 10, 2.4, 10, "4a5490", 0, 0, 0, "m" }, { "c", 0, 2.5, 0, 6, 0.3, 6, "ff6bf2", 0, 0, 0, "n" }, { "b", 0, 1.5, 19, 3, 3, 6, "5a6bd9" }, { "b", 0, 1.5, -19, 3, 3, 6, "5a6bd9" } },
+		deco = join({ { "s", -50, 26, -90, 44, 44, 44, "ff8f5a" }, { "t", -50, 26, -90, 84, 84, 4, "ffd98a", 1.2, 0.3 }, { "s", 62, 40, -100, 24, 24, 24, "5ad1ff" }, { "s", 0, -60, 0, 110, 70, 90, "4b5fd9" } }, N(40, function(i) return { { "s", math.sin(i * 2.399) * 130, 10 + i * 53 % 90, -70 - i * 37 % 80, 1, 1, 1, W, 0, 0, 0, "n" } } end)) },
+	{ id = "cake", n = "Birthday Cake", sky = { "ffe0f0", "ffc9e6", 14.5 }, floor = { "ffb8dc", nil, "e08ab8" }, rail = { "ffffff" },
+		half = join({ { "c", -20, 3, -12, 9, 6, 9, "8dffd9" }, { "c", -20, 6.2, -12, 9.6, 0.8, 9.6, W }, { "s", -20, 7.8, -12, 3, 3, 3, R }, { "c", -14, 4.5, 14, 2, 9, 2, "4bb3ff" }, { "s", -14, 10, 14, 1.4, 2.4, 1.4, "ffb52e", 0, 0, 0, "n" }, { "s", -24, 2.4, 12, 5, 4.8, 5, "9b6bff" }, { "b", -9, 1.6, -19, 9, 3.2, 3, "6b4428" }, { "c", -28, 0.9, 2, 6, 1.8, 6, "ffd98a" }, { "s", -9, 1.6, 3, 3.2, 3.2, 3.2, "ff5f8f" } }),
+		mid = { { "c", 0, 1.5, 0, 9, 3, 9, "ff8ac4" }, { "c", 0, 3.2, 0, 9.6, 0.6, 9.6, W }, { "b", 0, 1.6, 17, 3, 3.2, 8, "6b4428" }, { "b", 0, 1.6, -17, 3, 3.2, 8, "6b4428" } },
+		deco = join(N(8, function(i) local a = i / 8 * 6.283 return { { "c", math.sin(a) * 66, 4, math.cos(a) * 54 - 10, 3, 34, 3, ({ R, Y, B, "45e07b" })[i % 4 + 1] }, { "s", math.sin(a) * 66, 23, math.cos(a) * 54 - 10, 3, 6, 3, "ffb52e", 0, 0, 0, "n" } } end), { { "c", 0, -16, 0, 150, 12, 120, W }, { "c", 0, -26, 0, 170, 8, 140, "8dffd9" } }) },
+	{ id = "snow", n = "Snow Day", sky = { "e6f0ff", "dcebff", 11 }, floor = { "eef6ff", nil, "9fb8d8" }, rail = { "cfe4ff", "i" },
+		half = join({ { "b", -19, 2, -12, 12, 4, 3, "ffffff" }, { "b", -24, 2, -16, 3, 4, 8, "ffffff" }, { "c", -19, 4.5, -12, 2, 1.6, 2, "ffffff" }, { "s", -18, 2.4, 13, 5.6, 5.2, 5.6, W }, { "s", -18, 6.2, 13, 4, 3.8, 4, W }, { "s", -18, 9, 13, 2.8, 2.8, 2.8, W }, { "k", -16.2, 9, 13, 0.7, 2, 0.7, "ff8a3c", 0, 0, -1.571 }, { "c", -18, 10.5, 13, 3.2, 0.3, 3.2, K }, { "c", -18, 11.5, 13, 2, 1.8, 2, K }, { "b", -9, 1.4, 19, 7, 2.8, 4, "bfe0ff", 0, 0.3, 0, "i" }, { "b", -8, 1.4, -4, 3, 2.8, 5, "ffffff" }, { "s", -29, 1.5, 5, 4, 3, 4, W } }),
+		mid = { { "c", 0, 0.1, 0, 18, 0.2, 18, "a8d8ff", 0, 0, 0, "i" }, { "b", 0, 2, 15, 2, 4, 9, "ffffff" }, { "b", 0, 2, -15, 2, 4, 9, "ffffff" } },
+		deco = join(N(12, function(i) local x, z = -78 + i * 14, i % 2 == 0 and -46 or -58 return { { "c", x, -2, z, 2.4, 8, 2.4, "6b4a33" }, { "k", x, 6, z, 15, 12, 15, "2f7f5f" }, { "k", x, 13, z, 11, 10, 11, "2f7f5f" }, { "k", x, 16.6, z, 6, 6, 6, W } } end), { { "b", 0, -8, 0, 200, 4, 150, "e4eefb" } }) },
+}
+M.BY = {}
+for i, m in ipairs(M.LIST) do M.BY[m.id] = m m.i = i end
+M.SPAWN = Vector3.new(-35, 3.2, 0)
+M.CHEST = Vector3.new(-31, 0, -8)
+return M
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000000F"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000000E"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000C"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Cats vs Dogs: server. Finds you someone to play, runs every match, and decides every hit. Players only say what they want to do.
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local PathfindingService = game:GetService("PathfindingService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = require(Shared:WaitForChild("Data"))
+local Maps = require(Shared:WaitForChild("Maps"))
+local Kit = require(Shared:WaitForChild("Kit"))
+local World = require(script.Parent:WaitForChild("World"))
+local rng = Random.new()
+local function rnd() return rng:NextNumber() end
+local function pick(l) return l[rng:NextInteger(1, #l)] end
+local function now() return workspace:GetServerTimeNow() end
+local WALK, WAIT, REFILL, PROTECT = 21, 8, 13, 1.5
+
+local remote = Instance.new("RemoteEvent")
+remote.Name = "Duel"
+World.lobby()
+remote.Parent = ReplicatedStorage
+
+---------------------------------------------------------------- saving
+local okS, store = pcall(function() return DataStoreService:GetDataStore("CatsVsDogs_v1") end)
+if not okS then store = nil end
+local okT, topWins = pcall(function() return DataStoreService:GetOrderedDataStore("CatsVsDogsWins_v1") end)
+if not okT then topWins = nil end
+local people = {} -- player -> { s = save, match, wait = queue entry, asked = { from = , mode = , at = } }
+local function save(plr)
+	local p = people[plr]
+	if not p or not p.safe or not store then return end
+	local copy = table.clone(p.s)
+	for try = 1, 3 do
+		if pcall(function() store:SetAsync("u" .. plr.UserId, copy) end) then
+			if topWins and copy.wins > 0 and p.topped ~= copy.wins and pcall(function() topWins:SetAsync(tostring(plr.UserId), copy.wins) end) then p.topped = copy.wins end
+			return
+		end
+		task.wait(try)
+	end
+end
+local function push(plr) local p = people[plr] if p then if p.win then p.win.Value = p.s.wins end remote:FireClient(plr, "me", p.s) end end
+
+---------------------------------------------------------------- what fighters wear and hold
+local function dress(char, pet)
+	local old = char:FindFirstChild("PetWear")
+	if old then old:Destroy() end
+	local head, root = char:FindFirstChild("Head"), char:FindFirstChild("HumanoidRootPart")
+	if not head or not root then return end
+	local m = Instance.new("Model")
+	m.Name = "PetWear"
+	m.Parent = char
+	Kit.stick(Data.ears(pet), head, CFrame.new(), head.Size.Y / 1.15, m)
+	Kit.stick(Data.tail(pet), root, CFrame.new(0, -0.9, 0.7), 1, m)
+end
+local function painter(kos)
+	local n = Data.paintOf(kos)
+	local c = Data.PAINT[n][3]
+	if not c then return nil end
+	return function(p) if p.Material ~= Enum.Material.Neon then p.Color = p.Color:Lerp(Kit.hex(c), 0.6) p.Material = n == 4 and Enum.Material.Neon or Enum.Material.Metal end end
+end
+local function hold(f) -- put the weapon that's chosen now in their hand
+	if f.held then f.held:Destroy() f.held = nil end
+	local w = Data.WEAPON[f.slots[f.cur] or "paws"]
+	if not f.char or not f.char.Parent or #w.m == 0 then return end
+	local paint = f.plr and people[f.plr] and painter(people[f.plr].s.kos[w.id])
+	if f.bot then
+		local m = Instance.new("Model")
+		m.Name = "Held"
+		m.Parent = f.char
+		Kit.stick(w.m, f.root, CFrame.new(1.45, -0.55, -1.5), 1, m, paint)
+		f.held = m
+	else
+		local t = Instance.new("Tool")
+		t.Name, t.CanBeDropped, t.ManualActivationOnly, t.RequiresHandle = w.n, false, true, true
+		local h = Instance.new("Part")
+		h.Name, h.Size, h.Transparency, h.CanCollide, h.CanQuery, h.Massless = "Handle", Vector3.new(0.3, 0.3, 0.3), 1, false, false, true
+		h.Parent = t
+		Kit.stick(w.m, h, CFrame.new(), 0.9, t, paint)
+		t.Parent = f.char
+		f.held = t
+	end
+end
+local function botChar(pet, name)
+	local c = Instance.new("Model")
+	c.Name = name
+	local root = Instance.new("Part")
+	root.Name, root.Size, root.Transparency, root.CanCollide = "HumanoidRootPart", Vector3.new(2, 2, 1.6), 1, true
+	root.Parent = c
+	local hum = Instance.new("Humanoid")
+	hum.RigType, hum.HipHeight, hum.RequiresNeck, hum.BreakJointsOnDeath = Enum.HumanoidRigType.R15, 2, false, false
+	hum.DisplayDistanceType, hum.MaxHealth, hum.Health, hum.UseJumpPower, hum.JumpPower = Enum.HumanoidDisplayDistanceType.None, 100, 100, true, 52
+	hum.Parent = c
+	Kit.stick(Data.body(pet), root, CFrame.new(0, -3, 0), 1, c)
+	Kit.stick(Data.head(pet), root, CFrame.new(0, 0.95, -0.2), 1, c)
+	Kit.stick(Data.tail(pet), root, CFrame.new(0, -1.7, 0.85), 1, c)
+	c.PrimaryPart = root
+	return c, root, hum
+end
+
+---------------------------------------------------------------- matches
+local matches, slots, uid = {}, {}, 0
+local queue = {}
+local function tell(m, ...) for _, f in ipairs(m.f) do if f.plr and people[f.plr] and people[f.plr].match == m then remote:FireClient(f.plr, ...) end end end
+local function view(m) -- everything a screen needs to draw the match
+	local o = { slot = m.slot, mode = m.mode.id, map = m.map.id, phase = m.phase, till = m.till, round = m.round, at = m.arena.at.Position, f = {}, ready = { m.chest[1].ready, m.chest[2].ready }, boost = m.boost and m.boost[1] or "", boostN = m.boost and m.boost[2] or "", next = m.nextBoost or 0 }
+	for i, f in ipairs(m.f) do o.f[i] = { id = f.plr and f.plr.UserId or 0, name = f.name, pet = f.pet.id, hp = f.hp, max = f.max, score = math.floor(f.score), out = f.out } end
+	return o
+end
+local function sync(m) tell(m, "match", view(m)) end
+local function bag(f) if f.plr then local a = {} for i = 1, 3 do a[i] = f.slots[i] and f.ammo[f.slots[i]] or 0 end remote:FireClient(f.plr, "bag", { f.slots[1] or "", f.slots[2] or "", f.slots[3] or "" }, f.cur, a, f.reload and f.reload - now() or 0) end end
+local function kick(f, v) if f.plr then remote:FireClient(f.plr, "kick", v) elseif f.root then f.root.AssemblyLinearVelocity = v f.push, f.stun = v, now() + 0.3 end end
+local function speed(m, f) local k = f.slowTill > now() and 0.5 or 1 if m.boost and m.boost[1] == "speed" then k *= 1.6 end return m.phase == "count" and 0 or WALK * k end
+local function pace(m, f) if f.hum and f.hum.Parent then local s = speed(m, f) if f.hum.WalkSpeed ~= s then f.hum.WalkSpeed = s end local j = m.phase == "count" and 0 or 52 if f.hum.JumpPower ~= j then f.hum.UseJumpPower = true f.hum.JumpPower = j end end end
+
+local function place(m, f)
+	if not f.char or not f.root or not f.root.Parent then return end
+	f.out, f.hp, f.slowTill, f.safe, f.taken = false, f.max, 0, now() + PROTECT, 0
+	f.hum.PlatformStand = false
+	f.hum.Health = f.hum.MaxHealth
+	f.root.AssemblyLinearVelocity = Vector3.zero
+	f.char:PivotTo(m.arena.spawn[f.side])
+	pace(m, f)
+end
+local function give(m, f, id, slot)
+	if not slot then
+		for i = 1, 3 do if f.slots[i] == id then f.ammo[id] = Data.WEAPON[id].clip or 0 f.cur = i hold(f) bag(f) return end end
+		for i = 1, 3 do if not f.slots[i] then slot = i break end end
+		slot = slot or (f.cur > 0 and f.cur or 1)
+	end
+	f.slots[slot], f.cur, f.reload = id, slot, nil
+	f.ammo[id] = Data.WEAPON[id].clip or 0
+	hold(f)
+	bag(f)
+end
+local function empty(m, f)
+	f.slots, f.ammo, f.cur, f.reload, f.next, f.opens = {}, {}, 0, nil, 0, 0
+	if m.mode.loadout then
+		local l = f.plr and people[f.plr] and people[f.plr].s.load or f.load
+		for i, id in ipairs(l) do f.slots[i], f.ammo[id] = id, Data.WEAPON[id].clip or 0 end
+		f.cur = 1
+	elseif m.mode.ladder then
+		local id = m.mode.ladder[math.min(#m.mode.ladder, math.floor(f.score) + 1)]
+		if id ~= "paws" then f.slots[1], f.ammo[id], f.cur = id, Data.WEAPON[id].clip or 0, 1 end
+	end
+	hold(f)
+	bag(f)
+end
+local function bind(m, f, char) -- take over a player's character
+	f.char, f.root, f.hum = char, char:WaitForChild("HumanoidRootPart", 5), char:WaitForChild("Humanoid", 5)
+	if not f.root or not f.hum then return false end
+	dress(char, f.pet)
+	return true
+end
+local function startRound(m)
+	m.round += 1
+	m.phase, m.till, m.shots, m.treats, m.snack, m.boost = "count", now() + 3.2, {}, {}, nil, nil
+	m.nextBoost = m.mode.chaos and m.till + 4 or nil
+	m.nextSnack, m.nextTreat = m.till + 12, m.till + 1
+	m.tiers = {}
+	for i = 1, 40 do m.tiers[i] = pick(Data.TIERS) end
+	for i = 1, 2 do m.chest[i].ready = 0 end
+	for _, f in ipairs(m.f) do empty(m, f) place(m, f) end
+	tell(m, "clear")
+	sync(m)
+end
+local function finish(m, win, why)
+	if m.phase == "over" then return end
+	m.phase, m.till, m.win, m.why = "over", now() + 20, win, why
+	for i, f in ipairs(m.f) do
+		local p = f.plr and people[f.plr]
+		if p then
+			local won = i == win
+			local s, coins = p.s, (won and (m.bot and 20 or 35) or 10) + f.kos * 2
+			s.games += 1 s.coins += coins
+			if won then s.wins += 1 s.streak += 1 s.best = math.max(s.best, s.streak) s.mw[m.mode.id] = (s.mw[m.mode.id] or 0) + 1 else s.streak = 0 end
+			push(f.plr)
+			if p.match == m then remote:FireClient(f.plr, "over", { won = won, coins = coins, kos = f.kos, dealt = math.floor(f.dealt), foe = m.f[3 - i].name, a = math.floor(f.score), b = math.floor(m.f[3 - i].score), why = why or "", streak = s.streak, bot = m.bot, mode = m.mode.id }) end
+			task.spawn(save, f.plr)
+		end
+	end
+	sync(m)
+end
+local function point(m, i) -- a round goes to fighter i
+	if i then m.f[i].score += 1 end
+	if i and m.f[i].score >= m.mode.to then return finish(m, i) end
+	m.phase, m.till = "rest", now() + 2.6
+	tell(m, "round", i or 0)
+	sync(m)
+end
+local function ko(m, f, how)
+	if f.out or m.phase ~= "fight" then return end
+	local foe = m.f[3 - f.side]
+	f.out, f.hp = true, 0
+	foe.kos += 1
+	local w = f.lastW
+	if foe.plr and people[foe.plr] and w and how ~= "fell" then local k = people[foe.plr].s.kos k[w] = (k[w] or 0) + 1 end
+	tell(m, "ko", f.side, how or w or "", f.root and f.root.Position or Vector3.zero)
+	if f.hum then f.hum.PlatformStand = true end
+	local win = m.mode.win
+	if win == "ko" or win == "fall" then return point(m, foe.side) end
+	if win == "steps" then
+		if how ~= "fell" then
+			foe.score += 1
+			if foe.score >= m.mode.to then return finish(m, foe.side) end
+			local id = m.mode.ladder[math.floor(foe.score) + 1]
+			foe.slots, foe.ammo, foe.cur = {}, {}, 0
+			if id == "paws" then hold(foe) bag(foe) else give(m, foe, id, 1) end
+		end
+	elseif win == "treats" then local n = math.min(2, f.score) f.score -= n foe.score += n if foe.score >= m.mode.to then return finish(m, foe.side) end end
+	f.back = now() + (m.mode.back or 2)
+	sync(m)
+end
+local function hurt(m, by, f, dmg, w, dir, pos)
+	if f.out or m.phase ~= "fight" or f.safe > now() then return end
+	if m.boost and m.boost[1] == "double" then dmg *= 2 end
+	local push2 = (m.mode.push or 1) * (m.boost and m.boost[1] == "slip" and 1.9 or 1)
+	f.lastW = w.id
+	by.dealt += math.min(dmg, f.hp)
+	if m.mode.win == "fall" then f.taken += dmg push2 *= 1 + f.taken / 75 f.hp = math.max(1, f.max - f.taken) else f.hp -= dmg end
+	if w.slow then f.slowTill = now() + w.slow pace(m, f) end
+	local flat = Vector3.new(dir.X, 0, dir.Z)
+	flat = flat.Magnitude > 0.01 and flat.Unit or Vector3.zero
+	if w.knock > 0 then kick(f, flat * w.knock * push2 + Vector3.new(0, math.min(60, w.knock * 0.42 * push2) + (w.lift or 0), 0)) end
+	tell(m, "hit", f.side, math.max(0, math.ceil(f.hp)), math.floor(dmg + 0.5), pos or f.root.Position, w.id)
+	if f.hp <= 0 then ko(m, f) end
+end
+
+---------------------------------------------------------------- shooting
+local function wall(m, a, d)
+	local q = RaycastParams.new()
+	q.FilterType, q.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { m.arena.folder }
+	return workspace:Raycast(a, d, q)
+end
+local function touch(a, b, f, r) -- does the line from a to b pass through a fighter? returns how far along, 0 to 1
+	if f.out or not f.root or not f.root.Parent then return nil end
+	local c, d = f.root.Position, b - a
+	local flat = d.X * d.X + d.Z * d.Z
+	local t = flat > 1e-4 and math.clamp(((c.X - a.X) * d.X + (c.Z - a.Z) * d.Z) / flat, 0, 1) or (math.abs(d.Y) > 1e-4 and math.clamp((c.Y - a.Y) / d.Y, 0, 1) or 0)
+	local p = a + d * t
+	local x, z = p.X - c.X, p.Z - c.Z
+	if x * x + z * z < (r + 1.5) ^ 2 and p.Y > c.Y - 3 - r and p.Y < c.Y + 2.5 + r then return t end
+	return nil
+end
+local function boom(m, by, pos, w)
+	tell(m, "boom", pos, w.id)
+	for _, f in ipairs(m.f) do
+		if not f.out and f.root then
+			local d = f.root.Position - pos
+			local far = math.max(0, d.Magnitude - 2)
+			if far < w.splash then
+				local k = 1 - far / w.splash * 0.65
+				if f == by then kick(f, d.Unit * w.knock * 0.9 * k + Vector3.new(0, 26 * k, 0)) else hurt(m, by, f, w.dmg * k, w, d.Magnitude > 0.1 and d or Vector3.new(0, 1, 0), pos) end
+			end
+		end
+	end
+end
+local function attack(m, f, aim)
+	local t = now()
+	if m.phase ~= "fight" or f.out or t < f.next or f.reload then return end
+	local w = Data.WEAPON[f.slots[f.cur] or "paws"]
+	local foe, eye = m.f[3 - f.side], f.root.Position + Vector3.new(0, 0.9, 0)
+	local d = aim - eye
+	if d.Magnitude < 0.5 then d = f.root.CFrame.LookVector end
+	d = d.Unit
+	f.next = t + w.rate * 0.94
+	f.safe = 0
+	if w.kind == "melee" then
+		tell(m, "swing", f.side, w.id)
+		if foe.out or not foe.root then return end
+		local to = foe.root.Position - f.root.Position
+		local flat = Vector3.new(to.X, 0, to.Z)
+		local look = Vector3.new(d.X, 0, d.Z)
+		if flat.Magnitude < w.range and math.abs(to.Y) < 7 and (flat.Magnitude < 3 or look.Magnitude < 0.1 or flat.Unit:Dot(look.Unit) > 0.45) and not wall(m, eye, to) then hurt(m, f, foe, w.dmg, w, to) end
+		return
+	end
+	f.ammo[w.id] = (f.ammo[w.id] or 0) - 1
+	if f.ammo[w.id] <= 0 then f.reload = t + 1.35 bag(f) end
+	local from = eye + d * 1.6
+	if w.kind == "ray" then
+		local hit = wall(m, eye, d * w.range)
+		local stop = hit and hit.Position or eye + d * w.range
+		local k = touch(eye, stop, foe, w.wide)
+		if k then stop = eye + (stop - eye) * k end
+		tell(m, "beam", f.side, from, stop, w.id)
+		if k then hurt(m, f, foe, w.dmg, w, d, stop) end
+		return
+	end
+	local list = {}
+	for i = 1, w.pellets or 1 do
+		local s = math.rad(w.spread or 0)
+		local v = (CFrame.lookAt(Vector3.zero, d) * CFrame.Angles((rnd() - 0.5) * 2 * s, (rnd() - 0.5) * 2 * s, 0)).LookVector * w.speed
+		if w.kind == "lob" and w.grav > 0 then v += Vector3.new(0, w.speed * 0.16, 0) end
+		uid += 1
+		m.shots[uid] = { id = uid, by = f, w = w, p = from, v = v, born = t, n = 0 }
+		table.insert(list, { uid, v })
+	end
+	tell(m, "shot", f.side, w.id, from, list)
+end
+local function flyShots(m, dt)
+	local t = now()
+	for id, s in pairs(m.shots) do
+		local w, foe = s.w, m.f[3 - s.by.side]
+		local age = t - s.born
+		local gone
+		s.v += Vector3.new(0, -w.grav * dt, 0)
+		if w.back then -- a frisbee slows, stops and flies home
+			if age > 0.55 then local home = s.by.root and s.by.root.Parent and (s.by.root.Position - s.p) or Vector3.zero if home.Magnitude < 4 or age > 2.2 then gone = "" elseif not s.home then s.home, s.done = true, nil end if home.Magnitude > 0.1 then s.v = home.Unit * w.speed end end
+		end
+		local step = s.v * dt
+		local hit = not s.home and wall(m, s.p, step)
+		local to = hit and hit.Position or s.p + step
+		local k = not s.done and touch(s.p, to, foe, (w.size or 1) * 0.5 + 0.35)
+		if k then
+			local at = s.p + (to - s.p) * k
+			if w.kind == "lob" then boom(m, s.by, at, w) gone = "" else hurt(m, s.by, foe, w.dmg, w, s.v, at) if w.back then s.done = true else gone = "x" end end
+		elseif hit then
+			if w.bounce and s.n < 3 then
+				local n = hit.Normal
+				s.v = (s.v - n * (2 * s.v:Dot(n))) * w.bounce
+				s.n += 1
+				to = hit.Position + n * 0.3
+				tell(m, "bounce", id, to, s.v)
+			elseif w.kind == "lob" then boom(m, s.by, to, w) gone = ""
+			elseif w.back then s.born = t - 0.56 to = hit.Position + hit.Normal * 0.5 tell(m, "turn", id)
+			else gone = "x" end
+		end
+		s.p = to
+		if not gone then if w.fuse and age > w.fuse then boom(m, s.by, s.p, w) gone = "" elseif age > (w.life or 4) or s.p.Y < m.arena.at.Position.Y - 40 then gone = "" end end
+		if gone then m.shots[id] = nil tell(m, "gone", id, s.p, gone) end
+	end
+end
+
+---------------------------------------------------------------- the computer player
+local LEVEL = { { err = 9, react = 0.5, dodge = 0.5 }, { err = 5.5, react = 0.3, dodge = 0.8 }, { err = 3.2, react = 0.18, dodge = 1 }, { err = 1.8, react = 0.08, dodge = 1.1 } }
+local NAMES = { { "Whiskers", "Mittens", "Pounce", "Tuna", "Noodle" }, { "Barkley", "Waffles", "Chewy", "Rufus", "Pickle" } }
+local function think(m, f, dt)
+	f.wait -= dt
+	if f.wait > 0 or f.out or m.phase ~= "fight" then return end
+	f.wait = 0.1
+	local t, L, foe = now(), LEVEL[f.lv], m.f[3 - f.side]
+	if t < (f.stun or 0) or not f.root.Parent then return end
+	local me, at = f.root.Position, m.arena.at.Position
+	local w = Data.WEAPON[f.slots[f.cur] or "paws"]
+	local goal
+	local home = m.arena.chest[f.side]
+	local far = (foe.root and foe.root.Position or at) - me
+	-- what to do: get a weapon, go for the treat or the ring, or fight
+	if not m.mode.noChest and m.chest[f.side].ready <= t and (not f.slots[1] or (not f.slots[3] and far.Magnitude > 40)) then goal = home
+	elseif m.mode.win == "hill" and (me - at).Magnitude > 6 then goal = at + Vector3.new(math.sin(t) * 3, 0, math.cos(t) * 3)
+	elseif m.mode.win == "treats" and next(m.treats) then local best for _, q in pairs(m.treats) do local d = (q - me).Magnitude if not best or d < best then best, goal = d, q end end
+	elseif m.snack and f.hp < f.max * 0.5 then goal = m.snack end
+	-- the best weapon for this distance
+	if f.swap < t and #f.slots > 1 then
+		f.swap = t + 1.2
+		local best, bs = f.cur, -1
+		for i, id in ipairs(f.slots) do local q = Data.WEAPON[id] local s = q.kind == "melee" and (far.Magnitude < 14 and 3 or 0) or q.life and (far.Magnitude < 22 and 4 or 0.5) or (q.range and far.Magnitude > q.range and 0) or 2 + q.t * 0.3 if s > bs then best, bs = i, s end end
+		if best ~= f.cur then f.cur = best f.reload = nil hold(f) w = Data.WEAPON[f.slots[best]] end
+	end
+	local clear = not foe.out and not wall(m, me + Vector3.new(0, 0.9, 0), far)
+	if not goal then
+		local want = w.kind == "melee" and 4 or w.life and 13 or w.range and math.min(24, w.range * 0.7) or 24
+		local flat = Vector3.new(far.X, 0, far.Z)
+		local dir = flat.Magnitude > 0.1 and flat.Unit or Vector3.new(1, 0, 0)
+		local side = Vector3.new(-dir.Z, 0, dir.X) * math.sin(t * 1.7 + f.seed) * 9 * L.dodge
+		goal = clear and me + dir * (flat.Magnitude - want) + side or me + dir * 12 + side * 1.4
+	end
+	local HX, HZ = Maps.HX - (m.mode.open and 8 or 3), Maps.HZ - (m.mode.open and 7 or 3)
+	goal = Vector3.new(math.clamp(goal.X, at.X - HX, at.X + HX), me.Y, math.clamp(goal.Z, at.Z - HZ, at.Z + HZ))
+	-- round corners: ask for a path now and then, and follow it
+	if t > f.pathAt then
+		f.pathAt = t + 0.7
+		local target = goal
+		task.spawn(function()
+			local path = PathfindingService:CreatePath({ AgentRadius = 2.2, AgentHeight = 5, AgentCanJump = true })
+			local ok = pcall(function() path:ComputeAsync(me, target) end)
+			f.path = ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or nil
+			f.step = 2
+		end)
+	end
+	local go = goal
+	if f.path and f.path[f.step] then
+		local q = f.path[f.step]
+		if (Vector3.new(q.Position.X, me.Y, q.Position.Z) - me).Magnitude < 3 then f.step += 1 q = f.path[f.step] end
+		if q then go = q.Position if q.Action == Enum.PathWaypointAction.Jump then f.hum.Jump = true end end
+	end
+	f.hum:MoveTo(go)
+	if (me - f.last).Magnitude < 0.6 and (goal - me).Magnitude > 4 then f.stuck += 1 if f.stuck > 3 then f.hum.Jump = true f.stuck = 0 f.seed += 2 end else f.stuck = 0 end
+	f.last = me
+	if rnd() < 0.02 * L.dodge then f.hum.Jump = true end
+	-- aim: lead the target, allow for the drop, and miss a bit
+	if foe.out or foe.safe > t then return end
+	if not clear then f.saw = nil return end
+	f.saw = f.saw or t
+	f.hum.AutoRotate = false
+	f.root.CFrame = CFrame.lookAt(me, Vector3.new(me.X + far.X, me.Y, me.Z + far.Z))
+	if t - f.saw < L.react then return end
+	local reach = w.kind == "melee" and w.range - 1 or w.life and w.life * w.speed or w.range or 95
+	if far.Magnitude > reach then return end
+	local aim = foe.root.Position
+	if w.speed then local fly = far.Magnitude / w.speed aim += foe.root.AssemblyLinearVelocity * fly * 0.7 + Vector3.new(0, w.grav * fly * fly * 0.5 - (w.kind == "lob" and w.grav > 0 and far.Magnitude * 0.16 or 0), 0) end
+	local e = L.err * far.Magnitude / 60
+	attack(m, f, aim + Vector3.new((rnd() - 0.5) * 2 * e, (rnd() - 0.5) * 1.4 * e, (rnd() - 0.5) * 2 * e))
+end
+
+---------------------------------------------------------------- one step of a match
+local function ground(m, x, z) local at = m.arena.at.Position local h = wall(m, at + Vector3.new(x, 26, z), Vector3.new(0, -40, 0)) return at + Vector3.new(x, h and h.Position.Y - at.Y or 0, z) end
+local function close(m)
+	matches[m] = nil
+	slots[m.slot] = nil
+	for _, f in ipairs(m.f) do
+		if f.held then f.held:Destroy() end
+		if f.bot and f.char then f.char:Destroy() end
+		local p = f.plr and people[f.plr]
+		if p and p.match == m then
+			p.match = nil
+			if f.char and f.char.Parent and f.hum then
+				local wear = f.char:FindFirstChild("PetWear") if wear then wear:Destroy() end
+				f.hum.PlatformStand = false f.hum.WalkSpeed = 20 f.hum.JumpPower = 52
+				f.char:PivotTo(World.home + Vector3.new(rng:NextInteger(-6, 6), 0, rng:NextInteger(-3, 3)))
+			end
+			remote:FireClient(f.plr, "lobby")
+		end
+	end
+	m.arena.folder:Destroy()
+end
+local BOOST = {}
+function BOOST.swap(m) local a, b = m.f[1], m.f[2] a.slots, b.slots = b.slots, a.slots for _, f in ipairs(m.f) do f.ammo = {} for _, id in pairs(f.slots) do f.ammo[id] = Data.WEAPON[id].clip or 0 end f.reload = nil if not f.slots[f.cur] then f.cur = f.slots[1] and 1 or 0 end hold(f) bag(f) end end
+function BOOST.gift(m) for _, f in ipairs(m.f) do if not f.out then give(m, f, pick(Data.pool(m.mode, 3))) end end end
+local function step(m, dt)
+	local t = now()
+	if m.phase == "over" then
+		if t > m.till or (m.f[1].plr == nil or people[m.f[1].plr] == nil or people[m.f[1].plr].match ~= m) and (m.f[2].plr == nil or people[m.f[2].plr] == nil or people[m.f[2].plr].match ~= m) then close(m) end
+		return
+	end
+	if m.phase == "count" then if t >= m.till then m.phase = "fight" m.till = t + ((m.mode.win == "ko" or m.mode.win == "fall") and 80 or 180) for _, f in ipairs(m.f) do f.safe = t + 0.5 pace(m, f) end sync(m) end return end
+	if m.phase == "rest" then if t >= m.till then startRound(m) end return end
+	flyShots(m, dt)
+	if m.phase ~= "fight" then return end
+	local at = m.arena.at.Position
+	for i, f in ipairs(m.f) do
+		if f.reload and t >= f.reload then f.reload = nil local id = f.slots[f.cur] if id then f.ammo[id] = Data.WEAPON[id].clip or 0 end bag(f) end
+		if f.out and f.back and t >= f.back then f.back = nil place(m, f) sync(m) end
+		if not f.out and f.root and f.root.Parent then
+			local p = f.root.Position
+			if p.Y < at.Y - 12 then ko(m, f, "fell") if m.phase ~= "fight" then return end end
+			if f.slowTill > 0 and f.slowTill <= t then f.slowTill = 0 pace(m, f) end
+			if not m.mode.noChest and not f.opening then
+				for c = 1, 2 do
+					local d = m.arena.chest[c] - p
+					if m.chest[c].ready <= t and d.X * d.X + d.Z * d.Z < 42 and math.abs(d.Y) < 8 then
+						m.chest[c].ready = t + REFILL
+						f.opens += 1
+						local pool, has = Data.pool(m.mode, m.tiers[(f.opens - 1) % 40 + 1]), {}
+						for _, id in pairs(f.slots) do has[id] = true end
+						local fresh = {}
+						for _, id in ipairs(pool) do if not has[id] then table.insert(fresh, id) end end
+						local id = pick(#fresh > 0 and fresh or pool)
+						f.opening = { id = id, at = t + 1.05, round = m.round }
+						tell(m, "chest", c, f.side, id, m.chest[c].ready)
+						break
+					end
+				end
+			end
+			if m.snack and (m.snack - p).Magnitude < 5 then f.hp = math.min(f.max, f.hp + 35) m.snack = nil m.nextSnack = t + 18 tell(m, "snack", false, p, f.side, f.hp) end
+			for id, q in pairs(m.treats) do if (q - p).Magnitude < 5 then m.treats[id] = nil f.score += 1 tell(m, "treat", id, false, q, f.side) if f.score >= m.mode.to then return finish(m, i) end sync(m) end end
+		end
+		if f.opening and t >= f.opening.at then local o = f.opening f.opening = nil if o.round == m.round and not f.out then give(m, f, o.id) end end
+		if f.bot and f.root.Parent then -- the computer player is moved by the server, so pushes and low gravity happen here
+			local v = f.root.AssemblyLinearVelocity
+			if f.push and t < f.stun then local k = (f.stun - t) / 0.3 f.root.AssemblyLinearVelocity = Vector3.new(f.push.X * k, v.Y, f.push.Z * k) end
+			local g = m.mode.gravity or m.boost and m.boost[1] == "moon" and 70
+			if g and f.hum.FloorMaterial == Enum.Material.Air then f.root.AssemblyLinearVelocity += Vector3.new(0, (196.2 - g) * dt, 0) end
+		end
+		if f.bot then think(m, f, dt) if m.phase ~= "fight" then return end end
+	end
+	if m.mode.win == "hill" then
+		local inn = {}
+		for i, f in ipairs(m.f) do local d = f.root and f.root.Position - at if d and not f.out and d.X * d.X + d.Z * d.Z < 100 then table.insert(inn, i) end end
+		if #inn == 1 then local f = m.f[inn[1]] f.score += dt if f.score >= m.mode.to then return finish(m, inn[1]) end end
+		if t > (m.tick or 0) then m.tick = t + 0.33 tell(m, "ring", math.floor(m.f[1].score), math.floor(m.f[2].score), #inn == 1 and inn[1] or #inn == 2 and 3 or 0) end
+	end
+	if m.mode.win == "treats" and t > m.nextTreat then
+		local n = 0 for _ in pairs(m.treats) do n += 1 end
+		m.nextTreat = t + 1.8
+		if n < 5 then uid += 1 local q = ground(m, (rnd() - 0.5) * 60, (rnd() - 0.5) * 38) + Vector3.new(0, 2, 0) m.treats[uid] = q tell(m, "treat", uid, true, q, 0) end
+	end
+	if not m.snack and t > m.nextSnack and m.mode.hp > 1 and m.mode.win ~= "fall" then m.snack = ground(m, 0, (rnd() - 0.5) * 8) + Vector3.new(0, 2, 0) tell(m, "snack", true, m.snack, 0, 0) end
+	if m.nextBoost and t >= m.nextBoost then
+		m.nextBoost = t + 8
+		local b repeat b = pick(Data.CHAOS) until b ~= m.boost
+		m.boost = b
+		if BOOST[b[1]] then BOOST[b[1]](m) end
+		for _, f in ipairs(m.f) do pace(m, f) end
+		tell(m, "boost", b[2])
+		sync(m)
+	end
+	if t >= m.till then -- out of time: whoever has more left wins it
+		local a, b = m.f[1], m.f[2]
+		if m.mode.win == "ko" or m.mode.win == "fall" then local x, y = a.hp / a.max, b.hp / b.max tell(m, "time") return point(m, x > y and 1 or y > x and 2 or nil) end
+		if a.score ~= b.score then return finish(m, a.score > b.score and 1 or 2, "time") end
+		m.till = t + 30
+	end
+end
+
+local lastMap
+local function begin(modeId, a, b, map)
+	local slot
+	for i = 1, 8 do if not slots[i] then slot = i break end end
+	if not slot then return false end
+	local mode = Data.MODE[modeId] or pick(Data.MODES)
+	local id = map
+	if not id then repeat id = pick(Maps.LIST).id until id ~= lastMap end
+	lastMap = id
+	local m = { slot = slot, mode = mode, map = Maps.BY[id], phase = "load", till = now() + 3, round = 0, f = {}, shots = {}, treats = {}, chest = { { ready = 0 }, { ready = 0 } }, again = {}, bot = b == nil }
+	slots[slot] = m
+	m.arena = World.arena(id, CFrame.new(slot * 700, 400, 0), mode.open)
+	m.arena.folder.Name = "Arena" .. slot
+	if rnd() < 0.5 then a, b = b, a end
+	for side = 1, 2 do
+		local plr
+		if side == 1 then plr = a else plr = b end
+		local f = { side = side, plr = plr, bot = plr == nil, score = 0, kos = 0, dealt = 0, hp = mode.hp, max = mode.hp, slots = {}, ammo = {}, cur = 0, next = 0, opens = 0, slowTill = 0, safe = 0, taken = 0 }
+		if plr then
+			local p = people[plr]
+			f.name, f.pet = plr.DisplayName, Data.PET[side == 1 and p.s.cat or p.s.dog]
+			p.match, p.wait, p.asked = m, nil, nil
+		else
+			local other = people[a or b].s
+			local kinds = {}
+			for _, q in ipairs(Data.PETS) do if q.side == side then table.insert(kinds, q) end end
+			f.pet, f.name = pick(kinds), pick(NAMES[side]) .. " (bot)"
+			f.lv = math.clamp(1 + (other.wins >= 2 and 1 or 0) + (other.streak >= 3 and 1 or 0) + (other.wins >= 25 and 1 or 0), 1, 4)
+			f.wait, f.swap, f.seed, f.pathAt, f.step, f.last, f.stuck = 0, 0, rnd() * 9, 0, 2, Vector3.zero, 0
+			f.load = { "yarn", "bone", "tennis" }
+			f.char, f.root, f.hum = botChar(f.pet, f.name)
+			f.char.Parent = m.arena.folder
+			f.char:PivotTo(m.arena.spawn[side])
+			pcall(function() f.root:SetNetworkOwner(nil) end)
+		end
+		m.f[side] = f
+	end
+	for _, f in ipairs(m.f) do
+		if f.plr and (not f.plr.Character or not bind(m, f, f.plr.Character)) then
+			for _, g in ipairs(m.f) do if g.plr and people[g.plr] then people[g.plr].match = nil remote:FireClient(g.plr, "lobby") end end
+			slots[slot] = nil m.arena.folder:Destroy()
+			return false
+		end
+	end
+	matches[m] = true
+	startRound(m)
+	return true
+end
+local function leave(plr)
+	local p = people[plr]
+	local m = p and p.match
+	if not m then return end
+	if m.phase ~= "over" then
+		local side = m.f[1].plr == plr and 1 or 2
+		p.s.streak = 0
+		p.match = nil
+		if m.bot then m.phase, m.till = "over", 0 else finish(m, 3 - side, "left") end
+		p.match = m
+	end
+	-- take just this player home; the arena closes when both are gone
+	local f = m.f[1].plr == plr and m.f[1] or m.f[2]
+	p.match = nil
+	if f.held then f.held:Destroy() f.held = nil end
+	if f.char and f.char.Parent and f.hum then
+		local wear = f.char:FindFirstChild("PetWear") if wear then wear:Destroy() end
+		f.hum.PlatformStand = false f.hum.WalkSpeed = 20 f.hum.JumpPower = 52
+		f.char:PivotTo(World.home + Vector3.new(rng:NextInteger(-6, 6), 0, 0))
+	end
+	f.root, f.char, f.hum = nil, nil, nil
+	remote:FireClient(plr, "lobby")
+	push(plr)
+end
+
+---------------------------------------------------------------- finding someone to play
+local function unwait(plr) local p = people[plr] if p and p.wait then local i = table.find(queue, p.wait) if i then table.remove(queue, i) end p.wait = nil end end
+local function matchUp()
+	local t = now()
+	for i = 1, #queue do
+		for j = i + 1, #queue do
+			local a, b = queue[i], queue[j]
+			if a.mode == b.mode or a.mode == "any" or b.mode == "any" then
+				local mode = a.mode ~= "any" and a.mode or b.mode
+				unwait(a.plr) unwait(b.plr)
+				begin(mode, a.plr, b.plr)
+				return
+			end
+		end
+		if t - queue[i].at > WAIT then local a = queue[i] unwait(a.plr) begin(a.mode, a.plr, nil) return end
+	end
+end
+
+---------------------------------------------------------------- what players may ask for
+local Do = {}
+local function mine(plr) local p = people[plr] local m = p and p.match if not m then return nil end return m, m.f[1].plr == plr and m.f[1] or m.f[2] end
+function Do.fire(plr, p, aim) local m, f = mine(plr) if m and typeof(aim) == "Vector3" and aim.X == aim.X and aim.Y == aim.Y and aim.Z == aim.Z and f.root and f.root.Parent and (aim - f.root.Position).Magnitude < 2000 then attack(m, f, aim) end end
+function Do.slot(plr, p, n)
+	local m, f = mine(plr)
+	if not m or type(n) ~= "number" or m.mode.ladder then return end
+	if n ~= 0 and not f.slots[n] or f.cur == n then return end
+	f.cur, f.reload, f.next = n, nil, now() + 0.18
+	local id = f.slots[n]
+	if id and f.ammo[id] == 0 and Data.WEAPON[id].clip then f.reload = now() + 1.35 end
+	hold(f) bag(f)
+end
+function Do.reload(plr) local m, f = mine(plr) if not m or f.reload then return end local id = f.slots[f.cur] local w = id and Data.WEAPON[id] if w and w.clip and f.ammo[id] < w.clip then f.reload = now() + 1.35 bag(f) end end
+function Do.queue(plr, p, mode)
+	if p.match and p.match.phase ~= "over" or type(mode) ~= "string" or mode ~= "any" and not Data.MODE[mode] then return end
+	if p.match then leave(plr) end
+	unwait(plr)
+	p.wait = { plr = plr, mode = mode, at = now() }
+	table.insert(queue, p.wait)
+	remote:FireClient(plr, "wait", mode, p.wait.at + WAIT)
+end
+function Do.cancel(plr) unwait(plr) remote:FireClient(plr, "wait") end
+function Do.bot(plr, p, mode)
+	if p.match and p.match.phase ~= "over" then return end
+	local want = p.wait and p.wait.mode or type(mode) == "string" and (Data.MODE[mode] and mode) or "any"
+	if p.match then leave(plr) end
+	unwait(plr)
+	begin(want, plr, nil)
+end
+function Do.again(plr, p)
+	local m = p.match
+	if not m or m.phase ~= "over" or m.again[plr] then return end
+	m.again[plr] = true
+	local a, b = m.f[1].plr, m.f[2].plr
+	if m.bot then local mode = m.mode.id leave(plr) begin(mode, plr, nil) return end
+	if not people[a] or not people[b] or people[a].match ~= m or people[b].match ~= m then remote:FireClient(plr, "gone1") return end
+	if m.again[a] and m.again[b] then local mode = m.mode.id leave(a) leave(b) begin(mode, a, b) else remote:FireClient(plr == a and b or a, "wants", plr.DisplayName) end
+end
+function Do.leave(plr) leave(plr) end
+function Do.invite(plr, p, id, mode)
+	if p.match or type(id) ~= "number" or type(mode) ~= "string" or mode ~= "any" and not Data.MODE[mode] or now() - (p.askAt or 0) < 3 then return end
+	local to = Players:GetPlayerByUserId(id)
+	local q = to and people[to]
+	if not q or to == plr then return end
+	if q.match then remote:FireClient(plr, "say", to.DisplayName .. " is in a match") return end
+	p.askAt = now()
+	q.asked = { from = plr, mode = mode, at = now() }
+	remote:FireClient(to, "asked", plr.DisplayName, mode)
+	remote:FireClient(plr, "say", "Asked " .. to.DisplayName .. " to play")
+end
+function Do.accept(plr, p, yes)
+	local a = p.asked
+	p.asked = nil
+	if not a or now() - a.at > 30 or not people[a.from] then return end
+	if yes ~= true then remote:FireClient(a.from, "say", plr.DisplayName .. " said not now") return end
+	if p.match or people[a.from].match then return end
+	unwait(plr) unwait(a.from)
+	begin(a.mode, a.from, plr)
+end
+function Do.pet(plr, p, id)
+	local q = type(id) == "string" and Data.PET[id]
+	if not q then return end
+	if not p.s.pets[id] then if p.s.coins < q.price then return end p.s.coins -= q.price p.s.pets[id] = true end
+	p.s[q.side == 1 and "cat" or "dog"] = id
+	push(plr)
+end
+function Do.load(plr, p, l) if Data.goodLoad(l) then p.s.load = { l[1], l[2], l[3] } push(plr) end end
+function Do.seen(plr, p) p.s.seen = 1 end
+remote.OnServerEvent:Connect(function(plr, what, ...)
+	local p = people[plr]
+	if not p or type(what) ~= "string" or not Do[what] or p.budget <= 0 then return end
+	p.budget -= 1
+	Do[what](plr, p, ...)
+end)
+
+---------------------------------------------------------------- people coming and going
+local function character(plr, char)
+	local p = people[plr]
+	if not p then return end
+	local m = p.match
+	if not m then return end
+	local f = m.f[1].plr == plr and m.f[1] or m.f[2]
+	if f.char == char then return end
+	task.wait(0.2)
+	if not bind(m, f, char) or p.match ~= m then return end
+	if m.phase == "fight" and not f.out then ko(m, f, "fell") end
+	if m.phase ~= "over" then f.char:PivotTo(m.arena.spawn[f.side]) hold(f) pace(m, f) end
+end
+local function join(plr)
+	if people[plr] then return end
+	local data, ok = nil, store == nil
+	for try = 1, 3 do if store then ok = pcall(function() data = store:GetAsync("u" .. plr.UserId) end) end if ok then break end task.wait(try) end
+	if not plr.Parent then return end
+	people[plr] = { s = Data.load(data), safe = ok, budget = 60 }
+	local ls, win = Instance.new("Folder"), Instance.new("IntValue")
+	ls.Name, win.Name, win.Value = "leaderstats", "Wins", people[plr].s.wins
+	win.Parent = ls ls.Parent = plr
+	people[plr].win = win
+	plr.CharacterAdded:Connect(function(c) character(plr, c) end)
+	push(plr)
+	if not ok then remote:FireClient(plr, "say", "Saving is down right now. This visit won't be kept.") end
+end
+Players.PlayerAdded:Connect(join)
+for _, plr in ipairs(Players:GetPlayers()) do task.spawn(join, plr) end
+Players.PlayerRemoving:Connect(function(plr) unwait(plr) leave(plr) save(plr) people[plr] = nil end)
+game:BindToClose(function() local n = 0 for plr in pairs(people) do n += 1 task.spawn(function() save(plr) n -= 1 end) end local e = os.clock() + 20 while n > 0 and os.clock() < e do task.wait(0.1) end end)
+
+---------------------------------------------------------------- the clock
+local slow, saveAt, topAt = 0, 90, 4
+RunService.Heartbeat:Connect(function(dt)
+	dt = math.min(dt, 0.1)
+	for m in pairs(matches) do step(m, dt) end
+	slow += dt
+	if slow < 0.5 then return end
+	for _, p in pairs(people) do p.budget = math.min(60, p.budget + slow * 34) end
+	saveAt -= slow topAt -= slow slow = 0
+	matchUp()
+	if saveAt < 0 then saveAt = 120 for plr in pairs(people) do task.spawn(save, plr) end end
+	if topAt < 0 and topWins then
+		topAt = 120
+		task.spawn(function()
+			local ok, page = pcall(function() return topWins:GetSortedAsync(false, 8):GetCurrentPage() end)
+			if not ok then return end
+			for i = 1, 8 do
+				local e, name = page[i], nil
+				if e then pcall(function() name = Players:GetNameFromUserIdAsync(tonumber(e.key)) end) end
+				World.names[i].Text = e and i .. ".  " .. (name or "A mystery player") or i == 1 and "Nobody yet" or ""
+				World.nums[i].Text = e and tostring(e.value) or ""
+			end
+		end)
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[-- Builds the lobby once, and an arena for every match.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Kit = require(Shared:WaitForChild("Kit"))
+local Data = require(Shared:WaitForChild("Data"))
+local Maps = require(Shared:WaitForChild("Maps"))
+local W = {}
+local hex = Kit.hex
+local WHITE, INK = Color3.new(1, 1, 1), hex("2b2140")
+
+local function sign(parent, size, cf, text, color, bg, face)
+	local p = Instance.new("Part")
+	p.Anchored, p.Size, p.CFrame, p.Color, p.CanCollide = true, size, cf, hex(bg or "2b2140"), false
+	p.Material = Enum.Material.SmoothPlastic
+	p.Parent = parent
+	local g = Instance.new("SurfaceGui")
+	g.Face, g.SizingMode, g.PixelsPerStud, g.LightInfluence = face or Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 20, 0
+	g.Parent = p
+	local t = Instance.new("TextLabel")
+	t.Size, t.BackgroundTransparency, t.Font, t.TextScaled, t.TextColor3, t.Text = UDim2.fromScale(1, 1), 1, Enum.Font.FredokaOne, true, hex(color or "ffffff"), text
+	t.Parent = g
+	return t
+end
+W.sign = sign
+
+---------------------------------------------------------------- an arena. side 1 is at -x, side 2 at +x
+function W.arena(id, at, open)
+	local map = Maps.BY[id]
+	local folder = Instance.new("Folder")
+	folder.Name = "Arena"
+	local HX, HZ = Maps.HX, Maps.HZ
+	local function block(size, pos, c, look, clear)
+		local p = Instance.new("Part")
+		p.Anchored, p.Size, p.CFrame = true, size, at * CFrame.new(pos)
+		p.Material = look or Enum.Material.SmoothPlastic
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		if c then p.Color = hex(c) end
+		if clear then p.Transparency, p.CanQuery, p.CastShadow = 1, false, false end
+		p.Parent = folder
+		return p
+	end
+	Kit.static({ { "b", 0, -1, 0, HX * 2, 2, HZ * 2, map.floor[1], 0, 0, 0, map.floor[2] }, { "b", 0, -4, 0, HX * 2 - 3, 4, HZ * 2 - 3, map.floor[3] }, { "b", 0, -8, 0, HX * 2 - 14, 4, HZ * 2 - 12, map.floor[3] } }, at, 1, folder, true)
+	local turn = at * CFrame.Angles(0, math.pi, 0)
+	Kit.static(map.half, at, 1, folder, true)
+	Kit.static(map.half, turn, 1, folder, true)
+	Kit.static(map.mid, at, 1, folder, true)
+	Kit.static(map.deco, at, 1, folder, false)
+	if open then -- Sumo: a glowing edge, and nothing to stop you
+		for _, s in ipairs({ -1, 1 }) do block(Vector3.new(HX * 2, 0.3, 1.4), Vector3.new(0, 0.05, s * (HZ - 0.7)), "ff4b5f", Enum.Material.Neon) block(Vector3.new(1.4, 0.3, HZ * 2), Vector3.new(s * (HX - 0.7), 0.05, 0), "ff4b5f", Enum.Material.Neon) end
+	else
+		local c, look = map.rail[1], map.rail[2]
+		local rails = {}
+		for _, s in ipairs({ -1, 1 }) do table.insert(rails, { "b", 0, 1.5, s * (HZ - 0.5), HX * 2, 3, 1, c, 0, 0, 0, look }) table.insert(rails, { "b", s * (HX - 0.5), 1.5, 0, 1, 3, HZ * 2 - 2, c, 0, 0, 0, look }) end
+		Kit.static(rails, at, 1, folder, true)
+		for _, s in ipairs({ -1, 1 }) do block(Vector3.new(HX * 2, 70, 1), Vector3.new(0, 35, s * (HZ + 0.4)), nil, nil, true) block(Vector3.new(1, 70, HZ * 2), Vector3.new(s * (HX + 0.4), 35, 0), nil, nil, true) end
+		block(Vector3.new(HX * 2, 1, HZ * 2), Vector3.new(0, 70, 0), nil, nil, true)
+	end
+	local out = { folder = folder, at = at, map = map, spawn = {}, chest = {} }
+	for side = 1, 2 do
+		local base = side == 1 and at or turn
+		local p = base * Maps.SPAWN
+		out.spawn[side] = CFrame.lookAt(p, Vector3.new(at.Position.X, p.Y, at.Position.Z))
+		local c = base * CFrame.new(Maps.CHEST) * CFrame.Angles(0, -math.pi / 2, 0) -- the front looks at the middle
+		local col, dark = side == 1 and "ff7aa8" or "4b8dff", side == 1 and "c94f7f" or "2b5fc0"
+		local box = Kit.static({ { "b", 0, 0.15, 0, 7, 0.3, 6, "ffe45c", 0, 0, 0, "n" }, { "b", 0, 1.3, 0, 4.6, 2.2, 3, "a8703f", 0, 0, 0, "w" }, { "b", 1.6, 1.3, 0, 0.5, 2.3, 3.1, col }, { "b", -1.6, 1.3, 0, 0.5, 2.3, 3.1, col }, { "b", 0, 2.3, 0, 4.7, 0.3, 3.1, dark } }, c, 1, folder, false)
+		box.Name = "Chest" .. side
+		local lid = Kit.static({ { "b", 0, 0.5, -1.5, 4.7, 1, 3.1, "c98b52", 0, 0, 0, "w" }, { "b", 1.6, 0.52, -1.5, 0.52, 1.1, 3.2, col }, { "b", -1.6, 0.52, -1.5, 0.52, 1.1, 3.2, col }, { "b", 0, 0.1, -3.1, 0.9, 0.9, 0.3, "ffd23f", 0, 0, 0, "m" } }, c * CFrame.new(0, 2.45, 1.5), 1, folder, false)
+		lid.Name = "Lid" .. side
+		lid:SetAttribute("At", c * CFrame.new(0, 2.45, 1.5))
+		out.chest[side] = (c * CFrame.new(0, 1, 0)).Position
+	end
+	folder.Parent = workspace
+	return out
+end
+
+---------------------------------------------------------------- the lobby: a round park with a cat side and a dog side
+function W.lobby()
+	local f = Instance.new("Folder")
+	f.Name = "Lobby"
+	local at = CFrame.new(0, 0, 0)
+	local list = { { "c", 0, -2, 0, 150, 4, 150, "6cc04a", 0, 0, 0, "g" }, { "c", 0, -7, 0, 138, 6, 138, "7a4a32" }, { "c", 0, -13, 0, 110, 6, 110, "5e3a28" }, { "c", 0, 0.1, 0, 62, 0.3, 62, "f1e2c8", 0, 0, 0, "o" }, { "c", 0, 0.2, 0, 44, 0.3, 44, "ffd98a", 0, 0, 0, "o" } }
+	for i = 0, 3 do local a = i * math.pi / 2 table.insert(list, { "b", math.sin(a) * 48, 0.08, math.cos(a) * 48, 9, 0.3, 40, "f1e2c8", 0, a, 0, "o" }) end
+	-- fountain with a fish and a bone
+	for _, q in ipairs({ { "c", 0, 1, 0, 18, 2, 18, "e8edf3", 0, 0, 0, "o" }, { "c", 0, 1.7, 0, 16, 1, 16, "4fd2ff", 0, 0, 0, "l" }, { "c", 0, 3, 0, 4, 5, 4, "e8edf3", 0, 0, 0, "o" }, { "c", 0, 5.6, 0, 7, 0.8, 7, "ffd23f" }, { "c", 0, 8.4, 0, 1.6, 6, 1.6, "fff6e4", 0, 0, 0.5 }, { "s", 1.1, 11.2, 0, 2.2, 2.2, 2.2, "fff6e4" }, { "s", 2.5, 10.4, 0, 2.2, 2.2, 2.2, "fff6e4" }, { "s", -1.1, 5.9, 0, 2.2, 2.2, 2.2, "fff6e4" }, { "s", -2.5, 6.7, 0, 2.2, 2.2, 2.2, "fff6e4" } }) do table.insert(list, q) end
+	for i = 0, 13 do local a = i / 14 * 6.283 + 0.22 local x, z, k = math.sin(a) * 66, math.cos(a) * 66, 1.3 + i % 3 * 0.25 for _, q in ipairs({ { "c", x, 3 * k, z, 1.6 * k, 6 * k, 1.6 * k, "7a5236", 0, 0, 0, "w" }, { "s", x, 8 * k, z, 8 * k, 7 * k, 8 * k, i % 2 == 0 and "3f9f45" or "58bb55" }, { "s", x + 2, 11 * k, z, 5 * k, 5 * k, 5 * k, "6bd06a" } }) do table.insert(list, q) end end
+	for i = 0, 27 do local a, r = i * 2.399, 36 + i % 5 * 4 table.insert(list, { "s", math.sin(a) * r, 0.7, math.cos(a) * r, 1, 0.7, 1, ({ "ff6f91", "ffd23f", "ffffff", "b98aff" })[i % 4 + 1] }) end
+	Kit.static(list, at, 1, f, true)
+	-- a giant cat and a giant dog, back to back with the pets sitting under them
+	for i, id in ipairs({ "mochi", "frost" }) do
+		local p, x = Data.PET[id], i == 1 and -44 or 44
+		local cf = CFrame.new(x, 0, -34) * CFrame.Angles(0, i == 1 and math.pi - 0.5 or math.pi + 0.5, 0)
+		Kit.static(Data.body(p), cf, 4.6, f, true)
+		Kit.static(Data.head(p), cf * CFrame.new(0, 19, -1), 4.6, f, true)
+		Kit.static(Data.tail(p), cf * CFrame.new(0, 5, 4), 4.6, f, false)
+	end
+	for i, p in ipairs(Data.PETS) do
+		if i > 1 and p.id ~= "frost" then
+			local a = (i - 1) / 9 * 3.9 - 1.95 + math.pi
+			local cf = CFrame.lookAt(Vector3.new(math.sin(a) * 34, 0.3, math.cos(a) * 34), Vector3.new(0, 0.3, 0))
+			Kit.static(Data.body(p), cf, 0.9, f, false) Kit.static(Data.head(p), cf * CFrame.new(0, 3.75, -0.2), 0.9, f, false) Kit.static(Data.tail(p), cf * CFrame.new(0, 1.2, 0.85), 0.9, f, false)
+		end
+	end
+	Kit.static({ { "b", -16, 9, -52, 2, 18, 2, "ff7aa8" }, { "b", 16, 9, -52, 2, 18, 2, "4b8dff" }, { "b", 0, 19, -52, 40, 9, 2.4, "2b2140" } }, at, 1, f, true)
+	sign(f, Vector3.new(38, 8, 0.4), CFrame.new(0, 19, -50.6) * CFrame.Angles(0, math.pi, 0), "CATS VS DOGS", "ffe45c")
+	-- the best players in the world
+	Kit.static({ { "b", 0, 8, 56, 27, 17, 1.4, "ffb52e" } }, at, 1, f, true)
+	sign(f, Vector3.new(24, 2.6, 0.4), CFrame.new(0, 14.4, 55.2), "MOST WINS", "ffd23f")
+	W.names, W.nums = {}, {}
+	for n = 1, 8 do
+		local y, c = 12.2 - (n - 1) * 1.55, n == 1 and "ffe45c" or n == 2 and "dfe6ee" or n == 3 and "ffb07a" or "ffffff"
+		W.names[n] = sign(f, Vector3.new(18, 1.5, 0.4), CFrame.new(3, y, 55.2), n == 1 and "Nobody yet" or "", c, n % 2 == 0 and "3a2f5c" or "2b2140")
+		W.nums[n] = sign(f, Vector3.new(6, 1.5, 0.4), CFrame.new(-9, y, 55.2), "", c, n % 2 == 0 and "3a2f5c" or "2b2140")
+	end
+	for i = 0, 23 do -- you can't walk off the edge
+		local a = i / 24 * 6.283
+		local p = Instance.new("Part")
+		p.Anchored, p.Transparency, p.CanQuery, p.CastShadow = true, 1, false, false
+		p.Size = Vector3.new(21, 40, 2)
+		p.CFrame = CFrame.Angles(0, a, 0) * CFrame.new(0, 20, 74)
+		p.Parent = f
+	end
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Anchored, spawn.Size, spawn.CFrame, spawn.Transparency, spawn.CanCollide, spawn.Neutral = true, Vector3.new(16, 1, 10), CFrame.new(0, 0.6, 26), 1, false, true
+	spawn.Duration = 0
+	spawn.Parent = f
+	f.Parent = workspace
+	W.home = CFrame.new(0, 4, 26)
+end
+return W
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX00000010"><Properties><string name="Name">Players</string><float name="RespawnTime">1</float></Properties></Item><Item class="StarterPlayer" referent="RBX00000013"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">40</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000012"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000011"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Cats vs Dogs: everything you see and touch. Menus, the match screen, controls, camera and effects.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local SoundService = game:GetService("SoundService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = require(Shared:WaitForChild("Data"))
+local Maps = require(Shared:WaitForChild("Maps"))
+local Kit = require(Shared:WaitForChild("Kit"))
+local remote = ReplicatedStorage:WaitForChild("Duel")
+local me, cam, hex, rnd = Players.LocalPlayer, workspace.CurrentCamera, Kit.hex, math.random
+local function now() return workspace:GetServerTimeNow() end
+local function send(...) remote:FireServer(...) end
+local st = Data.fresh()
+local G = { yaw = 0, pitch = -0.12, slots = { "", "", "" }, cur = 0, ammo = { 0, 0, 0 }, reload = 0, next = 0, dash = 0, kickT = 0, dashT = 0, shake = 0, T = 0, zoom = 0 }
+local m, side -- the match we're in, and which side we are
+local fx = Instance.new("Folder")
+fx.Name = "Effects"
+fx.Parent = workspace
+
+---------------------------------------------------------------- sounds (all come with Roblox)
+local SND = { ping = "electronicpingshort.wav", click = "clickfast.wav", button = "button.wav", whoosh = "swordslash.wav", launch = "swordlunge.wav", thud = "collide.wav", snap = "snap.mp3" }
+local pool = {}
+local function snd(name, speed, vol, after)
+	local function go()
+		local list = pool[name] or { i = 0 }
+		pool[name] = list
+		list.i = list.i % 5 + 1
+		local s = list[list.i]
+		if not s then s = Instance.new("Sound") s.SoundId = "rbxasset://sounds/" .. SND[name] s.Parent = SoundService list[list.i] = s end
+		s.PlaybackSpeed, s.Volume = speed or 1, vol or 0.4
+		s:Play()
+	end
+	if after then task.delay(after, go) else go() end
+end
+local function tune(notes) for i, n in ipairs(notes) do snd("ping", n, 0.35, (i - 1) * 0.09) end end
+
+---------------------------------------------------------------- building the screen
+local FONT, BOLD = Enum.Font.FredokaOne, Enum.Font.GothamBold
+local INK, CARD, HOT, GREEN, WHITE, RED = hex("231a3a"), hex("33285a"), hex("ffb52e"), hex("3fcf74"), Color3.new(1, 1, 1), hex("ff4b5f")
+local CAT, DOG = hex("ff7aa8"), hex("4b8dff")
+local LEFT = Enum.TextXAlignment.Left
+local function pos(x, y) return UDim2.fromOffset(x, y) end
+-- every word is TextScaled with padding, so it always fits its box. H is the height of the box, TextSize the size we aim for
+local function new(class, parent, props)
+	local o = Instance.new(class)
+	props = props or {}
+	local words = o:IsA("TextLabel") or o:IsA("TextButton")
+	if o:IsA("GuiObject") then o.BorderSizePixel = 0 o.BackgroundColor3 = INK end
+	if words then o.Font, o.TextColor3, o.Text, o.TextScaled, o.TextWrapped = FONT, WHITE, "", true, true end
+	if o:IsA("TextLabel") then o.BackgroundTransparency = 1 end
+	for k, v in pairs(props) do if k ~= "TextSize" and k ~= "H" and k ~= "Lines" then o[k] = v end end
+	o.Parent = parent
+	if words and (o:IsA("TextLabel") or o.Text ~= "") then
+		local h = props.H or o.Size.Y.Offset
+		local v = h > 0 and math.clamp((1 - (props.TextSize or 18) * 1.18 * (props.Lines or 1) / h) / 2, 0, 0.42) or 0
+		if props.Lines then local c = Instance.new("UITextSizeConstraint") c.MaxTextSize = props.TextSize c.Parent = o end
+		local s = o.BackgroundTransparency < 1 and 0.07 or 0.005
+		local q = Instance.new("UIPadding")
+		q.PaddingTop, q.PaddingBottom, q.PaddingLeft, q.PaddingRight = UDim.new(v, 0), UDim.new(v, 0), UDim.new(s, 0), UDim.new(s, 0)
+		q.Parent = o
+	end
+	if o:IsA("TextButton") and o.BackgroundTransparency < 1 then local q = Instance.new("UIGradient") q.Color, q.Rotation = ColorSequence.new(WHITE, Color3.new(0.78, 0.76, 0.84)), 90 q.Parent = o end
+	return o
+end
+local function round(o, r) new("UICorner", o, { CornerRadius = UDim.new(0, r or 14) }) return o end
+local function edge(o, c, t, th) new("UIStroke", o, { Color = c or WHITE, Transparency = t or 0.8, Thickness = th or 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) return o end
+local function outline(o, th) new("UIStroke", o, { Color = Color3.new(0, 0, 0), Transparency = 0.3, Thickness = th or 2 }) return o end
+local gui = new("ScreenGui", me:WaitForChild("PlayerGui"), { Name = "Duel", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 5 })
+local under = new("ScreenGui", me.PlayerGui, { Name = "Aim", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 1 })
+local U, scales = {}, {}
+local function scaled(o) table.insert(scales, new("UIScale", o)) return o end
+local function tap(b, f, quiet) b.Activated:Connect(function() if not quiet then snd("click", 1, 0.5) end f() end) return b end
+local function btn(parent, text, c, props, f, size)
+	props.Text, props.BackgroundColor3, props.TextSize = text, c, size or 22
+	local b = round(new("TextButton", parent, props), 12)
+	if f then tap(b, f) end
+	return b
+end
+local function label(parent, text, x, y, w, h, size, props)
+	props = props or {}
+	props.Position, props.Size, props.Text, props.TextSize = props.Position or pos(x, y), props.Size or pos(w, h), text, size
+	return new("TextLabel", parent, props)
+end
+-- a little 3D picture of a weapon or a pet
+local function picture(parent, props, list, far, turn, paint)
+	local v = new("ViewportFrame", parent, props)
+	v.BackgroundTransparency = 1
+	v.Ambient, v.LightColor, v.LightDirection = Color3.new(0.75, 0.72, 0.8), WHITE, Vector3.new(-0.6, -1, -0.7)
+	local model = Kit.static(list, CFrame.new(), 1, v)
+	local lo, hi = Vector3.new(1e3, 1e3, 1e3), Vector3.new(-1e3, -1e3, -1e3)
+	for _, p in ipairs(model:GetDescendants()) do if p:IsA("BasePart") then
+		local q, z, a, b, d = p.Position, p.Size / 2, p.CFrame.RightVector, p.CFrame.UpVector, p.CFrame.LookVector
+		local s = Vector3.new(math.abs(a.X) * z.X + math.abs(b.X) * z.Y + math.abs(d.X) * z.Z, math.abs(a.Y) * z.X + math.abs(b.Y) * z.Y + math.abs(d.Y) * z.Z, math.abs(a.Z) * z.X + math.abs(b.Z) * z.Y + math.abs(d.Z) * z.Z)
+		lo = Vector3.new(math.min(lo.X, q.X - s.X), math.min(lo.Y, q.Y - s.Y), math.min(lo.Z, q.Z - s.Z)) hi = Vector3.new(math.max(hi.X, q.X + s.X), math.max(hi.Y, q.Y + s.Y), math.max(hi.Z, q.Z + s.Z))
+		if paint and p.Material ~= Enum.Material.Neon then p.Color = p.Color:Lerp(paint, 0.6) end
+	end end
+	local mid, big = (lo + hi) / 2, (hi - lo).Magnitude
+	local c = Instance.new("Camera")
+	c.FieldOfView = 30
+	c.CFrame = CFrame.lookAt(mid + (turn or Vector3.new(1, 0.45, -0.35)).Unit * big * (far or 1.75), mid)
+	c.Parent = v
+	v.CurrentCamera = c
+	return v
+end
+local PAWS = { { "s", 0, 0, 0, 2, 1.7, 1, "ff8ac4" }, { "s", -0.95, 1.1, 0, 0.8, 1, 0.8, "ff8ac4" }, { "s", -0.32, 1.55, 0, 0.8, 1, 0.8, "ff8ac4" }, { "s", 0.32, 1.55, 0, 0.8, 1, 0.8, "ff8ac4" }, { "s", 0.95, 1.1, 0, 0.8, 1, 0.8, "ff8ac4" } }
+local function gunPic(parent, props, id, paint)
+	local w = Data.WEAPON[id]
+	if #w.m == 0 then return picture(parent, props, PAWS, 1.75, Vector3.new(0, 0, -1)) end
+	return picture(parent, props, w.m, 1.95, id == "bow" and Vector3.new(1, 0.1, -0.2) or id == "disc" and Vector3.new(0.4, 1, -0.6) or Vector3.new(1, 0.42, -0.3), paint)
+end
+local function paintOf(id) local c = Data.PAINT[Data.paintOf(st.kos[id])][3] return c and hex(c) end
+local function petList(p)
+	local l = Data.body(p)
+	for _, q in ipairs(Data.head(p)) do local e = table.clone(q) e[3] += 3.95 e[4] -= 0.2 table.insert(l, e) end
+	for _, q in ipairs(Data.tail(p)) do local e = table.clone(q) e[3] += 1.3 e[4] += 0.85 table.insert(l, e) end
+	return l
+end
+
+---------------------------------------------------------------- the lobby screen
+U.top = scaled(new("Frame", gui, { Position = pos(10, 8), Size = pos(280, 44), BackgroundTransparency = 1 }))
+local function chip(x, w, c) local f = edge(round(new("Frame", U.top, { Position = pos(x, 0), Size = pos(w, 40), BackgroundTransparency = 0.12 }), 20)) round(new("Frame", f, { Position = pos(8, 8), Size = pos(24, 24), BackgroundColor3 = c }), 12) return label(f, "0", 38, 4, w - 46, 32, 22, { TextXAlignment = LEFT }) end
+U.coins = chip(0, 118, hex("ffcf3f"))
+U.wins = chip(126, 140, hex("ff7aa8"))
+U.home = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = pos(400, 122), BackgroundTransparency = 1 }))
+U.wait = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = pos(390, 116), BackgroundTransparency = 0.06, Visible = false }), 18), HOT, 0.2, 3))
+U.waitT = label(U.wait, "", 14, 8, 362, 28, 22)
+U.waitS = label(U.wait, "", 14, 36, 362, 22, 16, { Font = BOLD, TextColor3 = hex("ffe3a1") })
+btn(U.wait, "PLAY A BOT NOW", GREEN, { Position = pos(14, 64), Size = pos(226, 42) }, function() send("bot") end, 20)
+btn(U.wait, "CANCEL", hex("6d5f94"), { Position = pos(248, 64), Size = pos(128, 42) }, function() send("cancel") end, 20)
+local open
+btn(U.home, "PLAY", HOT, { Position = pos(70, 0), Size = pos(260, 62) }, function() open("modes") end, 40)
+btn(U.home, "INVENTORY", hex("7d5cff"), { Position = pos(0, 72), Size = pos(128, 46) }, function() open("guns") end, 19)
+btn(U.home, "PETS", hex("ff6fa0"), { Position = pos(136, 72), Size = pos(128, 46) }, function() open("pets") end, 19)
+btn(U.home, "FRIENDS", hex("3a8bff"), { Position = pos(272, 72), Size = pos(128, 46) }, function() open("people") end, 19)
+-- a short message
+U.say = scaled(edge(round(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74), Size = pos(420, 42), BackgroundTransparency = 0.08, TextSize = 20, ZIndex = 40, Visible = false }), 14), HOT, 0.3))
+local sayN = 0
+local function say(t, secs) sayN += 1 local n = sayN U.say.Text, U.say.Visible = t, true task.delay(secs or 2.6, function() if n == sayN then U.say.Visible = false end end) end
+-- somebody asks you to play
+U.ask = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 62), Size = pos(380, 112), Visible = false, ZIndex = 45 }), 18), HOT, 0.1, 3))
+U.askT = label(U.ask, "", 12, 8, 356, 46, 20)
+btn(U.ask, "PLAY", GREEN, { Position = pos(12, 60), Size = pos(226, 42) }, function() U.ask.Visible = false send("accept", true) end)
+btn(U.ask, "NOT NOW", hex("6d5f94"), { Position = pos(246, 60), Size = pos(122, 42) }, function() U.ask.Visible = false send("accept", false) end, 18)
+
+---------------------------------------------------------------- the big window: modes, inventory, pets, friends
+U.win = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = pos(780, 318), Visible = false, ZIndex = 20 }), 20), WHITE, 0.75, 3))
+local tall = false -- a phone held upright
+local page, sel, picking = nil, "yarn", nil
+local TABS = { { "modes", "PLAY", "ffb52e" }, { "guns", "WEAPONS", "7d5cff" }, { "pets", "PETS", "ff6fa0" }, { "stats", "STATS", "3fcf74" }, { "people", "FRIENDS", "3a8bff" } }
+local function body(cell, pad, list) -- a scrolling list or grid under the tabs
+	local w, h = U.win.Size.X.Offset, U.win.Size.Y.Offset
+	local x, y = list and list.x or 12, list and list.y or 58
+	local s = new("ScrollingFrame", U.win, { Position = pos(x, y), Size = pos(w - x - 8, h - y - 10), BackgroundTransparency = 1, ScrollBarThickness = 5, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 21 })
+	new("UIGridLayout", s, { CellSize = pos(cell[1], cell[2]), CellPadding = pos(pad or 8, pad or 8), SortOrder = Enum.SortOrder.LayoutOrder })
+	return s
+end
+local PAGE = {}
+local function draw()
+	for _, c in ipairs(U.win:GetChildren()) do if c:IsA("GuiObject") then c:Destroy() end end
+	U.win.Size = tall and pos(386, 620) or pos(780, 318)
+	local w = U.win.Size.X.Offset
+	local each = (w - 62) / #TABS
+	for i, t in ipairs(TABS) do btn(U.win, t[2], page == t[1] and hex(t[3]) or CARD, { Position = pos(10 + (i - 1) * each, 9), Size = pos(each - 5, 40) }, function() open(t[1]) end, tall and 15 or 19) end
+	btn(U.win, "X", RED, { Position = pos(w - 50, 9), Size = pos(40, 40) }, function() open(nil) end, 24)
+	PAGE[page]()
+end
+function open(p) if m and p then return end page, picking = p, p == "guns" and picking or nil U.win.Visible = p ~= nil U.home.Visible, U.top.Visible = p == nil and not U.wait.Visible and m == nil, p == nil and m == nil if p then draw() end end
+function PAGE.modes()
+	local s = body(tall and { 358, 84 } or { 248, 88 })
+	local function card(i, id, name, words, c, icon)
+		local b = tap(edge(round(new("TextButton", s, { LayoutOrder = i, BackgroundColor3 = c }), 14), WHITE, 0.7), function() open(nil) send("queue", id) end)
+		round(new("Frame", b, { Position = pos(6, 8), Size = pos(70, tall and 68 or 72), BackgroundColor3 = WHITE, BackgroundTransparency = 0.78 }), 12)
+		gunPic(b, { Position = pos(6, 8), Size = pos(70, tall and 68 or 72) }, icon)
+		local tw = (tall and 358 or 248) - 88
+		label(b, name, 82, 8, tw, 26, 22, { TextXAlignment = LEFT })
+		label(b, words, 82, 36, tw, 42, 14, { Lines = 3, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, Font = BOLD })
+	end
+	card(0, "any", "ANY MODE", "Fastest way to find a player.", hex("3fae5f"), "paws")
+	for i, q in ipairs(Data.MODES) do card(i, q.id, q.n, q.d, hex(q.c):Lerp(Color3.new(0.1, 0.06, 0.2), 0.28), q.icon) end
+end
+local function stat(parent, y, w, name, v)
+	label(parent, name, 10, y, 74, 16, 13, { Font = BOLD, TextXAlignment = LEFT })
+	local t = round(new("Frame", parent, { Position = pos(86, y + 4), Size = pos(w - 98, 8), BackgroundColor3 = WHITE, BackgroundTransparency = 0.8 }), 4)
+	round(new("Frame", t, { Size = UDim2.fromScale(math.clamp(v, 0.04, 1), 1), BackgroundColor3 = HOT }), 4)
+end
+function PAGE.guns()
+	local W = tall and 362 or 262
+	local info = round(new("Frame", U.win, { Position = pos(12, 58), Size = pos(W, tall and 226 or 250), BackgroundColor3 = CARD, ZIndex = 21 }), 14)
+	local w, kos = Data.WEAPON[sel], st.kos[sel] or 0
+	local tier, lv = Data.RARE[w.t], Data.paintOf(kos)
+	gunPic(info, { Position = pos(8, 26), Size = pos(96, 62) }, sel, paintOf(sel))
+	label(info, w.n, 10, 4, W - 20, 25, 21, { TextXAlignment = LEFT })
+	label(info, tier[1], 110, 30, W - 120, 18, 14, { TextXAlignment = LEFT, TextColor3 = hex(tier[2]) })
+	label(info, w.d, 110, 48, W - 120, 36, 14, { Lines = 2, TextXAlignment = LEFT, Font = BOLD, TextYAlignment = Enum.TextYAlignment.Top })
+	stat(info, 90, W, "DAMAGE", w.dmg * (w.pellets or 1) / 58) stat(info, 107, W, "SPEED", math.clamp(0.13 / w.rate, 0, 1)) stat(info, 124, W, "REACH", w.kind == "melee" and w.range / 60 or w.life and 0.35 or math.min(1, (w.range or w.speed) / 215)) stat(info, 141, W, "PUSH", w.knock / 78)
+	local nx = Data.PAINT[lv + 1]
+	label(info, nx and ("%d KOs.  %s paint at %d"):format(kos, nx[2], nx[1]) or ("%d KOs.  Galaxy paint, the best!"):format(kos), 10, 160, W - 20, 18, 14, { Font = BOLD, TextXAlignment = LEFT, TextColor3 = hex("ffe3a1") })
+	-- your three weapons for the My Loadout mode
+	label(info, picking and "Tap the one to swap out" or "MY LOADOUT", 10, 181, (W - 20) * (tall and 0.4 or 1), tall and 36 or 16, 13, { Font = BOLD, TextXAlignment = LEFT })
+	for i = 1, 3 do
+		local bw = tall and 66 or (W - 28) / 3
+		local id = st.load[i]
+		local b = round(new("TextButton", info, { Position = tall and pos(150 + (i - 1) * 70, 180) or pos(10 + (i - 1) * (bw + 4), 199), Size = pos(bw, tall and 40 or 44), BackgroundColor3 = picking and GREEN or hex("4a3c7c") }), 10)
+		gunPic(b, { Size = UDim2.fromScale(1, 1) }, id, paintOf(id))
+		tap(b, function()
+			local l = table.clone(st.load)
+			local same = table.find(l, sel)
+			if same then l[same] = l[i] end
+			l[i] = sel
+			if not Data.goodLoad(l) then say("Only one EPIC weapon in a loadout") return end
+			st.load = l picking = nil send("load", l) snd("snap", 1.2) draw()
+		end, true)
+	end
+	local s = body(tall and { 114, 92 } or { 112, 92 }, 6, tall and { x = 12, y = 292 } or { x = 284, y = 58 })
+	for i, q in ipairs(Data.WEAPONS) do if q.t > 0 then
+		local on = q.id == sel
+		local b = tap(edge(round(new("TextButton", s, { LayoutOrder = q.t * 100 + i, BackgroundColor3 = on and hex("6a56b8") or CARD }), 12), hex(Data.RARE[q.t][2]), on and 0 or 0.45, on and 3 or 2), function() sel, picking = q.id, true draw() end)
+		gunPic(b, { Position = pos(8, 4), Size = pos(98, 56) }, q.id, paintOf(q.id))
+		label(b, q.n, 4, 62, tall and 106 or 104, 22, 15)
+	end end
+end
+function PAGE.pets()
+	label(U.win, "You have " .. st.coins .. " coins. Pets only change how you look, so every fight is fair", 14, 52, U.win.Size.X.Offset - 28, 20, 15, { Font = BOLD, TextColor3 = hex("ffe3a1"), ZIndex = 21 })
+	local s = body(tall and { 114, 150 } or { 144, 116 }, 6, { x = 12, y = 76 })
+	local cw = tall and 114 or 144
+	for i, p in ipairs(Data.PETS) do
+		local own, worn = st.pets[p.id], st.cat == p.id or st.dog == p.id
+		local f = edge(round(new("Frame", s, { LayoutOrder = i, BackgroundColor3 = CARD }), 12), p.side == 1 and CAT or DOG, worn and 0 or 0.6, worn and 3 or 2)
+		picture(f, { Position = pos(4, 2), Size = pos(tall and 106 or 66, tall and 78 or 76) }, petList(p), 1.75, Vector3.new(0.45, 0.2, -1))
+		label(f, p.n, tall and 4 or 70, tall and 80 or 8, tall and 106 or 70, 24, 17)
+		if not tall then label(f, p.d, 70, 32, 70, 46, 12, { Lines = 3, Font = BOLD }) end
+		btn(f, worn and "WEARING" or own and "WEAR" or p.price .. " COINS", worn and hex("5b4d86") or own and GREEN or st.coins >= p.price and HOT or hex("5b4d86"), { Position = pos(6, tall and 110 or 80), Size = pos(cw - 12, 30) }, function()
+			if worn then return end
+			if not own and st.coins < p.price then say(("%d more coins needed. Play to earn them!"):format(p.price - st.coins)) return end
+			send("pet", p.id) tune({ 1, 1.3, 1.6 })
+		end, 16)
+	end
+end
+function PAGE.stats()
+	local s = body(tall and { 176, 58 } or { 184, 58 })
+	local kos = 0 for _, n in pairs(st.kos) do kos += n end
+	local function box(i, a, b, c) local f = round(new("Frame", s, { LayoutOrder = i, BackgroundColor3 = c or CARD }), 12) label(f, a, 8, 5, 160, 20, 14, { Font = BOLD, TextColor3 = hex("d9cfff") }) label(f, tostring(b), 8, 24, 160, 30, 25) end
+	for i, q in ipairs({ { "WINS", st.wins }, { "MATCHES", st.games }, { "KOs", kos }, { "WIN STREAK", st.streak }, { "BEST STREAK", st.best }, { "WIN RATE", st.games > 0 and math.floor(st.wins / st.games * 100 + 0.5) .. "%" or "-" } }) do box(i, q[1], q[2], hex("5a46a0")) end
+	for i, q in ipairs(Data.MODES) do box(10 + i, q.n .. " wins", st.mw[q.id] or 0) end
+end
+local askMode = "any"
+function PAGE.people()
+	local w = U.win.Size.X.Offset
+	label(U.win, "Pick a mode, then ask someone in this server to play", 14, 54, w - 28, 22, 16, { Font = BOLD, ZIndex = 21 })
+	local row = new("ScrollingFrame", U.win, { Position = pos(12, 80), Size = pos(w - 24, 44), BackgroundTransparency = 1, ScrollBarThickness = 3, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollingDirection = Enum.ScrollingDirection.X, ZIndex = 21 })
+	new("UIGridLayout", row, { CellSize = pos(112, 36), CellPadding = pos(6, 0), FillDirection = Enum.FillDirection.Vertical, SortOrder = Enum.SortOrder.LayoutOrder })
+	local function one(i, id, n) btn(row, n, askMode == id and HOT or CARD, { LayoutOrder = i, Size = pos(112, 36) }, function() askMode = id draw() end, 15) end
+	one(0, "any", "Any mode") for i, q in ipairs(Data.MODES) do one(i, q.id, q.n) end
+	local s, n = body({ tall and 358 or 370, 50 }, 8, { x = 12, y = 132 }), 0
+	for _, p in ipairs(Players:GetPlayers()) do if p ~= me then
+		n += 1
+		local f = round(new("Frame", s, { LayoutOrder = n, BackgroundColor3 = CARD }), 12)
+		label(f, p.DisplayName, 12, 8, 220, 34, 20, { TextXAlignment = LEFT })
+		btn(f, "ASK", GREEN, { Position = pos((tall and 358 or 370) - 102, 7), Size = pos(94, 36) }, function() send("invite", p.UserId, askMode) end, 18)
+	end end
+	if n == 0 then label(U.win, "Nobody else is here yet. Press PLAY and a bot will fight you until somebody joins.", 40, 170, w - 80, 60, 20, { Lines = 2, ZIndex = 21 }) end
+end
+
+---------------------------------------------------------------- the match screen
+U.hud = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = pos(560, 66), BackgroundTransparency = 1, Visible = false }))
+U.bar, U.barT, U.nameT, U.score = {}, {}, {}, {}
+local mid = edge(round(new("Frame", U.hud, { Position = pos(220, 0), Size = pos(120, 60), BackgroundTransparency = 0.08 }), 14), HOT, 0.4)
+U.modeT = label(mid, "", 6, 2, 108, 20, 14, { TextColor3 = hex("ffe3a1") })
+for i = 1, 2 do U.score[i] = label(mid, "0", i == 1 and 6 or 78, 20, 36, 36, 30, { TextColor3 = i == 1 and CAT or DOG }) end
+U.time = label(mid, "", 40, 26, 40, 26, 18)
+for i = 1, 2 do
+	local f = edge(round(new("Frame", U.hud, { Position = pos(i == 1 and 0 or 346, 0), Size = pos(214, 48), BackgroundTransparency = 0.15 }), 14), i == 1 and CAT or DOG, 0.2)
+	U.nameT[i] = label(f, "", 10, 2, 194, 20, 15, { TextXAlignment = i == 1 and LEFT or Enum.TextXAlignment.Right })
+	local t = round(new("Frame", f, { Position = pos(8, 23), Size = pos(198, 18), BackgroundColor3 = WHITE, BackgroundTransparency = 0.82 }), 9)
+	U.bar[i] = round(new("Frame", t, { AnchorPoint = Vector2.new(i == 1 and 0 or 1, 0), Position = UDim2.fromScale(i == 1 and 0 or 1, 0), Size = UDim2.fromScale(1, 1), BackgroundColor3 = i == 1 and CAT or DOG }), 9)
+	U.barT[i] = outline(label(t, "", 0, 0, 198, 18, 14), 1)
+end
+U.pack = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = pos(330, 66), BackgroundTransparency = 1, Visible = false }))
+U.slot = {}
+for i = 0, 3 do
+	local b = edge(round(new("TextButton", U.pack, { Position = pos(i * 84, 0), Size = pos(78, 62), BackgroundTransparency = 0.12 }), 12), WHITE, 0.7)
+	U.slot[i] = { b = b, e = b:FindFirstChildOfClass("UIStroke"), n = label(b, "", 3, 42, 72, 17, 12), a = label(b, "", 44, 1, 32, 18, 14, { ZIndex = 3 }), k = label(b, i == 0 and "4" or tostring(i), 4, 2, 14, 15, 12, { TextTransparency = 0.4 }) }
+end
+gunPic(U.slot[0].b, { Position = pos(14, 6), Size = pos(50, 38) }, "paws") U.slot[0].n.Text = "Paws"
+U.tip = scaled(outline(label(gui, "", 0, 0, 460, 30, 22, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -84), Visible = false })))
+U.big = scaled(outline(label(gui, "", 0, 0, 640, 84, 66, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Visible = false, ZIndex = 30 }), 4))
+U.sub = scaled(outline(label(gui, "", 0, 0, 560, 34, 24, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.36, 54), Visible = false, ZIndex = 30 }), 2))
+local bigN = 0
+local function big(t, c, s, secs) bigN += 1 local n = bigN U.big.Text, U.big.TextColor3, U.big.Visible, U.sub.Text, U.sub.Visible = t, c or WHITE, true, s or "", s ~= nil G.pop = G.T task.delay(secs or 1.6, function() if n == bigN then U.big.Visible, U.sub.Visible = false, false end end) end
+-- the chest's spinning reel
+U.reel = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.68), Size = pos(210, 112), BackgroundTransparency = 0.05, Visible = false, ZIndex = 25 }), 18), HOT, 0, 4))
+U.reelT = label(U.reel, "", 8, 78, 194, 28, 20)
+U.reelE = U.reel:FindFirstChildOfClass("UIStroke")
+-- crosshair and the red flash when you're hit
+U.cross = new("Frame", under, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = pos(40, 40), BackgroundTransparency = 1, Visible = false })
+U.arms = {}
+for i, q in ipairs({ { 0.5, 0, 3, 11 }, { 0.5, 1, 3, 11 }, { 0, 0.5, 11, 3 }, { 1, 0.5, 11, 3 } }) do U.arms[i] = edge(new("Frame", U.cross, { AnchorPoint = Vector2.new(q[1], q[2]), Position = UDim2.fromScale(q[1], q[2]), Size = pos(q[3], q[4]), BackgroundColor3 = WHITE }), Color3.new(0, 0, 0), 0.5, 1) end
+round(new("Frame", U.cross, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = pos(4, 4), BackgroundColor3 = WHITE }), 2)
+U.red = new("Frame", under, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = RED, BackgroundTransparency = 1 })
+-- phone buttons
+U.touch = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = pos(250, 230), BackgroundTransparency = 1, Visible = false }))
+local function pad(text, x, y, d, c, size) return edge(round(new("TextButton", U.touch, { Position = pos(x, y), Size = pos(d, d), BackgroundColor3 = c, BackgroundTransparency = 0.25, Text = text, TextSize = size, AutoButtonColor = false }), d / 2), WHITE, 0.4, 3) end
+U.fire = pad("FIRE", 58, 62, 92, RED, 24)
+U.jump = pad("JUMP", 164, 132, 80, hex("3fae5f"), 19)
+U.dash = pad("DASH", 164, 44, 72, hex("3a8bff"), 17)
+U.load = pad("RELOAD", 100, 0, 56, hex("6d5f94"), 12)
+U.quit = scaled(btn(gui, "LEAVE", hex("6d5f94"), { Position = pos(10, 8), Size = pos(74, 30), BackgroundTransparency = 0.2, Visible = false }, function() if G.sure and G.T - G.sure < 3 then send("leave") else G.sure = G.T say("Tap LEAVE again to give up this match") end end, 15))
+-- the end of a match
+U.over = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = pos(380, 250), BackgroundTransparency = 0.03, Visible = false, ZIndex = 35 }), 22), HOT, 0, 4))
+U.overT = outline(label(U.over, "", 10, 8, 360, 52, 44), 3)
+U.overS = label(U.over, "", 10, 60, 360, 42, 34)
+U.overW = label(U.over, "", 10, 102, 360, 22, 16, { Font = BOLD })
+U.overC = round(new("TextLabel", U.over, { Position = pos(60, 130), Size = pos(260, 40), BackgroundColor3 = hex("4a3c7c"), BackgroundTransparency = 0, TextColor3 = hex("ffd23f"), TextSize = 23 }), 12)
+U.re = btn(U.over, "REMATCH", GREEN, { Position = pos(12, 184), Size = pos(134, 52) }, function() U.re.Text = "WAITING..." send("again") end, 21)
+btn(U.over, "NEXT MATCH", HOT, { Position = pos(152, 184), Size = pos(134, 52) }, function() send("queue", "any") end, 19)
+btn(U.over, "LOBBY", hex("6d5f94"), { Position = pos(292, 184), Size = pos(76, 52) }, function() send("leave") end, 16)
+
+---------------------------------------------------------------- fitting any screen
+local function fit()
+	local v = cam.ViewportSize
+	tall = v.Y > v.X
+	local h = v.Y - 50 -- Roblox's own bar at the top
+	local k = tall and math.clamp(math.min(v.X / 404, h / 700), 0.5, 1.5) or math.clamp(math.min(v.X / 830, h / 338), 0.5, 1.7)
+	for _, s in ipairs(scales) do s.Scale = k end
+	local function set(o, q) o:FindFirstChildOfClass("UIScale").Scale = q end
+	if tall then set(U.hud, math.min(k, v.X / 580)) set(U.big, math.min(k, v.X / 660)) set(U.sub, math.min(k, v.X / 580)) set(U.tip, math.min(k, v.X / 480)) set(U.say, math.min(k, v.X / 440)) set(U.pack, k * 0.86) end
+	U.quit.Position = tall and UDim2.fromOffset(10, 58 * k + 14) or pos(10, 8)
+	U.pack.Position = tall and UDim2.new(0.5, 0, 1, -math.floor(236 * k)) or UDim2.new(0.5, 0, 1, -8)
+	U.tip.Position = tall and UDim2.new(0.5, 0, 1, -math.floor(306 * k)) or UDim2.new(0.5, 0, 1, -math.floor(76 * k))
+	if page then draw() end
+end
+cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+fit()
+
+---------------------------------------------------------------- effects
+local bits = {} -- { part, velocity, dies, life, gravity, grow }
+local function bit(at, v, c, size, life, grav, shape, grow)
+	if #bits > 160 then return end
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Shape, p.Material, p.Color = shape or Enum.PartType.Ball, Enum.Material.SmoothPlastic, c
+	p.Size, p.CFrame = Vector3.new(size, size, size), CFrame.new(at)
+	p.Parent = fx
+	table.insert(bits, { p, v, G.T + life, life, grav or 60, grow or 0, size })
+end
+local function burst(at, n, c, speed, size, life) for i = 1, n do local a, b = rnd() * 6.283, rnd() * 2 - 0.6 bit(at, Vector3.new(math.cos(a), b, math.sin(a)) * speed * (0.5 + rnd() * 0.6), typeof(c) == "table" and c[rnd(#c)] or c, size * (0.6 + rnd() * 0.7), life or 0.6) end end
+local function float(at, text, c, size)
+	local a = Instance.new("Part")
+	a.Anchored, a.Transparency, a.CanCollide, a.CanQuery, a.Size, a.CFrame = true, 1, false, false, Vector3.new(0.2, 0.2, 0.2), CFrame.new(at + Vector3.new(rnd() * 2 - 1, 2, rnd() * 2 - 1))
+	a.Parent = fx
+	local g = new("BillboardGui", a, { Size = UDim2.fromOffset(size or 70, (size or 70) * 0.5), AlwaysOnTop = true, LightInfluence = 0 })
+	outline(new("TextLabel", g, { Size = UDim2.fromScale(1, 1), Text = text, TextColor3 = c }), 2)
+	table.insert(bits, { a, Vector3.new(0, 7, 0), G.T + 0.8, 0.8, 8, 0, 0.2 })
+end
+local shots = {} -- id -> { part, w, p, v, t }
+local function shoot(id, w, from, v)
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	local s = w.size or 0.8
+	p.Shape = (w.long or w.flat) and Enum.PartType.Cylinder or Enum.PartType.Ball
+	p.Size = w.long and Vector3.new(w.long, s * 0.6, s * 0.6) or w.flat and Vector3.new(0.3, s, s) or Vector3.new(s, s, s)
+	p.Color, p.Material, p.Transparency = hex(w.c), w.id == "rocket" and Enum.Material.Neon or Enum.Material.SmoothPlastic, w.glass and 0.45 or 0
+	p.CFrame = CFrame.new(from)
+	p.Parent = fx
+	shots[id] = { p = p, w = w, at = from, v = v, t = G.T }
+end
+local function drop(id) local s = shots[id] if s then s.p:Destroy() shots[id] = nil end end
+local function beam(a, b, c, wide)
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Material, p.Color = true, false, false, false, false, Enum.Material.Neon, c
+	p.Size, p.CFrame = Vector3.new(wide, wide, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b)
+	p.Parent = fx
+	table.insert(bits, { p, Vector3.zero, G.T + 0.16, 0.16, 0, 0, wide })
+end
+local things = {} -- treats, the snack, the ring and the chest signs
+local TREAT = { { "s", 0.7, 0.35, 0, 1, 1, 1, "f2b25c" }, { "s", 0.7, -0.35, 0, 1, 1, 1, "f2b25c" }, { "s", -0.7, 0.35, 0, 1, 1, 1, "f2b25c" }, { "s", -0.7, -0.35, 0, 1, 1, 1, "f2b25c" }, { "b", 0, 0, 0, 1.6, 0.7, 0.7, "f2b25c" } }
+local SNACK = { { "c", 0, 0, 0, 2.4, 1.1, 2.4, "ff4b5f" }, { "s", 0, 0.5, 0, 2.1, 1.2, 2.1, "9c5a2e" }, { "b", 0, 1.5, 0, 0.5, 1.5, 0.5, "ffffff", 0, 0, 0, "n" }, { "b", 0, 1.5, 0, 1.5, 0.5, 0.5, "ffffff", 0, 0, 0, "n" } }
+local function thing(key, list, at, k) if things[key] then things[key].m:Destroy() things[key] = nil end if list then local model = Kit.static(list, CFrame.new(at), k or 1, fx) things[key] = { m = model, base = model:GetPivot(), at = at } end end
+local function clear() for id in pairs(shots) do drop(id) end for k in pairs(things) do thing(k) end end
+local signs = {}
+local function arena() return m and workspace:FindFirstChild("Arena" .. m.slot) end
+local function chestSigns()
+	for _, s in ipairs(signs) do s.a:Destroy() end
+	signs = {}
+	if not m or Data.MODE[m.mode].noChest then return end
+	for i = 1, 2 do
+		local a = Instance.new("Part")
+		a.Anchored, a.Transparency, a.CanCollide, a.CanQuery, a.Size = true, 1, false, false, Vector3.new(0.2, 0.2, 0.2)
+		a.CFrame = CFrame.new(m.at) * CFrame.Angles(0, i == 1 and 0 or math.pi, 0) * CFrame.new(Maps.CHEST + Vector3.new(0, 6.4, 0))
+		a.Parent = fx
+		local g = new("BillboardGui", a, { Size = UDim2.fromScale(8, 2.6), AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 90 })
+		signs[i] = { a = a, t = outline(new("TextLabel", g, { Size = UDim2.fromScale(1, 1), TextColor3 = hex("ffe45c") }), 2) }
+	end
+end
+local function lid(i, k)
+	local f = arena()
+	local l = f and f:FindFirstChild("Lid" .. i)
+	if not l then return end
+	G.lid = G.lid or {}
+	if not G.lid[l] then G.lid[l] = l:GetPivot() end
+	local at = l:GetAttribute("At")
+	l:PivotTo(at * CFrame.Angles(k * 1.7, 0, 0) * at:Inverse() * G.lid[l])
+end
+-- light and sky for each map
+local HOME = { "d8ecff", "c8e6ff", 14.5 }
+local function sky(s)
+	Lighting.ClockTime = s[3]
+	Lighting.OutdoorAmbient, Lighting.Ambient = hex(s[1]):Lerp(Color3.new(0.4, 0.36, 0.5), 0.45), hex(s[1]):Lerp(Color3.new(0.3, 0.28, 0.4), 0.6)
+	local a = Lighting:FindFirstChildOfClass("Atmosphere")
+	if a then a.Color, a.Decay = hex(s[2]), hex(s[2]):Lerp(Color3.new(0.3, 0.2, 0.5), 0.4) end
+end
+sky(HOME)
+
+---------------------------------------------------------------- the bag of weapons
+local function weapon() local id = G.slots[G.cur] return Data.WEAPON[id and id ~= "" and id or "paws"] end
+local function drawBag()
+	for i = 0, 3 do
+		local s, id = U.slot[i], i == 0 and "paws" or G.slots[i]
+		local on = G.cur == i
+		s.b.BackgroundColor3 = on and hex("6a56b8") or INK
+		s.e.Color, s.e.Transparency = id ~= "" and hex(Data.RARE[Data.WEAPON[id].t][2]) or WHITE, on and 0 or 0.6
+		if i > 0 and s.id ~= id then
+			s.id = id
+			if s.v then s.v:Destroy() s.v = nil end
+			if id ~= "" then s.v = gunPic(s.b, { Position = pos(6, 14), Size = pos(66, 30) }, id, paintOf(id)) end
+			s.n.Text = id ~= "" and Data.WEAPON[id].n or ""
+		end
+		if i > 0 then s.a.Text = id ~= "" and Data.WEAPON[id].clip and tostring(G.ammo[i]) or "" end
+	end
+end
+local function choose(i)
+	if not m or i == G.cur or i > 0 and G.slots[i] == "" or Data.MODE[m.mode].ladder then return end
+	G.cur, G.reload, G.next = i, 0, G.T + 0.18
+	drawBag() snd("click", 1.4, 0.3) send("slot", i)
+end
+for i = 0, 3 do tap(U.slot[i].b, function() choose(i) end, true) end
+
+---------------------------------------------------------------- moving, aiming and firing
+local function foe() if not m or not side then return nil end local f = m.f[3 - side] if f.id ~= 0 then local p = Players:GetPlayerByUserId(f.id) return p and p.Character end local a = arena() return a and a:FindFirstChild(f.name) end
+local function rootOf(c) return c and c:FindFirstChild("HumanoidRootPart") end
+local function cast(a, d)
+	local q = RaycastParams.new()
+	q.FilterType, q.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { arena() or workspace }
+	return workspace:Raycast(a, d, q)
+end
+local function aimPoint()
+	local from, look, w = cam.CFrame.Position, cam.CFrame.LookVector, weapon()
+	local f = rootOf(foe())
+	local dist = 240
+	if f then -- a finger or a stick isn't a mouse, so help a little when the aim is close
+		local to = f.Position - from
+		local off = math.acos(math.clamp(to.Unit:Dot(look), -1, 1))
+		if off < (G.kind == "mouse" and 0.02 or w.kind == "melee" and 0.6 or 0.13) and not cast(from, to) then
+			local aim = f.Position
+			local mine = rootOf(me.Character)
+			if w.speed and mine then local d = (aim - mine.Position).Magnitude local t = d / w.speed aim += f.AssemblyLinearVelocity * t * 0.8 + Vector3.new(0, w.grav * t * t * 0.5 - (w.kind == "lob" and w.grav > 0 and d * 0.16 or 0), 0) end
+			return aim
+		end
+	end
+	local h = cast(from + look * 11, look * dist)
+	return h and h.Position or from + look * dist
+end
+local fingers = {}
+local function shot()
+	local w = weapon()
+	if not m or m.phase ~= "fight" or m.f[side].out or G.T < G.next or now() < G.reload then return end
+	G.next = G.T + w.rate
+	if w.clip then
+		if G.ammo[G.cur] <= 0 then return end
+		G.ammo[G.cur] -= 1
+		U.slot[G.cur].a.Text = tostring(G.ammo[G.cur])
+	end
+	G.spread = 1
+	send("fire", aimPoint())
+end
+local function dash()
+	local c = me.Character
+	local h, r = c and c:FindFirstChildOfClass("Humanoid"), rootOf(c)
+	if not m or m.phase ~= "fight" or not h or not r or G.T < G.dash or m.f[side].out then return end
+	G.dash = G.T + 1.7
+	local d = h.MoveDirection
+	if d.Magnitude < 0.1 then d = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z) end
+	G.dashV, G.dashT = d.Unit * 78, G.T + 0.17
+	snd("whoosh", 1.5, 0.35)
+	burst(r.Position - Vector3.new(0, 2.4, 0), 6, WHITE, 8, 0.8, 0.4)
+end
+local function look(dx, dy, k) k *= G.zoom > 0.5 and 0.45 or 1 G.yaw -= dx * k G.pitch = math.clamp(G.pitch - dy * k, -1.15, 0.9) end
+UserInputService.InputBegan:Connect(function(i, busy)
+	local t, k = i.UserInputType, i.KeyCode
+	if t == Enum.UserInputType.Touch then G.kind = "touch" if not busy and m and i.Position.X > cam.ViewportSize.X * 0.4 then fingers[i] = i.Position end return end
+	if t == Enum.UserInputType.Gamepad1 then G.kind = "pad" elseif t == Enum.UserInputType.Keyboard or t == Enum.UserInputType.MouseButton1 then G.kind = "mouse" end
+	if busy or not m then return end
+	if t == Enum.UserInputType.MouseButton1 or k == Enum.KeyCode.ButtonR2 then G.fire = true
+	elseif t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.ButtonL2 then G.aim = true
+	elseif k == Enum.KeyCode.One then choose(1) elseif k == Enum.KeyCode.Two then choose(2) elseif k == Enum.KeyCode.Three then choose(3) elseif k == Enum.KeyCode.Four then choose(0)
+	elseif k == Enum.KeyCode.R or k == Enum.KeyCode.ButtonX then send("reload")
+	elseif k == Enum.KeyCode.Q or k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonB then dash()
+	elseif k == Enum.KeyCode.ButtonR1 or k == Enum.KeyCode.ButtonL1 then local n = G.cur for _ = 1, 4 do n = (n + (k == Enum.KeyCode.ButtonR1 and 1 or 3)) % 4 if n == 0 or G.slots[n] ~= "" then break end end choose(n) end
+end)
+UserInputService.InputChanged:Connect(function(i, busy)
+	if i.UserInputType == Enum.UserInputType.Touch and fingers[i] then local d = i.Position - fingers[i] fingers[i] = i.Position look(d.X, d.Y, 0.0075)
+	elseif i.UserInputType == Enum.UserInputType.MouseMovement and G.locked then look(i.Delta.X, i.Delta.Y, 0.0042)
+	elseif i.KeyCode == Enum.KeyCode.Thumbstick2 then G.stick = i.Position.Magnitude > 0.15 and i.Position or nil
+	elseif i.UserInputType == Enum.UserInputType.MouseWheel and m and not busy then local n = G.cur for _ = 1, 4 do n = (n + (i.Position.Z > 0 and 3 or 1)) % 4 if n == 0 or G.slots[n] ~= "" then break end end choose(n) end
+end)
+UserInputService.InputEnded:Connect(function(i)
+	fingers[i] = nil
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.KeyCode == Enum.KeyCode.ButtonR2 or G.fireBy == i then G.fire, G.fireBy = false, nil end
+	if i.UserInputType == Enum.UserInputType.MouseButton2 or i.KeyCode == Enum.KeyCode.ButtonL2 then G.aim = false end
+end)
+-- holding FIRE and sliding the same finger also aims
+U.fire.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch then G.kind = "touch" G.fire, G.fireBy = true, i fingers[i] = i.Position end end)
+U.jump.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch then G.hop = i fingers[i] = i.Position end end)
+UserInputService.InputEnded:Connect(function(i) if G.hop == i then G.hop = nil end end)
+tap(U.dash, dash, true)
+tap(U.load, function() send("reload") end)
+UserInputService.WindowFocusReleased:Connect(function() G.fire, G.aim = false, false end)
+
+---------------------------------------------------------------- what the server says
+local On = {}
+local function hp(i)
+	local f = m.f[i]
+	local mode = Data.MODE[m.mode]
+	U.bar[i].Size = UDim2.fromScale(math.clamp(f.hp / f.max, 0, 1), 1)
+	U.barT[i].Text = f.out and "KO" or mode.win == "fall" and math.floor((1 - f.hp / f.max) * 100 + 0.5) .. "% loose" or mode.hp == 1 and "ONE HIT" or tostring(math.ceil(f.hp))
+end
+function On.me(s)
+	st = s
+	st.kos, st.mw, st.pets = s.kos or {}, s.mw or {}, s.pets or {}
+	U.coins.Text, U.wins.Text = tostring(s.coins), s.wins .. (s.wins == 1 and " win" or " wins")
+	if page then draw() end
+end
+function On.wait(mode, till)
+	G.till = till
+	U.wait.Visible = mode ~= nil
+	U.home.Visible = mode == nil and page == nil and m == nil
+	if mode then U.waitT.Text = mode == "any" and "Any mode" or Data.MODE[mode].n end
+end
+local function core(on)
+	pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false) StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false) StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, on) StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.EmotesMenu, on) end)
+end
+core(true)
+function On.match(v)
+	local first, old = m == nil or m.slot ~= v.slot, m and m.phase
+	m = v
+	side = v.f[1].id == me.UserId and 1 or 2
+	local mode = Data.MODE[v.mode]
+	if first then
+		open(nil)
+		U.wait.Visible, U.home.Visible, U.top.Visible, U.over.Visible, U.ask.Visible, U.re.Text = false, false, false, false, false, "REMATCH"
+		U.hud.Visible, U.pack.Visible, U.cross.Visible, U.quit.Visible = true, true, true, true
+		G.lid, G.fire, G.aim, G.kickT, G.dashT = {}, false, false, 0, 0
+		core(false)
+		sky(Maps.BY[v.map].sky)
+		chestSigns()
+		U.modeT.Text = mode.n
+		G.jumpBtn = nil
+	end
+	for i = 1, 2 do U.nameT[i].Text, U.score[i].Text = v.f[i].name, tostring(v.f[i].score) hp(i) end
+	if v.phase == "count" and old ~= "count" then
+		G.yaw, G.pitch = side == 1 and -math.pi / 2 or math.pi / 2, -0.1
+		G.reload = 0
+		big(v.round == 1 and mode.n or "Round " .. v.round, hex("ffe45c"), v.round == 1 and mode.d or nil, 2)
+		G.count = 4
+		if mode.win == "hill" then local l = {} for i = 0, 27 do local a = i / 28 * 6.283 l[i + 1] = { "b", math.sin(a) * 10, 0.7, math.cos(a) * 10, 2.4, 0.5, 0.6, "ffe45c", 0, a, 0, "n" } end thing("ring", l, v.at) end
+	elseif v.phase == "fight" and old == "count" then big("FIGHT!", GREEN, nil, 0.9) tune({ 1, 1.5 }) end
+end
+function On.bag(s, cur, a, wait)
+	G.slots, G.cur, G.ammo, G.reload = s, cur, a, wait > 0 and now() + wait or 0
+	if wait > 0 then snd("click", 0.8, 0.4) snd("click", 1.2, 0.4, 1.1) end
+	drawBag()
+end
+function On.clear() clear() end
+function On.chest(c, who, id, ready)
+	if not m then return end
+	m.ready[c] = ready
+	G.lidT = G.lidT or {} G.lidT[c] = G.T
+	snd("snap", 0.8, 0.5)
+	burst(CFrame.new(m.at) * CFrame.Angles(0, c == 1 and 0 or math.pi, 0) * Maps.CHEST + Vector3.new(0, 3, 0), 12, { hex("ffe45c"), CAT, DOG }, 16, 0.7)
+	if who == side then G.reel, G.reelAt, G.reelN = id, G.T, 0 U.reel.Visible = true end
+end
+function On.shot(who, id, from, list)
+	local w = Data.WEAPON[id]
+	for _, q in ipairs(list) do shoot(q[1], w, from, q[2]) shots[q[1]].who = who end
+	snd(w.kind == "lob" and "launch" or w.id == "bow" and "whoosh" or "click", w.kind == "lob" and 0.8 or w.id == "bubble" and 1.9 or w.id == "water" and 2.4 or 1.2, who == side and 0.35 or 0.22)
+	if who == side then G.shake = math.max(G.shake, w.kind == "lob" and 0.25 or 0.05) end
+end
+function On.swing(who) snd("whoosh", 1 + rnd() * 0.3, 0.35) if who == side then G.swing = G.T end
+	local c = who == side and me.Character or foe() local r = rootOf(c)
+	if r then for i = -2, 2 do bit((r.CFrame * CFrame.Angles(0, -i * 0.4, 0) * CFrame.new(0, 0.4, -5)).Position, Vector3.zero, WHITE, 0.8, 0.14, 0) end end
+end
+function On.beam(who, a, b, id) local w = Data.WEAPON[id] beam(a, b, hex(w.c), id == "laser" and 0.35 or 0.7) burst(b, 5, hex(w.c), 12, 0.5, 0.35) snd("ping", id == "laser" and 2.2 or 0.7, 0.4) end
+function On.gone(id, at, how) if how ~= "" and shots[id] then burst(at, 4, hex(shots[id].w.c), 12, 0.45, 0.35) end drop(id) end
+function On.bounce(id, at, v) local s = shots[id] if s then s.at, s.v = at, v snd("snap", 1.6, 0.25) end end
+function On.turn(id) if shots[id] then shots[id].t = G.T - 0.56 end end
+function On.boom(at, id)
+	local c = id == "mud" and { hex("6b4428"), hex("8a5a3c") } or { hex("ffd23f"), RED, hex("ff8ac4"), hex("4fd2ff"), WHITE }
+	burst(at, 22, c, 34, 1.3, 0.7)
+	bit(at, Vector3.zero, c[1], 3, 0.22, 0, nil, 70)
+	snd("thud", 0.7, 0.9) snd("launch", 0.5, 0.5)
+	G.shake = math.max(G.shake, math.clamp(1.2 - (at - cam.CFrame.Position).Magnitude / 70, 0.1, 0.9))
+end
+function On.hit(who, left, dmg, at, id)
+	if not m then return end
+	m.f[who].hp = left hp(who)
+	local w = Data.WEAPON[id]
+	if who == side then U.red.BackgroundTransparency = 0.76 G.shake = math.max(G.shake, 0.3) snd("thud", 1.1, 0.5)
+	else G.mark = G.T snd("ping", 1.5 + math.min(dmg, 50) / 60, 0.35) if dmg < 900 then float(at, tostring(dmg), dmg >= 35 and hex("ffcf3f") or WHITE, 60 + math.min(50, dmg)) end end
+	burst(at, 5, hex(w.c or "ffffff"), 14, 0.5, 0.4)
+end
+function On.ko(who, how, at)
+	if not m then return end
+	m.f[who].out, m.f[who].hp = true, 0 hp(who)
+	burst(at, 26, { CAT, DOG, hex("ffe45c"), WHITE }, 30, 1, 0.9)
+	local fell = how == "fell"
+	if who == side then big(fell and "YOU FELL!" or "KO!", RED, not fell and Data.WEAPON[how] and "by " .. Data.WEAPON[how].n or nil, 1.4) snd("ping", 0.4, 0.5)
+	else big(fell and "THEY FELL!" or "KNOCKED OUT!", GREEN, nil, 1.4) tune({ 1.2, 1.6 }) end
+end
+function On.round(w) if w == 0 then big("DRAW", WHITE, "Nobody gets this one", 1.6) end end
+function On.time() say("Time's up! Most health wins the round") end
+function On.kick(v) G.kickV, G.kickT = v, G.T + 0.3 local r = rootOf(me.Character) if r then r.AssemblyLinearVelocity = Vector3.new(v.X, math.max(v.Y, r.AssemblyLinearVelocity.Y), v.Z) end end
+function On.snack(on, at, who, h) thing("snack", on and SNACK or nil, at, 1.2) if not on and m then m.f[who].hp = h hp(who) if who == side then say("Yum! +35 health", 1.4) tune({ 1, 1.25, 1.5 }) end elseif on then say("Snack in the middle! It heals you", 1.8) end end
+function On.treat(id, on, at, who) thing("t" .. id, on and TREAT or nil, at, 1.3) if not on then burst(at, 6, hex("f2b25c"), 12, 0.5) snd("ping", who == side and 1.5 or 0.7, 0.4) end end
+function On.ring(a, b, who)
+	if not m then return end
+	U.score[1].Text, U.score[2].Text = tostring(a), tostring(b)
+	if things.ring then for _, p in ipairs(things.ring.m:GetChildren()) do p.Color = who == 1 and CAT or who == 2 and DOG or who == 3 and RED or hex("ffe45c") end end
+end
+function On.boost(n) big(n .. "!", hex("ff7af0"), "Chaos", 1.7) tune({ 1.6, 1.2, 1.8 }) end
+function On.over(r)
+	G.fire = false
+	U.overT.Text, U.overT.TextColor3 = r.won and "YOU WIN!" or "SO CLOSE!", r.won and hex("ffe45c") or hex("b9c6ff")
+	U.overS.Text = r.a .. "  -  " .. r.b
+	U.overW.Text = r.why == "left" and r.foe .. " left the match" or ("%d %s   %d damage   vs %s"):format(r.kos, r.kos == 1 and "KO" or "KOs", r.dealt, r.foe)
+	U.overC.Text = "+" .. r.coins .. " coins" .. (r.streak > 1 and "   " .. r.streak .. " in a row!" or "")
+	U.re.Text = "REMATCH"
+	task.delay(0.9, function() if m and m.phase == "over" then U.over.Visible = true end end)
+	tune(r.won and { 1, 1.26, 1.5, 2 } or { 1, 0.8, 0.67 })
+end
+On["gone1"] = function() U.re.Text = "THEY LEFT" end
+function On.wants(n) say(n .. " wants a rematch!") end
+function On.asked(n, mode) U.askT.Text = n .. " wants to play " .. (mode == "any" and "you" or Data.MODE[mode].n) U.ask.Visible = true snd("ping", 1.4) local k = {} G.askK = k task.delay(28, function() if G.askK == k then U.ask.Visible = false end end) end
+function On.say(t) say(t) end
+function On.lobby()
+	clear()
+	m, side = nil, nil
+	chestSigns()
+	for _, o in ipairs({ U.hud, U.pack, U.cross, U.quit, U.over, U.touch, U.tip, U.big, U.sub, U.reel }) do o.Visible = false end
+	U.top.Visible, U.home.Visible = true, page == nil and not U.wait.Visible
+	U.red.BackgroundTransparency = 1
+	G.reel, G.fire, G.hop, G.locked = nil, false, nil, false
+	if G.jumpBtn then G.jumpBtn.Visible = true G.jumpBtn = nil end
+	workspace.Gravity = 196.2
+	core(true) sky(HOME)
+	cam.CameraType, cam.FieldOfView = Enum.CameraType.Custom, 70
+	local h = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+	if h then h.AutoRotate = true cam.CameraSubject = h for _, p in ipairs(me.Character:GetDescendants()) do if p:IsA("BasePart") then p.LocalTransparencyModifier = 0 end end end
+	G.near = 0
+	UserInputService.MouseBehavior, UserInputService.MouseIconEnabled = Enum.MouseBehavior.Default, true
+end
+remote.OnClientEvent:Connect(function(what, ...) if On[what] then On[what](...) end end)
+
+---------------------------------------------------------------- every frame
+local function frame(dt)
+	G.T += dt
+	local T = G.T
+	for i = #bits, 1, -1 do
+		local b = bits[i]
+		local p, k = b[1], (b[3] - T) / b[4]
+		if k <= 0 then p:Destroy() table.remove(bits, i)
+		else
+			b[2] -= Vector3.new(0, b[5] * dt, 0)
+			p.CFrame += b[2] * dt
+			if b[4] ~= 0.8 then
+				if b[6] > 0 then local s = p.Size.X + b[6] * dt p.Size = Vector3.new(s, s, s) end
+				if k < 0.5 or b[6] > 0 then p.Transparency = 1 - k * (b[6] > 0 and 0.7 or 2) end
+			end
+		end
+	end
+	for id, s in pairs(shots) do
+		local w = s.w
+		s.v -= Vector3.new(0, w.grav * dt, 0)
+		if w.back and T - s.t > 0.55 and m then
+			local owner = rootOf(s.who == side and me.Character or s.who ~= side and foe() or nil)
+			local d = owner and owner.Position - s.at
+			if d and d.Magnitude > 0.5 then s.v = d.Unit * w.speed end
+		end
+		s.at += s.v * dt
+		if w.long then s.p.CFrame = CFrame.lookAt(s.at, s.at + s.v) * CFrame.Angles(0, math.pi / 2, 0)
+		elseif w.flat then s.p.CFrame = CFrame.new(s.at) * CFrame.Angles(0, T * 20, math.pi / 2)
+		else s.p.CFrame = CFrame.new(s.at) * CFrame.Angles(T * 9, 0, 0) end
+		if w.id == "rocket" and rnd() < dt * 40 then bit(s.at, Vector3.new(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5) * 6, rnd() < 0.5 and hex("ffd23f") or hex("ff8ac4"), 0.6, 0.35, 0) end
+		if T - s.t > 5 then drop(id) end
+	end
+	for k, q in pairs(things) do if k ~= "ring" then q.m:PivotTo(CFrame.new(0, math.sin(T * 3 + q.at.X) * 0.4, 0) * CFrame.new(q.at) * CFrame.Angles(0, T * 2, 0) * CFrame.new(-q.at) * q.base) end end
+	if U.wait.Visible and G.till then local s = math.max(0, math.ceil(G.till - now())) U.waitS.Text = s > 0 and ("Looking for a player... a bot joins in %d"):format(s) or "Starting..." end
+	if U.big.Visible then local k = math.min(1, (T - (G.pop or 0)) / 0.14) U.big.Rotation = (1 - k) * -9 end
+	if not m or not side then return end
+	-- the match screen
+	local mode, t = Data.MODE[m.mode], now()
+	local left = m.till - t
+	U.time.Text = m.phase == "fight" and tostring(math.max(0, math.ceil(left))) or ""
+	if m.phase == "count" then local c = math.ceil(left) if c ~= G.count and c <= 3 and c >= 1 then G.count = c snd("ping", 0.8, 0.35) if m.round > 1 or c < 2 then big(tostring(c), WHITE, nil, 0.8) end end end
+	if U.red.BackgroundTransparency < 1 then U.red.BackgroundTransparency = math.min(1, U.red.BackgroundTransparency + dt * 1.6) end
+	for i, s in pairs(signs) do local w = m.ready[i] - t s.t.Text = w > 0 and tostring(math.ceil(w)) or "OPEN ME!" s.t.TextTransparency = w > 0 and 0.45 or 0 end
+	if G.lidT then for i, at in pairs(G.lidT) do local a = T - at lid(i, a < 0.25 and a * 4 or a < 1.8 and 1 or math.max(0, 1 - (a - 1.8) * 3)) if a > 2.4 then G.lidT[i] = nil end end end
+	local w, busy = weapon(), t < G.reload
+	local tip = m.phase == "fight" and (m.f[side].out and "Coming back..." or busy and "Reloading..." or not mode.noChest and G.slots[1] == "" and not G.reel and "Run to the glowing chest for a weapon!" or mode.win == "hill" and m.round == 1 and left > 165 and "Stand in the glowing ring to score") or nil
+	U.tip.Visible = tip ~= nil
+	if tip then U.tip.Text = tip end
+	if G.reel then
+		local a = T - G.reelAt
+		local n = a < 0.95 and math.floor(a * 14) or 99
+		if n ~= G.reelN then
+			G.reelN = n
+			local pl = Data.pool(mode, rnd(3))
+			local id = n == 99 and G.reel or pl[rnd(#pl)]
+			if G.reelV then G.reelV:Destroy() end
+			G.reelV = gunPic(U.reel, { Position = pos(35, 6), Size = pos(140, 74), ZIndex = 26 }, id, n == 99 and paintOf(id) or nil)
+			U.reelT.Text = n == 99 and Data.WEAPON[id].n .. "!" or ""
+			U.reelT.TextColor3 = hex(Data.RARE[Data.WEAPON[id].t][2])
+			U.reelE.Color = U.reelT.TextColor3
+			snd("click", n == 99 and 0.7 or 1 + n * 0.05, 0.4)
+			if n == 99 then tune(Data.WEAPON[id].t == 3 and { 1, 1.33, 1.66, 2 } or { 1.2, 1.6 }) end
+		end
+		if a > 1.9 then G.reel = nil U.reel.Visible = false end
+	end
+	-- crosshair: opens when you shoot, turns red on a hit
+	G.spread = math.max(0, (G.spread or 0) - dt * 5)
+	local size = 30 + G.spread * 16
+	U.cross.Size = pos(size, size)
+	local hot = G.mark and T - G.mark < 0.16
+	for _, a in ipairs(U.arms) do a.BackgroundColor3 = hot and RED or WHITE end
+	-- which controls: fingers, mouse or pad
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	if not G.kind then G.kind = touch and "touch" or "mouse" end
+	U.touch.Visible = touch and m.phase ~= "over"
+	local tg = touch and me.PlayerGui:FindFirstChild("TouchGui") -- our own JUMP button takes the place of Roblox's
+	local jb = tg and tg:FindFirstChild("JumpButton", true)
+	if jb and jb.Visible then jb.Visible = false G.jumpBtn = jb end
+	U.dash.BackgroundTransparency = T < G.dash and 0.7 or 0.25
+	U.load.Visible = w.clip ~= nil
+	for i = 0, 3 do U.slot[i].k.Visible = not touch end
+	local menu = m.phase == "over"
+	G.locked = not touch and not menu
+	UserInputService.MouseBehavior = G.locked and Enum.MouseBehavior.LockCenter or Enum.MouseBehavior.Default
+	UserInputService.MouseIconEnabled = not G.locked
+	U.cross.Visible = not menu
+	if G.stick then look(G.stick.X, -G.stick.Y, dt * 3.2) end
+	local grav = mode.gravity or m.boost == "moon" and 70 or 196.2
+	if workspace.Gravity ~= grav then workspace.Gravity = grav end
+	-- your character
+	local c = me.Character
+	local r, h = rootOf(c), c and c:FindFirstChildOfClass("Humanoid")
+	if not r or not h then return end
+	local out = m.f[side].out
+	if not out and not menu then
+		h.AutoRotate = false
+		r.CFrame = CFrame.new(r.Position) * CFrame.Angles(0, G.yaw, 0)
+		if G.hop then h.Jump = true end
+		local v = r.AssemblyLinearVelocity
+		if T < G.kickT then local k = (G.kickT - T) / 0.3 r.AssemblyLinearVelocity = Vector3.new(G.kickV.X * k, v.Y, G.kickV.Z * k)
+		elseif T < G.dashT then r.AssemblyLinearVelocity = Vector3.new(G.dashV.X, math.max(v.Y, 0), G.dashV.Z) end
+		if G.fire then shot() end
+	end
+	-- the camera sits over the shoulder, and never behind a wall
+	local zoom = w.zoom and (G.aim or touch and G.fire) and 1 or 0
+	G.zoom += (zoom - G.zoom) * math.min(1, dt * 12)
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.FieldOfView = 74 - G.zoom * 34
+	local turn = CFrame.Angles(0, G.yaw, 0) * CFrame.Angles(G.pitch, 0, 0)
+	local head = r.Position + Vector3.new(0, 2.4, 0)
+	local back = turn * Vector3.new(tall and 1.9 or 2.9, tall and 1.8 or 1.1, (tall and 13 or 10.5) - G.zoom * 4)
+	local wall = cast(head, back)
+	if wall then back = back.Unit * math.max(1.5, (wall.Position - head).Magnitude - 0.6) end
+	local near = back.Magnitude < 4.5 and 0.75 or 0 -- up against a wall you can see through yourself
+	if near ~= G.near then G.near = near for _, p in ipairs(c:GetDescendants()) do if p:IsA("BasePart") then p.LocalTransparencyModifier = near end end end
+	G.shake = math.max(0, G.shake - dt * 2)
+	local s = G.shake * 0.7
+	cam.CFrame = CFrame.new(head + back + Vector3.new((rnd() - 0.5) * s, (rnd() - 0.5) * s, (rnd() - 0.5) * s)) * turn
+	-- on a phone, holding FIRE is enough; for close-up weapons the aim also follows them a little
+	if touch and G.fire then local f = rootOf(foe()) if f and not m.f[3 - side].out then local d = f.Position - head local yaw = math.atan2(-d.X, -d.Z) local off = (yaw - G.yaw + math.pi) % (2 * math.pi) - math.pi if math.abs(off) < 0.5 then G.yaw += off * math.min(1, dt * 3.5) end end end
+end
+RunService.RenderStepped:Connect(frame)
+open(nil)
+]]></ProtectedString></Properties></Item></Item></Item></roblox>
