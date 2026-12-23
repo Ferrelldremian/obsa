@@ -19,7 +19,7 @@
     W.F = (kind, x, y, z, tag, o = {}) => W.foes.push({ kind, x, y, z, tag, ...o });
     W.T = (x, y, z, id, g) => W.tapes.push({ x, y, z, id, g: W.groups[g || ""] || (W.groups[g] = { x: 0, y: 0, z: 0, n: g }) });
     W.I = (x, y, z, kind) => W.items.push({ x, y, z, kind });
-    W.L = (x0, y, z0, x1, z1, o = {}) => W.lasers.push({ x0, z0, x1, z1, y, h: o.h || 0, on: true, t: o.t || 0, up: o.up || 0, off: o.off || 0, move: o.move || 0, g: o.g || "", dx: 0, dy: 0 });   // a red beam. up/off: seconds on and off; move: how far it slides
+    W.L = (x0, y, z0, x1, z1, o = {}) => W.lasers.push({ x0, z0, x1, z1, y, h: o.h || 0, on: true, t: o.t || 0, up: o.up || 0, off: o.off || 0, move: o.move || 0, dz: 0 });   // a red beam. up/off: seconds on and off; move: how far it slides
     W.S = o => { W.steps.push(o); return o; };
     return W;
   }
@@ -351,7 +351,7 @@
   function dead(G, f) {
     f.st = "dead"; f.deadT = 0; f.hp = 0; G.kills++; const p = G.p; ev(G, "kill", { n: f.n, kind: f.kind, x: f.x, y: f.y, z: f.z, boss: f.boss }); p.focus = Math.min(100, p.focus + 9);
     if (f.kind === "jet") { if (G.foes.filter(o => o.kind === "jet" && o.st === "idle").length === 2) ev(G, "say", { ids: ["c6"] }); }
-    if (f.boss && !G.foes.some(o => o.boss && o.st === "idle" && o.tag === f.tag)) { ev(G, "bossdown", { n: f.n }); G.shots = []; G.marks = []; G.beams = []; G.rings = []; if (f.kind === "vale" || f.kind === "foreman") for (const o of G.foes) if (o.st === "idle") { o.st = "dead"; o.deadT = 0; ev(G, "kill", { n: o.n, kind: o.kind, x: o.x, y: o.y, z: o.z, boss: false }); } }
+    if (f.boss && !G.foes.some(o => o.boss && o.st === "idle" && o.tag === f.tag)) { ev(G, "bossdown", { n: f.n }); p.focusOn = false; G.shots = []; G.marks = []; G.beams = []; G.rings = []; if (f.kind === "vale" || f.kind === "foreman") for (const o of G.foes) if (o.st === "idle") { o.st = "dead"; o.deadT = 0; ev(G, "kill", { n: o.n, kind: o.kind, x: o.x, y: o.y, z: o.z, boss: false }); } }
     if (!f.boss && f.n % 2 === 0) p.ammo.rifle = Math.min(240, p.ammo.rifle + 15);
   }
   function ouch(G, d, x, z, why) { const p = G.p; if (p.safe > 0 || p.dash > 0 || G.st !== "play") return; d *= G.D.dmg * (p.zip ? .4 : 1); p.hp -= d; p.hurt = 0; ev(G, "ouch", { d, x, z }); if (p.hp <= 0) die(G, why || "shot"); }

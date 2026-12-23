@@ -62,7 +62,7 @@ return _push(W.items, { x = x, y = y, z = z, kind = kind })
 end
 W.L = function(x0, y, z0, x1, z1, o)
 if o == nil then o = {  } end
-return _push(W.lasers, { x0 = x0, z0 = z0, x1 = x1, z1 = z1, y = y, h = (if _T(o.h) then o.h else 0), on = true, t = (if _T(o.t) then o.t else 0), up = (if _T(o.up) then o.up else 0), off = (if _T(o.off) then o.off else 0), move = (if _T(o.move) then o.move else 0), g = (if _T(o.g) then o.g else ""), dx = 0, dy = 0 })
+return _push(W.lasers, { x0 = x0, z0 = z0, x1 = x1, z1 = z1, y = y, h = (if _T(o.h) then o.h else 0), on = true, t = (if _T(o.t) then o.t else 0), up = (if _T(o.up) then o.up else 0), off = (if _T(o.off) then o.off else 0), move = (if _T(o.move) then o.move else 0), dz = 0 })
 end
 W.S = function(o)
 _push(W.steps, o)
@@ -1811,6 +1811,7 @@ if (_T(f.boss) and not _some(G.foes, function(o)
 return (if (_T(o.boss) and (o.st == "idle")) then (o.tag == f.tag) else (if _T(o.boss) then (o.st == "idle") else o.boss))
 end)) then
 ev(G, "bossdown", { n = f.n })
+p.focusOn = false
 G.shots = { n = 0 }
 G.marks = { n = 0 }
 G.beams = { n = 0 }
