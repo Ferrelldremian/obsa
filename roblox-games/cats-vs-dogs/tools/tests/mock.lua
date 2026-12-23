@@ -303,7 +303,7 @@ M.me = M.player("Drex", 1)
 raw[get("Players")].p.LocalPlayer = M.me
 M.free = false
 local os2 = { clock = function() return M.clock end, time = function() return math.floor(1.8e9 + M.clock) end }
-M.env = { game = game, workspace = workspace, Enum = Enum, Vector3 = { new = v3, zero = v3(), one = v3(1, 1, 1) }, Vector2 = { new = V2, zero = V2(0, 0) }, CFrame = CFrame, Color3 = Color3, UDim = { new = UD }, NumberRange = { new = function(a, b) return NR(a, b or a) end }, NumberSequence = { new = NS }, NumberSequenceKeypoint = { new = NK },
+M.env = { game = game, workspace = workspace, Enum = Enum, Vector3 = { new = v3, zero = v3(), one = v3(1, 1, 1), xAxis = v3(1, 0, 0) }, Vector2 = { new = V2, zero = V2(0, 0) }, CFrame = CFrame, Color3 = Color3, UDim = { new = UD }, NumberRange = { new = function(a, b) return NR(a, b or a) end }, NumberSequence = { new = NS }, NumberSequenceKeypoint = { new = NK },
 	UDim2 = { new = function(a, b, c, d) return U2(UD(a, b), UD(c, d)) end, fromScale = function(a, b) return U2(UD(a, 0), UD(b, 0)) end, fromOffset = function(a, b) return U2(UD(0, a), UD(0, b)) end }, ColorSequence = { new = function(a, b) return CS(a, b or a) end }, TweenInfo = { new = TI }, Instance = { new = M.new }, task = task, typeof = typeof2, os = os2,
 	RaycastParams = { new = function() return { FilterType = 0, FilterDescendantsInstances = {} } end },
 	Random = { new = function(s) local n = s or 11 return { NextNumber = function() n = (n * 16807) % 2147483647 return n / 2147483647 end, NextInteger = function(r, a, b) return a + math.floor(r:NextNumber() * (b - a + 1)) end } end } }
@@ -328,4 +328,5 @@ function M.tick(dt)
 		resume(co, dt)
 	end
 end
+M.methods = Methods
 return M

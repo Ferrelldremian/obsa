@@ -8,7 +8,8 @@ GameSettings.intermissionDuration = 15
 GameSettings.matchDuration = 150
 
 -- Minimum number of players needed to start
-GameSettings.minimumPlayers = 2
+-- (one is enough: a player alone gets the bot modes)
+GameSettings.minimumPlayers = 1
 
 -- Time before and after a match in seconds
 -- Make transitioning betweeen parts of the game loop less sudden
@@ -24,17 +25,22 @@ GameSettings.respawnTime = 3
 GameSettings.coinsPerKill = 10
 GameSettings.coinsPerWin = 50
 GameSettings.coinsForPlaying = 5
+GameSettings.coinsPerBot = 3        -- bots give fewer coins and don't count as Kills
 
 -- Game modes. Players vote for one of three before every match.
 --   time   = match length in seconds
 --   target = score needed to win early (where the mode has a score)
 GameSettings.modes = {
-	{ name = "Free For All", icon = "⚔", time = 150, desc = "One life each. Last one standing wins." },
-	{ name = "Team Deathmatch", icon = "🔴", time = 180, target = 20, desc = "Red vs Blue with respawns. First team to 20 kills." },
-	{ name = "King of the Hill", icon = "👑", time = 180, target = 45, desc = "Stand alone on the glowing hill to score. First to 45." },
-	{ name = "Gun Game", icon = "🔫", time = 210, desc = "Every kill gives you the next weapon. Finish the list to win." },
-	{ name = "Juggernaut", icon = "🛡", time = 120, desc = "One huge-health Juggernaut vs everyone. Take it down!" },
-	{ name = "Infection", icon = "🧟", time = 150, desc = "Zombies with hammers. Anyone they kill turns. Survive!" },
+	{ name = "Free For All", icon = "⚔", time = 150, minPlayers = 2, desc = "One life each. Last one standing wins." },
+	{ name = "Team Deathmatch", icon = "🔴", time = 180, minPlayers = 2, target = 20, desc = "Red vs Blue with respawns. First team to 20 kills." },
+	{ name = "King of the Hill", icon = "👑", time = 180, minPlayers = 2, target = 45, desc = "Stand alone on the glowing hill to score. First to 45." },
+	{ name = "Gun Game", icon = "🔫", time = 210, minPlayers = 2, desc = "Every kill gives you the next weapon. Finish the list to win." },
+	{ name = "Juggernaut", icon = "🛡", time = 120, minPlayers = 2, desc = "One huge-health Juggernaut vs everyone. Take it down!" },
+	{ name = "Infection", icon = "🧟", time = 150, minPlayers = 2, desc = "Zombies with hammers. Anyone they kill turns. Survive!" },
+	-- bots = everyone in the server fights together against computer fighters. target = bots to beat, for each player
+	{ name = "Bot Brawl", icon = "🤖", time = 180, target = 12, bots = "brawl", desc = "Everyone vs the bots, with respawns. Beat them all before time runs out." },
+	{ name = "Bot Survival", icon = "🌊", time = 300, bots = "waves", desc = "One life. Bots come in bigger and bigger waves. How far can you get?" },
+	{ name = "Boss Bot", icon = "🦾", time = 150, target = 1, bots = "boss", desc = "One giant bot. Take it down together. You can respawn." },
 	-- minPlayers = only offered in the vote when this many are in the server
 	{ name = "Traitor", icon = "🕵", time = 210, minPlayers = 3, desc = "Someone here is a secret Traitor. Bluff, accuse, find them. One life." },
 }
