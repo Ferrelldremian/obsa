@@ -2,7 +2,7 @@ plugins { id "com.android.application"; id "org.jetbrains.kotlin.android" }
 android {
     namespace "net.drex.nearby"
     compileSdk 34
-    defaultConfig { applicationId "net.drex.nearby"; minSdk 26; targetSdk 34; versionCode 19; versionName "2.5"; testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    defaultConfig { applicationId "net.drex.nearby"; minSdk 26; targetSdk 34; versionCode 20; versionName "2.6"; testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // the x86 copy is only for testing in an emulator
         ndk { abiFilters(*(project.hasProperty("emulator") ? ["x86_64"] : ["arm64-v8a"])) } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
