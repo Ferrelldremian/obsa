@@ -3,6 +3,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("Rules"))
 local Data = require(Shared:WaitForChild("Extra"))
 local Robots = require(Shared:WaitForChild("Robots"))
+local Sights = require(Shared:WaitForChild("Sights"))
 local S, hex = Rules.S, Robots.hex
 local W = { PLOTS = 12, TOP = 4 }
 local FLOOR = { { "c98a5b", "bb7b4c" }, { "f7c9b4", "e98fa3" }, { "8fd694", "ffe08a" }, { "4aa5b8", "3b8fa6" }, { "5c3540", "4c2a35" }, { "4a3b94", "3d2f80" }, { "3a2a5e", "2e2150" }, { "ffd3ec", "ff9fd3" } }
@@ -45,6 +46,18 @@ function W.build()
 		g.Parent = p
 		return t
 	end
+	-- things that turn. Every player's own screen moves them, so they cost the server nothing
+	local spins = Instance.new("Folder")
+	spins.Name = "Spin"
+	spins.Parent = map
+	local function spinner(cf, k, q, list)
+		local m = Robots.static(list or q.spin, cf, k, spins, false, Sights.GLOW)
+		m:SetAttribute("At", cf)
+		m:SetAttribute("About", q.about)
+		m:SetAttribute("Speed", q.speed)
+		m:SetAttribute("Swing", q.swing or 0)
+		return m
+	end
 	-- canyon floor, in checks
 	local wide = (Rules.HALF * 2 + 8) * S
 	local cell = wide / 5
@@ -55,12 +68,19 @@ function W.build()
 	end
 	-- walls of soft coloured crates
 	for z = -4, -556, -6 do
+		local n0 = (-4 - z) // 6
 		local zone = Rules.zoneAt(-z)
 		for _, side in ipairs({ -1, 1 }) do
-			for y = 0, 3 do
+			local tall = (n0 + side) % 7 < 2 and 2 or (n0 * 3 + side) % 5 == 0 and 0 or 1 -- low enough to see the giants and the sky
+			for y = 0, tall do
 				local n = rng:NextInteger(1, 3)
 				local c = hex(WALL[zone + 1][n]):Lerp(Color3.new(0, 0, 0), 0.18 - y * 0.05 + r() * 0.08)
 				part("Crate", Vector3.new(9.4, 7.7, 9.4), CFrame.new(side * (Rules.HALF + 3.2 + y * 1.1 + r() * 1.4) * S, (y * 4.9 + 2.3) * S, z * S) * CFrame.Angles(0, (r() - 0.5) * 0.14, (r() - 0.5) * 0.05), c, y == 0).Material = WM[zone + 1][n]
+			end
+			-- something hanging on the wall
+			local n = (-4 - z) // 6 + (side == 1 and 2 or 0)
+			if n % 5 == 0 and -z % 20 > 3 and -z % 20 < 17 then
+				Robots.static(Sights.DECOR[zone + 1][n // 5 % 2 + 1], CFrame.new(side * (Rules.HALF - 0.1) * S, (6 + r()) * S, z * S) * CFrame.Angles(0, -side * math.pi / 2, 0), S * 1.25, map, false, Sights.GLOW)
 			end
 			-- a glowing strip along the foot of the wall, and a lamp now and then
 			local x = side * (Rules.HALF - 1.1) * S
@@ -113,8 +133,29 @@ function W.build()
 		end
 		for k, id in ipairs(GIANTS[i]) do
 			local side = (i + k) % 2 == 0 and -1 or 1
-			local g = Robots.static(Data.PARTS[id].head, CFrame.new(side * (Rules.HALF + 7) * S, 19 * S, (z0 - 14 - (k - 1) * 30) * S) * CFrame.Angles(0, -side * math.pi / 2 + side * 0.55, side * -0.06), S * 9, map, false)
+			local g = Robots.static(Data.PARTS[id].head, CFrame.new(side * (Rules.HALF + 7.5) * S, 9.5 * S, (z0 - 14 - (k - 1) * 30) * S) * CFrame.Angles(0, -side * math.pi / 2 + side * 0.55, side * -0.06), S * 9, map, false)
 			g.Name = "Giant"
+		end
+		do -- the landmark behind the wall
+			local q, side = Sights.MARKS[i], i % 2 == 0 and -1 or 1
+			local cf = CFrame.new(side * (Rules.HALF + 12) * S, 5 * S, (z0 - 29) * S) * CFrame.Angles(0, -side * 0.5, 0)
+			local m = Robots.static(q.still, cf, S * 1.25, map, false, Sights.GLOW)
+			m.Name = "Landmark"
+			if q.glass then for _, p in ipairs(m:GetChildren()) do if p.Color == hex("9fe8ff") then p.Transparency, p.Material = 0.55, M.Glass end end end
+			spinner(cf * CFrame.new(q.at[1] * S * 1.25, q.at[2] * S * 1.25, q.at[3] * S * 1.25), S * 1.25, q)
+		end
+		for _, dz in ipairs({ 16, 46 }) do -- flags across the canyon
+			local fz = (z0 - dz) * S
+			for n = 0, 12 do
+				local k = n / 12
+				local y = 29 - math.sin(k * math.pi) * 6
+				local f = part("Flag", Vector3.new(2.6, 2.6, 0.2), CFrame.new((k - 0.5) * 72, y - 1, fz) * CFrame.Angles(0, 0, math.pi / 4), ({ zone.c, "ffffff", WALL[i][3] })[n % 3 + 1], false)
+				f.CastShadow = false
+				if n < 12 then
+					local a, b = Vector3.new((k - 0.5) * 72, y + 0.8, fz), Vector3.new((k + 1 / 12 - 0.5) * 72, 29.8 - math.sin((n + 1) / 12 * math.pi) * 6, fz)
+					part("Cord", Vector3.new(0.16, 0.16, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), "2b2f3d", false).CastShadow = false
+				end
+			end
 		end
 		for k, prop in ipairs(Data.PROPS[i]) do
 			local flip = k == 2 and -1 or 1
@@ -134,8 +175,8 @@ function W.build()
 		for z = 6, LEN, 12 do for y = 0, 2 do part("Crate", Vector3.new(11, 9, 11.8), CFrame.new(e * (HW + 5.5 + y * 1.2), TOP + 4 + y * 9, z + r()) * CFrame.Angles(0, (r() - 0.5) * 0.1, 0), hex(WALL[6][rng:NextInteger(1, 3)]):Lerp(Color3.new(), 0.1 + r() * 0.12)).Material = M.Metal end end
 		for y = 0, 2 do part("Crate", Vector3.new(24, 9, 10), CFrame.new(e * 54, TOP - 1 + y * 9, -3), hex(WALL[1][y + 1]):Lerp(Color3.new(), 0.1)) end
 	end
-	local back = part("Back", Vector3.new(HW * 2 + 24, 34, 3), CFrame.new(0, TOP + 15, LEN + 4), "3f2d73")
-	local title = part("Title", Vector3.new(76, 17, 1), CFrame.new(0, TOP + 19, LEN + 2), "241a3d", false)
+	local back = part("Back", Vector3.new(HW * 2 + 24, 42, 3), CFrame.new(0, TOP + 19, LEN + 4), "3f2d73")
+	local title = part("Title", Vector3.new(76, 17, 1), CFrame.new(0, TOP + 28, LEN + 2), "241a3d", false)
 	sign(title, Enum.NormalId.Front, "MAGNET FOR\nROBOTS", "ffd23f")
 	back.CanCollide = true
 	for i = 0, 8 do -- strings of lamps over the plaza
@@ -145,7 +186,34 @@ function W.build()
 			q.Shape, q.Material, q.CastShadow = Enum.PartType.Ball, M.Neon, false
 		end
 	end
-	for _, q in ipairs({ { "king", -46, 0.5 }, { "dragon", 46, -0.5 } }) do Robots.static(Data.PARTS[q[1]].head, CFrame.new(q[2], TOP + 1, LEN - 6) * CFrame.Angles(0, math.pi + q[3], 0), S * 6, map, false) end
+	for _, q in ipairs({ { "king", -46, 0.5 }, { "dragon", 46, -0.5 } }) do Robots.static(Data.PARTS[q[1]].head, CFrame.new(q[2] * 1.17, TOP + 18, LEN - 4) * CFrame.Angles(0, math.pi + q[3], 0), S * 6, map, false) end
+	-- the fountain in the middle: a giant magnet with robots flying round it
+	local fc = CFrame.new(0, TOP, 104)
+	Robots.static(Sights.FOUNTAIN, fc, S * 1.15, map, true, Sights.GLOW)
+	Robots.static(Sights.SKINS.classic, fc * CFrame.new(0, 11.5, 0), 9, map, false)
+	for i, id in ipairs({ "donut", "shark", "duck", "king", "rocket", "gummy" }) do
+		local a = i / 6 * 2 * math.pi
+		local at = CFrame.new(0, 13 + i % 2 * 5, 0) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, 10)
+		local m = Robots.static(Data.PARTS[id].head, fc * at, 2.6, spins, false)
+		for k, v in pairs({ At = fc, About = "y", Speed = 0.35, Swing = 0 }) do m:SetAttribute(k, v) end
+	end
+	for i, q in ipairs({ { -25, 18 }, { 25, 18 }, { -17, 84 }, { 17, 84 }, { -17, 124 }, { 17, 124 }, { -26, 150 }, { 26, 150 } }) do Robots.static(Sights.TREES[i % 3 + 1], CFrame.new(q[1], TOP, q[2]), S * (1.3 + r() * 0.3), map, true) end
+	-- the best players in the world. The server fills these in
+	W.boards = {}
+	for i, q in ipairs({ { "caught", "MOST ROBOTS CAUGHT", "ffb52e" }, { "found", "BIGGEST ROBOT BOOKS", "5ad1ff" } }) do
+		local cf = CFrame.new(i == 1 and 26 or -26, TOP + 8.6, LEN - 1.5)
+		part("Frame", Vector3.new(25, 16.4, 0.8), cf * CFrame.new(0, 0, 0.3), q[3], true)
+		sign(part("Top", Vector3.new(22, 2.6, 0.5), cf * CFrame.new(0, 6.2, -0.3), "241a3d", false), Enum.NormalId.Front, q[2], q[3])
+		local names, nums = {}, {}
+		for n = 1, 8 do
+			local y = 4.1 - (n - 1) * 1.55
+			local c = n == 1 and "ffe45c" or n == 2 and "dfe6ee" or n == 3 and "ffb07a" or "ffffff"
+			local bg = n % 2 == 0 and "2f2350" or "241a3d"
+			names[n] = sign(part("Row", Vector3.new(16.6, 1.5, 0.5), cf * CFrame.new(3, y, -0.3), bg, false), Enum.NormalId.Front, n == 1 and "Nobody yet" or "", c)
+			nums[n] = sign(part("Row", Vector3.new(6, 1.5, 0.5), cf * CFrame.new(-8.3, y, -0.3), bg, false), Enum.NormalId.Front, "", c)
+		end
+		W.boards[q[1]] = { names = names, nums = nums }
+	end
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Size, spawn.CFrame = Vector3.new(16, 1, 16), CFrame.new(0, TOP + 0.1, 64)
 	spawn.Color, spawn.Material = hex("ffb52e"), Enum.Material.SmoothPlastic

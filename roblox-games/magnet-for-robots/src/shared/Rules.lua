@@ -99,7 +99,7 @@ function R.key(b) return b.b and b.a .. "+" .. b.b or b.a end
 function R.mix(x, y) return { a = x.a, b = y.a, s = math.max(x.s, y.s), f = math.max(x.f, y.f), l = (x.l or y.l) and math.max(x.l or 0, y.l or 0) or nil } end -- the first gives the head, the second the body
 function R.canMix(x, y) return x ~= nil and y ~= nil and x ~= y and not x.b and not y.b and x.a ~= y.a end
 
-function R.fresh() return { v = 1, coins = 0, total = 0, up = { reach = 0, grip = 0, size = 0, slots = 0 }, work = {}, bag = {}, found = {}, caught = 0, missed = 0, best = 0, over = 0, goal = 1, mixes = 0, at = 0, volts = 0, perk = { drone = 0, star = 0, sleep = 0, bag = 0, deal = 0 }, day = 0, streak = 0, quest = {}, x2 = 0, n = 0, own = {}, paid = {}, codes = {}, perfect = 0, sold = 0, trained = 0, gold = 0 } end
+function R.fresh() return { v = 1, coins = 0, total = 0, up = { reach = 0, grip = 0, size = 0, slots = 0 }, work = {}, bag = {}, found = {}, caught = 0, missed = 0, best = 0, over = 0, goal = 1, mixes = 0, at = 0, volts = 0, perk = { drone = 0, star = 0, sleep = 0, bag = 0, deal = 0 }, day = 0, streak = 0, quest = {}, x2 = 0, n = 0, own = {}, paid = {}, codes = {}, perfect = 0, sold = 0, trained = 0, gold = 0, boss = 0, skin = "classic" } end
 -- Volts buy permanent perks. They come from Overdrives, quests and the daily gift
 R.PERKS = { "drone", "star", "sleep", "bag", "deal" }
 R.PERK = {
@@ -196,6 +196,25 @@ R.GOALS = {
 	{ t = "Discover 400 robots", n = function(s) return s.n end, to = 400, pay = 1e11 }, { t = "Overdrive 10 times", n = function(s) return s.over end, to = 10, pay = 1e7 },
 	{ t = "Discover all 1024 robots", n = function(s) return s.n end, to = 1024, pay = 1e15 },
 }
+-- magnets are only for looks. Every one is earned by playing, never bought
+R.SKINS = {
+	{ id = "classic", n = "Classic", t = "Yours from the start", to = 0, f = function() return 0 end },
+	{ id = "cone", n = "Road Works", t = "Catch 10 robots", to = 10, f = function(s) return s.caught end },
+	{ id = "donut", n = "Sprinkles", t = "Discover 12 robots", to = 12, f = function(s) return s.n end },
+	{ id = "bee", n = "Buzzy", t = "Land 15 perfect shots", to = 15, f = function(s) return s.perfect end },
+	{ id = "shark", n = "Snapper", t = "Reach the Sunken Lab", to = 200, f = reach },
+	{ id = "robot", n = "Robo Magnet", t = "Help beat 3 Mega Bots", to = 3, f = function(s) return s.boss end },
+	{ id = "lava", n = "Lava", t = "Reach The Forge", to = 260, f = reach },
+	{ id = "gold", n = "Solid Gold", t = "Catch 40 gold or better", to = 40, f = function(s) return s.gold end },
+	{ id = "space", n = "Galaxy", t = "Go into Overdrive", to = 1, f = function(s) return s.over end },
+	{ id = "pixel", n = "Pixel", t = "Overdrive 2 times", to = 2, f = function(s) return s.over end },
+	{ id = "candy", n = "Candy Cane", t = "Discover 150 robots", to = 150, f = function(s) return s.n end },
+	{ id = "rainbow", n = "Rainbow", t = "Discover 400 robots", to = 400, f = function(s) return s.n end },
+	{ id = "crown", n = "Magnet King", t = "Overdrive 8 times", to = 8, f = function(s) return s.over end },
+}
+R.SKIN = {}
+for _, q in ipairs(R.SKINS) do R.SKIN[q.id] = q end
+function R.hasSkin(s, id) local q = R.SKIN[id] return q ~= nil and q.f(s) >= q.to end
 local UNITS = { "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No" }
 function short(n)
 	if n == math.huge then return "MAX" end
@@ -214,7 +233,7 @@ end
 function R.load(j)
 	local s = R.fresh()
 	if type(j) ~= "table" then return s end
-	for _, k in ipairs({ "coins", "total", "caught", "missed", "best", "over", "mixes", "at", "volts", "day", "streak", "x2", "perfect", "sold", "trained", "gold" }) do s[k] = num(j[k]) end
+	for _, k in ipairs({ "coins", "total", "caught", "missed", "best", "over", "mixes", "at", "volts", "day", "streak", "x2", "perfect", "sold", "trained", "gold", "boss" }) do s[k] = num(j[k]) end
 	s.goal = math.max(1, math.floor(num(j.goal, 1)))
 	for k in pairs(s.up) do s.up[k] = math.min(R.maxOf(s, k), math.floor(num(type(j.up) == "table" and j.up[k]))) end
 	for k in pairs(s.perk) do s.perk[k] = math.min(R.PERK[k].max, math.floor(num(type(j.perk) == "table" and j.perk[k]))) end
@@ -230,6 +249,7 @@ function R.load(j)
 		if R.BY[p[1]] and (not p[2] or (R.BY[p[2]] and p[1] ~= p[2])) then s.found[k] = true end
 	end
 	s.n = R.count(s.found)
+	if R.SKIN[j.skin] and R.hasSkin(s, j.skin) then s.skin = j.skin end
 	return s
 end
 return R

@@ -44,7 +44,7 @@ end
 -- put the scripts where the place file puts them
 M.free = true
 local shared = M.make("Folder", get("ReplicatedStorage"), "Shared")
-for _, n in ipairs({ "Rules", "RobotData", "Extra", "Robots", "Shop" }) do M.make("ModuleScript", shared, n) end
+for _, n in ipairs({ "Rules", "RobotData", "Extra", "Sights", "Robots", "Shop" }) do M.make("ModuleScript", shared, n) end
 local server = M.make("Folder", get("ServerScriptService"), "Server")
 M.make("ModuleScript", server, "World")
 local main = M.make("Script", server, "Main")
@@ -187,6 +187,7 @@ DUMP("work")
 click("MIX") run(1)
 click("BOOK") run(1)
 if DUMP then DUMP("book") end
+click("MAGNETS") run(0.3) check(has("WEARING IT") and has("Buzzy"), "the magnet page opens") DUMP("magnets") click("ROBOTS") run(0.2)
 click("QUESTS") run(1)
 local cg = last.state[1].coins
 DUMP("quests")
@@ -334,6 +335,18 @@ do
 	for _ = 1, 60 do if to2.bosspay then break end M.fire(remote.OnServerEvent, p2, "fire", Rules.bossX(b, now() + Rules.flight(30)), 30, now()) run(1.1) if to2.hit then ask("tug", false) to2.hit = nil end end
 	check(to2.bosspay and to2.bosspay[1] == true and to2.state[1].volts >= v + 2, "it goes down after " .. seenHp .. " hits, and pays 2 Volts")
 	run(30)
+end
+print("magnets and the boards")
+do
+	check(to2.state[1].boss == 1, "beating a Mega Bot is counted")
+	ask("skin", "crown") check(to2.state[1].skin == "classic", "a magnet you haven't earned can't be worn")
+	local id for _, q in ipairs(Rules.SKINS) do if q.id ~= "classic" and Rules.hasSkin(to2.state[1], q.id) then id = q.id end end
+	if id then ask("skin", id) check(to2.state[1].skin == id and p2:GetAttribute("Skin") == id, "an earned one can: " .. id) end
+	for _, q in ipairs(Rules.SKINS) do check(envS.require(shared.Sights).SKINS[q.id] ~= nil and #q.t <= 30, "magnet drawn: " .. q.id) end
+	run(125, 0.1)
+	local w, n = false, 0
+	for _, o in ipairs(get("Workspace"):GetDescendants()) do if raw[o].c == "TextLabel" and string.find(o.Text, "1.  ", 1, true) then n += 1 end end
+	check(n == 2, "both boards name the best player")
 end
 print("Gold Rush and a long run")
 run(260, 0.1)

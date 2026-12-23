@@ -1,13 +1,17 @@
 // Runs the whole game outside Roblox, against Roblox's real list of classes and properties.
 // Needs: npm i luau-web, and API-Dump.json from github.com/MaximumADHD/Roblox-Client-Tracker (roblox branch).  node run.mjs <folder with both> [width height]
 import fs from "node:fs"; import path from "node:path"; import { createRequire } from "node:module"; import { pathToFileURL } from "node:url";
-const dep = path.resolve(process.argv[2]), here = path.dirname(new URL(import.meta.url).pathname), root = path.join(here, "../../src"), { LuauState } = await import(pathToFileURL(path.join(dep, "node_modules/luau-web/src/index.js")).href).catch(() => import(pathToFileURL(createRequire(dep + "/x.js").resolve("luau-web")).href));
+const dep = path.resolve(process.argv[2]);
+{ // luau-web keeps gigabytes of debug text it never prints: throw it away
+  const f = path.join(dep, "node_modules/luau-web/src/lib/Luau.Web.Asyncify.js"), t = fs.readFileSync(f, "utf8"); if (t.includes("else{buffer.push(curr)}")) fs.writeFileSync(f, t.replace("else{buffer.push(curr)}", "else{if(buffer.length>1e4)buffer.length=0;buffer.push(curr)}"));
+}
+const here = path.dirname(new URL(import.meta.url).pathname), root = path.join(here, "../../src"), { LuauState } = await import(pathToFileURL(path.join(dep, "node_modules/luau-web/src/index.js")).href).catch(() => import(pathToFileURL(createRequire(dep + "/x.js").resolve("luau-web")).href));
 const d = JSON.parse(fs.readFileSync(path.join(dep, "API-Dump.json"), "utf8")), q = JSON.stringify, L = [];
 for (const c of d.Classes) L.push(`[${q(c.Name)}]={s=${q(c.Superclass)},no=${!!(c.Tags || []).includes("NotCreatable")},m={${c.Members.map(m => { const t = m.Tags || [], sec = m.Security || {}, w = typeof sec === "string" ? sec : sec.Write; return `[${q(m.Name)}]={t=${q(m.MemberType)},v=${q(m.ValueType ? m.ValueType.Name : "")},k=${q(m.ValueType ? m.ValueType.Category : "")},ro=${t.includes("ReadOnly") || t.includes("NotScriptable") || (w && w !== "None" ? true : false)}}`; }).join(",")}}}`);
 const E = d.Enums.map(e => `[${q(e.Name)}]={${e.Items.map(i => `[${q(i.Name)}]=true`).join(",")}}`);
 const files = {}; for (const s of ["shared", "server", "client"]) for (const f of fs.readdirSync(path.join(root, s))) if (f.endsWith(".lua")) files[f.replace(/(\.server|\.client)?\.lua$/, "")] = fs.readFileSync(path.join(root, s, f), "utf8");
 let fake = 100; files.Shop = files.Shop.replace(/id = \d+,/g, () => `id = ${++fake},`); // pretend everything in the shop has been made
-const S = await LuauState.createAsync({ print: (...a) => console.log(...a.map(String)), dumpFile: (n, s) => { fs.writeFileSync("/tmp/mg-" + n + ".json", s); } });
+const S = await LuauState.createAsync({ print: (...a) => console.log(...a.map(String)), ...(process.env.QUICK ? {} : { dumpFile: (n, s) => { fs.writeFileSync("/tmp/mg-" + n + ".json", s); } }) });
 const JSONLUA = `JSON={} local esc=function(s) return '"'..s:gsub('[%c"\\\\]',function(c) return string.format("\\\\u%04x",c:byte()) end)..'"' end
 function JSON.encode(v) local t=type(v) if t=="table" then if next(v)==nil then return "[]" end local o={} if #v>0 then for i,x in ipairs(v) do o[i]=JSON.encode(x) end return "["..table.concat(o,",").."]" end for k,x in pairs(v) do table.insert(o,esc(tostring(k))..":"..JSON.encode(x)) end return "{"..table.concat(o,",").."}" elseif t=="string" then return esc(v) elseif t=="number" then return v%1==0 and string.format("%.0f",v) or string.format("%.14g",v) end return tostring(v) end
 function JSON.decode(s) local i=1 local function ws() i=s:find("%S",i) or #s+1 end local val local function str() local o="" i+=1 while s:sub(i,i)~='"' do if s:sub(i,i)=="\\\\" then o..=string.char(tonumber(s:sub(i+2,i+5),16)) i+=6 else o..=s:sub(i,i) i+=1 end end i+=1 return o end
@@ -16,5 +20,4 @@ function val() ws() local c=s:sub(i,i) if c=="{" then local o={} i+=1 ws() if s:
 const src = fs.readFileSync(path.join(root, "../../../games/magnet/models.js"), "utf8"), G = src.slice(src.indexOf("const W ="), src.indexOf("// id: head height")) + src.slice(src.indexOf("export const HERO")).replace("export ", ""), H = new Function(G + "return HERO")();
 const hero = "HERO={" + Object.entries(H).map(([k, v]) => `${k}={${v.map(p => "{" + p.map(x => typeof x === "string" ? q(x.replace("#", "")) : +x.toFixed(3)).join(",") + "}").join(",")}}`).join(",") + "}";
 const code = `VIEW={${process.argv[3] || 1280},${process.argv[4] || 720}} API={enums={${E.join(",")}},classes={${L.join(",")}}} ${JSONLUA}\n${["SERVER", "CLIENT"].map(n => `${n}={}\n` + Object.entries(files).map(([k, v]) => `${n}[${q(k)}]=function()\n${v}\nend`).join("\n")).join("\n")}\n${hero}\nMOCK=(function()\n${fs.readFileSync(path.join(here, "mock.lua"), "utf8")}\nend)()\nreturn (function()\n${fs.readFileSync(path.join(here, (process.argv[5] || "tests") + ".lua"), "utf8")}\nend)()`;
-fs.writeFileSync("/tmp/mg-run.lua", code);
 const f = S.loadstring(code, "run", true), r = await f(); if (r && r[0] === false) process.exit(1);

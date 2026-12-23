@@ -185,6 +185,15 @@ function Methods.BulkMoveTo(_, l, c, m) assert(#l == #c and typeof2(m) == "EnumI
 function Methods.BindToClose(_, f) M.closing = f end
 M.disk = {}
 function Methods.GetDataStore(_, n) return { GetAsync = function(_, k) task.wait(0.1) if M.noStore then error("store down") end return M.disk[k] and JSON.decode(M.disk[k]) end, SetAsync = function(_, k, v) task.wait(0.1) if M.noStore then error("store down") end M.disk[k] = JSON.encode(v) end } end
+M.top, M.pool = {}, setmetatable({}, { __mode = "k" })
+function Methods.GetOrderedDataStore(_, n)
+	M.top[n] = M.top[n] or {}
+	return { SetAsync = function(_, k, v) task.wait(0.05) assert(type(k) == "string" and v % 1 == 0) if M.noStore then error("store down") end M.top[n][k] = v end, GetSortedAsync = function(_, up, size)
+		task.wait(0.05) if M.noStore then error("store down") end
+		local l = {} for k, v in pairs(M.top[n]) do table.insert(l, { key = k, value = v }) end table.sort(l, function(a, b) if up then return a.value < b.value end return a.value > b.value end)
+		while #l > size do table.remove(l) end return { GetCurrentPage = function() return l end } end }
+end
+function Methods.GetNameFromUserIdAsync(o, id) task.wait(0.05) local p = Methods.GetPlayerByUserId(o, id) if not p then error("no such player") end return raw[p].p.Name end
 function Methods.JSONEncode(_, v) return JSON.encode(v) end
 function Methods.JSONDecode(_, v) return JSON.decode(v) end
 ---------------------------------------------------------------- the game itself
@@ -231,6 +240,12 @@ function M.tick(dt)
 	for i = #M.tasks, 1, -1 do if M.tasks[i].at <= M.clock then table.insert(due, table.remove(M.tasks, i)) end end
 	table.sort(due, function(a, b) return a.at < b.at end)
 	for _, t in ipairs(due) do t.f() end
-	M.fire(get("RunService").RenderStepped, dt)
+	-- drawing code runs every frame, so each function keeps one coroutine instead of getting a new one (the test's memory is limited)
+	local list = {} for _, f in pairs(get("RunService").RenderStepped.l) do table.insert(list, f) end
+	for _, f in ipairs(list) do
+		local co = M.pool[f]
+		if not co or coroutine.status(co) ~= "suspended" then co = coroutine.create(function(a) while true do f(a) a = coroutine.yield() end end) M.pool[f] = co end
+		resume(co, dt)
+	end
 end
 return M
