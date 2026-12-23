@@ -7,6 +7,7 @@ Pushing changes in this folder to `main` publishes it (`.github/workflows/roblox
 - `src/shared/Rules.lua` rules, prices, names, saving format (started from `games/magnet/core.js`; now has 8 areas, 32 robots, training, Volts and perks, daily gift, quests, 25 goals)
 - `src/shared/RobotData.lua` the robots, made by `node tools/export_models.mjs` from `games/magnet/models.js`. `Robots.lua` builds them from parts
 - `src/shared/Extra.lua` the 8 robots and scenery of the Haunted Arcade and Candy Reactor (Roblox only)
+- `src/shared/Sights.lua` the landmarks, wall pictures, plaza fountain and trees, and the 13 magnets players can earn (looks only, never sold)
 - `src/shared/Shop.lua` the Robux shop. Put each pass or product id in here once it is made on the Creator Dashboard; 0 = hidden. Nothing random is sold
 - `src/server/World.lua` the map. `Main.server.lua` the game: the server owns all coins and robots and decides every catch
 - `src/client/Client.client.lua` aiming, the tug of war, menus, drawing
@@ -28,3 +29,5 @@ Words: every label is TextScaled inside its box (see `new` in the client), becau
 - The Robux shop is on: ids are in `src/shared/Shop.lua`, prices are read from Roblox. Managed pricing and free trials are off.
 
 Luck is free: it grows with the number of robots caught (`Rules.LUCKY`). It must never be sold for Robux, coins or anything that Robux can buy, because Roblox treats that as a paid random item (the content form says there are none).
+
+Store pictures in `art/` are now drawn by `tools/art/store.py` (repo root), which looks better than `pictures.py`. The world boards use the ordered data stores `MagnetTop_caught_v1` and `MagnetTop_found_v1`.

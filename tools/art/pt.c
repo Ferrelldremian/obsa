@@ -1,5 +1,5 @@
 // A small path tracer for toy-like 3D art: soft light, rounded edges, glow. gcc -O3 -march=native -ffast-math -fopenmp pt.c -o pt -lm
-// pt scene.txt out.bin   (out: W*H*3 floats, linear light, already cleaned of noise)
+// pt scene.txt out.bin   (out: W*H*3 floats, linear light, already cleaned of noise, then W*H distances)
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -97,5 +97,5 @@ int main(int ac, char **av) {
       for (int b = -2; b <= 2; b++) for (int a = -2; a <= 2; a++) { int X = x + a * st, Y = y + b * st; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; int j = Y * W + X; V dn = sub(M[i], M[j]), da = sub(A[i], A[j]); float dl = (C[j].x + C[j].y + C[j].z - li) / (li + .3f), dz = (D[i] - D[j]) / (.02f * D[i] * st * .5f + .05f), k = kr[abs(a)] * kr[abs(b)] * expf(-dot(dn, dn) * 24 - dot(da, da) * 90 - dl * dl / (sc * sc) * .35f - mn(dz * dz, 60)); S = add(S, mul(C[j], k)); ws += k; }
       Q[i] = mul(S, 1 / ws); } V *t = C; C = Q; Q = t; }
   for (int i = 0; i < P; i++) C[i] = v(C[i].x * (A[i].x + .02f), C[i].y * (A[i].y + .02f), C[i].z * (A[i].z + .02f));
-  f = fopen(av[2], "wb"); fwrite(C, sizeof(V), P, f); fclose(f); return 0;
+  f = fopen(av[2], "wb"); fwrite(C, sizeof(V), P, f); fwrite(D, sizeof(float), P, f); fclose(f); return 0;
 }
