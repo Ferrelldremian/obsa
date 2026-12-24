@@ -27,3 +27,10 @@ Added later the same day, on Roblox as private games (making them public was ref
 - Release limit: after three games went public in one day Roblox answered "Something went wrong. Wait a moment and try again" for the rest. Try again another day: File > Manage Audience
 - `node ../tools/luau_check.mjs <folder with node_modules/luau-web> .` checks that every script starts. Run it before every publish
 - Not tested on a real phone or with a second real player. No icons, thumbnails or genre yet (the genre locks for 3 months, so it is the owner's choice)
+
+## Upgrade of 24 December, evening (NOT published yet)
+- `common/` now has pets (Pets.lua), levels, trophies, presents for playing, codes (DREX, MYGAMES), a friend bonus, music (`music` in each Data.lua), an opening curtain, clouds and dust
+- New games written, not on Roblox yet: Sky Fishing (`fish`), Cart Crash (`cart`), Giant Garden (`garden`)
+- Sky Fishing was played by a script in Studio without errors, but nobody has seen it on screen. Cart Crash and Giant Garden have only been checked for broken scripts
+- Before publishing: look at each new game and at two or three older ones in Studio, then publish every game by hand from the Actions tab (the commits used [skip ci], so nothing goes out by itself)
+- Studio-only switches: `TestCoins` (fish, garden), `TestGrow` (garden)

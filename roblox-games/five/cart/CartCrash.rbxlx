@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000015"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX0000001A"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">14:00:00</string><float name="Brightness">2.0</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000016"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>0.8471</R><G>0.9255</G><B>1.0000</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000017"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX00000018"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000019"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000020"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000001F"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX0000001B"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000001"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX00000006"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">14:00:00</string><float name="Brightness">2.0</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000002"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>0.8471</R><G>0.9255</G><B>1.0000</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000003"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX00000004"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000005"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000C"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000B"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
 -- One shape: { kind, x, y, z, width, height, depth, colour, turnX, turnY, turnZ, look }
 -- kind: b block, c cylinder (stands up), s ball or egg, k pyramid, t ring. look: a letter from LOOK below
 local M = {}
@@ -65,7 +65,7 @@ function M.stick(list, to, off, k, parent, paint)
 	return out
 end
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001C"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
 local Players, RS, TS, UIS, Sounds = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("TweenService"), game:GetService("UserInputService"), game:GetService("SoundService")
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local hex = Kit.hex
@@ -414,7 +414,7 @@ function UI.float(at, text, c)
 	task.delay(0.9, function() a:Destroy() end)
 end
 return UI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001D"><Properties><string name="Name">Pets</string><ProtectedString name="Source"><![CDATA[-- The pets of all the small games: what they look like, how much they help and what they cost (a share of the price of a star)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">Pets</string><ProtectedString name="Source"><![CDATA[-- The pets of all the small games: what they look like, how much they help and what they cost (a share of the price of a star)
 local function pet(c, c2, more)
 	local l = { { "b", 0, 0, 0, 1.7, 1.5, 1.8, c }, { "b", 0, -0.3, -0.9, 1.1, 0.8, 0.1, c2 }, { "s", 0.42, 0.25, -0.92, 0.36, 0.44, 0.16, "14101c" }, { "s", -0.42, 0.25, -0.92, 0.36, 0.44, 0.16, "14101c" }, { "s", 0.48, 0.34, -1, 0.13, 0.13, 0.08, "ffffff" }, { "s", -0.36, 0.34, -1, 0.13, 0.13, 0.08, "ffffff" }, { "s", 0.72, -0.08, -0.88, 0.3, 0.18, 0.12, "ff9ab8" }, { "s", -0.72, -0.08, -0.88, 0.3, 0.18, 0.12, "ff9ab8" }, { "b", 0.5, -0.9, -0.5, 0.45, 0.4, 0.5, c2 }, { "b", -0.5, -0.9, -0.5, 0.45, 0.4, 0.5, c2 }, { "b", 0.5, -0.9, 0.5, 0.45, 0.4, 0.5, c2 }, { "b", -0.5, -0.9, 0.5, 0.45, 0.4, 0.5, c2 } }
 	for _, q in ipairs(more) do table.insert(l, q) end
@@ -432,7 +432,7 @@ return {
 	{ n = "Baby Dragon", icon = "🐲", plus = 115, f = 3.2, art = pet("3fbf8a", "ffe08a", { { "k", 0.5, 1.15, 0, 0.35, 0.8, 0.35, "ffe08a" }, { "k", -0.5, 1.15, 0, 0.35, 0.8, 0.35, "ffe08a" }, { "b", 1.4, 0.7, 0.3, 1.5, 0.1, 1.1, "7ff0b0", 0, 0.3, 0.6 }, { "b", -1.4, 0.7, 0.3, 1.5, 0.1, 1.1, "7ff0b0", 0, -0.3, -0.6 }, { "k", 0, -0.1, 1.6, 0.8, 1.6, 0.8, "3fbf8a", 1.57 }, { "s", 0, -0.05, -1.1, 0.9, 0.5, 0.6, "3fbf8a" } }) },
 	{ n = "Star King", icon = "🌟", plus = 160, f = 7, art = pet("ffc92f", "fff4b0", { { "c", 0, 0.95, 0, 1.3, 0.35, 1.3, "ff4b8a", 0, 0, 0, "n" }, { "k", 0, 1.45, -0.45, 0.4, 0.8, 0.4, "ff4b8a", 0, 0, 0, "n" }, { "k", 0.45, 1.45, 0.2, 0.4, 0.8, 0.4, "ff4b8a", 0, 0, 0, "n" }, { "k", -0.45, 1.45, 0.2, 0.4, 0.8, 0.4, "ff4b8a", 0, 0, 0, "n" }, { "t", 0, 0, 0, 3.4, 3.4, 0, "ffffff", 1.3, 0, 0, "n" } }) },
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001E"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Cart Crash: how a hill is made from one number, what stands on it, the items and the numbers
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Cart Crash: how a hill is made from one number, what stands on it, the items and the numbers
 local D = { LEN = 4600, STEP = 20, W = 22, SEATS = 8, WAIT = 12, MAX = 120 }
 local V = Vector3.new
 D.PLACES = {
@@ -502,7 +502,7 @@ D.CFG = {
 	quests = { { "race", 4, "Finish 4 races", 130 }, { "win", 1, "Win a race", 220 }, { "coin", 60, "Grab 60 coins", 130 }, { "hop", 10, "Do 10 flips in the air", 160 }, { "hit", 4, "Hit 4 racers with things", 180 }, { "top3", 3, "Finish in the top 3 three times", 190 }, { "clean", 1, "Finish without a crash", 230 } },
 }
 return D
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000024"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000023"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX00000021"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000010"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000000F"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
 -- Players only ask; every number is decided here.
 local Players, RS, DSS, Text = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("DataStoreService"), nil
 local B = { people = {}, on = {}, ready = {}, gone = {} }
@@ -771,7 +771,7 @@ function B.boardAt(parent, cf, title) -- a big board that fills itself in
 	B.board = function(l) for i = 1, 8 do rows[i].Text = l[i] and ("%d. %s   %s"):format(i, l[i][1], tostring(l[i][2])) or "" end end
 end
 return B
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX00000022"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Cart Crash: the server picks the hill, drives the robots, hands out the items and writes down who was first
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0000000E"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Cart Crash: the server picks the hill, drives the robots, hands out the items and writes down who was first
 local RS, Players, Run = game:GetService("ReplicatedStorage"), game:GetService("Players"), game:GetService("RunService")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, B = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(script.Parent:WaitForChild("Base"))
@@ -788,14 +788,14 @@ local go = 0
 local function slotOf(plr) for i, c in pairs(carts) do if c.plr == plr then return i, c end end end
 local function names() local l = {} for i, c in pairs(carts) do l[i] = { c.name, c.c, c.c2, c.plr and c.plr.UserId or 0, c.glow or false } end B.all("who", l) end
 local function look(c) local q = D.CFG.looks[c.plr:GetAttribute("Look") or 1] c.c, c.c2, c.glow = q.c, q.c2, q.glow end
-local function reset(c, i) c.s, c.x, c.y, c.fl, c.item, c.done, c.stun, c.boost, c.shield, c.crash, c.coins, c.v = 0, ((i - 1) % 4 - 1.5) * 9, 0, 0, nil, nil, 0, 0, 0, 0, 0, 0 if i > 4 then c.s = -14 end end
+local function reset(c, i) c.s, c.x, c.y, c.fl, c.item, c.done, c.stun, c.boost, c.shield, c.crash, c.coins, c.v = 0, ((i - 1) % 4 - 1.5) * 9, 0, 0, nil, nil, 0, 0, 0, 0, 0, 0 c.s = math.max(2, 20 - (i - 1) // 4 * 14) if c.plr then c.plr:SetAttribute("Watch", nil) end end
 local function seat(plr)
 	if slotOf(plr) then return end
 	local i for k = 1, 24 do if not carts[k] then i = k break elseif carts[k].bot and state ~= "race" then i = k break end end
 	if not i then return end
 	local c = { plr = plr, name = plr.DisplayName }
 	look(c) carts[i] = c reset(c, i)
-	if state == "race" then c.done = 99 end -- watches until the next race
+	if state == "race" then c.done = 99 plr:SetAttribute("Watch", true) end -- watches until the next race
 	plr:SetAttribute("Cart", i)
 	names()
 end
@@ -970,7 +970,7 @@ task.spawn(function()
 	end
 end)
 B.start(D.CFG)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX00000025"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX00000028"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000027"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000026"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Cart Crash: every screen builds the hill, drives its own cart and draws all the others
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX00000011"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX00000014"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000013"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000012"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Cart Crash: every screen builds the hill, drives its own cart and draws all the others
 local Players, RS, Run, TS, UIS, Light = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("TweenService"), game:GetService("UserInputService"), game:GetService("Lighting")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, UI = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(Shared:WaitForChild("UI"))
@@ -1042,14 +1042,14 @@ local function build()
 		if i % 3 == 0 then for s = -1, 1, 2 do Kit.static(deco(P.deco, r, i), cf * CFrame.new(s * r:NextNumber(40, 78), -2, r:NextNumber(-8, 8)) * CFrame.Angles(0, -s * math.pi / 2, 0), r:NextNumber(0.8, 1.25), h, false) end end
 		if i % 12 == 0 then task.wait() if building ~= mine then h:Destroy() return end end
 	end
-	for _, s in ipairs({ 14, D.LEN }) do -- start and finish
+	for _, s in ipairs({ 32, D.LEN }) do -- start and finish
 		local cf = D.at(t, s)
-		local l = { { "c", D.W + 1, 9, 0, 2, 20, 2, "f0504f" }, { "c", -D.W - 1, 9, 0, 2, 20, 2, "f0504f" }, { "b", 0, 19, 0, D.W * 2 + 6, 5, 1.6, s == 14 and "3fcf74" or "2b2140" } }
+		local l = { { "c", D.W + 1, 9, 0, 2, 20, 2, "f0504f" }, { "c", -D.W - 1, 9, 0, 2, 20, 2, "f0504f" }, { "b", 0, 19, 0, D.W * 2 + 6, 5, 1.6, s == 32 and "3fcf74" or "2b2140" } }
 		for x = 0, 10 do for z = 0, 1 do table.insert(l, { "b", -20 + x * 4, 0.08, z * 4 - 2, 4, 0.14, 4, (x + z) % 2 == 0 and "ffffff" or "20242e" }) end end
 		Kit.static(l, cf, 1, h, false)
 		local p = new("Part", h, { Anchored = true, CanCollide = false, Transparency = 1, Size = V(40, 4.4, 0.4), CFrame = cf * CFrame.new(0, 19, 1.1) })
 		local g = new("SurfaceGui", p, { Face = Enum.NormalId.Back, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 20 })
-		new("TextLabel", g, { Size = UDim2.fromScale(1, 1), Text = s == 14 and P.n:upper() or "FINISH", TextColor3 = s == 14 and UI.WHITE or hex("ffd23f") })
+		new("TextLabel", g, { Size = UDim2.fromScale(1, 1), Text = s == 32 and P.n:upper() or "FINISH", TextColor3 = s == 32 and UI.WHITE or hex("ffd23f") })
 	end
 	for n, q in ipairs(t.things) do
 		local m = Kit.static(ART[q.k], CFrame.new(), 1, h, false) m.WorldPivot = CFrame.new()
@@ -1122,7 +1122,7 @@ local controls
 task.spawn(function() local ok, m = pcall(function() return require(me:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 10)) end) if ok and m then controls = m:GetControls() end end)
 local tilt = 0
 local function steer() local v = 0 if controls then local ok, m = pcall(function() return controls:GetMoveVector() end) if ok then v = m.X end end return math.abs(v) > 0.08 and v or tilt end
-local function racing() return A("State") == "race" and not S.done end
+local function racing() return A("State") == "race" and not S.done and not me:GetAttribute("Watch") end
 local function hop()
 	if not racing() then return end
 	if not S.air then S.vy = 30 + up("hop") * 1.6 S.air = true S.flipped = false UI.snd("whoosh", 1.4, 0.4)
@@ -1203,6 +1203,7 @@ Run:BindToRenderStep("Race", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	if not track then return end
 	if racing() and #things > 0 then step(dt, t) elseif S.done then S.v += (0 - S.v) * math.min(1, dt * 0.8) S.s = math.min(D.LEN + 200, S.s + S.v * dt) S.y = 0 end
 	local m = mine()
+	if me:GetAttribute("Watch") then local lead for _, o in pairs(carts) do if not lead or o.s > lead.s then lead = o end end if lead then S.s, S.x, S.y, S.vx, S.v = lead.s, lead.x, lead.y, 0, 80 end end
 	for i, o in pairs(carts) do
 		if i == m and st ~= "wait" and not (podium and false) then o.s, o.x, o.y, o.vx = S.s, S.x, S.y, S.vx
 		else
@@ -1253,6 +1254,6 @@ Run:BindToRenderStep("Race", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local k = me:GetAttribute("Item") or 0
 	itemB.b.Text = k > 0 and D.ITEMS[k].e or ""
 	itemB.b.Visible, hopB.b.Visible = st == "race" and k > 0, st == "race"
-	UI.tip(st == "wait" and (UI.me and (UI.me.st.Races or 0) < 2 and "Steer left and right. HOP over cones, and tap again in the air to flip!" or "Buy upgrades while you wait") or nil)
+	UI.tip(me:GetAttribute("Watch") and "You race on the next hill. Watch the leader!" or st == "wait" and (UI.me and (UI.me.st.Races or 0) < 2 and "Steer left and right. HOP over cones, and tap again in the air to flip!" or "Buy upgrades while you wait") or nil)
 end)
 ]]></ProtectedString></Properties></Item></Item></Item></roblox>

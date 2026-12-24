@@ -15,14 +15,14 @@ local go = 0
 local function slotOf(plr) for i, c in pairs(carts) do if c.plr == plr then return i, c end end end
 local function names() local l = {} for i, c in pairs(carts) do l[i] = { c.name, c.c, c.c2, c.plr and c.plr.UserId or 0, c.glow or false } end B.all("who", l) end
 local function look(c) local q = D.CFG.looks[c.plr:GetAttribute("Look") or 1] c.c, c.c2, c.glow = q.c, q.c2, q.glow end
-local function reset(c, i) c.s, c.x, c.y, c.fl, c.item, c.done, c.stun, c.boost, c.shield, c.crash, c.coins, c.v = 0, ((i - 1) % 4 - 1.5) * 9, 0, 0, nil, nil, 0, 0, 0, 0, 0, 0 if i > 4 then c.s = -14 end end
+local function reset(c, i) c.s, c.x, c.y, c.fl, c.item, c.done, c.stun, c.boost, c.shield, c.crash, c.coins, c.v = 0, ((i - 1) % 4 - 1.5) * 9, 0, 0, nil, nil, 0, 0, 0, 0, 0, 0 c.s = math.max(2, 20 - (i - 1) // 4 * 14) if c.plr then c.plr:SetAttribute("Watch", nil) end end
 local function seat(plr)
 	if slotOf(plr) then return end
 	local i for k = 1, 24 do if not carts[k] then i = k break elseif carts[k].bot and state ~= "race" then i = k break end end
 	if not i then return end
 	local c = { plr = plr, name = plr.DisplayName }
 	look(c) carts[i] = c reset(c, i)
-	if state == "race" then c.done = 99 end -- watches until the next race
+	if state == "race" then c.done = 99 plr:SetAttribute("Watch", true) end -- watches until the next race
 	plr:SetAttribute("Cart", i)
 	names()
 end

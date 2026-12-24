@@ -70,14 +70,14 @@ local function build()
 		if i % 3 == 0 then for s = -1, 1, 2 do Kit.static(deco(P.deco, r, i), cf * CFrame.new(s * r:NextNumber(40, 78), -2, r:NextNumber(-8, 8)) * CFrame.Angles(0, -s * math.pi / 2, 0), r:NextNumber(0.8, 1.25), h, false) end end
 		if i % 12 == 0 then task.wait() if building ~= mine then h:Destroy() return end end
 	end
-	for _, s in ipairs({ 14, D.LEN }) do -- start and finish
+	for _, s in ipairs({ 32, D.LEN }) do -- start and finish
 		local cf = D.at(t, s)
-		local l = { { "c", D.W + 1, 9, 0, 2, 20, 2, "f0504f" }, { "c", -D.W - 1, 9, 0, 2, 20, 2, "f0504f" }, { "b", 0, 19, 0, D.W * 2 + 6, 5, 1.6, s == 14 and "3fcf74" or "2b2140" } }
+		local l = { { "c", D.W + 1, 9, 0, 2, 20, 2, "f0504f" }, { "c", -D.W - 1, 9, 0, 2, 20, 2, "f0504f" }, { "b", 0, 19, 0, D.W * 2 + 6, 5, 1.6, s == 32 and "3fcf74" or "2b2140" } }
 		for x = 0, 10 do for z = 0, 1 do table.insert(l, { "b", -20 + x * 4, 0.08, z * 4 - 2, 4, 0.14, 4, (x + z) % 2 == 0 and "ffffff" or "20242e" }) end end
 		Kit.static(l, cf, 1, h, false)
 		local p = new("Part", h, { Anchored = true, CanCollide = false, Transparency = 1, Size = V(40, 4.4, 0.4), CFrame = cf * CFrame.new(0, 19, 1.1) })
 		local g = new("SurfaceGui", p, { Face = Enum.NormalId.Back, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 20 })
-		new("TextLabel", g, { Size = UDim2.fromScale(1, 1), Text = s == 14 and P.n:upper() or "FINISH", TextColor3 = s == 14 and UI.WHITE or hex("ffd23f") })
+		new("TextLabel", g, { Size = UDim2.fromScale(1, 1), Text = s == 32 and P.n:upper() or "FINISH", TextColor3 = s == 32 and UI.WHITE or hex("ffd23f") })
 	end
 	for n, q in ipairs(t.things) do
 		local m = Kit.static(ART[q.k], CFrame.new(), 1, h, false) m.WorldPivot = CFrame.new()
@@ -150,7 +150,7 @@ local controls
 task.spawn(function() local ok, m = pcall(function() return require(me:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 10)) end) if ok and m then controls = m:GetControls() end end)
 local tilt = 0
 local function steer() local v = 0 if controls then local ok, m = pcall(function() return controls:GetMoveVector() end) if ok then v = m.X end end return math.abs(v) > 0.08 and v or tilt end
-local function racing() return A("State") == "race" and not S.done end
+local function racing() return A("State") == "race" and not S.done and not me:GetAttribute("Watch") end
 local function hop()
 	if not racing() then return end
 	if not S.air then S.vy = 30 + up("hop") * 1.6 S.air = true S.flipped = false UI.snd("whoosh", 1.4, 0.4)
@@ -231,6 +231,7 @@ Run:BindToRenderStep("Race", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	if not track then return end
 	if racing() and #things > 0 then step(dt, t) elseif S.done then S.v += (0 - S.v) * math.min(1, dt * 0.8) S.s = math.min(D.LEN + 200, S.s + S.v * dt) S.y = 0 end
 	local m = mine()
+	if me:GetAttribute("Watch") then local lead for _, o in pairs(carts) do if not lead or o.s > lead.s then lead = o end end if lead then S.s, S.x, S.y, S.vx, S.v = lead.s, lead.x, lead.y, 0, 80 end end
 	for i, o in pairs(carts) do
 		if i == m and st ~= "wait" and not (podium and false) then o.s, o.x, o.y, o.vx = S.s, S.x, S.y, S.vx
 		else
@@ -281,5 +282,5 @@ Run:BindToRenderStep("Race", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local k = me:GetAttribute("Item") or 0
 	itemB.b.Text = k > 0 and D.ITEMS[k].e or ""
 	itemB.b.Visible, hopB.b.Visible = st == "race" and k > 0, st == "race"
-	UI.tip(st == "wait" and (UI.me and (UI.me.st.Races or 0) < 2 and "Steer left and right. HOP over cones, and tap again in the air to flip!" or "Buy upgrades while you wait") or nil)
+	UI.tip(me:GetAttribute("Watch") and "You race on the next hill. Watch the leader!" or st == "wait" and (UI.me and (UI.me.st.Races or 0) < 2 and "Steer left and right. HOP over cones, and tap again in the air to flip!" or "Buy upgrades while you wait") or nil)
 end)
