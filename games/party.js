@@ -10,7 +10,7 @@ const Party = (() => {
   function ready() {
     if (sb) return Promise.resolve(sb);
     lib = lib || new Promise(res => { if (window.supabase) return res(); const s = document.createElement("script"); s.src = "../vendor/supabase.js"; s.onload = res; s.onerror = () => { lib = null; res(); }; document.head.appendChild(s); });
-    return lib.then(() => { try { sb = sb || window.supabase.createClient(SB_URL, SB_KEY); } catch (e) {} return sb; });
+    return lib.then(() => { try { sb = sb || window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "drex-rooms" }, realtime: { heartbeatIntervalMs: 8000 } }); } catch (e) {} return sb; });
   }
   const css = `*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
@@ -151,7 +151,8 @@ html,body{height:100%;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",
     if (!await ready()) return stopped("Offline", "Online games need an internet connection.");
     const id = "p" + Math.random().toString(36).slice(2, 10), at = Date.now(), AV = ["🦊", "🐼", "🐸", "🦁", "🐙", "🦉"];
     host = isHost; seen = -1; view = null; S = null;
-    let people = [], on = false, gone = false, hostAway = 0;
+    let people = [], on = false, gone = false, hostAway = 0, joined = false, hiAt = 0;
+    const hi = () => { if (Date.now() - hiAt < 700) return; hiAt = Date.now(); mine.send({ t: "hi", id, name }); };
     const ch = sb.channel("party-" + G.id + "-" + code, { config: { presence: { key: id }, broadcast: { self: false } } });
     room = { me: id, send: p => ch.send({ type: "broadcast", event: "m", payload: p }), leave() { gone = true; clearTimeout(hostAway); try { sb.removeChannel(ch); } catch (e) {} } };
     const mine = room, link = location.href.split("?")[0] + "?room=" + code;
@@ -176,7 +177,7 @@ html,body{height:100%;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",
         if (ch2) push();
       } else if (!isHost) {
         const h = people.some(p => p.host); if (h) { clearTimeout(hostAway); hostAway = 0; }
-        else if (!hostAway) hostAway = setTimeout(() => { if (!gone) stopped("Game ended", "The host left the room."); }, 12000);
+        else if (!hostAway) hostAway = setTimeout(() => { if (!gone) stopped("Game ended", "The host left the room."); }, 25000);
       }
     }).on("broadcast", { event: "m" }, ({ payload: p }) => {
       if (gone) return;
@@ -184,11 +185,13 @@ html,body{height:100%;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",
         if (i < 0) { i = seats.findIndex(q => !q.id); if (i > 0) { seats[i] = { id: p.id, name: String(p.name || "Player").slice(0, 14), av: AV[i] }; return push(); } }   // joined late: take over a bot's seat
         room.send(i > 0 ? { t: "v", vs: { [p.id]: pack(i) } } : { t: "full", id: p.id }); } }
       else if (p.t === "v" && p.vs[id]) { if (!on) { on = true; hide(); } show(p.vs[id]); }
-      else if ((p.t === "full" && p.id === id) || (p.t === "v" && !on)) stopped("Already started", "That game has already started. Ask your friend for the next one.");
-    }).subscribe(async s => { if (s === "SUBSCRIBED" && !gone) { await ch.track({ at, host: isHost, name }); if (!isHost) mine.send({ t: "hi", id, name }); } else if ((s === "CHANNEL_ERROR" || s === "TIMED_OUT") && !on && !gone) stopped("Couldn't connect", "Check your internet and try again."); });
-    document.addEventListener("visibilitychange", () => { if (!document.hidden && !gone && !isHost && on) mine.send({ t: "hi", id, name }); });
+      else if (p.t === "v" && !on) hi();   // the game started before the host saw this phone: ask for a seat
+      else if (p.t === "full" && p.id === id) stopped("Already started", "That game has already started. Ask your friend for the next one.");
+    }).subscribe(async s => { if (s === "SUBSCRIBED" && !gone) { joined = true; await ch.track({ at, host: isHost, name }); if (!isHost) hi(); else if (S) push(); } });   // it keeps trying by itself if the connection drops
+    setTimeout(() => { if (!gone && !joined) stopped("Couldn't connect", "Check your internet and try again."); }, 20000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && !gone && !isHost && joined) hi(); });
     lobby();
-    if (!isHost) setTimeout(() => { if (!gone && !on && !people.some(p => p.host)) stopped("Room not found", "Nobody is hosting that code right now."); }, 9000);
+    if (!isHost) setTimeout(() => { if (!gone && !on && !people.some(p => p.host)) stopped("Room not found", `Nobody is hosting ${esc(code)} right now. Check the code, that you both opened ${G.title}, and that the host still has DREX open.`); }, 20000);
   }
   function start(game) {
     G = game; document.title = G.title + " — DREX";

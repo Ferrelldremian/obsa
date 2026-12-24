@@ -22,6 +22,16 @@ const Cloud = {
     });
   },
 
+  // The owner's phone remembers that it is the owner's, so Titan, his calls and Admin don't wait for the account to load.
+  // This only decides what is shown: the database checks the real account for every admin action.
+  isOwner() {
+    if (this.me) return !!this.me.is_admin;
+    try {
+      const was = localStorage.getItem("drex-owner"); if (!was) return false; if (this.user) return this.user.id === was;
+      const s = JSON.parse(localStorage.getItem("sb-" + new URL(SB_URL).hostname.split(".")[0] + "-auth-token")); return !!(s && s.user && s.user.id === was);
+    } catch (e) { return false; }
+  },
+
   async setSession(session) {
     const uid = session ? session.user.id : null;
     if (uid && this.user && this.user.id === uid && this.me) return;
@@ -29,8 +39,13 @@ const Cloud = {
     this.me = null;
     if (this.chan) { this.sb.removeChannel(this.chan); this.chan = null; }
     if (this.user) {
-      const { data } = await this.sb.from("profiles").select("*").eq("id", this.user.id).maybeSingle();
-      this.me = data;
+      let r; for (let i = 0; i < 6; i++) {   // a slow or dropped connection: try again instead of leaving you without a profile
+        if (i) await new Promise(q => setTimeout(q, Math.min(8000, 700 * 2 ** i))); if (!this.user || this.user.id !== uid) return;
+        r = await this.sb.from("profiles").select("*").eq("id", uid).maybeSingle().then(x => x, e => ({ error: e })); if (!r.error) break;
+      }
+      if (!this.user || this.user.id !== uid) return;   // signed out or switched account meanwhile
+      this.me = r.data || null;
+      if (this.me) try { if (this.me.is_admin) localStorage.setItem("drex-owner", uid); else if (localStorage.getItem("drex-owner") === uid) localStorage.removeItem("drex-owner"); } catch (e) {}
       if (this.me) {
         const pic = this.me.avatar_path ? await this.url(this.me.avatar_path) : "";
         state.me = { name: this.me.name || this.me.username, handle: this.me.username, bio: this.me.bio || "", pic };

@@ -239,7 +239,7 @@ const Titan = (() => {
   function addAlarm(at, what) { save("alarms", alarms().concat({ id: Date.now() + Math.random(), at, what })); }
   const clock = d => new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   function checkAlarms() {
-    if (ringing || !P || !owner()) return; const due = alarms().find(a => a.at <= Date.now()); if (!due) return;
+    if (ringing || !P || !allowed()) return; const due = alarms().find(a => a.at <= Date.now()); if (!due) return;
     save("alarms", alarms().filter(a => a.id !== due.id)); ring(due);
   }
   function ring(a) {
@@ -248,7 +248,7 @@ const Titan = (() => {
     d.innerHTML = `<div class="ttring"><i></i><i></i><b>T</b></div><h2>Titan</h2><p>${a.sub || (late ? "Missed while DREX was closed" : "is calling you")}</p><div class="ttcb"><button class="no">Dismiss</button><button class="ok">Answer</button></div>`;
     P.host().appendChild(d); const ding = () => { P.beep(740, .12, "triangle"); setTimeout(() => P.beep(990, .16, "triangle"), 160); }; ding();
     let n = 0; const iv = setInterval(() => { ding(); if (navigator.vibrate) try { navigator.vibrate([200, 100, 200]); } catch (e) {} if (++n > 20) clearInterval(iv); }, 1800);
-    ringing = d; const end = () => { clearInterval(iv); d.remove(); ringing = null; };
+    ringing = d; const end = d.end = () => { clearInterval(iv); d.remove(); ringing = null; };
     d.querySelector(".no").onclick = end;
     d.querySelector(".ok").onclick = () => { if (a.answer) { VT && VT.unlock(); end(); return a.answer(); } clearInterval(iv); d.querySelector("p").textContent = full; d.querySelector(".ok").remove(); d.querySelector(".no").textContent = "Done"; d.querySelector(".no").onclick = () => { hush(); end(); }; const m = mine(); speak(`${m ? m + ". " : ""}${full}`); };
   }
@@ -292,7 +292,30 @@ const Titan = (() => {
   // ---------- Claude ----------
   // These are Claude's own links: they open the Claude app (or claude.ai) with the words filled in, and you press send there.
   // Nothing here signs in to Claude or can read your chats.
-  const REPO = "Ferrelldremian/obsa", owner = () => !!(typeof Cloud !== "undefined" && Cloud.me && Cloud.me.is_admin);
+  const REPO = "Ferrelldremian/obsa", owner = () => !!(typeof Cloud !== "undefined" && Cloud.isOwner && Cloud.isOwner());
+  // Everyone can open Titan, but he only works after the password. The owner's account doesn't need it. A phone asks once and remembers.
+  // Only a scrambled copy of the password is here. It keeps people out of the app; anything secret still belongs behind the account rules in the database.
+  // New password: node tools/titan/password.js "the new one", then put its line here. Every phone asks again after that.
+  const PASS = { salt: "6cd5f00d151c16897583427b", n: 400000, hash: "3a6a5edf1bce202af0793d32cbcd976f9332213826361c657cde91d8d57815c8" };
+  const allowed = () => owner() || load("pass", "") === PASS.hash;
+  const tidy = t => t.trim().toLowerCase().replace(/[\s_-]+/g, "-");
+  async function tryPass(t) {
+    const E = new TextEncoder(), k = await crypto.subtle.importKey("raw", E.encode(tidy(t)), "PBKDF2", false, ["deriveBits"]), b = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: E.encode(PASS.salt), iterations: PASS.n }, k, 256);
+    const ok = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("") === PASS.hash; if (ok) save("pass", PASS.hash); return ok;
+  }
+  function askPass(same) {
+    shut(); P.colors(); let wrong = load("wrong", 0);
+    const s = P.screen("Titan", `<form class="ttlock"><div class="ttring"><b>T</b></div><h2>Titan is locked</h2><p>Type the password to use him on this phone. You only do this once.</p><input type="password" id="ttPw" placeholder="Password" aria-label="Titan's password" autocomplete="off" autocapitalize="none" spellcheck="false"><button>Unlock</button><p class="er" role="status"></p></form>`, "titan", same, () => open(true));
+    const f = s.querySelector("form"), i = s.querySelector("#ttPw"), b = s.querySelector("button"), er = s.querySelector(".er");
+    f.onkeydown = e => e.stopPropagation();   // the phone has its own keys
+    f.onsubmit = async e => {
+      e.preventDefault(); if (!i.value.trim() || b.disabled) return; const until = load("wait", 0); if (until > Date.now()) return void (er.textContent = `Too many tries. Wait ${Math.ceil((until - Date.now()) / 1000)} seconds.`);
+      b.disabled = true; b.textContent = "Checking…"; er.textContent = ""; let ok = false; try { ok = await tryPass(i.value); } catch (x) { er.textContent = "This browser can't check the password. Update it and try again."; }
+      if (!f.isConnected) return; b.disabled = false; b.textContent = "Unlock";
+      if (ok) { save("wrong", 0); P.beep(990, .1, "sine"); return open(true); }
+      if (er.textContent) return; wrong++; save("wrong", wrong); if (wrong % 5 === 0) save("wait", Date.now() + 30000); er.textContent = "That's not the password."; i.select();
+    };
+  }
   const go = u => window.open(u, "_blank", "noopener");
   const asked = () => load("asked", []), cap = x => x ? x[0].toUpperCase() + x.slice(1) : x;
   const RBXNOTE = "This is for my Roblox games in this repo. Start from the latest main and read roblox-games/README.md (or roblox/README.md for Vaultbreakers). New scripts can't be added from GitHub, so edit the ones that exist. Pushing to main publishes the live game, so check the code carefully first. Never break players' saved data. Keep it smooth on phones and don't use anything that costs money. Finish with a short summary in plain words and how to try it.";
@@ -317,7 +340,7 @@ const Titan = (() => {
     const list = bits.length > 1 ? bits.map(b => "- " + b).join("\n") : bits[0] || "", text = (x && !own ? `${x.title} (${x.game}). ${x.job}${bits.length ? `.\n\nI also want:\n${bits.map(b => "- " + b).join("\n")}` : ""}` : list).slice(0, 5000);
     const job = !!(x && !own) || bits.some(b => JOB.test(b)), note = x && !own && x.kind === "game" ? RBXNOTE : undefined;
     const open = code => () => { const at = Date.now(); toClaude(text, code, note)(); if (x && !own) mark(x, "built"); kept = kept.filter(k => k.at > at); idea = lastBit = null; hush(); line("Claude is open with your words in the chat. Press send there."); };
-    const code = job && owner(), acts = [{ t: "Open Claude", go: open(code) }].concat(owner() ? [{ t: code ? "Just chat" : "Start coding", alt: true, go: open(!code) }] : [], own ? [] : [{ t: "Clear it", alt: true, go: () => { kept = []; idea = lastBit = null; say("Cleared."); } }]);
+    const code = job && allowed(), acts = [{ t: "Open Claude", go: open(code) }].concat(allowed() ? [{ t: code ? "Just chat" : "Start coding", alt: true, go: open(!code) }] : [], own ? [] : [{ t: "Clear it", alt: true, go: () => { kept = []; idea = lastBit = null; say("Cleared."); } }]);
     if (navigator.userActivation && navigator.userActivation.isActive && open2(code ? codeLink(text, note) : askLink(text))) { save("asked", [{ q: text, code, note, at: Date.now() }].concat(asked().filter(a => a.q !== text)).slice(0, 20)); if (x && !own) mark(x, "built"); kept = []; idea = lastBit = null; return line("Claude is open with your words in the chat. Press send there."); }
     say(x && !own ? `${x.title}${bits.length ? ", with your changes," : ""} is ready. Tap Open Claude, then press send.` : `Ready${bits.length > 1 ? `, all ${bits.length} things` : ""}. Tap Open Claude, then press send.`, acts, own ? [] : (x ? [{ h: "The idea" }, { t: x.title, s: x.game }] : []).concat(kept.some(k => bits.includes(k.t)) ? [{ h: "What you said" }] : [], kept.filter(k => bits.includes(k.t)).map(k => ({ t: k.t, s: "Tap to leave this out", go: () => { kept = kept.filter(q => q !== k); kept.length || x ? sendKept() : say("Cleared."); } }))));
   }
@@ -335,9 +358,9 @@ const Titan = (() => {
     say(`Claude made ${day || "no"} update${day === 1 ? "" : "s"} in the last day. The latest, ${ago(w[0].at)}: ${w[0].t}.`, [], w.slice(0, 10).map(row));
   }
   async function chats() {
-    const a = asked(), w = owner() ? await changes().catch(() => []) : [];
+    const a = asked(), w = allowed() ? await changes().catch(() => []) : [];
     say(a.length ? `You've sent Claude ${a.length} thing${a.length > 1 ? "s" : ""} from here. The full chats open in Claude.` : "Your chats are kept in Claude, so I can't read them here. I can open them for you.",
-      [{ t: "Claude chats", go: () => go("https://claude.ai/recents") }].concat(owner() ? [{ t: "Code sessions", alt: true, go: () => go("https://claude.ai/code") }] : []),
+      [{ t: "Claude chats", go: () => go("https://claude.ai/recents") }].concat(allowed() ? [{ t: "Code sessions", alt: true, go: () => go("https://claude.ai/code") }] : []),
       (a.length ? [{ h: "Sent from Titan" }] : []).concat(a.map(x => ({ t: x.q, s: `${x.code ? "Coding job" : "Question"}, ${ago(x.at)}. Tap to send again`, go: toClaude(x.q, x.code, x.note) })), w.length ? [{ h: "What Claude changed" }] : [], w.slice(0, 8).map(row)));
   }
 
@@ -424,8 +447,8 @@ const Titan = (() => {
   let nextLook = 0, looking = false;
   // once a day at the time you chose (12:45 to begin with, from 23 December 2026). If DREX was closed then, he rings when you next open it.
   const callAt = () => load("callat", "12:45"), callToday = () => { const [h, m] = callAt().split(":"), d = new Date(); d.setHours(+h, +m, 0, 0); return d.getTime(); }, sayTime = () => clock(callToday());
-  async function lookForNews() {   // only for the owner, only while DREX is open, never over a call or a game
-    if (Date.now() < nextLook || looking || ringing || document.hidden || !P || !owner() || !load("ringme", true)) return; const at = callToday(), now = Date.now(), h = new Date().getHours();
+  async function lookForNews() {   // only while DREX is open and Titan is unlocked, never over a call or a game
+    if (Date.now() < nextLook || looking || ringing || document.hidden || !P || !allowed() || !load("ringme", owner())) return; const at = callToday(), now = Date.now(), h = new Date().getHours();
     if (now < at || load("lastcall", 1797955199000) >= at || (now - at > 3600000 && (h < 8 || h >= 23))) return;
     if (onCall || (root && (state !== "idle" || pending || askBody)) || (typeof Live !== "undefined" && Live.inCall && Live.inCall()) || document.querySelector("#phone:not([hidden]) .scr.frame iframe")) return;
     looking = true; nextLook = now + 60000; try { const k = await getNews(); if ((k.n.length || k.v || k.ideas.length) && !ringing && !onCall && !document.hidden) { save("lastcall", Date.now()); ringNews(k); } } finally { looking = false; }
@@ -558,7 +581,7 @@ const Titan = (() => {
   }
   function askMe() {
     const Q = []; if (!load("place", null)) Q.push(["What city are you in? I'll use it for the weather.", r => run(`my city is ${r.replace(/^(i'm in|i am in|i live in|it's|in)\s+/i, "")}`)]);
-    if (owner()) Q.push(["What should Claude build for DREX next?", r => /^(nothing|i don't know|not sure|no)/i.test(r) ? say("Fair enough. Tell me when you think of something.") : run("ask claude to add " + r.replace(/^(to )?(add|build|make)\s+/i, "").replace(/^maybe\s+/i, ""))]);
+    if (allowed()) Q.push(["What should Claude build for DREX next?", r => /^(nothing|i don't know|not sure|no)/i.test(r) ? say("Fair enough. Tell me when you think of something.") : run("ask claude to add " + r.replace(/^(to )?(add|build|make)\s+/i, "").replace(/^maybe\s+/i, ""))]);
     Q.push(["Is there anything you don't want to forget today?", r => /^(no|nope|nothing|not really)/i.test(r) ? say("Then you're free. Want a game? Just say play, and a name.") : need(`When should I remind you: ${r}?`, w => run(`remind me to ${r.replace(/^(yes|yeah),?\s*/i, "").replace(/^to\s+/i, "")} ${/\d|hour|minute/.test(w) && !/^(in|at)\b/i.test(w) ? (/min|hour|sec/i.test(w) ? "in " : "at ") : ""}${w}`))]);
     Q.push(["Want to test yourself with a quick quiz?", r => /^(yes|yeah|yep|sure|ok|okay|go)/i.test(r) ? quiz() : say("Maybe later.")]);
     const q = pick(Q); return need(q[0], q[1]);
@@ -579,7 +602,7 @@ const Titan = (() => {
       const n = Cloud.unread || 0; out.push(n ? `You have ${n} unread message${n > 1 ? "s" : ""}.` : "No new messages."); if (n) acts.push({ t: "Read messages", go: () => P.app("msg") });
       const on = P.online(); if (on.length) out.push(`${on.slice(0, 3).map(uname).join(", ")}${on.length > 3 ? ` and ${on.length - 3} more` : ""} ${on.length > 1 ? "are" : "is"} online.`);
     }
-    if (owner()) try {
+    if (allowed()) try {
       const [w, g] = await Promise.all([changes().catch(() => []), stats().catch(() => null)]), d = w.filter(c => Date.now() - c.at < 86400000);
       if (d.length) { out.push(`Claude made ${d.length} update${d.length > 1 ? "s" : ""} to DREX in the last day.`); acts.push({ t: "Claude's updates", alt: true, go: claudeWork }); }
       if (g) { const v = g.games.reduce((a, x) => a + x.visits, 0), on = g.games.reduce((a, x) => a + x.playing, 0); out.push(`Your Roblox games have ${big(v)} visits${on ? `, with ${on} playing` : ""}.`); }
@@ -622,28 +645,28 @@ const Titan = (() => {
     if (new RegExp(`(what|show|list|any).*(${C}).*(do|did|done|doing|change|changes|updates|work|made|build|built)`).test(n) || new RegExp(`^${C}s? (updates|work|changes)$`).test(n) || /^what (changed|s changed|is changed)/.test(n)) return claudeWork();
     if ((m = new RegExp(`^(?:ask|tell|get|have|let|message)\\s+${C}\\s*(?:to|about|if|that|,)?\\s+(.+)$`, "i").exec(t)) || (m = new RegExp(`^${C}[ ,]+(.+)$`, "i").exec(t))) {
       const q = m[1], job = JOB.test(q); idea = null; keep(q);
-      if (job && owner()) return say(`Ready: “${cap(q)}”. Tap to open Claude with your DREX code, then press send.`, [{ t: "Open Claude", go: toClaude(q, true) }, { t: "Just ask", alt: true, go: toClaude(q) }]);
+      if (job && allowed()) return say(`Ready: “${cap(q)}”. Tap to open Claude with your DREX code, then press send.`, [{ t: "Open Claude", go: toClaude(q, true) }, { t: "Just ask", alt: true, go: toClaude(q) }]);
       return say(`Tap to ask Claude: “${cap(q)}”.`, [{ t: "Ask Claude", go: toClaude(q) }]);
     }
-    if (owner() && (m = /^(?:code|build|program|develop)\s+(?:me\s+)?(.{4,})$/i.exec(t))) { const q = "Build " + m[1]; idea = null; keep(q); return say(`Ready: “${q}”. Tap to open Claude with your DREX code, then press send.`, [{ t: "Open Claude", go: toClaude(q, true) }]); }
-    if (owner() && /^(call me|ring me|give me a call)( now)?$|^(call|ring) me about (my |the )?(games?|insta(gram)?|games? and insta(gram)?)$/.test(n)) { say("Okay, calling you now."); const k = await getNews(true); return setTimeout(() => { hush(); stopMic(); if (!ringing) ringNews(k); }, 1800); }
-    if (owner() && /^(any|are there any|what are the|is there a|what s the|got any)( new)? (problems?|issues?|news|alerts?)$|^what s wrong|^(anything|is anything) (wrong|new)/.test(n)) { const k = await getNews(true); return talkNews(k, true); }
-    if (owner() && ((/\b(videos?|shorts|reels?|clips)\b/.test(n) && /\b(how many|left|remaining|more|queue|waiting|ready|produced|run out|last)\b/.test(n)) && !/^(remember|note|remind|message|text|tell|call|send|play|search)/.test(n))) {
+    if (allowed() && (m = /^(?:code|build|program|develop)\s+(?:me\s+)?(.{4,})$/i.exec(t))) { const q = "Build " + m[1]; idea = null; keep(q); return say(`Ready: “${q}”. Tap to open Claude with your DREX code, then press send.`, [{ t: "Open Claude", go: toClaude(q, true) }]); }
+    if (allowed() && /^(call me|ring me|give me a call)( now)?$|^(call|ring) me about (my |the )?(games?|insta(gram)?|games? and insta(gram)?)$/.test(n)) { say("Okay, calling you now."); const k = await getNews(true); return setTimeout(() => { hush(); stopMic(); if (!ringing) ringNews(k); }, 1800); }
+    if (allowed() && /^(any|are there any|what are the|is there a|what s the|got any)( new)? (problems?|issues?|news|alerts?)$|^what s wrong|^(anything|is anything) (wrong|new)/.test(n)) { const k = await getNews(true); return talkNews(k, true); }
+    if (allowed() && ((/\b(videos?|shorts|reels?|clips)\b/.test(n) && /\b(how many|left|remaining|more|queue|waiting|ready|produced|run out|last)\b/.test(n)) && !/^(remember|note|remind|message|text|tell|call|send|play|search)/.test(n))) {
       if (/^(make|create|produce)/.test(n)) { const a = /vault|roblox|game/.test(n) ? ["vaultbreakersroblox"] : /car|evo|ferrell/.test(n) ? ["ferrelldremian"] : ["vaultbreakersroblox", "ferrelldremian"]; return say("Copy that. Tap to open Claude, then press send.", a.map((x, i) => moreBtn(x, i > 0))); }
       return videoReport();
     }
-    if (owner() && (m = /^(?:call|ring) me (?:every ?day|daily|each day)(?: (?:at|around))? ?(.*)$/i.exec(t) || /^(?:call|ring) me (?:at|around) (.+?) (?:every ?day|daily|each day)$/i.exec(t))) {
+    if (allowed() && (m = /^(?:call|ring) me (?:every ?day|daily|each day)(?: (?:at|around))? ?(.*)$/i.exec(t) || /^(?:call|ring) me (?:at|around) (.+?) (?:every ?day|daily|each day)$/i.exec(t))) {
       const at = m[1] ? clockTime("at " + m[1].replace(/^(at|around)\s+/i, "")) : callToday(); if (!at) return say("I didn't catch the time. Try: call me every day at 12 45 pm.");
       const d = new Date(at); save("callat", `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`); save("ringme", true); return say(`Okay, I'll call you every day at ${sayTime()}. Keep DREX open, or I'll ring when you next open it.`);
     }
-    if (owner() && /^(when (do|will|are) you (call|calling|ring)( me)?|what time (do|will) you (call|ring)( me)?)$/.test(n)) return say(load("ringme", true) ? `Every day at ${sayTime()}. If DREX is closed, I ring when you next open it.` : "Your daily call is off. Say: call me every day at 12 45 pm.");
-    if (owner() && /^(show |what are |open |read )?(me )?my (saved )?ideas$|^saved ideas$/.test(n)) return myIdeas();
-    if (owner() && /\b(ideas?|inspire me|what should (we|i) (add|make|build)|what to (add|make|build)( next)?)\b/.test(n) && !/^(remember|note|remind|message|text|tell|call|send)/.test(n)) {
+    if (allowed() && /^(when (do|will|are) you (call|calling|ring)( me)?|what time (do|will) you (call|ring)( me)?)$/.test(n)) return say(load("ringme", owner()) ? `Every day at ${sayTime()}. If DREX is closed, I ring when you next open it.` : "Your daily call is off. Say: call me every day at 12 45 pm.");
+    if (allowed() && /^(show |what are |open |read )?(me )?my (saved )?ideas$|^saved ideas$/.test(n)) return myIdeas();
+    if (allowed() && /\b(ideas?|inspire me|what should (we|i) (add|make|build)|what to (add|make|build)( next)?)\b/.test(n) && !/^(remember|note|remind|message|text|tell|call|send)/.test(n)) {
       const m2 = /\b(?:for|to|about)\s+(?:the |my )?(.+)$/.exec(n), about = m2 && m2[1].replace(/\b(please|now|today|next|new)\b/g, "").trim(), g = m2 && best(m2[1], ["Dig to the Vault", "Vaultbreakers", "Battles", "FD's Game", "Skyhook", "Magnet for Robots", "DREX", "Instagram"].map(name => ({ name })), x => [x.name]), f = await ideaFile(), a = pickIdeas(f, g && g.s >= .6 ? norm(g.x.name) : "");
       if (g && g.s < .6 && about && !/^(me|us|it|this|that|roblox|(a |some |any |new )?(roblox )?(games?|apps?|reels?|videos?|things?|something)|claude( to .*)?|(add|make|build|do)( .*)?)$/.test(about)) return say(`I don't have my own ideas for ${about} yet, but Claude can think of some.`, [{ t: "Get ideas from Claude", go: toClaude(`Give me 5 fresh ideas for ${about}. Keep each one to two sentences, and tell me which you'd do first and why`) }, { t: "Any idea", alt: true, go: () => hear("give me an idea") }]);
       if (!f) return say("I can't reach my ideas right now. Check your internet."); return a.length ? tellIdea({ n: [], ideas: a }) : say("I'm out of new ideas for that one. Claude can think of more.", [{ t: "Get ideas from Claude", go: toClaude(`Give me 5 fresh ideas for ${about || "my Roblox games and the DREX app"}. Keep each one to two sentences, and tell me which you'd do first and why`) }, { t: "Any game", alt: true, go: () => hear("give me an idea") }]);
     }
-    if (owner() && /\b(insta|instagram|reels?|followers)\b/.test(n) && /how|my|stats|views|doing|report|check|numbers/.test(n)) return instaReport();
+    if (allowed() && /\b(insta|instagram|reels?|followers)\b/.test(n) && /how|my|stats|views|doing|report|check|numbers/.test(n)) return instaReport();
     if (/^(how are|how s|how is|show( me)?|what are|tell me about|check|list)( all)? (my|the|our|drex s)( own)?( roblox)? games?( doing| going| stats)?$/.test(n) || /(roblox|game) (stats|numbers|visits)|how many (visits|players|people are playing)/.test(n) && !/ does | for | on /.test(n)) return games();
     if ((m = /^(?:how(?:'s| is| many (?:visits|players) (?:does|for))|codes? for|what(?:'s| is| are) the codes? for|tell me about|(?:stats|visits|numbers) (?:for|on))\s+(.+?)(?:\s+(?:doing|going|have|has))?$/i.exec(t))) { const g = best(m[1], P.games(), x => [x.name]); if (g && g.s >= .72) return games(m[1]); }
     if ((m = /^(?:send|share|give)\s+(?:my|our)\s+location(?:\s+(?:to|with)\s+(.+))?$/i.exec(t)) || (m = /^(?:send|tell|show)\s+(.+?)\s+(?:my location|where i am)$/i.exec(t))) {
@@ -822,7 +845,7 @@ const Titan = (() => {
       <h3>Type</h3>${opt2("type", type(), VT ? VT.TYPES : [["butler", "Natural"], ["deep", "Deep"], ["robot", "Robot"]])}
       <h3>How I talk</h3>${opt2("talk", load("talk", "command"), [["command", "Command (“Copy that”)"], ["normal", "Normal"]])}
       ${SR ? `<h3>When you open me</h3>${opt2("greet", load("greet", "listen"), [["listen", "Start listening"], ["tap", "Wait for a tap"]])}<h3>Hands-free</h3>${opt2("name", load("name", "off"), [["off", "Just talk"], ["on", "Say “Titan” first"]])}` : ""}
-      ${owner() ? `<h3>Ring me every day with my numbers and ideas</h3>${opt2("ringme", load("ringme", true) ? "on" : "off", [["on", "Ring me"], ["off", "Don't ring"]])}<label class="tvtime">Call me at <input type="time" id="tvCall" value="${callAt()}"></label>` : ""}
+      ${allowed() ? `<h3>Ring me every day with my numbers and ideas</h3>${opt2("ringme", load("ringme", owner()) ? "on" : "off", [["on", "Ring me"], ["off", "Don't ring"]])}<label class="tvtime">Call me at <input type="time" id="tvCall" value="${callAt()}"></label>` : ""}
       <h3>Speed</h3>${opt2("pace", pace(), [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]])}
       <h3>I call you</h3>${opt2("callme", load("callme", "name"), [["name", "Your name"], ["sir", "Sir"], ["ma'am", "Ma'am"], ["boss", "Boss"], ["captain", "Captain"], ["none", "Nothing"]])}
       ${en.length ? `<h3>Your phone's own voices</h3><select id="tvPhone" aria-label="Your phone's own voices"><option value="">${VT ? "Don't use" : "Automatic"}</option>${en.map(v => `<option value="${esc(v.voiceURI)}" ${phone && cur && v.voiceURI === cur.voiceURI ? "selected" : ""}>${esc(v.name.replace(/^(Microsoft|Google) /, ""))} (${esc(v.lang)})</option>`).join("")}</select>` : ""}
@@ -837,12 +860,12 @@ const Titan = (() => {
     if ($("#tvPhone")) $("#tvPhone").onchange = e => { const v = e.target.value; remember(); save("voice", v); save("phone", !!v); redo(); hearIt(); };
   }
   function open(same) {
-    if (!owner()) return P.home();   // Titan only works for the owner of DREX
+    if (!allowed()) { onCall = 0; callK = null; return askPass(same); }
     shut(); gone = true; cancelAnimationFrame(raf); P.colors();
     const s = P.screen("Titan", `<div class="ttbox"><div class="ttopt">${SR ? `<button id="ttFree">Hands-free</button>` : ""}${TB && (TB.app || /Android/.test(navigator.userAgent)) ? `<button id="ttBrain">AI brain</button>` : ""}<button id="ttVoice">Voices</button><button id="ttMute"></button></div>
       <button class="ttorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas><span id="ttState"></span></button>
       <div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
-      <div class="ttchips">${["Brief me", "Quiz me", "Ask me something"].concat(owner() ? ["Give me an idea", "Send it to Claude", "What did Claude do?", "Call me", "Any problems?", "How many videos are left?", "How are my games?", "How's my Instagram?", "My ideas", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
+      <div class="ttchips">${["Brief me", "Quiz me", "Ask me something"].concat(allowed() ? ["Give me an idea", "Send it to Claude", "What did Claude do?", "Call me", "Any problems?", "How many videos are left?", "How are my games?", "How's my Instagram?", "My ideas", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
       <form class="ttform" id="ttForm">${SR ? `<button type="button" class="ttmic" id="ttTalk" aria-label="Talk to Titan"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>` : ""}<input id="ttIn" placeholder="Or type to Titan" autocomplete="off" maxlength="300" aria-label="Type to Titan"><button class="ttgo" aria-label="Send">➤</button></form>
       ${SR ? `<div class="ttnote">Your browser turns speech into text, usually on Google's or Apple's servers. DREX doesn't save it.</div>` : ""}</div>`, "titan", same, () => open(true));
     wakeVoice();
@@ -882,7 +905,7 @@ const Titan = (() => {
   }
 
   // ---------- the overlay: a small Titan button on top of every app, and a panel to talk to him without leaving it ----------
-  let ov = null, dot = null; const overOn = () => owner() && load("over", true);
+  let ov = null, dot = null; const overOn = () => allowed() && load("over", true);
   function bubble() {
     if (!P || (typeof PANE !== "undefined" && PANE)) return;
     if (!dot) {
@@ -903,7 +926,7 @@ const Titan = (() => {
     if (!ov) return; const x = ov; ov = null; gone = true; pending = null; askBody = null; stopMic(); hushSoon(); cancelAnimationFrame(raf); root = null; state = "idle"; x.remove(); bubble();
   }
   function talk() {
-    if (!owner() || ov || root || ringing || !P) return; P.beep(1180, .05, "sine");
+    if (!allowed() || ov || root || ringing || !P) return; P.beep(1180, .05, "sine");
     const s = document.createElement("div"); s.id = "tov"; s.className = "titan"; s.setAttribute("role", "dialog"); s.setAttribute("aria-label", "Titan");
     s.innerHTML = `<div class="tovtop"><button class="tovorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas></button><div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="tovx"><button id="tovX" aria-label="Close Titan">✕</button><button id="tovBig" aria-label="Open the Titan app">⤢</button></div></div>
       <span id="ttState" class="tovst"></span><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
@@ -919,13 +942,13 @@ const Titan = (() => {
     // when Titan opens something from the overlay, the panel gets out of the way
     const nav = f => (...a) => { shut(); return f(...a); }, things = api.things; P = Object.assign({}, api, { app: nav(api.app), home: nav(api.home), chat: nav(api.chat), call: nav(api.call), things: () => things().map(x => Object.assign({}, x, { go: nav(x.go) })) });
     if (typeof PANE !== "undefined" && PANE) return;   // in Split Screen only the main phone rings
-    // signed in as the owner, signed out, or someone else: Titan appears or disappears straight away
-    let was = owner(); setInterval(() => { const now = owner(); if (now === was) return; was = now; if (!now) { shut(); hush(); stopMic(); if (root) P.home(); } bubble(); if (APP4) tellApp("drex-owner:" + (now ? 1 : 0)); }, 700); if (was && APP4) tellApp("drex-owner:1");
+    // unlocked, or signed in as the owner, or neither: Titan's button and calls start or stop straight away
+    let was = allowed(); setInterval(() => { const now = allowed(); if (now === was) return; was = now; if (!now) { shut(); hush(); stopMic(); if (ringing) ringing.end(); if (root) P.home(); } bubble(); if (APP4) tellApp("drex-owner:" + (now ? 1 : 0)); }, 700); if (was && APP4) tellApp("drex-owner:1");
     setInterval(checkAlarms, 1000); nextLook = Date.now() + 8000; setInterval(lookForNews, 5000); if (document.body) bubble(); }
-  // Werewolf at the table borrows Titan's voice to tell the story, but only on the owner's phone. Resolves when he has finished (false: he can't speak now)
+  // Werewolf at the table borrows Titan's voice to tell the story, but only on a phone where he's unlocked. Resolves when he has finished (false: he can't speak now)
   window.DrexNarrator = {
-    ok: async () => !!(owner() && VT && ownVoice() && have() && await VT.has(setNow())), stop: () => VT && VT.stop(),
+    ok: async () => !!(allowed() && VT && ownVoice() && have() && await VT.has(setNow())), stop: () => VT && VT.stop(),
     say: text => new Promise(r => { const late = setTimeout(() => { VT.stop(); r(false); }, 9000); VT.say(split(text, 100), who(), type(), pace(), { start() { clearTimeout(late); }, done() { r(true); }, fail() { clearTimeout(late); r(false); } }); }),
   };
-  return { setup, open, over: { on: overOn, set: v => { save("over", !!v); if (!v) shut(); bubble(); } }, ask: t => hear(t), _t: { sum, span, clockTime, sim, news, parseFact, answer, convert, timeIn, define, fact } };
+  return { setup, open, allowed, over: { on: overOn, set: v => { save("over", !!v); if (!v) shut(); bubble(); } }, ask: t => hear(t), _t: { sum, span, clockTime, sim, news, parseFact, answer, convert, timeIn, define, fact } };
 })();

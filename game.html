@@ -370,12 +370,13 @@ leaderboard("#lb1");
 // ---------- live races with friends ----------
 const Race = (() => {
   const COLS = ["#22d3ee", "#fde047", "#a3e635", "#f97316", "#c084fc", "#f472b6", "#60a5fa", "#f87171"];
-  let ch = null, code = null, me = null, host = false, sawHost = false, people = new Map(), round = 0, sendT = 0, results = new Map();
+  let rt = null, joined = false, waited = 0, ch = null, code = null, me = null, host = false, sawHost = false, people = new Map(), round = 0, sendT = 0, results = new Map();
   const R = { on: false };
   async function ident() {
-    user = user || await getUser(); let name = "guest" + Math.random().toString(36).slice(2, 5);
-    if (user) { try { const { data } = await sb.from("profiles").select("username").eq("id", user.id).maybeSingle(); if (data) name = data.username; } catch (e) {} }
-    return { id: (user && user.id) || ("g" + Math.random().toString(36).slice(2, 10)), name };
+    const soon = p => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(() => r(null), 5000))]);
+    user = user || await soon(getUser()); let name = "guest" + Math.random().toString(36).slice(2, 5);
+    if (user) { try { const r = await soon(sb.from("profiles").select("username").eq("id", user.id).maybeSingle().then(x => x)); if (r && r.data) name = r.data.username; } catch (e) {} }
+    return { id: (user ? user.id + "~" : "g") + Math.random().toString(36).slice(2, 10), name };   // the same account on two phones is two racers
   }
   function show(which) { $("#start").hidden = true; $("#over").hidden = true; $("#race").hidden = false; $("#rJoin").hidden = which !== "join"; $("#rLobby").hidden = which !== "lobby"; }
   const newCode = () => Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
@@ -383,11 +384,14 @@ const Race = (() => {
     if (!sb) return alert("Races need an internet connection.");
     me = me || await ident(); code = c.toUpperCase(); host = asHost; sawHost = false;
     const myAt = Date.now();
-    ch = sb.channel("gap-" + code, { config: { presence: { key: me.id }, broadcast: { self: false } } });
-    ch.on("presence", { event: "sync" }, () => { people = new Map(); Object.entries(ch.presenceState()).forEach(([k, v]) => people.set(k, v[0])); drawPeople(); })
+    // rooms use their own guest connection, so an expired login can't stop one from opening
+    rt = rt || window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "drex-rooms" }, realtime: { heartbeatIntervalMs: 8000 } }); joined = false; people = new Map();
+    clearTimeout(waited); waited = setTimeout(() => { if (joined && [...people.values()].some(p => p.host)) return; $("#rWait").textContent = joined ? `Nobody is hosting ${code} right now. Check the code, and that the host still has DREX open.` : "Still connecting. Check your internet."; }, 10000);
+    ch = rt.channel("gap-" + code, { config: { presence: { key: me.id }, broadcast: { self: false } } });
+    ch.on("presence", { event: "sync" }, () => { people = new Map(); Object.entries(ch.presenceState()).forEach(([k, v]) => people.set(k, v[0])); if ([...people.values()].some(p => p.host)) $("#rWait").textContent = "Waiting for the host to start…"; drawPeople(); })
       .on("broadcast", { event: "r" }, ({ payload }) => msg(payload))
-      .subscribe(async st => { if (st === "SUBSCRIBED") await ch.track({ name: me.name, host, at: myAt }); });
-    $("#rShow").textContent = code; show("lobby"); lobbyButtons();
+      .subscribe(async st => { joined = st === "SUBSCRIBED"; if (joined && ch) await ch.track({ name: me.name, host, at: myAt }); });
+    $("#rWait").textContent = "Looking for the room…"; $("#rShow").textContent = code; show("lobby"); lobbyButtons();
     try { history.replaceState(null, "", "?race=" + code); } catch (e) {}
   }
   function lobbyButtons() { $("#rStart").hidden = !host; $("#rWait").hidden = host; }
@@ -433,7 +437,7 @@ const Race = (() => {
     box.innerHTML = `<h3 style="font-size:14px">${all ? `🏆 ${esc(rows[0].name)} wins!` : "🏁 Race in progress…"}</h3><ul class="rlist">${rows.map((r, i) => `<li><i style="background:${colOf(r.id)}"></i>${i + 1}. ${esc(r.name)}${r.id === me.id ? " (you)" : ""}<span class="s">${r.done ? "" : "🚗 "}${r.score.toLocaleString()}</span></li>`).join("")}</ul>`;
   }
   async function leave() {
-    if (ch) { try { await ch.untrack(); sb.removeChannel(ch); } catch (e) {} } ch = null; R.on = false; host = false; rivals = []; rnd = Math.random;
+    if (ch) { try { await ch.untrack(); rt.removeChannel(ch); } catch (e) {} } ch = null; clearTimeout(waited); R.on = false; host = false; rivals = []; rnd = Math.random;
     try { history.replaceState(null, "", location.pathname); } catch (e) {}
     $("#race").hidden = true; $("#over").hidden = true; $("#raceRes").hidden = true; $("#raceLeave").hidden = true; $("#again").textContent = "Play again"; $("#again").disabled = false; $("#start").hidden = false;
   }

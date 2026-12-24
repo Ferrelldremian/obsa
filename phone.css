@@ -904,3 +904,12 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 #gate .gkeep { position:absolute; width:1px !important; height:1px; padding:0 !important; opacity:0; pointer-events:none; } #gate form { position:relative; }
 #gate .gpw input { padding-right:78px !important; } #gate .gpw button { min-height:44px; min-width:62px; font:700 15px system-ui, sans-serif; letter-spacing:0; color:inherit; opacity:.9; }
 #gate .gerr.ok { color:#4ade80; } html.phone-tank #gate .gerr.ok { color:#d6ffd9; } #gate .gsub b { overflow-wrap:anywhere; } #gate .glink { min-height:44px; }
+
+/* Titan's lock screen */
+#phone .ttlock { display:flex; flex-direction:column; align-items:center; gap:12px; width:min(320px,100%); margin:auto; padding:24px 18px; text-align:center; }
+#phone .ttlock .ttring { width:84px; height:84px; border-radius:50%; border:3px solid #4cc3ff; display:grid; place-items:center; position:static; }
+#phone .ttlock .ttring b { all:unset; color:#4cc3ff; font-size:36px; font-weight:800; }
+#phone .ttlock h2 { color:#fff; font-size:24px; margin:4px 0 0; } #phone .ttlock p { color:#b7cadb; font-size:15px; line-height:1.4; margin:0; }
+#phone .ttlock input { width:100%; min-height:50px; border-radius:12px; border:1px solid #38546b; background:#0d1a26; color:#fff; font:inherit; font-size:17px; padding:0 14px; text-align:center; }
+#phone .ttlock button { width:100%; min-height:50px; border:0; border-radius:12px; background:#4cc3ff; color:#03121d; font:inherit; font-weight:800; font-size:17px; } #phone .ttlock button:disabled { opacity:.6; }
+#phone .ttlock .er { color:#ffb4b4; min-height:21px; }
