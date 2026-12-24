@@ -1,5 +1,7 @@
 -- Colour Clash: the floor, the colours, the power-ups and the numbers
 local D = { N = 60, CELL = 4, ROUND = 150, BREAK = 12, CROWD = 8 } -- 60 x 60 tiles of 4 studs
+D.PAPERS = { { n = "White paper", c = "d3d8e6", desk = "b07a4a" }, { n = "Blackboard", c = "2f4a44", desk = "8a5a34" }, { n = "Blueprint", c = "2f5fa8", desk = "c9a06a" }, { n = "Old map", c = "e2c590", desk = "6a4530" } }
+D.ROUNDS = { { n = "CLASSIC", d = "Leave your land, draw a loop and come home" }, { n = "SPEED PAINTING!", d = "Everybody runs like crazy", fast = 1.35 }, { n = "BOMB PARTY!", d = "Paint bombs everywhere", bombs = true }, { n = "GOLD RUSH!", d = "Your land pays double this round", pay = 2 } }
 D.HALF = D.N * D.CELL / 2
 function D.cell(x, z) local a, b = math.floor((x + D.HALF) / D.CELL), math.floor((z + D.HALF) / D.CELL) if a < 0 or b < 0 or a >= D.N or b >= D.N then return nil end return b * D.N + a + 1 end
 function D.at(c) c -= 1 return Vector3.new((c % D.N + 0.5) * D.CELL - D.HALF, 0, (c // D.N + 0.5) * D.CELL - D.HALF) end
