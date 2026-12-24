@@ -7,7 +7,9 @@ local world = Instance.new("Folder")
 world.Name = "World"
 local function put(l, cf, solid) return Kit.static(l, cf or CFrame.new(), 1, world, solid ~= false) end
 ---------------------------------------------------------------- a giant sheet of paper on a desk
-put({ { "b", 0, -2, 0, H * 2 + 6, 4, H * 2 + 6, "d3d8e6" }, { "b", 0, -9, 0, 620, 10, 620, "b07a4a", 0, 0, 0, "w" } })
+local paper = put({ { "b", 0, -2, 0, H * 2 + 6, 4, H * 2 + 6, "d3d8e6" } }):GetChildren()[1]
+local desk = put({ { "b", 0, -9, 0, 620, 10, 620, "b07a4a", 0, 0, 0, "w" } }):GetChildren()[1]
+local played, twist = 0, D.ROUNDS[1]
 for i = 0, 3 do local a = i * math.pi / 2 local p = Instance.new("Part") p.Anchored, p.Transparency, p.CanQuery, p.Size, p.CFrame, p.Parent = true, 1, false, Vector3.new(H * 2 + 8, 60, 2), CFrame.Angles(0, a, 0) * CFrame.new(0, 28, H + 1), world put({ { "b", 0, 0.8, H + 2, H * 2 + 8, 2.4, 2.4, "ffd23f" } }, CFrame.Angles(0, a, 0)) end
 local pens = { "ff5f6f", "4bb3ff", "8dd44a", "ffb52e", "b06bff", "ff8ac4" }
 for i, c in ipairs(pens) do -- pencils and paint pots around the paper
@@ -32,6 +34,7 @@ local function wipeLine(p) for _, c in ipairs(p.line) do if line[c] == p.id then
 local function disc(p, c0, r) local a, b, n = (c0 - 1) % N, (c0 - 1) // N, 0 for y = math.max(0, b - r), math.min(N - 1, b + r) do for x = math.max(0, a - r), math.min(N - 1, a + r) do if (x - a) ^ 2 + (y - b) ^ 2 <= (r + 0.4) ^ 2 then local c = y * N + x + 1 if set(c, p.id) then n += 1 end end end end return n end
 local function names() local l = {} for id, p in pairs(who) do l[id] = { p.name, p.c, p.c2, p.plr and p.plr.UserId or 0 } end B.all("who", l) end
 local function pos(p) if p.plr then local r = B.body(p.plr) return r and r.Position end return Vector3.new(p.x, 3, p.z) end
+local function speed(p) return (p.plr and 22 + B.level(p.plr, "feet") * 0.7 or 21.5) * (twist.fast or 1) * (os.clock() < p.fast and 1.45 or 1) end
 local function place(p) -- a free corner of paper and a little land to begin with
 	local best, bd
 	for _ = 1, 24 do
@@ -45,12 +48,11 @@ local function place(p) -- a free corner of paper and a little land to begin wit
 	local at = D.at(best)
 	if p.plr then
 		local r, h = B.body(p.plr)
-		if r then r.CFrame = CFrame.new(at + Vector3.new(0, 4, 0)) r.AssemblyLinearVelocity = Vector3.zero h.WalkSpeed = 22 + B.level(p.plr, "feet") * 0.7 end
+		if r then r.CFrame = CFrame.new(at + Vector3.new(0, 4, 0)) r.AssemblyLinearVelocity = Vector3.zero h.WalkSpeed = speed(p) end
 	else p.x, p.z, p.goal, p.plan = at.X, at.Z, nil, nil end
 	disc(p, best, 2 + (p.plr and B.level(p.plr, "home") // 2 or 0))
 	p.last = best
 end
-local function speed(p) return (p.plr and 22 + B.level(p.plr, "feet") * 0.7 or 21.5) * (os.clock() < p.fast and 1.45 or 1) end
 local function lose(p, by) -- somebody crossed the line
 	if p.dead or os.clock() < p.safe then return end
 	local t = os.clock()
@@ -86,14 +88,14 @@ local function close(p) -- home again: fill everything the line goes around
 		B.all("filled", p.id, got)
 		if p.plr then
 			B.count(p.plr, "tiles", got) if got >= 80 then B.count(p.plr, "big") end
-			local n = B.earn(p.plr, got * 0.12 * (1 + 0.15 * B.level(p.plr, "pay")))
+			local n = B.earn(p.plr, got * 0.12 * (twist.pay or 1) * (1 + 0.15 * B.level(p.plr, "pay")))
 			B.tell(p.plr, "got", got, n)
 		end
 	end
 end
 ---------------------------------------------------------------- power-ups lie on the paper
 local powers, powerId = {}, 0
-local function drop() powerId += 1 local kinds = { "bomb", "bomb", "shoes", "star" } local q = { id = powerId, k = kinds[rnd:NextInteger(1, 4)], at = D.at(rnd:NextInteger(1, N * N)) } powers[q.id] = q B.all("power", q.id, q.k, q.at) end
+local function drop() powerId += 1 local kinds = twist.bombs and { "bomb", "bomb", "bomb", "bomb" } or { "bomb", "bomb", "shoes", "star" } local q = { id = powerId, k = kinds[rnd:NextInteger(1, 4)], at = D.at(rnd:NextInteger(1, N * N)) } powers[q.id] = q B.all("power", q.id, q.k, q.at) end
 local function take(p, q)
 	powers[q.id] = nil
 	B.all("took", q.id, p.id)
@@ -190,7 +192,7 @@ task.spawn(function()
 		if state == "play" then
 			for _, p in pairs(who) do if p.bot then think(p, dt) end step(p) end
 			for _, p in pairs(who) do if p.plr and not p.dead then local r = B.body(p.plr) if r and r.Position.Y < -20 then place(p) end end end
-			if t > pt then pt = t + rnd:NextNumber(5, 9) local n = 0 for _ in pairs(powers) do n += 1 end if n < 6 then drop() end end
+			if t > pt then pt = t + (twist.bombs and rnd:NextNumber(1, 2.2) or rnd:NextNumber(5, 9)) local n = 0 for _ in pairs(powers) do n += 1 end if n < (twist.bombs and 14 or 6) then drop() end end
 		end
 		if t > bt then bt = t + 0.1 local l = {} for id, p in pairs(who) do if p.bot and not p.dead then table.insert(l, { id, math.floor(p.x * 10) / 10, math.floor(p.z * 10) / 10 }) end end B.all("bots", l) flush() end
 		if t > st then st = t + 0.6 B.all("score", shares()) local s = {} for id, p in pairs(who) do if t < p.safe and state == "play" then table.insert(s, id) end end B.all("safe", s) end
@@ -206,6 +208,11 @@ task.spawn(function()
 		for c = 1, N * N do own[c], line[c] = 0, 0 end
 		dirty = {}
 		B.all("clear")
+		played += 1
+		local sheet = D.PAPERS[(played - 1) % #D.PAPERS + 1]
+		paper.Color, desk.Color = Kit.hex(sheet.c), Kit.hex(sheet.desk)
+		local k = played % 2 == 1 and 1 or rnd:NextInteger(2, #D.ROUNDS) -- every second round is a special one
+		twist = D.ROUNDS[k]
 		local n = 0
 		for plr in pairs(B.people) do if B.body(plr) then enter(plr) n += 1 end end
 		local used = {} for _, p in pairs(who) do used[p.c] = true end
@@ -214,8 +221,8 @@ task.spawn(function()
 		for _, p in pairs(who) do place(p) end
 		flush()
 		state = "play" W:SetAttribute("State", "play") W:SetAttribute("Ends", W:GetServerTimeNow() + D.ROUND)
-		B.all("start")
-		for _ = 1, 3 do drop() end
+		B.all("start", k)
+		for _ = 1, twist.bombs and 10 or 3 do drop() end
 		e = os.clock() + D.ROUND
 		while os.clock() < e and next(B.people) do task.wait(0.1) end
 		state = "end" W:SetAttribute("State", "end")
@@ -225,7 +232,7 @@ task.spawn(function()
 			if p and p.plr and B.people[p.plr] then
 				local pc = q[2] / (N * N) * 100
 				local win = place_ == 1
-				local c = B.earn(p.plr, (20 + pc * 6 + (win and 80 or math.max(0, 40 - place_ * 8))) * (1 + 0.15 * B.level(p.plr, "pay")))
+				local c = B.earn(p.plr, (20 + pc * 6 * (twist.pay or 1) + (win and 80 or math.max(0, 40 - place_ * 8))) * (1 + 0.15 * B.level(p.plr, "pay")))
 				B.count(p.plr, "play") if win then B.count(p.plr, "win") B.add(p.plr, "Wins", 1) end
 				local rec = B.best(p.plr, "Best", q[2])
 				B.tell(p.plr, "done", place_, math.floor(pc * 10) / 10, c, rec)

@@ -7,12 +7,10 @@ local world = Instance.new("Folder")
 world.Name = "World"
 local function put(l, cf, solid) return Kit.static(l, cf or CFrame.new(), 1, world, solid ~= false) end
 ---------------------------------------------------------------- a giant kitchen table
-put({ { "b", 0, -3, 0, 220, 6, 170, "e6b980", 0, 0, 0, "w" }, { "b", 0, -5, 0, 226, 5, 176, "a86f40", 0, 0, 0, "w" }, { "b", 0, -80, 0, 900, 2, 900, "c9d4de" } })
+local top = put({ { "b", 0, -3, 0, 220, 6, 170, "e6b980", 0, 0, 0, "w" } }):GetChildren()[1]
+put({ { "b", 0, -5, 0, 226, 5, 176, "a86f40", 0, 0, 0, "w" }, { "b", 0, -80, 0, 900, 2, 900, "c9d4de" } })
 for x = -4, 4 do for z = -4, 4 do if (x + z) % 2 == 0 then put({ { "b", x * 80, -78.9, z * 80, 80, 0.2, 80, "9fb4c4" } }, nil, false) end end end
 put({ { "b", 95, -45, 70, 14, 74, 14, "a86f40" }, { "b", -95, -45, 70, 14, 74, 14, "a86f40" }, { "b", 95, -45, -70, 14, 74, 14, "a86f40" }, { "b", -95, -45, -70, 14, 74, 14, "a86f40" } }, nil, false)
-for i = 2, #D.WAY do local a, b = D.WAY[i - 1], D.WAY[i] local v = b - a local wide = math.abs(v.X) > 1 -- a runner of cloth shows the way
-	put({ { "b", 0, 0.05, 0, wide and v.Magnitude + 11 or 11, 0.2, wide and 11 or v.Magnitude + 11, i % 2 == 0 and "ff8a9c" or "ff8fa0" }, { "b", 0, 0.16, 0, wide and v.Magnitude + 1 or 7.5, 0.1, wide and 7.5 or v.Magnitude + 1, "ffd9d2" } }, CFrame.new((a + b) / 2))
-end
 put({ { "s", -102, 5, -50, 10, 16, 18, "3a2a20" }, { "c", -105, 4, -50, 24, 8, 24, "8a5a3c" }, { "b", -110, 14, -50, 8, 40, 90, "f2e2c4" }, { "s", -105.6, 6, -50, 3, 13, 14, "1a1210" } }, nil, false) -- the hole in the wall
 for i = 0, 3 do local a = i * math.pi / 2 local p = Instance.new("Part") p.Anchored, p.Transparency, p.CanQuery, p.Size, p.CFrame, p.Parent = true, 1, false, Vector3.new(230, 60, 2), CFrame.Angles(0, a, 0) * CFrame.new(0, 28, i % 2 == 0 and 86 or 111), world end
 -- big things on the table
@@ -38,10 +36,28 @@ local pads = {}
 for i, at in ipairs(D.PADS) do
 	local p = Instance.new("Part") p.Name, p.Shape, p.Anchored, p.CanQuery, p.Size, p.CFrame, p.Color, p.Material = "Pad" .. i, Enum.PartType.Cylinder, true, false, Vector3.new(0.7, 9, 9), CFrame.new(at + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2), hex("ffffff"), Enum.Material.SmoothPlastic
 	p.Parent = world
-	put({ { "c", at.X, 0.7, at.Z, 7, 0.2, 7, "7fd0e8" }, { "c", at.X, 0.75, at.Z, 5.6, 0.2, 5.6, "ffffff" } })
 	pads[i] = { part = p, at = at }
 end
 local function show(i) local p = pads[i] p.part:SetAttribute("T", p.kind and ("%d|%d|%d"):format(p.kind, p.lvl, p.owner and p.owner.UserId or 0) or "") end
+local cloth, map = nil, 0
+local function lay(m) -- the runner of cloth shows the way; the plates move to their new places
+	map = m
+	D.use(m)
+	if cloth then cloth:Destroy() end
+	cloth = Instance.new("Folder")
+	local q = D.MAP
+	top.Color = hex(q.table_)
+	for i = 2, #D.WAY do
+		local a, b = D.WAY[i - 1], D.WAY[i]
+		local v = b - a
+		local wide = math.abs(v.X) > 1
+		Kit.static({ { "b", 0, 0.05, 0, wide and v.Magnitude + 11 or 11, 0.2, wide and 11 or v.Magnitude + 11, q.cloth }, { "b", 0, 0.16, 0, wide and v.Magnitude + 7.5 or 7.5, 0.1, wide and 7.5 or v.Magnitude + 7.5, q.light } }, CFrame.new((a + b) / 2 + Vector3.new(0, i % 2 * 0.01, 0)), 1, cloth, false)
+	end
+	for i, at in ipairs(D.PADS) do pads[i].at = at pads[i].part.CFrame = CFrame.new(at + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2) Kit.static({ { "c", at.X, 0.7, at.Z, 7, 0.2, 7, "7fd0e8" }, { "c", at.X, 0.75, at.Z, 5.6, 0.2, 5.6, "ffffff" } }, CFrame.new(), 1, cloth, false) end
+	cloth.Parent = world
+	W:SetAttribute("Map", m)
+end
+lay(1)
 world.Parent = W
 ---------------------------------------------------------------- crumbs and the game so far
 local bugs, nextId = {}, 0
@@ -186,6 +202,7 @@ local function over()
 	end
 	task.wait(9)
 	for i, p in ipairs(pads) do p.kind, p.lvl, p.owner, p.spent = nil, nil, nil, nil show(i) end
+	lay(map % #D.MAPS + 1)
 	for plr in pairs(B.people) do begin(plr) end
 	wave, slices, state = 0, D.CAKE, "wait"
 	W:SetAttribute("Ends", W:GetServerTimeNow() + 20) info() B.all("fresh")
@@ -246,5 +263,5 @@ task.spawn(function()
 		end
 	end
 end)
-if Run:IsStudio() then W:GetAttributeChangedSignal("TestWave"):Connect(function() wave = W:GetAttribute("TestWave") for p in pairs(B.people) do crumbs(p, 3000) end info() end) end -- for testing in Studio only
+if Run:IsStudio() then W:GetAttributeChangedSignal("TestMap"):Connect(function() for i, p in ipairs(pads) do p.kind, p.lvl, p.owner, p.spent = nil, nil, nil, nil show(i) end lay(W:GetAttribute("TestMap")) end) W:GetAttributeChangedSignal("TestWave"):Connect(function() wave = W:GetAttribute("TestWave") for p in pairs(B.people) do crumbs(p, 3000) end info() end) end -- for testing in Studio only
 B.start(D.CFG)

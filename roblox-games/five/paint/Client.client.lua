@@ -69,7 +69,7 @@ function UI.on.cut(name, n) UI.big("SNIP!", ("You cut %s's line and took all the
 function UI.on.lost(by) shake = 1.2 UI.big("SPLAT!", by and by .. " cut your line. Start again!" or "Start again!", "ff6a6a", 2.2) UI.snd("thud", 0.5, 1) end
 function UI.on.saved() UI.big("PHEW!", "Your second chance saved your land", "4bd0ff", 2) UI.tune({ 1.4, 1.8 }) shake = 0.5 end
 function UI.on.splat(id, at, by) local q = who[id] if q then UI.burst(at + Vector3.new(0, 3, 0), 26, { q[2], q[3] }, 34, 1.2, 1) end if id ~= mine() then UI.snd("thud", 0.9, 0.35) if who[by] and by ~= mine() then UI.say(who[by][1] .. " cut " .. (who[id] and who[id][1] or "?"), "ffffff", 1.8) end end end
-function UI.on.start() for _, q in pairs(powers) do q.m:Destroy() end powers = {} UI.close() UI.big("PAINT!", "Leave your land, draw a loop and come home", "ffffff", 3) UI.tune({ 0.8, 0.8, 0.8, 1.6 }) end
+function UI.on.start(k) for _, q in pairs(powers) do q.m:Destroy() end powers = {} UI.close() local q = D.ROUNDS[k or 1] UI.big(k == 1 and "PAINT!" or q.n, q.d, k == 1 and "ffffff" or "ffe45c", 3) UI.tune({ 0.8, 0.8, 0.8, 1.6 }) end
 function UI.on.done(pl, pc, c, rec) UI.big(pl == 1 and "YOU WIN!" or "PLACE " .. pl, ("%s%% of the paper   +%s coins%s"):format(tostring(pc), UI.nice(c), rec and "   YOUR BIGGEST EVER!" or ""), pl == 1 and "ffd23f" or "ffffff", 5) UI.tune(pl == 1 and { 1, 1.25, 1.5, 1.75, 2, 2.5 } or { 1.2, 1.5 }) if pl == 1 then local r = body() if r then for i = 0, 3 do task.delay(i * 0.3, UI.burst, r.Position + Vector3.new(0, 6, 0), 20, { "ffd23f", "ff5fa8", "4bb3ff", "8dff7a" }, 34, 0.8, 1.4) end end end end
 function UI.on.score(l)
 	local shown = false

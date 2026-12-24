@@ -5,6 +5,7 @@ local D, Kit, UI = require(Shared:WaitForChild("Data")), require(Shared:WaitForC
 local me, hex, new, W = Players.LocalPlayer, Kit.hex, UI.new, workspace
 UI.start(D.CFG)
 local folder = Instance.new("Folder") folder.Name = "Drawn" folder.Parent = W
+local tint = new("ColorCorrectionEffect", game:GetService("Lighting"), {})
 local function A(k, d) local v = W:GetAttribute(k) if v == nil then return d end return v end
 local function body() local c = me.Character local r = c and c:FindFirstChild("HumanoidRootPart") return r end
 ---------------------------------------------------------------- dials
@@ -45,6 +46,8 @@ local MADE = {
 	{ { "c", 0, 1.6, 0, 2.6, 1.6, 2.6, "3a3f58" }, { "s", 0, 4.4, 0, 3.6, 3.6, 5, "ffe92f" }, { "s", 0, 4.4, -2.7, 1.2, 1.2, 1.4, "ffd21f" }, { "c", 0, 4.4, -3.5, 0.8, 1.2, 0.8, "ffffff", 1.57, 0, 0, "n" }, { "b", 0, 6.4, 0.6, 0.4, 0.7, 2.6, "3a3f58" }, { "s", 1, 5.4, 2.2, 1.6, 0.3, 0.9, "5fc24a", 0, 0.5, 0.4 } },
 	{ { "c", 0, 2.6, 0, 5, 3.4, 5, "aab2c8", 0, 0, 0, "m" }, { "c", 0, 4.6, 0, 5.3, 0.7, 5.3, "d9dde8", 0, 0, 0, "m" }, { "c", 0, 5.6, 0, 2, 2, 2, "2b2f3a" }, { "c", 0, 6.6, 0, 2.4, 0.4, 2.4, "ff4b4b", 0, 0, 0, "n" }, { "c", 0, 3, -2.5, 1.5, 0.3, 1.5, "ffffff", 1.57 }, { "b", 0.2, 3.2, -2.75, 0.16, 0.6, 0.1, "e8302f", 0, 0, -0.6 }, { "c", 3.2, 4, 0, 0.6, 1.8, 0.6, "2b2f3a", 0, 0, 1.57 }, { "c", -3.2, 4, 0, 0.6, 1.8, 0.6, "2b2f3a", 0, 0, 1.57 } },
 }
+local function map() D.use(A("Map", 1)) TS:Create(tint, TweenInfo.new(1), { TintColor = hex(D.MAP.tint) }):Play() end
+W:GetAttributeChangedSignal("Map"):Connect(map) map()
 local made, padP = {}, {}
 local function read(i) local s = padP[i] and padP[i]:GetAttribute("T") or "" local k, l, o = s:match("(%d+)|(%d+)|(%d+)") return tonumber(k), tonumber(l), tonumber(o) end
 local function redraw(i)
@@ -117,7 +120,7 @@ function UI.on.boss(n, c) UI.big(n .. " IS GONE!", "+" .. c .. " coins for every
 local shake = 0
 function UI.on.bite(n, k) shake = math.min(1.6, 0.3 + k * 0.15) UI.say(("%s ate %d slice%s of cake!"):format(n, k, k == 1 and "" or "s"), "ff6a6a", 2) UI.snd("thud", 0.6, 0.6) end
 function UI.on.over(w, c, rec) shake = 1.6 UI.big("NO MORE CAKE!", ("You held out %d wave%s   +%s coins%s"):format(w, w == 1 and "" or "s", UI.nice(c), rec and "   NEW RECORD!" or ""), "ff6a6a", 8) UI.tune({ 1, 0.8, 0.6, 0.5 }) end
-function UI.on.fresh() UI.big("A FRESH CAKE!", "Build your machines before the bugs come back", "ffffff", 3) end
+function UI.on.fresh() UI.big(D.MAP.n:upper(), "A new table and a fresh cake. Build before the bugs come back!", "ffffff", 3) end
 function UI.changed(s) UI.chipL.Text = ("🎂 Best wave %d  ·  🐛 %s"):format(s.st.Best or 0, UI.nice(s.st.Squashed or 0)) end
 ---------------------------------------------------------------- the building cards
 local deck = UI.scaled(UI.edge(UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(730, 142), BackgroundTransparency = 0.15, Visible = false }), 18), nil, 0.5, 3))
