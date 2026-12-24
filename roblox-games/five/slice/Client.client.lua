@@ -42,6 +42,7 @@ function UI.on.out(place, of, pay) UI.big("#" .. place .. " of " .. of, "+" .. U
 function UI.on.won(pay) UI.big("LAST SLICE!", "You win! +" .. UI.nice(pay) .. " coins", "8dff7a", 4) UI.tune({ 1, 1.25, 1.5, 2, 2.5 }) local r = body() if r then for i = 0, 3 do task.delay(i * 0.35, function() UI.burst(r.Position + Vector3.new(0, 5, 0), 22, { "ff8ac4", "ffd23f", "8dff7a", "4bb3ff" }, 34, 1, 1.4) end) end end end
 function UI.on.over(n, id) if id ~= me.UserId then UI.big(n .. " wins!", "The next pizza is in the oven", nil, 3) end end
 function UI.on.grab(at) UI.snd("button", 1.2, 0.4) UI.burst(at, 10, { "ffffff", "ffe45c" }, 18, 0.6, 0.5) end
+function UI.on.shake(n) if n == 1 then UI.big("SUDDEN DEATH", "He's shaking the table!", "ff6f6f", 2) end UI.snd("thud", 0.45, 0.8) end
 function UI.on.hot(at, t)
 	local m = Kit.static({ { "c", 0, 0.3, 0, 16, 0.3, 16, "ff3b2f", 0, 0, 0, "n" } }, CFrame.new(at), 1, UI.fx, false)
 	task.delay(t, function() m:Destroy() end)

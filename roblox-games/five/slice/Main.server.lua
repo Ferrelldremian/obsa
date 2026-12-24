@@ -10,7 +10,7 @@ local room = Instance.new("Folder")
 room.Name = "Room"
 local HOME = CFrame.new(0, 126, 150)
 do
-	local L = { { "c", 0, 60, 0, 330, 6, 330, "8a4a2c", 0, 0, 0, "w" }, { "c", 0, 56, 0, 316, 4, 316, "6b3a24", 0, 0, 0, "w" }, { "c", 0, 0, 0, 40, 120, 40, "5a3020", 0, 0, 0, "w" }, { "c", 0, 92.5, 0, 172, 3, 172, "c9ced8", 0, 0, 0, "m" }, { "c", 0, 77, 0, 24, 30, 24, "9aa3b2", 0, 0, 0, "m" } }
+	local L = { { "c", 0, 60, 0, 330, 6, 330, "8a4a2c", 0, 0, 0, "w" }, { "c", 0, 56, 0, 316, 4, 316, "6b3a24", 0, 0, 0, "w" }, { "c", 0, 0, 0, 40, 120, 40, "5a3020", 0, 0, 0, "w" }, { "c", 0, 74, 0, 172, 3, 172, "c9ced8", 0, 0, 0, "m" }, { "c", 0, 66, 0, 24, 12, 24, "9aa3b2", 0, 0, 0, "m" } }
 	for i = 0, 11 do local a = i / 12 * 6.283 table.insert(L, { "b", math.sin(a) * 118, 63.2, math.cos(a) * 118, 34, 0.5, 34, i % 2 == 0 and "e0483f" or "fff6e4", 0, a, 0, "f" }) end
 	-- a fork, a knife, a glass of soda and salt, all huge
 	for _, q in ipairs({ { "b", -130, 66, 20, 7, 3, 90, "dfe6ee", 0, 0.2, 0, "m" }, { "b", 136, 66, -10, 9, 2, 100, "dfe6ee", 0, -0.15, 0, "m" }, { "c", -96, 92, -104, 36, 58, 36, "8fd6ff", 0, 0, 0, "l" }, { "c", -96, 84, -104, 32, 40, 32, "7a3a1f" }, { "c", -88, 118, -98, 3, 60, 3, "ff4b4b", 0.1, 0, -0.2 }, { "c", 104, 82, -104, 22, 38, 22, "f4fbff", 0, 0, 0, "l" }, { "c", 104, 104, -104, 23, 8, 23, "9aa3b2", 0, 0, 0, "m" }, { "s", 60, 70, 126, 22, 16, 22, "e04a32" }, { "s", 84, 68, 116, 18, 13, 18, "e04a32" }, { "s", -70, 67, 128, 13, 11, 13, "2f3a2a" } }) do table.insert(L, q) end
@@ -186,7 +186,7 @@ local function start()
 	info()
 	left0 = 0
 end
-local eat, power, bang, roll = 0, 0, 0, 0
+local eat, power, bang, roll, shakes = 0, 0, 0, 0, 0
 local function finish()
 	phase, clock = "over", 6
 	local w
@@ -253,7 +253,7 @@ Run.Heartbeat:Connect(function(dt)
 		for _, t in ipairs(list) do if t.alive and not t.plr and t.root.Parent and t.root.Position.Y < AT.Y + 6 then local d = t.root.Position - AT local v = CFrame.Angles(0, kind.spin * dt, 0) * d t.root.CFrame += Vector3.new(v.X - d.X, 0, v.Z - d.Z) end end
 	end
 	for _, s in ipairs(slices) do if s.state == "gone" and s.y < 300 then s.v = (s.v or 0) + dt * 30 s.y += s.v * dt * 3 if s.y >= 300 then s.m:Destroy() else lay(s) end end end
-	if phase == "count" then if clock <= 0 then phase = "fight" eat, power, bang, roll = 9, 5, 4, 3 for _, t in ipairs(list) do pace(t) end B.all("go") end return end
+	if phase == "count" then if clock <= 0 then phase = "fight" eat, power, bang, roll, shakes = 7, 5, 4, 3, 0 for _, t in ipairs(list) do pace(t) end B.all("go") end return end
 	if phase == "over" then
 		if clock <= 0 then
 			for _, t in ipairs(list) do if t.plr and t.plr.Parent then if t.alive then home(t.plr) end elseif t.char and not t.plr then t.char:Destroy() end end
@@ -285,7 +285,13 @@ Run.Heartbeat:Connect(function(dt)
 				B.all("eat", i)
 			end)
 			eat = (#ok > 8 and 6.5 or #ok > 4 and 5.5 or 5) * quick
-		else eat = 5 end
+		else -- one slice left: the giant shakes the table, harder every time
+			shakes += 1
+			eat = 3
+			B.all("shake", shakes)
+			local one = rnd:NextNumber() * 6.283
+			for i, t in ipairs(list) do if t.alive and t.root.Parent then local g = one + i * 2.4 kick(t, Vector3.new(math.sin(g), 0, math.cos(g)) * (16 + shakes * 9) + Vector3.new(0, 26 + shakes * 3, 0)) end end
+		end
 	end
 	power -= dt
 	if power <= 0 then power = 7 drop() end

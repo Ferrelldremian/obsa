@@ -10,7 +10,7 @@ D.PIZZA = {
 	{ id = "olive", n = "Rolling Olives", d = "Giant olives roll across. Jump!", cheese = "ffe08a", crust = "a86f3a", sauce = "d8402c", spot = "2f3a2a", olives = 2.4 },
 	{ id = "fast", n = "Hungry Giant", d = "He eats twice as fast!", cheese = "ffbf4a", crust = "8a5a3c", sauce = "e0483f", spot = "ff8f3a", quick = 0.55 },
 }
-D.NAMES = { "Pepper Ronny", "Olive Oyelle", "Mush Room", "Basil", "Annie Chovy", "Pine Apple", "Tom Ato", "Jalapeno Joe", "Moz Zarella", "Ham Solo-ish", "Corny", "Spinach Sid", "Garlic Gary", "Chili Billy" }
+D.NAMES = { "Pepper Ronny", "Olive Oyelle", "Mush Room", "Basil", "Annie Chovy", "Pine Apple", "Tom Ato", "Jalapeno Joe", "Moz Zarella", "Hammy", "Corny", "Spinach Sid", "Garlic Gary", "Chili Billy" }
 D.BOT = { "e04a32", "2f3a2a", "f2e6d0", "3f9f45", "9db8c9", "ffd23f", "ff5f4a", "5fae3a", "fff6e4", "ff8fa8", "ffe45c", "2f7f45", "f6efe0", "c9201f" }
 D.POWER = { -- things to grab: name, colour, what it does
 	{ id = "chili", n = "CHILLI! Super fast", c = "ff3b2f", t = 7 }, { id = "garlic", n = "GARLIC! Giant shove", c = "fff6e4", t = 8 }, { id = "cheese", n = "CHEESE! You can't be pushed", c = "ffd23f", t = 6 }, { id = "soda", n = "SODA! Double jump", c = "4bb3ff", t = 9 },
