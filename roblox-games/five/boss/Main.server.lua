@@ -18,9 +18,9 @@ do
 	Kit.static(L, CFrame.new(), 1, town, true)
 	B.sign(town, Vector3.new(30, 5, 0.6), CFrame.new(0, 18, -36.6) * CFrame.Angles(0, math.pi, 0), "BOSS FOR A DAY", "ffd23f", "8a1f2a")
 	B.sign(town, Vector3.new(18, 3, 0.4), CFrame.new(0, 11, -36.8) * CFrame.Angles(0, math.pi, 0), "BECOME THE BOSS", "ff6f6f", "1a1020")
-	B.boardAt(town, CFrame.new(32, 1, -22) * CFrame.Angles(0, math.pi + 0.7, 0), "HIGHEST WAVE")
+	B.boardAt(town, CFrame.new(0, 1, 44), "HIGHEST WAVE")
 	-- one of every hero, posing
-	for i, h in ipairs(D.HERO) do local a = 1.9 + i * 0.32 local cf = CFrame.lookAt(Vector3.new(math.sin(a) * 27, 3.2, math.cos(a) * 27), Vector3.new(0, 3.2, 0)) Kit.static({ { "c", 0, -2.9, 0, 5, 1, 5, "8d99a8", 0, 0, 0, "o" } }, cf, 1, town, true) Kit.static(D.look(h), cf * CFrame.new(0, 0.6, 0), h.big and 1.3 or 1, town, false) B.sign(town, Vector3.new(6, 1.4, 0.3), cf * CFrame.new(0, 6.4, 0), h.n, "ffffff") end
+	for i, h in ipairs(D.HERO) do local a = math.pi + (i <= 4 and -0.62 - (i - 1) * 0.33 or 0.62 + (i - 5) * 0.33) local cf = CFrame.lookAt(Vector3.new(math.sin(a) * 27, 3.2, math.cos(a) * 27), Vector3.new(0, 3.2, 0)) Kit.static({ { "c", 0, -2.9, 0, 5, 1, 5, "8d99a8", 0, 0, 0, "o" } }, cf, 1, town, true) Kit.static(D.look(h), cf * CFrame.new(0, 0.6, 0), h.big and 1.3 or 1, town, false) B.sign(town, Vector3.new(6, 1.4, 0.3), cf * CFrame.new(0, 6.4, 0), h.n, "ffffff") end
 	for i = 0, 19 do local a = i / 20 * 6.283 local p = Instance.new("Part") p.Anchored, p.Transparency, p.CanQuery, p.Size, p.CFrame, p.Parent = true, 1, false, Vector3.new(28, 50, 2), CFrame.Angles(0, a, 0) * CFrame.new(0, 24, 83), town end
 	local s = Instance.new("SpawnLocation")
 	s.Anchored, s.Size, s.CFrame, s.Transparency, s.CanCollide, s.Neutral, s.Duration = true, Vector3.new(18, 1, 10), CFrame.new(0, 0.6, 8), 1, false, true, 0
@@ -48,7 +48,7 @@ local function dress(L, t) -- build the lair in the colours of this part of the 
 	-- the throne
 	add({ "c", 0, 0.8, -R * 0.72, 22, 1.6, 22, t.wall, 0, 0, 0, "o" }, { "b", 0, 5, -R * 0.78, 9, 7, 6, "8a1f2a", 0, 0, 0, "f" }, { "b", 0, 12, -R * 0.83, 10, 20, 2, "ffc21f", 0, 0, 0, "m" }, { "k", -4, 24, -R * 0.83, 2, 5, 2, "ffc21f" }, { "k", 4, 24, -R * 0.83, 2, 5, 2, "ffc21f" }, { "s", 0, 23, -R * 0.83, 4, 4, 3, "f3ead8" })
 	Kit.static(l, L.O, 1, f, true)
-	for i = 0, 3 do local a = i * 1.571 + 0.785 local p = Instance.new("Part") p.Anchored, p.Transparency, p.CanCollide, p.CanQuery, p.Size, p.CFrame = true, 1, false, false, Vector3.one, L.O * CFrame.new(math.sin(a) * (R - 12), 14, math.cos(a) * (R - 12)) local g = Instance.new("PointLight") g.Range, g.Brightness, g.Color, g.Parent = 58, 1.6, hex(t.light), p p.Parent = f end
+	for i = 0, 3 do local a = i * 1.571 + 0.785 local p = Instance.new("Part") p.Anchored, p.Transparency, p.CanCollide, p.CanQuery, p.Size, p.CFrame = true, 1, false, false, Vector3.one, L.O * CFrame.new(math.sin(a) * (R - 12), 14, math.cos(a) * (R - 12)) local g = Instance.new("PointLight") g.Range, g.Brightness, g.Color, g.Parent = 58, 1.05, hex(t.light), p p.Parent = f end
 	for i = 0, 15 do local a = i / 16 * 6.283 local p = Instance.new("Part") p.Anchored, p.Transparency, p.CanQuery, p.Size, p.CFrame, p.CollisionGroup, p.Parent = true, 1, false, Vector3.new(30, 60, 2), L.O * CFrame.Angles(0, a, 0) * CFrame.new(0, 28, R + 1.6), "Default", f p.Name = "Edge" p.CanCollide = false p:SetAttribute("Edge", true) end
 	f.Parent = workspace
 	L.room = f
@@ -211,7 +211,7 @@ local function begin(plr)
 	local r, h, c = B.body(plr)
 	if not r then return end
 	L.boss = plr
-	local max = 160 + 30 * B.level(plr, "hp")
+	local max = 200 + 30 * B.level(plr, "hp")
 	local g = { plr = plr, L = L, hp = max, max = max, wave = 0, heroes = {}, coming = 0, kills = 0, pay = 0, plan = {}, traps = {}, towers = {}, pets = {}, cd = {}, safe = 0, bonus = B.level(plr, "start"), stuff = Instance.new("Folder") }
 	games[plr] = g
 	g.look = D.LAIR[1]

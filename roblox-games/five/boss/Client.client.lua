@@ -6,7 +6,7 @@ local me, hex, new = Players.LocalPlayer, Kit.hex, UI.new
 UI.start(D.CFG)
 local function body() local c = me.Character local r, h = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid") if r and h and h.Health > 0 then return r, h end end
 local function boss() return me:GetAttribute("Boss") ~= nil end
-local plans, shake, dashV, dashT = {}, 0, Vector3.zero, 0
+local plans, shake, dashV, dashT, asked = {}, 0, Vector3.zero, 0, nil
 local function quick() return 0.88 ^ (plans.quick or 0) end
 local function skin() local q = D.CFG.looks[me:GetAttribute("Look") or 1] return q.c, q.c2 end
 local function act(name, x, y, d, c, key, wait, f) return UI.action(name, x, y, d, c, key, function(o) local r, h = body() if not r or not boss() then return end o.wait(wait * quick()) UI.send(name:lower()) if f then f(r, h) end end) end
@@ -39,10 +39,11 @@ end
 function UI.on.plans(list, n)
 	askT.Text = n > 0 and "Pick an evil plan" or "Your first evil plan"
 	for i, id in ipairs(list) do for _, p in ipairs(D.PLAN) do if p.id == id then cards[i].id, cards[i].icon.Text, cards[i].n.Text, cards[i].d.Text = id, p.icon, p.n, p.d end end end
-	task.delay(n > 0 and 1.3 or 0.3, function() if boss() then ask.Visible = true end end)
+	asked = n
+	task.delay(n > 0 and 1.3 or 0.3, function() if boss() and asked == n then ask.Visible = true end end)
 end
 function UI.on.begin() plans = {} UI.close() UI.big("YOU ARE THE BOSS", "The heroes are coming. Show them who's in charge!", "ff6f6f", 2.6) UI.tune({ 0.6, 0.75, 0.9, 1.2 }) end
-function UI.on.wave(n, many, champ) ask.Visible = false UI.big("WAVE " .. n, champ and "A CHAMPION is coming!" or many .. " heroes", champ and "ffd23f" or nil, 1.8) UI.snd("ping", 0.6, 0.5) UI.snd("ping", 0.8, 0.5, 0.2) end
+function UI.on.wave(n, many, champ) asked = nil ask.Visible = false UI.big("WAVE " .. n, champ and "A CHAMPION is coming!" or many .. " heroes", champ and "ffd23f" or nil, 1.8) UI.snd("ping", 0.6, 0.5) UI.snd("ping", 0.8, 0.5, 0.2) end
 function UI.on.place(n) UI.say("Your new lair: " .. n, "ffb52e", 3) end
 function UI.on.clear(n, pay) UI.big("WAVE " .. n .. " BEATEN", "+" .. UI.nice(pay) .. " coins", "8dff7a", 1.4) UI.tune({ 1, 1.25, 1.5 }) end
 function UI.on.over(n, kills, pay) ask.Visible = false UI.big("THE HEROES WIN", ("Wave %d. %d heroes beaten. +%s coins"):format(n, kills, UI.nice(pay)), "ff6f6f", 4) UI.tune({ 0.9, 0.7, 0.5 }) end

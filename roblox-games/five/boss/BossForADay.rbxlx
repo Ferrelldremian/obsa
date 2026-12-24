@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX0000003A"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX0000003F"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">17:36:00</string><float name="Brightness">2.4</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX0000003B"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>1.0000</R><G>0.6196</G><B>0.4706</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX0000003C"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX0000003D"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX0000003E"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000044"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000043"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000040"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000001"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX00000006"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">17:36:00</string><float name="Brightness">2.4</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000002"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>1.0000</R><G>0.6196</G><B>0.4706</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000003"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX00000004"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000005"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000B"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000A"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
 -- One shape: { kind, x, y, z, width, height, depth, colour, turnX, turnY, turnZ, look }
 -- kind: b block, c cylinder (stands up), s ball or egg, k pyramid, t ring. look: a letter from LOOK below
 local M = {}
@@ -63,7 +63,7 @@ function M.stick(list, to, off, k, parent, paint)
 	return out
 end
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000041"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
 local Players, RS, TS, UIS, Sounds = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("TweenService"), game:GetService("UserInputService"), game:GetService("SoundService")
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local hex = Kit.hex
@@ -255,7 +255,7 @@ function UI.float(at, text, c)
 	task.delay(0.9, function() a:Destroy() end)
 end
 return UI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000042"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Boss for a Day: heroes, evil plans and numbers
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Boss for a Day: heroes, evil plans and numbers
 local D = { R = 66, LAIRS = 10, GAP = 420 }
 local W, K, G, Y = "ffffff", "20242e", "8d99a8", "ffd23f"
 D.LAIR = {
@@ -272,7 +272,7 @@ D.HERO = {
 	{ id = "healer", n = "Healer", hp = 30, dmg = 0, rate = 2.4, reach = 34, run = 11, pay = 7, from = 6, many = 2, c = "fff0f8", skin = "f0b48a", heal = 14 },
 	{ id = "wizard", n = "Wizard", hp = 34, dmg = 12, rate = 3.4, reach = 52, run = 10, pay = 8, from = 7, many = 3, c = "6a4bd9", skin = "f0c8a0", shot = "c98bff", slow = true },
 	{ id = "bomber", n = "Bomber", hp = 28, dmg = 26, rate = 1, reach = 6, run = 17, pay = 8, from = 9, many = 2, c = "d8402c", skin = "d99a6a", boom = true },
-	{ id = "champion", n = "Champion", hp = 260, dmg = 16, rate = 1.7, reach = 9, run = 13, pay = 45, from = 5, many = 0, c = "ffc21f", skin = "f0b48a", big = 1.7 },
+	{ id = "champion", n = "Champion", hp = 190, dmg = 11, rate = 1.7, reach = 9, run = 13, pay = 45, from = 5, many = 0, c = "ffc21f", skin = "f0b48a", big = 1.7 },
 }
 D.BY = {}
 for _, h in ipairs(D.HERO) do D.BY[h.id] = h end
@@ -315,7 +315,7 @@ D.CFG = {
 	quests = { { "hero", 40, "Beat 40 heroes", 130 }, { "wave", 6, "Survive 6 waves", 140 }, { "champ", 1, "Beat a champion", 180 }, { "fire", 15, "Beat 15 heroes with FIRE", 170 }, { "hero", 100, "Beat 100 heroes", 300 }, { "ten", 1, "Reach wave 10", 260 }, { "plan", 8, "Pick 8 evil plans", 150 } },
 }
 return D
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000048"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000047"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX00000045"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000000F"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000000E"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
 -- Players only ask; every number is decided here.
 local Players, RS, DSS, Text = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("DataStoreService"), nil
 local B = { people = {}, on = {}, ready = {}, gone = {} }
@@ -493,7 +493,7 @@ function B.boardAt(parent, cf, title) -- a big board that fills itself in
 	B.board = function(l) for i = 1, 8 do rows[i].Text = l[i] and ("%d. %s   %s"):format(i, l[i][1], tostring(l[i][2])) or "" end end
 end
 return B
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX00000046"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Boss for a Day: the village, a lair for every boss, waves of heroes and every hit
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0000000D"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Boss for a Day: the village, a lair for every boss, waves of heroes and every hit
 local RS, Run, Physics = game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("PhysicsService")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, B = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(script.Parent:WaitForChild("Base"))
@@ -513,9 +513,9 @@ do
 	Kit.static(L, CFrame.new(), 1, town, true)
 	B.sign(town, Vector3.new(30, 5, 0.6), CFrame.new(0, 18, -36.6) * CFrame.Angles(0, math.pi, 0), "BOSS FOR A DAY", "ffd23f", "8a1f2a")
 	B.sign(town, Vector3.new(18, 3, 0.4), CFrame.new(0, 11, -36.8) * CFrame.Angles(0, math.pi, 0), "BECOME THE BOSS", "ff6f6f", "1a1020")
-	B.boardAt(town, CFrame.new(32, 1, -22) * CFrame.Angles(0, math.pi + 0.7, 0), "HIGHEST WAVE")
+	B.boardAt(town, CFrame.new(0, 1, 44), "HIGHEST WAVE")
 	-- one of every hero, posing
-	for i, h in ipairs(D.HERO) do local a = 1.9 + i * 0.32 local cf = CFrame.lookAt(Vector3.new(math.sin(a) * 27, 3.2, math.cos(a) * 27), Vector3.new(0, 3.2, 0)) Kit.static({ { "c", 0, -2.9, 0, 5, 1, 5, "8d99a8", 0, 0, 0, "o" } }, cf, 1, town, true) Kit.static(D.look(h), cf * CFrame.new(0, 0.6, 0), h.big and 1.3 or 1, town, false) B.sign(town, Vector3.new(6, 1.4, 0.3), cf * CFrame.new(0, 6.4, 0), h.n, "ffffff") end
+	for i, h in ipairs(D.HERO) do local a = math.pi + (i <= 4 and -0.62 - (i - 1) * 0.33 or 0.62 + (i - 5) * 0.33) local cf = CFrame.lookAt(Vector3.new(math.sin(a) * 27, 3.2, math.cos(a) * 27), Vector3.new(0, 3.2, 0)) Kit.static({ { "c", 0, -2.9, 0, 5, 1, 5, "8d99a8", 0, 0, 0, "o" } }, cf, 1, town, true) Kit.static(D.look(h), cf * CFrame.new(0, 0.6, 0), h.big and 1.3 or 1, town, false) B.sign(town, Vector3.new(6, 1.4, 0.3), cf * CFrame.new(0, 6.4, 0), h.n, "ffffff") end
 	for i = 0, 19 do local a = i / 20 * 6.283 local p = Instance.new("Part") p.Anchored, p.Transparency, p.CanQuery, p.Size, p.CFrame, p.Parent = true, 1, false, Vector3.new(28, 50, 2), CFrame.Angles(0, a, 0) * CFrame.new(0, 24, 83), town end
 	local s = Instance.new("SpawnLocation")
 	s.Anchored, s.Size, s.CFrame, s.Transparency, s.CanCollide, s.Neutral, s.Duration = true, Vector3.new(18, 1, 10), CFrame.new(0, 0.6, 8), 1, false, true, 0
@@ -543,7 +543,7 @@ local function dress(L, t) -- build the lair in the colours of this part of the 
 	-- the throne
 	add({ "c", 0, 0.8, -R * 0.72, 22, 1.6, 22, t.wall, 0, 0, 0, "o" }, { "b", 0, 5, -R * 0.78, 9, 7, 6, "8a1f2a", 0, 0, 0, "f" }, { "b", 0, 12, -R * 0.83, 10, 20, 2, "ffc21f", 0, 0, 0, "m" }, { "k", -4, 24, -R * 0.83, 2, 5, 2, "ffc21f" }, { "k", 4, 24, -R * 0.83, 2, 5, 2, "ffc21f" }, { "s", 0, 23, -R * 0.83, 4, 4, 3, "f3ead8" })
 	Kit.static(l, L.O, 1, f, true)
-	for i = 0, 3 do local a = i * 1.571 + 0.785 local p = Instance.new("Part") p.Anchored, p.Transparency, p.CanCollide, p.CanQuery, p.Size, p.CFrame = true, 1, false, false, Vector3.one, L.O * CFrame.new(math.sin(a) * (R - 12), 14, math.cos(a) * (R - 12)) local g = Instance.new("PointLight") g.Range, g.Brightness, g.Color, g.Parent = 58, 1.6, hex(t.light), p p.Parent = f end
+	for i = 0, 3 do local a = i * 1.571 + 0.785 local p = Instance.new("Part") p.Anchored, p.Transparency, p.CanCollide, p.CanQuery, p.Size, p.CFrame = true, 1, false, false, Vector3.one, L.O * CFrame.new(math.sin(a) * (R - 12), 14, math.cos(a) * (R - 12)) local g = Instance.new("PointLight") g.Range, g.Brightness, g.Color, g.Parent = 58, 1.05, hex(t.light), p p.Parent = f end
 	for i = 0, 15 do local a = i / 16 * 6.283 local p = Instance.new("Part") p.Anchored, p.Transparency, p.CanQuery, p.Size, p.CFrame, p.CollisionGroup, p.Parent = true, 1, false, Vector3.new(30, 60, 2), L.O * CFrame.Angles(0, a, 0) * CFrame.new(0, 28, R + 1.6), "Default", f p.Name = "Edge" p.CanCollide = false p:SetAttribute("Edge", true) end
 	f.Parent = workspace
 	L.room = f
@@ -706,7 +706,7 @@ local function begin(plr)
 	local r, h, c = B.body(plr)
 	if not r then return end
 	L.boss = plr
-	local max = 160 + 30 * B.level(plr, "hp")
+	local max = 200 + 30 * B.level(plr, "hp")
 	local g = { plr = plr, L = L, hp = max, max = max, wave = 0, heroes = {}, coming = 0, kills = 0, pay = 0, plan = {}, traps = {}, towers = {}, pets = {}, cd = {}, safe = 0, bonus = B.level(plr, "start"), stuff = Instance.new("Folder") }
 	games[plr] = g
 	g.look = D.LAIR[1]
@@ -817,7 +817,7 @@ while true do
 	for plr in pairs(B.people) do if not games[plr] then local r = B.body(plr) if r and (r.Position - PAD).Magnitude < 8.5 then begin(plr) end end end
 	for _, g in pairs(table.clone(games)) do if not g.over then local ok, why = pcall(step, g) if not ok then warn("lair: " .. tostring(why)) end end end
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX00000049"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX0000004C"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX0000004B"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000004A"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Boss for a Day: the four attacks, the big health bar, evil plans and all the noise
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX00000010"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX00000013"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000012"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000011"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Boss for a Day: the four attacks, the big health bar, evil plans and all the noise
 local Players, RS, Run, TS, UIS = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("TweenService"), game:GetService("UserInputService")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, UI = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(Shared:WaitForChild("UI"))
@@ -825,7 +825,7 @@ local me, hex, new = Players.LocalPlayer, Kit.hex, UI.new
 UI.start(D.CFG)
 local function body() local c = me.Character local r, h = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid") if r and h and h.Health > 0 then return r, h end end
 local function boss() return me:GetAttribute("Boss") ~= nil end
-local plans, shake, dashV, dashT = {}, 0, Vector3.zero, 0
+local plans, shake, dashV, dashT, asked = {}, 0, Vector3.zero, 0, nil
 local function quick() return 0.88 ^ (plans.quick or 0) end
 local function skin() local q = D.CFG.looks[me:GetAttribute("Look") or 1] return q.c, q.c2 end
 local function act(name, x, y, d, c, key, wait, f) return UI.action(name, x, y, d, c, key, function(o) local r, h = body() if not r or not boss() then return end o.wait(wait * quick()) UI.send(name:lower()) if f then f(r, h) end end) end
@@ -858,10 +858,11 @@ end
 function UI.on.plans(list, n)
 	askT.Text = n > 0 and "Pick an evil plan" or "Your first evil plan"
 	for i, id in ipairs(list) do for _, p in ipairs(D.PLAN) do if p.id == id then cards[i].id, cards[i].icon.Text, cards[i].n.Text, cards[i].d.Text = id, p.icon, p.n, p.d end end end
-	task.delay(n > 0 and 1.3 or 0.3, function() if boss() then ask.Visible = true end end)
+	asked = n
+	task.delay(n > 0 and 1.3 or 0.3, function() if boss() and asked == n then ask.Visible = true end end)
 end
 function UI.on.begin() plans = {} UI.close() UI.big("YOU ARE THE BOSS", "The heroes are coming. Show them who's in charge!", "ff6f6f", 2.6) UI.tune({ 0.6, 0.75, 0.9, 1.2 }) end
-function UI.on.wave(n, many, champ) ask.Visible = false UI.big("WAVE " .. n, champ and "A CHAMPION is coming!" or many .. " heroes", champ and "ffd23f" or nil, 1.8) UI.snd("ping", 0.6, 0.5) UI.snd("ping", 0.8, 0.5, 0.2) end
+function UI.on.wave(n, many, champ) asked = nil ask.Visible = false UI.big("WAVE " .. n, champ and "A CHAMPION is coming!" or many .. " heroes", champ and "ffd23f" or nil, 1.8) UI.snd("ping", 0.6, 0.5) UI.snd("ping", 0.8, 0.5, 0.2) end
 function UI.on.place(n) UI.say("Your new lair: " .. n, "ffb52e", 3) end
 function UI.on.clear(n, pay) UI.big("WAVE " .. n .. " BEATEN", "+" .. UI.nice(pay) .. " coins", "8dff7a", 1.4) UI.tune({ 1, 1.25, 1.5 }) end
 function UI.on.over(n, kills, pay) ask.Visible = false UI.big("THE HEROES WIN", ("Wave %d. %d heroes beaten. +%s coins"):format(n, kills, UI.nice(pay)), "ff6f6f", 4) UI.tune({ 0.9, 0.7, 0.5 }) end

@@ -15,7 +15,7 @@ D.HERO = {
 	{ id = "healer", n = "Healer", hp = 30, dmg = 0, rate = 2.4, reach = 34, run = 11, pay = 7, from = 6, many = 2, c = "fff0f8", skin = "f0b48a", heal = 14 },
 	{ id = "wizard", n = "Wizard", hp = 34, dmg = 12, rate = 3.4, reach = 52, run = 10, pay = 8, from = 7, many = 3, c = "6a4bd9", skin = "f0c8a0", shot = "c98bff", slow = true },
 	{ id = "bomber", n = "Bomber", hp = 28, dmg = 26, rate = 1, reach = 6, run = 17, pay = 8, from = 9, many = 2, c = "d8402c", skin = "d99a6a", boom = true },
-	{ id = "champion", n = "Champion", hp = 260, dmg = 16, rate = 1.7, reach = 9, run = 13, pay = 45, from = 5, many = 0, c = "ffc21f", skin = "f0b48a", big = 1.7 },
+	{ id = "champion", n = "Champion", hp = 190, dmg = 11, rate = 1.7, reach = 9, run = 13, pay = 45, from = 5, many = 0, c = "ffc21f", skin = "f0b48a", big = 1.7 },
 }
 D.BY = {}
 for _, h in ipairs(D.HERO) do D.BY[h.id] = h end
