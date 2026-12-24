@@ -9,7 +9,7 @@ remote.Name = "Skyhook"
 remote.Parent = ReplicatedStorage
 local ok, store = pcall(function() return DataStoreService:GetDataStore("Skyhook1") end)
 if not ok then store = nil end
-local data, busy = {}, {}
+local data, busy, tellRace = {}, {}, nil
 local ENDS = { dot = true, pull = true, ask = true }
 local DIFF = { easy = true, normal = true, hard = true }
 local function fresh() return { open = 0, stars = { 0, 0, 0, 0, 0, 0, 0, 0 }, tapes = {}, ends = {}, diff = "normal", last = "", music = true, jobs = {}, gear = {} } end
@@ -55,10 +55,47 @@ local function join(plr)
 	s.Parent = board
 	board.Parent = plr
 	remote:FireClient(plr, "load", { open = d.open, stars = d.stars, tapes = d.tapes, ends = d.ends, diff = d.diff, last = d.last, music = d.music, jobs = d.jobs, gear = d.gear, saved = got })
+	if tellRace then tellRace(plr) end
+end
+-- today's race: one mission a day, the same for everybody, and a list of the fastest
+local started, racing = {}, { day = -1, top = {} }
+local function today() return math.floor(os.time() / 86400) end
+local function board(day) local fine, b = pcall(function() return DataStoreService:GetOrderedDataStore("SkyRace_" .. day) end) return if fine then b else nil end
+local function tell(plr) local day = today() if racing.day ~= day then racing = { day = day, top = {} } end local d = data[plr] remote:FireClient(plr, "race", { n = day % 4, day = day, top = racing.top, best = if d and d.raceDay == day then d.race else nil }) end
+local function readTop()
+	local day, b = today(), board(today())
+	if not b then return end
+	local fine, list = pcall(function() return b:GetSortedAsync(true, 5):GetCurrentPage() end)
+	if not fine then return end
+	local top = {}
+	for _, q in ipairs(list) do
+		local id = tonumber(q.key)
+		local known, name = false, nil
+		if id then known, name = pcall(function() return Players:GetNameFromUserIdAsync(id) end) end
+		table.insert(top, { if known then name else "Somebody", q.value / 100 })
+	end
+	racing = { day = day, top = top }
+	for plr in pairs(data) do tell(plr) end
+end
+local function raced(plr, t)
+	local d, s = data[plr], started[plr]
+	started[plr] = nil
+	if not s or s.day ~= today() or typeof(t) ~= "number" or t ~= t or t < 25 or t > 3600 or os.clock() - s.at < t - 1 then return end -- faster than anybody can be
+	local day = today()
+	if d.raceDay == day and d.race and d.race <= t then return end
+	d.raceDay, d.race = day, math.floor(t * 100) / 100
+	tell(plr)
+	local b = board(day)
+	if b then
+		pcall(function() local old = b:GetAsync(tostring(plr.UserId)) if not old or old > d.race * 100 then b:SetAsync(tostring(plr.UserId), math.floor(d.race * 100 + 0.5)) end end)
+		readTop()
+	end
 end
 local last = {}
 remote.OnServerEvent:Connect(function(plr, what, n)
 	local d = data[plr]
+	if d and what == "race" then started[plr] = { day = today(), at = os.clock() } return end
+	if d and what == "raced" then raced(plr, n) return end
 	if what ~= "save" or not d then return end
 	local t = os.clock()
 	if last[plr] and t - last[plr] < 0.4 then return end
@@ -70,6 +107,8 @@ remote.OnServerEvent:Connect(function(plr, what, n)
 end)
 Players.PlayerAdded:Connect(join)
 for _, p in ipairs(Players:GetPlayers()) do task.spawn(join, p) end
-Players.PlayerRemoving:Connect(function(plr) save(plr) data[plr], last[plr] = nil, nil end)
+Players.PlayerRemoving:Connect(function(plr) save(plr) data[plr], last[plr], started[plr] = nil, nil, nil end)
+tellRace = tell
+task.spawn(function() while true do readTop() task.wait(120) end end)
 task.spawn(function() while true do task.wait(45) for plr in pairs(data) do task.spawn(save, plr) end end end)
 game:BindToClose(function() for plr in pairs(data) do save(plr) end end)

@@ -188,7 +188,7 @@ function Methods.GetDataStore(_, n) return { GetAsync = function(_, k) task.wait
 M.top, M.pool = {}, setmetatable({}, { __mode = "k" })
 function Methods.GetOrderedDataStore(_, n)
 	M.top[n] = M.top[n] or {}
-	return { SetAsync = function(_, k, v) task.wait(0.05) assert(type(k) == "string" and v % 1 == 0) if M.noStore then error("store down") end M.top[n][k] = v end, GetSortedAsync = function(_, up, size)
+	return { GetAsync = function(_, k) task.wait(0.05) return M.top[n][k] end, SetAsync = function(_, k, v) task.wait(0.05) assert(type(k) == "string" and v % 1 == 0) if M.noStore then error("store down") end M.top[n][k] = v end, GetSortedAsync = function(_, up, size)
 		task.wait(0.05) if M.noStore then error("store down") end
 		local l = {} for k, v in pairs(M.top[n]) do table.insert(l, { key = k, value = v }) end table.sort(l, function(a, b) if up then return a.value < b.value end return a.value > b.value end)
 		while #l > size do table.remove(l) end return { GetCurrentPage = function() return l end } end }

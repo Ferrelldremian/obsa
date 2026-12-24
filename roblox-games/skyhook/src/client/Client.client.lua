@@ -643,6 +643,8 @@ end
 
 ---------------------------------------------------------------- films, results and menus
 local menu, result, ending, theEnd, go
+local racePage, clockText
+local race = { on = false, n = 0, day = 0, top = {} } -- today's race: the same mission for everybody, without gear, and the fastest win
 local function hudOn(on) gui.Enabled = on end
 local function endFilm() if film and film.back then for _, q in ipairs(film.back) do local f = q[1] f.x, f.y, f.z, f.yaw = q[2], q[3], q[4], q[5] end end film = nil Screen.endfilm() hudOn(true) view.y = G.p.y G.p.safe = max(G.p.safe, 1) home() end
 function bossFilm(e)
@@ -658,11 +660,13 @@ function bossFilm(e)
 	hudOn(false)
 	Screen.film(e.sub, e.name, function() if film then film.skip = true end end)
 end
-function go(n, nofilm)
+function go(n, nofilm, racing)
+	race.on = racing == true
+	if race.on then remote:FireServer("race") end
 	hush() after = nil hint = {} held = false view.vf, view.vh = 0, 0
 	Screen.close()
 	local kit = {} for _, id in ipairs(save.gear) do kit[id] = 1 end
-	stage(C.start(n, { gear = kit, diff = save.diff, silent = save.last == "pull", seed = 5 + math.floor(os.clock() * 1000) % 9999 }))
+	if race.on then stage(C.start(n, { gear = {}, diff = "normal", silent = false, seed = 5 + race.day % 9000 })) else stage(C.start(n, { gear = kit, diff = save.diff, silent = save.last == "pull", seed = 5 + math.floor(os.clock() * 1000) % 9999 })) end
 	mode = "play" I.yaw = view.yaw
 	if nofilm then endFilm() return end
 	hudOn(false)
@@ -680,7 +684,7 @@ function pause()
 	table.insert(l, { text = "Keep playing", go = function() mode = "play" Screen.close() hudOn(true) end })
 	for _, q in ipairs(options(pause)) do table.insert(l, q) end
 	if TOUCH then table.insert(l, { text = "Fire by itself", small = if auto then "On" else "Off", ghost = true, size = 20, h = 50, go = function() auto = not auto pause() end }) end
-	table.insert(l, { text = "Start this mission again", ghost = true, size = 20, h = 50, go = function() go(G.n) end })
+	table.insert(l, { text = "Start this mission again", ghost = true, size = 20, h = 50, go = function() go(G.n, nil, race.on) end })
 	table.insert(l, { text = "Leave to the menu", ghost = true, size = 20, h = 50, go = function() menu() end })
 	Screen.page(l, true)
 end
@@ -695,6 +699,7 @@ function won()
 	send()
 	mode = "won"
 	for i, q in ipairs({ 1, 1.26, 1.5 }) do snd("ping", q, 0.4, i * 0.1) end
+	if race.on then race.mine = G.t remote:FireServer("raced", G.t) end
 	after, afterT = function() if n == MISSIONS - 1 then ending() else result(n, k) end end, if G.choice ~= "" then 10 elseif n == MISSIONS - 1 then 1.6 else 2.6
 end
 function result(n, k)
@@ -704,7 +709,21 @@ function result(n, k)
 	local t = string.format("%d:%02d", G.t // 60, G.t % 60)
 	local l = { { title = Story.SUB[n] }, { say = "Mission " .. n + 1 .. " done" .. (if st then (if G.ghost then ". Nobody saw you!" else ". They saw you") else "") }, { stars = k }, { say = "Time " .. t .. ". Knocked down " .. G.deaths .. "." .. (if W.tapes.n > 0 then " Tapes " .. G.tapes.n .. " of " .. W.tapes.n .. "." else "") .. (if k < 3 then " For all 3 stars, find every tape and go down " .. (if W.planes or W.ride then "twice" else "once") .. " at most." else ""), lines = if k < 3 then 3 else 1 } }
 	jobLines(l, n)
+	if race.on then racePage(true) return end
 	for _, q in ipairs({ { text = "Next mission", small = Story.SUB[n + 1], go = function() go(n + 1) end }, { text = "Dot's workshop", small = tokenText(), ghost = true, size = 20, h = 50, go = function() workshop(function() result(n, k) end) end }, { row = { { text = "Play it again", on = false, go = function() go(n) end }, { text = "Menu", on = false, go = function() menu() end } } } }) do table.insert(l, q) end
+	Screen.page(l, true)
+end
+function clockText(t) return string.format("%d:%02d.%d", t // 60, t // 1 % 60, t * 10 // 1 % 10) end
+function racePage(done)
+	local n = race.n
+	local l = { { title = "Today's race" }, { say = "Mission " .. n + 1 .. ": " .. Story.SUB[n] .. ". No gear, same for everybody. Fastest wins!", lines = 2 } }
+	if done and race.mine then table.insert(l, { say = "Your time: " .. clockText(race.mine) }) end
+	if race.best then table.insert(l, { say = "Your best today: " .. clockText(race.best) }) end
+	for i = 1, math.min(5, #race.top) do local q = race.top[i] table.insert(l, { say = i .. ". " .. q[1] .. "   " .. clockText(q[2]) }) end
+	if #race.top == 0 then table.insert(l, { say = "Nobody has finished it yet today. Be the first!" }) end
+	table.insert(l, { text = if done then "Race again" else "Race", go = function() go(n, nil, true) end })
+	table.insert(l, { text = if done then "Menu" else "Back", ghost = true, size = 20, h = 50, go = function() menu(not done) end })
+	race.page = done and "done" or "open"
 	Screen.page(l, true)
 end
 function choose()
@@ -749,14 +768,14 @@ end
 local function settings() local l = { { title = "Settings" } } for _, q in ipairs(options(settings)) do table.insert(l, q) end table.insert(l, { text = "Done", go = function() menu(true) end }) Screen.page(l, true) end
 function menu(keep)
 	hush() after, film = nil, nil
-	mode = "menu"
+	mode = "menu" race.page = nil
 	hudOn(false) Screen.endfilm()
 	if not keep or W.id ~= "roof" then stage(C.start(4, {})) for i = 0, G.foes.n - 1 do G.foes[i].st = "off" end end
 	local n, all = save.open, #save.ends > 0
 	local new = stars() == 0
 	Screen.page({ { title = "SKYHOOK", size = 84 }, { say = "One courier, one hook, and a man who owns the sky.", lines = 2 }, { text = if new then "Start the story" elseif all then "Play again" else "Continue", small = if new then "8 missions" else "Mission " .. (if all then 1 else n + 1) .. "\n" .. Story.SUB[if all then 0 else n], go = function() go(if all then 0 else n) end },
 		{ row = { { text = "Easy", on = save.diff == "easy", go = function() save.diff = "easy" send() menu(true) end }, { text = "Agent", on = save.diff == "normal", go = function() save.diff = "normal" send() menu(true) end }, { text = "Legend", on = save.diff == "hard", go = function() save.diff = "hard" send() menu(true) end } } },
-		{ row = { { text = "Missions", on = false, go = missions }, { text = "Tapes " .. #save.tapes .. "/" .. TAPES, on = false, go = tapes }, { text = "Settings", on = false, go = settings } } }, { text = "Dot's workshop", small = tokenText(), ghost = true, size = 20, h = 48, go = function() workshop(function() menu(true) end) end } }, false, true)
+		{ row = { { text = "Missions", on = false, go = missions }, { text = "Tapes " .. #save.tapes .. "/" .. TAPES, on = false, go = tapes }, { text = "Settings", on = false, go = settings } } }, { row = { { text = "Dot's workshop", on = false, go = function() workshop(function() menu(true) end) end }, { text = "Today's race", on = false, go = function() racePage() end } } } }, false, true)
 end
 
 ---------------------------------------------------------------- the clock
@@ -813,6 +832,6 @@ pb.Activated:Connect(function() if playing() then pause() end end)
 RunService.Heartbeat:Connect(function() pg.Enabled = playing() end)
 local started = false
 local function start() if started then return end started = true while cam.ViewportSize.X < 50 do task.wait() end menu() end -- the screen has no size for the first moment
-remote.OnClientEvent:Connect(function(what, d) if what == "load" then for k in pairs(save) do if d[k] ~= nil then save[k] = d[k] end end if started then if mode == "menu" then menu(true) end else start() end end end)
+remote.OnClientEvent:Connect(function(what, d) if what == "race" then race.n, race.day, race.top, race.best = d.n, d.day, d.top, d.best if race.page and (mode == "menu" or mode == "won") then racePage(race.page == "done") end return end if what == "load" then for k in pairs(save) do if d[k] ~= nil then save[k] = d[k] end end if started then if mode == "menu" then menu(true) end else start() end end end)
 task.delay(6, start)
-if _G.SkyTest then _G.SkyTest({ C = C, view = view, I = I, joy = joy, save = save, get = function() return G, mode, film end, go = function(n, f) go(n, f) end, tick = tick, menu = function() menu() end, missions = missions, tapes = tapes, workshop = workshop, stage = stage, film = function(v) film = v end, pause = function() pause() end, choose = function() choose() end, ending = function() ending() end }) end -- only the tests use this
+if _G.SkyTest then _G.SkyTest({ C = C, view = view, I = I, joy = joy, save = save, get = function() return G, mode, film end, go = function(n, f, r) go(n, f, r) end, tick = tick, menu = function() menu() end, missions = missions, race = race, racePage = function(d) racePage(d) end, tapes = tapes, workshop = workshop, stage = stage, film = function(v) film = v end, pause = function() pause() end, choose = function() choose() end, ending = function() ending() end }) end -- only the tests use this

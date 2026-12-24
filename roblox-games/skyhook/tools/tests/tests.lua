@@ -91,6 +91,12 @@ if #MISSIONS > 1 then
 	env.task.spawn(function() SK.menu() end) run(0.6) SK.missions() DUMP("p-missions") SK.tapes() DUMP("p-tapes") SK.save.jobs = { "0.0", "0.1", "1.0", "2.2", "2.0" } SK.save.gear = { "vest" } SK.workshop(SK.missions) DUMP("p-workshop") run(0.2)
 	env.task.spawn(function() SK.go(6, true) end) run(0.6) SK.pause() DUMP("p-pause") SK.choose() DUMP("p-choice") run(0.2)
 	env.task.spawn(function() SK.go(7, true) end) run(0.6) SK.ending() run(3) DUMP("p-ending") run(40) DUMP("p-theend") errors()
+	env.task.spawn(function() SK.menu() end) run(0.6) SK.racePage() DUMP("p-race") run(0.2)
+	local sky = get("ReplicatedStorage").Skyhook
+	M.fire(sky.OnServerEvent, M.me, "raced", 40) run(1) check(SK.race.best == nil, "a race time without a race doesn't count")
+	M.fire(sky.OnServerEvent, M.me, "race") run(5, 0.1) M.fire(sky.OnServerEvent, M.me, "raced", 60) run(1) check(SK.race.best == nil, "a race can't be longer than it really took")
+	M.fire(sky.OnServerEvent, M.me, "race") run(64, 0.25) M.fire(sky.OnServerEvent, M.me, "raced", 61.27) run(2) check(SK.race.best == 61.27 and #SK.race.top == 1 and SK.race.top[1][2] == 61.27, "a real race time is on today's list")
+	SK.racePage(true) DUMP("p-raced") env.task.spawn(function() SK.go(SK.race.n, true, true) end) run(1) check(SK.race.on, "the race starts") env.task.spawn(function() SK.menu() end) run(0.5)
 	-- the server doesn't believe nonsense
 	M.fire(get("ReplicatedStorage").Skyhook.OnServerEvent, M.me, "save", { open = 99, gear = { "vest", "line" }, jobs = { "0.0", "9.9" }, stars = { 9, 9, 9 }, tapes = { "x" }, diff = "god" }) M.clock += 1
 	M.fire(get("ReplicatedStorage").Skyhook.OnServerEvent, M.me, "save", "rubbish") env.task.spawn(function() M.closing() end) run(1)
