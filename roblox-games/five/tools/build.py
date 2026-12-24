@@ -1,0 +1,28 @@
+"""Builds each of the five games into <game>/<Name>.rbxlx. Usage: python3 roblox-games/five/tools/build.py [game]"""
+import pathlib, sys
+from xml.sax.saxutils import escape
+R = pathlib.Path(__file__).resolve().parent.parent
+G = {"cake": ("DontDropTheCake", 14.2, "cfe6ff", 2.7), "slice": ("LastSlice", 15.5, "ffd9b8", 2.6), "floor": ("OneMoreFloor", 14, "cfd6ff", 2.2), "boss": ("BossForADay", 17.6, "ff9e78", 2.4), "giant": ("SleepingGiant", 5.9, "c9b8ff", 2.2)}
+ref = 0
+def item(cls, name, props="", kids=""):
+    global ref; ref += 1
+    return f'<Item class="{cls}" referent="RBX{ref:08X}"><Properties><string name="Name">{escape(name)}</string>{props}</Properties>{kids}</Item>'
+src = lambda p: '<ProtectedString name="Source"><![CDATA[' + p.read_text().replace("]]>", "]]]]><![CDATA[>") + "]]></ProtectedString>"
+num = lambda n, v: f'<float name="{n}">{v}</float>'
+color = lambda n, h: f'<Color3 name="{n}">' + "".join(f"<{c}>{int(h[i:i+2],16)/255:.4f}</{c}>" for c, i in (("R", 0), ("G", 2), ("B", 4))) + "</Color3>"
+def build(g):
+    name, clock, sky, bright = G[g]; d, c = R / g, R / "common"
+    tod = f"{int(clock):02d}:{int(clock % 1 * 60):02d}:00"
+    doc = "".join([
+        item("Workspace", "Workspace", '<bool name="StreamingEnabled">false</bool>' + num("FallenPartsDestroyHeight", -400)),
+        item("Lighting", "Lighting", f'<token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">{tod}</string>' + num("Brightness", bright) + num("EnvironmentDiffuseScale", .7) + num("EnvironmentSpecularScale", .8) + num("ShadowSoftness", .25) + color("Ambient", "8d88a2") + color("OutdoorAmbient", "a8b4cc"),
+             item("Atmosphere", "Atmosphere", num("Density", .26) + num("Offset", .2) + num("Haze", 1.2) + num("Glare", .2) + color("Color", sky) + color("Decay", "7a8fd0"))
+             + item("ColorCorrectionEffect", "Colour", num("Saturation", .16) + num("Contrast", .1)) + item("BloomEffect", "Bloom", num("Intensity", .5) + num("Size", 26) + num("Threshold", 1.4)) + item("SunRaysEffect", "Rays", num("Intensity", .08) + num("Spread", .8))),
+        item("ReplicatedStorage", "ReplicatedStorage", "", item("Folder", "Shared", "", item("ModuleScript", "Kit", src(c / "Kit.lua")) + item("ModuleScript", "UI", src(c / "UI.lua")) + item("ModuleScript", "Data", src(d / "Data.lua")))),
+        item("ServerScriptService", "ServerScriptService", "", item("Folder", "Server", "", item("ModuleScript", "Base", src(c / "Base.lua")) + item("Script", "Main", src(d / "Main.server.lua")))),
+        item("Players", "Players", num("RespawnTime", 2)),
+        item("StarterPlayer", "StarterPlayer", num("CameraMaxZoomDistance", 60), item("StarterPlayerScripts", "StarterPlayerScripts", "", item("LocalScript", "Client", src(d / "Client.client.lua")))),
+    ])
+    out = '<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">' + doc + "</roblox>"
+    (d / f"{name}.rbxlx").write_text(out); print(name, len(out), "bytes")
+for g in sys.argv[1:] or [k for k in G if (R / k / "Main.server.lua").exists()]: build(g)
