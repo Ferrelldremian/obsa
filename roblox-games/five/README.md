@@ -51,3 +51,8 @@ Added later the same day, on Roblox as private games (making them public was ref
 - `common/UI.lua`: things added after the start are now the right size on phones at once. That changes every game, so look at one or two older ones before publishing
 - `node tests/tower.mjs <same folder>` measures every jump in 250 towers of Slime Rising
 - Not played inside Roblox yet, and not with real people. After the first publish by hand, add their ids to `roblox-new-games-publish.yml`
+
+## Checked on 25 December (not published yet)
+- `../tools/sim/shots.mjs` draws all 22 games and their menus without Roblox, at any screen size. On a phone held upright the score box covered QUESTS and the numbers in most games: `fit` in `common/UI.lua` now moves whatever a game shows along the top to under the corner buttons, and the corner buttons are bigger on phones
+- FISH BOOK, PLACES and START WAVE had two UIScales (one for size, one for the press effect), so their size was wrong: `UI.scaled` now uses the one that is there
+- The six party games are on main now. They have no Roblox place yet
