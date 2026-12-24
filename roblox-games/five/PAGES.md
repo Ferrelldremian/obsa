@@ -88,7 +88,8 @@ Run to one, copy its pose or end up in the slime. Last one standing wins.
 🔑 Codes: DREX, MYGAMES
 
 ## Don't Drop the Cake
-🎂 Carry a wobbly cake as far as you dare.
+🎂 Take a wobbly cake to the glowing house.
+Turn slowly, or it falls!
 🔑 Codes: DREX, MYGAMES
 
 ## Last Slice
