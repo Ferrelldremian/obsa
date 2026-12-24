@@ -32,7 +32,7 @@ function D.fuel(l) return 6 + l * 1.7 end -- seconds of fuel
 function D.turn(l) return 42 + l * 7 end
 function D.pay(h) return h * 0.12 + (h / 100) ^ 1.55 end
 D.CFG = {
-	store = "Loo_v1", title = "ROCKET TOILET", how = "Hold FLUSH to fly up! Steer into the rings, dodge everything else, then buy a better toilet.", gift = 60, star = 150000, starName = "NEW PLUMBING: start again from the ground", board = "Highest", show = { "Highest", "Flights", "Stars" },
+	store = "Loo_v1", music = { 1842285773, 1835450912 }, title = "ROCKET TOILET", how = "Hold FLUSH to fly up! Steer into the rings, dodge everything else, then buy a better toilet.", gift = 60, star = 150000, starName = "NEW PLUMBING: start again from the ground", board = "Highest", show = { "Highest", "Flights", "Stars" },
 	upgrades = {
 		{ id = "fuel", n = "Bigger tank", d = "Fly for longer", icon = "⛽", max = 22, cost = 25, grow = 1.5 }, { id = "power", n = "Hotter curry", d = "Fly up faster", icon = "🌶", max = 22, cost = 30, grow = 1.52 },
 		{ id = "turn", n = "Wing flaps", d = "Steer quicker", icon = "🕊", max = 10, cost = 40, grow = 1.6 }, { id = "hull", n = "Hard seat", d = "Survive one more bump", icon = "🛡", max = 5, cost = 120, grow = 2.8 },

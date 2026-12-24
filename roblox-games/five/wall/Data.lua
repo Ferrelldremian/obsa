@@ -17,7 +17,7 @@ function D.speed(n) return math.min(70, 22 + n * 2.1) end
 function D.holes(n, alive) return math.max(1, math.min(4, math.ceil(alive * math.max(0.45, 1.05 - n * 0.045)))) end -- how many holes
 function D.room(n) return math.max(1, 3 - n // 6) end -- how many fit through one hole
 D.CFG = {
-	store = "Wall_v1", title = "WALL PANIC!", how = "A wall is coming! Run to a hole and copy its pose, or end up in the slime.", gift = 60, star = 30000, starName = "GOLD MEDAL: start again as a beginner", board = "Best", show = { "Best", "Wins", "Stars" },
+	store = "Wall_v1", music = { 1842172845, 1846743916 }, title = "WALL PANIC!", how = "A wall is coming! Run to a hole and copy its pose, or end up in the slime.", gift = 60, star = 30000, starName = "GOLD MEDAL: start again as a beginner", board = "Best", show = { "Best", "Wins", "Stars" },
 	upgrades = {
 		{ id = "feet", n = "Fast feet", d = "Run to the hole quicker", icon = "🏃", max = 10, cost = 45, grow = 1.6 }, { id = "bend", n = "Bendy", d = "Holes forgive you a bit more", icon = "🤸", max = 6, cost = 90, grow = 2 },
 		{ id = "helmet", n = "Hard hat", d = "Chance to survive one wall each game", icon = "⛑", max = 8, cost = 80, grow = 1.75 }, { id = "pay", n = "Prize money", d = "15% more coins for every wall", icon = "💰", max = 25, cost = 60, grow = 1.45 },

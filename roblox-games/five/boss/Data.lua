@@ -45,7 +45,7 @@ D.PLAN = {
 	{ id = "pet", n = "Pet skeleton", d = "Fights beside you", icon = "🦴" }, { id = "greed", n = "Pick pockets", d = "Heroes drop 25% more coins", icon = "💰" }, { id = "thorns", n = "Spiky back", d = "Heroes who hit you get hurt", icon = "🦔" },
 }
 D.CFG = {
-	store = "Boss_v1", title = "BOSS FOR A DAY", how = "YOU are the boss! Step on the red circle and beat the heroes", gift = 60, star = 45000, starName = "Become a bigger boss", board = "Best wave", show = { "Best wave", "Heroes", "Stars" },
+	store = "Boss_v1", music = { 1840660434, 1841105528 }, title = "BOSS FOR A DAY", how = "YOU are the boss! Step on the red circle and beat the heroes", gift = 60, star = 45000, starName = "Become a bigger boss", board = "Best wave", show = { "Best wave", "Heroes", "Stars" },
 	upgrades = {
 		{ id = "hp", n = "More health", d = "30 more health", icon = "❤️", max = 25, cost = 40, grow = 1.42 }, { id = "power", n = "More power", d = "All attacks do 10% more", icon = "👊", max = 25, cost = 45, grow = 1.45 },
 		{ id = "speed", n = "Bigger steps", d = "Walk faster", icon = "🦶", max = 10, cost = 60, grow = 1.6 }, { id = "heal", n = "Boss snacks", d = "Heal more between waves", icon = "🍗", max = 10, cost = 80, grow = 1.6 },

@@ -36,7 +36,7 @@ local function drawMap()
 	end
 end
 for i in ipairs(D.ZONES) do rows[i] = UI.btn(map, "", UI.GREEN, { Position = UDim2.fromOffset(20 + ((i - 1) % 2) * 264, 66 + math.floor((i - 1) / 2) * 90), Size = UDim2.fromOffset(254, 78) }, function() if level() >= D.ZONES[i].lv then UI.send("go", i) map.Visible = false UI.snd("whoosh", 0.7, 0.4) else UI.snd("thud", 1.4, 0.3) end end) end
-UI.scaled(UI.btn(UI.gui, "🗺 PLACES", hex("2f9fe0"), { Position = UDim2.fromOffset(10, 112), Size = UDim2.fromOffset(150, 46) }, function() drawMap() map.Visible = not map.Visible end))
+UI.scaled(UI.btn(UI.gui, "🗺 PLACES", hex("2f9fe0"), { Position = UDim2.fromOffset(10, 176), Size = UDim2.fromOffset(150, 46) }, function() drawMap() map.Visible = not map.Visible end))
 local gulp = UI.action("GULP!", -24, -150, 118, "b06bff", Enum.KeyCode.E, function(o) o.wait(24 - 1.4 * (UI.me and UI.me.up.gulp or 0)) UI.send("gulp") end)
 ---------------------------------------------------------------- the things to eat live on this screen only
 local folder = Instance.new("Folder") folder.Name = "Snacks" folder.Parent = workspace

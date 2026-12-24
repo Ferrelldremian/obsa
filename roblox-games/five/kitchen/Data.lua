@@ -32,7 +32,7 @@ D.BUGS = { -- pt: how much of a wave it uses up. bite: slices of cake
 function D.hp(w) return 1.12 ^ (w - 1) end
 function D.boss(w) if w % 10 ~= 0 then return nil end return 6 + (w // 10 - 1) % 3 + 1 end
 D.CFG = {
-	store = "Kitchen_v1", title = "KITCHEN DEFENCE!", how = "Bugs want your cake! Walk to a round plate and build machines to stop them.", gift = 60, star = 35000, starName = "HEAD CHEF: start again with an empty kitchen", board = "Best", show = { "Best", "Squashed", "Stars" },
+	store = "Kitchen_v1", music = { 1842214009, 1842173073 }, title = "KITCHEN DEFENCE!", how = "Bugs want your cake! Walk to a round plate and build machines to stop them.", gift = 60, star = 35000, starName = "HEAD CHEF: start again with an empty kitchen", board = "Best", show = { "Best", "Squashed", "Stars" },
 	upgrades = {
 		{ id = "power", n = "Hotter machines", d = "All your machines hit 6% harder", icon = "🔥", max = 25, cost = 60, grow = 1.45 }, { id = "start", n = "Full cupboard", d = "Start with 20 more crumbs", icon = "🍪", max = 10, cost = 70, grow = 1.65 },
 		{ id = "swat", n = "Heavy spatula", d = "Your own swats hit much harder", icon = "🍳", max = 15, cost = 50, grow = 1.5 }, { id = "crumb", n = "Tidy chef", d = "5% more crumbs for every bug", icon = "🧹", max = 10, cost = 90, grow = 1.7 },

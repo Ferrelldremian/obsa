@@ -108,7 +108,7 @@ function D.reach(l, pull) return D.wide(l) * 0.5 + 8.5 + pull * 0.8 end
 D.FORMS = { { 1, "Crumb" }, { 6, "Nibbler" }, { 13, "Muncher" }, { 22, "Gobbler" }, { 33, "Devourer" }, { 46, "Monster" }, { 60, "Titan" }, { 76, "World Eater" }, { 96, "Star Eater" } }
 function D.form(l) local n = "Crumb" for _, f in ipairs(D.FORMS) do if l >= f[1] then n = f[2] end end return n end
 D.CFG = {
-	store = "Hole_v1", title = "MY PET BLACK HOLE", how = "Walk near things and your pet eats them. The bigger it gets, the bigger it eats!", gift = 60, star = 60000, starName = "SUPERNOVA: start again as a crumb", board = "Eaten", show = { "Level", "Eaten", "Stars" },
+	store = "Hole_v1", music = { 1845742740, 1837710635 }, title = "MY PET BLACK HOLE", how = "Walk near things and your pet eats them. The bigger it gets, the bigger it eats!", gift = 60, star = 60000, starName = "SUPERNOVA: start again as a crumb", board = "Eaten", show = { "Level", "Eaten", "Stars" },
 	upgrades = {
 		{ id = "pull", n = "Stronger pull", d = "Eats from further away", icon = "🧲", max = 15, cost = 30, grow = 1.5 }, { id = "belly", n = "Hungrier", d = "10% more growth from every bite", icon = "😋", max = 25, cost = 40, grow = 1.42 },
 		{ id = "bite", n = "Bigger bites", d = "Eats more things at once", icon = "👄", max = 6, cost = 150, grow = 2.6 }, { id = "legs", n = "Quick legs", d = "You run faster", icon = "🏃", max = 12, cost = 40, grow = 1.55 },

@@ -29,7 +29,7 @@ function D.land(stop) return (stop % #D.LANDS) + 1 end
 function D.speed(heat, wheels) return (10 + heat * 0.3) * (1 - math.min(0.5, wheels * 0.13)) end -- metres each second
 function D.storm(dist) return 19 + dist / 1000 * 1.5 end
 D.CFG = {
-	store = "Train_v1", title = "STORM TRAIN", how = "Feed the fire to outrun the storm. Fix everything that breaks. Work together!", gift = 60, star = 25000, starName = "GOLDEN TICKET: ride again from zero", board = "Best", show = { "Best", "Stations", "Stars" },
+	store = "Train_v1", music = { 1835450977, 1842175759 }, title = "STORM TRAIN", how = "Feed the fire to outrun the storm. Fix everything that breaks. Work together!", gift = 60, star = 25000, starName = "GOLDEN TICKET: ride again from zero", board = "Best", show = { "Best", "Stations", "Stars" },
 	upgrades = {
 		{ id = "arms", n = "Big shovel", d = "Each load of coal burns hotter", icon = "🔥", max = 15, cost = 40, grow = 1.45 }, { id = "feet", n = "Quick feet", d = "You run faster", icon = "🏃", max = 12, cost = 40, grow = 1.5 },
 		{ id = "tools", n = "Better tools", d = "Fix things with fewer hits", icon = "🔧", max = 3, cost = 250, grow = 3.4 }, { id = "pay", n = "Ticket seller", d = "15% more pay at every station", icon = "🎫", max = 25, cost = 60, grow = 1.45 },

@@ -40,6 +40,8 @@ function M.shape(q, k, put)
 		end
 	end
 end
+-- how good a player is, from every coin ever earned: level, coins where it began, coins for the next one
+function M.level(e) local l = math.floor((e / 40) ^ (1 / 2.2) + 1e-6) + 1 return l, 40 * (l - 1) ^ 2.2, 40 * l ^ 2.2 end
 -- scenery: never moves
 function M.static(list, cf, k, parent, solid)
 	local m = Instance.new("Model")

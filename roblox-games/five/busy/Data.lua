@@ -21,7 +21,7 @@ D.PLACES = { -- a new workplace every week
 }
 function D.streak(t) return 1 + math.min(4, math.floor(t / 3.5) * 0.5) end -- the longer you dare, the more it pays
 D.CFG = {
-	store = "Busy_v1", title = "LOOK BUSY!", how = "HOLD the button to have fun at work. LET GO before the boss sees you!", gift = 60, star = 30000, starName = "PROMOTION: start again as a new worker", board = "Best", show = { "Best", "Caught", "Stars" },
+	store = "Busy_v1", music = { 1842173073, 1839181181 }, title = "LOOK BUSY!", how = "HOLD the button to have fun at work. LET GO before the boss sees you!", gift = 60, star = 30000, starName = "PROMOTION: start again as a new worker", board = "Best", show = { "Best", "Caught", "Stars" },
 	upgrades = {
 		{ id = "fast", n = "Quick hands", d = "Hide your fun 8% faster", icon = "🖐", max = 8, cost = 60, grow = 1.75 }, { id = "fun", n = "Fun lover", d = "15% more fun every second", icon = "🎉", max = 25, cost = 50, grow = 1.45 },
 		{ id = "excuse", n = "Good excuses", d = "Keep more of your fun when caught", icon = "🙊", max = 8, cost = 80, grow = 1.7 }, { id = "throw", n = "Paper aim", d = "Throw paper balls more often", icon = "📄", max = 8, cost = 60, grow = 1.6 },

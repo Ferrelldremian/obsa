@@ -40,7 +40,7 @@ function D.where(q, t) -- where a moving thing is at time t: a place, and which 
 	local a = math.sin(k * 6.283) return Vector3.new(a * 15, 4 + a * a * 3.4, z), 1
 end
 D.CFG = {
-	store = "Cake_v1", title = "DON'T DROP THE CAKE", how = "Take a cake to the glowing house. Turn slowly or it falls!", gift = 60, star = 60000, starName = "Open a new bakery",
+	store = "Cake_v1", music = { 1835450912, 1835450413 }, title = "DON'T DROP THE CAKE", how = "Take a cake to the glowing house. Turn slowly or it falls!", gift = 60, star = 60000, starName = "Open a new bakery",
 	board = "Layers", show = { "Delivered", "Stars" },
 	upgrades = {
 		{ id = "hands", n = "Steady hands", d = "The cake sways less", icon = "🤲", max = 15, cost = 40, grow = 1.5 },

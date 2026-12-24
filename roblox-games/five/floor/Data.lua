@@ -24,7 +24,7 @@ D.LOOT = {
 	{ n = "crown", v = 16, m = { { "c", 0, 0, 0, 2.4, 1, 2.4, "ffc21f", 0, 0, 0, "m" }, { "k", 0.9, 1, 0, 0.7, 1.2, 0.7, "ffc21f" }, { "k", -0.9, 1, 0, 0.7, 1.2, 0.7, "ffc21f" }, { "k", 0, 1, 0.9, 0.7, 1.2, 0.7, "ffc21f" }, { "k", 0, 1, -0.9, 0.7, 1.2, 0.7, "ffc21f" }, { "s", 0, 0.1, -1.2, 0.6, 0.6, 0.4, "ff3b5c" } } },
 }
 D.CFG = {
-	store = "Floor_v1", title = "ONE MORE FLOOR", how = "Walk into a lift. Grab loot, and get back before the doors shut!", gift = 60, star = 40000, starName = "Build a new tower", board = "Best floor", show = { "Best floor", "Cashed", "Stars" },
+	store = "Floor_v1", music = { 1837500112, 1840539535 }, title = "ONE MORE FLOOR", how = "Walk into a lift. Grab loot, and get back before the doors shut!", gift = 60, star = 40000, starName = "Build a new tower", board = "Best floor", show = { "Best floor", "Cashed", "Stars" },
 	upgrades = {
 		{ id = "legs", n = "Fast legs", d = "Run faster", icon = "👟", max = 15, cost = 40, grow = 1.5 }, { id = "bag", n = "Bigger bag", d = "Carry 4 more things from each floor", icon = "🎒", max = 12, cost = 50, grow = 1.6 },
 		{ id = "time", n = "Slow doors", d = "2 more seconds on every floor", icon = "⏱️", max = 10, cost = 80, grow = 1.7 }, { id = "eye", n = "Sharp eyes", d = "Find better loot", icon = "💎", max = 15, cost = 70, grow = 1.55 },

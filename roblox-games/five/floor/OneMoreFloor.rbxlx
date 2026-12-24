@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000027"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX0000002C"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">14:00:00</string><float name="Brightness">2.2</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000028"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>0.8118</R><G>0.8392</G><B>1.0000</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000029"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX0000002A"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX0000002B"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000031"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000030"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX0000002D"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000029"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX0000002E"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">14:00:00</string><float name="Brightness">2.2</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX0000002A"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>0.8118</R><G>0.8392</G><B>1.0000</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX0000002B"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX0000002C"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX0000002D"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000034"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000033"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX0000002F"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
 -- One shape: { kind, x, y, z, width, height, depth, colour, turnX, turnY, turnZ, look }
 -- kind: b block, c cylinder (stands up), s ball or egg, k pyramid, t ring. look: a letter from LOOK below
 local M = {}
@@ -40,6 +40,8 @@ function M.shape(q, k, put)
 		end
 	end
 end
+-- how good a player is, from every coin ever earned: level, coins where it began, coins for the next one
+function M.level(e) local l = math.floor((e / 40) ^ (1 / 2.2) + 1e-6) + 1 return l, 40 * (l - 1) ^ 2.2, 40 * l ^ 2.2 end
 -- scenery: never moves
 function M.static(list, cf, k, parent, solid)
 	local m = Instance.new("Model")
@@ -63,10 +65,11 @@ function M.stick(list, to, off, k, parent, paint)
 	return out
 end
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002E"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000030"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
 local Players, RS, TS, UIS, Sounds = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("TweenService"), game:GetService("UserInputService"), game:GetService("SoundService")
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local hex = Kit.hex
+local PETS = require(script.Parent:WaitForChild("Pets"))
 local me = Players.LocalPlayer
 local UI = { on = {}, me = nil, hex = hex }
 local remote
@@ -107,6 +110,10 @@ function UI.btn(parent, text, c, props, f)
 	props.Text, props.BackgroundColor3, props.AutoButtonColor = text, c, true
 	local b = pad(round(new("TextButton", parent, props), 14), 0.2, 0.08)
 	new("UIGradient", b, { Color = ColorSequence.new(WHITE, Color3.new(0.76, 0.74, 0.84)), Rotation = 90 })
+	local k = new("UIScale", b)
+	local function to(v) TS:Create(k, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Scale = v }):Play() end
+	b.MouseEnter:Connect(function() to(1.05) end) b.MouseLeave:Connect(function() to(1) end)
+	b.MouseButton1Down:Connect(function() to(0.92) end) b.MouseButton1Up:Connect(function() to(1) end)
 	b.Activated:Connect(function() UI.snd("click", 1, 0.5) f() end)
 	return b
 end
@@ -121,13 +128,14 @@ function UI.big(t, s, c, secs)
 	bigN += 1
 	local n = bigN
 	bigL.Text, bigL.TextColor3, bigL.Visible, subL.Text, subL.Visible = t, c and hex(c) or WHITE, true, s or "", s ~= nil
-	bigL.Rotation = -7
+	bigL.Rotation, bigL.Size = -7, pos(560, 52)
+	TS:Create(bigL, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Size = pos(760, 76) }):Play()
 	TS:Create(bigL, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Rotation = 0 }):Play()
 	task.delay(secs or 2, function() if n == bigN then bigL.Visible, subL.Visible = false, false end end)
 end
 function UI.tip(t) tipL.Visible = t ~= nil and t ~= "" if t then tipL.Text = t end end
 function UI.cost(u, l) return math.floor(u.cost * u.grow ^ l / 5 + 0.5) * 5 end
-local TABS = { { "UPGRADES", "ffb52e" }, { "LOOKS", "ff7aa8" }, { "QUESTS", "3fcf74" }, { "BEST", "4b8dff" } }
+local TABS = { { "UPGRADES", "ffb52e" }, { "LOOKS", "ff7aa8" }, { "QUESTS", "3fcf74" }, { "BEST", "4b8dff" }, { "PETS", "ff8a4b" }, { "TROPHIES", "d9a21f" }, { "GIFTS", "a05cff" } }
 local function row(i, h, c) return edge(round(new("Frame", body, { LayoutOrder = i, Size = UDim2.new(1, -14, 0, h or 66), BackgroundColor3 = c or CARD }), 12)) end
 local function txt(p, t, x, y, w, h, c, props) props = props or {} props.Position, props.Size, props.Text, props.TextColor3, props.TextXAlignment = pos(x, y), pos(w, h), t, c or WHITE, props.TextXAlignment or Enum.TextXAlignment.Left return new("TextLabel", p, props) end
 local bodyF = Enum.Font.GothamBold
@@ -143,15 +151,15 @@ function UI.draw()
 			txt(f, u.icon, 10, 12, 42, 42)
 			txt(f, u.n, 62, 8, 250, 25)
 			txt(f, u.d, 62, 36, 285, 19, hex("d9cfff"), { Font = bodyF })
-			txt(f, l >= u.max and "MAX" or l .. " / " .. u.max, 352, 21, 76, 24, hex("ffe45c"), { TextXAlignment = Enum.TextXAlignment.Center })
+			txt(f, l >= u.max and "MAX" or l .. " / " .. u.max, 472, 21, 76, 24, hex("ffe45c"), { TextXAlignment = Enum.TextXAlignment.Center })
 			local can = l < u.max and s.coins >= c
-			UI.btn(f, l >= u.max and "DONE" or "💰 " .. UI.nice(c), can and GREEN or hex("5a5070"), { Position = pos(438, 11), Size = pos(134, 44) }, function() if can then UI.send("buy", u.id) else UI.snd("thud", 1.4, 0.3) end end)
+			UI.btn(f, l >= u.max and "DONE" or "💰 " .. UI.nice(c), can and GREEN or hex("5a5070"), { Position = pos(558, 11), Size = pos(134, 44) }, function() if can then UI.send("buy", u.id) else UI.snd("thud", 1.4, 0.3) end end)
 		end
 		local f, n = row(99, 74, hex("5a3f9a")), s.st.Stars or 0
 		txt(f, "⭐", 10, 16, 42, 42)
 		txt(f, cfg.starName .. (n > 0 and "  ⭐" .. n or ""), 62, 8, 360, 25, hex("ffe45c"))
 		txt(f, ("Start over with coins x%.1f for ever"):format(1.5 + n * 0.5), 62, 38, 360, 19, hex("e6dcff"), { Font = bodyF })
-		UI.btn(f, UI.sure and "SURE?" or "💰 " .. UI.nice(s.star), s.coins >= s.star and HOT or hex("5a5070"), { Position = pos(438, 14), Size = pos(134, 46) }, function() if s.coins < s.star then UI.snd("thud", 1.4, 0.3) elseif UI.sure then UI.sure = nil UI.send("star") else UI.sure = true UI.draw() task.delay(4, function() UI.sure = nil UI.draw() end) end end)
+		UI.btn(f, UI.sure and "SURE?" or "💰 " .. UI.nice(s.star), s.coins >= s.star and HOT or hex("5a5070"), { Position = pos(558, 14), Size = pos(134, 46) }, function() if s.coins < s.star then UI.snd("thud", 1.4, 0.3) elseif UI.sure then UI.sure = nil UI.send("star") else UI.sure = true UI.draw() task.delay(4, function() UI.sure = nil UI.draw() end) end end)
 	elseif tab == 2 then
 		for i, q in ipairs(cfg.looks) do
 			local f = row(i)
@@ -159,24 +167,79 @@ function UI.draw()
 			txt(f, q.n, 70, 8, 300, 25)
 			txt(f, q.d or "", 70, 36, 340, 19, hex("d9cfff"), { Font = bodyF })
 			local own = s.looks[i]
-			UI.btn(f, s.look == i and "WEARING" or own and "WEAR" or "💰 " .. UI.nice(q.price), s.look == i and hex("7d5cff") or (own or s.coins >= q.price) and GREEN or hex("5a5070"), { Position = pos(438, 11), Size = pos(134, 44) }, function() UI.send("look", i) end)
+			UI.btn(f, s.look == i and "WEARING" or own and "WEAR" or "💰 " .. UI.nice(q.price), s.look == i and hex("7d5cff") or (own or s.coins >= q.price) and GREEN or hex("5a5070"), { Position = pos(558, 11), Size = pos(134, 44) }, function() UI.send("look", i) end)
 		end
 	elseif tab == 3 then
-		txt(row(0, 40, INK), ("Day %d in a row. Come back tomorrow for a bigger gift!"):format(s.days), 12, 9, 560, 22, hex("ffe45c"))
+		txt(row(0, 40, INK), ("Day %d in a row. Come back tomorrow for a bigger gift!"):format(s.days), 12, 9, 690, 22, hex("ffe45c"))
 		for i, q in ipairs(s.q) do
 			local f = row(i)
 			txt(f, q[1], 14, 8, 400, 25)
 			local b = round(new("Frame", f, { Position = pos(14, 42), Size = pos(400, 12), BackgroundColor3 = INK }), 6)
 			round(new("Frame", b, { Size = UDim2.fromScale(math.clamp(q[2] / q[3], 0, 1), 1), BackgroundColor3 = GREEN }), 6)
-			txt(f, q[2] >= q[3] and "DONE ✔" or "💰 " .. q[4], 438, 20, 134, 26, q[2] >= q[3] and GREEN or hex("ffe45c"), { TextXAlignment = Enum.TextXAlignment.Center })
+			txt(f, q[2] >= q[3] and "DONE ✔" or "💰 " .. q[4], 558, 20, 134, 26, q[2] >= q[3] and GREEN or hex("ffe45c"), { TextXAlignment = Enum.TextXAlignment.Center })
 		end
+	elseif tab == 5 then
+		txt(row(0, 40, INK), "A pet follows you and earns more coins. You keep it for ever, even with a new star.", 12, 9, 690, 22, hex("ffe45c"))
+		for i, q in ipairs(PETS) do
+			local f, own = row(i), s.pets[i]
+			local c = math.floor(cfg.star * q.f / 10 + 0.5) * 10
+			round(new("Frame", f, { Position = pos(8, 7), Size = pos(52, 52), BackgroundColor3 = hex(q.art[1][8]) }), 14)
+			txt(f, q.icon, 14, 13, 40, 40)
+			txt(f, q.n, 74, 8, 300, 25)
+			txt(f, ("+%d%% coins"):format(q.plus), 74, 36, 300, 19, hex("8dff7a"), { Font = bodyF })
+			UI.btn(f, s.pet == i and "REST" or own and "TAKE" or "💰 " .. UI.nice(c), s.pet == i and hex("7d5cff") or (own or s.coins >= c) and GREEN or hex("5a5070"), { Position = pos(558, 11), Size = pos(134, 44) }, function() if own or s.coins >= c then UI.send("pet", s.pet == i and 0 or i) else UI.snd("thud", 1.4, 0.3) end end)
+		end
+	elseif tab == 6 then
+		for i, t in ipairs(UI.trophies()) do
+			local f = row(i, 66, t.can and hex("6a4a1f") or nil)
+			txt(f, t.max and "👑" or ({ "🥉", "🥈", "🥇", "🏆", "💎" })[t.i], 12, 12, 42, 42)
+			txt(f, t.text, 66, 8, 430, 24)
+			local b = round(new("Frame", f, { Position = pos(66, 42), Size = pos(400, 12), BackgroundColor3 = INK }), 6)
+			round(new("Frame", b, { Size = UDim2.fromScale(math.clamp(t.have / t.need, 0, 1), 1), BackgroundColor3 = hex("ffc92f") }), 6)
+			txt(f, UI.nice(math.min(t.have, t.need)) .. "/" .. UI.nice(t.need), 474, 36, 78, 20, hex("d9cfff"), { TextXAlignment = Enum.TextXAlignment.Center })
+			UI.btn(f, t.max and "ALL DONE" or "💰 " .. UI.nice(t.pay), t.can and GREEN or hex("5a5070"), { Position = pos(558, 11), Size = pos(134, 44) }, function() if t.can then UI.send("trophy", t.k) else UI.snd("thud", 1.4, 0.3) end end)
+		end
+	elseif tab == 7 then
+		local f = row(1, 74)
+		local left = UI.freeAt and math.max(0, UI.freeAt - os.clock())
+		txt(f, "🎁", 10, 14, 46, 46) txt(f, "Present for playing", 68, 10, 400, 26)
+		txt(f, not left and "You opened them all today. More next time!" or left > 0 and ("Next one in %d:%02d (%d of 5)"):format(left // 60, left % 60, s.free) or "Ready! Open it now", 68, 42, 440, 20, hex("d9cfff"), { Font = bodyF })
+		if left then UI.btn(f, left > 0 and "WAIT" or "OPEN", left > 0 and hex("5a5070") or GREEN, { Position = pos(558, 14), Size = pos(134, 46) }, function() UI.send("free") end) end
+		f = row(2, 74)
+		txt(f, "🔑", 10, 14, 46, 46) txt(f, "Secret code", 68, 24, 170, 26)
+		local box = pad(round(new("TextBox", f, { Position = pos(250, 14), Size = pos(290, 46), BackgroundColor3 = INK, Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = WHITE, PlaceholderText = "type it here", Text = UI.typed or "", ClearTextOnFocus = false }), 12), 0.2, 0.05)
+		box:GetPropertyChangedSignal("Text"):Connect(function() UI.typed = box.Text end)
+		UI.btn(f, "USE", GREEN, { Position = pos(558, 14), Size = pos(134, 46) }, function() UI.send("code", box.Text) end)
+		f = row(3)
+		txt(f, "👫", 10, 12, 42, 42) txt(f, "Friend bonus", 68, 8, 400, 25) txt(f, "10% more coins for every friend who plays with you, up to 30%", 68, 36, 480, 19, hex("d9cfff"), { Font = bodyF })
+		txt(f, ("+%d%%"):format(math.min(3, s.friends or 0) * 10), 558, 20, 134, 26, hex("8dff7a"), { TextXAlignment = Enum.TextXAlignment.Center })
+		f = row(4)
+		txt(f, "💰", 10, 12, 42, 42) txt(f, "Everything together", 68, 8, 400, 25) txt(f, "Stars, your pet and your friends", 68, 36, 480, 19, hex("d9cfff"), { Font = bodyF })
+		txt(f, ("x%.2f"):format(s.mult or 1), 558, 20, 134, 26, hex("ffe45c"), { TextXAlignment = Enum.TextXAlignment.Center })
 	else
-		for i, e in ipairs(UI.top or {}) do local f = row(i, 42) txt(f, i .. ". " .. e[1], 14, 9, 380, 24, i == 1 and hex("ffe45c") or WHITE) txt(f, UI.nice(e[2]), 400, 9, 170, 24, HOT, { TextXAlignment = Enum.TextXAlignment.Right }) end
+		for i, e in ipairs(UI.top or {}) do local f = row(i, 42) txt(f, i .. ". " .. e[1], 14, 9, 380, 24, i == 1 and hex("ffe45c") or WHITE) txt(f, UI.nice(e[2]), 520, 9, 170, 24, HOT, { TextXAlignment = Enum.TextXAlignment.Right }) end
 		if #(UI.top or {}) == 0 then txt(row(1, 42), "Nobody yet. Be the first!", 14, 9, 500, 24) end
 	end
 	body.CanvasPosition = keep
 end
-function UI.open(n) tab = n or tab or 1 panel.Visible = true for i, b in ipairs(UI.tabs) do b.BackgroundTransparency = i == tab and 0 or 0.55 end body.CanvasPosition = Vector2.zero UI.draw() end
+function UI.trophies() -- the same ladder that the server uses
+	local l, seen, s = {}, {}, UI.me
+	for _, t in ipairs(cfg.quests) do
+		if s and not seen[t[1]] then
+			seen[t[1]] = true
+			local T = { { 5, 2 }, { 20, 5 }, { 60, 12 }, { 200, 30 }, { 600, 80 } }
+			local i = (s.tro[t[1]] or 0) + 1
+			local q = T[i] or T[#T]
+			local need = t[2] * q[1]
+			local text, n = t[3]:gsub("%f[%d]" .. t[2] .. "%f[%D]", tostring(need), 1)
+			if n == 0 then text = t[3] .. "  x" .. need end
+			local have = s.tot[t[1]] or 0
+			table.insert(l, { k = t[1], i = math.min(i, #T), text = text, need = need, have = have, pay = t[4] * q[2], max = T[i] == nil, can = T[i] ~= nil and have >= need })
+		end
+	end
+	return l
+end
+function UI.open(n) if not panel.Visible then panel.Position = UDim2.fromScale(0.5, 0.62) TS:Create(panel, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.52) }):Play() UI.snd("whoosh", 1.8, 0.15) end tab = n or tab or 1 panel.Visible = true for i, b in ipairs(UI.tabs) do b.BackgroundTransparency = i == tab and 0 or 0.55 end body.CanvasPosition = Vector2.zero UI.draw() end
 function UI.close() panel.Visible = false end
 function UI.isOpen() return panel.Visible end
 function UI.start(c)
@@ -184,7 +247,7 @@ function UI.start(c)
 	remote = RS:WaitForChild("Game")
 	gui = new("ScreenGui", me:WaitForChild("PlayerGui"), { Name = "Main", ResetOnSpawn = false, DisplayOrder = 5, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	UI.gui = gui
-	top = UI.scaled(new("Frame", gui, { Position = pos(10, 6), Size = pos(420, 110), BackgroundTransparency = 1 }))
+	top = UI.scaled(new("Frame", gui, { Position = pos(10, 6), Size = pos(420, 160), BackgroundTransparency = 1 }))
 	local chip = edge(round(new("Frame", top, { Size = pos(170, 44), BackgroundTransparency = 0.12 }), 22))
 	txt(chip, "💰", 10, 8, 28, 28)
 	UI.coinL = txt(chip, "0", 46, 7, 114, 30)
@@ -192,30 +255,126 @@ function UI.start(c)
 	UI.chipL = txt(UI.chip, "", 14, 8, 202, 28, nil, { TextXAlignment = Enum.TextXAlignment.Center })
 	UI.btn(top, "🛒 UPGRADES", HOT, { Position = pos(0, 52), Size = pos(170, 46) }, function() if panel.Visible then UI.close() else UI.open(1) end end)
 	UI.btn(top, "📋 QUESTS", hex("7d5cff"), { Position = pos(180, 52), Size = pos(150, 46) }, function() UI.open(3) end)
+	UI.dots = {}
+	for i, q in ipairs({ { "🐾", 5, "ff8a4b" }, { "🏆", 6, "d9a21f" }, { "🎁", 7, "a05cff" }, { "🎵", 0, "4b8dff" } }) do
+		local b = UI.btn(top, q[1], hex(q[3]), { Position = pos((i - 1) * 50, 106), Size = pos(44, 44) }, function() if q[2] == 0 then UI.setMute(not UI.muted) UI.send("mute", UI.muted) elseif panel.Visible and tab == q[2] then UI.close() else UI.open(q[2]) end end)
+		if q[2] == 0 then UI.muteB = b else UI.dots[q[2]] = round(new("Frame", b, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(1, -0.1), Size = pos(16, 16), BackgroundColor3 = UI.RED, Visible = false, ZIndex = 4 }), 8) end
+	end
+	local lv = edge(round(new("Frame", top, { Position = pos(204, 112), Size = pos(126, 32), BackgroundColor3 = INK, BackgroundTransparency = 0.12 }), 16))
+	UI.lvF = round(new("Frame", lv, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = hex("4bd0ff"), BackgroundTransparency = 0.25 }), 16)
+	UI.lvL = txt(lv, "LEVEL 1", 6, 5, 114, 22, nil, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
+	new("UIStroke", UI.lvL, { Thickness = 1.5, Color = INK })
 	sayL = UI.scaled(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.2, 0), Size = pos(620, 34), Visible = false, ZIndex = 20 }))
 	bigL = UI.scaled(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.32, 0), Size = pos(760, 76), Visible = false, ZIndex = 20 }))
 	subL = UI.scaled(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.4, 0), Size = pos(700, 32), Visible = false, ZIndex = 20 }))
 	tipL = UI.scaled(pad(round(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = pos(560, 42), Visible = false, BackgroundTransparency = 0.25 }), 20), 0.18, 0.04))
 	for _, l in ipairs({ sayL, bigL, subL }) do new("UIStroke", l, { Thickness = 3, Color = INK }) end
-	panel = UI.scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = pos(640, 470), Visible = false, ZIndex = 30, Active = true }), 20), WHITE, 0.6, 3))
+	panel = UI.scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = pos(760, 470), Visible = false, ZIndex = 30, Active = true }), 20), WHITE, 0.6, 3))
 	UI.tabs = {}
-	for i, t in ipairs(TABS) do UI.tabs[i] = UI.btn(panel, t[1], hex(t[2]), { Position = pos(18 + (i - 1) * 136, 14), Size = pos(128, 46) }, function() UI.open(i) end) end
-	UI.btn(panel, "X", UI.RED, { Position = pos(574, 14), Size = pos(48, 46) }, UI.close)
-	body = new("ScrollingFrame", panel, { Position = pos(18, 72), Size = pos(604, 382), BackgroundTransparency = 1, ScrollBarThickness = 8, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y })
+	for i, t in ipairs(TABS) do UI.tabs[i] = UI.btn(panel, t[1], hex(t[2]), { Position = pos(14 + (i - 1) * 97, 14), Size = pos(92, 44) }, function() UI.open(i) end) end
+	UI.btn(panel, "X", UI.RED, { Position = pos(697, 14), Size = pos(48, 44) }, UI.close)
+	body = new("ScrollingFrame", panel, { Position = pos(18, 72), Size = pos(724, 382), BackgroundTransparency = 1, ScrollBarThickness = 8, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y })
 	new("UIListLayout", body, { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
 	new("UIPadding", body, { PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3) })
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 	fit()
+	task.spawn(UI.dress)
 	remote.OnClientEvent:Connect(function(what, ...) if UI.on[what] then UI.on[what](...) end end)
 	task.spawn(function() for _ = 1, 8 do UI.send("hello") if UI.me then break end task.wait(1.5) end end)
 end
-function UI.on.me(s) local was = UI.me UI.me = s UI.coinL.Text = UI.nice(s.coins) if was and s.coins > was.coins then UI.snd("ping", 1.5, 0.2) end UI.draw() if UI.changed then UI.changed(s, was) end if not was and not s.seen and cfg.how then UI.send("seen") UI.big(cfg.title, cfg.how, "ffd23f", 6) end end
+function UI.on.me(s) local was = UI.me UI.me = s
+	if was and s.coins > was.coins then UI.snd("ping", 1.5, 0.2) end
+	UI.freeAt = s.freeIn and os.clock() + s.freeIn or nil
+	if not was then UI.setMute(s.mute) end
+	local l, a, b = Kit.level(s.st.Earned or 0)
+	UI.lvL.Text = "LEVEL " .. l
+	TS:Create(UI.lvF, TweenInfo.new(0.4), { Size = UDim2.fromScale(math.clamp(((s.st.Earned or 0) - a) / (b - a), 0.12, 1), 1) }):Play()
+	local can = false for _, t in ipairs(UI.trophies()) do can = can or t.can end
+	UI.dots[6].Visible = can
+	if not (panel.Visible and tab == 7 and was) then UI.draw() elseif was.free ~= s.free or was.coins ~= s.coins then UI.draw() end if UI.changed then UI.changed(s, was) end if not was and not s.seen and cfg.how then UI.send("seen") UI.big(cfg.title, cfg.how, "ffd23f", 6) end end
 function UI.on.top(l) UI.top = l UI.draw() end
 function UI.on.say(t, c) UI.say(t, c) end
 function UI.on.gift(d, n) UI.big("DAILY GIFT", ("Day %d: +%d coins"):format(d, n), "ffd23f", 3) UI.tune({ 1, 1.25, 1.5, 2 }) end
 function UI.on.quest(t, n) UI.say("Quest done: " .. t .. "  +" .. n, "8dff7a") UI.tune({ 1.2, 1.6, 2 }) end
 function UI.on.star(n) UI.close() UI.big("NEW STAR!", ("You now earn %.1f times the coins"):format(1 + n * 0.5), "ffd23f", 4) UI.tune({ 1, 1.25, 1.5, 1.75, 2 }) end
 function UI.on.bought(n) UI.snd("button", 1, 0.5) UI.tune({ 1.3, 1.7 }) end
+function UI.on.level(l, n) UI.big("LEVEL " .. l .. "!", "+" .. UI.nice(n) .. " coins", "4bd0ff", 2.4) UI.tune({ 1, 1.25, 1.5, 2, 2.5 }) local r = me.Character and me.Character:FindFirstChild("HumanoidRootPart") if r then UI.burst(r.Position + Vector3.new(0, 3, 0), 26, { "4bd0ff", "ffe45c", "ffffff" }, 26, 0.6, 1.2) end end
+function UI.on.newpet(i) UI.close() UI.big(PETS[i].icon .. " " .. PETS[i].n:upper() .. "!", ("Your new friend. +%d%% coins"):format(PETS[i].plus), "ffb52e", 3) UI.tune({ 1.2, 1.5, 1.8, 2.4 }) end
+function UI.on.trophy(i, n) UI.say("Trophy! +" .. UI.nice(n) .. " coins", "ffd23f") UI.tune({ 1, 1.25, 1.5, 2 }) end
+function UI.on.free(n) UI.say("Present opened! +" .. UI.nice(n) .. " coins", "ff9adf") UI.tune({ 1.2, 1.6, 2, 2.4 }) end
+function UI.on.code(ok, t) UI.say(t, ok and "8dff7a" or "ff8a8a") if ok then UI.typed = nil UI.tune({ 1.2, 1.6, 2 }) UI.draw() else UI.snd("thud", 1.3, 0.4) end end
+---------------------------------------------------------------- everything that makes a game feel alive: music, pets, dust, clouds and the opening curtain
+local music
+local fxPets = Instance.new("Folder") fxPets.Name = "Pets" fxPets.Parent = workspace
+function UI.setMute(v) UI.muted = v == true UI.muteB.BackgroundTransparency = v and 0.6 or 0 if music then TS:Create(music, TweenInfo.new(0.5), { Volume = v and 0 or 0.22 }):Play() end end
+function UI.dress()
+	local list, i = cfg.music or {}, 0
+	if #list > 0 then
+		music = new("Sound", Sounds, { Name = "Music", Volume = 0 })
+		local function go() i = i % #list + 1 music.SoundId = "rbxassetid://" .. list[i] music:Play() end
+		music.Ended:Connect(function() task.wait(1) go() end)
+		go()
+	end
+	if not workspace.Terrain:FindFirstChildOfClass("Clouds") then new("Clouds", workspace.Terrain, { Cover = 0.58, Density = 0.55, Color = hex("ffffff") }) end
+	pcall(function() local c = game:GetService("TextChatService"):WaitForChild("ChatWindowConfiguration", 5) c.VerticalAlignment, c.HeightScale = Enum.VerticalAlignment.Bottom, 0.6 end) -- the chat makes room for the buttons
+	-- the curtain with the name of the game
+	local g = new("ScreenGui", me.PlayerGui, { Name = "Curtain", DisplayOrder = 50, IgnoreGuiInset = true, ResetOnSpawn = false })
+	local f = new("Frame", g, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE })
+	new("UIGradient", f, { Color = ColorSequence.new(hex(cfg.looks[1].c):Lerp(INK, 0.45), INK), Rotation = 60 })
+	local t = new("TextLabel", f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.8, 0.17), Text = cfg.title, TextColor3 = hex("ffd23f") }) new("UIStroke", t, { Thickness = 5, Color = INK })
+	local u = new("TextLabel", f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6), Size = UDim2.fromScale(0.5, 0.045), Text = "a DREX game" })
+	task.spawn(function()
+		local e = os.clock() + 9
+		while os.clock() < e and not UI.me do t.Rotation = math.sin(os.clock() * 3) * 2 task.wait() end
+		task.wait(0.9)
+		TS:Create(t, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Position = UDim2.fromScale(0.5, -0.3) }):Play()
+		TS:Create(u, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+		TS:Create(f, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
+		task.wait(0.8) g:Destroy()
+	end)
+	-- pets hop along behind their people
+	local crowd = {}
+	game:GetService("RunService").RenderStepped:Connect(function(dt)
+		local t = os.clock()
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local k, r, o = plr:GetAttribute("Pet") or 0, plr.Character and plr.Character:FindFirstChild("HumanoidRootPart"), crowd[plr]
+			if o and (o.k ~= k or not r) then o.m:Destroy() crowd[plr] = nil o = nil end
+			if r and PETS[k] then
+				local at = (r.CFrame * CFrame.new(2.9, 0, 2.6)).Position
+				if not o then o = { k = k, m = Kit.static(PETS[k].art, CFrame.new(), 1, fxPets, false), at = at, ph = math.random() * 6 } o.m.WorldPivot = CFrame.new() crowd[plr] = o UI.burst(at, 10, { "ffffff", PETS[k].art[1][8] }, 14, 0.5, 0.6) end
+				local v = at - o.at
+				o.at = v.Magnitude > 40 and at or o.at + v * math.min(1, dt * 5)
+				local go = v.Magnitude > 1.2
+				local face = go and v * Vector3.new(1, 0, 1) or r.CFrame.LookVector * Vector3.new(1, 0, 1)
+				if face.Magnitude > 0.1 then local a = math.atan2(-face.X, -face.Z) o.a = (o.a or a) + ((a - (o.a or a) + math.pi) % (2 * math.pi) - math.pi) * math.min(1, dt * 9) end
+				o.m:PivotTo(CFrame.new(o.at + Vector3.new(0, -1.4 + (go and math.abs(math.sin(t * 11 + o.ph)) * 1.1 or math.sin(t * 2.5 + o.ph) * 0.12), 0)) * CFrame.Angles(go and math.sin(t * 11 + o.ph) * 0.12 or 0, o.a or 0, 0))
+			end
+		end
+		for plr, o in pairs(crowd) do if not plr.Parent then o.m:Destroy() crowd[plr] = nil end end
+	end)
+	-- a little dust under running feet
+	local function dust(c)
+		local r, h = c:WaitForChild("HumanoidRootPart", 8), c:WaitForChild("Humanoid", 8)
+		if not r or not h then return end
+		local a = new("Attachment", r, { Position = Vector3.new(0, -2.8, 0.4) })
+		local e = new("ParticleEmitter", a, { Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 9, Lifetime = NumberRange.new(0.3, 0.55), Speed = NumberRange.new(1, 2.5), SpreadAngle = Vector2.new(40, 40), Size = NumberSequence.new(0.5, 1.5), Transparency = NumberSequence.new(0.65, 1), LightInfluence = 1, Enabled = false })
+		while c.Parent and e.Parent do e.Enabled = h.MoveDirection.Magnitude > 0.1 and h.FloorMaterial ~= Enum.Material.Air task.wait(0.12) end
+	end
+	me.CharacterAdded:Connect(dust)
+	if me.Character then task.spawn(dust, me.Character) end
+	-- coins count up, presents become ready
+	local shown, lastS = 0, 0
+	while true do
+		task.wait(0.05)
+		if UI.me then
+			local c = UI.me.coins
+			if shown ~= c then shown = math.abs(c - shown) < 2 and c or shown + (c - shown) * 0.3 UI.coinL.Text = UI.nice(math.floor(shown + 0.5)) end
+			local ready = UI.freeAt ~= nil and os.clock() >= UI.freeAt
+			if ready ~= UI.dots[7].Visible then UI.dots[7].Visible = ready if ready then UI.say("A present is waiting for you! 🎁", "ff9adf") UI.snd("ping", 1.8, 0.4) end end
+			if panel.Visible and tab == 7 and os.clock() > lastS + 1 and not UI.typing then lastS = os.clock() local box = UIS:GetFocusedTextBox() if not box then UI.draw() end end
+		end
+	end
+end
 -- a round button for thumbs and mice, with a key for keyboards
 function UI.pad(...) return pad(...) end
 function UI.action(text, x, y, d, c, key, f)
@@ -255,7 +414,25 @@ function UI.float(at, text, c)
 	task.delay(0.9, function() a:Destroy() end)
 end
 return UI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002F"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- One More Floor: every kind of floor, what's in it, and the numbers
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000031"><Properties><string name="Name">Pets</string><ProtectedString name="Source"><![CDATA[-- The pets of all the small games: what they look like, how much they help and what they cost (a share of the price of a star)
+local function pet(c, c2, more)
+	local l = { { "b", 0, 0, 0, 1.7, 1.5, 1.8, c }, { "b", 0, -0.3, -0.9, 1.1, 0.8, 0.1, c2 }, { "s", 0.42, 0.25, -0.92, 0.36, 0.44, 0.16, "14101c" }, { "s", -0.42, 0.25, -0.92, 0.36, 0.44, 0.16, "14101c" }, { "s", 0.48, 0.34, -1, 0.13, 0.13, 0.08, "ffffff" }, { "s", -0.36, 0.34, -1, 0.13, 0.13, 0.08, "ffffff" }, { "s", 0.72, -0.08, -0.88, 0.3, 0.18, 0.12, "ff9ab8" }, { "s", -0.72, -0.08, -0.88, 0.3, 0.18, 0.12, "ff9ab8" }, { "b", 0.5, -0.9, -0.5, 0.45, 0.4, 0.5, c2 }, { "b", -0.5, -0.9, -0.5, 0.45, 0.4, 0.5, c2 }, { "b", 0.5, -0.9, 0.5, 0.45, 0.4, 0.5, c2 }, { "b", -0.5, -0.9, 0.5, 0.45, 0.4, 0.5, c2 } }
+	for _, q in ipairs(more) do table.insert(l, q) end
+	return l
+end
+return {
+	{ n = "Chick", icon = "🐤", plus = 5, f = 0.008, art = pet("ffdc4a", "ff9a2f", { { "k", 0, -0.02, -1.1, 0.45, 0.4, 0.35, "ff8a2f", -1.57 }, { "s", 1, 0, 0.1, 0.3, 0.8, 1.1, "ffc92f" }, { "s", -1, 0, 0.1, 0.3, 0.8, 1.1, "ffc92f" }, { "k", 0, 0.95, 0, 0.3, 0.5, 0.3, "ff9a2f" } }) },
+	{ n = "Frog", icon = "🐸", plus = 10, f = 0.02, art = pet("5fcf4f", "c8f59a", { { "s", 0.5, 0.9, -0.5, 0.65, 0.65, 0.65, "5fcf4f" }, { "s", -0.5, 0.9, -0.5, 0.65, 0.65, 0.65, "5fcf4f" }, { "s", 0.5, 0.95, -0.8, 0.3, 0.35, 0.15, "14101c" }, { "s", -0.5, 0.95, -0.8, 0.3, 0.35, 0.15, "14101c" } }) },
+	{ n = "Kitten", icon = "🐱", plus = 16, f = 0.045, art = pet("ff9f5a", "fff0dc", { { "k", 0.55, 1.05, -0.3, 0.55, 0.65, 0.4, "ff9f5a" }, { "k", -0.55, 1.05, -0.3, 0.55, 0.65, 0.4, "ff9f5a" }, { "c", 0, 0.7, 1.2, 0.3, 1.5, 0.3, "e0803f", 0.4 }, { "b", 0, 0.78, 0.2, 0.3, 0.05, 1.2, "e0803f" }, { "s", 0, 0.02, -0.98, 0.2, 0.15, 0.12, "ff6a8a" } }) },
+	{ n = "Penguin", icon = "🐧", plus = 24, f = 0.1, art = pet("2f3a5a", "ffffff", { { "b", 0, 0.05, -0.92, 1.3, 1.1, 0.06, "ffffff" }, { "k", 0, -0.02, -1.15, 0.4, 0.45, 0.3, "ff9a2f", -1.57 }, { "s", 1, -0.1, 0, 0.25, 1.1, 0.8, "2f3a5a", 0, 0, 0.3 }, { "s", -1, -0.1, 0, 0.25, 1.1, 0.8, "2f3a5a", 0, 0, -0.3 } }) },
+	{ n = "Bee", icon = "🐝", plus = 34, f = 0.2, art = pet("ffcf2f", "2b2140", { { "b", 0, 0, 0.1, 1.74, 1.54, 0.35, "2b2140" }, { "b", 0, 0, 0.75, 1.74, 1.54, 0.3, "2b2140" }, { "s", 0.9, 1.1, 0.2, 1.4, 0.12, 0.9, "e8f8ff", 0, 0, 0.5, "l" }, { "s", -0.9, 1.1, 0.2, 1.4, 0.12, 0.9, "e8f8ff", 0, 0, -0.5, "l" }, { "s", 0.35, 1.2, -0.7, 0.25, 0.25, 0.25, "2b2140" }, { "s", -0.35, 1.2, -0.7, 0.25, 0.25, 0.25, "2b2140" } }) },
+	{ n = "Fox", icon = "🦊", plus = 46, f = 0.4, art = pet("f0702f", "ffffff", { { "k", 0.55, 1.15, -0.3, 0.6, 0.9, 0.4, "f0702f" }, { "k", -0.55, 1.15, -0.3, 0.6, 0.9, 0.4, "f0702f" }, { "s", 0, 0.2, 1.7, 0.9, 0.9, 1.7, "f0702f", -0.4 }, { "s", 0, 0.55, 2.3, 0.7, 0.7, 0.8, "ffffff" }, { "s", 0, -0.05, -1.05, 0.55, 0.4, 0.5, "ffffff" }, { "s", 0, 0.05, -1.3, 0.2, 0.18, 0.15, "14101c" } }) },
+	{ n = "Robo Pup", icon = "🤖", plus = 62, f = 0.8, art = pet("a8b4cc", "4bd0ff", { { "b", 0, 0.25, -0.93, 1.4, 0.65, 0.08, "1a2238" }, { "s", 0.4, 0.25, -1, 0.35, 0.4, 0.1, "4bffd0", 0, 0, 0, "n" }, { "s", -0.4, 0.25, -1, 0.35, 0.4, 0.1, "4bffd0", 0, 0, 0, "n" }, { "c", 0, 1.1, 0, 0.12, 0.8, 0.12, "5a6480" }, { "s", 0, 1.55, 0, 0.35, 0.35, 0.35, "ff4b5f", 0, 0, 0, "n" }, { "b", 1, 0.5, 0, 0.25, 0.8, 0.5, "5a6480" }, { "b", -1, 0.5, 0, 0.25, 0.8, 0.5, "5a6480" } }) },
+	{ n = "Little Ghost", icon = "👻", plus = 85, f = 1.6, art = pet("f4f6ff", "d8dcff", { { "s", 0, 0.8, 0, 1.7, 1, 1.8, "f4f6ff" }, { "k", 0, -0.4, 1.4, 0.9, 1.4, 0.7, "e0e4ff", 1.8 }, { "t", 0, 1.7, 0, 1.2, 1.2, 0, "ffe45c", 1.57, 0, 0, "n" } }) },
+	{ n = "Baby Dragon", icon = "🐲", plus = 115, f = 3.2, art = pet("3fbf8a", "ffe08a", { { "k", 0.5, 1.15, 0, 0.35, 0.8, 0.35, "ffe08a" }, { "k", -0.5, 1.15, 0, 0.35, 0.8, 0.35, "ffe08a" }, { "b", 1.4, 0.7, 0.3, 1.5, 0.1, 1.1, "7ff0b0", 0, 0.3, 0.6 }, { "b", -1.4, 0.7, 0.3, 1.5, 0.1, 1.1, "7ff0b0", 0, -0.3, -0.6 }, { "k", 0, -0.1, 1.6, 0.8, 1.6, 0.8, "3fbf8a", 1.57 }, { "s", 0, -0.05, -1.1, 0.9, 0.5, 0.6, "3fbf8a" } }) },
+	{ n = "Star King", icon = "🌟", plus = 160, f = 7, art = pet("ffc92f", "fff4b0", { { "c", 0, 0.95, 0, 1.3, 0.35, 1.3, "ff4b8a", 0, 0, 0, "n" }, { "k", 0, 1.45, -0.45, 0.4, 0.8, 0.4, "ff4b8a", 0, 0, 0, "n" }, { "k", 0.45, 1.45, 0.2, 0.4, 0.8, 0.4, "ff4b8a", 0, 0, 0, "n" }, { "k", -0.45, 1.45, 0.2, 0.4, 0.8, 0.4, "ff4b8a", 0, 0, 0, "n" }, { "t", 0, 0, 0, 3.4, 3.4, 0, "ffffff", 1.3, 0, 0, "n" } }) },
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000032"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- One More Floor: every kind of floor, what's in it, and the numbers
 local D = { LIFTS = 4, W = 92, H = 26, GAP = 900 }
 -- wall, wall 2, floor, floor look, light. props: which furniture. bad: what is out to get you
 D.THEME = {
@@ -281,7 +458,7 @@ D.LOOT = {
 	{ n = "crown", v = 16, m = { { "c", 0, 0, 0, 2.4, 1, 2.4, "ffc21f", 0, 0, 0, "m" }, { "k", 0.9, 1, 0, 0.7, 1.2, 0.7, "ffc21f" }, { "k", -0.9, 1, 0, 0.7, 1.2, 0.7, "ffc21f" }, { "k", 0, 1, 0.9, 0.7, 1.2, 0.7, "ffc21f" }, { "k", 0, 1, -0.9, 0.7, 1.2, 0.7, "ffc21f" }, { "s", 0, 0.1, -1.2, 0.6, 0.6, 0.4, "ff3b5c" } } },
 }
 D.CFG = {
-	store = "Floor_v1", title = "ONE MORE FLOOR", how = "Walk into a lift. Grab loot, and get back before the doors shut!", gift = 60, star = 40000, starName = "Build a new tower", board = "Best floor", show = { "Best floor", "Cashed", "Stars" },
+	store = "Floor_v1", music = { 1837500112, 1840539535 }, title = "ONE MORE FLOOR", how = "Walk into a lift. Grab loot, and get back before the doors shut!", gift = 60, star = 40000, starName = "Build a new tower", board = "Best floor", show = { "Best floor", "Cashed", "Stars" },
 	upgrades = {
 		{ id = "legs", n = "Fast legs", d = "Run faster", icon = "👟", max = 15, cost = 40, grow = 1.5 }, { id = "bag", n = "Bigger bag", d = "Carry 4 more things from each floor", icon = "🎒", max = 12, cost = 50, grow = 1.6 },
 		{ id = "time", n = "Slow doors", d = "2 more seconds on every floor", icon = "⏱️", max = 10, cost = 80, grow = 1.7 }, { id = "eye", n = "Sharp eyes", d = "Find better loot", icon = "💎", max = 15, cost = 70, grow = 1.55 },
@@ -315,13 +492,25 @@ function D.ball(h, t) -- a ball rolling down a lane that changes every time
 end
 function D.mult(floor) return 1 + (floor - 1) * 0.35 end
 return D
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000035"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000034"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX00000032"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000038"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000037"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX00000035"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
 -- Players only ask; every number is decided here.
 local Players, RS, DSS, Text = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("DataStoreService"), nil
 local B = { people = {}, on = {}, ready = {}, gone = {} }
 local remote = Instance.new("RemoteEvent")
 remote.Name = "Game"
 local cfg, store, board
+local Shared = RS:WaitForChild("Shared")
+local PETS, Kit = require(Shared:WaitForChild("Pets")), require(Shared:WaitForChild("Kit"))
+local GIFTS = { { 2, 1 }, { 5, 2 }, { 10, 4 }, { 18, 7 }, { 30, 12 } } -- minutes of playing, size of the gift
+local CODES = { DREX = 8, MYGAMES = 5 } -- each works once for every player
+local TIERS = { { 5, 2 }, { 20, 5 }, { 60, 12 }, { 200, 30 }, { 600, 80 } } -- trophies: how much more than the quest, how much more it pays
+local function kinds() -- every kind of quest is also a row of trophies
+	if B.kinds then return B.kinds end
+	local l, seen = {}, {}
+	for _, t in ipairs(cfg.quests) do if not seen[t[1]] then seen[t[1]] = true table.insert(l, t) end end
+	B.kinds = l
+	return l
+end
 local function num(v, max) v = tonumber(v) return v and v == v and math.clamp(math.floor(v), 0, max or 1e12) or 0 end
 function B.tell(plr, ...) if plr and plr.Parent then remote:FireClient(plr, ...) end end
 function B.all(...) remote:FireAllClients(...) end
@@ -332,7 +521,7 @@ function B.push(plr)
 	if not p then return end
 	local q = {}
 	for i, t in ipairs(today(p.s.day)) do q[i] = { t[3], math.min(p.s.q[i], t[2]), t[2], t[4] } end
-	B.tell(plr, "me", { coins = p.s.coins, up = p.s.up, looks = p.s.looks, look = p.s.look, st = p.s.st, q = q, days = p.s.days, seen = p.s.seen, star = B.starCost(plr) })
+	B.tell(plr, "me", { coins = p.s.coins, up = p.s.up, looks = p.s.looks, look = p.s.look, st = p.s.st, q = q, days = p.s.days, seen = p.s.seen, star = B.starCost(plr), pets = p.s.pets, pet = p.s.pet, tot = p.s.tot, tro = p.s.tro, mute = p.s.mute, free = p.g + 1, freeIn = GIFTS[p.g + 1] and math.max(0, GIFTS[p.g + 1][1] * 60 - (os.clock() - p.t0)), friends = p.friends, mult = B.mult(plr) })
 end
 local function soon(plr) -- many changes in one moment are sent once
 	local p = B.people[plr]
@@ -348,6 +537,7 @@ function B.level(plr, id) local p = B.people[plr] return p and p.s.up[id] or 0 e
 function B.count(plr, what, n) -- something happened that a quest may be counting
 	local p = B.people[plr]
 	if not p then return end
+	p.s.tot[what] = (p.s.tot[what] or 0) + (n or 1)
 	for i, t in ipairs(today(p.s.day)) do
 		if t[1] == what and p.s.q[i] < t[2] then
 			p.s.q[i] = math.min(t[2], p.s.q[i] + (n or 1))
@@ -357,8 +547,76 @@ function B.count(plr, what, n) -- something happened that a quest may be countin
 	end
 end
 -- stars: start again from nothing, but earn more for ever
-function B.mult(plr) local p = B.people[plr] return p and 1 + (p.s.st.Stars or 0) * 0.5 or 1 end
-function B.earn(plr, n) n = math.max(1, math.floor(n * B.mult(plr))) B.coins(plr, n) B.add(plr, "Earned", n) return n end
+function B.mult(plr) local p = B.people[plr] return p and (1 + (p.s.st.Stars or 0) * 0.5) * (1 + (PETS[p.s.pet] and PETS[p.s.pet].plus or 0) / 100) * (1 + 0.1 * math.min(3, p.friends or 0)) or 1 end
+function B.earn(plr, n) n = math.max(1, math.floor(n * B.mult(plr))) B.coins(plr, n) B.add(plr, "Earned", n) B.levelUp(plr) return n end
+local function tag(plr) -- the level floats over every head
+	local h = plr.Character and plr.Character:FindFirstChild("Head")
+	local p = B.people[plr]
+	if not h or not p then return end
+	local g = h:FindFirstChild("LevelTag")
+	if not g then
+		g = Instance.new("BillboardGui") g.Name, g.Size, g.StudsOffset, g.MaxDistance, g.LightInfluence = "LevelTag", UDim2.fromScale(4, 0.8), Vector3.new(0, 3.1, 0), 70, 0
+		local t = Instance.new("TextLabel") t.Name, t.Size, t.BackgroundTransparency, t.TextScaled, t.Font, t.TextColor3 = "T", UDim2.fromScale(1, 1), 1, true, Enum.Font.FredokaOne, Color3.fromRGB(255, 228, 92)
+		local k = Instance.new("UIStroke") k.Thickness, k.Color, k.Parent = 2, Color3.fromRGB(35, 26, 58), t
+		t.Parent = g g.Parent = h
+	end
+	g.T.Text = ("Level %d%s"):format(p.lvl or 1, (p.s.st.Stars or 0) > 0 and "  ⭐" .. p.s.st.Stars or "")
+end
+function B.levelUp(plr)
+	local p = B.people[plr]
+	if not p then return end
+	local l = Kit.level(p.s.st.Earned or 0)
+	local was = p.lvl
+	if was == l then return end
+	p.lvl = l
+	plr:SetAttribute("Level", l)
+	tag(plr)
+	if was and l > was then local n = 0 for i = was + 1, l do n += 15 * i end B.coins(plr, n) B.tell(plr, "level", l, n) end
+end
+function B.on.pet(plr, p, i)
+	local q = type(i) == "number" and (i == 0 or PETS[i])
+	if not q then return end
+	if i > 0 and not p.s.pets[i] then local c = B.petCost(i) if p.s.coins < c then return end p.s.coins -= c p.s.pets[i] = true B.tell(plr, "newpet", i) end
+	p.s.pet = i
+	plr:SetAttribute("Pet", i)
+	B.push(plr)
+end
+function B.petCost(i) return math.floor(cfg.star * PETS[i].f / 10 + 0.5) * 10 end
+function B.on.trophy(plr, p, k)
+	for _, t in ipairs(kinds()) do
+		if t[1] == k then
+			local i = (p.s.tro[k] or 0) + 1
+			if not TIERS[i] or (p.s.tot[k] or 0) < t[2] * TIERS[i][1] then return end
+			p.s.tro[k] = i
+			local n = t[4] * TIERS[i][2]
+			B.coins(plr, n) B.tell(plr, "trophy", i, n) B.push(plr)
+		end
+	end
+end
+function B.on.free(plr, p)
+	local q = GIFTS[p.g + 1]
+	if not q or os.clock() - p.t0 < q[1] * 60 then return end
+	p.g += 1
+	local n = cfg.gift * q[2]
+	B.coins(plr, n) B.tell(plr, "free", n) B.push(plr)
+end
+function B.on.code(plr, p, c)
+	if type(c) ~= "string" or #c > 20 then return end
+	c = c:upper():gsub("%s", "")
+	if not CODES[c] then B.tell(plr, "code", false, "That code doesn't exist") return end
+	if p.s.codes[c] then B.tell(plr, "code", false, "You already used that code") return end
+	p.s.codes[c] = true
+	local n = cfg.gift * CODES[c]
+	B.coins(plr, n) B.tell(plr, "code", true, "+" .. n .. " coins!") B.push(plr)
+end
+function B.on.mute(plr, p, v) p.s.mute = v == true end
+local function friends() -- playing with friends pays 10% more for each of them, up to three
+	for plr, p in pairs(B.people) do task.spawn(function()
+		local n = 0
+		for o in pairs(B.people) do if o ~= plr then local ok, yes = pcall(function() return plr:IsFriendsWith(o.UserId) end) if ok and yes then n += 1 end end end
+		if p.friends ~= n then if n > (p.friends or 0) then B.say(plr, ("Friend bonus: +%d%% coins!"):format(math.min(3, n) * 10), "8dff7a") end p.friends = n if B.people[plr] then B.push(plr) end end
+	end) end
+end
 function B.starCost(plr) return math.floor(cfg.star * 2.2 ^ B.stat(plr, "Stars")) end
 function B.on.star(plr, p)
 	local c = B.starCost(plr)
@@ -395,19 +653,29 @@ local function join(plr)
 	for try = 1, 3 do if store then ok = pcall(function() data = store:GetAsync("u" .. plr.UserId) end) end if ok then break end task.wait(try) end
 	if not plr.Parent or B.people[plr] then return end
 	data = type(data) == "table" and data or {}
-	local s = { coins = num(data.coins), day = num(data.day, 1e6), days = num(data.days, 1e6), q = {}, up = {}, looks = { [1] = true }, look = 1, st = {}, seen = data.seen == true }
+	local s = { coins = num(data.coins), day = num(data.day, 1e6), days = num(data.days, 1e6), q = {}, up = {}, looks = { [1] = true }, look = 1, st = {}, seen = data.seen == true, mute = data.mute == true, tot = {}, tro = {}, pets = {}, pet = 0, codes = {} }
 	for i = 1, 3 do s.q[i] = num(type(data.q) == "table" and data.q[i], 1e9) end
 	for _, u in ipairs(cfg.upgrades) do s.up[u.id] = num(type(data.up) == "table" and data.up[u.id], u.max) end
 	for i in ipairs(cfg.looks) do s.looks[i] = i == 1 or type(data.looks) == "table" and data.looks[i] == true end
 	if s.looks[num(data.look, 99)] then s.look = data.look end
 	if type(data.st) == "table" then for k, v in pairs(data.st) do s.st[k] = num(v) end end
+	if type(data.tot) == "table" then for k, v in pairs(data.tot) do if type(k) == "string" then s.tot[k] = num(v) end end end
+	if type(data.tro) == "table" then for k, v in pairs(data.tro) do if type(k) == "string" then s.tro[k] = num(v, #TIERS) end end end
+	if type(data.codes) == "table" then for k in pairs(CODES) do s.codes[k] = data.codes[k] == true or nil end end
+	for i in ipairs(PETS) do s.pets[i] = type(data.pets) == "table" and data.pets[i] == true end
+	if s.pets[num(data.pet, 99)] then s.pet = data.pet end
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
-	local p = { s = s, safe = ok, ls = {}, budget = 40 }
+	local p = { s = s, safe = ok, ls = {}, budget = 40, t0 = os.clock(), g = 0, friends = 0 }
 	for _, k in ipairs(cfg.show) do local v = Instance.new("IntValue") v.Name, v.Value, v.Parent = k, s.st[k] or 0, ls p.ls[k] = v end
 	B.people[plr] = p
 	ls.Parent = plr
 	plr:SetAttribute("Look", s.look)
+	plr:SetAttribute("Pet", s.pet)
+	B.levelUp(plr)
+	plr.CharacterAdded:Connect(function(c) c:WaitForChild("Head", 8) tag(plr) end)
+	tag(plr)
+	friends()
 	if ok then newDay(plr) else B.say(plr, "Saving is down right now. This visit won't be kept.") end
 	for _, f in ipairs(B.ready) do task.spawn(f, plr, p) end
 	B.push(plr)
@@ -456,7 +724,7 @@ function B.start(c)
 	end)
 	Players.PlayerAdded:Connect(join)
 	for _, plr in ipairs(Players:GetPlayers()) do task.spawn(join, plr) end
-	Players.PlayerRemoving:Connect(function(plr) for _, f in ipairs(B.gone) do pcall(f, plr) end save(plr) B.people[plr] = nil end)
+	Players.PlayerRemoving:Connect(function(plr) for _, f in ipairs(B.gone) do pcall(f, plr) end save(plr) B.people[plr] = nil friends() end)
 	game:BindToClose(function() local n = 0 for plr in pairs(B.people) do n += 1 task.spawn(function() save(plr) n -= 1 end) end local e = os.clock() + 20 while n > 0 and os.clock() < e do task.wait(0.1) end end)
 	task.spawn(function() while true do task.wait(1) for _, p in pairs(B.people) do p.budget = math.min(40, p.budget + 20) end end end)
 	task.spawn(function() while true do task.wait(90) for plr in pairs(B.people) do newDay(plr) save(plr) if B.people[plr] and B.people[plr].gift then local p = B.people[plr] B.tell(plr, "gift", p.s.days, p.gift) p.gift = nil B.push(plr) end end end end)
@@ -493,7 +761,7 @@ function B.boardAt(parent, cf, title) -- a big board that fills itself in
 	B.board = function(l) for i = 1, 8 do rows[i].Text = l[i] and ("%d. %s   %s"):format(i, l[i][1], tostring(l[i][2])) or "" end end
 end
 return B
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX00000033"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- One More Floor: the lobby, the lifts, every floor and everything on it
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX00000036"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- One More Floor: the lobby, the lifts, every floor and everything on it
 local RS, Run, TS, Physics = game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("TweenService"), game:GetService("PhysicsService")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, B = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(script.Parent:WaitForChild("Base"))
@@ -840,7 +1108,7 @@ while true do
 		end
 	end
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX00000036"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX00000039"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000038"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000037"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- One More Floor: the clock, the bag, the choice, and drawing every danger
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX00000039"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX0000003C"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX0000003B"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000003A"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- One More Floor: the clock, the bag, the choice, and drawing every danger
 local Players, RS, Run, Lighting = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("Lighting")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, UI = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(Shared:WaitForChild("UI"))

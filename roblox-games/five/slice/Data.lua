@@ -16,7 +16,7 @@ D.POWER = { -- things to grab: name, colour, what it does
 	{ id = "chili", n = "CHILLI! Super fast", c = "ff3b2f", t = 7 }, { id = "garlic", n = "GARLIC! Giant shove", c = "fff6e4", t = 8 }, { id = "cheese", n = "CHEESE! You can't be pushed", c = "ffd23f", t = 6 }, { id = "soda", n = "SODA! Double jump", c = "4bb3ff", t = 9 },
 }
 D.CFG = {
-	store = "Slice_v1", title = "LAST SLICE", how = "SHOVE others off the pizza. Run when your slice turns red!", gift = 50, star = 30000, starName = "Become a master topping", board = "Wins", show = { "Wins", "Shoves", "Stars" },
+	store = "Slice_v1", music = { 1846743916, 1842172845 }, title = "LAST SLICE", how = "SHOVE others off the pizza. Run when your slice turns red!", gift = 50, star = 30000, starName = "Become a master topping", board = "Wins", show = { "Wins", "Shoves", "Stars" },
 	upgrades = {
 		{ id = "shove", n = "Stronger shove", d = "Send them further", icon = "💪", max = 12, cost = 40, grow = 1.55 }, { id = "legs", n = "Quick legs", d = "Run faster", icon = "🏃", max = 12, cost = 40, grow = 1.55 },
 		{ id = "heavy", n = "Extra cheese", d = "Harder to push", icon = "🧀", max = 12, cost = 50, grow = 1.6 }, { id = "dash", n = "Oil slide", d = "Slide again sooner", icon = "💨", max = 10, cost = 60, grow = 1.6 },

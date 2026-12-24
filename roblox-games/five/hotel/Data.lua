@@ -18,7 +18,7 @@ D.GUESTS = { -- pay is a multiplier, at: how famous your hotel must be
 	{ n = "THE INSPECTOR", pay = 9, asks = 4, at = 99, c = "20242e", likes = 6, vip = true },
 }
 D.CFG = {
-	store = "MHotel_v1", title = "MONSTER HOTEL!", how = "Stand at the desk to check monsters in. Bring them what they ask for before they get angry!", gift = 60, star = 45000, starName = "NEW CITY: sell the hotel and build a better one", board = "Guests", show = { "Guests", "Rooms", "Stars" },
+	store = "MHotel_v1", music = { 1842248948, 1841105528 }, title = "MONSTER HOTEL!", how = "Stand at the desk to check monsters in. Bring them what they ask for before they get angry!", gift = 60, star = 45000, starName = "NEW CITY: sell the hotel and build a better one", board = "Guests", show = { "Guests", "Rooms", "Stars" },
 	upgrades = {
 		{ id = "rooms", n = "More rooms", d = "Build one more bedroom", icon = "🚪", max = 10, cost = 70, grow = 1.68 }, { id = "fame", n = "Scary adverts", d = "More guests, and richer monsters", icon = "📣", max = 14, cost = 60, grow = 1.55 },
 		{ id = "decor", n = "Spooky furniture", d = "Everybody pays 15% more", icon = "🛏", max = 25, cost = 60, grow = 1.42 }, { id = "tray", n = "Bigger tray", d = "Carry one more thing", icon = "🍽", max = 4, cost = 120, grow = 2.6 },

@@ -6,7 +6,7 @@ function D.at(c) c -= 1 return Vector3.new((c % D.N + 0.5) * D.CELL - D.HALF, 0,
 D.BOTS = { { "Splotch", "ff5f6f" }, { "Inky", "3f7fff" }, { "Mustard", "ffc92f" }, { "Pea Soup", "5fc24a" }, { "Bubblegum", "ff8ac4" }, { "Grapey", "9a5fff" }, { "Tangerine", "ff8a2f" }, { "Minty", "3fd0b0" }, { "Brownie", "a8704a" } }
 D.POWERS = { bomb = { n = "PAINT BOMB!", d = "Everything around you is yours", c = "ff5fd0" }, shoes = { n = "SPEED SHOES!", d = "Run like the wind", c = "4bd0ff" }, star = { n = "SUPER STAR!", d = "Nobody can cut your line", c = "ffe45c" } }
 D.CFG = {
-	store = "Clash_v1", title = "COLOUR CLASH!", how = "Run out, draw a line and get back home: everything inside is yours. Don't let anyone cross your line!", gift = 60, star = 30000, starName = "MASTER PAINTER: start again with an empty bucket", board = "Best", show = { "Best", "Wins", "Stars" },
+	store = "Clash_v1", music = { 1840082532, 1836405813 }, title = "COLOUR CLASH!", how = "Run out, draw a line and get back home: everything inside is yours. Don't let anyone cross your line!", gift = 60, star = 30000, starName = "MASTER PAINTER: start again with an empty bucket", board = "Best", show = { "Best", "Wins", "Stars" },
 	upgrades = {
 		{ id = "feet", n = "Fast feet", d = "Run a little faster", icon = "🏃", max = 10, cost = 50, grow = 1.6 }, { id = "home", n = "Bigger start", d = "Begin with more land", icon = "🏠", max = 5, cost = 90, grow = 2.1 },
 		{ id = "bomb", n = "Bigger bombs", d = "Paint bombs cover more floor", icon = "💣", max = 6, cost = 80, grow = 1.8 }, { id = "shield", n = "Second chance", d = "Survive being cut, once or twice a round", icon = "🛡", max = 2, cost = 400, grow = 5 },

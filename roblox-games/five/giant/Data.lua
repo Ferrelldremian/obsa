@@ -25,7 +25,7 @@ D.LOUD = { { 88, 16.8, 13, "duck" }, { 30, 16.8, -13, "duck" }, { 12, 40, 7, "be
 -- the village: treasures brought home, and what gets built
 D.BUILD = { { 1, "A tent" }, { 4, "A well" }, { 9, "A cottage" }, { 16, "A garden" }, { 26, "A windmill" }, { 40, "A second cottage" }, { 58, "A bakery" }, { 80, "A clock tower" }, { 110, "A market" }, { 150, "A big house" }, { 200, "A castle gate" }, { 270, "THE CASTLE" } }
 D.CFG = {
-	store = "Giant_v1", title = "SHHH! SLEEPING GIANT", how = "Climb the giant, grab his treasure, take it home. Don't wake him!", gift = 60, star = 55000, starName = "Find a richer giant", board = "Treasures", show = { "Treasures", "Earned", "Stars" },
+	store = "Giant_v1", music = { 1842248948, 1837500112 }, title = "SHHH! SLEEPING GIANT", how = "Climb the giant, grab his treasure, take it home. Don't wake him!", gift = 60, star = 55000, starName = "Find a richer giant", board = "Treasures", show = { "Treasures", "Earned", "Stars" },
 	upgrades = {
 		{ id = "soft", n = "Fluffy slippers", d = "Your steps make less noise", icon = "🧦", max = 15, cost = 40, grow = 1.5 }, { id = "bag", n = "Bigger sack", d = "Carry 2 kilos more", icon = "🎒", max = 12, cost = 60, grow = 1.65 },
 		{ id = "legs", n = "Quick feet", d = "Walk and climb faster", icon = "👟", max = 12, cost = 50, grow = 1.55 }, { id = "sell", n = "Treasure expert", d = "Treasure is worth 15% more", icon = "💎", max = 20, cost = 80, grow = 1.5 },
