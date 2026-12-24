@@ -4,4 +4,4 @@ The DREX game as a Roblox game: four runaways with torches, one hunter, a new du
 - `src/server` decides everything, `src/client` draws it. Each screen builds the dungeon itself from the seed
 - `python3 roblox-games/torches-out/tools/build.py` writes `TorchesOut.rbxlx` (File > Open in Studio)
 - `node roblox-games/torches-out/tools/tests/run.mjs <folder with luau-web and API-Dump.json> 844 390` plays six rounds without Roblox and must end with ALL GOOD
-- Not published: it needs a Roblox place to go into
+- On Roblox since 24 Dec 2026: universe 10793911372, place 132168439553619. Private: Roblox refused the public release (see roblox-games/five/README.md). No description or icon yet. Updates are published from Studio (File > Publish), there is no workflow
