@@ -1623,6 +1623,9 @@ local function sky(s)
 	Lighting.OutdoorAmbient, Lighting.Ambient = hex(s[1]):Lerp(Color3.new(0.4, 0.36, 0.5), 0.45), hex(s[1]):Lerp(Color3.new(0.3, 0.28, 0.4), 0.6)
 	local a = Lighting:FindFirstChildOfClass("Atmosphere")
 	if a then a.Color, a.Decay = hex(s[2]), hex(s[2]):Lerp(Color3.new(0.3, 0.2, 0.5), 0.4) end
+	local dark = s[3] < 6 or s[3] > 18 -- no sun at night, so the maps need their own light
+	Lighting.ExposureCompensation = dark and 0.55 or 0
+	if dark then Lighting.OutdoorAmbient, Lighting.Ambient = Lighting.OutdoorAmbient:Lerp(WHITE, 0.45), Lighting.Ambient:Lerp(WHITE, 0.45) end
 end
 sky(HOME)
 
@@ -2005,6 +2008,11 @@ local function frame(dt)
 	if wall then back = back.Unit * math.max(1.5, (wall.Position - head).Magnitude - 0.6) end
 	local near = back.Magnitude < 4.5 and 0.75 or 0 -- up against a wall you can see through yourself
 	if near ~= G.near then G.near = near for _, p in ipairs(c:GetDescendants()) do if p:IsA("BasePart") then p.LocalTransparencyModifier = near end end end
+	if G.bigOf ~= c or T > (G.bigAt or 0) then -- wings and other big things people wear would hide the fight, so you don't see your own
+		G.bigOf, G.bigAt, G.bigs = c, T + 2, {}
+		for _, q in ipairs(c:GetChildren()) do if q:IsA("Accessory") then for _, p in ipairs(q:GetDescendants()) do if p:IsA("BasePart") and math.max(p.Size.X, p.Size.Y, p.Size.Z) > 2.4 then table.insert(G.bigs, p) end end end end
+	end
+	for _, p in ipairs(G.bigs) do p.LocalTransparencyModifier = 1 end
 	G.shake = math.max(0, G.shake - dt * 2)
 	local s = G.shake * 0.7
 	cam.CFrame = CFrame.new(head + back + Vector3.new((rnd() - 0.5) * s, (rnd() - 0.5) * s, (rnd() - 0.5) * s)) * turn
