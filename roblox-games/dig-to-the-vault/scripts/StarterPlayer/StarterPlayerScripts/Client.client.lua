@@ -1319,7 +1319,7 @@ do
 	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.6, 0.6, 0.75))
 	g.Parent = levelFill
 end
-local levelText = label(levelCard, { Size = UDim2.new(1, 0, 1, -4), Position = UDim2.fromOffset(0, 2), ZIndex = 3, Text = "Level 1" })
+local levelText = label(levelCard, { Size = UDim2.new(1, 0, 1, -4), Position = UDim2.fromOffset(0, 2), ZIndex = 3, Text = "Miner rank 1" })
 local levelBadge = label(levelCard, {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.new(0, 0, 0.5, 0),
@@ -1336,7 +1336,7 @@ local function refreshLevel()
 	local lvl = player:GetAttribute("Level") or 1
 	local xp, need = player:GetAttribute("XP") or 0, player:GetAttribute("XPNext") or 1
 	levelBadge.Text = tostring(lvl)
-	levelText.Text = "⭐ Level " .. lvl .. "   " .. Config.fmt(xp) .. " / " .. Config.fmt(need) .. " XP"
+	levelText.Text = "⛏️ Miner rank " .. lvl .. "   " .. Config.fmt(xp) .. " / " .. Config.fmt(need) .. " XP"
 	tween(levelFill, 0.25, { Size = UDim2.fromScale(math.clamp(xp / math.max(need, 1), 0.04, 1), 1) })
 end
 
@@ -1352,6 +1352,44 @@ boostLayout.FillDirection = Enum.FillDirection.Horizontal
 boostLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 boostLayout.Padding = UDim.new(0, 10)
 boostLayout.Parent = boostRow
+
+-- smaller quest banner, boost row and rank bar on phones held sideways
+do
+	local scales = {}
+	for _, o in ipairs({ questCard, levelCard, boostRow }) do
+		local sc = Instance.new("UIScale")
+		sc.Parent = o
+		table.insert(scales, sc)
+	end
+	local cam = workspace.CurrentCamera
+	local function fit()
+		local short = cam.ViewportSize.Y < 540
+		for _, sc in ipairs(scales) do
+			sc.Scale = short and 0.66 or 1
+		end
+		boostRow.Position = UDim2.new(0.5, 0, 1, short and -34 or -46)
+	end
+	fit()
+	cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+end
+
+-- big wings and capes blocked the whole view down in the mine: hide your own (only for you) underground
+task.spawn(function()
+	while true do
+		task.wait(0.4)
+		local ch = player.Character
+		if ch then
+			local rt = ch:FindFirstChild("HumanoidRootPart")
+			local under = rt and rt.Position.Y < Config.SURFACE_Y - Config.BLOCK
+			for _, a in ipairs(ch:GetChildren()) do
+				local h = a:IsA("Accessory") and a:FindFirstChild("Handle")
+				if h and math.max(h.Size.X, h.Size.Y, h.Size.Z) > 2.4 then
+					h.LocalTransparencyModifier = under and 1 or 0
+				end
+			end
+		end
+	end
+end)
 
 local function passId(key)
 	for _, gp in ipairs(Config.GamePasses) do

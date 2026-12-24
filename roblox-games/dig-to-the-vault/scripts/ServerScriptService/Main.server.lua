@@ -266,21 +266,21 @@ end
 
 -- Bright, sunny simulator look
 Lighting.ClockTime = 13.5
-Lighting.Brightness = 3
+Lighting.Brightness = 2
+Lighting.ExposureCompensation = -0.2
 Lighting.Ambient = Color3.fromRGB(70, 70, 80)
-Lighting.OutdoorAmbient = Color3.fromRGB(150, 150, 165)
-Lighting.EnvironmentDiffuseScale = 1
+Lighting.OutdoorAmbient = Color3.fromRGB(110, 115, 130)
+Lighting.EnvironmentDiffuseScale = 0.2
 Lighting.EnvironmentSpecularScale = 0.4
 Lighting.ShadowSoftness = 0.3
 local bloom = Instance.new("BloomEffect")
-bloom.Intensity = 0.5
+bloom.Intensity = 0.25
 bloom.Size = 24
-bloom.Threshold = 1.4
+bloom.Threshold = 2.2
 bloom.Parent = Lighting
 local cc = Instance.new("ColorCorrectionEffect")
-cc.Saturation = 0.32
-cc.Contrast = 0.08
-cc.Brightness = 0.02
+cc.Saturation = 0.15
+cc.Contrast = 0.05
 cc.Parent = Lighting
 local atmo = Instance.new("Atmosphere")
 atmo.Density = 0.25
@@ -428,7 +428,7 @@ for i = 0, GROUND / STRIPE - 1, 2 do
 end
 
 -- dirt paths: spawn -> mine, spawn -> sell pad, and around the shaft
-local pathColor = Color3.fromRGB(232, 196, 132)
+local pathColor = Color3.fromRGB(205, 165, 105)
 local function path(a, b, w)
 	local mid = (a + b) / 2
 	local len = (b - a).Magnitude
@@ -1030,7 +1030,7 @@ local function addXP(player, d, amount)
 		d.Level += 1
 		local gold = math.floor(Config.levelReward(d.Level) * multiplier(player, d))
 		d.Gold += gold
-		ClaimedRE:FireClient(player, "⭐ LEVEL " .. d.Level .. "!", "+" .. Config.fmt(gold) .. " gold", "level")
+		ClaimedRE:FireClient(player, "⛏️ MINER RANK " .. d.Level .. "!", "+" .. Config.fmt(gold) .. " gold", "level")
 		need = Config.xpForLevel(d.Level)
 	end
 	markDirty(player)
