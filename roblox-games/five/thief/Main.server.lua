@@ -28,13 +28,14 @@ do local sp = Instance.new("SpawnLocation") sp.Anchored, sp.Neutral, sp.CanColli
 do local w = Instance.new("Part") w.Shape, w.Anchored, w.Transparency, w.Size, w.CFrame, w.Parent = Enum.PartType.Cylinder, true, 1, Vector3.new(30, 21, 21), CFrame.new(0, 15, 0) * CFrame.Angles(0, 0, math.pi / 2), world end -- the dragon itself, drawn by every screen
 world.Parent = W
 ---------------------------------------------------------------- treasure
+local night = D.NIGHTS[1]
 local guard = {} -- den -> safe until
 local items, itemId, noise, awake = {}, 0, 0, nil -- awake: when it goes back to sleep
 local function now() return os.clock() end
 local function where(q) if q.by then local v = S.pos(q.by) return v or q.at end return q.at end
 local function tell(q, plr) local f = plr and function(...) B.tell(plr, ...) end or B.all f("item", q.id, q.k, q.by and q.by.id or 0, q.at, q.den or 0) end
-local function pickKind() local n = 0 for _, l in ipairs(D.LOOT) do n += l.w end n = rnd:NextNumber(0, n) for i, l in ipairs(D.LOOT) do n -= l.w if n <= 0 then return i end end return 1 end
-local function spawn() itemId += 1 local a, r = rnd:NextNumber(0, 6.283), rnd:NextNumber(13.5, D.NEST - 3) local q = { id = itemId, k = pickKind(), at = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r), nest = true } items[q.id] = q tell(q) end
+local function pickKind() if night.eggs and rnd:NextNumber() < 0.45 then return #D.LOOT end local n = 0 for _, l in ipairs(D.LOOT) do n += l.w end n = rnd:NextNumber(0, n) for i, l in ipairs(D.LOOT) do n -= l.w if n <= 0 then return i end end return 1 end
+local function spawn(out) itemId += 1 local a, r = rnd:NextNumber(0, 6.283), out and rnd:NextNumber(D.NEST + 4, 48) or rnd:NextNumber(13.5, D.NEST - 3) local q = { id = itemId, k = pickKind(), at = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r), nest = not out or nil } items[q.id] = q tell(q) end
 local function gone(q) items[q.id] = nil B.all("lost", q.id) end
 local function worth(p) local n = 0 for _, q in pairs(items) do if q.den == p.den then n += D.LOOT[q.k].v end end return n end
 local function scores() local l = {} for id, p in pairs(who) do p.score = p.gone and 0 or worth(p) table.insert(l, { id, p.score }) end table.sort(l, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end) B.all("score", l) return l end
@@ -80,7 +81,7 @@ local function wake()
 	B.all("wake")
 	W:SetAttribute("Awake", W:GetServerTimeNow() + 1.6)
 end
-local function hush(n, p) if awake then return end noise = math.min(D.WAKE, noise + n * (p.plr and 0.92 ^ B.level(p.plr, "soft") or 1)) if noise >= D.WAKE then wake() end end
+local function hush(n, p) if awake then return end noise = math.min(D.WAKE, noise + n * (night.noise or 1) * (p.plr and 0.92 ^ B.level(p.plr, "soft") or 1)) if noise >= D.WAKE then wake() end end
 local function fling(p, d, k) if p.plr then B.tell(p.plr, "knock", d * k + Vector3.new(0, k * 0.7, 0)) else p.vx, p.vz = d.X * k, d.Z * k end end
 function B.on.bonk(plr) local p = S.me(plr) if S.state == "play" and p then S.bonk(p) end end
 function S.bonk(p) -- a sack over the head: the nearest thief drops everything
@@ -90,6 +91,7 @@ function S.bonk(p) -- a sack over the head: the nearest thief drops everything
 	local best, bd
 	for _, q in pairs(who) do if q ~= p and not q.gone and t > q.safe then local v = S.pos(q) local d = v and (v - at).Magnitude - (q.has and 3 or 0) if d and d < 8.5 and (not bd or d < bd) then best, bd = q, d end end end
 	if not best then B.all("swing", p.id) return end
+	if night.wide then for _, q in pairs(who) do if q ~= p and q ~= best and not q.gone and t > q.safe and q.has then local v = S.pos(q) if v and (v - at).Magnitude < 9 then q.safe = t + 2.4 drop(q) B.all("hit", p.id, q.id) end end end end
 	local v = S.pos(best)
 	local d = (v - at) * FLAT d = d.Magnitude > 0.1 and d.Unit or Vector3.new(1, 0, 0)
 	best.safe = t + 2.4
@@ -211,7 +213,7 @@ B.start(D.CFG)
 task.spawn(function() while true do task.wait(0.1) B.all("pos", S.places()) end end)
 task.spawn(function() while true do task.wait(0.25) W:SetAttribute("Noise", math.floor(noise)) end end)
 while true do
-	S.pause(D.BREAK)
+	night = D.NIGHTS[S.pause(D.BREAK, D.NIGHTS)]
 	for id in pairs(who) do who[id] = nil end
 	for _, q in pairs(items) do gone(q) end
 	items, noise, awake, guard = {}, 0, nil, {}
@@ -227,7 +229,7 @@ while true do
 		local t = now()
 		step(math.min(0.2, t - last))
 		last = t
-		if t > more then more = t + rnd:NextNumber(1.6, 3) local n, all = 0, 0 for _, q in pairs(items) do all += 1 if q.nest then n += 1 end end if n < 9 and all < 90 and not awake then spawn() end end
+		if t > more then more = t + rnd:NextNumber(1.6, 3) local n, all = 0, 0 for _, q in pairs(items) do all += 1 if q.nest then n += 1 end end if n < 9 * (night.more or 1) and all < 90 and not awake then spawn() if night.more then spawn() end end if night.rain and all < 90 then spawn(true) spawn(true) end end
 	end
 	S.set("end")
 	if awake then awake = nil B.all("sleep") end
@@ -238,7 +240,7 @@ while true do
 		if p.plr and B.people[p.plr] then
 			local win = place == 1 and q[2] > 0
 			local c = B.earn(p.plr, (20 + q[2] * 0.4 + (win and 90 or math.max(0, 40 - place * 7))) * (1 + 0.15 * B.level(p.plr, "pay")))
-			B.count(p.plr, "play") if win then B.count(p.plr, "win") B.add(p.plr, "Wins", 1) end
+			B.count(p.plr, "play") if win then B.count(p.plr, "win") B.add(p.plr, "Wins", 1) S.win(p.plr) end
 			B.tell(p.plr, "done", win and 1 or math.max(2, place), q[2], c, B.best(p.plr, "Best", q[2]))
 		end
 	end

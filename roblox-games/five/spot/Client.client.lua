@@ -26,7 +26,7 @@ end
 function UI.on.role(r, id) role, myId, target = r, id, nil end
 function UI.on.start() UI.close() reveal = {} for _, b in pairs(robots) do light(b.m) end if role == "hide" then UI.big("ACT LIKE A ROBOT!", "Do your secret jobs. Don't run straight there: robots stop and stroll", "8dff7a", 4) elseif role == "hunt" then UI.big("YOU ARE THE INSPECTOR!", "Some robots are people. Watch them, then zap!", "ffb52e", 4) else UI.big("WATCH THE ROBOTS", "Can you spot the humans?", "ffffff", 3) end UI.tune({ 0.8, 0.8, 0.8, 1.6 }) end
 function UI.on.job(i) target = i end
-function UI.on.jobdone(n, c) UI.big(("JOB %d OF %d DONE"):format(n, D.JOBS), "+" .. c .. " coins", "8dff7a", 1.4) UI.tune({ 1.4, 1.8 }) end
+function UI.on.jobdone(n, c) UI.big(("JOB %d OF %d DONE"):format(n, C.attr("Jobs", D.JOBS)), "+" .. c .. " coins", "8dff7a", 1.4) UI.tune({ 1.4, 1.8 }) end
 function UI.on.escaped(c) role, target, myId = nil, nil, 0 UI.big("YOU ESCAPED!", "+" .. c .. " coins. Nobody noticed a thing!", "ffd23f", 4) UI.tune({ 1, 1.25, 1.5, 1.75, 2, 2.5 }) end
 function UI.on.found(by) role, target, myId = nil, nil, 0 UI.big("FOUND YOU!", by .. " saw through your disguise", "ff6a6a", 3.5) UI.snd("thud", 0.5, 1) end
 function UI.on.spared() UI.big("BZZT... NOTHING!", "Your spare chip saved you. Get away!", "4bd0ff", 2.4) end

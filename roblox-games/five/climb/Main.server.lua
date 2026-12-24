@@ -31,7 +31,7 @@ local steps, gifts, style, played, level = {}, {}, D.TOWERS[1], 0, -6
 local function build(seed)
 	if tower then tower:Destroy() end
 	tower = Instance.new("Folder") tower.Name = "Tower"
-	steps, gifts = D.make(seed), {}
+	steps, gifts = D.make(seed, style), {}
 	for n, s in ipairs(steps) do
 		local p = Instance.new("Part")
 		p.Anchored, p.Size, p.CFrame, p.Material, p.TopSurface, p.Name = true, s.size, CFrame.new(s.at - Vector3.new(0, s.size.Y / 2, 0)) * CFrame.Angles(0, s.turn, 0), Enum.Material.SmoothPlastic, Enum.SurfaceType.Smooth, "S" .. n
@@ -149,12 +149,13 @@ task.spawn(function() while true do task.wait(0.1) B.all("pos", S.places()) end 
 task.spawn(function() while true do task.wait(0.5) local l = {} for id, p in pairs(who) do table.insert(l, { id, high(p), p.out == true, p.top == true }) end table.sort(l, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end) B.all("high", l) end end)
 while true do
 	W:SetAttribute("Slime", -6) W:SetAttribute("SlimeV", 0)
-	S.pause(D.BREAK)
+	local pick = S.pause(D.BREAK, D.TOWERS)
 	for id in pairs(who) do who[id] = nil end
 	played += 1
 	ends, level = {}, -6
-	style = D.TOWERS[(played - 1) % #D.TOWERS + 1]
-	W:SetAttribute("Tower", (played - 1) % #D.TOWERS + 1)
+	style = D.TOWERS[pick]
+	W:SetAttribute("Tower", pick)
+	game:GetService("Lighting").ClockTime = style.clock or 14
 	build(rnd:NextInteger(1, 1000000))
 	local list = S.ready()
 	local n = math.max(D.CROWD, #list)
@@ -172,7 +173,7 @@ while true do
 	end
 	S.name()
 	S.set("play", 0)
-	B.all("start", (played - 1) % #D.TOWERS + 1)
+	B.all("start", pick)
 	local l = {} for _, g in ipairs(gifts) do table.insert(l, { g.id, g.at }) end B.all("gifts", l)
 	task.wait(3)
 	for _, p in pairs(who) do if p.plr then local _, h = B.body(p.plr) if h then h.WalkSpeed = 20 + B.level(p.plr, "feet") * 0.4 h.JumpPower = 58 + B.level(p.plr, "jump") * 1.6 end end end
@@ -183,7 +184,7 @@ while true do
 		local t = now()
 		local dt = math.min(0.2, t - last)
 		last = t
-		local v = t - began > D.WAIT and math.min(4.6, 1.1 + (t - began - D.WAIT) * 0.034) or 0
+		local v = t - began > D.WAIT and math.min(4.6, 1.1 + (t - began - D.WAIT) * 0.034) * (style.rush or 1) or 0
 		level += v * dt
 		if t > sent then sent = t + 0.25 W:SetAttribute("Slime", level) W:SetAttribute("SlimeV", v) end
 		step(dt)
@@ -198,7 +199,7 @@ while true do
 	for place, p in ipairs(order) do
 		if p.plr and B.people[p.plr] then
 			local c = B.earn(p.plr, (20 + high(p) * 0.9 + (p.top and 60 or 0) + (place == 1 and 80 or math.max(0, 36 - place * 6))) * (1 + 0.15 * B.level(p.plr, "pay")))
-			B.count(p.plr, "play") if place == 1 then B.count(p.plr, "win") B.add(p.plr, "Wins", 1) end
+			B.count(p.plr, "play") if place == 1 then B.count(p.plr, "win") B.add(p.plr, "Wins", 1) S.win(p.plr) end
 			B.tell(p.plr, "done", place, high(p), c)
 		end
 	end

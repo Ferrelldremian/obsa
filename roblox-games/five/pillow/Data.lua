@@ -8,6 +8,7 @@ for _, q in ipairs(D.HALFROOM) do if q[3] > 0 then table.insert(D.THINGS, q) tab
 function D.bed(team) return Vector3.new(D.SIDES[team].x * (D.X - 12), 0, 0) end
 D.BOTS = { "Snorey", "Fluffy", "Nap King", "Duvet", "Zizi", "Dozer", "Yawny", "Blanket", "Sleepy Sam", "Dreamer" }
 D.POWERS = { big = { n = "MEGA PILLOW!", d = "Your next 3 pillows are HUGE", c = "ffd23f" }, triple = { n = "TRIPLE THROW!", d = "Three pillows at once for 8 seconds", c = "a05cff" }, cocoa = { n = "HOT COCOA!", d = "Run faster for 7 seconds", c = "ff8a4b" } }
+D.NIGHTS = { { n = "CLASSIC PILLOWS", d = "Aim, throw, sleep" }, { n = "GIANT PILLOWS", d = "Every pillow is HUGE", big = true }, { n = "TRIPLE NIGHT", d = "Everybody throws three at once", triple = true }, { n = "TEDDY NIGHT", d = "The teddy is worth 15 points", teddy = 15 }, { n = "SUGAR RUSH", d = "Fast feet, fast throws", rush = 1.4 } }
 D.CFG = {
 	store = "Pillow_v1", music = { 1840082532, 1836405813 }, title = "PILLOW WAR!", how = "Pink against Blue! Throw pillows to put the others to sleep. Bring the teddy bear to your bed for 5 extra points.", gift = 60, star = 30000, starName = "DREAM MASTER: start again with a small pillow", board = "Hits", show = { "Hits", "Wins", "Teddies" },
 	upgrades = {

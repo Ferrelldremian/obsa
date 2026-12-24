@@ -9,7 +9,7 @@ local D = (function() ${fs.readFileSync(path.join(me, "../climb/Data.lua"), "utf
 local function edge(s) local l, c, q = {}, math.cos(s.turn), math.sin(s.turn) for i = -4, 4 do for j = -4, 4 do local x, z = i / 8 * s.size.X, j / 8 * s.size.Z table.insert(l, { s.at.X + x * c + z * q, s.at.Z - x * q + z * c }) end end return l end
 local worst, far, tight, n = 0, 0, 0, 0
 for seed = 1, 250 do
-	local t = D.make(seed)
+	local t = D.make(seed, D.TOWERS[seed % #D.TOWERS + 1])
 	for i = 1, #t - 1 do local a, b = t[i], t[i + 1] if a.lane == b.lane then
 		local m = 99 for _, p in ipairs(edge(a)) do for _, q in ipairs(edge(b)) do m = math.min(m, math.sqrt((p[1] - q[1]) ^ 2 + (p[2] - q[2]) ^ 2)) end end
 		n += 1 if m > 7 then far += 1 end if m < 0.8 then tight += 1 end if m > worst then worst = m print(string.format("  tower %d step %d: gap %.1f (kinds %d > %d)", seed, a.i, m, a.kind, b.kind)) end

@@ -437,7 +437,7 @@ return {
 local D = { N = 13, CELL = 10, UP = 60, BREAK = 12, CROWD = 8, REACH = 10, RING = 6.3 }
 D.HALF = D.N * D.CELL / 2
 -- how the floor falls: rim = from the outside in, holes = anywhere
-D.ROUNDS = { { n = "BUBBLE BATH", d = "The floor falls from the outside in", c = "ff8ac4", c2 = "ffd0e6", holes = 0.12 }, { n = "SWISS CHEESE", d = "Holes appear everywhere!", c = "ffd23f", c2 = "ffe88a", holes = 1 }, { n = "BOUNCY NIGHT", d = "Every bonk is twice as strong", c = "7d6cff", c2 = "a8b4ff", holes = 0.3, power = 1.7 } }
+D.ROUNDS = { { n = "BUBBLE BATH", d = "The floor falls from the outside in", c = "ff8ac4", c2 = "ffd0e6", holes = 0.12 }, { n = "SWISS CHEESE", d = "Holes appear everywhere!", c = "ffd23f", c2 = "ffe88a", holes = 1 }, { n = "BOUNCY NIGHT", d = "Every bonk is twice as strong", c = "7d6cff", c2 = "a8b4ff", holes = 0.3, power = 1.7 }, { n = "CHILLI PARTY", d = "Chillies everywhere. MEGA BONKS!", c = "ff7a4b", c2 = "ffc09a", holes = 0.2, chilli = true }, { n = "TINY ISLAND", d = "Half the floor is already gone", c = "5fdca0", c2 = "c0ffe0", holes = 0.1, ring = 4.1 }, { n = "MOON HAMSTERS", d = "Low gravity. You fly for ages!", c = "a8b4d8", c2 = "e0e6ff", holes = 0.25, gravity = 80 } }
 function D.cell(x, z) local a, b = math.floor((x + D.HALF) / D.CELL), math.floor((z + D.HALF) / D.CELL) if a < 0 or b < 0 or a >= D.N or b >= D.N then return nil end return b * D.N + a + 1 end
 function D.at(c) c -= 1 return Vector3.new((c % D.N + 0.5) * D.CELL - D.HALF, 0, (c // D.N + 0.5) * D.CELL - D.HALF) end
 D.BOTS = { { "Nibbles", "ff8a4b" }, { "Sir Fluff", "4bb3ff" }, { "Peanut", "e0b070" }, { "Big Cheeks", "8dd44a" }, { "Biscuit", "ff8ac4" }, { "Captain Fur", "a05cff" }, { "Mochi", "f4f0ff" }, { "Turbo", "ff5f6f" } }
@@ -457,7 +457,8 @@ D.CFG = {
 return D
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000035"><Properties><string name="Name">Arena</string><ProtectedString name="Source"><![CDATA[-- Shared by the party games (spot, bomb, sumo): drawing the bots, the list of players and the clock
 local Players, RS = game:GetService("Players"), game:GetService("RunService")
-local A = {}
+local Kit = require(script.Parent:WaitForChild("Kit"))
+local A = { Kit = Kit, EMOJI = { "😂", "😎", "😱", "😡", "👋", "🎉" } }
 -- names and colours come from the server: id -> { name, colour, user id or 0 }
 function A.client(UI, Kit, opts)
 	local new, hex, W, me = UI.new, Kit.hex, workspace, Players.LocalPlayer
@@ -528,6 +529,43 @@ function A.client(UI, Kit, opts)
 			b.m:PivotTo(opts.pose(b, t, id))
 		end
 	end)
+	-- a vote for the next round, while everybody waits
+	local vote, cards, picked = UI.scaled(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), Size = UDim2.fromOffset(660, 150), BackgroundTransparency = 1, Visible = false })), {}, 0
+	local voteL = new("TextLabel", vote, { Size = UDim2.fromOffset(660, 28), Text = "What do we play next?" }) new("UIStroke", voteL, { Thickness = 2, Color = UI.INK })
+	for i = 1, 3 do
+		local b = UI.btn(vote, "", hex("4b3f8a"), { Position = UDim2.fromOffset((i - 1) * 222, 34), Size = UDim2.fromOffset(214, 112) }, function() picked = i UI.send("vote", i) end)
+		local e = UI.edge(b, UI.WHITE, 0.6, 3)
+		cards[i] = { b = b, n = new("TextLabel", b, { Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, 0.36), TextColor3 = hex("ffe45c") }), d = new("TextLabel", b, { Position = UDim2.fromScale(0, 0.4), Size = UDim2.fromScale(1, 0.36), TextWrapped = true, Font = Enum.Font.GothamBold }), v = new("TextLabel", b, { Position = UDim2.fromScale(0, 0.78), Size = UDim2.fromScale(1, 0.32) }) }
+	end
+	local options
+	function UI.on.vote(l) options, picked = #l > 0 and l or nil, 0 for i, c in ipairs(cards) do local q = l[i] c.b.Visible = q ~= nil if q then c.n.Text, c.d.Text, c.v.Text = q[1], q[2], "" end end end
+	function UI.on.votes(l) for i, c in ipairs(cards) do c.v.Text = (l[i] or 0) > 0 and string.rep("🙋", math.min(8, l[i])) or "" end end
+	function UI.on.chosen(n) options = nil UI.say("Next: " .. n, "ffe45c", 3) UI.tune({ 1.5, 2 }) end
+	-- emojis over people's heads
+	local tray = UI.scaled(UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 10, 0, 0), Size = UDim2.fromOffset(#A.EMOJI * 50 + 8, 54), BackgroundTransparency = 0.2, Visible = false }), 14))
+	local smile = UI.scaled(new("Frame", UI.gui, { Position = UDim2.new(0, 10, 0, 0), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1 }))
+	UI.btn(smile, "😀", hex("3fbf8f"), { Size = UDim2.fromOffset(44, 44) }, function() tray.Visible = not tray.Visible end)
+	for i, e in ipairs(A.EMOJI) do UI.btn(tray, e, hex("4b3f8a"), { Position = UDim2.fromOffset(6 + (i - 1) * 50, 5), Size = UDim2.fromOffset(44, 44) }, function() tray.Visible = false UI.send("emote", i) end) end
+	local function emoji(at, i) local a = new("Attachment", W.Terrain, { WorldPosition = at }) local g = new("BillboardGui", a, { Size = UDim2.fromScale(3.4, 3.4), MaxDistance = 140 }) new("TextLabel", g, { Size = UDim2.fromScale(1, 1), Text = A.EMOJI[i] or "" }) return a end
+	local moods = {}
+	function UI.on.emote(user, id, i) -- a player (by user id) or a bot (by its number)
+		local key = user .. ":" .. id
+		if moods[key] then moods[key].a:Destroy() end
+		moods[key] = { a = emoji(Vector3.new(0, -500, 0), i), user = user, id = id, t = os.clock() }
+		if user == me.UserId then UI.snd("ping", 1.4, 0.3) end
+	end
+	RS.RenderStepped:Connect(function()
+		local t = os.clock()
+		local k = UI.coinL and tray:FindFirstChildOfClass("UIScale") and tray:FindFirstChildOfClass("UIScale").Scale or 1
+		smile.Position, tray.Position = UDim2.new(0, 10, 0, 6 + 158 * k), UDim2.new(0, 10 + 50 * k, 0, 6 + 153 * k)
+		vote.Visible = options ~= nil and C.attr("State", "break") == "break" and not UI.isOpen()
+		if vote.Visible then for i, c in ipairs(cards) do c.b.BackgroundColor3 = picked == i and UI.GREEN or hex("4b3f8a") end voteL.Text = ("What do we play next?  %d"):format(C.left()) end
+		for key, m in pairs(moods) do
+			local at
+			if m.user > 0 then for _, p in ipairs(Players:GetPlayers()) do if p.UserId == m.user then local r = C.body(p) at = r and r.Position - Vector3.new(0, 3, 0) end end else at = C.at(m.id) end
+			if t - m.t > 2.6 or not at then m.a:Destroy() moods[key] = nil else m.a.WorldPosition = at + Vector3.new(0, 9.6 + math.abs(math.sin((t - m.t) * 7)) * math.max(0, 1.4 - (t - m.t)), 0) end
+		end
+	end)
 	function UI.on.who(l) C.who = {} for id, q in pairs(l) do C.who[tonumber(id)] = q end end
 	function UI.on.pos(l) C.move(l) end
 	return C
@@ -535,6 +573,30 @@ end
 ---------------------------------------------------------------- server side: who plays this round
 function A.server(B, D)
 	local S = { who = {}, state = "break" }
+	local rnd, votes, open, last = Random.new(), {}, nil, 0
+	local function counts() local l = { 0, 0, 0 } for plr, i in pairs(votes) do if plr.Parent then l[i] += 1 end end return l end
+	function B.on.vote(plr, _, i) if open and (i == 1 or i == 2 or i == 3) and open[i] then votes[plr] = i B.all("votes", counts()) end end
+	function B.on.emote(plr, p, i)
+		if type(i) ~= "number" or not A.EMOJI[i] or os.clock() < (p.moodAt or 0) or plr:GetAttribute("Role") == "hide" then return end
+		p.moodAt = os.clock() + 1.5
+		B.all("emote", plr.UserId, 0, i)
+	end
+	function S.mood(p, i) if p.bot and not p.out then B.all("emote", 0, p.id, i) end end -- a bot shows how it feels
+	-- the winner wears a crown until somebody else wins, and wins in a row pay more
+	function S.win(plr)
+		for o, p in pairs(B.people) do if o ~= plr then p.streak = 0 end end
+		for _, o in ipairs(Players:GetPlayers()) do local c = o.Character local old = c and c:FindFirstChild("Crown") if old and o ~= plr then old:Destroy() end end
+		local p = B.people[plr]
+		if not p then return end
+		p.streak = (p.streak or 0) + 1
+		local c = plr.Character
+		if c and c:FindFirstChild("Head") and not c:FindFirstChild("Crown") then
+			local f = Instance.new("Folder") f.Name = "Crown"
+			A.Kit.stick({ { "c", 0, 1.75, 0, 1.5, 0.5, 1.5, "ffc92f" }, { "k", 0.5, 2.3, 0, 0.5, 0.8, 0.5, "ffc92f" }, { "k", -0.5, 2.3, 0, 0.5, 0.8, 0.5, "ffc92f" }, { "k", 0, 2.3, 0.5, 0.5, 0.8, 0.5, "ffc92f" }, { "k", 0, 2.3, -0.5, 0.5, 0.8, 0.5, "ffc92f" }, { "s", 0, 1.8, -0.76, 0.3, 0.3, 0.2, "ff3f5f" } }, c.Head, CFrame.new(), 1, f)
+			f.Parent = c
+		end
+		if p.streak > 1 then B.say(plr, ("%d wins in a row! Bonus +%d coins"):format(p.streak, B.earn(plr, 20 * math.min(10, p.streak))), "ffd23f") end
+	end
 	function S.name() local l = {} for id, p in pairs(S.who) do l[tostring(id)] = { p.name, p.c, p.plr and p.plr.UserId or 0 } end B.all("who", l) end
 	function S.me(plr) for _, p in pairs(S.who) do if p.plr == plr then return p end end end
 	function S.pos(p) if p.plr then local r = B.body(p.plr) return r and r.Position - Vector3.new(0, 3, 0) or nil end return Vector3.new(p.x, p.y or 0, p.z) end
@@ -542,11 +604,31 @@ function A.server(B, D)
 	function S.free() local i = 1 while S.who[i] do i += 1 end return i end
 	function S.set(k, secs) S.state = k workspace:SetAttribute("State", k) if secs then workspace:SetAttribute("Ends", workspace:GetServerTimeNow() + secs) end end
 	-- the pause between rounds; with nobody here it waits
-	function S.pause(secs)
+	-- choices: { { n, d, ... } } people vote for one of three; returns the number of the winner
+	function S.pause(secs, choices)
+		local three = {}
+		votes, open = {}, nil
+		if choices then
+			local l = {} for i in ipairs(choices) do if i ~= last then table.insert(l, i) end end
+			while #three < 3 and #l > 0 do table.insert(three, table.remove(l, rnd:NextInteger(1, #l))) end
+			open = {} for i, k in ipairs(three) do open[i] = { choices[k].n, choices[k].d or "" } end
+			S.open = open
+			B.all("vote", open)
+		end
 		S.set("break", secs)
 		local e = os.clock() + secs
 		while os.clock() < e do task.wait(0.2) if not next(B.people) then e = os.clock() + 4 workspace:SetAttribute("Ends", workspace:GetServerTimeNow() + 4) end end
+		if not choices then return end
+		local c, best = counts(), 1
+		for i = 2, #three do if c[i] > c[best] or c[i] == c[best] and rnd:NextNumber() < 0.5 then best = i end end
+		open, S.open = nil, nil
+		last = three[best]
+		B.all("chosen", choices[last].n)
+		return last
 	end
+	table.insert(B.ready, function(plr) if S.open then B.tell(plr, "vote", S.open) end end)
+	-- now and then a bot has something to say
+	task.spawn(function() while true do task.wait(rnd:NextNumber(4, 8)) if S.state == "play" and not S.quiet then local l = {} for _, p in pairs(S.who) do if p.bot and not p.out then table.insert(l, p) end end if #l > 0 then S.mood(l[rnd:NextInteger(1, #l)], rnd:NextInteger(1, #A.EMOJI)) end end end end)
 	function S.ready() local l = {} for plr in pairs(B.people) do if B.body(plr) then table.insert(l, plr) end end return l end
 	function S.places() local l = {} for id, p in pairs(S.who) do if p.bot and not p.out then local v = S.pos(p) for _, n in ipairs({ id, math.floor(v.X * 10), math.floor(v.Y * 10), math.floor(v.Z * 10) }) do table.insert(l, n) end end end return l end
 	return S
@@ -913,7 +995,7 @@ local function bonk(p, face) -- everybody in front flies away
 end
 function B.on.bonk(plr, _, v) local p = S.me(plr) if S.state == "play" and p and typeof(v) == "Vector3" and v.Magnitude == v.Magnitude then v *= FLAT if v.Magnitude > 0.1 then bonk(p, v.Unit) end end end
 ---------------------------------------------------------------- power-ups
-local function drop() local l = {} for _, q in ipairs(order) do if q.up and not q.fall then table.insert(l, q) end end if #l == 0 then return end powerId += 1 local c = l[rnd:NextInteger(1, #l)].c local q = { id = powerId, k = ({ "chilli", "chilli", "anvil", "plaster" })[rnd:NextInteger(1, 4)], at = D.at(c) + Vector3.new(0, D.UP, 0), c = c } powers[q.id] = q B.all("power", q.id, q.k, q.at) end
+local function drop() local l = {} for _, q in ipairs(order) do if q.up and not q.fall then table.insert(l, q) end end if #l == 0 then return end powerId += 1 local c = l[rnd:NextInteger(1, #l)].c local q = { id = powerId, k = rule.chilli and "chilli" or ({ "chilli", "chilli", "anvil", "plaster" })[rnd:NextInteger(1, 4)], at = D.at(c) + Vector3.new(0, D.UP, 0), c = c } powers[q.id] = q B.all("power", q.id, q.k, q.at) end
 local function take(p, q)
 	powers[q.id] = nil
 	B.all("took", q.id)
@@ -926,7 +1008,7 @@ local function think(p, dt)
 	local at = Vector3.new(p.x, p.y, p.z)
 	local here = under(at)
 	if p.air or not here then
-		p.vy -= 110 * dt
+		p.vy -= (rule.gravity and 60 or 110) * dt
 		p.y += p.vy * dt
 		if here and p.y <= D.UP and p.y > D.UP - 5 and p.vy < 0 then p.y, p.vy, p.air = D.UP, 0, false else p.air = true end
 	end
@@ -966,7 +1048,7 @@ local function step(dt)
 	end
 end
 ---------------------------------------------------------------- the floor
-local function shine() for _, q in ipairs(order) do q.up, q.fall = true, nil q.p.CanCollide, q.p.Transparency = true, 0 local a, b = (q.c - 1) % D.N, (q.c - 1) // D.N q.p.Color = Kit.hex((a + b) % 2 == 0 and rule.c or rule.c2) end B.all("floor") end
+local function shine() for _, q in ipairs(order) do local on = not rule.ring or q.d / D.CELL <= rule.ring q.up, q.fall = on, nil q.p.CanCollide, q.p.Transparency = on, on and 0 or 1 local a, b = (q.c - 1) % D.N, (q.c - 1) // D.N q.p.Color = Kit.hex((a + b) % 2 == 0 and rule.c or rule.c2) end B.all("floor") end
 local function crumble()
 	local l = {} for _, q in ipairs(order) do if q.up and not q.fall then table.insert(l, q) end end
 	if #l <= 1 then return end
@@ -986,12 +1068,13 @@ rule = D.ROUNDS[1] shine()
 B.start(D.CFG)
 task.spawn(function() while true do task.wait(0.1) B.all("pos", S.places()) end end)
 while true do
-	S.pause(D.BREAK)
+	local pick = S.pause(D.BREAK, D.ROUNDS)
 	for id in pairs(who) do who[id] = nil end
 	for _, q in pairs(powers) do B.all("took", q.id) end
 	powers = {}
 	played += 1
-	rule = D.ROUNDS[(played - 1) % #D.ROUNDS + 1]
+	rule = D.ROUNDS[pick]
+	W.Gravity = rule.gravity or 196.2
 	shine()
 	local list = S.ready()
 	for _, plr in ipairs(list) do enter(plr) end
@@ -1000,12 +1083,12 @@ while true do
 	for _, p in pairs(who) do
 		i += 1
 		local a = i / n * 6.283
-		local x, z = math.cos(a) * 38, math.sin(a) * 38
+		local x, z = math.cos(a) * (rule.ring and 28 or 38), math.sin(a) * (rule.ring and 28 or 38)
 		if p.plr then local h = S.put(p.plr, CFrame.lookAt(Vector3.new(x, D.UP + 4, z), Vector3.new(0, D.UP + 4, 0))) if h then h.WalkSpeed = 19 + B.level(p.plr, "feet") * 0.4 h.UseJumpPower = true h.JumpPower = 52 + B.level(p.plr, "jump") * 4 end else p.x, p.z = x, z end
 	end
 	S.name() pct()
 	S.set("play", 0)
-	B.all("start", (played - 1) % #D.ROUNDS + 1)
+	B.all("start", pick)
 	S.began = now()
 	local last, fall, gift, e = now(), now() + 9, now() + 5, now() + 240
 	while count() > 1 and next(B.people) and now() < e do
@@ -1014,16 +1097,16 @@ while true do
 		step(math.min(0.1, t - last))
 		last = t
 		if t > fall then fall = t + math.max(0.35, 1.7 - (t - S.began) * 0.016) crumble() end
-		if t > gift then gift = t + rnd:NextNumber(6, 10) local k = 0 for _ in pairs(powers) do k += 1 end if k < 4 then drop() end end
+		if t > gift then gift = t + rnd:NextNumber(6, 10) * (rule.chilli and 0.3 or 1) local k = 0 for _ in pairs(powers) do k += 1 end if k < (rule.chilli and 9 or 4) then drop() end end
 	end
 	local win, bh for _, p in pairs(who) do if not p.out and (not bh or p.hurt < bh) then win, bh = p, p.hurt end end
-	S.set("end")
+	S.set("end") W.Gravity = 196.2
 	for _, q in ipairs(order) do q.fall = nil end
 	for _, p in pairs(who) do
 		if p.plr and B.people[p.plr] then
 			local place = p == win and 1 or p.place or 2
 			local c = B.earn(p.plr, (25 + (n - place) * 8 + (place == 1 and 90 or 0)) * (1 + 0.15 * B.level(p.plr, "pay")))
-			B.count(p.plr, "play") if place == 1 then B.count(p.plr, "win") B.add(p.plr, "Wins", 1) end
+			B.count(p.plr, "play") if place == 1 then B.count(p.plr, "win") B.add(p.plr, "Wins", 1) S.win(p.plr) end
 			if not p.out and now() - S.began >= 60 then B.count(p.plr, "long") end
 			B.tell(p.plr, "done", place, c)
 		end

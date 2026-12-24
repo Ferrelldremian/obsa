@@ -90,7 +90,7 @@ local function bonk(p, face) -- everybody in front flies away
 end
 function B.on.bonk(plr, _, v) local p = S.me(plr) if S.state == "play" and p and typeof(v) == "Vector3" and v.Magnitude == v.Magnitude then v *= FLAT if v.Magnitude > 0.1 then bonk(p, v.Unit) end end end
 ---------------------------------------------------------------- power-ups
-local function drop() local l = {} for _, q in ipairs(order) do if q.up and not q.fall then table.insert(l, q) end end if #l == 0 then return end powerId += 1 local c = l[rnd:NextInteger(1, #l)].c local q = { id = powerId, k = ({ "chilli", "chilli", "anvil", "plaster" })[rnd:NextInteger(1, 4)], at = D.at(c) + Vector3.new(0, D.UP, 0), c = c } powers[q.id] = q B.all("power", q.id, q.k, q.at) end
+local function drop() local l = {} for _, q in ipairs(order) do if q.up and not q.fall then table.insert(l, q) end end if #l == 0 then return end powerId += 1 local c = l[rnd:NextInteger(1, #l)].c local q = { id = powerId, k = rule.chilli and "chilli" or ({ "chilli", "chilli", "anvil", "plaster" })[rnd:NextInteger(1, 4)], at = D.at(c) + Vector3.new(0, D.UP, 0), c = c } powers[q.id] = q B.all("power", q.id, q.k, q.at) end
 local function take(p, q)
 	powers[q.id] = nil
 	B.all("took", q.id)
@@ -103,7 +103,7 @@ local function think(p, dt)
 	local at = Vector3.new(p.x, p.y, p.z)
 	local here = under(at)
 	if p.air or not here then
-		p.vy -= 110 * dt
+		p.vy -= (rule.gravity and 60 or 110) * dt
 		p.y += p.vy * dt
 		if here and p.y <= D.UP and p.y > D.UP - 5 and p.vy < 0 then p.y, p.vy, p.air = D.UP, 0, false else p.air = true end
 	end
@@ -143,7 +143,7 @@ local function step(dt)
 	end
 end
 ---------------------------------------------------------------- the floor
-local function shine() for _, q in ipairs(order) do q.up, q.fall = true, nil q.p.CanCollide, q.p.Transparency = true, 0 local a, b = (q.c - 1) % D.N, (q.c - 1) // D.N q.p.Color = Kit.hex((a + b) % 2 == 0 and rule.c or rule.c2) end B.all("floor") end
+local function shine() for _, q in ipairs(order) do local on = not rule.ring or q.d / D.CELL <= rule.ring q.up, q.fall = on, nil q.p.CanCollide, q.p.Transparency = on, on and 0 or 1 local a, b = (q.c - 1) % D.N, (q.c - 1) // D.N q.p.Color = Kit.hex((a + b) % 2 == 0 and rule.c or rule.c2) end B.all("floor") end
 local function crumble()
 	local l = {} for _, q in ipairs(order) do if q.up and not q.fall then table.insert(l, q) end end
 	if #l <= 1 then return end
@@ -163,12 +163,13 @@ rule = D.ROUNDS[1] shine()
 B.start(D.CFG)
 task.spawn(function() while true do task.wait(0.1) B.all("pos", S.places()) end end)
 while true do
-	S.pause(D.BREAK)
+	local pick = S.pause(D.BREAK, D.ROUNDS)
 	for id in pairs(who) do who[id] = nil end
 	for _, q in pairs(powers) do B.all("took", q.id) end
 	powers = {}
 	played += 1
-	rule = D.ROUNDS[(played - 1) % #D.ROUNDS + 1]
+	rule = D.ROUNDS[pick]
+	W.Gravity = rule.gravity or 196.2
 	shine()
 	local list = S.ready()
 	for _, plr in ipairs(list) do enter(plr) end
@@ -177,12 +178,12 @@ while true do
 	for _, p in pairs(who) do
 		i += 1
 		local a = i / n * 6.283
-		local x, z = math.cos(a) * 38, math.sin(a) * 38
+		local x, z = math.cos(a) * (rule.ring and 28 or 38), math.sin(a) * (rule.ring and 28 or 38)
 		if p.plr then local h = S.put(p.plr, CFrame.lookAt(Vector3.new(x, D.UP + 4, z), Vector3.new(0, D.UP + 4, 0))) if h then h.WalkSpeed = 19 + B.level(p.plr, "feet") * 0.4 h.UseJumpPower = true h.JumpPower = 52 + B.level(p.plr, "jump") * 4 end else p.x, p.z = x, z end
 	end
 	S.name() pct()
 	S.set("play", 0)
-	B.all("start", (played - 1) % #D.ROUNDS + 1)
+	B.all("start", pick)
 	S.began = now()
 	local last, fall, gift, e = now(), now() + 9, now() + 5, now() + 240
 	while count() > 1 and next(B.people) and now() < e do
@@ -191,16 +192,16 @@ while true do
 		step(math.min(0.1, t - last))
 		last = t
 		if t > fall then fall = t + math.max(0.35, 1.7 - (t - S.began) * 0.016) crumble() end
-		if t > gift then gift = t + rnd:NextNumber(6, 10) local k = 0 for _ in pairs(powers) do k += 1 end if k < 4 then drop() end end
+		if t > gift then gift = t + rnd:NextNumber(6, 10) * (rule.chilli and 0.3 or 1) local k = 0 for _ in pairs(powers) do k += 1 end if k < (rule.chilli and 9 or 4) then drop() end end
 	end
 	local win, bh for _, p in pairs(who) do if not p.out and (not bh or p.hurt < bh) then win, bh = p, p.hurt end end
-	S.set("end")
+	S.set("end") W.Gravity = 196.2
 	for _, q in ipairs(order) do q.fall = nil end
 	for _, p in pairs(who) do
 		if p.plr and B.people[p.plr] then
 			local place = p == win and 1 or p.place or 2
 			local c = B.earn(p.plr, (25 + (n - place) * 8 + (place == 1 and 90 or 0)) * (1 + 0.15 * B.level(p.plr, "pay")))
-			B.count(p.plr, "play") if place == 1 then B.count(p.plr, "win") B.add(p.plr, "Wins", 1) end
+			B.count(p.plr, "play") if place == 1 then B.count(p.plr, "win") B.add(p.plr, "Wins", 1) S.win(p.plr) end
 			if not p.out and now() - S.began >= 60 then B.count(p.plr, "long") end
 			B.tell(p.plr, "done", place, c)
 		end

@@ -49,7 +49,7 @@ local bombs, powers, powerId, fuse, alive = {}, {}, 0, D.FUSE, 0
 local function now() return os.clock() end
 local function count() local n = 0 for _, p in pairs(who) do if not p.out then n += 1 end end return n end
 local function has(p) for _, b in ipairs(bombs) do if b.p == p then return b end end end
-local function speed(p) local v = p.plr and 20 + B.level(p.plr, "feet") * 0.5 or p.base local t = now() return v * (has(p) and 1.2 or 1) * (t < p.fast and 1.35 or 1) * (t < p.dash and 2.3 or 1) end
+local function speed(p) local v = p.plr and 20 + B.level(p.plr, "feet") * 0.5 or p.base local t = now() return v * (map.fast or 1) * (has(p) and 1.2 or 1) * (t < p.fast and 1.35 or 1) * (t < p.dash and 2.3 or 1) end
 local function pace(p) if p.plr then local _, h = B.body(p.plr) if h then h.WalkSpeed = speed(p) end end end
 local function inside(x, z) -- keep a bot in the arena and out of the trees
 	local d = math.sqrt(x * x + z * z)
@@ -77,10 +77,10 @@ local function light() -- new bombs for the people who are left
 	bombs = {}
 	local l = {} for _, p in pairs(who) do if not p.out and S.pos(p) then table.insert(l, p) end end
 	if #l < 2 then return end
-	for i = 1, math.max(1, math.ceil(#l / 7)) do local p = table.remove(l, rnd:NextInteger(1, #l)) table.insert(bombs, { p = p, ends = W:GetServerTimeNow() + fuse + (i - 1) * 2, got = now() }) end
+	for i = 1, math.max(1, math.min(#l - 1, math.ceil(#l / (map.storm and 3 or 7)))) do local p = table.remove(l, rnd:NextInteger(1, #l)) table.insert(bombs, { p = p, ends = W:GetServerTimeNow() + fuse + (i - 1) * 2, got = now() }) end
 	for _, b in ipairs(bombs) do pace(b.p) if b.p.plr then B.tell(b.p.plr, "got") end end
 	tellBombs()
-	fuse = math.max(9, fuse - 1.6)
+	fuse = math.max(map.storm and 7 or 9, fuse - (map.storm and 3 or 1.6))
 end
 local function boom(b)
 	local p = b.p
@@ -180,10 +180,11 @@ function B.on.late(plr, s) if s.asked and now() - s.asked < 3 then return end s.
 B.start(D.CFG)
 task.spawn(function() while true do task.wait(0.1) B.all("pos", S.places()) end end)
 while true do
-	S.pause(D.BREAK)
+	local pick = S.pause(D.BREAK, D.MAPS)
 	reset()
 	played += 1
-	build(D.MAPS[(played - 1) % #D.MAPS + 1])
+	build(D.MAPS[pick])
+	W.Gravity = map.gravity or 196.2
 	for _, q in pairs(powers) do B.all("took", q.id) end
 	powers, bombs, fuse = {}, {}, D.FUSE
 	local list = S.ready()
@@ -211,12 +212,12 @@ while true do
 	end
 	local win for _, p in pairs(who) do if not p.out then win = p break end end
 	bombs = {} tellBombs()
-	S.set("end")
+	S.set("end") W.Gravity = 196.2
 	for _, p in pairs(who) do
 		if p.plr and B.people[p.plr] then
 			local place = p == win and 1 or p.place or n
 			local c = B.earn(p.plr, (25 + (n - place) * 8 + (place == 1 and 90 or 0)) * (1 + 0.15 * B.level(p.plr, "pay")))
-			B.count(p.plr, "play") if place == 1 then B.count(p.plr, "win") B.add(p.plr, "Wins", 1) end
+			B.count(p.plr, "play") if place == 1 then B.count(p.plr, "win") B.add(p.plr, "Wins", 1) S.win(p.plr) end
 			B.tell(p.plr, "done", place, c)
 			local _, h = B.body(p.plr) if h then h.WalkSpeed = 20 end
 		end

@@ -6,6 +6,7 @@ D.SPOTS = { { -60, -40 }, { -20, -42 }, { 20, -42 }, { 60, -40 }, { -62, 0 }, { 
 D.BOXES = { { -34, -14, 7, 7 }, { 34, 14, 7, 7 }, { -34, 18, 7, 5 }, { 34, -18, 7, 5 }, { 0, -20, 10, 3 }, { 0, 20, 10, 3 } }
 D.BOTS = { { "Agent Beans", "ff8a4b" }, { "Mr. Normal", "4bb3ff" }, { "Totally Robot", "8dff7a" }, { "Kevin", "ff8ac4" }, { "Undercover Uma", "ffd23f" } }
 D.CMD = { freeze = { n = "ROBOTS: FREEZE!", d = "Don't move a muscle", c = "4bd0ff" }, dance = { n = "ROBOTS: DANCE!", d = "Press DANCE, quick!", c = "ff7ae0" } }
+D.DAYS = { { n = "NORMAL DAY", d = "Everything as usual" }, { n = "DISCO DAY", d = "Twice as many orders", orders = 0.5 }, { n = "LIGHTS OUT", d = "It is dark. The robots' eyes glow", clock = 0 }, { n = "DOUBLE TROUBLE", d = "Two Inspectors, one extra job", hunters = 2, jobs = 5 }, { n = "BUSY FACTORY", d = "Many more robots", bodies = 38 } }
 D.CFG = {
 	store = "Spot_v1", music = { 1840082532, 1836405813 }, title = "SPOT THE HUMAN!", how = "Everybody looks like a robot. Some of them are people! Hide by acting like a robot, or be the Inspector and find them.", gift = 60, star = 30000, starName = "MASTER OF DISGUISE: start again as a new model", board = "Points", show = { "Points", "Caught", "Escapes" },
 	upgrades = {

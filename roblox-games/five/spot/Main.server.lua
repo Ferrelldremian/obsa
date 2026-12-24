@@ -154,7 +154,7 @@ local function workAt(b, dt) -- secret jobs: stand on your charging point
 		if b.work >= D.WORK then
 			b.jobs += 1
 			if b.plr then B.count(b.plr, "job") B.add(b.plr, "Points", 1) B.tell(b.plr, "jobdone", b.jobs, B.earn(b.plr, 18 * (1 + 0.15 * B.level(b.plr, "pay")))) end
-			if b.jobs >= D.JOBS then escape(b) else job(b) end
+			if b.jobs >= (W:GetAttribute("Jobs") or D.JOBS) then escape(b) else job(b) end
 		end
 	else b.work = math.max(0, b.work - dt) end
 end
@@ -187,24 +187,28 @@ task.spawn(function() -- everybody's place, robots and people alike, ten times a
 		B.all("crowd", l) B.all("pos", g)
 	end
 end)
+local day = D.DAYS[1]
+S.quiet = true -- no emojis here: they would give people away
 local turns = {} -- who was the Inspector, and when
 local played = 0
 while true do
-	S.pause(D.BREAK)
+	day = D.DAYS[S.pause(D.BREAK, D.DAYS)]
+	game:GetService("Lighting").ClockTime = day.clock or 13
+	W:SetAttribute("Jobs", day.jobs or D.JOBS)
 	played += 1
 	bodies, hunters, cmd = {}, {}, nil
 	S.caught, S.escaped = 0, 0
 	local list = S.ready()
 	local inIt = table.clone(list)
 	table.sort(list, function(a, b) return (turns[a.UserId] or 0) < (turns[b.UserId] or 0) end)
-	local want = math.max(1, math.floor(#list / 5))
+	local want = math.max(day.hunters and math.min(2, #list - 1) or 1, math.floor(#list / 5))
 	if #list == 1 and played % 2 == 0 then want = 0 end -- alone: hide in one round, hunt in the next
 	for i = 1, want do
 		local plr = table.remove(list, 1)
 		if plr then turns[plr.UserId] = played local n = 5 + B.level(plr, "zap") table.insert(hunters, { plr = plr, name = plr.DisplayName, c = D.CFG.looks[plr:GetAttribute("Look") or 1].c, zaps = n, max = n, zapAt = 0 }) end
 	end
-	if #hunters == 0 then table.insert(hunters, { bot = true, name = "Inspector Bolt", c = "ff4b5f", x = 0, z = -30, zaps = 6, max = 6, zapAt = now() + 12, think = 0 }) end
-	local ids = {} for i = 1, D.BODIES do ids[i] = i end
+	for _ = #hunters + 1, day.hunters or 1 do table.insert(hunters, { bot = true, name = "Inspector Bolt", c = "ff4b5f", x = rnd:NextNumber(-20, 20), z = -30, zaps = 6, max = 6, zapAt = now() + 12, think = 0 }) end
+	local ids = {} for i = 1, day.bodies or D.BODIES do ids[i] = i end
 	for i = #ids, 2, -1 do local j = rnd:NextInteger(1, i) ids[i], ids[j] = ids[j], ids[i] end
 	for i, id in ipairs(ids) do
 		local x, z = anywhere()
@@ -236,7 +240,7 @@ while true do
 			cmd = nil
 		end
 		if t > nextCmd then
-			nextCmd = t + rnd:NextNumber(14, 20)
+			nextCmd = t + rnd:NextNumber(14, 20) * (day.orders or 1)
 			cmd, cmdAt = rnd:NextNumber() < 0.5 and "freeze" or "dance", t
 			for _, b in pairs(bodies) do b.bad = nil b.react = rnd:NextNumber(0.2, 0.9) + (b.slip and rnd:NextNumber() < b.slip and 1.6 or 0) end -- pretend people are sometimes too slow
 			B.all("cmd", cmd)

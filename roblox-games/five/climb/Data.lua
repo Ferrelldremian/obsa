@@ -1,15 +1,16 @@
 -- Slime Rising: how a tower is made from one number, the kinds of steps and the numbers
 local D = { STEPS = 58, RISE = 4.4, R = 40, BREAK = 12, CROWD = 8, MAX = 150, WAIT = 7, SHOVE = 8 }
-D.TOWERS = { { n = "CANDY TOWER", c = { "ff8ac4", "ffd23f", "8dff7a", "7fd8ff" }, sky = "ffe0f0", slime = "8dff3f" }, { n = "TOY TOWER", c = { "ff5f6f", "4b8dff", "ffc92f", "5fc24a" }, sky = "dff0ff", slime = "ff7ad0" }, { n = "NIGHT TOWER", c = { "7d6cff", "3fd0c0", "ff7ab8", "a8b4ff" }, sky = "3a3470", slime = "5ff0ff" } }
+D.TOWERS = { { n = "CANDY TOWER", d = "Sweet and normal", c = { "ff8ac4", "ffd23f", "8dff7a", "7fd8ff" }, sky = "ffe0f0", slime = "8dff3f" }, { n = "TOY TOWER", d = "Lots of trampolines", spring = 0.16, c = { "ff5f6f", "4b8dff", "ffc92f", "5fc24a" }, sky = "dff0ff", slime = "ff7ad0" }, { n = "NIGHT TOWER", d = "Climb under the stars", clock = 0.5, c = { "7d6cff", "3fd0c0", "ff7ab8", "a8b4ff" }, sky = "3a3470", slime = "5ff0ff" }, { n = "BISCUIT TOWER", d = "Half of the steps break!", c = { "e0a860", "c98a4a", "ffd9a0", "f0c080" }, sky = "ffe8c8", slime = "8a5a34", weak = 0.34 }, { n = "ANGRY SLIME", d = "The slime is much faster", c = { "ff8a4b", "ffc92f", "ff5f6f", "ffb07a" }, sky = "ffd0b0", slime = "ff4b2f", rush = 1.4 } }
 -- kind: 1 normal, 2 crumbles after you touch it, 3 trampoline, 4 thin beam, 5 big rest place with a gift
 -- the tower is a double spiral, so there are always two ways up. Returns { { at, size, kind, turn, lane } }
-function D.make(seed)
+function D.make(seed, style)
+	style = style or {}
 	local r, l = Random.new(seed), {}
 	for lane = 0, 1 do
 		local a, rad = lane * math.pi, D.R - 8
 		for i = 1, D.STEPS do
 			local rest = i % 12 == 0
-			local kind = rest and 5 or i < 4 and 1 or (function() local v = r:NextNumber() local h = i / D.STEPS return v < 0.12 + h * 0.14 and 2 or v < 0.34 + h * 0.1 and 4 or v > 0.93 and 3 or 1 end)()
+			local kind = rest and 5 or i < 4 and 1 or (function() local v = r:NextNumber() local h = i / D.STEPS return v < 0.12 + h * 0.14 + (style.weak or 0) and 2 or v < 0.34 + h * 0.1 + (style.weak or 0) and 4 or v > 0.93 - (style.spring or 0) and 3 or 1 end)()
 			local w = kind == 5 and 15 or kind == 4 and 11 or kind == 3 and 8 or 9.5 - i / D.STEPS * 2
 			local d = kind == 5 and 12 or kind == 4 and 3 or w
 			rad = math.clamp(rad + r:NextNumber(-4, 4), D.R - 16, D.R - 4)

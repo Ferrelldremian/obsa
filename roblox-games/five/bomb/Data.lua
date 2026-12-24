@@ -2,9 +2,11 @@
 local D = { R = 58, STAND = 12, BREAK = 12, CROWD = 8, FUSE = 20, REACH = 5.6 }
 -- things in the way: { x, z, radius, kind }
 D.MAPS = {
-	{ n = "THE PLAYGROUND", floor = "8ddc6a", rim = "ffb52e", things = { { 0, 0, 8, "round" }, { 26, 18, 5, "tree" }, { -26, 20, 5, "tree" }, { 24, -24, 6, "box" }, { -28, -20, 6, "box" }, { 0, 36, 4, "tree" }, { 2, -36, 4, "tree" }, { 42, -4, 5, "box" }, { -44, 0, 5, "box" } } },
-	{ n = "BIRTHDAY PARTY", floor = "ffc4e2", rim = "a05cff", things = { { 0, 0, 11, "cake" }, { 30, 0, 5, "gift" }, { -30, 0, 5, "gift" }, { 0, 32, 5, "gift" }, { 0, -32, 5, "gift" }, { 34, 34, 4, "candle" }, { -34, 34, 4, "candle" }, { 34, -34, 4, "candle" }, { -34, -34, 4, "candle" } } },
-	{ n = "THE MOON", floor = "c9ccd8", rim = "4bb3ff", things = { { 14, 10, 7, "rock" }, { -20, 14, 6, "rock" }, { -8, -22, 8, "rock" }, { 32, -18, 5, "rock" }, { -40, -10, 5, "rock" }, { 10, 40, 5, "rocket" } } },
+	{ n = "THE PLAYGROUND", d = "Trees and a roundabout", floor = "8ddc6a", rim = "ffb52e", things = { { 0, 0, 8, "round" }, { 26, 18, 5, "tree" }, { -26, 20, 5, "tree" }, { 24, -24, 6, "box" }, { -28, -20, 6, "box" }, { 0, 36, 4, "tree" }, { 2, -36, 4, "tree" }, { 42, -4, 5, "box" }, { -44, 0, 5, "box" } } },
+	{ n = "BIRTHDAY PARTY", d = "Run around the giant cake", floor = "ffc4e2", rim = "a05cff", things = { { 0, 0, 11, "cake" }, { 30, 0, 5, "gift" }, { -30, 0, 5, "gift" }, { 0, 32, 5, "gift" }, { 0, -32, 5, "gift" }, { 34, 34, 4, "candle" }, { -34, 34, 4, "candle" }, { 34, -34, 4, "candle" }, { -34, -34, 4, "candle" } } },
+	{ n = "THE MOON", d = "Low gravity, high jumps", gravity = 70, floor = "c9ccd8", rim = "4bb3ff", things = { { 14, 10, 7, "rock" }, { -20, 14, 6, "rock" }, { -8, -22, 8, "rock" }, { 32, -18, 5, "rock" }, { -40, -10, 5, "rock" }, { 10, 40, 5, "rocket" } } },
+	{ n = "BOMB STORM", d = "More bombs, shorter fuses!", floor = "ffb07a", rim = "ff4b3f", storm = true, things = { { 0, 0, 7, "rock" }, { 30, 10, 6, "box" }, { -30, -10, 6, "box" }, { 10, -32, 6, "box" }, { -10, 32, 6, "box" } } },
+	{ n = "SPEED PARK", d = "Everybody is super fast", floor = "7fd8c0", rim = "4b8dff", fast = 1.35, things = { { 0, 0, 8, "round" }, { 34, 0, 5, "tree" }, { -34, 0, 5, "tree" }, { 0, 34, 5, "tree" }, { 0, -34, 5, "tree" }, { 26, 26, 4, "gift" }, { -26, -26, 4, "gift" } } },
 }
 D.BOTS = { { "Fizzle", "ff5f6f" }, { "Sparky", "3f7fff" }, { "Kaboomer", "ffc92f" }, { "Tick Tock", "5fc24a" }, { "Wick", "ff8ac4" }, { "Dudley", "9a5fff" }, { "Smokey", "8a92a8" }, { "Popper", "3fd0b0" } }
 D.POWERS = { shoes = { n = "SPEED SHOES!", d = "Run, run, run!", c = "4bd0ff" }, shield = { n = "BOMB BLOCKER!", d = "The next bomb bounces off you", c = "8dff7a" } }

@@ -12,6 +12,7 @@ function D.slot(i, k) -- the k-th place for treasure inside den i
 end
 D.COL = { "ff4b5f", "3f7fff", "ffc92f", "5fc24a", "ff8ac4", "9a5fff", "ff8a2f", "3fd0b0" }
 D.BOTS = { "Sneaky Pete", "Lady Loot", "Fingers", "Magpie", "Mr. Pockets", "Shady Sue", "Quick Nick", "Goldie" }
+D.NIGHTS = { { n = "QUIET NIGHT", d = "Steal, sneak, repeat" }, { n = "LIGHT SLEEPER", d = "Noisy floor, but twice the treasure", noise = 1.6, more = 2 }, { n = "GOLD RAIN", d = "Treasure falls everywhere", rain = true }, { n = "EGG HUNT", d = "Dragon eggs all over the nest", eggs = true }, { n = "SLIPPERY FINGERS", d = "Every bonk hits everyone close to you", wide = true } }
 D.CFG = {
 	store = "Thief_v1", music = { 1840082532, 1836405813 }, title = "DRAGON THIEVES!", how = "Take treasure from the sleeping dragon and carry it to your den. Steal from the others too! But shhh... if the dragon wakes up, RUN!", gift = 60, star = 30000, starName = "KING OF THIEVES: start again with empty pockets", board = "Best", show = { "Best", "Wins", "Steals" },
 	upgrades = {

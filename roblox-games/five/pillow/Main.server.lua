@@ -31,11 +31,12 @@ B.boardAt(world, CFrame.new(0, D.UP + 2, -Z - 22) * CFrame.Angles(0, math.pi, 0)
 do local sp = Instance.new("SpawnLocation") sp.Anchored, sp.Neutral, sp.CanCollide, sp.Transparency, sp.Size, sp.CFrame, sp.Duration, sp.Parent = true, true, false, 1, Vector3.new(60, 1, 12), CFrame.new(0, D.UP + 0.8, Z + 13), 0, world end
 world.Parent = W
 ---------------------------------------------------------------- players
+local night = D.NIGHTS[1]
 local points, pillows, pillowId, powers, powerId = { 0, 0 }, {}, 0, {}, 0
 local teddy = { at = Vector3.zero } -- by: who carries it
 local function now() return os.clock() end
 local function hitBox(x, z, m, y) for _, t in ipairs(D.THINGS) do if math.abs(x - t[1]) < t[3] + m and math.abs(z - t[2]) < t[4] + m and (y or 0) < t[5] then return t end end end
-local function speed(p) if now() < p.sleep then return 0 end return (p.plr and 20 + B.level(p.plr, "feet") * 0.5 or p.base) * (now() < p.fast and 1.4 or 1) * (teddy.by == p and 0.78 or 1) end
+local function speed(p) if now() < p.sleep then return 0 end return (p.plr and 20 + B.level(p.plr, "feet") * 0.5 or p.base) * (night.rush or 1) * (now() < p.fast and 1.4 or 1) * (teddy.by == p and 0.78 or 1) end
 local function pace(p) if p.plr then local _, h = B.body(p.plr) if h then h.WalkSpeed = speed(p) h.UseJumpPower = true h.JumpPower = now() < p.sleep and 0 or 50 end end end
 local function total() B.all("points", points[1], points[2], D.GOAL) end
 local function tellTeddy() B.all("teddy", teddy.by and teddy.by.id or 0, teddy.at) end
@@ -62,10 +63,11 @@ end
 local function launch(p, dir)
 	local at = S.pos(p)
 	if not at then return end
-	local big = p.big > 0
-	if big then p.big -= 1 end
+	local big = p.big > 0 or night.big == true
+	if p.big > 0 then p.big -= 1 end
 	local v = D.SPEED * (p.plr and 1 + 0.04 * B.level(p.plr, "arm") or 0.92)
-	for i = now() < p.triple and -1 or 0, now() < p.triple and 1 or 0 do
+	local n = (night.triple or now() < p.triple) and 1 or 0
+	for i = -n, n do
 		local a = i * 0.17
 		local d = Vector3.new(dir.X * math.cos(a) - dir.Z * math.sin(a), dir.Y, dir.X * math.sin(a) + dir.Z * math.cos(a))
 		pillowId += 1
@@ -93,7 +95,7 @@ function B.on.throw(plr, _, v)
 	if S.state ~= "play" or not p or typeof(v) ~= "Vector3" or v.Magnitude ~= v.Magnitude or now() < p.sleep or now() < p.next then return end
 	v *= FLAT
 	if v.Magnitude < 0.1 or not B.body(plr) then return end
-	p.next = now() + 0.8 * 0.93 ^ B.level(plr, "rate") - 0.08
+	p.next = now() + 0.8 / (night.rush or 1) * 0.93 ^ B.level(plr, "rate") - 0.08
 	launch(p, aim(p, v.Unit))
 end
 local function flyAll(dt)
@@ -148,7 +150,7 @@ local function think(p, dt)
 			local v = S.pos(p.prey)
 			local d = v and v - at
 			if d and d.Magnitude < 58 and d.Magnitude > 1 and see(at, v) then
-				p.next = t + p.rate + rnd:NextNumber(0, 0.9)
+				p.next = t + (p.rate + rnd:NextNumber(0, 0.9)) / (night.rush or 1)
 				local dir = aim(p, (d * FLAT).Unit)
 				local off = rnd:NextNumber(-1, 1) * p.miss
 				launch(p, Vector3.new(dir.X - dir.Z * off, dir.Y, dir.Z + dir.X * off))
@@ -175,10 +177,10 @@ local function step(dt)
 			if not teddy.by and t > (teddy.free or 0) and ((teddy.at - at) * FLAT).Magnitude < 4 then teddy.by = p tellTeddy() pace(p) B.all("news", p.name .. " has the teddy!", D.SIDES[p.team].c) end
 			if teddy.by == p and math.abs(at.X - D.bed(p.team).X) < 10 and math.abs(at.Z) < 23 then
 				teddy.by, teddy.at, teddy.free = nil, Vector3.zero, t + 6
-				points[p.team] += D.TEDDY
+				points[p.team] += night.teddy or D.TEDDY
 				p.hits += 2
 				tellTeddy() total() pace(p)
-				B.all("news", D.SIDES[p.team].n .. " put the teddy to bed! +" .. D.TEDDY, D.SIDES[p.team].c)
+				B.all("news", D.SIDES[p.team].n .. " put the teddy to bed! +" .. (night.teddy or D.TEDDY), D.SIDES[p.team].c)
 				if p.plr then B.count(p.plr, "teddy") B.add(p.plr, "Teddies", 1) B.tell(p.plr, "teddyhome", B.earn(p.plr, 60 * (1 + 0.15 * B.level(p.plr, "pay")))) end
 			end
 		end
@@ -223,7 +225,8 @@ function B.on.late(plr, s) if s.asked and now() - s.asked < 3 then return end s.
 B.start(D.CFG)
 task.spawn(function() while true do task.wait(0.1) B.all("pos", S.places()) end end)
 while true do
-	S.pause(D.BREAK)
+	night = D.NIGHTS[S.pause(D.BREAK, D.NIGHTS)]
+	W:SetAttribute("Teddy", night.teddy or D.TEDDY)
 	for id in pairs(who) do who[id] = nil end
 	for _, q in pairs(powers) do B.all("took", q.id) end
 	points, pillows, powers, teddy = { 0, 0 }, {}, {}, { at = Vector3.zero }

@@ -112,3 +112,36 @@ Heroes are coming for you, wave after wave. Pick your evil plans and beat them a
 🤫 Steal the giant's treasure while he sleeps.
 Take gems, rubies and even his crown. If he wakes up, hide!
 🔑 Codes: DREX, MYGAMES
+
+## Spot the Human!
+🤖 Everybody looks like a robot. Some of them are people!
+Hide by walking, freezing and dancing like a robot, or be the Inspector and find the humans.
+Play alone with bots or with friends. Vote for the next round!
+
+## Pass the Bomb!
+💣 You have the bomb? Touch somebody, quick!
+The last one standing wins. Five arenas, power-ups and a dash. Out already? Drop gifts for your friends.
+
+## Hamster Sumo!
+🐹 Bonk the other hamsters into the bath!
+The more damage a hamster has, the further it flies. The floor is falling too, so keep moving.
+
+## Dragon Thieves!
+🐉 Steal from the dragon. Steal from your friends. Just don't wake it up!
+Carry cups, crowns, rubies and dragon eggs to your den before the time is up.
+
+## Pillow War!
+🛏️ Pink against Blue in a giant bedroom!
+Throw pillows to put the other team to sleep, and bring the teddy to your bed for extra points.
+
+## Slime Rising!
+🟢 Climb! The slime is coming!
+A new tower every round, with trampolines, breaking steps and people who shove. Can you reach the trophy?
+
+## Disco Drop!
+🕺 RED! BLUE! PINK! Stand on the right colour before the floor drops.
+Faster and faster until one dancer is left. Try Memory mode and Tricky Words!
+
+## Goo Tag!
+🧼 One goo monster. Everybody it touches turns to goo too!
+Run, dash, and use soap to wash the monsters clean. Can you stay clean until the end?

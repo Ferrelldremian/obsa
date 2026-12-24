@@ -84,6 +84,8 @@ local floorAt
 if GAME == "sumo" then
 	floorAt = function(p) if p.Z > 60 then return p.Y > 60 and 66.5 or -100 end local c = SDATA.cell(p.X, p.Z) local w = WS:FindFirstChild("World") local t = c and w and w:FindFirstChild("T" .. c) return t and t.CanCollide and p.Y > 58 and 60 or -100 end
 elseif GAME == "bomb" then floorAt = function(p) return (V(p.X, 0, p.Z)).Magnitude > 59.5 and 12 or 0 end
+elseif GAME == "disco" then floorAt = function(p) if math.abs(p.X) > 65 or math.abs(p.Z) > 65 then return p.Y > 60 and 64.5 or -100 end local c = SDATA.cell(p.X, p.Z) local w = WS:FindFirstChild("World") local t = c and w and w:FindFirstChild("T" .. c) return t and t.CanCollide and p.Y > 58 and 60 or -100 end
+elseif GAME == "goo" then floorAt = function(p) return (V(p.X, 0, p.Z)).Magnitude > 75.5 and 14 or 0 end
 elseif GAME == "thief" then floorAt = function(p) return (V(p.X, 0, p.Z)).Magnitude > 83 and 15 or 0 end
 elseif GAME == "pillow" then floorAt = function(p) return math.abs(p.Z) > 47 and 16.2 or 0 end
 elseif GAME == "climb" then floorAt = function(p)
@@ -123,7 +125,7 @@ local runC = M.side(CLIENT)
 SDATA = runS("Data", shared:FindFirstChild("Data"))
 local seen = {}
 local fire = X.FireClient
-function X.FireClient(o, plr, what, ...) seen[what] = (seen[what] or 0) + 1 if what == "done" or what == "ended" or what == "over" or what == "start" then print("   > " .. what, plr == M.me and "all/me" or tostring(plr), JSON.encode({ ... })) end return fire(o, plr, what, ...) end
+function X.FireClient(o, plr, what, ...) seen[what] = (seen[what] or 0) + 1 if what == "done" or what == "ended" or what == "over" or what == "start" or what == "chosen" then print("   > " .. what, plr == M.me and "all/me" or tostring(plr), JSON.encode({ ... })) end return fire(o, plr, what, ...) end
 function X.FireAllClients(o, ...) X.FireClient(o, M.me, ...) end
 local remote
 local function ask(plr, ...) M.fire(remote.OnServerEvent, plr, ...) end
@@ -144,7 +146,7 @@ local cam = WS.CurrentCamera
 local function look(from, to) M.free = true raw[cam].p.CFrame = env.CFrame.lookAt(from, to) M.free = false end
 local function pos(plr) return plr.Character.HumanoidRootPart.CFrame.p end
 local shots = 0
-local function shot(n) local b = pos(M.me) if GAME == "spot" then look(b + V(0, 14, 24), b + V(0, 2, -8)) elseif GAME == "climb" then look(b * V(1.7, 1, 1.7) + V(0, 12, 0), b + V(0, 3, 0)) elseif GAME == "sumo" then look(b + V(0, 16, 26), b) else look(b + V(0, 18, 28), b) end M.tick(1 / 30) DUMP(GAME .. n) end
+local function shot(n) local b = pos(M.me) if GAME == "spot" then look(b + V(0, 14, 24), b + V(0, 2, -8)) elseif GAME == "climb" then look(b * V(1.7, 1, 1.7) + V(0, 12, 0), b + V(0, 3, 0)) elseif GAME == "sumo" or GAME == "disco" then look(b + V(0, 16, 26), b) else look(b + V(0, 18, 28), b) end M.tick(1 / 30) DUMP(GAME .. n) end
 local rnd, think = math.random, 0
 math.randomseed(seed)
 local function play() -- how the three pretend players behave
@@ -153,6 +155,7 @@ local function play() -- how the three pretend players behave
 	local st = WS:GetAttribute("State")
 	for i, plr in ipairs(all) do if plr.Parent then
 		local p = pos(plr)
+		if rnd() < 0.02 then ask(plr, "vote", rnd(1, 3)) ask(plr, "emote", rnd(1, 6)) end
 		if st ~= "play" then M.go[plr] = nil
 		elseif GAME == "bomb" then M.go[plr] = rnd() < 0.15 and V(rnd(-40, 40), 0, rnd(-40, 40)) or M.go[plr] if rnd() < 0.05 then ask(plr, "dash") ask(plr, "help") end
 		elseif GAME == "sumo" then
@@ -160,6 +163,17 @@ local function play() -- how the three pretend players behave
 				local best, bd for c = 1, 169 do local t = WS.World:FindFirstChild("T" .. c) if t and t.CanCollide then local q = SDATA.at(c) local d = (q - p * V(1, 0, 1)).Magnitude + q.Magnitude * 0.6 if not bd or d < bd then best, bd = q, d end end end
 				M.go[plr] = best if rnd() < 0.5 then local a = rnd() * 6.28 ask(plr, "bonk", V(math.cos(a), 0, math.sin(a))) end
 			end
+		elseif GAME == "disco" then
+			local k = WS:GetAttribute("Call") or 0
+			if k > 0 and p.Y > 58 and math.abs(p.X) < 60 and math.abs(p.Z) < 60 and M.lastCall ~= nil then
+				local best, bd for c = 1, 81 do local o = WS.World:FindFirstChild("T" .. c) local col = env.Color3.fromHex(SDATA.COL[k].c) if (o.Color.R - col.R) ^ 2 + (o.Color.G - col.G) ^ 2 + (o.Color.B - col.B) ^ 2 < 0.001 then local d = (SDATA.at(c) - p * V(1, 0, 1)).Magnitude if not bd or d < bd then best, bd = SDATA.at(c), d end end end
+				if best then M.go[plr] = best end
+			end
+			M.lastCall = k
+			if rnd() < 0.05 then ask(plr, "shove") ask(plr, "dance") end
+		elseif GAME == "goo" then
+			if rnd() < 0.12 then M.go[plr] = V(rnd(-50, 50), 0, rnd(-50, 50)) end
+			if rnd() < 0.05 then ask(plr, "leap") ask(plr, "wash") end
 		elseif GAME == "thief" then
 			local den = plr:GetAttribute("Den")
 			local has = false for id, q in pairs(M.items) do if q[3] == plr:GetAttribute("Me") then has = true end end
@@ -189,6 +203,7 @@ M.job, M.items = {}, {}
 do local f = X.FireClient function X.FireClient(o, plr, what, a, ...) if what == "job" then M.job[plr] = a elseif what == "item" then M.items[a] = { a, ... } elseif what == "lost" then M.items[a] = nil end return f(o, plr, what, a, ...) end end
 local function round(n)
 	local e = M.clock + 330
+	if n == 2 then while WS:GetAttribute("State") ~= "break" do M.tick(1 / 30) end run(3, 1 / 30) ask(M.me, "vote", 2) ask(M.me, "emote", 2) run(0.4) shot("v") errors() end
 	while WS:GetAttribute("State") ~= "play" and M.clock < e and #M.errors == 0 do M.tick(1 / 30) play() end
 	run(5, 1 / 30, play) shot(n .. "a")
 	run(9, 1 / 30, play) shot(n .. "b")

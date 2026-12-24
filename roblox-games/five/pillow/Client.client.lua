@@ -24,7 +24,7 @@ local bear = Kit.static({ { "s", 0, 1.6, 0, 3, 3.2, 2.6, "c98a4a" }, { "s", 0, 1
 bear.WorldPivot = CFrame.new()
 local teddy = { by = 0, at = Vector3.zero }
 function UI.on.teddy(by, at) teddy.by, teddy.at = by, at if by == C.mine() and by ~= 0 then UI.big("YOU HAVE THE TEDDY!", "Bring it to your bed", "ffe45c", 1.8) end end
-function UI.on.teddyhome(c) UI.big("GOOD NIGHT, TEDDY!", ("+%d points for your team  +%d coins"):format(D.TEDDY, c), "8dff7a", 2.4) UI.tune({ 1, 1.25, 1.5, 2 }) end
+function UI.on.teddyhome(c) UI.big("GOOD NIGHT, TEDDY!", ("+%d points for your team  +%d coins"):format(C.attr("Teddy", D.TEDDY), c), "8dff7a", 2.4) UI.tune({ 1, 1.25, 1.5, 2 }) end
 function UI.on.news(t, c) UI.say(t, c, 2.2) end
 ---------------------------------------------------------------- power-ups
 local ART = { big = pillow({ c = "ffd23f", c2 = "ffffff" }), triple = { { "b", 0, 0.4, 0, 2.4, 0.7, 1.6, "a05cff" }, { "b", 0, 1.3, 0, 2.4, 0.7, 1.6, "c08aff" }, { "b", 0, 2.2, 0, 2.4, 0.7, 1.6, "e0c8ff" } }, cocoa = { { "c", 0, 1, 0, 2.2, 2.2, 2.2, "ff8a4b" }, { "c", 0, 2, 0, 1.9, 0.4, 1.9, "6a3a24" }, { "t", 1.4, 1, 0, 1.4, 1.4, 0.5, "ff8a4b" }, { "b", 0.3, 2.3, 0.2, 0.6, 0.4, 0.6, "ffffff" }, { "b", -0.4, 2.3, -0.2, 0.6, 0.4, 0.6, "ffffff" } } }
