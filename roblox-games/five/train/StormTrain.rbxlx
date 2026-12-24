@@ -111,7 +111,7 @@ function UI.btn(parent, text, c, props, f)
 	local b = pad(round(new("TextButton", parent, props), 14), 0.2, 0.08)
 	new("UIGradient", b, { Color = ColorSequence.new(WHITE, Color3.new(0.76, 0.74, 0.84)), Rotation = 90 })
 	local k = new("UIScale", b)
-	local function to(v) TS:Create(k, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Scale = v }):Play() end
+	local function to(v) TS:Create(k, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Scale = v * (k:GetAttribute("Base") or 1) }):Play() end
 	b.MouseEnter:Connect(function() to(1.05) end) b.MouseLeave:Connect(function() to(1) end)
 	b.MouseButton1Down:Connect(function() to(0.92) end) b.MouseButton1Up:Connect(function() to(1) end)
 	b.Activated:Connect(function() UI.snd("click", 1, 0.5) f() end)
@@ -119,8 +119,31 @@ function UI.btn(parent, text, c, props, f)
 end
 local gui, top, panel, body, sayL, bigL, subL, tipL, scales = nil, nil, nil, nil, nil, nil, nil, nil, {}
 local tab, cfg = nil, nil
-function UI.scaled(o) table.insert(scales, new("UIScale", o)) return o end
-local function fit() local v = workspace.CurrentCamera.ViewportSize local k = math.clamp(math.min(v.X / 1150, v.Y / 640), 0.5, 1.25) for _, s in ipairs(scales) do s.Scale = k end end
+local function size() local v = workspace.CurrentCamera.ViewportSize return math.clamp(math.min(v.X / 1150, v.Y / 640), 0.5, 1.25) end
+function UI.scaled(o) local s = o:FindFirstChildOfClass("UIScale") or new("UIScale", o) s.Scale = size() s:SetAttribute("Base", s.Scale) table.insert(scales, s) return o end -- right from the start, or it is too big on phones
+local spots = {}
+local function fit()
+	local v = workspace.CurrentCamera.ViewportSize
+	local k, tall = math.clamp(math.min(v.X / 1150, v.Y / 640), 0.5, 1.25), v.Y > v.X
+	for _, s in ipairs(scales) do s.Scale = k s:SetAttribute("Base", k) end
+	if not top then return end
+	local big = math.max(k, tall and math.min(0.74, v.X / 430) or 0.66) -- the corner buttons stay big enough for a thumb
+	for _, s in ipairs(top:GetChildren()) do if s:IsA("UIScale") then s.Scale = big end end
+	sayL.Position = UDim2.new(0.5, 0, tall and 0.45 or 0.24, 0) -- clear of the lists at the side
+	-- a phone held upright has no room beside the corner buttons, so what a game shows along the top goes under them
+	for _, o in ipairs(gui:GetChildren()) do
+		if o ~= top and o:IsA("GuiObject") then
+			local p = o.Position
+			local was = spots[o]
+			if not was or p ~= was.now then was = { base = p, now = p } spots[o] = was end
+			local b = was.base
+			local up = b.Y.Scale == 0 and b.Y.Offset < 170 and o.AnchorPoint.Y == 0
+			local to = tall and up and UDim2.new(b.X.Scale, b.X.Offset, 0, b.Y.Offset + 158 * big + (b.X.Scale >= 0.9 and 84 * k or 0)) or b
+			if to ~= p then o.Position = to end
+			was.now = to
+		end
+	end
+end
 function UI.nice(n) if n >= 1e9 then return ("%.2fB"):format(n / 1e9) elseif n >= 1e6 then return ("%.2fM"):format(n / 1e6) elseif n >= 1e4 then return ("%.1fK"):format(n / 1e3) end return tostring(math.floor(n)) end
 local sayN, bigN = 0, 0
 function UI.say(t, c, secs) sayN += 1 local n = sayN sayL.Text, sayL.TextColor3, sayL.Visible = t, c and hex(c) or WHITE, true task.delay(secs or 2.6, function() if n == sayN then sayL.Visible = false end end) end
@@ -150,7 +173,7 @@ function UI.draw()
 			local f, c = row(i), UI.cost(u, l)
 			txt(f, u.icon, 10, 12, 42, 42)
 			txt(f, u.n, 62, 8, 250, 25)
-			txt(f, u.d, 62, 36, 285, 19, hex("d9cfff"), { Font = bodyF })
+			txt(f, u.d, 62, 36, 405, 19, hex("d9cfff"), { Font = bodyF })
 			txt(f, l >= u.max and "MAX" or l .. " / " .. u.max, 472, 21, 76, 24, hex("ffe45c"), { TextXAlignment = Enum.TextXAlignment.Center })
 			local can = l < u.max and s.coins >= c
 			UI.btn(f, l >= u.max and "DONE" or "💰 " .. UI.nice(c), can and GREEN or hex("5a5070"), { Position = pos(558, 11), Size = pos(134, 44) }, function() if can then UI.send("buy", u.id) else UI.snd("thud", 1.4, 0.3) end end)
@@ -264,7 +287,7 @@ function UI.start(c)
 	UI.lvF = round(new("Frame", lv, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = hex("4bd0ff"), BackgroundTransparency = 0.25 }), 16)
 	UI.lvL = txt(lv, "LEVEL 1", 6, 5, 114, 22, nil, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
 	new("UIStroke", UI.lvL, { Thickness = 1.5, Color = INK })
-	sayL = UI.scaled(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.2, 0), Size = pos(620, 34), Visible = false, ZIndex = 20 }))
+	sayL = UI.scaled(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.24, 0), Size = pos(620, 34), Visible = false, ZIndex = 20 }))
 	bigL = UI.scaled(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.32, 0), Size = pos(760, 76), Visible = false, ZIndex = 20 }))
 	subL = UI.scaled(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.4, 0), Size = pos(700, 32), Visible = false, ZIndex = 20 }))
 	tipL = UI.scaled(pad(round(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = pos(560, 42), Visible = false, BackgroundTransparency = 0.25 }), 20), 0.18, 0.04))
@@ -278,6 +301,7 @@ function UI.start(c)
 	new("UIPadding", body, { PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3) })
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 	fit()
+	gui.ChildAdded:Connect(function() task.defer(fit) end)
 	task.spawn(UI.dress)
 	remote.OnClientEvent:Connect(function(what, ...) if UI.on[what] then UI.on[what](...) end end)
 	task.spawn(function() for _ = 1, 8 do UI.send("hello") if UI.me then break end task.wait(1.5) end end)
@@ -1005,19 +1029,19 @@ local function A(k, d) local v = W:GetAttribute(k) if v == nil then return d or 
 local function body() local c = me.Character local r, h = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid") if r and h and h.Health > 0 then return r, h end end
 local folder = Instance.new("Folder") folder.Name = "Passing" folder.Parent = W
 ---------------------------------------------------------------- dials
-local dash = UI.scaled(UI.edge(UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(470, 104), BackgroundTransparency = 0.12 }), 18), nil, 0.5, 3))
+local dash = UI.scaled(UI.edge(UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(470, 132), BackgroundTransparency = 0.12 }), 18), nil, 0.5, 3))
 local head = new("TextLabel", dash, { Position = UDim2.fromOffset(14, 7), Size = UDim2.fromOffset(442, 24) })
 local function dial(y, icon, c)
-	new("TextLabel", dash, { Position = UDim2.fromOffset(12, y - 3), Size = UDim2.fromOffset(24, 24), Text = icon })
-	local t = UI.round(new("Frame", dash, { Position = UDim2.fromOffset(42, y), Size = UDim2.fromOffset(414, 18), BackgroundColor3 = hex("3a2f5c") }), 9)
-	local f = UI.round(new("Frame", t, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex(c) }), 9)
+	new("TextLabel", dash, { Position = UDim2.fromOffset(12, y + 1), Size = UDim2.fromOffset(24, 24), Text = icon })
+	local t = UI.round(new("Frame", dash, { Position = UDim2.fromOffset(42, y), Size = UDim2.fromOffset(414, 26), BackgroundColor3 = hex("3a2f5c") }), 13)
+	local f = UI.round(new("Frame", t, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex(c) }), 13)
 	return f, new("TextLabel", t, { Position = UDim2.fromOffset(0, 2), Size = UDim2.new(1, 0, 1, -4), ZIndex = 3 })
 end
 local heatF, heatT = dial(36, "🔥", "ff8a2f")
-local hpF, hpT = dial(58, "❤", "3fcf74")
-local gapF, gapT = dial(80, "🌪", "7d8dff")
+local hpF, hpT = dial(66, "❤", "3fcf74")
+local gapF, gapT = dial(96, "🌪", "7d8dff")
 new("Frame", heatF.Parent, { Position = UDim2.new(100 / 112, -1, 0, 0), Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = UI.RED, ZIndex = 4 })
-local warn = UI.scaled(UI.edge(UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 122), Size = UDim2.fromOffset(430, 46), BackgroundColor3 = hex("c92f3f"), BackgroundTransparency = 0.05, Visible = false }), 14), nil, 0.3, 3))
+local warn = UI.scaled(UI.edge(UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 148), Size = UDim2.fromOffset(430, 46), BackgroundColor3 = hex("c92f3f"), BackgroundTransparency = 0.05, Visible = false }), 14), nil, 0.3, 3))
 local warnT = new("TextLabel", warn, { Position = UDim2.fromOffset(12, 9), Size = UDim2.fromOffset(406, 28) })
 ---------------------------------------------------------------- the button
 local target

@@ -85,9 +85,10 @@ function A.client(UI, Kit, opts)
 	function UI.on.votes(l) for i, c in ipairs(cards) do c.v.Text = (l[i] or 0) > 0 and string.rep("🙋", math.min(8, l[i])) or "" end end
 	function UI.on.chosen(n) options = nil UI.say("Next: " .. n, "ffe45c", 3) UI.tune({ 1.5, 2 }) end
 	-- emojis over people's heads
-	local tray = UI.scaled(UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 10, 0, 0), Size = UDim2.fromOffset(#A.EMOJI * 50 + 8, 54), BackgroundTransparency = 0.2, Visible = false }), 14))
-	local smile = UI.scaled(new("Frame", UI.gui, { Position = UDim2.new(0, 10, 0, 0), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1 }))
+	local tray = (UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 10, 0, 0), Size = UDim2.fromOffset(#A.EMOJI * 50 + 8, 54), BackgroundTransparency = 0.2, Visible = false }), 14))
+	local smile = (new("Frame", UI.gui, { Position = UDim2.new(0, 10, 0, 0), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1 }))
 	UI.btn(smile, "😀", hex("3fbf8f"), { Size = UDim2.fromOffset(44, 44) }, function() tray.Visible = not tray.Visible end)
+	local trayS, smileS = new("UIScale", tray), new("UIScale", smile)
 	for i, e in ipairs(A.EMOJI) do UI.btn(tray, e, hex("4b3f8a"), { Position = UDim2.fromOffset(6 + (i - 1) * 50, 5), Size = UDim2.fromOffset(44, 44) }, function() tray.Visible = false UI.send("emote", i) end) end
 	local function emoji(at, i) local a = new("Attachment", W.Terrain, { WorldPosition = at }) local g = new("BillboardGui", a, { Size = UDim2.fromScale(3.4, 3.4), MaxDistance = 140 }) new("TextLabel", g, { Size = UDim2.fromScale(1, 1), Text = A.EMOJI[i] or "" }) return a end
 	local moods = {}
@@ -99,8 +100,11 @@ function A.client(UI, Kit, opts)
 	end
 	RS.RenderStepped:Connect(function()
 		local t = os.clock()
-		local k = UI.coinL and tray:FindFirstChildOfClass("UIScale") and tray:FindFirstChildOfClass("UIScale").Scale or 1
-		smile.Position, tray.Position = UDim2.new(0, 10, 0, 6 + 158 * k), UDim2.new(0, 10 + 50 * k, 0, 6 + 153 * k)
+		local v = W.CurrentCamera.ViewportSize
+		local tall = v.Y > v.X
+		local k = math.max(math.clamp(math.min(v.X / 1150, v.Y / 640), 0.5, 1.25), tall and math.min(0.74, v.X / 430) or 0.66) -- as big as the corner buttons in UI.lua, and just under them
+		smileS.Scale, trayS.Scale = k, k
+		smile.Position, tray.Position = UDim2.new(0, 10, 0, 10 + 158 * k), tall and UDim2.new(0, 10, 0, 10 + 208 * k) or UDim2.new(0, 10 + 50 * k, 0, 5 + 158 * k)
 		vote.Visible = options ~= nil and C.attr("State", "break") == "break" and not UI.isOpen()
 		if vote.Visible then for i, c in ipairs(cards) do c.b.BackgroundColor3 = picked == i and UI.GREEN or hex("4b3f8a") end voteL.Text = ("What do we play next?  %d"):format(C.left()) end
 		for key, m in pairs(moods) do

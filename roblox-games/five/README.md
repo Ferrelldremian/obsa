@@ -54,3 +54,8 @@ Added later the same day, on Roblox as private games (making them public was ref
 - `node tests/tower.mjs <same folder>` measures every jump in 250 towers of Slime Rising
 - Not played inside Roblox yet, and not with real people. After the first publish by hand, add their ids to `roblox-new-games-publish.yml`
 - Every game has 5 or more modes or places (lists in each Data.lua), and people vote between three of them. `MODES=0` or `MODES=3` in front of the test plays them all in order
+
+## Checked on 25 December (not published yet)
+- `../tools/sim/shots.mjs` draws all 22 games and their menus without Roblox, at any screen size. On a phone held upright the score box covered QUESTS and the numbers in most games: `fit` in `common/UI.lua` now moves whatever a game shows along the top to under the corner buttons, and the corner buttons are bigger on phones
+- FISH BOOK, PLACES and START WAVE had two UIScales (one for size, one for the press effect), so their size was wrong: `UI.scaled` now uses the one that is there
+- All eight party games are on main now. They have no Roblox place yet

@@ -111,7 +111,7 @@ function UI.btn(parent, text, c, props, f)
 	local b = pad(round(new("TextButton", parent, props), 14), 0.2, 0.08)
 	new("UIGradient", b, { Color = ColorSequence.new(WHITE, Color3.new(0.76, 0.74, 0.84)), Rotation = 90 })
 	local k = new("UIScale", b)
-	local function to(v) TS:Create(k, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Scale = v }):Play() end
+	local function to(v) TS:Create(k, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Scale = v * (k:GetAttribute("Base") or 1) }):Play() end
 	b.MouseEnter:Connect(function() to(1.05) end) b.MouseLeave:Connect(function() to(1) end)
 	b.MouseButton1Down:Connect(function() to(0.92) end) b.MouseButton1Up:Connect(function() to(1) end)
 	b.Activated:Connect(function() UI.snd("click", 1, 0.5) f() end)
@@ -120,8 +120,30 @@ end
 local gui, top, panel, body, sayL, bigL, subL, tipL, scales = nil, nil, nil, nil, nil, nil, nil, nil, {}
 local tab, cfg = nil, nil
 local function size() local v = workspace.CurrentCamera.ViewportSize return math.clamp(math.min(v.X / 1150, v.Y / 640), 0.5, 1.25) end
-function UI.scaled(o) table.insert(scales, new("UIScale", o, { Scale = size() })) return o end -- right from the start, or it is too big on phones
-local function fit() local k = size() for _, s in ipairs(scales) do s.Scale = k end end
+function UI.scaled(o) local s = o:FindFirstChildOfClass("UIScale") or new("UIScale", o) s.Scale = size() s:SetAttribute("Base", s.Scale) table.insert(scales, s) return o end -- right from the start, or it is too big on phones
+local spots = {}
+local function fit()
+	local v = workspace.CurrentCamera.ViewportSize
+	local k, tall = math.clamp(math.min(v.X / 1150, v.Y / 640), 0.5, 1.25), v.Y > v.X
+	for _, s in ipairs(scales) do s.Scale = k s:SetAttribute("Base", k) end
+	if not top then return end
+	local big = math.max(k, tall and math.min(0.74, v.X / 430) or 0.66) -- the corner buttons stay big enough for a thumb
+	for _, s in ipairs(top:GetChildren()) do if s:IsA("UIScale") then s.Scale = big end end
+	sayL.Position = UDim2.new(0.5, 0, tall and 0.45 or 0.24, 0) -- clear of the lists at the side
+	-- a phone held upright has no room beside the corner buttons, so what a game shows along the top goes under them
+	for _, o in ipairs(gui:GetChildren()) do
+		if o ~= top and o:IsA("GuiObject") then
+			local p = o.Position
+			local was = spots[o]
+			if not was or p ~= was.now then was = { base = p, now = p } spots[o] = was end
+			local b = was.base
+			local up = b.Y.Scale == 0 and b.Y.Offset < 170 and o.AnchorPoint.Y == 0
+			local to = tall and up and UDim2.new(b.X.Scale, b.X.Offset, 0, b.Y.Offset + 158 * big + (b.X.Scale >= 0.9 and 84 * k or 0)) or b
+			if to ~= p then o.Position = to end
+			was.now = to
+		end
+	end
+end
 function UI.nice(n) if n >= 1e9 then return ("%.2fB"):format(n / 1e9) elseif n >= 1e6 then return ("%.2fM"):format(n / 1e6) elseif n >= 1e4 then return ("%.1fK"):format(n / 1e3) end return tostring(math.floor(n)) end
 local sayN, bigN = 0, 0
 function UI.say(t, c, secs) sayN += 1 local n = sayN sayL.Text, sayL.TextColor3, sayL.Visible = t, c and hex(c) or WHITE, true task.delay(secs or 2.6, function() if n == sayN then sayL.Visible = false end end) end
@@ -151,7 +173,7 @@ function UI.draw()
 			local f, c = row(i), UI.cost(u, l)
 			txt(f, u.icon, 10, 12, 42, 42)
 			txt(f, u.n, 62, 8, 250, 25)
-			txt(f, u.d, 62, 36, 285, 19, hex("d9cfff"), { Font = bodyF })
+			txt(f, u.d, 62, 36, 405, 19, hex("d9cfff"), { Font = bodyF })
 			txt(f, l >= u.max and "MAX" or l .. " / " .. u.max, 472, 21, 76, 24, hex("ffe45c"), { TextXAlignment = Enum.TextXAlignment.Center })
 			local can = l < u.max and s.coins >= c
 			UI.btn(f, l >= u.max and "DONE" or "💰 " .. UI.nice(c), can and GREEN or hex("5a5070"), { Position = pos(558, 11), Size = pos(134, 44) }, function() if can then UI.send("buy", u.id) else UI.snd("thud", 1.4, 0.3) end end)
@@ -265,7 +287,7 @@ function UI.start(c)
 	UI.lvF = round(new("Frame", lv, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = hex("4bd0ff"), BackgroundTransparency = 0.25 }), 16)
 	UI.lvL = txt(lv, "LEVEL 1", 6, 5, 114, 22, nil, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
 	new("UIStroke", UI.lvL, { Thickness = 1.5, Color = INK })
-	sayL = UI.scaled(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.2, 0), Size = pos(620, 34), Visible = false, ZIndex = 20 }))
+	sayL = UI.scaled(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.24, 0), Size = pos(620, 34), Visible = false, ZIndex = 20 }))
 	bigL = UI.scaled(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.32, 0), Size = pos(760, 76), Visible = false, ZIndex = 20 }))
 	subL = UI.scaled(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.4, 0), Size = pos(700, 32), Visible = false, ZIndex = 20 }))
 	tipL = UI.scaled(pad(round(new("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = pos(560, 42), Visible = false, BackgroundTransparency = 0.25 }), 20), 0.18, 0.04))
@@ -279,6 +301,7 @@ function UI.start(c)
 	new("UIPadding", body, { PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3) })
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 	fit()
+	gui.ChildAdded:Connect(function() task.defer(fit) end)
 	task.spawn(UI.dress)
 	remote.OnClientEvent:Connect(function(what, ...) if UI.on[what] then UI.on[what](...) end end)
 	task.spawn(function() for _ = 1, 8 do UI.send("hello") if UI.me then break end task.wait(1.5) end end)
@@ -544,9 +567,10 @@ function A.client(UI, Kit, opts)
 	function UI.on.votes(l) for i, c in ipairs(cards) do c.v.Text = (l[i] or 0) > 0 and string.rep("🙋", math.min(8, l[i])) or "" end end
 	function UI.on.chosen(n) options = nil UI.say("Next: " .. n, "ffe45c", 3) UI.tune({ 1.5, 2 }) end
 	-- emojis over people's heads
-	local tray = UI.scaled(UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 10, 0, 0), Size = UDim2.fromOffset(#A.EMOJI * 50 + 8, 54), BackgroundTransparency = 0.2, Visible = false }), 14))
-	local smile = UI.scaled(new("Frame", UI.gui, { Position = UDim2.new(0, 10, 0, 0), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1 }))
+	local tray = (UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 10, 0, 0), Size = UDim2.fromOffset(#A.EMOJI * 50 + 8, 54), BackgroundTransparency = 0.2, Visible = false }), 14))
+	local smile = (new("Frame", UI.gui, { Position = UDim2.new(0, 10, 0, 0), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1 }))
 	UI.btn(smile, "😀", hex("3fbf8f"), { Size = UDim2.fromOffset(44, 44) }, function() tray.Visible = not tray.Visible end)
+	local trayS, smileS = new("UIScale", tray), new("UIScale", smile)
 	for i, e in ipairs(A.EMOJI) do UI.btn(tray, e, hex("4b3f8a"), { Position = UDim2.fromOffset(6 + (i - 1) * 50, 5), Size = UDim2.fromOffset(44, 44) }, function() tray.Visible = false UI.send("emote", i) end) end
 	local function emoji(at, i) local a = new("Attachment", W.Terrain, { WorldPosition = at }) local g = new("BillboardGui", a, { Size = UDim2.fromScale(3.4, 3.4), MaxDistance = 140 }) new("TextLabel", g, { Size = UDim2.fromScale(1, 1), Text = A.EMOJI[i] or "" }) return a end
 	local moods = {}
@@ -558,8 +582,11 @@ function A.client(UI, Kit, opts)
 	end
 	RS.RenderStepped:Connect(function()
 		local t = os.clock()
-		local k = UI.coinL and tray:FindFirstChildOfClass("UIScale") and tray:FindFirstChildOfClass("UIScale").Scale or 1
-		smile.Position, tray.Position = UDim2.new(0, 10, 0, 6 + 158 * k), UDim2.new(0, 10 + 50 * k, 0, 6 + 153 * k)
+		local v = W.CurrentCamera.ViewportSize
+		local tall = v.Y > v.X
+		local k = math.max(math.clamp(math.min(v.X / 1150, v.Y / 640), 0.5, 1.25), tall and math.min(0.74, v.X / 430) or 0.66) -- as big as the corner buttons in UI.lua, and just under them
+		smileS.Scale, trayS.Scale = k, k
+		smile.Position, tray.Position = UDim2.new(0, 10, 0, 10 + 158 * k), tall and UDim2.new(0, 10, 0, 10 + 208 * k) or UDim2.new(0, 10 + 50 * k, 0, 5 + 158 * k)
 		vote.Visible = options ~= nil and C.attr("State", "break") == "break" and not UI.isOpen()
 		if vote.Visible then for i, c in ipairs(cards) do c.b.BackgroundColor3 = picked == i and UI.GREEN or hex("4b3f8a") end voteL.Text = ("What do we play next?  %d"):format(C.left()) end
 		for key, m in pairs(moods) do

@@ -8,19 +8,19 @@ local function A(k, d) local v = W:GetAttribute(k) if v == nil then return d or 
 local function body() local c = me.Character local r, h = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid") if r and h and h.Health > 0 then return r, h end end
 local folder = Instance.new("Folder") folder.Name = "Passing" folder.Parent = W
 ---------------------------------------------------------------- dials
-local dash = UI.scaled(UI.edge(UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(470, 104), BackgroundTransparency = 0.12 }), 18), nil, 0.5, 3))
+local dash = UI.scaled(UI.edge(UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(470, 132), BackgroundTransparency = 0.12 }), 18), nil, 0.5, 3))
 local head = new("TextLabel", dash, { Position = UDim2.fromOffset(14, 7), Size = UDim2.fromOffset(442, 24) })
 local function dial(y, icon, c)
-	new("TextLabel", dash, { Position = UDim2.fromOffset(12, y - 3), Size = UDim2.fromOffset(24, 24), Text = icon })
-	local t = UI.round(new("Frame", dash, { Position = UDim2.fromOffset(42, y), Size = UDim2.fromOffset(414, 18), BackgroundColor3 = hex("3a2f5c") }), 9)
-	local f = UI.round(new("Frame", t, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex(c) }), 9)
+	new("TextLabel", dash, { Position = UDim2.fromOffset(12, y + 1), Size = UDim2.fromOffset(24, 24), Text = icon })
+	local t = UI.round(new("Frame", dash, { Position = UDim2.fromOffset(42, y), Size = UDim2.fromOffset(414, 26), BackgroundColor3 = hex("3a2f5c") }), 13)
+	local f = UI.round(new("Frame", t, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex(c) }), 13)
 	return f, new("TextLabel", t, { Position = UDim2.fromOffset(0, 2), Size = UDim2.new(1, 0, 1, -4), ZIndex = 3 })
 end
 local heatF, heatT = dial(36, "🔥", "ff8a2f")
-local hpF, hpT = dial(58, "❤", "3fcf74")
-local gapF, gapT = dial(80, "🌪", "7d8dff")
+local hpF, hpT = dial(66, "❤", "3fcf74")
+local gapF, gapT = dial(96, "🌪", "7d8dff")
 new("Frame", heatF.Parent, { Position = UDim2.new(100 / 112, -1, 0, 0), Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = UI.RED, ZIndex = 4 })
-local warn = UI.scaled(UI.edge(UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 122), Size = UDim2.fromOffset(430, 46), BackgroundColor3 = hex("c92f3f"), BackgroundTransparency = 0.05, Visible = false }), 14), nil, 0.3, 3))
+local warn = UI.scaled(UI.edge(UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 148), Size = UDim2.fromOffset(430, 46), BackgroundColor3 = hex("c92f3f"), BackgroundTransparency = 0.05, Visible = false }), 14), nil, 0.3, 3))
 local warnT = new("TextLabel", warn, { Position = UDim2.fromOffset(12, 9), Size = UDim2.fromOffset(406, 28) })
 ---------------------------------------------------------------- the button
 local target
