@@ -71,7 +71,7 @@ end
 B.sign(world, Vector3.new(44, 7, 0.8), CFrame.new(0, 16, -34), "SHHH! SLEEPING GIANT", "ffe45c", "3a2a5e")
 put({ { "c", -21, 8, -34, 1.6, 16, 1.6, "7a5236", 0, 0, 0, "w" }, { "c", 21, 8, -34, 1.6, 16, 1.6, "7a5236", 0, 0, 0, "w" } })
 B.sign(world, Vector3.new(44, 7, 0.8), CFrame.new(0, 16, -33.6) * CFrame.Angles(0, math.pi, 0), "SHHH! SLEEPING GIANT", "ffe45c", "3a2a5e")
-B.boardAt(world, CFrame.new(-38, 1, 6) * CFrame.Angles(0, -math.pi / 2 - 0.4, 0), "MOST TREASURE STOLEN")
+B.boardAt(world, CFrame.new(-46, 1, -30) * CFrame.Angles(0, math.pi - 0.5, 0), "MOST TREASURE STOLEN")
 do local s = Instance.new("SpawnLocation") s.Anchored, s.Size, s.CFrame, s.Transparency, s.CanCollide, s.Neutral, s.Duration, s.Parent = true, Vector3.new(20, 1, 12), CFrame.new(0, 0.6, 24), 1, false, true, 0, world end
 world.Parent = workspace
 ---------------------------------------------------------------- villages

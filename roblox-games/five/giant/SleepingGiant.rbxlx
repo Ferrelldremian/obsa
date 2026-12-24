@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000001"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX00000006"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">05:54:00</string><float name="Brightness">2.2</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000002"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>0.7882</R><G>0.7216</G><B>1.0000</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000003"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX00000004"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000005"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000B"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000A"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX0000004D"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX00000052"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">07:30:00</string><float name="Brightness">2.8</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX0000004E"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>1.0000</R><G>0.8784</G><B>0.7529</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX0000004F"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX00000050"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000051"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000057"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000056"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000053"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
 -- One shape: { kind, x, y, z, width, height, depth, colour, turnX, turnY, turnZ, look }
 -- kind: b block, c cylinder (stands up), s ball or egg, k pyramid, t ring. look: a letter from LOOK below
 local M = {}
@@ -63,7 +63,7 @@ function M.stick(list, to, off, k, parent, paint)
 	return out
 end
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000054"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
 local Players, RS, TS, UIS, Sounds = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("TweenService"), game:GetService("UserInputService"), game:GetService("SoundService")
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local hex = Kit.hex
@@ -255,7 +255,7 @@ function UI.float(at, text, c)
 	task.delay(0.9, function() a:Destroy() end)
 end
 return UI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Shhh! Sleeping Giant: where everything is, and the numbers
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000055"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Shhh! Sleeping Giant: where everything is, and the numbers
 local D = { AT = Vector3.new(0, 0, -150), PLOTS = 8 }
 -- treasure: where it sits, how good it is, how heavy, and what it looks like
 local COIN = { { "c", 0, 0.4, 0, 3, 0.8, 3, "ffc21f", 0, 0, 0, "m" }, { "c", 0, 1.1, 0, 2.6, 0.7, 2.6, "ffd23f", 0.1, 0, 0, "m" } }
@@ -296,7 +296,7 @@ D.CFG = {
 }
 function D.plot(i) local a = (i - 4.5) * 0.3 return CFrame.new(math.sin(a) * 150, 0, 40 + math.cos(a) * 62) * CFrame.Angles(0, a, 0) end
 return D
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000000F"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000000E"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000005B"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000005A"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX00000058"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
 -- Players only ask; every number is decided here.
 local Players, RS, DSS, Text = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("DataStoreService"), nil
 local B = { people = {}, on = {}, ready = {}, gone = {} }
@@ -474,7 +474,7 @@ function B.boardAt(parent, cf, title) -- a big board that fills itself in
 	B.board = function(l) for i = 1, 8 do rows[i].Text = l[i] and ("%d. %s   %s"):format(i, l[i][1], tostring(l[i][2])) or "" end end
 end
 return B
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0000000D"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Shhh! Sleeping Giant: the giant himself, his treasure, how loud everybody is, and a village for every player
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX00000059"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Shhh! Sleeping Giant: the giant himself, his treasure, how loud everybody is, and a village for every player
 local RS, Run, Lighting = game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("Lighting")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, B = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(script.Parent:WaitForChild("Base"))
@@ -547,7 +547,7 @@ end
 B.sign(world, Vector3.new(44, 7, 0.8), CFrame.new(0, 16, -34), "SHHH! SLEEPING GIANT", "ffe45c", "3a2a5e")
 put({ { "c", -21, 8, -34, 1.6, 16, 1.6, "7a5236", 0, 0, 0, "w" }, { "c", 21, 8, -34, 1.6, 16, 1.6, "7a5236", 0, 0, 0, "w" } })
 B.sign(world, Vector3.new(44, 7, 0.8), CFrame.new(0, 16, -33.6) * CFrame.Angles(0, math.pi, 0), "SHHH! SLEEPING GIANT", "ffe45c", "3a2a5e")
-B.boardAt(world, CFrame.new(-38, 1, 6) * CFrame.Angles(0, -math.pi / 2 - 0.4, 0), "MOST TREASURE STOLEN")
+B.boardAt(world, CFrame.new(-46, 1, -30) * CFrame.Angles(0, math.pi - 0.5, 0), "MOST TREASURE STOLEN")
 do local s = Instance.new("SpawnLocation") s.Anchored, s.Size, s.CFrame, s.Transparency, s.CanCollide, s.Neutral, s.Duration, s.Parent = true, Vector3.new(20, 1, 12), CFrame.new(0, 0.6, 24), 1, false, true, 0, world end
 world.Parent = workspace
 ---------------------------------------------------------------- villages
@@ -720,7 +720,7 @@ while true do
 	workspace:SetAttribute("Noise", math.floor(math.min(100, noise)))
 	if noise >= 100 and state == "sleep" then task.spawn(wake) end
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX00000010"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX00000013"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000012"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000011"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Shhh! Sleeping Giant: the noise bar, sneaking, snoring, hiding and the way home
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX0000005C"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX0000005F"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX0000005E"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000005D"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Shhh! Sleeping Giant: the noise bar, sneaking, snoring, hiding and the way home
 local Players, RS, Run, Lighting, UIS = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("Lighting"), game:GetService("UserInputService")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, UI = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(Shared:WaitForChild("UI"))
@@ -798,7 +798,7 @@ Run.RenderStepped:Connect(function(dt)
 		end
 	end
 	local gold = t < dreamT
-	Lighting.Ambient = st == "awake" and Color3.fromRGB(190, 120, 120) or gold and Color3.fromRGB(200, 170, 110) or Color3.fromRGB(141, 136, 162)
+	Lighting.Ambient = st == "awake" and Color3.fromRGB(190, 120, 120) or gold and Color3.fromRGB(200, 170, 110) or Color3.fromRGB(158, 146, 160)
 	for _, m in ipairs(workspace:FindFirstChild("Treasure") and workspace.Treasure:GetChildren() or {}) do local at = m:GetAttribute("At") if at and (not r or (r.Position - at).Magnitude < 150) then m:PivotTo(CFrame.new(at + Vector3.new(0, 0.8 + math.sin(t * 2.4 + at.X) * 0.4, 0)) * CFrame.Angles(0, t * 1.4, 0)) end end
 	for _, plr in ipairs(Players:GetPlayers()) do -- lanterns
 		local i, c = plr:GetAttribute("Look") or 1, plr.Character

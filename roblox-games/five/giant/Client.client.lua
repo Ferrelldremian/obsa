@@ -76,7 +76,7 @@ Run.RenderStepped:Connect(function(dt)
 		end
 	end
 	local gold = t < dreamT
-	Lighting.Ambient = st == "awake" and Color3.fromRGB(190, 120, 120) or gold and Color3.fromRGB(200, 170, 110) or Color3.fromRGB(141, 136, 162)
+	Lighting.Ambient = st == "awake" and Color3.fromRGB(190, 120, 120) or gold and Color3.fromRGB(200, 170, 110) or Color3.fromRGB(158, 146, 160)
 	for _, m in ipairs(workspace:FindFirstChild("Treasure") and workspace.Treasure:GetChildren() or {}) do local at = m:GetAttribute("At") if at and (not r or (r.Position - at).Magnitude < 150) then m:PivotTo(CFrame.new(at + Vector3.new(0, 0.8 + math.sin(t * 2.4 + at.X) * 0.4, 0)) * CFrame.Angles(0, t * 1.4, 0)) end end
 	for _, plr in ipairs(Players:GetPlayers()) do -- lanterns
 		local i, c = plr:GetAttribute("Look") or 1, plr.Character
