@@ -5988,12 +5988,16 @@ local function onPlayerAdded(plr)
 	rollQuests(p)
 	local today = os.date("!%Y-%m-%d")
 	if p.lastDaily ~= today then
+		-- a week of gifts that grow: miss a day and it starts again
+		p.dayRow = p.lastDaily == os.date("!%Y-%m-%d", os.time() - 86400) and (tonumber(p.dayRow) or 1) % 7 + 1 or 1
 		p.lastDaily = today
-		p.gold += 75
+		local week = { 75, 100, 130, 160, 200, 250, 500 }
+		local gift, nextGift = week[p.dayRow], week[p.dayRow % 7 + 1]
+		p.gold += gift
 		Dirty[plr] = true
 		task.delay(6, function()
 			if plr.Parent then
-				say(plr, "Daily reward: +75 gold. Come back tomorrow for more!")
+				say(plr, "Day " .. p.dayRow .. " of 7: +" .. gift .. " gold! Come back tomorrow for +" .. nextGift)
 			end
 		end)
 	end
