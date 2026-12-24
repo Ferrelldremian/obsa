@@ -1,0 +1,74 @@
+name: Publish the new Roblox games
+
+# Builds the five games of 24 Dec 2026 and Torches Out and publishes the ones that changed on main.
+# Run it by hand from the Actions tab to publish one game. Publishing does not make a private game public.
+# The ROBLOX_API_KEY needs "universe-places: write" for each of these experiences.
+
+on:
+  push:
+    branches: [main]
+    paths: ["roblox-games/five/**", "roblox-games/torches-out/**"]
+  workflow_dispatch:
+    inputs:
+      game:
+        description: "Game to publish"
+        required: true
+        type: choice
+        options: [cake, slice, floor, boss, giant, torches-out]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { game: cake, dir: five/cake, file: five/cake/DontDropTheCake.rbxlx, universe: "10793900594", place: "77486284544470" }
+          - { game: slice, dir: five/slice, file: five/slice/LastSlice.rbxlx, universe: "10793898577", place: "95426597060000" }
+          - { game: floor, dir: five/floor, file: five/floor/OneMoreFloor.rbxlx, universe: "10793897527", place: "106159369400273" }
+          - { game: boss, dir: five/boss, file: five/boss/BossForADay.rbxlx, universe: "10793897114", place: "70901839166447" }
+          - { game: giant, dir: five/giant, file: five/giant/SleepingGiant.rbxlx, universe: "10793896310", place: "116234600808354" }
+          - { game: torches-out, dir: torches-out, file: torches-out/TorchesOut.rbxlx, universe: "10793911372", place: "132168439553619" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Did this game change?
+        id: check
+        env:
+          GAME: ${{ matrix.game }}
+          DIR: ${{ matrix.dir }}
+          PICKED: ${{ inputs.game }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          go=no
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$PICKED" = "$GAME" ]; then go=yes; fi
+          else
+            common='^$'; case "$DIR" in five/*) common='^roblox-games/five/(common|tools)/';; esac
+            if git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -v '\.md$' | grep -qE "^roblox-games/$DIR/|$common"; then go=yes; fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+      - name: Build and check that every script starts
+        if: steps.check.outputs.go == 'yes'
+        run: |
+          case "${{ matrix.dir }}" in
+            five/*) python3 roblox-games/five/tools/build.py ${{ matrix.game }};;
+            *) python3 roblox-games/${{ matrix.dir }}/tools/build.py;;
+          esac
+          npm install --no-save --prefix /tmp/luau luau-web@1.5.1 >/dev/null
+          node roblox-games/tools/luau_check.mjs /tmp/luau roblox-games/${{ matrix.dir }} roblox-games/five/common
+      - name: Publish to Roblox
+        if: steps.check.outputs.go == 'yes'
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+        run: |
+          if [ -z "$ROBLOX_API_KEY" ]; then echo "No ROBLOX_API_KEY secret - skipping publish."; exit 0; fi
+          curl --fail-with-body -sS -X POST \
+            "https://apis.roblox.com/universes/v1/${{ matrix.universe }}/places/${{ matrix.place }}/versions?versionType=Published" \
+            -H "x-api-key: $ROBLOX_API_KEY" \
+            -H "Content-Type: application/xml" \
+            --data-binary @roblox-games/${{ matrix.file }}
