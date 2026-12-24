@@ -126,6 +126,16 @@ U.top = scaled(new("Frame", gui, { Position = pos(10, 8), Size = pos(280, 44), B
 local function chip(x, w, c) local f = edge(round(new("Frame", U.top, { Position = pos(x, 0), Size = pos(w, 40), BackgroundTransparency = 0.12 }), 20)) round(new("Frame", f, { Position = pos(8, 8), Size = pos(24, 24), BackgroundColor3 = c }), 12) return label(f, "0", 38, 4, w - 46, 32, 22, { TextXAlignment = LEFT }) end
 U.coins = chip(0, 118, hex("ffcf3f"))
 U.wins = chip(126, 140, hex("ff7aa8"))
+-- your rank, and how far to the next one
+do
+	local f = edge(round(new("TextButton", U.top, { Position = pos(0, 46), Size = pos(266, 34), BackgroundTransparency = 0.12 }), 17))
+	U.rankDot = round(new("Frame", f, { Position = pos(8, 7), Size = pos(20, 20) }), 10)
+	U.rankT = label(f, "", 36, 2, 120, 30, 18, { TextXAlignment = LEFT })
+	U.rankN = label(f, "", 156, 3, 100, 16, 12, { Font = BOLD, TextXAlignment = Enum.TextXAlignment.Right })
+	local t = round(new("Frame", f, { Position = pos(156, 21), Size = pos(100, 7), BackgroundColor3 = WHITE, BackgroundTransparency = 0.8 }), 4)
+	U.rankB = round(new("Frame", t, { Size = UDim2.fromScale(0, 1) }), 4)
+	U.rankF = f
+end
 U.home = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = pos(400, 122), BackgroundTransparency = 1 }))
 U.wait = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = pos(390, 116), BackgroundTransparency = 0.06, Visible = false }), 18), HOT, 0.2, 3))
 U.waitT = label(U.wait, "", 14, 8, 362, 28, 22)
@@ -133,6 +143,7 @@ U.waitS = label(U.wait, "", 14, 36, 362, 22, 16, { Font = BOLD, TextColor3 = hex
 btn(U.wait, "PLAY A BOT NOW", GREEN, { Position = pos(14, 64), Size = pos(226, 42) }, function() send("bot") end, 20)
 btn(U.wait, "CANCEL", hex("6d5f94"), { Position = pos(248, 64), Size = pos(128, 42) }, function() send("cancel") end, 20)
 local open
+tap(U.rankF, function() open("stats") end)
 btn(U.home, "PLAY", HOT, { Position = pos(70, 0), Size = pos(260, 62) }, function() open("modes") end, 40)
 btn(U.home, "INVENTORY", hex("7d5cff"), { Position = pos(0, 72), Size = pos(128, 46) }, function() open("guns") end, 19)
 btn(U.home, "PETS", hex("ff6fa0"), { Position = pos(136, 72), Size = pos(128, 46) }, function() open("pets") end, 19)
@@ -151,7 +162,7 @@ btn(U.ask, "NOT NOW", hex("6d5f94"), { Position = pos(246, 60), Size = pos(122, 
 U.win = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = pos(780, 318), Visible = false, ZIndex = 20 }), 20), WHITE, 0.75, 3))
 local tall = false -- a phone held upright
 local page, sel, picking = nil, "yarn", nil
-local TABS = { { "modes", "PLAY", "ffb52e" }, { "guns", "WEAPONS", "7d5cff" }, { "pets", "PETS", "ff6fa0" }, { "stats", "STATS", "3fcf74" }, { "people", "FRIENDS", "3a8bff" } }
+local TABS = { { "modes", "PLAY", "ffb52e" }, { "guns", "WEAPONS", "7d5cff" }, { "pets", "PETS", "ff6fa0" }, { "stats", "QUESTS", "3fcf74" }, { "people", "FRIENDS", "3a8bff" } }
 local function body(cell, pad, list) -- a scrolling list or grid under the tabs
 	local w, h = U.win.Size.X.Offset, U.win.Size.Y.Offset
 	local x, y = list and list.x or 12, list and list.y or 58
@@ -245,6 +256,13 @@ function PAGE.stats()
 	local s = body(tall and { 176, 58 } or { 184, 58 })
 	local kos = 0 for _, n in pairs(st.kos) do kos += n end
 	local function box(i, a, b, c) local f = round(new("Frame", s, { LayoutOrder = i, BackgroundColor3 = c or CARD }), 12) label(f, a, 8, 5, 160, 20, 14, { Font = BOLD, TextColor3 = hex("d9cfff") }) label(f, tostring(b), 8, 24, 160, 30, 25) end
+	local today = Data.today(st.day)
+	for i, q in ipairs(today) do
+		local n = math.min(st.q[i] or 0, q[2])
+		local f = round(new("Frame", s, { LayoutOrder = i - 9, BackgroundColor3 = n >= q[2] and hex("2f9a58") or hex("a8661f") }), 12)
+		label(f, q[3], 8, 3, tall and 160 or 168, 30, 14, { Lines = 2, Font = BOLD, TextColor3 = WHITE })
+		label(f, n >= q[2] and "DONE!" or n .. " / " .. q[2] .. "   +" .. q[4], 8, 33, tall and 160 or 168, 21, 19)
+	end
 	for i, q in ipairs({ { "WINS", st.wins }, { "MATCHES", st.games }, { "KOs", kos }, { "WIN STREAK", st.streak }, { "BEST STREAK", st.best }, { "WIN RATE", st.games > 0 and math.floor(st.wins / st.games * 100 + 0.5) .. "%" or "-" } }) do box(i, q[1], q[2], hex("5a46a0")) end
 	for i, q in ipairs(Data.MODES) do box(10 + i, q.n .. " wins", st.mw[q.id] or 0) end
 end
@@ -309,6 +327,8 @@ U.fire = pad("FIRE", 58, 62, 92, RED, 24)
 U.jump = pad("JUMP", 164, 132, 80, hex("3fae5f"), 19)
 U.dash = pad("DASH", 164, 44, 72, hex("3a8bff"), 17)
 U.load = pad("RELOAD", 100, 0, 56, hex("6d5f94"), 12)
+U.cry = pad("MEOW", 34, 8, 50, hex("ff7aa8"), 12)
+U.cry.Activated:Connect(function() send("cry") end)
 U.quit = scaled(btn(gui, "LEAVE", hex("6d5f94"), { Position = pos(10, 8), Size = pos(74, 30), BackgroundTransparency = 0.2, Visible = false }, function() if G.sure and G.T - G.sure < 3 then send("leave") else G.sure = G.T say("Tap LEAVE again to give up this match") end end, 15))
 -- the end of a match
 U.over = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = pos(380, 250), BackgroundTransparency = 0.03, Visible = false, ZIndex = 35 }), 22), HOT, 0, 4))
@@ -332,6 +352,7 @@ local function fit()
 	U.quit.Position = tall and UDim2.fromOffset(10, 58 * k + 14) or pos(10, 8)
 	U.pack.Position = tall and UDim2.new(0.5, 0, 1, -math.floor(236 * k)) or UDim2.new(0.5, 0, 1, -8)
 	U.tip.Position = tall and UDim2.new(0.5, 0, 1, -math.floor(306 * k)) or UDim2.new(0.5, 0, 1, -math.floor(76 * k))
+	U.say.Position = UDim2.new(0.5, 0, 0, math.floor(8 + 86 * k)) -- under the coins and rank
 	if page then draw() end
 end
 cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
@@ -499,6 +520,7 @@ UserInputService.InputBegan:Connect(function(i, busy)
 	elseif t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.ButtonL2 then G.aim = true
 	elseif k == Enum.KeyCode.One then choose(1) elseif k == Enum.KeyCode.Two then choose(2) elseif k == Enum.KeyCode.Three then choose(3) elseif k == Enum.KeyCode.Four then choose(0)
 	elseif k == Enum.KeyCode.R or k == Enum.KeyCode.ButtonX then send("reload")
+	elseif k == Enum.KeyCode.T or k == Enum.KeyCode.DPadUp then send("cry")
 	elseif k == Enum.KeyCode.Q or k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonB then dash()
 	elseif k == Enum.KeyCode.ButtonR1 or k == Enum.KeyCode.ButtonL1 then local n = G.cur for _ = 1, 4 do n = (n + (k == Enum.KeyCode.ButtonR1 and 1 or 3)) % 4 if n == 0 or G.slots[n] ~= "" then break end end choose(n) end
 end)
@@ -532,6 +554,10 @@ end
 function On.me(s)
 	st = s
 	st.kos, st.mw, st.pets = s.kos or {}, s.mw or {}, s.pets or {}
+	local r, nx = Data.RANKS[Data.rankOf(s.rp)], Data.RANKS[Data.rankOf(s.rp) + 1]
+	U.rankT.Text, U.rankT.TextColor3, U.rankDot.BackgroundColor3, U.rankB.BackgroundColor3 = r[2], hex(r[3]), hex(r[3]), hex(r[3])
+	U.rankN.Text = nx and s.rp .. " / " .. nx[1] or tostring(s.rp)
+	U.rankB.Size = UDim2.fromScale(nx and math.clamp((s.rp - r[1]) / (nx[1] - r[1]), 0, 1) or 1, 1)
 	U.coins.Text, U.wins.Text = tostring(s.coins), s.wins .. (s.wins == 1 and " win" or " wins")
 	if page then draw() end
 end
@@ -559,6 +585,7 @@ function On.match(v)
 		sky(Maps.BY[v.map].sky)
 		chestSigns()
 		U.modeT.Text = mode.n
+		U.cry.Text, U.cry.BackgroundColor3 = side == 1 and "MEOW" or "WOOF", side == 1 and CAT or DOG
 		G.jumpBtn = nil
 	end
 	for i = 1, 2 do U.nameT[i].Text, U.score[i].Text = v.f[i].name, tostring(v.f[i].score) hp(i) end
@@ -637,12 +664,21 @@ function On.over(r)
 	U.overT.Text, U.overT.TextColor3 = r.won and "YOU WIN!" or "SO CLOSE!", r.won and hex("ffe45c") or hex("b9c6ff")
 	U.overS.Text = r.a .. "  -  " .. r.b
 	U.overW.Text = r.why == "left" and r.foe .. " left the match" or ("%d %s   %d damage   vs %s"):format(r.kos, r.kos == 1 and "KO" or "KOs", r.dealt, r.foe)
-	U.overC.Text = "+" .. r.coins .. " coins" .. (r.streak > 1 and "   " .. r.streak .. " in a row!" or "")
+	U.overC.Text = ("+%d coins   %s%d rank"):format(r.coins, r.rp >= 0 and "+" or "", r.rp)
+	if r.up > 0 then local q = Data.RANKS[r.up] U.overT.Text, U.overT.TextColor3 = q[2]:upper() .. " RANK!", hex(q[3]) tune({ 1, 1.2, 1.5, 1.8, 2.2, 2.6 }) elseif r.streak > 1 then say(r.streak .. " wins in a row!") end
 	U.re.Text = "REMATCH"
 	task.delay(0.9, function() if m and m.phase == "over" then U.over.Visible = true end end)
 	tune(r.won and { 1, 1.26, 1.5, 2 } or { 1, 0.8, 0.67 })
 end
 On["gone1"] = function() U.re.Text = "THEY LEFT" end
+function On.gift(days, coins) say(("Daily gift: +%d coins!  Day %d"):format(coins, days), 4.5) tune({ 1, 1.3, 1.6, 2 }) end
+function On.quest(words, coins) say("Quest done: " .. words .. "  +" .. coins .. " coins", 3.5) tune({ 1.3, 1.6, 2 }) end
+function On.cry(who) -- meow or woof
+	if not m then return end
+	local r = rootOf(who == side and me.Character or who ~= side and foe() or nil)
+	if r then float(r.Position + Vector3.new(0, 3, 0), who == 1 and "MEOW!" or "WOOF!", who == 1 and CAT or DOG, 150) end
+	if who == 1 then snd("ping", 1.9, 0.4) snd("ping", 1.4, 0.4, 0.12) else snd("thud", 1.7, 0.6) snd("thud", 1.4, 0.6, 0.14) end
+end
 function On.wants(n) say(n .. " wants a rematch!") end
 function On.asked(n, mode) U.askT.Text = n .. " wants to play " .. (mode == "any" and "you" or Data.MODE[mode].n) U.ask.Visible = true snd("ping", 1.4) local k = {} G.askK = k task.delay(28, function() if G.askK == k then U.ask.Visible = false end end) end
 function On.say(t) say(t) end
@@ -788,3 +824,4 @@ local function frame(dt)
 end
 RunService.RenderStepped:Connect(frame)
 open(nil)
+task.spawn(function() for _ = 1, 5 do send("hello") if st.day > 0 then break end task.wait(2) end end)

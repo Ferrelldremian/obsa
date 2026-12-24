@@ -40,6 +40,27 @@ local function save(plr)
 end
 local function push(plr) local p = people[plr] if p then if p.win then p.win.Value = p.s.wins end remote:FireClient(plr, "me", p.s) end end
 
+local function newDay(plr) -- the daily gift, and three new quests
+	local p, day = people[plr], math.floor(os.time() / 86400)
+	if not p or p.s.day >= day then return end
+	local s = p.s
+	s.days = s.day == day - 1 and s.days + 1 or 1
+	s.day, s.q, s.qm = day, { 0, 0, 0 }, {}
+	s.coins += Data.gift(s.days)
+	push(plr)
+	if p.ready then remote:FireClient(plr, "gift", s.days, Data.gift(s.days)) else p.gift = true end
+end
+local function quest(plr, what, n) -- something happened that a quest may be counting
+	local p = plr and people[plr]
+	if not p then return end
+	for i, q in ipairs(Data.today(p.s.day)) do
+		if q[1] == what and p.s.q[i] < q[2] then
+			p.s.q[i] = math.min(q[2], p.s.q[i] + n)
+			if p.s.q[i] == q[2] then p.s.coins += q[4] remote:FireClient(plr, "quest", q[3], q[4]) end
+		end
+	end
+end
+
 ---------------------------------------------------------------- what fighters wear and hold
 local function dress(char, pet)
 	local old = char:FindFirstChild("PetWear")
@@ -172,9 +193,15 @@ local function finish(m, win, why)
 			local won = i == win
 			local s, coins = p.s, (won and (m.bot and 20 or 35) or 10) + f.kos * 2
 			s.games += 1 s.coins += coins
+			local was = s.rp
+			s.rp = Data.points(was, won, m.bot)
+			quest(f.plr, "play", 1) quest(f.plr, "dmg", math.floor(f.dealt))
+			if won then quest(f.plr, "win", 1) end
+			if not m.bot and why ~= "left" then quest(f.plr, "friend", 1) end
+			if not s.qm[m.mode.id] then s.qm[m.mode.id] = true quest(f.plr, "modes", 1) end
 			if won then s.wins += 1 s.streak += 1 s.best = math.max(s.best, s.streak) s.mw[m.mode.id] = (s.mw[m.mode.id] or 0) + 1 else s.streak = 0 end
 			push(f.plr)
-			if p.match == m then remote:FireClient(f.plr, "over", { won = won, coins = coins, kos = f.kos, dealt = math.floor(f.dealt), foe = m.f[3 - i].name, a = math.floor(f.score), b = math.floor(m.f[3 - i].score), why = why or "", streak = s.streak, bot = m.bot, mode = m.mode.id }) end
+			if p.match == m then remote:FireClient(f.plr, "over", { won = won, coins = coins, kos = f.kos, dealt = math.floor(f.dealt), foe = m.f[3 - i].name, a = math.floor(f.score), b = math.floor(m.f[3 - i].score), why = why or "", streak = s.streak, rp = s.rp - was, up = Data.rankOf(s.rp) > Data.rankOf(was) and Data.rankOf(s.rp) or 0, bot = m.bot, mode = m.mode.id }) end
 			task.spawn(save, f.plr)
 		end
 	end
@@ -194,6 +221,12 @@ local function ko(m, f, how)
 	foe.kos += 1
 	local w = f.lastW
 	if foe.plr and people[foe.plr] and w and w ~= "lava" and how ~= "fell" then local k = people[foe.plr].s.kos k[w] = (k[w] or 0) + 1 end
+	if foe.plr and how ~= "fell" then
+		quest(foe.plr, "ko", 1)
+		if w and Data.WEAPON[w].kind == "melee" then quest(foe.plr, "melee", 1) end
+		if w and Data.WEAPON[w].t == 3 then quest(foe.plr, "epic", 1) end
+	end
+	if foe.bot and rnd() < 0.4 then task.delay(0.5, function() if matches[m] then tell(m, "cry", foe.side) end end) end
 	tell(m, "ko", f.side, how or w or "", f.root and f.root.Position or Vector3.zero)
 	if f.hum then f.hum.PlatformStand = true end
 	local win = m.mode.win
@@ -454,6 +487,7 @@ local function step(m, dt)
 					if m.chest[c].ready <= t and d.X * d.X + d.Z * d.Z < 42 and math.abs(d.Y) < 8 then
 						m.chest[c].ready = t + REFILL
 						f.opens += 1
+						quest(f.plr, "chest", 1)
 						local pool, has = Data.pool(m.mode, m.tiers[(f.opens - 1) % 40 + 1]), {}
 						for _, id in pairs(f.slots) do has[id] = true end
 						local fresh = {}
@@ -533,7 +567,7 @@ local function begin(modeId, a, b, map)
 			local kinds = {}
 			for _, q in ipairs(Data.PETS) do if q.side == side then table.insert(kinds, q) end end
 			f.pet, f.name = pick(kinds), pick(NAMES[side]) .. " (bot)"
-			f.lv = math.clamp(1 + (other.wins >= 2 and 1 or 0) + (other.streak >= 3 and 1 or 0) + (other.wins >= 25 and 1 or 0), 1, 4)
+			f.lv = math.clamp(1 + (other.wins >= 2 and 1 or 0) + (other.streak >= 3 and 1 or 0) + (Data.rankOf(other.rp) >= 3 and 1 or 0) + (Data.rankOf(other.rp) >= 5 and 1 or 0), 1, 4)
 			f.wait, f.swap, f.seed, f.pathAt, f.step, f.last, f.stuck = 0, 0, rnd() * 9, 0, 2, Vector3.zero, 0
 			f.load = { "yarn", "bone", "tennis" }
 			f.char, f.root, f.hum = botChar(f.pet, f.name)
@@ -637,6 +671,13 @@ function Do.again(plr, p)
 	if m.again[a] and m.again[b] then local mode = m.mode.id leave(a) leave(b) begin(mode, a, b) else remote:FireClient(plr == a and b or a, "wants", plr.DisplayName) end
 end
 function Do.leave(plr) leave(plr) end
+function Do.hello(plr, p) -- their screen is ready: anything sent before this may have been missed
+	if p.ready then return end
+	p.ready = true
+	push(plr)
+	if p.gift then p.gift = nil remote:FireClient(plr, "gift", p.s.days, Data.gift(p.s.days)) end
+end
+function Do.cry(plr, p) local m, f = mine(plr) if m and now() - (p.cried or 0) > 1.5 then p.cried = now() tell(m, "cry", f.side) end end
 function Do.invite(plr, p, id, mode)
 	if p.match or type(id) ~= "number" or type(mode) ~= "string" or mode ~= "any" and not Data.MODE[mode] or now() - (p.askAt or 0) < 3 then return end
 	local to = Players:GetPlayerByUserId(id)
@@ -698,6 +739,7 @@ local function join(plr)
 	people[plr].win = win
 	plr.CharacterAdded:Connect(function(c) character(plr, c) end)
 	push(plr)
+	if ok then newDay(plr) end
 	if not ok then remote:FireClient(plr, "say", "Saving is down right now. This visit won't be kept.") end
 end
 Players.PlayerAdded:Connect(join)
@@ -715,7 +757,7 @@ RunService.Heartbeat:Connect(function(dt)
 	for _, p in pairs(people) do p.budget = math.min(60, p.budget + slow * 34) end
 	saveAt -= slow topAt -= slow slow = 0
 	matchUp()
-	if saveAt < 0 then saveAt = 120 for plr in pairs(people) do task.spawn(save, plr) end end
+	if saveAt < 0 then saveAt = 120 for plr, p in pairs(people) do if p.safe and not p.match then newDay(plr) end task.spawn(save, plr) end end
 	if topAt < 0 and topWins then
 		topAt = 120
 		task.spawn(function()

@@ -93,11 +93,14 @@ send("me") -- nonsense the server must ignore
 send("fire", V(0, 0 / 0, 0)) send("queue", "nope") send("pet", "frost") send("load", { "rocket", "laser", "bone" }) send("slot", 9) send("invite", 1, "any") send("accept", true) send("again") send("leave")
 run(0.5)
 check(V0.m == nil and V0.say == nil, "nonsense is ignored")
+local got = false for _, l in ipairs(gui:GetDescendants()) do if l:IsA("TextLabel") and l.Text == "25" then got = true end end
+check(got, "the first visit of the day gives 25 coins")
+send("cry") run(0.1)
 local pics = not (QUICKLY)
 local function shot(n) DUMP(n) end
 get("Workspace").CurrentCamera.CFrame = env.CFrame.lookAt(V(0, 12, 46), V(0, 10, 0))
 shot("lobby")
-press("PLAY") shot("modes") press("WEAPONS") shot("weapons") press("PETS") shot("pets") press("STATS") shot("stats") press("FRIENDS") shot("friends") press("X")
+press("PLAY") shot("modes") press("WEAPONS") shot("weapons") press("PETS") shot("pets") press("QUESTS") shot("stats") press("FRIENDS") shot("friends") press("X")
 
 ---------------------------------------------------------------- a driver that plays for the player
 local me = raw[M.me].p.Character
@@ -205,13 +208,21 @@ run(0.4)
 check(V0.over and V0.over.won and V0.over.why == "left", "if they leave, you win")
 run(1.2) shot("over2") send("leave") run(0.5)
 send("queue", "sumo") run(2) check(V0.m == nil, "waiting for a player") shot("waiting") run(8) check(V0.m and V0.m.mode == "sumo", "a bot joins if nobody comes") send("leave") run(0.5)
+---------------------------------------------------------------- ranks, quests, taunts
+check(V0.me.rp > 0, "rank points were earned: " .. V0.me.rp .. ", " .. Data.RANKS[Data.rankOf(V0.me.rp)][2])
+local sum = 0 for i, q in ipairs(Data.today(V0.me.day)) do sum += V0.me.q[i] check(V0.me.q[i] <= q[2], q[3] .. ": " .. V0.me.q[i] .. " of " .. q[2]) end
+check(sum > 0, "quests count what you do")
+for d = 0, 40 do local a = Data.today(d) if a[1] == a[2] or a[2] == a[3] or a[1] == a[3] then check(false, "the same quest twice on day " .. d) end end
+check(Data.points(101, false, false) == 100 and Data.points(0, false, true) == 0 and Data.points(99, true, true) == 111, "losing never drops you out of a rank")
+local cries = 0 local c2 = remote.OnClientEvent:Connect(function(w) if w == "cry" then cries += 1 end end)
+send("bot", "classic") run(4) for _ = 1, 5 do send("cry") run(0.1) end check(cries == 1, "MEOW works, and can't be spammed (" .. cries .. ")") send("leave") run(0.5)
 ---------------------------------------------------------------- saving
 local coins = V0.me.coins
 check(coins > 100, "coins were earned: " .. coins)
 send("pet", "shadow") run(0.3) check(V0.me.cat == "shadow" and V0.me.coins == coins - 150, "buying a pet with coins")
 send("load", { "rocket", "bone", "yarn" }) run(0.3) check(V0.me.load[1] == "rocket", "choosing a loadout")
 env.task.spawn(M.closing) run(1)
-local s = JSON.decode(M.disk.u1) check(s.cat == "shadow" and s.load[1] == "rocket" and s.coins == V0.me.coins, "everything is saved")
+local s = JSON.decode(M.disk.u1) check(s.cat == "shadow" and s.load[1] == "rocket" and s.rp == V0.me.rp and s.day == V0.me.day and s.coins == V0.me.coins, "everything is saved")
 for _, w in ipairs(Data.WEAPONS) do if w.t > 0 then local used = false for _, q in ipairs(Data.MODES) do if q.ladder and table.find(q.ladder, w.id) or q.pool and q.pool(w) then used = true end end check(used, w.n .. " is used") end end
 for _, q in ipairs(Data.MODES) do if q.pool then check(#Data.pool(q, 1) > 0 and #Data.pool(q, 3) > 0, q.n .. " chests are never empty") end end
 -- a look at every map from above

@@ -6,6 +6,7 @@ A 1v1 game with 12 modes, 19 weapons, 8 small maps and 10 pets. Everything is bu
 - **Chests:** one on each side. Walk up and it gives a random weapon that suits the mode, then refills after 13 seconds. Both players get the same rarity in the same order, so it is fair. Three weapons at most, plus Paws.
 - **Inventory:** WEAPONS (stats, KOs, and paint earned at 10, 30 and 80 KOs, and a loadout of 3 for My Loadout), PETS (bought with coins you earn, looks only), STATS.
 - **Controls:** phone: FIRE, DASH, JUMP, RELOAD, drag to look. Computer: mouse, left click, 1 to 4, R, Q to dash, right click to zoom the Laser Pointer. Pad: R2, L2, bumpers, X, B.
+- **Coming back:** six ranks (Bronze to Champion; losing never drops you out of one), three daily quests, a daily gift that grows for 7 days, and MEOW / WOOF (T on a computer). Bots get better as your rank goes up.
 - Nothing costs Robux.
 
 | File | What it holds |

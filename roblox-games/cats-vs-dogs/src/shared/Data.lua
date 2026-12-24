@@ -109,13 +109,25 @@ function D.head(p)
 	return l
 end
 
+---------------------------------------------------------------- ranks, daily quests and the daily gift
+-- { points, name, colour }. Winning gives points and losing takes a few, but you never drop out of a rank you reached
+D.RANKS = { { 0, "Bronze", "c98a5a" }, { 100, "Silver", "b9c6d6" }, { 260, "Gold", "ffcf3f" }, { 500, "Platinum", "5fe0c8" }, { 850, "Diamond", "6fb8ff" }, { 1300, "Champion", "ff6bd0" } }
+function D.rankOf(rp) local n = 1 for i, r in ipairs(D.RANKS) do if (rp or 0) >= r[1] then n = i end end return n end
+function D.points(rp, won, bot) return math.max(D.RANKS[D.rankOf(rp)][1], rp + (won and (bot and 12 or 30) or bot and -4 or -12)) end
+-- { what counts, how many, words, coins }. Three a day, the same three for everybody
+D.QUESTS = { { "win", 3, "Win 3 matches", 60 }, { "play", 5, "Finish 5 matches", 50 }, { "ko", 10, "Get 10 KOs", 50 }, { "chest", 12, "Open 12 chests", 40 }, { "melee", 5, "5 KOs up close", 50 }, { "dmg", 1200, "Deal 1200 damage", 50 }, { "epic", 3, "3 KOs with epic weapons", 60 }, { "modes", 3, "Play 3 different modes", 60 }, { "friend", 1, "Finish a match against a real player", 70 } }
+function D.today(day) local o, n = {}, #D.QUESTS for i = 0, 2 do table.insert(o, D.QUESTS[(day * 2 + i * 3) % n + 1]) end return o end
+function D.gift(days) return 25 * math.clamp(days, 1, 7) end
+
 ---------------------------------------------------------------- saving and rewards
-function D.fresh() return { coins = 0, wins = 0, games = 0, streak = 0, best = 0, kos = {}, mw = {}, pets = { mochi = true, biscuit = true }, cat = "mochi", dog = "biscuit", load = { "yarn", "bone", "squeak" }, seen = 0 } end
+function D.fresh() return { rp = 0, day = 0, days = 0, q = { 0, 0, 0 }, qm = {}, coins = 0, wins = 0, games = 0, streak = 0, best = 0, kos = {}, mw = {}, pets = { mochi = true, biscuit = true }, cat = "mochi", dog = "biscuit", load = { "yarn", "bone", "squeak" }, seen = 0 } end
 local function num(v, max) v = tonumber(v) return v and v == v and math.clamp(math.floor(v), 0, max or 1e9) or 0 end
 function D.load(j) -- anything saved is checked, so a broken save can never break the game
 	local s = D.fresh()
 	if type(j) ~= "table" then return s end
-	for _, k in ipairs({ "coins", "wins", "games", "streak", "best", "seen" }) do s[k] = num(j[k]) end
+	for _, k in ipairs({ "coins", "wins", "games", "streak", "best", "seen", "rp", "day", "days" }) do s[k] = num(j[k]) end
+	if type(j.q) == "table" then for i = 1, 3 do s.q[i] = num(j.q[i]) end end
+	if type(j.qm) == "table" then for id, v in pairs(j.qm) do if D.MODE[id] and v == true then s.qm[id] = true end end end
 	if type(j.kos) == "table" then for id, n in pairs(j.kos) do if D.WEAPON[id] then s.kos[id] = num(n) end end end
 	if type(j.mw) == "table" then for id, n in pairs(j.mw) do if D.MODE[id] then s.mw[id] = num(n) end end end
 	if type(j.pets) == "table" then for id, v in pairs(j.pets) do if D.PET[id] and v == true then s.pets[id] = true end end end
