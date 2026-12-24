@@ -15,6 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check that every script starts
+        run: |
+          npm install --no-save --prefix /tmp/luau luau-web@1.5.1 >/dev/null
+          node roblox-games/tools/luau_check.mjs /tmp/luau roblox/src
       - name: Build place file
         run: python3 roblox/tools/build_place.py
       - name: Publish to Roblox

@@ -269,6 +269,8 @@ local compact = false -- in a match the window is smaller, to one side and see-t
 local sideW = SIDEBAR
 local fitWindow
 -- gold ornament along the top of the window
+local sidebar, profLine, hdrXp
+do local box = function() -- its own box: one Roblox script may hold only 200 values at the top
 local ornament = corner(new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -3), Size = UDim2.new(0.6, 0, 0, 6), BackgroundColor3 = C.gold, BorderSizePixel = 0, ZIndex = 14 }, win), 3)
 new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, ornament)
 win.Active = true -- clicks inside the window don't fall through to the backdrop
@@ -276,7 +278,7 @@ stroke(win, Color3.fromRGB(110, 84, 52), 2)
 new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 195, 210)), Rotation = 90 }, win)
 
 -- left sidebar: logo, your profile, big tab buttons
-local sidebar = corner(new("Frame", { Size = UDim2.new(0, SIDEBAR, 1, 0), BackgroundColor3 = Color3.fromRGB(14, 12, 18), BorderSizePixel = 0, ZIndex = 12 }, win), 16)
+sidebar = corner(new("Frame", { Size = UDim2.new(0, SIDEBAR, 1, 0), BackgroundColor3 = Color3.fromRGB(14, 12, 18), BorderSizePixel = 0, ZIndex = 12 }, win), 16)
 new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 235, 200), Color3.fromRGB(160, 150, 180)), Rotation = 90 }, sidebar)
 new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = C.line, BorderSizePixel = 0, ZIndex = 13 }, sidebar)
 text(sidebar, "VAULTBREAKERS", 26, C.gold, TITLE, { Position = UDim2.fromOffset(18, 16), Size = UDim2.new(1, -36, 0, 30), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 13, TextScaled = true })
@@ -284,9 +286,10 @@ local verL = text(sidebar, Items.VERSION .. "  ·  extraction dungeon crawler", 
 local profile = corner(new("Frame", { Position = UDim2.fromOffset(12, 72), Size = UDim2.new(1, -24, 0, 92), BackgroundColor3 = C.card, ZIndex = 13 }, sidebar), 10)
 stroke(profile, Color3.fromRGB(90, 70, 50))
 local profName = text(profile, player.DisplayName, 17, C.text, BOLD, { Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 20), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14 })
-local profLine = text(profile, "", 13, C.muted, BODY, { Position = UDim2.fromOffset(12, 30), Size = UDim2.new(1, -24, 0, 36), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 14, TextYAlignment = Enum.TextYAlignment.Top })
+profLine = text(profile, "", 13, C.muted, BODY, { Position = UDim2.fromOffset(12, 30), Size = UDim2.new(1, -24, 0, 36), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 14, TextYAlignment = Enum.TextYAlignment.Top })
 local hdrXpBack = corner(new("Frame", { Position = UDim2.new(0, 12, 1, -16), Size = UDim2.new(1, -24, 0, 7), BackgroundColor3 = Color3.fromRGB(40, 34, 22), BorderSizePixel = 0, ZIndex = 14 }, profile), 3)
-local hdrXp = corner(new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0, ZIndex = 15 }, hdrXpBack), 3)
+hdrXp = corner(new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0, ZIndex = 15 }, hdrXpBack), 3)
+end box() end
 local nav = new("ScrollingFrame", { Position = UDim2.fromOffset(12, 176), Size = UDim2.new(1, -24, 1, -232), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = C.gold, ScrollingDirection = Enum.ScrollingDirection.Y, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 13 }, sidebar)
 new("UIListLayout", { FillDirection = Enum.FillDirection.Vertical, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, nav)
 text(sidebar, "Tab  menu   ·   Shift  block   ·   C  roll\nClick  attack   ·   F G V  abilities", 11, C.muted, BODY, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -12), Size = UDim2.new(1, -36, 0, 30), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 13 })
@@ -621,6 +624,8 @@ local function renderShop()
 	end
 end
 
+local renderClass, renderForge
+do local box = function() -- its own box: one Roblox script may hold only 200 values at the top
 local function colored(txt, ok)
 	return '<font color="' .. hex(ok and C.green or C.red) .. '">' .. txt .. "</font>"
 end
@@ -649,7 +654,7 @@ local function canAfford(gold, mats)
 	return true
 end
 
-local function renderClass()
+renderClass = function()
 	section("Choose your class")
 	local g = grid(150, 240)
 	for i, name in ipairs(Items.ClassOrder) do
@@ -882,7 +887,7 @@ local function renderClass()
 end
 
 local forgeSel = { kind = "a", at = "Leather", wt = nil }
-local function renderForge()
+renderForge = function()
 	section("Blacksmith")
 	text(body, "Craft new gear, upgrade it up to +10, raise its rarity and reroll its bonus stats. The best gear takes many runs: rare materials come from bosses, the Depths, higher brackets and deep campaign floors.", 12, C.muted, BODY, { LayoutOrder = o() })
 	section("Your materials")
@@ -976,6 +981,7 @@ local function renderForge()
 		text(r, "Salvage gives: " .. table.concat(parts, ", "), 11, C.muted, BODY, { Size = UDim2.new(1, -200, 0, 0) })
 	end
 end
+end box() end
 
 local function renderParty()
 	section("Your party")
@@ -1013,6 +1019,8 @@ local function renderParty()
 	end
 end
 
+local previews, closeOverlay
+do local box = function() -- its own box: one Roblox script may hold only 200 values at the top
 local function bagValue()
 	local v = 0
 	for _, it in ipairs(state.bag) do
@@ -1069,7 +1077,7 @@ local function renderRunShop()
 end
 
 -- 3D previews that slowly spin inside the Wardrobe
-local previews = {}
+previews = {}
 local function preview(parent, model, dist, height)
 	local vp = new("ViewportFrame", { Size = UDim2.new(1, 0, 0, 130), BackgroundColor3 = Color3.fromRGB(14, 12, 18), Ambient = Color3.fromRGB(150, 140, 160), LightColor = Color3.fromRGB(255, 240, 220), LightDirection = Vector3.new(-1, -1, -1) }, parent)
 	corner(vp, 8)
@@ -1337,7 +1345,7 @@ local function renderSettings()
 	text(body, "Kills " .. state.kills .. "  ·  Escapes " .. state.extracts .. "  ·  Deaths " .. state.deaths .. "  ·  Bosses " .. (state.bossKills or 0) .. "  ·  Parries " .. (state.parries or 0) .. "  ·  Uniques found " .. (state.uniques or 0) .. "  ·  Quests done " .. (state.questsDone or 0), 14, C.text, BODY, { LayoutOrder = o() })
 end
 
-local function closeOverlay()
+closeOverlay = function()
 	if state.loot then
 		send("closeloot")
 		state.loot = nil
@@ -1427,6 +1435,7 @@ function render()
 	end
 	menuBtn.Text = state.inRaid and "INVENTORY [I]" or "JOURNAL [Tab]"
 end
+end box() end
 closeBtn.Activated:Connect(closeOverlay)
 backdrop.Activated:Connect(closeOverlay)
 
@@ -1545,6 +1554,7 @@ local function setArea(id)
 	local fc = (id and FOGC[id]) or (id and Color3.fromRGB(160, 160, 175)) or Color3.fromRGB(205, 175, 145)
 	fogEm.Color = ColorSequence.new(fc)
 	dustEm.Color = ColorSequence.new(fc:Lerp(Color3.new(1, 1, 1), 0.5))
+	TweenService:Create(Lighting, TweenInfo.new(1.5), { ExposureCompensation = -0.3 + (settings.bright or 0.6) * 1.6 - (id and 0 or 0.75) }):Play()
 	fogEm.Rate = id and 7 or 3
 	local d = id and Items.DungeonById[id]
 	local goal = d and { FogEnd = d.fogEnd, FogColor = d.fog, Ambient = d.ambient, OutdoorAmbient = d.ambient }
@@ -1560,6 +1570,8 @@ local swing = 0
 local swingStart, swingDur, slashDir = -10, 0.35, 1
 
 -- first-person weapon animations: real slashes, stabs, bow draws, casts and recoil
+local weaponPose
+do local box = function() -- its own box: one Roblox script may hold only 200 values at the top
 local P2 = math.pi / 2
 local function ease(t)
 	t = math.clamp(t, 0, 1)
@@ -1590,7 +1602,7 @@ local function thrustPose(p)
 	end
 	return blend(out, REST, (p - 0.5) / 0.5)
 end
-local function weaponPose(kind, p, dir, bob)
+weaponPose = function(kind, p, dir, bob)
 	local cf
 	if kind == "bow" or kind == "crossbow" then
 		local rest = CFrame.new(-0.55, -0.55, -1.9) * CFrame.Angles(-P2, 0, math.rad(8))
@@ -1610,6 +1622,7 @@ local function weaponPose(kind, p, dir, bob)
 	end
 	return CFrame.new(0, bob, 0) * cf
 end
+end box() end
 local function updateViewmodel()
 	local w = findItem(state.eq.w)
 	local kind = state.wtModel or Visuals.ClassWeapon[state.cls]
@@ -1709,6 +1722,8 @@ end
 
 ---------------------------------------------------------------- monster limb animation (client-side, smooth and free for the server)
 local CollectionService = game:GetService("CollectionService")
+local firstState, hitUntil, playAttackAnim
+do local box = function() -- its own box: one Roblox script may hold only 200 values at the top
 local animated = {}
 local function track(model)
 	local joints = {}
@@ -1825,7 +1840,7 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 
 ---------------------------------------------------------------- server events
-local firstState = true
+firstState = true
 Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 	local wasRaid = state.inRaid
 	local oldLevel = state.level
@@ -1893,7 +1908,7 @@ Remotes:WaitForChild("Invite").OnClientEvent:Connect(function(name, id)
 	end)
 end)
 
-local hitUntil = 0
+hitUntil = 0
 Remotes:WaitForChild("Hit").OnClientEvent:Connect(function(pos, amount, crit)
 	hitUntil = os.clock() + 0.15
 	sHit:Play()
@@ -1950,7 +1965,7 @@ end)
 ---------------------------------------------------------------- your character's attack animation (other players see it too)
 local ATTACK_ANIMS = { slash = "rbxassetid://522635514", lunge = "rbxassetid://522638767" }
 local animCache = {}
-local function playAttackAnim(kind)
+playAttackAnim = function(kind)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local animator = hum and hum:FindFirstChildOfClass("Animator")
@@ -1973,6 +1988,7 @@ local function playAttackAnim(kind)
 	end
 	cached.track:Play(0.05, 1, 1.4)
 end
+end box() end
 
 ---------------------------------------------------------------- extraction cutscene
 local extracting = false
@@ -2127,6 +2143,7 @@ end, true, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
 ContextActionService:SetTitle("VB_Attack", "Attack")
 ContextActionService:SetPosition("VB_Attack", UDim2.new(1, -150, 1, -150))
 
+do local box = function() -- its own box: one Roblox script may hold only 200 values at the top
 local abilityKeys = {
 	{ Enum.KeyCode.F, Enum.KeyCode.ButtonX },
 	{ Enum.KeyCode.G, Enum.KeyCode.ButtonB },
@@ -2308,8 +2325,10 @@ Remotes:WaitForChild("Combat").OnClientEvent:Connect(function(kind, who)
 		tutEvent(kind)
 	end
 end)
+end box() end
 
 ---------------------------------------------------------------- new adventurer guide: a step-by-step quest for first-time players
+do local box = function() -- its own box: one Roblox script may hold only 200 values at the top
 local TUT = {
 	{ "Visit the Adventure Table", "Walk along the red carpet to the glowing table and press E (on a phone, tap the prompt)." },
 	{ "Practice on the dummy", "Walk to the Training Dummy and left-click to attack it." },
@@ -2376,7 +2395,9 @@ local function tutUpdate()
 	tutText.Text = TUT[n][2]
 	tutBar.Size = UDim2.fromScale((n - 1) / #TUT, 1)
 	-- automatic checks
-	if n == 1 and overlay.Visible and view == "menu" and Items.station == "Play" and not state.inRaid then
+	if (n == 2 or n == 3) and state.inRaid then
+		tutDone(n) -- went straight into a dungeon: don't leave the guide stuck on the hall's steps
+	elseif n == 1 and overlay.Visible and view == "menu" and Items.station == "Play" and not state.inRaid then
 		tutDone(1)
 	elseif n == 4 and state.inRaid then
 		tutDone(4)
@@ -2718,7 +2739,7 @@ task.spawn(function()
 end)
 function applySettings()
 	sfxGroup.Volume = settings.sfx
-	Lighting.ExposureCompensation = -0.3 + (settings.bright or 0.6) * 1.6
+	Lighting.ExposureCompensation = -0.3 + (settings.bright or 0.6) * 1.6 - (state.inRaid and 0 or 0.75) -- the hall has many lamps
 	bloom.Enabled, dof.Enabled, cc.Enabled = settings.fx, settings.fx, settings.fx
 	fogEm.Enabled, dustEm.Enabled, cine.Visible = settings.fx, settings.fx, settings.fx
 	for _, e in ipairs(CollectionService:GetTagged("VBMist")) do
@@ -2726,6 +2747,7 @@ function applySettings()
 	end
 	syncCamera()
 end
+end box() end
 local settingsLoaded = false
 Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 	if s.settings and not settingsLoaded then
