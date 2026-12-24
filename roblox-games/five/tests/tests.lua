@@ -84,6 +84,17 @@ local floorAt
 if GAME == "sumo" then
 	floorAt = function(p) if p.Z > 60 then return p.Y > 60 and 66.5 or -100 end local c = SDATA.cell(p.X, p.Z) local w = WS:FindFirstChild("World") local t = c and w and w:FindFirstChild("T" .. c) return t and t.CanCollide and p.Y > 58 and 60 or -100 end
 elseif GAME == "bomb" then floorAt = function(p) return (V(p.X, 0, p.Z)).Magnitude > 59.5 and 12 or 0 end
+elseif GAME == "thief" then floorAt = function(p) return (V(p.X, 0, p.Z)).Magnitude > 83 and 15 or 0 end
+elseif GAME == "pillow" then floorAt = function(p) return math.abs(p.Z) > 47 and 16.2 or 0 end
+elseif GAME == "climb" then floorAt = function(p)
+	if p.Y > SDATA.TOP + 20 then return SDATA.TOP + 34 end
+	local best = 0
+	local m = V(p.X, 0, p.Z).Magnitude
+	if m < 17 and p.Y - 3 > SDATA.TOP - 1 then return SDATA.TOP + 0.4 end
+	local f = WS:FindFirstChild("Tower")
+	if f then for _, o in ipairs(f:GetChildren()) do local r = raw[o].p local y = r.CFrame.p.Y + 0.8 if r.CanCollide and p.Y - 3 >= y - 1.2 and y > best then local d = r.CFrame:Inverse() * p if math.abs(d.X) < r.Size.X / 2 + 0.6 and math.abs(d.Z) < r.Size.Z / 2 + 0.6 then best = y end end end end
+	return best
+end
 else floorAt = function(p) return math.abs(p.X) > 75.5 or math.abs(p.Z) > 55.5 and 18 or 0 end if true then local f = floorAt floorAt = function(p) if math.abs(p.X) > 75.5 or math.abs(p.Z) > 55.5 then return 18 end return 0 end end end
 function M.physics(dt)
 	for _, plr in ipairs(get("Players"):GetPlayers()) do
@@ -98,7 +109,10 @@ function M.physics(dt)
 		v = V(v.X * (1 - k), v.Y - 196 * dt, v.Z * (1 - k))
 		local q = p + (d * (h.WalkSpeed or 16) + v) * dt
 		local f = floorAt(p)
-		if q.Y - 3 < f and p.Y - 3 >= f - 1.5 then q = V(q.X, f + 3, q.Z) v = V(v.X, 0, v.Z) end
+		local on = q.Y - 3 < f and p.Y - 3 >= f - 1.5
+		if on then q = V(q.X, f + 3, q.Z) v = V(v.X, 0, v.Z) end
+		raw[h].p.FloorMaterial = on and env.Enum.Material.SmoothPlastic or env.Enum.Material.Air
+		if on and M.jump and M.jump[plr] then M.jump[plr] = nil v = V(v.X, h.JumpPower or 50, v.Z) end
 		raw[r].p.AssemblyLinearVelocity = v
 		raw[r].p.CFrame = d.Magnitude > 0 and env.CFrame.lookAt(q, q + d) or env.CFrame.new(q) * r.CFrame.Rotation
 	end
@@ -109,7 +123,7 @@ local runC = M.side(CLIENT)
 SDATA = runS("Data", shared:FindFirstChild("Data"))
 local seen = {}
 local fire = X.FireClient
-function X.FireClient(o, plr, what, ...) seen[what] = (seen[what] or 0) + 1 if what == "done" or what == "over" or what == "start" then print("   > " .. what, plr == M.me and "all/me" or tostring(plr), JSON.encode({ ... })) end return fire(o, plr, what, ...) end
+function X.FireClient(o, plr, what, ...) seen[what] = (seen[what] or 0) + 1 if what == "done" or what == "ended" or what == "over" or what == "start" then print("   > " .. what, plr == M.me and "all/me" or tostring(plr), JSON.encode({ ... })) end return fire(o, plr, what, ...) end
 function X.FireAllClients(o, ...) X.FireClient(o, M.me, ...) end
 local remote
 local function ask(plr, ...) M.fire(remote.OnServerEvent, plr, ...) end
@@ -130,12 +144,12 @@ local cam = WS.CurrentCamera
 local function look(from, to) M.free = true raw[cam].p.CFrame = env.CFrame.lookAt(from, to) M.free = false end
 local function pos(plr) return plr.Character.HumanoidRootPart.CFrame.p end
 local shots = 0
-local function shot(n) local b = pos(M.me) if GAME == "spot" then look(b + V(0, 14, 24), b + V(0, 2, -8)) elseif GAME == "sumo" then look(b + V(0, 16, 26), b) else look(b + V(0, 18, 28), b) end M.tick(1 / 30) DUMP(GAME .. n) end
+local function shot(n) local b = pos(M.me) if GAME == "spot" then look(b + V(0, 14, 24), b + V(0, 2, -8)) elseif GAME == "climb" then look(b * V(1.7, 1, 1.7) + V(0, 12, 0), b + V(0, 3, 0)) elseif GAME == "sumo" then look(b + V(0, 16, 26), b) else look(b + V(0, 18, 28), b) end M.tick(1 / 30) DUMP(GAME .. n) end
 local rnd, think = math.random, 0
 math.randomseed(seed)
 local function play() -- how the three pretend players behave
 	if M.clock < think then return end
-	think = M.clock + 0.2
+	think = M.clock + (GAME == "climb" and 0.03 or 0.2)
 	local st = WS:GetAttribute("State")
 	for i, plr in ipairs(all) do if plr.Parent then
 		local p = pos(plr)
@@ -146,6 +160,23 @@ local function play() -- how the three pretend players behave
 				local best, bd for c = 1, 169 do local t = WS.World:FindFirstChild("T" .. c) if t and t.CanCollide then local q = SDATA.at(c) local d = (q - p * V(1, 0, 1)).Magnitude + q.Magnitude * 0.6 if not bd or d < bd then best, bd = q, d end end end
 				M.go[plr] = best if rnd() < 0.5 then local a = rnd() * 6.28 ask(plr, "bonk", V(math.cos(a), 0, math.sin(a))) end
 			end
+		elseif GAME == "thief" then
+			local den = plr:GetAttribute("Den")
+			local has = false for id, q in pairs(M.items) do if q[3] == plr:GetAttribute("Me") then has = true end end
+			if has then M.go[plr] = SDATA.den(den)
+			elseif rnd() < 0.3 then local best, bd for id, q in pairs(M.items) do if q[3] == 0 and q[5] ~= den then local d = (q[4] - p).Magnitude + rnd() * 30 if not bd or d < bd then best, bd = q[4], d end end end M.go[plr] = best end
+			if rnd() < 0.15 then ask(plr, "bonk") end
+		elseif GAME == "pillow" then
+			if rnd() < 0.15 then M.go[plr] = V(rnd(-60, 60), 0, rnd(-40, 40)) end
+			if rnd() < 0.7 then ask(plr, "throw", V(plr:GetAttribute("Side") == 1 and 1 or -1, 0, rnd() * 1.6 - 0.8)) end
+		elseif GAME == "climb" then
+			local f = WS:FindFirstChild("Tower")
+			if p.Y < SDATA.TOP + 15 and f and (plr.Character.Humanoid.JumpPower or 0) > 0 and raw[plr.Character.Humanoid].p.FloorMaterial ~= env.Enum.Material.Air then
+				local best, bd
+				for n = 1, SDATA.STEPS * 2 do local o = f:FindFirstChild("S" .. n) local at = o.CFrame.p + V(0, 0.8, 0) local up = at.Y - (p.Y - 3) if o.CanCollide and up > 2 and up < 6 and ((at - p) * V(1, 0, 1)).Magnitude < 24 then local d = ((at - p) * V(1, 0, 1)).Magnitude if not bd or d < bd then best, bd = at, d end end end
+				if p.Y - 3 > SDATA.TOP - 6 then best = V(0, 0, 0) bd = 0 end
+				M.go[plr] = best local way = best and (best - p) * V(1, 0, 1) if way and way.Magnitude < 24 and (way.Magnitude < 8 or floorAt(p + way.Unit * 1.6) < p.Y - 4) then M.jump = M.jump or {} M.jump[plr] = true end
+			end
 		else
 			local role = plr:GetAttribute("Role")
 			if role == "hide" and M.job and M.job[plr] then local s = SDATA.SPOTS[M.job[plr]] M.go[plr] = V(s[1], 0, s[2]) if seen.cmd ~= M.cmds then ask(plr, "dance") end
@@ -154,8 +185,8 @@ local function play() -- how the three pretend players behave
 	end end
 	M.cmds = seen.cmd
 end
-M.job = {}
-do local f = X.FireClient function X.FireClient(o, plr, what, a, ...) if what == "job" then M.job[plr] = a end return f(o, plr, what, a, ...) end end
+M.job, M.items = {}, {}
+do local f = X.FireClient function X.FireClient(o, plr, what, a, ...) if what == "job" then M.job[plr] = a elseif what == "item" then M.items[a] = { a, ... } elseif what == "lost" then M.items[a] = nil end return f(o, plr, what, a, ...) end end
 local function round(n)
 	local e = M.clock + 330
 	while WS:GetAttribute("State") ~= "play" and M.clock < e and #M.errors == 0 do M.tick(1 / 30) play() end

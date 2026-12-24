@@ -41,9 +41,13 @@ Added later the same day, on Roblox as private games (making them public was ref
 | Spot the Human! | spot | Everybody looks like a robot, some are players. One Inspector looks for them; orders (freeze, dance) make people slip up |
 | Pass the Bomb! | bomb | Tag with a ticking bomb, last one standing wins. Three maps; people who are out drop gifts |
 | Hamster Sumo! | sumo | Bonk each other off a falling floor. Damage makes hamsters fly further. Three kinds of rounds |
+| Dragon Thieves! | thief | Carry treasure from a sleeping dragon to your den, steal from the other dens. Too much noise wakes the dragon |
+| Pillow War! | pillow | Pink against Blue, five a side. Pillows put people to sleep; the teddy is worth 5 points |
+| Slime Rising! | climb | A race up a tower that is new every round, with slime coming up from below |
 
-- All three take 1 to 12 players; bots fill the empty places, so they also work alone
-- `common/Arena.lua` is shared by these three (bots, list of players, clock). `build.py` only puts it in them
-- `node tests/run.mjs <folder with luau-web and API-Dump.json> <spot|bomb|sumo>` plays four rounds outside Roblox, with bots and three pretend players. Then `cats-vs-dogs/tools/tests/view.py` draws the pictures
+- Made for up to 12 players (Dragon Thieves has 8 dens, so 8 players: set that in Studio); bots fill the empty places, so they also work alone
+- `common/Arena.lua` is shared by these six (bots, list of players, clock). `build.py` only puts it in them
+- `node tests/run.mjs <folder with luau-web and API-Dump.json> <spot|bomb|sumo|thief|pillow|climb>` plays four rounds outside Roblox, with bots and three pretend players. Then `cats-vs-dogs/tools/tests/view.py` draws the pictures
 - `common/UI.lua`: things added after the start are now the right size on phones at once. That changes every game, so look at one or two older ones before publishing
+- `node tests/tower.mjs <same folder>` measures every jump in 250 towers of Slime Rising
 - Not played inside Roblox yet, and not with real people. After the first publish by hand, add their ids to `roblox-new-games-publish.yml`

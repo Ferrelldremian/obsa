@@ -5,8 +5,9 @@ R = pathlib.Path(__file__).resolve().parent.parent
 G = {"cake": ("DontDropTheCake", 14.2, "cfe6ff", 2.7), "slice": ("LastSlice", 15.5, "ffd9b8", 2.6), "floor": ("OneMoreFloor", 14, "cfd6ff", 2.2), "boss": ("BossForADay", 17.6, "ff9e78", 2.4), "giant": ("SleepingGiant", 7.5, "ffe0c0", 2.8),
      "hole": ("MyPetBlackHole", 14, "cfe4ff", 2.3), "train": ("StormTrain", 17.6, "b9b0d8", 2.0), "busy": ("LookBusy", 13, "dfeaff", 1.7), "toilet": ("RocketToilet", 14, "cfe4ff", 2.1), "wall": ("WallPanic", 14, "cfe0ff", 2.0), "paint": ("ColourClash", 13.5, "e0ecff", 1.8), "kitchen": ("KitchenDefence", 14, "ffe9d0", 1.8), "hotel": ("MonsterHotel", 18.2, "8f8ac0", 1.8),
      "fish": ("SkyFishing", 14.5, "cfe8ff", 2.0), "cart": ("CartCrash", 14, "d8ecff", 2.0), "garden": ("GiantGarden", 13.5, "e0f0ff", 1.9),
-     "spot": ("SpotTheHuman", 13, "dfe6ff", 1.8), "bomb": ("PassTheBomb", 14, "cfe4ff", 2.0), "sumo": ("HamsterSumo", 14.5, "ffe4f2", 1.9)}
-PARTY = {"spot", "bomb", "sumo"}  # these also get common/Arena.lua
+     "spot": ("SpotTheHuman", 13, "dfe6ff", 1.8), "bomb": ("PassTheBomb", 14, "cfe4ff", 2.0), "sumo": ("HamsterSumo", 14.5, "ffe4f2", 1.9),
+     "thief": ("DragonThieves", 17.2, "ffd9b8", 1.9), "pillow": ("PillowWar", 13, "e4ecff", 1.9), "climb": ("SlimeRising", 14, "ffe8f4", 2.0)}
+PARTY = {"spot", "bomb", "sumo", "thief", "pillow", "climb"}  # these also get common/Arena.lua
 ref = 0
 def item(cls, name, props="", kids=""):
     global ref; ref += 1
