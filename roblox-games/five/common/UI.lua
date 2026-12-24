@@ -62,7 +62,7 @@ local function fit()
 	if not top then return end
 	local big = math.max(k, tall and math.min(0.74, v.X / 430) or 0.66) -- the corner buttons stay big enough for a thumb
 	for _, s in ipairs(top:GetChildren()) do if s:IsA("UIScale") then s.Scale = big end end
-	sayL.Position = UDim2.new(0.5, 0, tall and 0.45 or 0.24, 0) -- clear of the lists at the side
+	sayL.Position = UDim2.new(0.5, 0, tall and 0.45 or 0.195, 0) -- clear of the lists at the side
 	-- a phone held upright has no room beside the corner buttons, so what a game shows along the top goes under them
 	for _, o in ipairs(gui:GetChildren()) do
 		if o ~= top and o:IsA("GuiObject") then
