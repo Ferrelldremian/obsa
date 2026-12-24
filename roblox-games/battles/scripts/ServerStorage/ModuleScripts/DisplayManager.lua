@@ -11,7 +11,8 @@ local timeLeft = displayValues:WaitForChild("TimeLeft")
 
 -- Local Functions
 local function updateRoundStatus()
-	status.Value = "Players Left: ".. playerLeft.Value.."/ Time Left: ".. timeLeft.Value
+	local t = tonumber(timeLeft.Value) or 0
+	status.Value = ("👥 %s left   ⏱️ %d:%02d"):format(tostring(playerLeft.Value), t // 60, t % 60)
 end
 
 -- Module Functions

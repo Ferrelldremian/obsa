@@ -507,6 +507,26 @@ local textLabel = script.Parent
 local screenGui = textLabel.Parent
 local localPlayer = Players.LocalPlayer
 
+-- the timer at the top: a dark pill in the same style as everything else
+textLabel.AnchorPoint = Vector2.new(0.5, 0)
+textLabel.Position = UDim2.new(0.5, 0, 0, 6)
+textLabel.Size = UDim2.new(0, 420, 0, 42)
+textLabel.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
+textLabel.BackgroundTransparency = 0.2
+textLabel.BorderSizePixel = 0
+textLabel.TextColor3 = Color3.new(1, 1, 1)
+textLabel.Font = Enum.Font.GothamBlack
+textLabel.TextScaled = true
+do
+	Instance.new("UICorner", textLabel).CornerRadius = UDim.new(0, 12)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom, pad.PaddingLeft, pad.PaddingRight = UDim.new(0.24, 0), UDim.new(0.24, 0), UDim.new(0.04, 0), UDim.new(0.04, 0)
+	pad.Parent = textLabel
+	local line = Instance.new("UIStroke")
+	line.ApplyStrokeMode, line.Color, line.Transparency, line.Thickness = Enum.ApplyStrokeMode.Border, Color3.fromRGB(255, 200, 80), 0.45, 2
+	line.Parent = textLabel
+end
+
 local function updateText()
 	textLabel.Text = status.Value
 end

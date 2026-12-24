@@ -247,6 +247,7 @@ task.spawn(function()
 
 	local buildBtn = button(gui, "🔨 Build [B]", UDim2.new(0, 110, 0, 36), Color3.fromRGB(240, 140, 30))
 	buildBtn.Position = UDim2.new(0, 12, 0.35, -88)
+	do local pad = buildBtn:FindFirstChildOfClass("UIPadding") pad.PaddingTop, pad.PaddingBottom, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10), UDim.new(0, 6), UDim.new(0, 6) end -- same size words as the buttons next to it
 
 	local bar = Instance.new("Frame")
 	bar.AnchorPoint = Vector2.new(0.5, 1)
