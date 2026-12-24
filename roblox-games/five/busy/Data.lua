@@ -6,7 +6,7 @@ D.DOOR = Vector3.new(0, 0, -33)
 D.AISLE = { -14, 8, 29 } -- the three paths between the desks (Z)
 D.ACTS = { -- name, sign, fun each second, seconds needed to hide it, coins ever earned to unlock it
 	{ n = "Phone", e = "📱", pay = 1, stop = 0.15, at = 0 }, { n = "Doughnuts", e = "🍩", pay = 1.8, stop = 0.3, at = 150 }, { n = "Paper planes", e = "✈️", pay = 3, stop = 0.45, at = 900 },
-	{ n = "Nap", e = "😴", pay = 5, stop = 0.7, at = 4000 }, { n = "Video games", e = "🎮", pay = 8, stop = 0.95, at = 15000 }, { n = "Desk party", e = "🪩", pay = 13, stop = 1.3, at = 50000 },
+	{ n = "Nap", e = "😴", pay = 5, stop = 0.7, at = 4000 }, { n = "Video games", e = "🎮", pay = 8, stop = 0.95, at = 15000 }, { n = "Desk party", e = "🎉", pay = 13, stop = 1.3, at = 50000 },
 }
 D.BOSSES = { -- one for each day
 	{ n = "Mr Grumble", day = "MONDAY", d = "Slow and loud. Listen for his feet", speed = 15, fov = 74, range = 34, tell = 1.3, away = { 5, 9 }, loud = 1, suit = "5a4538", tie = "e0302f", skin = "f0b890", size = 1.25, hair = "8a8078", round = true },
@@ -25,7 +25,7 @@ D.CFG = {
 	upgrades = {
 		{ id = "fast", n = "Quick hands", d = "Hide your fun 8% faster", icon = "🖐", max = 8, cost = 60, grow = 1.75 }, { id = "fun", n = "Fun lover", d = "15% more fun every second", icon = "🎉", max = 25, cost = 50, grow = 1.45 },
 		{ id = "excuse", n = "Good excuses", d = "Keep more of your fun when caught", icon = "🙊", max = 8, cost = 80, grow = 1.7 }, { id = "throw", n = "Paper aim", d = "Throw paper balls more often", icon = "📄", max = 8, cost = 60, grow = 1.6 },
-		{ id = "mirror", n = "Desk mirror", d = "Warns you when a boss comes close", icon = "🪞", max = 3, cost = 150, grow = 3 }, { id = "over", n = "Bell bonus", d = "10% more coins when the bell rings", icon = "🔔", max = 15, cost = 70, grow = 1.5 },
+		{ id = "mirror", n = "Desk mirror", d = "Warns you when a boss comes close", icon = "👀", max = 3, cost = 150, grow = 3 }, { id = "over", n = "Bell bonus", d = "10% more coins when the bell rings", icon = "🔔", max = 15, cost = 70, grow = 1.5 },
 	},
 	looks = {
 		{ n = "Plain chair", c = "5a6078", c2 = "8a90a0", price = 0, d = "It squeaks" }, { n = "Red racer", c = "e0302f", c2 = "20242e", price = 250, d = "For fast workers" }, { n = "Pink fluff", c = "ff8ac4", c2 = "ffffff", price = 700, d = "So soft" }, { n = "Slime chair", c = "5fdc4f", c2 = "d8ff5f", price = 1800, d = "Do not touch" },
