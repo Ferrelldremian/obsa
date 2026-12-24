@@ -4,7 +4,7 @@ local D = { LIFTS = 4, W = 92, H = 26, GAP = 900 }
 D.THEME = {
 	{ id = "office", n = "The Office", d = "Boring. Too boring.", wall = "c9d3e0", trim = "5b6fd9", floor = "8d99a8", look = "f", light = "ffffff", props = "office", bad = { "chaser" }, loot = "7fd8ff", from = 1 },
 	{ id = "bank", n = "Bank Vault", d = "Mind the red lasers", wall = "8d99a8", trim = "ffd23f", floor = "5a6478", look = "m", light = "fff0c0", props = "vault", bad = { "laser" }, loot = "ffd23f", from = 1 },
-	{ id = "kitchen", n = "Giant Kitchen", d = "The floor tiles get hot!", wall = "fff0dc", trim = "e0483f", floor = "f3f6fa", look = "o", light = "fff6e0", props = "kitchen", bad = { "tiles" }, loot = "ff8f3a", from = 1 },
+	{ id = "kitchen", n = "Giant Kitchen", d = "The floor tiles get hot!", wall = "f0d8b8", trim = "e0483f", floor = "d3dae4", look = "o", light = "fff6e0", props = "kitchen", bad = { "tiles" }, loot = "ff8f3a", from = 1 },
 	{ id = "jungle", n = "The Jungle", d = "Something is stomping about", wall = "3f7f4a", trim = "2f5f3a", floor = "58a04c", look = "g", light = "d8ffd0", props = "jungle", bad = { "chaser", "roll" }, loot = "8dff7a", from = 2 },
 	{ id = "freezer", n = "Freezer", d = "Slippery! Mind the icicles", wall = "bfe4ff", trim = "4bb3ff", floor = "d8f0ff", look = "i", light = "d8f0ff", props = "ice", bad = { "drop" }, loot = "bff4ff", from = 2, slip = true },
 	{ id = "toys", n = "Toy Room", d = "The toys are awake", wall = "ffd0e4", trim = "b06bff", floor = "ffe08a", look = "f", light = "ffffff", props = "toys", bad = { "chaser", "chaser" }, loot = "ff6bf2", from = 3 },
@@ -12,9 +12,9 @@ D.THEME = {
 	{ id = "haunted", n = "Lights Out", d = "Dark, and not empty", wall = "4a3f5c", trim = "8a5cf0", floor = "3a3048", look = "w", light = "6a5a9a", props = "haunted", bad = { "chaser" }, loot = "c9a8ff", from = 4, dark = true },
 	{ id = "lava", n = "Boiler Room", d = "The floor is lava!", wall = "6b3a2a", trim = "ff7a1f", floor = "ff5a1f", look = "n", light = "ffb080", props = "steps", bad = { "lava" }, loot = "ffb52e", from = 5 },
 	{ id = "disco", n = "Disco", d = "Dance around the lasers", wall = "2b1f4a", trim = "ff4fd8", floor = "4a2f8a", look = "o", light = "ff9bf0", props = "disco", bad = { "laser", "tiles" }, loot = "ff8ac4", from = 6 },
-	{ id = "candy", n = "Candy Factory", d = "Giant gobstoppers!", wall = "ffc9e6", trim = "ff5f9f", floor = "fff0f8", look = "o", light = "ffffff", props = "candy", bad = { "roll", "roll" }, loot = "ff5f9f", from = 6 },
+	{ id = "candy", n = "Candy Factory", d = "Giant gobstoppers!", wall = "ffc9e6", trim = "ff5f9f", floor = "f0d4e4", look = "o", light = "ffffff", props = "candy", bad = { "roll", "roll" }, loot = "ff5f9f", from = 6 },
 	{ id = "museum", n = "Museum at Night", d = "The guard never sleeps", wall = "e8dcc8", trim = "8a5a3c", floor = "a8703f", look = "w", light = "c8c0e8", props = "museum", bad = { "chaser", "laser" }, loot = "ffc21f", from = 7, dark = true },
-	{ id = "party", n = "LUCKY FLOOR", d = "Free stuff! No monsters!", wall = "ffe45c", trim = "ff4b5f", floor = "fff6c8", look = "o", light = "ffffff", props = "party", bad = {}, loot = "ffd23f", from = 3, lucky = true },
+	{ id = "party", n = "LUCKY FLOOR", d = "Free stuff! No monsters!", wall = "f0c84a", trim = "ff4b5f", floor = "f2e2a0", look = "o", light = "ffffff", props = "party", bad = {}, loot = "ffd23f", from = 3, lucky = true },
 }
 -- things to grab: worth and shape
 D.LOOT = {

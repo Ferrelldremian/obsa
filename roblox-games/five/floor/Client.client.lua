@@ -19,14 +19,14 @@ local cashB = UI.btn(ask, "CASH OUT", UI.GREEN, { Position = UDim2.fromOffset(20
 UI.btn(ask, "ONE MORE FLOOR", hex("ff4b5f"), { Position = UDim2.fromOffset(320, 100), Size = UDim2.fromOffset(280, 88) }, function() vote("more") end)
 local till, askTill, lift, bad, drawn, O = 0, 0, nil, {}, {}, nil
 ---------------------------------------------------------------- light for each kind of floor
-local HOME = { a = Color3.fromRGB(170, 150, 140), o = Color3.fromRGB(190, 170, 160), e = 0.05 }
+local HOME = { a = Color3.fromRGB(205, 192, 184), o = Color3.fromRGB(205, 192, 184) }
 local lamp
 local function light(id)
 	local T
 	for _, q in ipairs(D.THEME) do if q.id == id then T = q end end
 	if T then
 		local c = hex(T.light)
-		Lighting.Ambient = T.dark and c:Lerp(Color3.new(0, 0, 0), 0.55) or c:Lerp(Color3.new(0.5, 0.5, 0.55), 0.35)
+		Lighting.Ambient = T.dark and c:Lerp(Color3.new(0, 0, 0), 0.55) or c:Lerp(Color3.new(0.42, 0.42, 0.5), 0.62)
 		Lighting.OutdoorAmbient = Lighting.Ambient
 		workspace.Gravity = T.gravity or 196.2
 	else Lighting.Ambient, Lighting.OutdoorAmbient = HOME.a, HOME.o workspace.Gravity = 196.2 end

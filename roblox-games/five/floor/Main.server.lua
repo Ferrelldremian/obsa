@@ -18,18 +18,18 @@ do
 	for _, x in ipairs({ -54, 54 }) do for _, z in ipairs({ -30, 10, 36 }) do for _, q in ipairs({ { "c", x, 2, z, 5, 4, 5, "c9504a" }, { "s", x, 7, z, 7, 8, 7, "3f9f45" }, { "s", x, 11, z, 5, 5, 5, "58bb55" } }) do table.insert(L, q) end end end
 	for _, x in ipairs({ -34, 34 }) do for _, q in ipairs({ { "b", x, 2, 34, 18, 3, 6, "8a3a5a", 0, 0, 0, "f" }, { "b", x, 5, 37, 18, 6, 2, "7a2f4c", 0, 0, 0, "f" } }) do table.insert(L, q) end end
 	Kit.static(L, CFrame.new(), 1, lobby, true)
-	B.sign(lobby, Vector3.new(50, 7, 0.6), CFrame.new(0, 28, -43.4) * CFrame.Angles(0, math.pi, 0), "ONE MORE FLOOR", "ffd23f", "4a1f2a")
+	B.sign(lobby, Vector3.new(50, 7, 0.6), CFrame.new(0, 27, -40.6) * CFrame.Angles(0, math.pi, 0), "ONE MORE FLOOR", "ffd23f", "4a1f2a")
 	B.boardAt(lobby, CFrame.new(0, 9, 43.4), "HIGHEST FLOOR")
 	for i = 1, D.LIFTS do
 		local x = (i - 2.5) * 27
 		Kit.static({ { "b", x, 0.4, -34, 15, 0.8, 16, "3a4252", 0, 0, 0, "m" }, { "b", x - 8, 9, -34, 1, 18, 16, "ffc21f", 0, 0, 0, "m" }, { "b", x + 8, 9, -34, 1, 18, 16, "ffc21f", 0, 0, 0, "m" }, { "b", x, 18.4, -34, 17, 1.2, 16, "ffc21f", 0, 0, 0, "m" }, { "b", x, 9, -42.2, 16, 18, 0.6, "c9ced8", 0, 0, 0, "m" }, { "c", x, 0.9, -33, 11, 0.2, 11, "8dff7a", 0, 0, 0, "n" } }, CFrame.new(), 1, lobby, true)
-		local l = Instance.new("PointLight") l.Range, l.Brightness, l.Color = 20, 1, Color3.fromRGB(255, 236, 190)
+		local l = Instance.new("PointLight") l.Range, l.Brightness, l.Color = 24, 0.8, Color3.fromRGB(255, 236, 190)
 		local t, p = B.sign(lobby, Vector3.new(15, 3.4, 0.5), CFrame.new(x, 16.4, -25.8) * CFrame.Angles(0, math.pi, 0), "LIFT " .. i, "8dff7a", "1a1430")
 		l.Parent = p
 		DOOR[i] = { sign = t, at = Vector3.new(x, 1, -33) }
 	end
 	local s = Instance.new("SpawnLocation")
-	s.Anchored, s.Size, s.CFrame, s.Transparency, s.CanCollide, s.Neutral, s.Duration = true, Vector3.new(24, 1, 10), CFrame.new(0, 0.6, 16), 1, false, true, 0
+	s.Anchored, s.Size, s.CFrame, s.Transparency, s.CanCollide, s.Neutral, s.Duration = true, Vector3.new(24, 1, 10), CFrame.new(0, 0.6, 2), 1, false, true, 0
 	s.Parent = lobby
 end
 lobby.Parent = workspace
@@ -66,7 +66,6 @@ local function chaser(id, folder, cf, speed)
 	c.PrimaryPart = r
 	r.CFrame = cf
 	c.Parent = folder
-	r:SetNetworkOwner(nil)
 	return { root = r, hum = h, speed = speed, rest = 0 }
 end
 ---------------------------------------------------------------- one lift and its trip
@@ -105,7 +104,7 @@ local function home(plr)
 	show(plr)
 	plr:SetAttribute("Theme", nil)
 	local r, h = B.body(plr)
-	if r then r.CFrame = CFrame.new(rnd:NextInteger(-10, 10), 4, 10) r.AssemblyLinearVelocity = Vector3.zero h.WalkSpeed = 20 end
+	if r then r.CFrame = CFrame.new(rnd:NextInteger(-10, 10), 4, 0) r.AssemblyLinearVelocity = Vector3.zero h.WalkSpeed = 20 end
 end
 local function lose(plr, why)
 	local r = riding[plr]
@@ -157,8 +156,8 @@ local function build(L)
 	part(f, Vector3.new(D.W, 1.4, 0.6), O * CFrame.new(0, 1, -HALF), T.trim, nil, false)
 	B.sign(f, Vector3.new(44, 7, 0.5), O * CFrame.new(0, 19, -HALF + 0.4) * CFrame.Angles(0, math.pi, 0), (top and "PENTHOUSE " or "FLOOR ") .. n .. ": " .. T.n, "ffffff", T.trim)
 	for x = -1, 1 do for z = -1, 1 do
-		local p = part(f, Vector3.new(8, 0.4, 8), O * CFrame.new(x * 29, H - 0.2, z * 29), T.light, T.dark and Enum.Material.SmoothPlastic or Enum.Material.Neon, false)
-		if (x + z) % 2 == 0 then local l = Instance.new("PointLight") l.Range, l.Brightness, l.Color, l.Parent = 46, T.dark and 0.35 or 0.9, hex(T.light), p end
+		local p = part(f, Vector3.new(8, 0.4, 8), O * CFrame.new(x * 29, H - 0.2, z * 29), T.light, Enum.Material.SmoothPlastic, false)
+		if (x + z) % 2 == 0 then local l = Instance.new("PointLight") l.Range, l.Brightness, l.Color, l.Parent = 46, T.dark and 0.35 or 0.3, hex(T.light), p end
 	end end
 	-- furniture on a grid of 5 by 5, loot in the lanes between
 	local list = P[T.props]
@@ -208,6 +207,7 @@ local function build(L)
 		elseif k == "lava" then table.insert(L.bad, { k = "lava" }) end
 	end
 	f.Parent = workspace
+	for _, c in ipairs(L.chase) do c.root:SetNetworkOwner(nil) end
 	L.room = f
 	return T
 end
