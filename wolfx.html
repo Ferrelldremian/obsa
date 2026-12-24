@@ -1010,13 +1010,18 @@ const Online = (() => {
   const cidKey = "ww-cid";
   let cid = null, myInfo = null, waiters = {};
   const randCode = () => Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+  // rooms use their own guest connection, so an expired login can't stop one from opening
+  let rt = null; const rooms = () => rt = rt || window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "drex-rooms" }, realtime: { heartbeatIntervalMs: 8000 } });
+  const soon = (p, d) => Promise.race([Promise.resolve(p).catch(() => d), new Promise(r => setTimeout(() => r(d), 5000))]);   // never wait on a slow answer for long
+  const tab = () => { let t = ""; try { t = sessionStorage.getItem("ww-tab") || ""; if (!t) sessionStorage.setItem("ww-tab", t = Math.random().toString(36).slice(2, 7)); } catch (e) { t = t || Math.random().toString(36).slice(2, 7); } return t; };
   async function identity() {
-    const u = await getUser();
+    if (cid) return;
+    const u = await soon(getUser(), null);
     if (u) {
-      cid = u.id;
-      const { data } = await sb.from("profiles").select("username, avatar_path").eq("id", u.id).maybeSingle();
+      cid = u.id + "~" + tab();   // the same account on two phones is two players
+      const { data } = await soon(sb.from("profiles").select("username, avatar_path").eq("id", u.id).maybeSingle().then(r => r), {});
       let pic = "";
-      if (data && data.avatar_path) { const r = await sb.storage.from("media").createSignedUrl(data.avatar_path, 3600); pic = (r.data && r.data.signedUrl) || ""; }
+      if (data && data.avatar_path) { const r = await soon(sb.storage.from("media").createSignedUrl(data.avatar_path, 3600), {}); pic = (r.data && r.data.signedUrl) || ""; }
       myInfo = { cid, n: (data && data.username) || myName, pic, uid: u.id };
     } else {
       cid = sessionStorage.getItem(cidKey) || ("g" + Math.random().toString(36).slice(2, 10)); sessionStorage.setItem(cidKey, cid);
@@ -1038,22 +1043,28 @@ const Online = (() => {
     if (code.length !== 5) return toast("Room codes are 5 letters.");
     await identity();
     leave();
-    NET = { code, host, cid, people: new Map(), started: false };
-    NET.ch = sb.channel("wwx-" + code, { config: { broadcast: { self: false }, presence: { key: cid } } });
+    const net = NET = { code, host, cid, people: new Map(), started: false, at: Date.now(), lost: {} };
+    setTimeout(() => { if (NET === net) { net.waited = true; drawLobby(); } }, 10000);
+    NET.ch = rooms().channel("wwx-" + code, { config: { broadcast: { self: false }, presence: { key: cid } } });
     NET.ch.on("presence", { event: "sync" }, () => {
+      if (NET !== net) return;
       const st = NET.ch.presenceState(); NET.people = new Map();
       for (const k in st) { const m = st[k][0]; if (m) NET.people.set(k, m); }
-      if (!NET.host && ![...NET.people.values()].some(m => m.host) && NET.people.size && !NET.started) lobbyNote("Waiting for the host…");
-      if (NET.host && G && NET.started) for (const p of G.players) if (p.human && !NET.people.has(p.cid) && !p.left) { p.left = true; narr(`${p.n} left the game. A character takes their seat.`); }
+      
+      if (NET.host && G && NET.started) for (const p of G.players) if (p.human) {   // a dropped connection gets 20 seconds to come back
+        if (NET.people.has(p.cid)) { clearTimeout(net.lost[p.cid]); delete net.lost[p.cid]; if (p.left) { p.left = false; narr(`${p.n} is back.`); } }
+        else if (!p.left && !net.lost[p.cid]) net.lost[p.cid] = setTimeout(() => { delete net.lost[p.cid]; if (NET !== net || net.people.has(p.cid) || !G || !G.players.includes(p)) return; p.left = true; narr(`${p.n} left the game. A character takes their seat.`); }, 20000);
+      }
       drawLobby();
     });
     NET.ch.on("broadcast", { event: "ww" }, ({ payload }) => onMsg(payload));
-    NET.ch.subscribe(async st => { if (st === "SUBSCRIBED") await NET.ch.track(Object.assign({}, myInfo, { host, at: Date.now() })); });
+    NET.ch.subscribe(async st => { if (NET !== net) return; net.joined = st === "SUBSCRIBED"; if (net.joined) { await net.ch.track(Object.assign({}, myInfo, { host, at: net.at })); if (!host && !net.started) send({ t: "hello" }); } drawLobby(); });
     history.replaceState(null, "", location.pathname + "?room=" + code);
     showLobby();
   }
   function leave() {
-    if (NET && NET.ch) try { sb.removeChannel(NET.ch); } catch (e) {}
+    if (NET) Object.values(NET.lost).forEach(clearTimeout);
+    if (NET && NET.ch) try { rooms().removeChannel(NET.ch); } catch (e) {}
     NET = null; waiters = {};
     if (/[?&]room=/.test(location.search)) history.replaceState(null, "", location.pathname);
   }
@@ -1071,7 +1082,8 @@ const Online = (() => {
     $("#lbPeople").innerHTML = ppl.map(m => `<div class="lbp"><span class="av" style="${m.pic ? `background-image:url(${m.pic})` : "background:#0e7490"}">${m.pic ? "" : esc(m.n.slice(0, 2).toUpperCase())}</span><b>${esc(m.n)}${m.cid === cid ? " (you)" : ""}</b>${m.host ? "<em>HOST</em>" : ""}</div>`).join("")
       + (bots ? `<div class="lbp bots">🐺 + ${bots} character${bots > 1 ? "s" : ""} to fill the table</div>` : "");
     $("#lbHost").classList.toggle("hide", !NET.host);
-    lobbyNote(NET.host ? (ppl.length < 2 ? "Invite friends, then start. Empty seats get Werewolf characters." : `${ppl.length} players here. Start when everyone's in.`) : "Waiting for the host to start…");
+    lobbyNote(NET.host ? (ppl.length < 2 ? "Invite friends, then start. Empty seats get Werewolf characters." : `${ppl.length} players here. Start when everyone's in.`)  : !NET.joined ? (NET.waited ? "Still connecting. Check your internet." : "Connecting…") : NET.busy ? "They're in the middle of a round. You're in the next one."
+      : ppl.some(m => m.host) ? "Waiting for the host to start…" : NET.waited ? `Nobody is hosting ${NET.code} right now. Check the code, and that the host still has DREX open.` : "Looking for the room…");
     $("#lbCount").textContent = seats;
   }
   async function invite() {
@@ -1217,8 +1229,13 @@ const Online = (() => {
     if (!NET || !m) return;
     if (m.to && m.to !== cid) return;
     const host = NET.host;
+    // someone who came in late or missed the start: they get their card if it's still night, or wait for the next round
+    if (m.t === "hello") { if (host && NET.started && G) { if (G.phase === "night" && G.players.some(p => p.cid === m.from)) send({ t: "start", to: m.from, g: snapshot(true) }); else send({ t: "busy", to: m.from }); } return; }
+    if (m.t === "busy") { if (!host && !NET.started) { NET.busy = true; drawLobby(); } return; }
+    if (m.t === "start" && !host && !m.g.players.some(p => p.cid === cid)) { NET.busy = true; return drawLobby(); }
+    if (!host && !NET.started && m.t !== "start") return;
     switch (m.t) {
-      case "start": if (!host) { NET.started = true; loadSnap(m.g); begin(); G.phase = "night"; render();
+      case "start": if (!host) { NET.started = true; NET.busy = false; loadSnap(m.g); begin(); G.phase = "night"; render();
           say("sys", null, `Night falls. Roles this round: ${G.lineup.join(", ")}.`);
           waitButton(`You were dealt <b>${an(G.you.orig)}</b>.`, `${ROLES[G.you.orig].desc} You'll be told when it's your turn.`, "Close your eyes 🌙"); } break;
       case "narr": if (!host && G) say("sys", null, m.text); break;

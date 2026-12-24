@@ -15,7 +15,7 @@ const Nearby = (() => {
   function ready() {
     if (LOCAL || sb) return Promise.resolve(true);
     lib = lib || new Promise(res => { if (window.supabase) return res(); const s = document.createElement("script"); s.src = "../vendor/supabase.js"; s.onload = res; s.onerror = () => { lib = null; res(); }; document.head.appendChild(s); });
-    return lib.then(() => { try { sb = sb || window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, storageKey: "drex-nearby" } }); } catch (e) {} return !!sb; });
+    return lib.then(() => { try { sb = sb || window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "drex-nearby" }, realtime: { heartbeatIntervalMs: 8000 } }); } catch (e) {} return !!sb; });
   }
 
   // ---------- a shared channel: say things to everyone on it and see who's there ----------
@@ -28,11 +28,12 @@ const Nearby = (() => {
       return { ok: Promise.resolve(true), send: m => bc.postMessage({ m }), track: w => { const hi = !mine; mine = w; bc.postMessage({ k: key, w, hi }); tell(); }, close() { try { bc.postMessage({ k: key, bye: 1 }); bc.close(); } catch (e) {} } };
     }
     const ch = sb.channel(topic, { config: { presence: { key }, broadcast: { self: false } } });
-    let up; const ok = new Promise(r => up = r);
+    let up, mine = null, joined = false; const ok = new Promise(r => up = r); setTimeout(() => up(false), 15000);
     if (onWho) ch.on("presence", { event: "sync" }, () => onWho(new Map(Object.entries(ch.presenceState()).map(([k, v]) => [k, v[0]]))));
     if (onMsg) ch.on("broadcast", { event: "m" }, ({ payload }) => onMsg(payload));
-    ch.subscribe(s => { if (s === "SUBSCRIBED") up(true); else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") up(false); });
-    return { ok, send: m => { ch.send({ type: "broadcast", event: "m", payload: m }); }, track: w => ok.then(y => y && ch.track(w)), close() { try { sb.removeChannel(ch); } catch (e) {} } };
+    // after a dropped connection the library joins again by itself, but the room forgets who you are: say it again every time, or nobody can find the host
+    ch.subscribe(s => { joined = s === "SUBSCRIBED"; if (joined) { up(true); if (mine) ch.track(mine); } });
+    return { ok, send: m => { ch.send({ type: "broadcast", event: "m", payload: m }); }, track: w => { mine = w; if (joined) ch.track(w); }, close() { try { sb.removeChannel(ch); } catch (e) {} } };
   }
 
   // ---------- what a game gets ----------
@@ -52,13 +53,15 @@ const Nearby = (() => {
   const ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
   async function online(opts, name, code, host) {
     if (!await ready()) throw new Error("No internet. Online rooms need a connection.");
-    const net = makeNet("online", host, name, code), links = new Map(); let hostId = null, list = null, info = "", found;
+    const net = makeNet("online", host, name, code), links = new Map(); let hostId = null, list = null, info = "", found; const lost = new Map();   // people whose connection dropped: they get a few seconds to come back
     const waitHost = new Promise(r => found = r);
     const link = id => { let l = links.get(id); if (!l) links.set(id, l = { pc: null, dc: null, ice: [] }); return l; };
     const wire = (id, dc) => { const l = link(id); dc.onopen = () => { l.dc = dc; }; dc.onclose = () => { if (l.dc === dc) l.dc = null; }; dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (net.peers.has(id)) net._msg(m, id); }; };
     const peer = id => { const l = link(id), pc = l.pc = new RTCPeerConnection({ iceServers: ICE });
       pc.onicecandidate = e => { if (e.candidate) room.send({ sig: 1, to: id, from: net.me, ice: e.candidate.toJSON() }); };
-      pc.ondatachannel = e => wire(id, e.channel); return pc; };
+      pc.ondatachannel = e => wire(id, e.channel);
+      // a direct link that goes quiet hands over to the room until it's back
+      pc.onconnectionstatechange = () => { const s = pc.connectionState; if (l.pc !== pc) return; if (s === "connected") { if (!l.dc && l.kept && l.kept.readyState === "open") l.dc = l.kept; } else if (s === "disconnected" || s === "failed") { if (l.dc) l.kept = l.dc; l.dc = null; } }; return pc; };
     async function signal(m) {
       const l = link(m.from);
       try {
@@ -69,15 +72,17 @@ const Nearby = (() => {
       } catch (e) {}   // no direct link: messages keep going through the room instead
     }
     async function offer(id) { try { const pc = peer(id); wire(id, pc.createDataChannel("d")); await pc.setLocalDescription(await pc.createOffer()); room.send({ sig: 1, to: id, from: net.me, sdp: { type: "offer", sdp: pc.localDescription.sdp } }); } catch (e) {} }
+    const forget = id => { clearTimeout(lost.get(id)); lost.delete(id); };
     const drop = id => { const l = links.get(id); if (l) { links.delete(id); try { l.pc && l.pc.close(); } catch (e) {} } };
     const room = bus("party-" + opts.id + "-" + code, net.me, m => {
       if (net.closed || !m || m.to && m.to !== net.me) return;
+      if (m._bye) { if (host) { if (net.peers.has(m.from)) { forget(m.from); drop(m.from); net._del(m.from); } } else if (m.from === hostId) net._end("The host left."); return; }
       if (m.sig) { if (host ? net.peers.has(m.from) : m.from === hostId) signal(m); return; }
       if (host ? net.peers.has(m.from) : m.from === hostId) net._msg(m.m, m.from);
     }, who => {
       if (net.closed) return;
       if (host) {
-        for (const id of [...net.peers.keys()]) if (!who.has(id)) { drop(id); net._del(id); }
+        for (const id of [...net.peers.keys()]) if (who.has(id)) forget(id); else if (!lost.has(id)) lost.set(id, setTimeout(() => { lost.delete(id); if (net.closed) return; drop(id); net._del(id); }, 8000));
         for (const [id, w] of who) if (id !== net.me && !w.h && !net.peers.has(id)) {
           if (net.peers.size >= MAX - 1) { room.send({ to: id, from: net.me, m: { _full: 1 } }); continue; }
           net._add(id, w.n); offer(id);
@@ -85,7 +90,7 @@ const Nearby = (() => {
       } else {
         const h = [...who].filter(([, w]) => w.h).sort((a, b) => a[1].at - b[1].at)[0];
         if (!hostId && h) { hostId = h[0]; net._add(hostId, h[1].n); found(true); }
-        else if (hostId && !who.has(hostId)) { clearTimeout(net._gone); net._gone = setTimeout(() => { if (!net._who.has(hostId)) net._end("The host left."); }, 5000); }
+        else if (hostId && !who.has(hostId)) { clearTimeout(net._gone); net._gone = setTimeout(() => { if (!net._who.has(hostId)) net._end("The host left."); }, 20000); }
         net._who = who;
       }
     });
@@ -99,15 +104,15 @@ const Nearby = (() => {
     // how full the pipe is, so big things like map pictures can be sent in steps
     net.busy = id => { const l = links.get(id); return !!(l && l.dc && l.dc.bufferedAmount > 200000); };
     net.chunk = 12000; net.direct = () => [...net.peers.keys()].every(id => { const l = links.get(id); return !!(l && l.dc && l.dc.readyState === "open"); });   // false while messages still go through the room
-    net.leave = () => { if (net.closed) return; net.closed = true; clearTimeout(net._gone); room.close(); list && list.close(); [...links.keys()].forEach(drop); };
+    net.leave = () => { if (net.closed) return; try { room.send({ _bye: 1, from: net.me }); } catch (e) {} net.closed = true; clearTimeout(net._gone); [...lost.keys()].forEach(forget); room.close(); list && list.close(); [...links.keys()].forEach(drop); };
     if (!await room.ok) { net.leave(); throw new Error("Couldn't reach the room. Check your internet."); }
     room.track({ n: name, h: host ? 1 : 0, at: Date.now() });
     if (host) {
       if (opts.listed && !(opts.unlisted && opts.unlisted())) { const put = () => list && list.track({ code, n: name, c: net.peers.size + 1, i: info }); net.setInfo = i => { if (i === info) return; info = i; put(); }; list = bus("party-list-" + opts.id, net.me, null, null); put();
         let last = 1; net._t = setInterval(() => { if (net.closed) return clearInterval(net._t); if (net.peers.size + 1 !== last) { last = net.peers.size + 1; put(); } }, 2500); }
     } else {
-      const ok = await Promise.race([waitHost, new Promise(r => setTimeout(() => r(false), 9000))]);
-      if (!ok) { net.leave(); throw new Error("No open room with the code " + code + "."); }
+      const ok = await Promise.race([waitHost, new Promise(r => setTimeout(() => r(false), 20000))]);
+      if (!ok) { net.leave(); throw new Error("No open room with the code " + code + ". Check the code, that you both opened " + opts.title + ", and that the host still has DREX open."); }
     }
     return net;
   }

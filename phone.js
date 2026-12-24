@@ -88,6 +88,8 @@ const Phone = (() => {
   const plain = body => String(body).replace(/\s*\[gift:[a-z-]+\]/, "");
   const bubbleBody = body => { const g = giftOf(body), rm = String(body).match(/(werewolf|wolfx)\.html\?room=([A-Z0-9]{5})/) || [], room = rm[2];
     if (room) return `${esc(String(body).replace(/:?\s*https?:\S+/, ""))}<button class="joinww" data-room="${room}" data-x="${rm[1] === "wolfx" ? 1 : ""}">🐺 JOIN GAME</button>`;
+    const gm = String(body).match(/games\/([a-z0-9-]+)\.html\?room=([A-Z0-9]{4,6})\b/) || [], rc = String(body).match(/game\.html\?race=([A-Z0-9]{5})\b/);
+    if (gm[2] || rc) return `${esc(String(body).replace(/:?\s*https?:\S+/, ""))}<button class="joinww" data-src="${gm[2] ? `games/${gm[1]}.html?room=${gm[2]}` : `game.html?race=${rc[1]}`}">🎮 JOIN GAME</button>`;
     return g ? `<span class="gift"><span class="ge">${g[1]}</span><b>${esc(g[0])}</b><small>GIFT FROM COVE MART</small></span>` : esc(body); };   // GTA VI style keeps these in a dock at the bottom
   const SKINS = [["tank", "Tank Team", "Bright, chunky and cartoony"], ["gta6", "GTA VI", "Vice City glass, sunset wallpaper"], ["gta5", "GTA V", "The classic DREX phone"]];
   let el, depth = 0, sel = -1, ac = null, lastHash = location.hash;
@@ -155,9 +157,9 @@ const Phone = (() => {
   // ---------- your own home screen: it starts empty and you pick the apps (saved on this device) ----------
   const HOME_KEY = "drex-home-apps";
   const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(HOME_KEY)); return Array.isArray(v) ? v.filter(id => id !== "split" && APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
-  // Titan, Dashboard and Admin are only for the owner's account: nobody else sees them anywhere
-  const MINE = ["titan", "dash", "mod"];
-  const boss = () => !!(typeof Cloud !== "undefined" && Cloud.me && Cloud.me.is_admin), hid = a => MINE.includes(a.id) && !boss();
+  // Dashboard and Admin are only for the owner's account: nobody else sees them anywhere. Titan is for everyone, behind his password (titan.js)
+  const MINE = ["dash", "mod"];
+  const boss = () => !!(typeof Cloud !== "undefined" && Cloud.isOwner()), hid = a => MINE.includes(a.id) && !boss();
   // Split Screen isn't an app: it's opened from Settings. The switch there adds a split button to open games.
   const splitOn = () => opt("split", false) === true;
   function setSplit(on) { setOpt("split", on); el.classList.toggle("split-on", on); }
@@ -238,10 +240,11 @@ const Phone = (() => {
   }
   // ---------- daily streak: the first time the phone opens each day ----------
   async function streak() {
+    const call = () => document.querySelector(".ttcall, .ttbar"); if (call()) return;   // never on top of a call from Titan: it comes back afterwards
     if (PANE || !Cloud.user || typeof CC === "undefined" || streak.busy) return;
     const k = "drex-streak-shown", d = new Date().toDateString(); if (localStorage.getItem(k) === d + Cloud.user.id) return;
     streak.busy = true;
-    try { const r = await CC.checkin(); if (r && !r.already) { localStorage.setItem(k, d + Cloud.user.id); showStreak(r); } else if (r) localStorage.setItem(k, d + Cloud.user.id); } finally { streak.busy = false; }
+    try { const r = await CC.checkin(); if (r && !r.already) { localStorage.setItem(k, d + Cloud.user.id); while (call()) await new Promise(q => setTimeout(q, 1000)); showStreak(r); } else if (r) localStorage.setItem(k, d + Cloud.user.id); } finally { streak.busy = false; }
   }
   function showStreak(r) {
     const n = r.streak || 1, pay = r.pay || 500 * Math.min(n, 7);
@@ -744,7 +747,7 @@ const Phone = (() => {
       html += `<div class="bub ${mine ? "me" : ""} ${giftOf(m.body) ? "isgift" : ""} ${m.media_path ? "hasmedia" : ""}" data-id="${m.id}">${who}${body}<i>${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${!g && mine && m.read_at ? " ✓✓" : ""}</i>${rx.length ? `<span class="rx">${rx.join("")}</span>` : ""}</div>`;
       prev = m.sender; });
     b.innerHTML = html || `<div class="note big">No messages yet. Say hi${u ? " to " + esc(u.username) : ""} 👋</div>`;
-    b.querySelectorAll(".joinww").forEach(x => x.onclick = e => { e.stopPropagation(); const wx = !!x.dataset.x; appColors(APPS.find(a => a.id === (wx ? "wolfx" : "wolf"))); frame(wx ? "Werewolf X" : "Werewolf", (wx ? "wolfx" : "werewolf") + ".html?room=" + x.dataset.room); });
+    b.querySelectorAll(".joinww").forEach(x => x.onclick = e => { e.stopPropagation(); if (x.dataset.src) { const id = x.dataset.src.replace(/^games\/|\.html.*/g, ""), g = [GAMES, GROUP, DUOS, CARDS].flat().find(q => q.id === id); return gameFrame({ name: g ? g.name : id === "game" ? "Gap Runner" : "Game" }, x.dataset.src)(); } const wx = !!x.dataset.x; appColors(APPS.find(a => a.id === (wx ? "wolfx" : "wolf"))); frame(wx ? "Werewolf X" : "Werewolf", (wx ? "wolfx" : "werewolf") + ".html?room=" + x.dataset.room); });
     b.scrollTop = 1e9;
     // double-tap (or long-press) a bubble to react
     if (!g) b.querySelectorAll(".bub[data-id]").forEach(x => { let lt = 0, hold;
@@ -973,6 +976,11 @@ const Phone = (() => {
   const skinName = id => window.WW && WW.SKINS[id] ? WW.SKINS[id].n : (WWX.find(x => x[0] === id) || [id, id])[1];
   const ADM_TABS = ["Reports", "People", "Posts", "Players"];
   async function admin(same, tab) {
+    if (!Cloud.me && Cloud.isOwner()) {   // this phone knows you're the owner, but your account is still loading
+      const w = screen("Admin", `<div class="adm"><div class="note">Signing you in…</div></div>`, "admin tt", same, () => admin(true)), note = w.querySelector(".note");
+      for (let i = 0; i < 60 && !Cloud.me; i++) { await new Promise(r => setTimeout(r, 250)); if (!note.isConnected) return; }
+      if (!Cloud.me) { note.textContent = "Can't reach your account. Check your internet, then open Admin again."; return; } same = true;
+    }
     if (!(Cloud.me && Cloud.me.is_admin)) return toast("Only DREX admins can open this.");
     tab = tab ?? admin.tab ?? 3; admin.tab = tab;
     const s = screen("Admin", `${tabsHTML(ADM_TABS[tab])}${tab === 1 || tab === 3 ? `<label class="srch top"><input id="phAdQ" placeholder="SEARCH PEOPLE" autocomplete="off"></label>` : ""}<div class="adm" id="phAdm"><div class="note">Loading…</div></div>`, "admin tt", same, () => admin(true));
@@ -1377,7 +1385,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 142;
+  const APP_V = 143;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1395,7 +1403,7 @@ const Phone = (() => {
         ${navigator.vibrate ? `<button class="row" id="phVib">Vibrate on taps<span class="tog ${opt("vib", false) ? "on" : ""}"></span></button>` : ""}
         <button class="row" id="phH12">12-hour clock<span class="tog ${opt("h12", false) ? "on" : ""}"></span></button>
         <button class="row" id="phCalm">Less animation<span class="tog ${opt("calm", false) ? "on" : ""}"></span></button>
-        ${PANE || typeof Titan === "undefined" || !boss() ? "" : `<div class="sec">Titan</div>
+        ${PANE || typeof Titan === "undefined" || !Titan.allowed() ? "" : `<div class="sec">Titan</div>
         <button class="row" id="phTitan" role="switch" aria-checked="${Titan.over.on()}">Titan button on every app<span class="tog ${Titan.over.on() ? "on" : ""}"></span></button>`}
         ${PANE ? "" : `<div class="sec">Split Screen with Claude</div>
         <button class="row" id="phClaude">Open Claude next to DREX</button>
