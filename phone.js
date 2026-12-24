@@ -1290,6 +1290,12 @@ const Phone = (() => {
   // ---------- My Games: DREX's own Roblox games and the Unreal Engine one, with pictures, characters and codes ----------
   const PG = n => `pics/games/${n}.webp`;
   const RBX = [
+    { id: "kd", name: "Kitchen Defence", isNew: 1, mine: 1, img: PG("kd-icon"), place: "105768732432349", tag: "TOWER DEFENCE", c: "#c2571f",
+      d: "Bugs want your cake! Build toasters, ketchup bottles and popcorn pots to stop them, and squash the rest with your spatula. A boss every ten waves.", codes: [], pics: ["kd-1", "kd-2"], chars: [] },
+    { id: "mh", name: "Monster Hotel", isNew: 1, mine: 1, img: PG("mh-icon"), place: "92231816738350", tag: "TYCOON", c: "#6a3fa0",
+      d: "Run a hotel for ghosts, zombies and dragons. Check them in, bring them brain jelly and spider soup, mop up the slime, and build it four floors high.", codes: [], pics: ["mh-1", "mh-2"], chars: [] },
+    { id: "cc", name: "Colour Clash", isNew: 1, mine: 1, img: PG("cc-icon"), place: "112663798052330", tag: "PARTY GAME", c: "#c22f8a",
+      d: "Paint the biggest piece of a giant sheet of paper. Run out, draw a loop and get home before somebody cuts your line.", codes: [], pics: ["cc-1", "cc-2"], chars: [] },
     { id: "wp", name: "Wall Panic!", isNew: 1, mine: 1, img: PG("wp-icon"), place: "108203283874571", tag: "PARTY GAME", c: "#c2417f",
       d: "A giant wall is coming with holes in it. Run to one, copy its pose, or end up in the slime. Last one standing wins.", codes: [], pics: ["wp-1", "wp-2"], chars: [] },
     { id: "rt", name: "Rocket Toilet", isNew: 1, mine: 1, img: PG("rt-icon"), place: "73634100090713", tag: "FLYING", c: "#2563a8",
@@ -1371,7 +1377,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 141;
+  const APP_V = 142;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
