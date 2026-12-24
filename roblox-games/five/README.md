@@ -16,11 +16,14 @@ Added later the same day, on Roblox as private games (making them public was ref
 | Look Busy! | busy | 10793937594 / 90417317567944 |
 | Rocket Toilet | toilet | 10793935575 / 73634100090713 |
 | Wall Panic! | wall | 10793934854 / 108203283874571 |
+| Colour Clash | paint | 10793957569 / 112663798052330 |
+| Kitchen Defence | kitchen | 10793957027 / 105768732432349 |
+| Monster Hotel | hotel | 10793957292 / 92231816738350 |
 
-- Studio-only test switches: player attributes `TestLevel` (hole) and `TestCoins` (toilet); workspace attributes `TestDist`, `TestBad` (train) and `TestDay` (busy)
+- Studio-only test switches: player attributes `TestLevel` (hole) and `TestCoins` (toilet); workspace attributes `TestDist`, `TestBad` (train) `TestDay` (busy), `TestWave` (kitchen), `TestCoins` (hotel), `TestCut` (paint)
 - Studio's screenshot tool does not draw floating words (BillboardGui), so names and "!" signs look missing there
 - `common/` is shared by all of them: Kit (shapes), Base (saving, coins, upgrades, quests, gifts, leaderboard), UI (menus, sounds, effects)
-- `python3 tools/build.py [cake|slice|floor|boss|giant|hole|train|busy|toilet|wall]` writes the .rbxlx. Test it in Studio, then publish with File > Publish As over the existing game. No workflow publishes these
+- `python3 tools/build.py [cake|slice|floor|boss|giant|hole|train|busy|toilet|wall|paint|kitchen|hotel]` writes the .rbxlx. Test it in Studio, then publish with File > Publish As over the existing game. Or push to main: `roblox-new-games-publish.yml` publishes the ones that changed
 - Release limit: after three games went public in one day Roblox answered "Something went wrong. Wait a moment and try again" for the rest. Try again another day: File > Manage Audience
 - `node ../tools/luau_check.mjs <folder with node_modules/luau-web> .` checks that every script starts. Run it before every publish
 - Not tested on a real phone or with a second real player. No icons, thumbnails or genre yet (the genre locks for 3 months, so it is the owner's choice)

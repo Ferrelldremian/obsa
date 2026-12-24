@@ -14,7 +14,7 @@ on:
         description: "Game to publish"
         required: true
         type: choice
-        options: [cake, slice, floor, boss, giant, hole, train, busy, toilet, wall, torches-out]
+        options: [cake, slice, floor, boss, giant, hole, train, busy, toilet, wall, paint, kitchen, hotel, torches-out]
 
 permissions:
   contents: read
@@ -36,6 +36,9 @@ jobs:
           - { game: busy, dir: five/busy, file: five/busy/LookBusy.rbxlx, universe: "10793937594", place: "90417317567944" }
           - { game: toilet, dir: five/toilet, file: five/toilet/RocketToilet.rbxlx, universe: "10793935575", place: "73634100090713" }
           - { game: wall, dir: five/wall, file: five/wall/WallPanic.rbxlx, universe: "10793934854", place: "108203283874571" }
+          - { game: paint, dir: five/paint, file: five/paint/ColourClash.rbxlx, universe: "10793957569", place: "112663798052330" }
+          - { game: kitchen, dir: five/kitchen, file: five/kitchen/KitchenDefence.rbxlx, universe: "10793957027", place: "105768732432349" }
+          - { game: hotel, dir: five/hotel, file: five/hotel/MonsterHotel.rbxlx, universe: "10793957292", place: "92231816738350" }
           - { game: torches-out, dir: torches-out, file: torches-out/TorchesOut.rbxlx, universe: "10793911372", place: "132168439553619" }
     steps:
       - uses: actions/checkout@v4
