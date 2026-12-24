@@ -1290,6 +1290,30 @@ const Phone = (() => {
   // ---------- My Games: DREX's own Roblox games and the Unreal Engine one, with pictures, characters and codes ----------
   const PG = n => `pics/games/${n}.webp`;
   const RBX = [
+    { id: "wp", name: "Wall Panic!", isNew: 1, mine: 1, img: PG("wp-icon"), place: "108203283874571", tag: "PARTY GAME", c: "#c2417f",
+      d: "A giant wall is coming with holes in it. Run to one, copy its pose, or end up in the slime. Last one standing wins.", codes: [], pics: ["wp-1", "wp-2"], chars: [] },
+    { id: "rt", name: "Rocket Toilet", isNew: 1, mine: 1, img: PG("rt-icon"), place: "73634100090713", tag: "FLYING", c: "#2563a8",
+      d: "Flush to take off. Fly through rings, dodge cows and UFOs, and ride your toilet past the Moon, the Candy Planet and a black hole to the Golden Throne.", codes: [], pics: ["rt-1", "rt-2", "rt-3"], chars: [] },
+    { id: "bh", name: "My Pet Black Hole", isNew: 1, mine: 1, img: PG("bh-icon"), place: "122481930889179", tag: "GROW", c: "#6d28d9",
+      d: "Your pet starts by eating socks. Then cars. Then a whole city, and then the stars. Eight places and lots of golden snacks.", codes: [], pics: ["bh-1", "bh-2"], chars: [] },
+    { id: "st", name: "Storm Train", isNew: 1, mine: 1, img: PG("st-icon"), place: "124725146404734", tag: "TEAMWORK", c: "#a3372b",
+      d: "A huge storm is chasing your train. Feed the fire, fix what breaks, blast the rocks and keep rolling, alone with robots or with friends.", codes: [], pics: ["st-1", "st-2"], chars: [] },
+    { id: "lb", name: "Look Busy!", isNew: 1, mine: 1, img: PG("lb-icon"), place: "90417317567944", tag: "SNEAKY", c: "#2f6fb5",
+      d: "Play games at your desk, but let go before the boss sees you. Five bosses, from Mr Grumble to a robot whose head spins round.", codes: [], pics: ["lb-1", "lb-2"], chars: [] },
+    { id: "sg", name: "Shhh! Sleeping Giant", isNew: 1, img: PG("sg-icon"), place: "116234600808354", tag: "SNEAKY", c: "#2f7a4a",
+      d: "Climb a giant while he sleeps and steal his treasure. Make too much noise and he wakes up.", codes: [], pics: ["sg-1", "sg-2"], chars: [] },
+    { id: "bd", name: "Boss for a Day", isNew: 1, img: PG("bd-icon"), place: "70901839166447", tag: "FIGHTING", c: "#a32638",
+      d: "This time you are the big boss. Smash, roar and breathe fire at waves of heroes, and pick a new evil plan after each one.", codes: [], pics: ["bd-1", "bd-2"], chars: [] },
+    { id: "of", name: "One More Floor", isNew: 1, img: PG("of-icon"), place: "106159369400273", tag: "LUCK", c: "#b7791f",
+      d: "Grab the gold and get back to the lift in time. Go home with it, or risk one more floor?", codes: [], pics: ["of-1", "of-2"], chars: [] },
+    { id: "cd", name: "Cats vs Dogs 1v1", isNew: 1, img: PG("cd-icon"), place: "16836275959", tag: "1V1", c: "#0f8a8a",
+      d: "Run to the chest, get a random weapon and beat the other pet. Twelve modes, nineteen weapons and nine maps.", codes: [], pics: ["cd-1", "cd-2"], chars: [] },
+    { id: "ls", name: "Last Slice", isNew: 1, mine: 1, img: PG("ls-icon"), place: "95426597060000", tag: "PARTY GAME", c: "#c2571a",
+      d: "You are standing on a pizza and somebody is eating it. Shove the others and be on the last slice.", codes: [], pics: ["ls-1", "ls-2"], chars: [] },
+    { id: "dc", name: "Don't Drop the Cake", isNew: 1, mine: 1, img: PG("dc-icon"), place: "77486284544470", tag: "BALANCE", c: "#b83280",
+      d: "Carry a wobbly cake across town. The taller it gets, the more it pays, if it arrives.", codes: [], pics: ["dc-1", "dc-2"], chars: [] },
+    { id: "to", name: "Torches Out", isNew: 1, mine: 1, img: PG("to-icon"), place: "132168439553619", tag: "DUNGEON", c: "#7a2e12",
+      d: "Wake the rune stones and get out. Your torch lets you see, but it lets the hunter see you too.", codes: [], pics: ["to-1", "to-2"], chars: [] },
     { id: "mg", name: "Magnet for Robots", img: PG("mg-icon"), place: "87002703389836", tag: "ROBOTS", c: "#be185d",
       d: "Fire a giant magnet, win the tug of war and put your robots to work. Mix any two into a new one and beat the Mega Bot with the whole server.", codes: ["ROBOT", "MAGNET"], pics: ["mg-1", "mg-2", "mg-3", "mg-4"], chars: [] },
     { id: "sk", name: "Skyhook", img: PG("sk-icon"), place: "124758117988603", tag: "SPY STORY", c: "#2f8f86",
@@ -1309,7 +1333,7 @@ const Phone = (() => {
       d: "Hidden dice, big lies. Sit at a table, bet on everyone's dice and call out the liars.", codes: [], pics: [], chars: [], play: ["dice", "Try the dice game here"] },
   ];
   // Unreal Engine version of Vaultbreakers. Screenshots: put pics/games/ue-*.webp in the repo and add their names here.
-  const UE_SHOTS = [];
+  const UE_SHOTS = ["ue-boss", "ue-slam", "ue-lobby", "ue-class"];
   const UI = {
     sword: '<path d="M19 2l3 3L11 16l-3-3zM7 12l5 5-1.500 1.500-1.700-1.700L5 20.600 3.400 19l3.800-3.800-1.700-1.700z"/>', axe: '<path d="M11 3h2.500v18H11z"/><path d="M13.500 4c5-1 7 2 7 5s-2 6-7 5zM11 4C6 3 4 6 4 9s2 6 7 5z"/>', dagger: '<path d="M10.500 14V6L12 2l1.500 4v8zM7 14h10v2H7zM11 16h2v5h-2z"/>',
     bow: '<path d="M6 2c12 3 12 17 0 20" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 2v20M2 12h17M16 9l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.500"/>', staff: '<circle cx="15" cy="6" r="4"/><path d="M13 8l2 2L6 22l-2-1.500z"/>', cross: '<path d="M10 2h4v6h6v4h-6v10h-4V12H4V8h6z"/>',
@@ -1317,21 +1341,23 @@ const Phone = (() => {
   const UE = {
     classes: [["Fighter", "sword", "#64748b", "Sword and greatsword", "Second Wind: heal 40%"], ["Barbarian", "axe", "#b4441c", "Greatsword only", "Rage: hit harder, take more"], ["Rogue", "dagger", "#0f766e", "Sword only, very fast", "Hide: enemies can't see you"], ["Ranger", "bow", "#4d7c0f", "Bow and sword", "Multishot: five arrows"], ["Wizard", "staff", "#6d28d9", "Staff only", "Meditate: restore 70 mana"], ["Cleric", "cross", "#b8860b", "Sword and staff", "Holy Purge: hurt skeletons, heal friends"]],
     maps: [["The Forgotten Crypt", 1, "#57534e", "Portals always open"], ["The Sunken Halls", 3, "#166534", "Fast skulls, more treasure"], ["The Frozen Catacombs", 5, "#1e5a8c", "More archers, better loot"], ["The Infernal Depths", 8, "#9a2413", "Portals sealed until the last 4 minutes"], ["The Bone King's Hall", 12, "#4c1d95", "Champions and the best loot"]],
+    bosses: [["Warden Aldric", "Keeper of the Crypt", "#8f1d1d"], ["Captain Morrow", "Drowned Lord of the Halls", "#166534"], ["Ysolde the Pale", "Queen Under the Ice", "#1e5a8c"], ["Vargoth", "Lord of Embers", "#b4441c"], ["The Bone King", "He Who Never Lay Down", "#4c1d95"], ["Foreman Grull", "Buried Alive, Working Still", "#8a5a12"]],
     foes: ["Skeleton Swordsman", "Skeleton Archer", "Death Skull", "Skeleton Champion"], spells: ["Fireball", "Frost Nova", "Chain Lightning", "Healing Light", "Teleport"], skins: ["5 hooded robes", "Iron Sentinel", "Gold Sentinel", "Blood Red Sentinel", "Bone Walker"],
   };
   function robloxApp(same, tab = "rb") {
     const strip = (p, name) => p.length ? `<div class="rbxpics">${p.map((x, i) => `<img src="${PG(x)}" alt="${esc(name)} picture ${i + 1}" loading="lazy" width="880" height="550">`).join("")}</div>` : "";
     const chips = a => `<div class="uechips">${a.map(x => `<span>${esc(x)}</span>`).join("")}</div>`;
     const roblox = () => RBX.map(g => `<div class="rbxcard" style="--g:${g.c}">
-        <div class="rbxtop"><span class="rbximg" style="background-image:url(${g.img})"></span><div><i>${g.tag}</i><b>${esc(g.name)}</b></div></div>
+        <div class="rbxtop"><span class="rbximg" style="background-image:url(${g.img})"></span><div><i>${g.isNew ? "NEW · " : ""}${g.tag}</i><b>${esc(g.name)}</b></div></div>
         ${strip(g.pics, g.name)}<p>${esc(g.d)}</p>
         ${g.chars.length ? `<h4>Characters</h4><div class="rbxchars">${g.chars.map(c => `<figure><img src="${PG(c[0])}" alt="" loading="lazy" width="360" height="420"><figcaption><b>${esc(c[1])}</b>${esc(c[2])}</figcaption></figure>`).join("")}</div>` : ""}
         ${g.codes.length ? `<div class="rbxcodes"><small>CODES · tap to copy</small>${g.codes.map(c => `<button data-code="${c}">${c}</button>`).join("")}</div>` : ""}
-        ${g.place ? `<button class="pill rbxplay" data-place="${g.place}">PLAY ON ROBLOX</button><button class="rbxshare" data-share="${g.place}" data-name="${esc(g.name)}">Share with a friend</button>` : `<button class="pill rbxplay" data-game="${g.play[0]}">${esc(g.play[1])}</button>`}</div>`).join("") + `<div class="note">Pictures are promo art. Codes are typed in each game's CODES menu.</div>`;
+        ${g.place ? `<button class="pill rbxplay" data-place="${g.place}">PLAY ON ROBLOX</button>${g.mine ? `<small class="rbxmine">Not public yet: only DREX's own account can open it</small>` : `<button class="rbxshare" data-share="${g.place}" data-name="${esc(g.name)}">Share with a friend</button>`}` : `<button class="pill rbxplay" data-game="${g.play[0]}">${esc(g.play[1])}</button>`}</div>`).join("") + `<div class="note">Some pictures are promo art. Codes are typed in each game's CODES menu.</div>`;
     const unreal = () => `<div class="rbxcard ue"><div class="uehero"><i>IN DEVELOPMENT · UNREAL ENGINE 5</i><b>Vaultbreakers</b><span>The dark one. Slow, heavy fights, real dungeons, and you lose your gear if you die.</span></div>
         ${UE_SHOTS.length ? strip(UE_SHOTS, "Vaultbreakers Unreal") : `<div class="uesoon">Screenshots are on the way</div>`}
         <h4>Pick your class</h4><div class="uecls">${UE.classes.map(c => `<div style="--g:${c[2]}"><svg viewBox="0 0 24 24" fill="currentColor">${UI[c[1]]}</svg><b>${c[0]}</b><small>${c[3]}</small><em>${c[4]}</em></div>`).join("")}</div>
         <h4>Five dungeons</h4><div class="uemaps">${UE.maps.map(m => `<div style="--g:${m[2]}"><b>${m[0]}</b><small>${m[3]}</small><i>LVL ${m[1]}</i></div>`).join("")}</div>
+        <h4>New: a guardian at every vault</h4><div class="uemaps">${UE.bosses.map(m => `<div style="--g:${m[2]}"><b>${m[0]}</b><small>${m[1]}</small><i>BOSS</i></div>`).join("")}</div>
         <h4>Enemies</h4>${chips(UE.foes)}<h4>Wizard spells</h4>${chips(UE.spells)}<h4>Skins</h4>${chips(UE.skins)}</div>
         <div class="note">Not out yet. The Roblox version is free to play now.</div>`;
     const s = screen("My Games", `<div class="rbxtabs"><button data-t="rb" class="${tab === "rb" ? "on" : ""}">Roblox</button><button data-t="ue" class="${tab === "ue" ? "on" : ""}">Unreal Engine</button></div><div class="rbxwrap">${tab === "ue" ? unreal() : roblox()}</div>`, "tt rbx", same, () => robloxApp(true, tab));
@@ -1345,7 +1371,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 140;
+  const APP_V = 141;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

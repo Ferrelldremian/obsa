@@ -1,7 +1,7 @@
 # Collects public numbers about DREX's Roblox games for Titan. Writes stats.json, and history.json with one line a day (visits of each game, Instagram followers) for the Dashboard app. No key needed: this is what anyone sees on the game page.
 # python3 stats.py <stats.json> <history.json: the old one, updated in place> <insta.json>
 import datetime, json, os, sys, time, urllib.request
-GAMES = [("Magnet for Robots", "87002703389836"), ("Skyhook", "124758117988603"), ("Dig to the Vault", "107112033949597"), ("Vaultbreakers", "98578764390774"), ("Battles", "99513036756871"), ("FD's Game", "91559309335714")]
+GAMES = [("Magnet for Robots", "87002703389836"), ("Skyhook", "124758117988603"), ("Dig to the Vault", "107112033949597"), ("Vaultbreakers", "98578764390774"), ("Battles", "99513036756871"), ("FD's Game", "91559309335714"), ("Shhh! Sleeping Giant", "116234600808354"), ("Boss for a Day", "70901839166447"), ("One More Floor", "106159369400273"), ("Cats vs Dogs 1v1", "16836275959")]
 def get(url):
     for n in range(4):
         try:

@@ -123,7 +123,8 @@ local function dressLand(n)
 	end end
 	TS:Create(ground, TweenInfo.new(4), { Color = hex(L.g) }):Play()
 	ground.Material = ({ g = Enum.Material.Grass, a = Enum.Material.Sand, o = Enum.Material.Marble, l = Enum.Material.SmoothPlastic })[L.mat]
-	TS:Create(Lighting, TweenInfo.new(4), { ClockTime = L.t }):Play()
+	local dim = L.t < 8 or L.t > 17 -- evening and space still have to be easy to see
+	TS:Create(Lighting, TweenInfo.new(4), { ClockTime = L.t, Ambient = dim and Color3.fromRGB(150, 140, 185) or Color3.fromRGB(140, 138, 155), OutdoorAmbient = dim and Color3.fromRGB(165, 155, 200) or Color3.fromRGB(145, 145, 160), ExposureCompensation = dim and 0.35 or 0 }):Play()
 	if #fresh > 0 then task.delay(2, function() UI.say("Welcome to " .. L.n .. "!", "ffe45c", 3) end) end
 	fresh[1] = true
 end

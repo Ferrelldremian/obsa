@@ -14,7 +14,7 @@ on:
         description: "Game to publish"
         required: true
         type: choice
-        options: [cake, slice, floor, boss, giant, torches-out]
+        options: [cake, slice, floor, boss, giant, hole, train, busy, toilet, wall, torches-out]
 
 permissions:
   contents: read
@@ -31,6 +31,11 @@ jobs:
           - { game: floor, dir: five/floor, file: five/floor/OneMoreFloor.rbxlx, universe: "10793897527", place: "106159369400273" }
           - { game: boss, dir: five/boss, file: five/boss/BossForADay.rbxlx, universe: "10793897114", place: "70901839166447" }
           - { game: giant, dir: five/giant, file: five/giant/SleepingGiant.rbxlx, universe: "10793896310", place: "116234600808354" }
+          - { game: hole, dir: five/hole, file: five/hole/MyPetBlackHole.rbxlx, universe: "10793936008", place: "122481930889179" }
+          - { game: train, dir: five/train, file: five/train/StormTrain.rbxlx, universe: "10793937208", place: "124725146404734" }
+          - { game: busy, dir: five/busy, file: five/busy/LookBusy.rbxlx, universe: "10793937594", place: "90417317567944" }
+          - { game: toilet, dir: five/toilet, file: five/toilet/RocketToilet.rbxlx, universe: "10793935575", place: "73634100090713" }
+          - { game: wall, dir: five/wall, file: five/wall/WallPanic.rbxlx, universe: "10793934854", place: "108203283874571" }
           - { game: torches-out, dir: torches-out, file: torches-out/TorchesOut.rbxlx, universe: "10793911372", place: "132168439553619" }
     steps:
       - uses: actions/checkout@v4
