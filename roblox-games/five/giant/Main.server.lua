@@ -94,7 +94,7 @@ local STAGE = {
 }
 local function village(plr, loud)
 	local m = mine[plr]
-	if not m then return end
+	if not m or m.guest then return end
 	local t = B.stat(plr, "Treasures")
 	for i, q in ipairs(D.BUILD) do
 		if t >= q[1] and m.n < i then
@@ -121,6 +121,11 @@ local function settle(plr)
 			return
 		end
 	end
+	-- every plot is taken: use a neighbour's yellow circle until next time
+	local i = rnd:NextInteger(1, D.PLOTS)
+	mine[plr] = { i = i, guest = true }
+	plr:SetAttribute("Plot", i)
+	B.say(plr, "The valley is full, so you can share a neighbour's circle", "ffe45c")
 end
 ---------------------------------------------------------------- treasure
 local spots = {}
@@ -191,7 +196,7 @@ local function wake()
 	B.all("asleep")
 end
 table.insert(B.ready, function(plr) sack[plr] = {} show(plr) settle(plr) pace(plr) plr.CharacterAdded:Connect(function(c) c:WaitForChild("Humanoid", 5) task.wait(0.2) if sack[plr] then sack[plr] = {} show(plr) end pace(plr) end) end)
-table.insert(B.gone, function(plr) local m = mine[plr] if m then plots[m.i] = nil m.f:Destroy() mine[plr] = nil end sack[plr] = nil end)
+table.insert(B.gone, function(plr) local m = mine[plr] if m then if not m.guest then plots[m.i] = nil m.f:Destroy() end mine[plr] = nil end sack[plr] = nil end)
 B.bought = function(plr, id) pace(plr) show(plr) end
 workspace:SetAttribute("State", state)
 B.start(D.CFG)
