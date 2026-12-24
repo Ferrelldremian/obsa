@@ -4,7 +4,9 @@ from xml.sax.saxutils import escape
 R = pathlib.Path(__file__).resolve().parent.parent
 G = {"cake": ("DontDropTheCake", 14.2, "cfe6ff", 2.7), "slice": ("LastSlice", 15.5, "ffd9b8", 2.6), "floor": ("OneMoreFloor", 14, "cfd6ff", 2.2), "boss": ("BossForADay", 17.6, "ff9e78", 2.4), "giant": ("SleepingGiant", 7.5, "ffe0c0", 2.8),
      "hole": ("MyPetBlackHole", 14, "cfe4ff", 2.3), "train": ("StormTrain", 17.6, "b9b0d8", 2.0), "busy": ("LookBusy", 13, "dfeaff", 1.7), "toilet": ("RocketToilet", 14, "cfe4ff", 2.1), "wall": ("WallPanic", 14, "cfe0ff", 2.0), "paint": ("ColourClash", 13.5, "e0ecff", 1.8), "kitchen": ("KitchenDefence", 14, "ffe9d0", 1.8), "hotel": ("MonsterHotel", 18.2, "8f8ac0", 1.8),
-     "fish": ("SkyFishing", 14.5, "cfe8ff", 2.0), "cart": ("CartCrash", 14, "d8ecff", 2.0), "garden": ("GiantGarden", 13.5, "e0f0ff", 1.9)}
+     "fish": ("SkyFishing", 14.5, "cfe8ff", 2.0), "cart": ("CartCrash", 14, "d8ecff", 2.0), "garden": ("GiantGarden", 13.5, "e0f0ff", 1.9),
+     "spot": ("SpotTheHuman", 13, "dfe6ff", 1.8), "bomb": ("PassTheBomb", 14, "cfe4ff", 2.0), "sumo": ("HamsterSumo", 14.5, "ffe4f2", 1.9)}
+PARTY = {"spot", "bomb", "sumo"}  # these also get common/Arena.lua
 ref = 0
 def item(cls, name, props="", kids=""):
     global ref; ref += 1
@@ -20,7 +22,7 @@ def build(g):
         item("Lighting", "Lighting", f'<token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">{tod}</string>' + num("Brightness", bright) + num("EnvironmentDiffuseScale", .7) + num("EnvironmentSpecularScale", .8) + num("ShadowSoftness", .25) + color("Ambient", "8d88a2") + color("OutdoorAmbient", "a8b4cc"),
              item("Atmosphere", "Atmosphere", num("Density", .26) + num("Offset", .2) + num("Haze", 1.2) + num("Glare", .2) + color("Color", sky) + color("Decay", "7a8fd0"))
              + item("ColorCorrectionEffect", "Colour", num("Saturation", .16) + num("Contrast", .1)) + item("BloomEffect", "Bloom", num("Intensity", .5) + num("Size", 26) + num("Threshold", 1.4)) + item("SunRaysEffect", "Rays", num("Intensity", .08) + num("Spread", .8))),
-        item("ReplicatedStorage", "ReplicatedStorage", "", item("Folder", "Shared", "", item("ModuleScript", "Kit", src(c / "Kit.lua")) + item("ModuleScript", "UI", src(c / "UI.lua")) + item("ModuleScript", "Pets", src(c / "Pets.lua")) + item("ModuleScript", "Data", src(d / "Data.lua")))),
+        item("ReplicatedStorage", "ReplicatedStorage", "", item("Folder", "Shared", "", item("ModuleScript", "Kit", src(c / "Kit.lua")) + item("ModuleScript", "UI", src(c / "UI.lua")) + item("ModuleScript", "Pets", src(c / "Pets.lua")) + item("ModuleScript", "Data", src(d / "Data.lua")) + (item("ModuleScript", "Arena", src(c / "Arena.lua")) if g in PARTY else ""))),
         item("ServerScriptService", "ServerScriptService", "", item("Folder", "Server", "", item("ModuleScript", "Base", src(c / "Base.lua")) + item("Script", "Main", src(d / "Main.server.lua")))),
         item("Players", "Players", num("RespawnTime", 2)),
         item("StarterPlayer", "StarterPlayer", num("CameraMaxZoomDistance", 60), item("StarterPlayerScripts", "StarterPlayerScripts", "", item("LocalScript", "Client", src(d / "Client.client.lua")))),

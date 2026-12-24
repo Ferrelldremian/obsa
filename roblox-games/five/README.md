@@ -34,3 +34,16 @@ Added later the same day, on Roblox as private games (making them public was ref
 - Sky Fishing was played by a script in Studio without errors, but nobody has seen it on screen. Cart Crash and Giant Garden have only been checked for broken scripts
 - Before publishing: look at each new game and at two or three older ones in Studio, then publish every game by hand from the Actions tab (the commits used [skip ci], so nothing goes out by itself)
 - Studio-only switches: `TestCoins` (fish, garden), `TestGrow` (garden)
+
+## Party games of 24 December, late evening (NOT on Roblox yet)
+| Game | Folder | What it is |
+|---|---|---|
+| Spot the Human! | spot | Everybody looks like a robot, some are players. One Inspector looks for them; orders (freeze, dance) make people slip up |
+| Pass the Bomb! | bomb | Tag with a ticking bomb, last one standing wins. Three maps; people who are out drop gifts |
+| Hamster Sumo! | sumo | Bonk each other off a falling floor. Damage makes hamsters fly further. Three kinds of rounds |
+
+- All three take 1 to 12 players; bots fill the empty places, so they also work alone
+- `common/Arena.lua` is shared by these three (bots, list of players, clock). `build.py` only puts it in them
+- `node tests/run.mjs <folder with luau-web and API-Dump.json> <spot|bomb|sumo>` plays four rounds outside Roblox, with bots and three pretend players. Then `cats-vs-dogs/tools/tests/view.py` draws the pictures
+- `common/UI.lua`: things added after the start are now the right size on phones at once. That changes every game, so look at one or two older ones before publishing
+- Not played inside Roblox yet, and not with real people. After the first publish by hand, add their ids to `roblox-new-games-publish.yml`

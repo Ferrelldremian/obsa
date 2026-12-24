@@ -52,8 +52,9 @@ function UI.btn(parent, text, c, props, f)
 end
 local gui, top, panel, body, sayL, bigL, subL, tipL, scales = nil, nil, nil, nil, nil, nil, nil, nil, {}
 local tab, cfg = nil, nil
-function UI.scaled(o) table.insert(scales, new("UIScale", o)) return o end
-local function fit() local v = workspace.CurrentCamera.ViewportSize local k = math.clamp(math.min(v.X / 1150, v.Y / 640), 0.5, 1.25) for _, s in ipairs(scales) do s.Scale = k end end
+local function size() local v = workspace.CurrentCamera.ViewportSize return math.clamp(math.min(v.X / 1150, v.Y / 640), 0.5, 1.25) end
+function UI.scaled(o) table.insert(scales, new("UIScale", o, { Scale = size() })) return o end -- right from the start, or it is too big on phones
+local function fit() local k = size() for _, s in ipairs(scales) do s.Scale = k end end
 function UI.nice(n) if n >= 1e9 then return ("%.2fB"):format(n / 1e9) elseif n >= 1e6 then return ("%.2fM"):format(n / 1e6) elseif n >= 1e4 then return ("%.1fK"):format(n / 1e3) end return tostring(math.floor(n)) end
 local sayN, bigN = 0, 0
 function UI.say(t, c, secs) sayN += 1 local n = sayN sayL.Text, sayL.TextColor3, sayL.Visible = t, c and hex(c) or WHITE, true task.delay(secs or 2.6, function() if n == sayN then sayL.Visible = false end end) end
