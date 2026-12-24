@@ -1384,7 +1384,17 @@ task.spawn(function()
 			for _, a in ipairs(ch:GetChildren()) do
 				local h = a:IsA("Accessory") and a:FindFirstChild("Handle")
 				if h and math.max(h.Size.X, h.Size.Y, h.Size.Z) > 2.4 then
-					h.LocalTransparencyModifier = under and 1 or 0
+					-- not LocalTransparencyModifier: Roblox's camera resets that one when a wall pushes it close
+					local was = h:GetAttribute("Was")
+					if under then
+						if not was then
+							h:SetAttribute("Was", h.Transparency)
+						end
+						h.Transparency = 1
+					elseif was then
+						h.Transparency = was
+						h:SetAttribute("Was", nil)
+					end
 				end
 			end
 		end

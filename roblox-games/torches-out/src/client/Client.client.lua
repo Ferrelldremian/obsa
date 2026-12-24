@@ -141,12 +141,33 @@ for i = 1, 9 do overRows[i] = text(over, "", off(18, 42 + i * 23), off(324, 22),
 ---------------------------------------------------------------- light: evening in the camp, night in the dungeon
 local function mood(air)
 	if air then
+		air = air:Lerp(rgb(92, 84, 128), 0.45) -- a little moonlight, so black corners still have a shape
 		Lighting.ClockTime, Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.FogColor, Lighting.FogEnd = 0, 0, air, air, rgb(6, 5, 10), 190
 	else
 		Lighting.ClockTime, Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.FogColor, Lighting.FogEnd = 18.4, 1, rgb(92, 78, 110), rgb(104, 88, 120), rgb(60, 44, 74), 600
 	end
 end
 mood(nil)
+-- a player's own body stands right in front of the torch: no black shadow over the path, and big wings are hidden while a round is on
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local ch = plr.Character
+			for _, d in ipairs(ch and ch:GetDescendants() or {}) do
+				if d:IsA("BasePart") then
+					if d.CastShadow then d.CastShadow = false end
+					if d.Name == "Handle" and d.Parent:IsA("Accessory") and math.max(d.Size.X, d.Size.Y, d.Size.Z) > 2.4 then
+						-- not LocalTransparencyModifier: Roblox's camera resets that one when a wall pushes it close
+						local was = d:GetAttribute("Was")
+						if st.phase ~= "camp" then if not was then d:SetAttribute("Was", d.Transparency) end d.Transparency = 1
+						elseif was then d.Transparency = was d:SetAttribute("Was", nil) end
+					end
+				end
+			end
+		end
+	end
+end)
 
 ---------------------------------------------------------------- the dungeon and everyone in it
 local function role() local r = st.round return r and r.me > 0 and r.who[r.me].role or nil end
