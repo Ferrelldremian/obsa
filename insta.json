@@ -1,5 +1,5 @@
 {
- "at": 1798013289947,
+ "at": 1798087044252,
  "accounts": [
   {
    "name": "vaultbreakersroblox",
@@ -163,7 +163,7 @@
      "hook": "he got a hammer and everyone laughed",
      "reel": true,
      "at": 1797859878000,
-     "views": 160,
+     "views": 161,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhNlw-OhhNg/"
@@ -172,7 +172,7 @@
      "hook": "4 kids went to the old vault",
      "reel": true,
      "at": 1797845482000,
-     "views": 126,
+     "views": 127,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhNKTd8BNWA/"
@@ -190,7 +190,7 @@
      "hook": "we went in with three, so whose hand was that",
      "reel": true,
      "at": 1798000357000,
-     "views": 150,
+     "views": 161,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhRxtVNKnIx/"
@@ -199,13 +199,31 @@
      "hook": "I caught a robot shark",
      "reel": true,
      "at": 1797996589000,
-     "views": 145,
+     "views": 157,
      "likes": 2,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhRqhY0OEi_/"
+    },
+    {
+     "hook": "never touch the Lich King's gold",
+     "reel": true,
+     "at": 1798025564000,
+     "views": 1543,
+     "likes": 8,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhShyGmvvXo/"
+    },
+    {
+     "hook": "he never healed us, then we found out why",
+     "reel": true,
+     "at": 1798086757000,
+     "views": 0,
+     "likes": 0,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhUWg_oB3Dj/"
     }
    ],
-   "media": 22,
+   "media": 24,
    "daily": [
     {
      "d": "2026-11-26",
@@ -339,8 +357,13 @@
     },
     {
      "d": "2026-12-22",
-     "v": 295,
+     "v": 297,
      "l": 4
+    },
+    {
+     "d": "2026-12-23",
+     "v": 1519,
+     "l": 9
     }
    ]
   },
@@ -362,7 +385,7 @@
      "hook": "threading the needle",
      "reel": true,
      "at": 1797568761000,
-     "views": 187,
+     "views": 188,
      "likes": 3,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhE6hRZv9aS/"
@@ -380,7 +403,7 @@
      "hook": "split the lanes",
      "reel": true,
      "at": 1797644795000,
-     "views": 1517,
+     "views": 1518,
      "likes": 11,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhHLiz7Tp3f/"
@@ -398,8 +421,8 @@
      "hook": "gap hunter",
      "reel": true,
      "at": 1797731097000,
-     "views": 345,
-     "likes": 9,
+     "views": 346,
+     "likes": 10,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhJwIu2zD-B/"
     },
@@ -497,7 +520,7 @@
      "hook": "maximum attack",
      "reel": true,
      "at": 1797932723000,
-     "views": 228,
+     "views": 229,
      "likes": 2,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhPws0RhX3C/"
@@ -506,7 +529,7 @@
      "hook": "through the gap",
      "reel": true,
      "at": 1797990443000,
-     "views": 1380,
+     "views": 1421,
      "likes": 4,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhRey2NBTVG/"
@@ -564,9 +587,27 @@
      "views": 182,
      "likes": 6,
      "comments": 0
+    },
+    {
+     "hook": "no brakes",
+     "reel": true,
+     "at": 1798019221000,
+     "views": 173,
+     "likes": 0,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhSVs2ytu3h/"
+    },
+    {
+     "hook": "surgical",
+     "reel": true,
+     "at": 1798076787000,
+     "views": 1007,
+     "likes": 6,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhUDfEYKZpG/"
     }
    ],
-   "media": 30,
+   "media": 32,
    "daily": [
     {
      "d": "2026-11-26",
@@ -700,8 +741,13 @@
     },
     {
      "d": "2026-12-22",
-     "v": 1555,
+     "v": 1557,
      "l": 9
+    },
+    {
+     "d": "2026-12-23",
+     "v": 1182,
+     "l": 7
     }
    ]
   }
