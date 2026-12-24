@@ -436,9 +436,23 @@ local function button(parent, text, color, props)
 	b.TextColor3 = WHITE
 	b.BackgroundColor3 = color
 	b.AutoButtonColor = true
-	corner(b, 10)
-	textStroke(b)
+	corner(b, 12)
+	textStroke(b, 2)
 	pad(b, 6)
+	-- simulator look: shiny top, darker bottom, thick black outline
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.45, Color3.new(0.92, 0.92, 0.92)),
+		ColorSequenceKeypoint.new(1, Color3.new(0.62, 0.62, 0.62)),
+	})
+	g.Parent = b
+	local border = Instance.new("UIStroke")
+	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	border.Thickness = 3
+	border.Color = Color3.fromRGB(15, 12, 20)
+	border.Parent = b
 	for k, v in pairs(props or {}) do
 		b[k] = v
 	end
@@ -474,8 +488,18 @@ end
 --------------------------------------------------------------------------
 -- Stats panel (top left)
 --------------------------------------------------------------------------
-local stats = frame(gui, { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(230, 156) })
-corner(stats, 12)
+local stats = frame(gui, { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(230, 156), BackgroundColor3 = Color3.fromRGB(45, 110, 220), BackgroundTransparency = 0.1 })
+corner(stats, 14)
+do
+	local st = Instance.new("UIStroke")
+	st.Thickness = 3
+	st.Color = Color3.fromRGB(15, 12, 20)
+	st.Parent = stats
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.7, 0.7, 0.75))
+	g.Parent = stats
+end
 pad(stats, 8)
 local statsList = Instance.new("UIListLayout")
 statsList.Padding = UDim.new(0, 2)
@@ -495,12 +519,12 @@ end)
 goldLabel.Text = "💰 " .. Config.fmt(shownGold.Value)
 
 -- Top centre: timers and events
-local timerLabel = label(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(280, 22), TextColor3 = Color3.fromRGB(220, 220, 220) })
-local eventLabel = label(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 26), Size = UDim2.fromOffset(380, 22), TextColor3 = Color3.fromRGB(255, 160, 70) })
+local timerLabel = label(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74), Size = UDim2.fromOffset(280, 22), TextColor3 = Color3.fromRGB(235, 235, 235) })
+local eventLabel = label(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 96), Size = UDim2.fromOffset(380, 22), TextColor3 = Color3.fromRGB(255, 160, 70) })
 
 -- Bottom centre: aimed block info + vault bar
-local infoLabel = label(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(340, 30) })
-local vaultBar = frame(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -54), Size = UDim2.fromOffset(360, 30), Visible = false })
+local infoLabel = label(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -104), Size = UDim2.fromOffset(340, 30) })
+local vaultBar = frame(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -138), Size = UDim2.fromOffset(360, 30), Visible = false })
 corner(vaultBar, 8)
 local vaultFill = frame(vaultBar, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(240, 180, 40), BackgroundTransparency = 0 })
 corner(vaultFill, 8)
@@ -512,7 +536,7 @@ local vaultText = label(vaultBar, { Size = UDim2.fromScale(1, 1), ZIndex = 3 })
 local notifs = Instance.new("Frame")
 notifs.BackgroundTransparency = 1
 notifs.AnchorPoint = Vector2.new(0.5, 0)
-notifs.Position = UDim2.new(0.5, 0, 0, 52)
+notifs.Position = UDim2.new(0.5, 0, 0, 122)
 notifs.Size = UDim2.fromOffset(460, 200)
 notifs.Parent = gui
 local notifList = Instance.new("UIListLayout")
@@ -924,11 +948,16 @@ local function makePanel(title)
 		Visible = false,
 		ZIndex = 5,
 	})
-	corner(p, 16)
+	p.BackgroundColor3 = Color3.fromRGB(55, 125, 235)
+	corner(p, 18)
 	local st = Instance.new("UIStroke")
-	st.Thickness = 3
-	st.Color = Color3.fromRGB(255, 200, 80)
+	st.Thickness = 4
+	st.Color = Color3.fromRGB(15, 12, 20)
 	st.Parent = p
+	local pg = Instance.new("UIGradient")
+	pg.Rotation = 90
+	pg.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.62, 0.62, 0.72))
+	pg.Parent = p
 	local lim = Instance.new("UISizeConstraint")
 	lim.MinSize = Vector2.new(320, 250)
 	lim.MaxSize = Vector2.new(620, 460)
@@ -994,8 +1023,8 @@ end
 
 local refreshShop
 local function row(title, info, btnText, btnColor, onClick, titleColor)
-	local r = frame(list, { Size = UDim2.new(1, -8, 0, 56), BackgroundColor3 = Color3.fromRGB(50, 45, 60), ZIndex = 6 })
-	corner(r, 10)
+	local r = frame(list, { Size = UDim2.new(1, -8, 0, 56), BackgroundColor3 = Color3.fromRGB(25, 55, 140), BackgroundTransparency = 0.15, ZIndex = 6 })
+	corner(r, 12)
 	label(r, { Size = UDim2.new(0.62, 0, 0.55, 0), Position = UDim2.fromOffset(10, 3), Text = title, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7, TextColor3 = titleColor or WHITE })
 	label(r, { Size = UDim2.new(0.62, 0, 0.36, 0), Position = UDim2.new(0, 10, 0.58, 0), Text = info, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(190, 190, 200), ZIndex = 7 })
 	local b = button(r, btnText, btnColor, { Size = UDim2.new(0.33, 0, 1, -12), Position = UDim2.new(0.65, 0, 0, 6), ZIndex = 7 })
@@ -1189,6 +1218,284 @@ tntBtn.MouseButton1Click:Connect(throwTNT)
 superBtn.MouseButton1Click:Connect(superDig)
 
 --------------------------------------------------------------------------
+-- Simulator HUD: quest banner, level bar, rainbow boosts, gift, claimed popups
+--------------------------------------------------------------------------
+local ClaimedRE, GiftRE = R("Claimed"), R("ClaimGift")
+local SoundService = game:GetService("SoundService")
+local BLACK = Color3.fromRGB(15, 12, 20)
+local function sfx(name, volume)
+	local folder = SoundService:FindFirstChild("SFX") or SoundService
+	local snd = folder and folder:FindFirstChild(name)
+	if snd and snd:IsA("Sound") then
+		local c = snd:Clone()
+		c.Volume = (volume or 1) * snd.Volume
+		c.Parent = SoundService
+		c:Play()
+		Debris:AddItem(c, 8)
+	end
+end
+local function outline(p, t)
+	local st = Instance.new("UIStroke")
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Thickness = t or 3
+	st.Color = BLACK
+	st.Parent = p
+	return st
+end
+local RAINBOW = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 70, 70)),
+	ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 170, 40)),
+	ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 240, 60)),
+	ColorSequenceKeypoint.new(0.6, Color3.fromRGB(70, 230, 90)),
+	ColorSequenceKeypoint.new(0.8, Color3.fromRGB(60, 160, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 90, 255)),
+})
+local rainbowGradients = {}
+local function rainbow(btn)
+	btn.BackgroundColor3 = WHITE
+	local old = btn:FindFirstChildOfClass("UIGradient")
+	if old then
+		old:Destroy()
+	end
+	local g = Instance.new("UIGradient")
+	g.Color = RAINBOW
+	g.Parent = btn
+	table.insert(rainbowGradients, g)
+	return g
+end
+
+-- Quest banner (top centre)
+local questCard = frame(gui, {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 6),
+	Size = UDim2.fromOffset(420, 62),
+	BackgroundColor3 = Color3.fromRGB(255, 205, 60),
+	BackgroundTransparency = 0,
+})
+corner(questCard, 14)
+outline(questCard, 3)
+do
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.78, 0.7, 0.55))
+	g.Parent = questCard
+end
+local questText = label(questCard, { Position = UDim2.fromOffset(10, 3), Size = UDim2.new(1, -20, 0, 30), Text = "📜 Quest" })
+textStroke(questText, 2.5)
+local questBar = frame(questCard, { Position = UDim2.new(0, 12, 0, 36), Size = UDim2.new(1, -24, 0, 18), BackgroundColor3 = Color3.fromRGB(60, 40, 20), BackgroundTransparency = 0 })
+corner(questBar, 9)
+outline(questBar, 2)
+local questFill = frame(questBar, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(90, 225, 90), BackgroundTransparency = 0 })
+corner(questFill, 9)
+local questNums = label(questBar, { Size = UDim2.fromScale(1, 1), ZIndex = 3, Text = "" })
+
+local function refreshQuest()
+	local q = Config.questInfo(player:GetAttribute("Quest") or 1)
+	local prog = player:GetAttribute("QuestProgress") or 0
+	if q.kind == "depth" then
+		prog = math.max(prog, player:GetAttribute("MaxDepth") or 0)
+	end
+	prog = math.min(prog, q.goal)
+	questText.Text = "📜 " .. q.text .. "   🎁 " .. Config.fmt(q.gold)
+	tween(questFill, 0.3, { Size = UDim2.fromScale(math.clamp(prog / q.goal, 0, 1), 1) })
+	questNums.Text = (q.kind == "gold" and Config.fmt(prog) or tostring(prog)) .. " / " .. (q.kind == "gold" and Config.fmt(q.goal) or tostring(q.goal))
+end
+
+-- Level bar (bottom centre)
+local levelCard = frame(gui, {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -8),
+	Size = UDim2.fromOffset(380, 30),
+	BackgroundColor3 = Color3.fromRGB(30, 30, 45),
+	BackgroundTransparency = 0,
+})
+corner(levelCard, 15)
+outline(levelCard, 3)
+local levelFill = frame(levelCard, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(80, 200, 255), BackgroundTransparency = 0 })
+corner(levelFill, 15)
+do
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.6, 0.6, 0.75))
+	g.Parent = levelFill
+end
+local levelText = label(levelCard, { Size = UDim2.new(1, 0, 1, -4), Position = UDim2.fromOffset(0, 2), ZIndex = 3, Text = "Level 1" })
+local levelBadge = label(levelCard, {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0, 0, 0.5, 0),
+	Size = UDim2.fromOffset(46, 46),
+	ZIndex = 4,
+	Text = "1",
+	BackgroundTransparency = 0,
+	BackgroundColor3 = Color3.fromRGB(255, 200, 50),
+})
+corner(levelBadge, 23)
+outline(levelBadge, 3)
+
+local function refreshLevel()
+	local lvl = player:GetAttribute("Level") or 1
+	local xp, need = player:GetAttribute("XP") or 0, player:GetAttribute("XPNext") or 1
+	levelBadge.Text = tostring(lvl)
+	levelText.Text = "⭐ Level " .. lvl .. "   " .. Config.fmt(xp) .. " / " .. Config.fmt(need) .. " XP"
+	tween(levelFill, 0.25, { Size = UDim2.fromScale(math.clamp(xp / math.max(need, 1), 0.04, 1), 1) })
+end
+
+-- Rainbow boost row (above the level bar)
+local boostRow = Instance.new("Frame")
+boostRow.BackgroundTransparency = 1
+boostRow.AnchorPoint = Vector2.new(0.5, 1)
+boostRow.Position = UDim2.new(0.5, 0, 1, -46)
+boostRow.Size = UDim2.fromOffset(520, 48)
+boostRow.Parent = gui
+local boostLayout = Instance.new("UIListLayout")
+boostLayout.FillDirection = Enum.FillDirection.Horizontal
+boostLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+boostLayout.Padding = UDim.new(0, 10)
+boostLayout.Parent = boostRow
+
+local function passId(key)
+	for _, gp in ipairs(Config.GamePasses) do
+		if gp.key == key then
+			return gp.id
+		end
+	end
+	return 0
+end
+
+local giftBtn = button(boostRow, "🎁 GIFT", Color3.fromRGB(255, 110, 190), { Size = UDim2.fromOffset(120, 46) })
+local goldBoostBtn = button(boostRow, "💰 2x GOLD", WHITE, { Size = UDim2.fromOffset(130, 46) })
+rainbow(goldBoostBtn)
+local autoBtn = button(boostRow, "🤖 AUTO DIG", Color3.fromRGB(90, 90, 110), { Size = UDim2.fromOffset(130, 46) })
+local fastBtn = button(boostRow, "⚡ FAST DIG", WHITE, { Size = UDim2.fromOffset(120, 46) })
+rainbow(fastBtn)
+
+local autoDig = false
+local function refreshBoosts()
+	goldBoostBtn.Text = player:GetAttribute("Pass_VIP") and "💰 2x ✅" or "💰 2x GOLD"
+	fastBtn.Text = player:GetAttribute("Pass_FastDig") and "⚡ FAST ✅" or "⚡ FAST DIG"
+	autoBtn.Text = autoDig and "🤖 AUTO: ON" or "🤖 AUTO: OFF"
+	autoBtn.BackgroundColor3 = autoDig and Color3.fromRGB(60, 200, 90) or Color3.fromRGB(90, 90, 110)
+end
+local function promptPass(key)
+	if player:GetAttribute("Pass_" .. key) then
+		return
+	end
+	local id = passId(key)
+	if id > 0 then
+		MarketplaceService:PromptGamePassPurchase(player, id)
+	end
+end
+goldBoostBtn.MouseButton1Click:Connect(function()
+	promptPass("VIP")
+end)
+fastBtn.MouseButton1Click:Connect(function()
+	promptPass("FastDig")
+end)
+autoBtn.MouseButton1Click:Connect(function()
+	autoDig = not autoDig
+	refreshBoosts()
+	pop(autoBtn, 1.15)
+end)
+giftBtn.MouseButton1Click:Connect(function()
+	GiftRE:FireServer()
+end)
+
+-- "CLAIM ME" sign over the gift chest (each player sees their own timer)
+local giftSign = Instance.new("BillboardGui")
+giftSign.Size = UDim2.fromOffset(200, 70)
+giftSign.StudsOffset = Vector3.new(0, 7, 0)
+giftSign.AlwaysOnTop = true
+giftSign.MaxDistance = 160
+giftSign.Parent = gui
+local giftSignText = Instance.new("TextLabel")
+giftSignText.BackgroundTransparency = 1
+giftSignText.Size = UDim2.fromScale(1, 1)
+giftSignText.Font = FONT
+giftSignText.TextScaled = true
+giftSignText.TextColor3 = Color3.fromRGB(255, 240, 120)
+giftSignText.Parent = giftSign
+textStroke(giftSignText, 3)
+task.spawn(function()
+	local chest = workspace:WaitForChild("World"):WaitForChild("GiftChest", 30)
+	if chest then
+		giftSign.Adornee = chest:WaitForChild("Base")
+	end
+end)
+
+-- big "+ claimed!" popups
+local claimStack = 0
+ClaimedRE.OnClientEvent:Connect(function(title, sub, kind)
+	claimStack += 1
+	local y = 0.36 + ((claimStack - 1) % 3) * 0.1
+	local card = frame(gui, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, y),
+		Size = UDim2.fromOffset(360, 84),
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 0,
+		ZIndex = 40,
+	})
+	corner(card, 16)
+	outline(card, 4)
+	local g = Instance.new("UIGradient")
+	g.Color = kind == "level" and RAINBOW
+		or (kind == "gift" and ColorSequence.new(Color3.fromRGB(255, 120, 200), Color3.fromRGB(255, 200, 90))
+		or ColorSequence.new(Color3.fromRGB(80, 220, 110), Color3.fromRGB(40, 170, 220)))
+	g.Parent = card
+	local t1 = label(card, { Position = UDim2.fromOffset(8, 6), Size = UDim2.new(1, -16, 0, 42), Text = title, ZIndex = 41 })
+	textStroke(t1, 3)
+	local t2 = label(card, { Position = UDim2.fromOffset(8, 48), Size = UDim2.new(1, -16, 0, 28), Text = sub, TextColor3 = Color3.fromRGB(255, 245, 160), ZIndex = 41 })
+	textStroke(t2, 2.5)
+	local sc = scaler(card)
+	sc.Scale = 0.1
+	card.Rotation = -8
+	tween(sc, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+	tween(card, 0.45, { Rotation = 0 }, Enum.EasingStyle.Back)
+	sfx(kind == "level" and "Fanfare" or "Cash", 0.9)
+	confetti(kind == "level" and 40 or 18)
+	task.delay(2.4, function()
+		tween(card, 0.4, { Position = UDim2.fromScale(0.5, y - 0.08) })
+		tween(sc, 0.4, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		Debris:AddItem(card, 0.45)
+		claimStack = math.max(0, claimStack - 1)
+	end)
+end)
+
+-- level-up / quest bar bumps
+local lastLevel = player:GetAttribute("Level") or 1
+player.AttributeChanged:Connect(function(name)
+	if name == "Level" or name == "XP" or name == "XPNext" then
+		local lvl = player:GetAttribute("Level") or 1
+		if lvl > lastLevel then
+			pop(levelBadge, 1.6)
+		end
+		lastLevel = lvl
+		refreshLevel()
+	elseif name == "Quest" or name == "QuestProgress" or name == "MaxDepth" then
+		refreshQuest()
+		if name == "QuestProgress" then
+			pop(questNums, 1.15)
+		end
+	elseif name == "Pass_VIP" or name == "Pass_FastDig" then
+		refreshBoosts()
+	end
+end)
+refreshLevel()
+refreshQuest()
+refreshBoosts()
+
+-- shrink the new bars on small (phone) screens
+local function fitScreen()
+	local w = camera.ViewportSize.X
+	local k = math.clamp(w / 1000, 0.62, 1)
+	for _, f in ipairs({ questCard, levelCard, boostRow }) do
+		scaler(f).Scale = k
+	end
+end
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScreen)
+fitScreen()
+
+--------------------------------------------------------------------------
 -- Stats refresh
 --------------------------------------------------------------------------
 local lastGold = player:GetAttribute("Gold") or 0
@@ -1313,14 +1620,56 @@ RunService.RenderStepped:Connect(function(dt)
 		infoLabel.Text = ""
 	end
 
+	-- Auto Dig: no click needed, digs the block under you (or in front)
+	local digging = holding and target ~= nil
+	if autoDig and not digging and root then
+		params.FilterDescendantsInstances = { char, fxFolder }
+		local look = camera.CFrame.LookVector
+		local tries = {
+			{ root.Position, Vector3.new(0, -9, 0) },
+			{ root.Position, Vector3.new(look.X, 0, look.Z).Unit * 9 },
+			{ root.Position + Vector3.new(0, -2, 0), (Vector3.new(look.X, 0, look.Z).Unit * 6 + Vector3.new(0, -6, 0)) },
+		}
+		for _, t in ipairs(tries) do
+			if t[2] == t[2] then -- skip NaN when looking straight down
+				local res = workspace:Raycast(t[1], t[2], params)
+				if res and (res.Instance.Parent == mineFolder or res.Instance == vaultDoor) then
+					target, hitPos = res.Instance, res.Position
+					digging = true
+					break
+				end
+			end
+		end
+	end
+
 	local drill = Config.Drills[player:GetAttribute("Drill") or 1] or Config.Drills[1]
 	local interval = drill.interval * (player:GetAttribute("Pass_FastDig") and 0.7 or 1)
-	if holding and target and os.clock() - lastSwing >= interval then
+	if digging and target and os.clock() - lastSwing >= interval then
 		lastSwing = os.clock()
 		MineRE:FireServer(target)
 		swing(char, interval)
 		squish(target)
 		debris(hitPos, target.Color, 3)
+	end
+
+	-- rainbow buttons shimmer
+	for _, g in ipairs(rainbowGradients) do
+		g.Offset = Vector2.new(math.sin(clock * 1.5) * 0.35, 0)
+	end
+	-- free gift timer
+	local nextGift = player:GetAttribute("NextGift")
+	if nextGift then
+		local left = math.floor(nextGift - os.time())
+		if left <= 0 then
+			giftBtn.Text = "🎁 CLAIM!"
+			giftSignText.Text = "🎁 CLAIM ME!"
+			local bob = 1 + math.abs(math.sin(clock * 4)) * 0.08
+			scaler(giftBtn).Scale = bob
+			giftSign.StudsOffset = Vector3.new(0, 7 + math.sin(clock * 3) * 0.6, 0)
+		else
+			giftBtn.Text = string.format("🎁 %d:%02d", left // 60, left % 60)
+			giftSignText.Text = string.format("🎁 %d:%02d", left // 60, left % 60)
+		end
 	end
 
 	-- Super Dig charge
