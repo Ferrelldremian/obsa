@@ -1,0 +1,2827 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000001"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-500</float></Properties></Item><Item class="Lighting" referent="RBX00000004"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">18:24:00</string><float name="Brightness">1</float><float name="EnvironmentDiffuseScale">0</float><float name="EnvironmentSpecularScale">0.2</float><float name="ExposureCompensation">0.35</float><Color3 name="Ambient"><R>0.3608</R><G>0.3059</G><B>0.4314</B></Color3><Color3 name="OutdoorAmbient"><R>0.4078</R><G>0.3451</G><B>0.4706</B></Color3></Properties><Item class="ColorCorrectionEffect" referent="RBX00000002"><Properties><string name="Name">Colour</string><float name="Saturation">0.12</float><float name="Contrast">0.08</float></Properties></Item><Item class="BloomEffect" referent="RBX00000003"><Properties><string name="Name">Bloom</string><float name="Intensity">0.7</float><float name="Size">24</float><float name="Threshold">1.1</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000C"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000B"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000005"><Properties><string name="Name">Core</string><ProtectedString name="Source"><![CDATA[--!strict-off
+-- Made by tools/translate.py from games/torches/core.js. Don't edit this file: change the JavaScript and run it again.
+local function _T(v) return v ~= nil and v ~= false and v ~= 0 and v ~= "" end
+local function _S(v) if v == 0 then return "0" end return tostring(v) end
+local function _trunc(v) return if v < 0 then math.ceil(v) else math.floor(v) end
+local function _round(v) return math.floor(v + 0.5) end
+local function _ceil1(v) return math.ceil(v) - 1 end
+local function _hypot(a, b, c) if c then return math.sqrt(a * a + b * b + c * c) end return math.sqrt(a * a + b * b) end
+local function _merge(a, b) local o = {} if a then for k, v in pairs(a) do o[k] = v end end for k, v in pairs(b) do o[k] = v end return o end
+local function _push(a, v, w) a[a.n] = v a.n += 1 if w ~= nil then a[a.n] = w a.n += 1 end end
+local function _join(...) local o = { n = 0 } for _, a in ipairs({ ... }) do for i = 0, a.n - 1 do _push(o, a[i]) end end return o end
+local _concat = _join
+local function _filter(a, f) local o = { n = 0 } for i = 0, a.n - 1 do if _T(f(a[i], i)) then _push(o, a[i]) end end return o end
+local function _map(a, f) local o = { n = 0 } for i = 0, a.n - 1 do _push(o, f(a[i], i)) end return o end
+local function _find(a, f) for i = 0, a.n - 1 do if _T(f(a[i], i)) then return a[i] end end return nil end
+local function _findIndex(a, f) for i = 0, a.n - 1 do if _T(f(a[i], i)) then return i end end return -1 end
+local function _some(a, f) for i = 0, a.n - 1 do if _T(f(a[i], i)) then return true end end return false end
+local function _every(a, f) for i = 0, a.n - 1 do if not _T(f(a[i], i)) then return false end end return true end
+local function _includes(a, v) for i = 0, a.n - 1 do if a[i] == v then return true end end return false end
+local function _indexOf(a, v) for i = 0, a.n - 1 do if a[i] == v then return i end end return -1 end
+local function _reduce(a, f, v) local i = 0 if v == nil then v = a[0] i = 1 end while i < a.n do v = f(v, a[i], i) i += 1 end return v end
+local function _forEach(a, f) for i = 0, a.n - 1 do f(a[i], i) end end
+local function _slice(a) return _join(a) end
+local function _sort(a, f) for i = 1, a.n - 1 do local v, j = a[i], i - 1 while j >= 0 and f(a[j], v) > 0 do a[j + 1] = a[j] j -= 1 end a[j + 1] = v end return a end
+
+local function _fill(n, v) local o = { n = n } for i = 0, n - 1 do o[i] = v end return o end
+local rng = function(s) local r = Random.new(s % 2147483647) return function() return r:NextNumber() end end
+local C, T, RW, RH, W, H, WALL, HOLE, GATE, SOLID, EXIT, SP, NEED, PICKS, CAGE, R, HUNTERS, ITEMS, KINDS, THEMES
+local id, mid, tile, hyp, dungeon, round, say, solid, clear, slide, smoky, spots, speed, hunterOf, dist, near, ask, leave, act, work
+local capture, move, step, D4, field, free, follow, flee, hunt
+dungeon = function(seed)
+local r = rng(seed)
+local g = _fill((W * H), WALL)
+local pick = function(a)
+return a[_trunc((r() * a.n))]
+end
+local shuffle = function(a)
+do
+local i = (a.n - 1)
+local _f1 = false
+while true do
+if _f1 then i -= 1 end _f1 = true
+if not (i > 0) then break end
+local j = _trunc((r() * (i + 1)))
+local v = a[i]
+a[i] = a[j]
+a[j] = v
+end
+end
+do return a end
+end
+local rooms = { n = 0 }
+local room = function(i, j)
+return rooms[((j * RW) + i)]
+end
+for j = 0, _ceil1(RH) do
+for i = 0, _ceil1(RW) do
+_push(rooms, { i = i, j = j, x = ((i * 6) + 3), z = ((j * 6) + 3), kind = "hall" })
+end
+end
+local kinds = shuffle(_join(_fill(6, "cross"), _fill(5, "pillars"), _fill(4, "nook"), _fill(5, "hall")))
+_forEach(rooms, function(q, n)
+q.kind = kinds[n]
+end)
+do local _a2, _i2 = rooms, -1
+while true do _i2 += 1 if _i2 >= _a2.n then break end
+local q = _a2[_i2]
+for b = -2, 2 do
+for a = -2, 2 do
+local w = 0
+if (q.kind == "cross") then
+w = (((math.abs(a) > 0) and (math.abs(b) > 0)) and (not (((math.abs(a) == 1) and (math.abs(b) == 1)) and _T(((q.i + q.j) % 2)))))
+else
+if (q.kind == "pillars") then
+w = ((math.abs(a) == 1) and (math.abs(b) == 1))
+else
+if (q.kind == "nook") then
+w = ((math.abs(a) == 2) and (math.abs(b) == 2))
+end
+end
+end
+if not _T(w) then
+g[id((q.x + a), (q.z + b))] = 0
+end
+end
+end
+end end
+local edges = { n = 0 }
+do local _a3, _i3 = rooms, -1
+while true do _i3 += 1 if _i3 >= _a3.n then break end
+local q = _a3[_i3]
+if (q.i < (RW - 1)) then
+_push(edges, { [0] = q, room((q.i + 1), q.j), 1, 0, n = 4 })
+end
+if (q.j < (RH - 1)) then
+_push(edges, { [0] = q, room(q.i, (q.j + 1)), 0, 1, n = 4 })
+end
+end end
+do local _a4, _i4 = rooms, -1
+while true do _i4 += 1 if _i4 >= _a4.n then break end
+local q = _a4[_i4]
+q.up = q
+end end
+local top = function(q)
+while (q.up ~= q) do
+q = q.up
+end
+do return q end
+end
+local gates = { n = 0 }
+local holes = { n = 0 }
+shuffle(edges)
+local spare = { n = 0 }
+local open = function(_p5, kind)
+local a = _p5[0]
+local dx = _p5[2]
+local dz = _p5[3]
+local x = (a.x + (dx * 3))
+local z = (a.z + (dz * 3))
+g[id(x, z)] = kind
+if (kind == HOLE) then
+_push(holes, { x = x, z = z, dx = dx, dz = dz })
+else
+if (kind == GATE) then
+_push(gates, { x = x, z = z, dx = dx, dz = dz })
+end
+end
+do return { [0] = x, z, n = 2 } end
+end
+local wide = function(e)
+local a = e[0]
+local b = e[1]
+local dx = e[2]
+local dz = e[3]
+if ((a.kind == "cross") or (b.kind == "cross")) then
+do return  end
+end
+local x = (a.x + (dx * 3))
+local z = (a.z + (dz * 3))
+g[id((x + dz), (z + dx))] = 0
+g[id((x - dz), (z - dx))] = 0
+end
+local doors = { n = 0 }
+do local _a6, _i6 = edges, -1
+while true do _i6 += 1 if _i6 >= _a6.n then break end
+local e = _a6[_i6]
+local a = top(e[0])
+local b = top(e[1])
+if (a ~= b) then
+a.up = b
+_push(doors, e)
+else
+_push(spare, e)
+end
+end end
+local nh = 0
+do local _a7, _i7 = spare, -1
+while true do _i7 += 1 if _i7 >= _a7.n then break end
+local e = _a7[_i7]
+local k = r()
+if (k < 0.5) then
+_push(doors, e)
+else
+if ((k < 0.85) or (nh < 2)) then
+open(e, HOLE)
+nh += 1
+end
+end
+end end
+_forEach(shuffle(doors), function(e, n)
+open(e, (if (n < 8) then GATE else 0))
+if ((n >= 8) and (r() < 0.5)) then
+wide(e)
+end
+end)
+local free = shuffle(_filter(rooms, function(q)
+return (q.kind ~= "cross")
+end))
+local far = function(q, l, d)
+return _every(l, function(o)
+return ((math.abs((o.i - q.i)) + math.abs((o.j - q.j))) >= d)
+end)
+end
+local runes = { n = 0 }
+local cages = { n = 0 }
+do local _a8, _i8 = { [0] = 2, 1, n = 2 }, -1
+while true do _i8 += 1 if _i8 >= _a8.n then break end
+local d = _a8[_i8]
+do local _a9, _i9 = free, -1
+while true do _i9 += 1 if _i9 >= _a9.n then break end
+local q = _a9[_i9]
+if (((runes.n < 7) and not _T(q.use)) and _T(far(q, runes, d))) then
+q.use = "rune"
+_push(runes, q)
+end
+end end
+end end
+do local _a10, _i10 = { [0] = 3, 2, 1, n = 3 }, -1
+while true do _i10 += 1 if _i10 >= _a10.n then break end
+local d = _a10[_i10]
+do local _a11, _i11 = free, -1
+while true do _i11 += 1 if _i11 >= _a11.n then break end
+local q = _a11[_i11]
+if (((cages.n < 4) and not _T(q.use)) and _T(far(q, cages, d))) then
+q.use = "cage"
+_push(cages, q)
+end
+end end
+end end
+do local _a12, _i12 = _join(runes, cages), -1
+while true do _i12 += 1 if _i12 >= _a12.n then break end
+local q = _a12[_i12]
+g[id(q.x, q.z)] = SOLID
+end end
+local props = { n = 0 }
+do local _a13, _i13 = rooms, -1
+while true do _i13 += 1 if _i13 >= _a13.n then break end
+local q = _a13[_i13]
+if (q.kind == "hall") then
+do local _a14, _i14 = { [0] = { [0] = -2, -2, n = 2 }, { [0] = 2, -2, n = 2 }, { [0] = -2, 2, n = 2 }, { [0] = 2, 2, n = 2 }, n = 4 }, -1
+while true do _i14 += 1 if _i14 >= _a14.n then break end
+local a = _a14[_i14][0]
+local b = _a14[_i14][1]
+if (r() < 0.7) then
+g[id((q.x + a), (q.z + b))] = SOLID
+_push(props, { x = (q.x + a), z = (q.z + b), k = _trunc((r() * 5)), a = (r() * 6) })
+end
+end end
+end
+end end
+local rim = shuffle(_filter(rooms, function(q)
+return ((((q.i == 0) or (q.i == (RW - 1))) or (q.j == 0)) or (q.j == (RH - 1)))
+end))
+local exits = { n = 0 }
+do local _a15, _i15 = { [0] = 5, 4, 3, n = 3 }, -1
+while true do _i15 += 1 if _i15 >= _a15.n then break end
+local d = _a15[_i15]
+do local _a16, _i16 = rim, -1
+while true do _i16 += 1 if _i16 >= _a16.n then break end
+local q = _a16[_i16]
+if ((exits.n < 2) and _T(far(q, _map(exits, function(e)
+return e.q
+end), d))) then
+local dx = (if (q.i == 0) then -1 else (if (q.i == (RW - 1)) then 1 else 0))
+local dz = (if _T(dx) then 0 else (if (q.j == 0) then -1 else 1))
+g[id((q.x + (dx * 3)), (q.z + (dz * 3)))] = EXIT
+_push(exits, { q = q, x = (q.x + (dx * 3)), z = (q.z + (dz * 3)), dx = dx, dz = dz })
+end
+end end
+end end
+local beg = _sort(shuffle(_filter(rooms, function(q)
+return (q.use ~= "rune")
+end)), function(a, b)
+return ((if _T(a.use) then 1 else 0) - (if _T(b.use) then 1 else 0))
+end)[0]
+local den = _sort(_slice(rooms), function(a, b)
+return (hyp((b.i - beg.i), (b.j - beg.j)) - hyp((a.i - beg.i), (a.j - beg.j)))
+end)[0]
+local near = function(q)
+local l = { n = 0 }
+for b = -2, 2 do
+for a = -2, 2 do
+if (g[id((q.x + a), (q.z + b))] == 0) then
+_push(l, { [0] = mid((q.x + a)), mid((q.z + b)), n = 2 })
+end
+end
+end
+do return shuffle(l) end
+end
+local drops = { n = 0 }
+do local _a17, _i17 = shuffle(_filter(rooms, function(q)
+return (q ~= beg)
+end)), -1
+while true do _i17 += 1 if _i17 >= _a17.n then break end
+local q = _a17[_i17]
+local l = near(q)
+if ((drops.n < 6) and _T(l.n)) then
+_push(drops, { x = l[0][0], z = l[0][1], k = KINDS[(drops.n % 3)] })
+end
+end end
+local lamps = { n = 0 }
+do local _a18, _i18 = rooms, -1
+while true do _i18 += 1 if _i18 >= _a18.n then break end
+local q = _a18[_i18]
+if (r() < 0.4) then
+_push(lamps, { x = mid(q.x), z = mid(q.z), q = q })
+end
+end end
+do return { seed = seed, theme = (seed % THEMES), drops = drops, g = g, rooms = rooms, gates = gates, holes = holes, props = props, lamps = lamps, runes = _map(runes, function(q)
+return { x = mid(q.x), z = mid(q.z) }
+end), cages = _map(cages, function(q)
+return { x = mid(q.x), z = mid(q.z) }
+end), exits = _map(exits, function(e)
+return { x = mid(e.x), z = mid(e.z), tx = e.x, tz = e.z, dx = e.dx, dz = e.dz }
+end), starts = _sort(near(beg), function(a, b)
+return (hyp((a[0] - mid(beg.x)), (a[1] - mid(beg.z))) - hyp((b[0] - mid(beg.x)), (b[1] - mid(beg.z))))
+end), den = near(den) } end
+end
+round = function(seed, hunter, who, level)
+if level == nil then level = 1 end
+local M = dungeon(seed)
+local G = { M = M, seed = seed, t = 0, hunter = hunter, level = level, runes = _map(M.runes, function()
+return 0
+end), gates = _map(M.gates, function()
+return { shut = 0, cd = 0 }
+end), exits = _map(M.exits, function()
+return 0
+end), power = false, items = _map(M.drops, function()
+return 1
+end), fx = { n = 0 }, reveal = 0, ev = { n = 0 }, over = nil, r = rng((seed + 77)), p = { n = 0 } }
+local s = 0
+local d = 0
+_forEach(who, function(w, n)
+local _d19 = (if (w.role == "hunt") then M.den[((function() local v = d; d = v + 1; return v end)() % M.den.n)] else M.starts[((function() local v = s; s = v + 1; return v end)() % M.starts.n)])
+local x = _d19[0]
+local z = _d19[1]
+_push(G.p, _merge(w, { n = n, x = x, z = z, a = 0, mv = 0, st = "run", torch = (w.role ~= "hunt"), dark = 0, cage = -1, cageT = 0, safe = 0, fast = 0, slow = (if (w.role == "hunt") then 6 else 0), rune = -1, q = nil, lock = 0, use = false, hold = 0, cd = 6, grab = 0, dash = 0, hide = 0, item = "", tp = 0, did = { runes = 0, saves = 0, caught = 0 }, ai = { t = 0 } }))
+end)
+do return G end
+end
+solid = function(G, x, z, hunt)
+if ((((x < 0) or (z < 0)) or (x >= W)) or (z >= H)) then
+do return true end
+end
+local k = G.M.g[id(x, z)]
+if not _T(k) then
+do return false end
+end
+if (k == HOLE) then
+do return hunt end
+end
+if (k == GATE) then
+do return _some(G.gates, function(q, i)
+return (((q.shut > 0) and (G.M.gates[i].x == x)) and (G.M.gates[i].z == z))
+end) end
+end
+if (k == EXIT) then
+do return (if _T(hunt) then hunt else (not _some(G.M.exits, function(e, i)
+return (((e.tx == x) and (e.tz == z)) and (G.exits[i] >= 1))
+end))) end
+end
+do return true end
+end
+clear = function(G, ax, az, bx, bz)
+local d = hyp((bx - ax), (bz - az))
+local n = math.ceil((d / 0.5))
+for i = 1, _ceil1(n) do
+local k = G.M.g[id(tile((ax + (((bx - ax) * i) / n))), tile((az + (((bz - az) * i) / n))))]
+if (((k == WALL) or (k == HOLE)) or (k == EXIT)) then
+do return false end
+end
+end
+do return true end
+end
+slide = function(G, p, dx, dz, hunt, r)
+if r == nil then r = R end
+local step = function(x, z)
+for k = 0, _ceil1(2) do
+for tz = tile((z - r)), tile((z + r)) do
+for tx = tile((x - r)), tile((x + r)) do
+if _T(solid(G, tx, tz, hunt)) then
+local nx = math.max((tx * T), math.min(x, ((tx * T) + T)))
+local nz = math.max((tz * T), math.min(z, ((tz * T) + T)))
+local ex = (x - nx)
+local ez = (z - nz)
+local d = hyp(ex, ez)
+if (d < r) then
+if (d > 0.0001) then
+x = (nx + ((ex / d) * r))
+z = (nz + ((ez / d) * r))
+else
+x = p.x
+z = p.z
+end
+end
+end
+end
+end
+end
+do return { [0] = x, z, n = 2 } end
+end
+local n = math.max(1, math.ceil((hyp(dx, dz) / 0.3)))
+for i = 0, _ceil1(n) do
+local q = step((p.x + (dx / n)), (p.z + (dz / n)))
+p.x = q[0]
+p.z = q[1]
+end
+end
+near = function(G, p)
+if ((p.st ~= "run") or (p.role == "hunt")) then
+do return nil end
+end
+local b = nil
+_forEach(G.p, function(o)
+if ((o.st == "caged") and (dist(p, o) < 2.6)) then
+b = { k = "cage", i = o.n }
+end
+end)
+if _T(b) then
+do return b end
+end
+_forEach(G.M.runes, function(q, i)
+if (((G.runes[i] < 1) and not _T(G.power)) and (dist(p, q) < 2.5)) then
+b = { k = "rune", i = i }
+end
+end)
+if _T(b) then
+do return b end
+end
+if _T(G.power) then
+_forEach(G.M.exits, function(q, i)
+if ((G.exits[i] < 1) and (dist(p, q) < 2.9)) then
+b = { k = "exit", i = i }
+end
+end)
+end
+if _T(b) then
+do return b end
+end
+_forEach(G.M.gates, function(q, i)
+local g = G.gates[i]
+if (((g.cd <= 0) and (hyp((mid(q.x) - p.x), (mid(q.z) - p.z)) < 3.1)) and ((tile(p.x) ~= q.x) or (tile(p.z) ~= q.z))) then
+b = { k = "gate", i = i }
+end
+end)
+do return b end
+end
+act = function(G, n, k, v)
+local p = G.p[n]
+if (not _T(p) or _T(G.over)) then
+do return  end
+end
+if (p.st ~= "run") then
+do return  end
+end
+if (p.role == "hunt") then
+if (((k == "grab") and (p.grab <= 0)) and (p.slow <= 0)) then
+p.leap = (p.hide > 0)
+p.hide = 0
+p.grab = 1.15
+say(G, (if _T(p.leap) then "leap" else "swing"), { n = n })
+end
+if (((k == "power") and (p.cd <= 0)) and (p.slow <= 0)) then
+p.cd = HUNTERS[G.hunter].cd
+say(G, "power", { n = n, x = p.x, z = p.z })
+if (G.hunter == "warden") then
+G.reveal = 5
+else
+if (G.hunter == "hound") then
+p.dash = 0.62
+else
+if (G.hunter == "mimic") then
+p.hide = 9
+else
+do local _a20, _i20 = G.p, -1
+while true do _i20 += 1 if _i20 >= _a20.n then break end
+local o = _a20[_i20]
+if (((o.role == "run") and (o.st == "run")) and (dist(o, p) < 14)) then
+if _T(o.torch) then
+o.torch = false
+o.ai.seen = 1
+end
+o.dark = 4
+leave(o)
+end
+end end
+end
+end
+end
+end
+do return  end
+end
+if (k == "torch") then
+if _T(p.torch) then
+p.torch = false
+leave(p)
+say(G, "snuff", { n = n })
+else
+if (p.dark <= 0) then
+p.torch = true
+say(G, "light", { n = n })
+end
+end
+else
+if (k == "use") then
+p.use = (not not _T(v))
+local b = near(G, p)
+if (not _T(v) or not _T(b)) then
+do return  end
+end
+if (b.k == "gate") then
+local q = G.M.gates[b.i]
+local g = G.gates[b.i]
+if _some(G.p, function(o)
+return (((o.st == "run") and (math.abs((o.x - mid(q.x))) < ((T * 0.62) + R))) and (math.abs((o.z - mid(q.z))) < ((T * 0.62) + R)))
+end) then
+do return  end
+end
+g.shut = 5
+g.cd = 32
+say(G, "gate", { i = b.i, x = mid(q.x), z = mid(q.z) })
+G.noise = { x = mid(q.x), z = mid(q.z), t = G.t }
+p.use = false
+else
+if ((b.k == "rune") and (p.rune < 0)) then
+if not _T(p.torch) then
+if (p.dark > 0) then
+do return  end
+end
+p.torch = true
+say(G, "light", { n = n })
+end
+p.rune = b.i
+p.q = ask(G)
+p.lock = 0.3
+end
+end
+else
+if ((((k == "pick") and (p.rune >= 0)) and _T(p.q)) and (p.lock <= 0)) then
+if (v == p.q.g) then
+work(G, p, (1 / PICKS))
+p.lock = 0.3
+say(G, "right", { n = n })
+if (p.rune >= 0) then
+p.q = ask(G)
+end
+else
+p.lock = 1.5
+G.runes[p.rune] = math.max(0, (G.runes[p.rune] - 0.05))
+say(G, "wrong", { n = n, x = p.x, z = p.z })
+G.noise = { x = p.x, z = p.z, t = G.t }
+p.q = ask(G)
+end
+else
+if (k == "stop") then
+leave(p)
+else
+if ((k == "item") and _T(p.item)) then
+local i = p.item
+p.item = ""
+if (i == "dash") then
+p.fast = math.max(p.fast, 3)
+else
+_push(G.fx, { k = i, x = p.x, z = p.z, t = (if (i == "smoke") then 6 else 14), f = (if _T(p.f) then p.f else 0) })
+end
+say(G, "item", { n = n, i = i, x = p.x, z = p.z })
+end
+end
+end
+end
+end
+end
+work = function(G, p, k)
+local i = p.rune
+if (G.runes[i] >= 1) then
+do return leave(p) end
+end
+G.runes[i] = math.min(1, (G.runes[i] + k))
+if (G.runes[i] >= 0.9999) then
+G.runes[i] = 1
+p.did.runes += 1
+say(G, "rune", { n = p.n, i = i })
+do local _a21, _i21 = G.p, -1
+while true do _i21 += 1 if _i21 >= _a21.n then break end
+local o = _a21[_i21]
+if (o.rune == i) then
+leave(o)
+end
+end end
+if ((_filter(G.runes, function(q)
+return (q >= 1)
+end).n >= NEED) and not _T(G.power)) then
+G.power = true
+say(G, "open", {  })
+do local _a22, _i22 = G.p, -1
+while true do _i22 += 1 if _i22 >= _a22.n then break end
+local o = _a22[_i22]
+leave(o)
+end end
+end
+end
+end
+capture = function(G, h, p)
+local used = _map(_filter(G.p, function(o)
+return (o.st == "caged")
+end), function(o)
+return o.cage
+end)
+local best = -1
+local bd = 1000000000
+_forEach(G.M.cages, function(c, i)
+local d = dist(c, h)
+if (not _includes(used, i) and (d < bd)) then
+bd = d
+best = i
+end
+end)
+if (best < 0) then
+best = 0
+end
+leave(p)
+p.st = "caged"
+p.cage = best
+p.x = G.M.cages[best].x
+p.z = G.M.cages[best].z
+p.torch = false
+p.use = false
+p.hold = 0
+p.tp += 1
+h.slow = 2.2
+h.dash = 0
+h.did.caught += 1
+say(G, "caught", { n = p.n, x = h.x, z = h.z })
+end
+move = function(G, p, dx, dz, dt)
+if (p.st ~= "run") then
+p.mv = 0
+do return  end
+end
+local l = hyp(dx, dz)
+p.mv = math.min(1, l)
+if ((p.dash > 0) and (p.role == "hunt")) then
+dx = math.sin(p.a)
+dz = math.cos(p.a)
+else
+if (l < 0.05) then
+do return  end
+else
+if (l > 1) then
+dx /= l
+dz /= l
+end
+p.a = math.atan2(dx, dz)
+end
+end
+if ((p.rune >= 0) and (l > 0.35)) then
+leave(p)
+end
+local s = (speed(G, p) * dt)
+slide(G, p, (dx * s), (dz * s), (p.role == "hunt"), (if (p.role == "hunt") then 0.55 else R))
+end
+step = function(G, dt)
+if _T(G.over) then
+do return  end
+end
+G.t += dt
+G.reveal = math.max(0, (G.reveal - dt))
+do local _a23, _i23 = G.gates, -1
+while true do _i23 += 1 if _i23 >= _a23.n then break end
+local g = _a23[_i23]
+g.shut = math.max(0, (g.shut - dt))
+g.cd = math.max(0, (g.cd - dt))
+end end
+if _T(G.fx.n) then
+do local _a24, _i24 = G.fx, -1
+while true do _i24 += 1 if _i24 >= _a24.n then break end
+local f = _a24[_i24]
+f.t -= dt
+end end
+G.fx = _filter(G.fx, function(f)
+return (f.t > 0)
+end)
+end
+do local _a25, _i25 = G.p, -1
+while true do _i25 += 1 if _i25 >= _a25.n then break end
+local p = _a25[_i25]
+if (_T(p.bot) and (p.st == "run")) then
+if (p.role == "hunt") then
+hunt(G, p, dt)
+else
+flee(G, p, dt)
+end
+end
+end end
+do local _a26, _i26 = G.p, -1
+while true do _i26 += 1 if _i26 >= _a26.n then break end
+local p = _a26[_i26]
+do local _a27, _i27 = { [0] = "dark", "safe", "fast", "slow", "lock", "cd", "dash", "hide", n = 8 }, -1
+while true do _i27 += 1 if _i27 >= _a27.n then break end
+local k = _a27[_i27]
+p[k] = math.max(0, (p[k] - dt))
+end end
+if (p.st == "caged") then
+local h = hunterOf(G)
+p.cageT += (dt * (if (_T(h) and (dist(h, p) < 8)) then 0.45 else 1))
+if (p.cageT >= CAGE) then
+p.st = "out"
+p.cage = -1
+say(G, "out", { n = p.n })
+end
+continue
+end
+if (p.st ~= "run") then
+continue
+end
+if (p.role == "hunt") then
+local was = p.grab
+p.grab = math.max(0, (p.grab - dt))
+local live = ((was > 0.7) or (p.dash > 0))
+if (_T(live) and (p.slow <= 0)) then
+do local _a28, _i28 = G.p, -1
+while true do _i28 += 1 if _i28 >= _a28.n then break end
+local o = _a28[_i28]
+if (((((o.role == "run") and (o.st == "run")) and (o.safe <= 0)) and (dist(o, p) < (if (p.dash > 0) then 1.45 else (if _T(p.leap) then 3 else 1.85)))) and ((G.M.g[id(tile(o.x), tile(o.z))] == HOLE) or _T(clear(G, p.x, p.z, o.x, o.z)))) then
+local f = ((math.sin(p.a) * (o.x - p.x)) + (math.cos(p.a) * (o.z - p.z)))
+if (f > -0.3) then
+capture(G, p, o)
+break
+end
+end
+end end
+end
+continue
+end
+if not _T(p.item) then
+_forEach(G.M.drops, function(q, i)
+if ((_T(G.items[i]) and not _T(p.item)) and (hyp((q.x - p.x), (q.z - p.z)) < 1)) then
+G.items[i] = 0
+p.item = q.k
+say(G, "found", { n = p.n, i = q.k })
+end
+end)
+end
+if (p.rune >= 0) then
+if (not _T(p.torch) or (dist(p, G.M.runes[p.rune]) > 2.9)) then
+leave(p)
+else
+if _T(p.bot) then
+work(G, p, (dt / 34))
+end
+end
+end
+local b = (if _T(p.use) then near(G, p) else nil)
+if (_T(b) and (b.k == "cage")) then
+p.hold += (dt / 2.2)
+if (p.hold >= 1) then
+local o = G.p[b.i]
+p.hold = 0
+p.use = false
+o.st = "run"
+o.cage = -1
+o.safe = 3
+o.fast = 3
+o.tp += 1
+local l = _filter(_map({ [0] = { [0] = 1, 0, n = 2 }, { [0] = -1, 0, n = 2 }, { [0] = 0, 1, n = 2 }, { [0] = 0, -1, n = 2 }, n = 4 }, function(q)
+return { [0] = (tile(o.x) + q[0]), (tile(o.z) + q[1]), n = 2 }
+end), function(q)
+return (not _T(solid(G, q[0], q[1], false)))
+end)
+local q = _sort(l, function(a, c)
+return (hyp((mid(a[0]) - p.x), (mid(a[1]) - p.z)) - hyp((mid(c[0]) - p.x), (mid(c[1]) - p.z)))
+end)[0]
+if _T(q) then
+o.x = mid(q[0])
+o.z = mid(q[1])
+end
+p.did.saves += 1
+say(G, "saved", { n = o.n, by = p.n })
+end
+else
+if (_T(b) and (b.k == "exit")) then
+G.exits[b.i] = math.min(1, (G.exits[b.i] + (dt / 6)))
+p.hold = G.exits[b.i]
+if (G.exits[b.i] >= 1) then
+p.use = false
+say(G, "exit", { i = b.i })
+end
+else
+p.hold = 0
+end
+end
+do local _a29, _i29 = G.M.exits, -1
+while true do _i29 += 1 if _i29 >= _a29.n then break end
+local e = _a29[_i29]
+if ((tile(p.x) == e.tx) and (tile(p.z) == e.tz)) then
+p.st = "free"
+p.torch = false
+say(G, "free", { n = p.n })
+end
+end end
+end end
+local run = _filter(G.p, function(p)
+return (p.role == "run")
+end)
+if _every(run, function(p)
+return (p.st ~= "run")
+end) then
+do local _a30, _i30 = run, -1
+while true do _i30 += 1 if _i30 >= _a30.n then break end
+local p = _a30[_i30]
+if (p.st == "caged") then
+p.st = "out"
+end
+end end
+G.over = { free = _filter(run, function(p)
+return (p.st == "free")
+end).n, of = run.n }
+say(G, "over", {  })
+end
+if ((not _T(G.over) and _T(G.p.n)) and not _T(hunterOf(G))) then
+G.over = { free = run.n, of = run.n }
+say(G, "over", {  })
+end
+end
+field = function(G, tx, tz, hunt, touch)
+local f = _fill((W * H), -1)
+local q = { n = 0 }
+if _T(touch) then
+do local _a31, _i31 = D4, -1
+while true do _i31 += 1 if _i31 >= _a31.n then break end
+local a = _a31[_i31][0]
+local b = _a31[_i31][1]
+if not _T(solid(G, (tx + a), (tz + b), hunt)) then
+f[id((tx + a), (tz + b))] = 0
+_push(q, (tx + a), (tz + b))
+end
+end end
+else
+f[id(tx, tz)] = 0
+_push(q, tx, tz)
+end
+do
+local i = 0
+local _f32 = false
+while true do
+if _f32 then i += 2 end _f32 = true
+if not (i < q.n) then break end
+local x = q[i]
+local z = q[(i + 1)]
+local d = f[id(x, z)]
+do local _a33, _i33 = D4, -1
+while true do _i33 += 1 if _i33 >= _a33.n then break end
+local a = _a33[_i33][0]
+local b = _a33[_i33][1]
+local X = (x + a)
+local Z = (z + b)
+if ((((((X >= 0) and (Z >= 0)) and (X < W)) and (Z < H)) and (f[id(X, Z)] < 0)) and not _T(solid(G, X, Z, hunt))) then
+f[id(X, Z)] = (d + 1)
+_push(q, X, Z)
+end
+end end
+end
+end
+do return f end
+end
+follow = function(G, p, f, dt)
+local hu = (p.role == "hunt")
+local x = tile(p.x)
+local z = tile(p.z)
+local d = f[id(x, z)]
+if (d < 0) then
+move(G, p, (mid(x) - p.x), (mid(z) - p.z), dt)
+do return false end
+end
+if (d == 0) then
+local ex = (mid(x) - p.x)
+local ez = (mid(z) - p.z)
+if (hyp(ex, ez) < 0.25) then
+p.mv = 0
+do return true end
+end
+move(G, p, (ex * 4), (ez * 4), dt)
+do return false end
+end
+local gx = mid(x)
+local gz = mid(z)
+do
+local i = 0
+local _f34 = false
+while true do
+if _f34 then i += 1 end _f34 = true
+if not ((i < 7) and (d > 0)) then break end
+local ok = 0
+do local _a35, _i35 = D4, -1
+while true do _i35 += 1 if _i35 >= _a35.n then break end
+local a = _a35[_i35][0]
+local b = _a35[_i35][1]
+if (f[id((x + a), (z + b))] == (d - 1)) then
+x += a
+z += b
+d -= 1
+ok = 1
+break
+end
+end end
+if not _T(ok) then
+break
+end
+if ((i == 0) or _T(free(G, p.x, p.z, mid(x), mid(z), hu))) then
+gx = mid(x)
+gz = mid(z)
+else
+break
+end
+end
+end
+if not _T(free(G, p.x, p.z, gx, gz, hu)) then
+local cx = mid(tile(p.x))
+local cz = mid(tile(p.z))
+if ((hyp((cx - p.x), (cz - p.z)) > 0.15) and not _T(p.ai.cut)) then
+p.ai.cut = 1
+end
+if _T(p.ai.cut) then
+if (hyp((cx - p.x), (cz - p.z)) < 0.15) then
+p.ai.cut = 0
+else
+gx = cx
+gz = cz
+end
+end
+else
+p.ai.cut = 0
+end
+local ex = (gx - p.x)
+local ez = (gz - p.z)
+local l = (if _T(hyp(ex, ez)) then hyp(ex, ez) else 1)
+move(G, p, (ex / l), (ez / l), dt)
+do return false end
+end
+flee = function(G, p, dt)
+local a = p.ai
+local h = hunterOf(G)
+local d = dist(p, h)
+local sees = clear(G, p.x, p.z, h.x, h.z)
+local danger = (((h.slow <= 0) and ((h.hide <= 0) or (d < 2))) and ((d < 5) or (if _T(sees) then (d < 12) else sees)))
+a.t -= dt
+p.use = false
+if _T(danger) then
+a.run = 1.6
+end
+a.run = math.max(0, ((if _T(a.run) then a.run else 0) - dt))
+if (a.run > 0) then
+if (((_T(danger) and _T(p.item)) and (G.r() < (dt * 1.5))) and _T((if (p.item == "decoy") then ((not _T(sees)) or (d > 7)) else (d < 6)))) then
+act(G, p.n, "item")
+end
+leave(p)
+if (_T(p.torch) and (not _T(sees) or (d > 6))) then
+act(G, p.n, "torch")
+end
+if ((d < 7) and not _T(a.drop)) then
+local b = near(G, p)
+if (_T(b) and (b.k == "gate")) then
+local q = G.M.gates[b.i]
+local x = mid(q.x)
+local z = mid(q.z)
+if (((hyp((h.x - x), (h.z - z)) > 1.8) and ((((h.x - x) * (p.x - x)) + ((h.z - z) * (p.z - z))) < 0)) and (G.r() < 0.06)) then
+act(G, p.n, "use", true)
+p.use = false
+end
+end
+end
+if ((a.t <= 0) or not _T(a.f)) then
+a.t = 0.45
+local hf = field(G, tile(h.x), tile(h.z), true)
+local mf = field(G, tile(p.x), tile(p.z), false)
+local best = -1000000000
+local bx = 0
+local bz = 0
+for z = 0, _ceil1(H) do
+for x = 0, _ceil1(W) do
+local m = mf[id(x, z)]
+local q = (if (hf[id(x, z)] < 0) then 40 else hf[id(x, z)])
+if (((m < 1) or (m > 16)) or ((q - m) < 1)) then
+continue
+end
+local s = ((q - (m * 0.55)) + (G.r() * 2))
+if (G.M.g[id(x, z)] == HOLE) then
+continue
+end
+if (s > best) then
+best = s
+bx = x
+bz = z
+end
+end
+end
+a.f = (if (best > -100000000) then field(G, bx, bz, false) else nil)
+end
+if (_T(a.f) and _T(follow(G, p, a.f, dt))) then
+a.t = 0
+else
+if not _T(a.f) then
+local l = (if _T(d) then d else 1)
+move(G, p, ((p.x - h.x) / l), ((p.z - h.z) / l), dt)
+end
+end
+a.job = nil
+do return  end
+end
+if ((not _T(p.torch) and (p.dark <= 0)) and (d > 9)) then
+act(G, p.n, "torch")
+end
+if ((_T(a.job) and (a.job.k == "rune")) and ((G.runes[a.job.i] >= 1) or _T(G.power))) then
+a.job = nil
+end
+if ((_T(a.job) and (a.job.k == "cage")) and (G.p[a.job.i].st ~= "caged")) then
+a.job = nil
+end
+if (not _T(a.job) or (a.t <= 0)) then
+a.t = (1.5 + G.r())
+local mates = _filter(G.p, function(o)
+return (((o.role == "run") and (o.st == "run")) and (o ~= p))
+end)
+local stuck = _filter(G.p, function(o)
+return (((o.st == "caged") and (dist(h, o) > 9)) and (not _some(mates, function(m)
+return (if ((_T(m.ai.job) and (m.ai.job.k == "cage")) and (m.ai.job.i == o.n)) then (dist(m, o) < dist(p, o)) else (if (_T(m.ai.job) and (m.ai.job.k == "cage")) then (m.ai.job.i == o.n) else (if _T(m.ai.job) then (m.ai.job.k == "cage") else m.ai.job)))
+end)))
+end)
+local job = nil
+if _T(stuck.n) then
+local o = _sort(stuck, function(x, y)
+return (dist(p, x) - dist(p, y))
+end)[0]
+if (((dist(p, o) / 5) + o.cageT) < (CAGE + 4)) then
+job = { k = "cage", i = o.n, x = o.x, z = o.z }
+end
+end
+if (not _T(job) and _T(G.power)) then
+local e = _sort(_map(G.M.exits, function(q, i)
+return { k = "exit", i = i, x = q.x, z = q.z, q = q }
+end), function(x, y)
+return (((dist(p, x) - (dist(h, x) * 0.5)) - (G.exits[x.i] * 9)) - ((dist(p, y) - (dist(h, y) * 0.5)) - (G.exits[y.i] * 9)))
+end)[0]
+job = e
+end
+if not _T(job) then
+if (_T(a.job) and (a.job.k == "rune")) then
+job = a.job
+else
+local l = _filter(_map(G.M.runes, function(q, i)
+return { k = "rune", i = i, x = q.x, z = q.z, s = ((((dist(p, q) + (_filter(mates, function(m)
+return (if (_T(m.ai.job) and (m.ai.job.k == "rune")) then (m.ai.job.i == i) else (if _T(m.ai.job) then (m.ai.job.k == "rune") else m.ai.job))
+end).n * 16)) - (dist(h, q) * 0.45)) - (G.runes[i] * 14)) + (G.r() * 6)) }
+end), function(q)
+return (G.runes[q.i] < 1)
+end)
+job = _sort(l, function(x, y)
+return (x.s - y.s)
+end)[0]
+end
+end
+if (_T(job) and (((not _T(a.job) or (job.k ~= a.job.k)) or (job.i ~= a.job.i)) or not _T(a.f))) then
+a.job = job
+a.f = nil
+end
+end
+local j = a.job
+if not _T(j) then
+do return  end
+end
+if (not _T(a.f) or (a.gt < G.t)) then
+a.gt = (G.t + 1.2)
+local open = ((j.k == "exit") and (G.exits[j.i] >= 1))
+a.f = field(G, tile(j.x), tile(j.z), false, (not _T(open)))
+end
+if (p.rune >= 0) then
+do return  end
+end
+if _T(follow(G, p, a.f, dt)) then
+p.a = math.atan2((j.x - p.x), (j.z - p.z))
+if (j.k == "rune") then
+act(G, p.n, "use", true)
+end
+p.use = true
+end
+end
+hunt = function(G, p, dt)
+local a = p.ai
+local I = HUNTERS[G.hunter]
+a.t -= dt
+if (p.slow > 0) then
+do return  end
+end
+local best = nil
+local bd = 1000000000
+do local _a36, _i36 = G.p, -1
+while true do _i36 += 1 if _i36 >= _a36.n then break end
+local o = _a36[_i36]
+if ((((o.role == "run") and (o.st == "run")) and (o.safe <= 0)) and not ((a.skip == o.n) and (G.t < a.skipT))) then
+local d = dist(o, p)
+local see = (if _T(o.torch) then (I.see * (0.72 + (math.min(6, G.level) * 0.06))) else (5 + (math.min(6, G.level) * 0.3)))
+if (((d < see) and ((d < 2.2) or _T(spots(G, p, o.x, o.z)))) or (((G.reveal > 0) and _T(o.torch)) and (d < 30))) then
+local w = (d + (if (a.who == o.n) then -4 else 0))
+if (w < bd) then
+bd = w
+best = o
+end
+end
+end
+end end
+do local _a37, _i37 = G.fx, -1
+while true do _i37 += 1 if _i37 >= _a37.n then break end
+local f = _a37[_i37]
+if (f.k == "decoy") then
+local d = hyp((f.x - p.x), (f.z - p.z))
+if (d < 1.7) then
+f.t = 0
+say(G, "fooled", { x = f.x, z = f.z })
+a.seen = nil
+else
+if ((((d < I.see) and (d < bd)) and ((not _T(best) or _T(best.torch)) or (bd > 5))) and _T(spots(G, p, f.x, f.z))) then
+if (not _T(a.fake) or (a.ft < G.t)) then
+a.ft = (G.t + 0.5)
+a.fake = field(G, tile(f.x), tile(f.z), true)
+end
+follow(G, p, a.fake, dt)
+a.goal = nil
+do return  end
+end
+end
+end
+end end
+if ((G.hunter == "mimic") and (p.hide > 0)) then
+if ((_T(best) and (dist(best, p) < 2.8)) and (p.grab <= 0)) then
+p.a = math.atan2((best.x - p.x), (best.z - p.z))
+act(G, p.n, "grab")
+end
+p.mv = 0
+do return  end
+end
+if _T(best) then
+a.who = best.n
+a.seen = { x = best.x, z = best.z }
+a.lost = 0
+local d = dist(best, p)
+local here = field(G, tile(best.x), tile(best.z), true)[id(tile(p.x), tile(p.z))]
+a.stall = (if ((d < 6) and ((here < 0) or ((here * T) > ((d * 2.5) + 4)))) then ((if _T(a.stall) then a.stall else 0) + dt) else 0)
+if (a.stall > 1.6) then
+a.stall = 0
+a.skip = best.n
+a.skipT = (G.t + 7)
+a.seen = nil
+a.go = nil
+a.who = nil
+a.goal = nil
+a.f = nil
+do return  end
+end
+if ((d < 1.75) and (p.grab <= 0)) then
+p.a = math.atan2((best.x - p.x), (best.z - p.z))
+act(G, p.n, "grab")
+end
+if ((p.cd <= 0) and _T((if (G.hunter == "hound") then (((d < 6.5) and (d > 2.5)) and free(G, p.x, p.z, best.x, best.z, true)) else (if (G.hunter == "moth") then (if ((d < 9) and _T(best.torch)) then (G.r() < dt) else ((d < 9) and best.torch)) else false)))) then
+p.a = math.atan2((best.x - p.x), (best.z - p.z))
+act(G, p.n, "power")
+end
+if ((d < 5) and _T(free(G, p.x, p.z, best.x, best.z, true))) then
+move(G, p, (best.x - p.x), (best.z - p.z), dt)
+a.f = nil
+do return  end
+end
+if ((a.t <= 0) or not _T(a.f)) then
+a.t = 0.3
+local f = field(G, tile(best.x), tile(best.z), true)
+a.f = (if (f[id(tile(p.x), tile(p.z))] < 0) then a.f else f)
+end
+if _T(a.f) then
+follow(G, p, a.f, dt)
+end
+a.goal = nil
+do return  end
+end
+if _T(a.seen) then
+a.lost += dt
+if (a.lost < 5) then
+if not _T(a.go) then
+a.go = field(G, tile(a.seen.x), tile(a.seen.z), true)
+end
+if not _T(follow(G, p, a.go, dt)) then
+do return  end
+end
+end
+a.seen = nil
+a.go = nil
+a.who = nil
+a.goal = nil
+end
+if ((G.hunter == "warden") and (p.cd <= 0)) then
+act(G, p.n, "power")
+end
+if (_T(G.noise) and ((G.t - G.noise.t) < 2)) then
+a.goal = field(G, tile(G.noise.x), tile(G.noise.z), true)
+G.noise = nil
+a["until"] = (G.t + 12)
+end
+if (not _T(a.goal) or (G.t > a["until"])) then
+local l = _join(_filter(G.M.runes, function(q, i)
+return ((G.runes[i] < 1) and (not _T(G.power)))
+end), (if _T(G.power) then G.M.exits else { n = 0 }), (if (G.r() < 0.3) then G.M.cages else { n = 0 }))
+local o = l[_trunc((G.r() * l.n))]
+a.goal = field(G, tile(o.x), tile(o.z), true, true)
+a["until"] = (G.t + 14)
+end
+if _T(follow(G, p, a.goal, dt)) then
+if ((G.hunter == "mimic") and (p.cd <= 0)) then
+if (G.r() < 0.35) then
+act(G, p.n, "power")
+p.hide = 5.5
+a.goal = nil
+do return  end
+end
+p.cd = 6
+end
+a.wait = ((if _T(a.wait) then a.wait else 0) + dt)
+p.a += (dt * 2.2)
+if (a.wait > 1.1) then
+a.wait = 0
+a.goal = nil
+end
+end
+end
+C = {  }
+T = 2.2
+RW = 5
+RH = 4
+W = ((RW * 6) + 1)
+H = ((RH * 6) + 1)
+WALL = 1
+HOLE = 2
+GATE = 3
+SOLID = 4
+EXIT = 5
+SP = { run = 5, boost = 6.6 }
+NEED = 5
+PICKS = 12
+CAGE = 45
+R = 0.42
+HUNTERS = { warden = { n = "The Warden", sp = 5.5, see = 22, p = "BELL", cd = 24, d = "Rings a bell that shows every lit torch through the walls" }, hound = { n = "The Hound", sp = 5.6, see = 17, p = "POUNCE", cd = 11, d = "The fastest one. Leaps forward and grabs whoever it hits" }, moth = { n = "The Moth", sp = 5.35, see = 27, p = "GUST", cd = 20, d = "Sees light from far away, and blows out every torch near it" }, mimic = { n = "The Mimic", sp = 5.6, see = 23, p = "HIDE", cd = 15, d = "Turns into a treasure chest and waits. Grabs from further away when it jumps out" } }
+ITEMS = { smoke = "A cloud the hunter can't see through, and it slows it down", decoy = "Drops a torch that keeps burning, to fool the hunter", dash = "Run much faster for 3 seconds" }
+KINDS = { [0] = "smoke", "decoy", "dash", n = 3 }
+THEMES = 4
+id = function(x, z)
+return ((z * W) + x)
+end
+mid = function(q)
+return ((q + 0.5) * T)
+end
+tile = function(v)
+return math.floor((v / T))
+end
+hyp = _hypot
+say = function(G, k, o)
+return _push(G.ev, _merge(o, { k = k }))
+end
+smoky = function(G, x, z)
+return _some(G.fx, function(f)
+return ((f.k == "smoke") and (hyp((f.x - x), (f.z - z)) < 3.4))
+end)
+end
+spots = function(G, h, x, z)
+return (if _T(clear(G, h.x, h.z, x, z)) then (not _some(G.fx, function(f)
+if (f.k ~= "smoke") then
+do return false end
+end
+local dx = (x - h.x)
+local dz = (z - h.z)
+local l = (if _T(((dx * dx) + (dz * dz))) then ((dx * dx) + (dz * dz)) else 1)
+local t = math.max(0, math.min(1, ((((f.x - h.x) * dx) + ((f.z - h.z) * dz)) / l)))
+do return (hyp(((h.x + (dx * t)) - f.x), ((h.z + (dz * t)) - f.z)) < 2.7) end
+end)) else clear(G, h.x, h.z, x, z))
+end
+speed = function(G, p)
+if (p.role == "hunt") then
+local h = HUNTERS[G.hunter]
+if (p.hide > 0) then
+do return 1.6 end
+end
+local fog = (if _T(smoky(G, p.x, p.z)) then 0.5 else 1)
+do return (fog * (if (p.dash > 0) then 12.5 else (if (p.slow > 0) then (if (G.t < 6) then 0 else 2.2) else ((h.sp * (if _T(p.bot) then (0.93 + (math.min(6, G.level) * 0.015)) else 1)) * (if (G.t > 240) then 1.08 else 1))))) end
+end
+do return (if (p.fast > 0) then SP.boost else SP.run) end
+end
+hunterOf = function(G)
+return _find(G.p, function(p)
+return (p.role == "hunt")
+end)
+end
+dist = function(a, b)
+return hyp((a.x - b.x), (a.z - b.z))
+end
+ask = function(G)
+local o = { n = 0 }
+while (o.n < 4) do
+local k = _trunc((G.r() * 12))
+if not _includes(o, k) then
+_push(o, k)
+end
+end
+do return { g = o[_trunc((G.r() * 4))], o = o } end
+end
+leave = function(p)
+p.rune = -1
+p.q = nil
+end
+D4 = { [0] = { [0] = 1, 0, n = 2 }, { [0] = -1, 0, n = 2 }, { [0] = 0, 1, n = 2 }, { [0] = 0, -1, n = 2 }, n = 4 }
+free = function(G, ax, az, bx, bz, hunt)
+local d = hyp((bx - ax), (bz - az))
+local n = math.ceil((d / 0.4))
+local r = (if _T(hunt) then 0.6 else 0.48)
+for i = 0, n do
+local x = (ax + (((bx - ax) * i) / n))
+local z = (az + (((bz - az) * i) / n))
+do local _a38, _i38 = { [0] = { [0] = r, r, n = 2 }, { [0] = -r, r, n = 2 }, { [0] = r, -r, n = 2 }, { [0] = -r, -r, n = 2 }, n = 4 }, -1
+while true do _i38 += 1 if _i38 >= _a38.n then break end
+local a = _a38[_i38][0]
+local b = _a38[_i38][1]
+if _T(solid(G, tile((x + a)), tile((z + b)), hunt)) then
+do return false end
+end
+end end
+end
+do return true end
+end
+C.ITEMS = ITEMS
+C.THEMES = THEMES
+C.smoky = smoky
+C.spots = spots
+C.T = T
+C.W = W
+C.H = H
+C.R = R
+C.NEED = NEED
+C.PICKS = PICKS
+C.CAGE = CAGE
+C.HUNTERS = HUNTERS
+C.SP = SP
+C.WALL = WALL
+C.HOLE = HOLE
+C.GATE = GATE
+C.SOLID = SOLID
+C.EXIT = EXIT
+C.id = id
+C.mid = mid
+C.tile = tile
+C.dungeon = dungeon
+C.round = round
+C.act = act
+C.step = step
+C.move = move
+C.near = near
+C.clear = clear
+C.solid = solid
+C.slide = slide
+C.speed = speed
+C.field = field
+C.hunterOf = hunterOf
+C.dist = dist
+C.leave = leave
+return C
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000006"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Numbers and words both sides need
+local rgb = Color3.fromRGB
+return {
+	K = 3.2, -- studs for one metre
+	AT = Vector3.new(591, 300, -88), -- the corner of the dungeon
+	SEATS = 5, WAIT = 14,
+	NAMES = { "Pip", "Moss", "Rook", "Fig", "Wren", "Bram", "Nell", "Odo" },
+	GLYPHS = { "🌙", "⭐", "🔥", "💧", "⚡", "🍀", "👁️", "🔑", "💀", "🍄", "🐍", "👑" },
+	HUNTER = {
+		warden = { icon = "🔔", tip = "Its bell shows every lit torch. Put yours out when it rings", you = "BELL shows every lit torch for 5 seconds" },
+		hound = { icon = "🐺", tip = "It leaps in a straight line. Turn a corner", you = "POUNCE leaps forward and grabs whoever you hit" },
+		moth = { icon = "🦋", tip = "It sees torches from far away and blows them out", you = "GUST blows out every torch near you" },
+		mimic = { icon = "📦", tip = "A treasure chest that wasn't there before? Stay away", you = "HIDE turns you into a chest. GRAB to jump out" },
+	},
+	ITEM = { smoke = { "💨", "SMOKE" }, decoy = { "🕯️", "DECOY" }, dash = { "👟", "DASH" } },
+	-- name, escapes needed, flame, its middle
+	FLAMES = {
+		{ "Ember", 0, rgb(255, 150, 50), rgb(255, 230, 150) }, { "Frost", 1, rgb(80, 180, 255), rgb(220, 245, 255) }, { "Slime", 3, rgb(90, 235, 90), rgb(225, 255, 190) }, { "Candy", 6, rgb(255, 110, 190), rgb(255, 225, 240) },
+		{ "Violet", 10, rgb(165, 100, 255), rgb(235, 215, 255) }, { "Ghost", 15, rgb(225, 235, 255), rgb(255, 255, 255) }, { "Blood", 25, rgb(255, 45, 45), rgb(255, 170, 140) }, { "Rainbow", 40, rgb(255, 150, 50), rgb(255, 255, 255) },
+	},
+	-- wall, wall top, floor, low things, light in the air
+	LOOK = {
+		[0] = { "5f586e", "4a4458", "4b4656", "6b6577", rgb(34, 30, 50) }, { "55707f", "415766", "3d4f5c", "7893a3", rgb(24, 38, 54) },
+		{ "54664f", "3f4f3d", "424a38", "6c7f62", rgb(26, 40, 28) }, { "74514a", "573a36", "4c3a38", "8a6259", rgb(50, 26, 22) },
+	},
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Dungeon</string><ProtectedString name="Source"><![CDATA[-- Builds the dungeon on this screen from the seed. Everybody gets the same one.
+local Kit, Models, Data, C = require(script.Parent.Kit), require(script.Parent.Models), require(script.Parent.Data), require(script.Parent.Core)
+local K, AT = Data.K, Data.AT
+local S = C.T * K -- one tile in studs
+local HIGH = 12
+local M = { S = S }
+function M.pos(x, z, y) return AT + Vector3.new(x * K, y or 0, z * K) end
+local function fire(parent, col, core, size, range, bright)
+	local f = Instance.new("Fire") f.Size, f.Heat, f.Color, f.SecondaryColor, f.Parent = size, 6, col, core, parent
+	local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness, l.Parent = col, range, bright, parent
+	return f, l
+end
+M.fire = fire
+function M.build(seed, hunting)
+	local D = C.dungeon(seed)
+	local L = Data.LOOK[D.theme]
+	local dir = Instance.new("Folder")
+	dir.Name = "Arena1"
+	local W = { D = D, dir = dir, gates = {}, runes = {}, cages = {}, exits = {}, drops = {}, air = L[5] }
+	local function box(cx, cy, cz, w, h, d, col, mat, ghost)
+		local p = Instance.new("Part")
+		p.Anchored, p.Size, p.CFrame, p.Color, p.Material = true, Vector3.new(w, h, d), CFrame.new(AT + Vector3.new(cx, cy, cz)), Color3.fromHex(col), mat
+		p.TopSurface, p.BottomSurface, p.CanTouch = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth, false
+		if ghost then p.Transparency, p.CastShadow = 1, false end
+		p.Parent = dir
+		return p
+	end
+	local function thing(name, x, z, turn, solid) return Kit.static(Models.THINGS[name], CFrame.new(M.pos(x, z)) * CFrame.Angles(0, turn or 0, 0), K, dir, solid) end
+	local TW, TH = C.W, C.H
+	box(TW * S / 2, -2, TH * S / 2, TW * S + 40, 4, TH * S + 40, L[3], Enum.Material.Cobblestone)
+	-- walls: as few big blocks as possible
+	local done = {}
+	local function wall(x, z) return x < TW and z < TH and not done[z * TW + x] and D.g[C.id(x, z)] == C.WALL end
+	for z = 0, TH - 1 do for x = 0, TW - 1 do if wall(x, z) then
+		local w, h = 1, 1
+		while wall(x + w, z) do w += 1 end
+		if w == 1 then while wall(x, z + h) and not wall(x + 1, z + h) do h += 1 end end
+		for b = 0, h - 1 do for a = 0, w - 1 do done[(z + b) * TW + x + a] = true end end
+		local cx, cz = (x + w / 2) * S, (z + h / 2) * S
+		box(cx, HIGH / 2, cz, w * S, HIGH, h * S, L[1], Enum.Material.Brick)
+		box(cx, HIGH + 0.35, cz, w * S + 0.5, 0.7, h * S + 0.5, L[2], Enum.Material.Slate)
+		box(cx, 0.5, cz, w * S + 0.4, 1, h * S + 0.4, L[2], Enum.Material.Slate).CanCollide = false
+	end end end
+	local function each(l, f) for i = 0, l.n - 1 do f(l[i], i + 1) end end
+	local mid = function(v) return (v + 0.5) * S end
+	each(D.holes, function(q)
+		thing("hole", C.mid(q.x), C.mid(q.z), math.atan2(q.dx, q.dz))
+		box(mid(q.x), HIGH / 2, mid(q.z), S, HIGH, S, L[1], Enum.Material.Brick, true).CanCollide = hunting == true
+	end)
+	each(D.gates, function(q, i)
+		local a = math.atan2(q.dx, q.dz)
+		thing("lintel", C.mid(q.x), C.mid(q.z), a)
+		local m = thing("gate", C.mid(q.x), C.mid(q.z), a)
+		m:PivotTo(m:GetPivot() + Vector3.new(0, 9, 0))
+		local b = box(mid(q.x), HIGH / 2, mid(q.z), S, HIGH, S, L[1], Enum.Material.Metal, true)
+		b.CanCollide = false
+		W.gates[i] = { m = m, b = b, up = 9, x = C.mid(q.x), z = C.mid(q.z) }
+	end)
+	each(D.exits, function(q, i)
+		local a = math.atan2(-q.dx, -q.dz)
+		thing("exitFrame", q.x, q.z, a)
+		local m = thing("exit", q.x, q.z, a)
+		local b = box(q.x * K, HIGH / 2, q.z * K, S, HIGH, S, L[1], Enum.Material.Wood, true)
+		local lamp = box(q.x * K - q.dx * S * 0.7, 9, q.z * K - q.dz * S * 0.7, 1, 1, 1, "5dff9a", Enum.Material.Neon, true) lamp.CanCollide = false
+		local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness, l.Enabled, l.Parent = Color3.fromRGB(93, 255, 154), 30, 2.4, false, lamp
+		W.exits[i] = { m = m, b = b, up = 0, lamp = lamp, light = l, x = q.x, z = q.z }
+	end)
+	each(D.runes, function(q, i)
+		thing("rune", q.x, q.z)
+		box(q.x * K, 2, q.z * K, S * 0.98, 5, S * 0.98, L[1], Enum.Material.Slate, true)
+		local o = box(q.x * K, 4.4, q.z * K, 1.5, 1.5, 1.7, "5a6cff", Enum.Material.Neon) o.CanCollide = false
+		local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness, l.Parent = Color3.fromRGB(110, 130, 255), 14, 0.9, o
+		W.runes[i] = { o = o, light = l, x = q.x, z = q.z }
+	end)
+	each(D.cages, function(q, i)
+		thing("cage", q.x, q.z)
+		local b = box(q.x * K, 2, q.z * K, S * 0.98, 5, S * 0.98, L[1], Enum.Material.Metal, true)
+		W.cages[i] = { x = q.x, z = q.z, b = b }
+	end)
+	each(D.props, function(q)
+		thing("p" .. q.k, C.mid(q.x), C.mid(q.z), q.a)
+		box(mid(q.x), 2, mid(q.z), S * 0.94, 5, S * 0.94, L[1], Enum.Material.Wood, true)
+	end)
+	each(D.lamps, function(q)
+		if D.g[C.id(q.q.x, q.q.z)] == C.SOLID then return end
+		thing("lamp", q.x, q.z)
+		local b = box(q.x * K, 2.8 * K, q.z * K, 0.4, 0.4, 0.4, "ffb35c", Enum.Material.Neon) b.CanCollide = false
+		fire(b, Color3.fromRGB(255, 160, 80), Color3.fromRGB(255, 230, 170), 3, 24, 1)
+	end)
+	each(D.drops, function(q, i)
+		local m = thing(q.k, q.x, q.z)
+		local b = box(q.x * K, 2, q.z * K, 0.4, 0.4, 0.4, "ffffff", Enum.Material.Neon, true) b.CanCollide = false
+		local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness, l.Parent = q.k == "dash" and Color3.fromRGB(92, 255, 154) or q.k == "decoy" and Color3.fromRGB(255, 170, 80) or Color3.fromRGB(190, 205, 225), 9, 1.2, b
+		W.drops[i] = { m = m, b = b }
+	end)
+	local r = Random.new(seed)
+	each(D.rooms, function(q) if r:NextNumber() < 0.45 then local x, z = q.x + r:NextInteger(-2, 2), q.z + r:NextInteger(-2, 2) if D.g[C.id(x, z)] == 0 then thing("bones", C.mid(x) + 0.5, C.mid(z) + 0.4, r:NextNumber() * 6) end end end)
+	dir.Parent = workspace
+	return W
+end
+return M
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">Figure</string><ProtectedString name="Source"><![CDATA[-- The hunters and the hooded runaways: bodies made from simple shapes, moved piece by piece on each screen
+local Kit, Models, Data = require(script.Parent.Kit), require(script.Parent.Models), require(script.Parent.Data)
+local K = Data.K
+local M = {}
+local A = CFrame.Angles
+local function at(x, y, z) return CFrame.new(x * K, y * K, z * K) end
+local function paint(list, a, b) local o = {} for i, q in ipairs(list) do q = table.clone(q) if q[8] == "COAT_A" then q[8] = a elseif q[8] == "COAT_B" then q[8] = b end o[i] = q end return o end
+function M.new(kind, coat, parent) -- kind: a hunter, or nil for a runaway
+	local f = { kind = kind, ph = (coat or 0) * 1.7, mv = 0, low = 0, hid = 0, groups = {}, model = Instance.new("Model"), t = 0 }
+	f.model.Name = kind or "Runaway"
+	local function group(list, k, glow)
+		local g = { p = {}, o = {} }
+		for _, q in ipairs(list or {}) do Kit.shape(q, k or K, function(p, off)
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			if glow then p.Material = Enum.Material.Neon end
+			p.Parent = f.model
+			table.insert(g.p, p) table.insert(g.o, off)
+		end) end
+		table.insert(f.groups, g)
+		return g
+	end
+	if kind then
+		local P = Models.HUNT[kind]
+		f.P, f.hip = P, P.hip
+		f.legAt = P.four and { { -1, 0.5 }, { 1, 0.5 }, { -1, -0.6 }, { 1, -0.6 } } or P.float and { { 0, 0 } } or { { -1, 0 }, { 1, 0 } }
+		f.legs = {} for i in ipairs(f.legAt) do f.legs[i] = group(P.leg) end
+		f.body, f.head, f.glow = group(P.body), group(P.head), group(P.glow, K, true)
+		if P.arm then f.arms = { group(P.arm), group(P.arm) } end
+		if P.wing then f.wings = { group(P.wing), group(P.wing) } end
+	else
+		local c = Models.COATS[(coat or 0) % 8 + 1]
+		local R, k = Models.runner, K * 1.12
+		f.hip, f.s = 0.46, 1.12
+		f.legs = { group(R.leg, k), group(R.leg, k) }
+		f.body, f.head = group(paint(R.body, c[1]:gsub("#", ""), (c[2]:gsub("#", ""))), k), group(paint(R.head, c[1]:gsub("#", ""), nil), k)
+		f.arms = { group(paint(R.arm, c[1]:gsub("#", ""), nil), k), group(paint(R.arm, c[1]:gsub("#", ""), nil), k) }
+		f.torch = group(R.torch, k)
+	end
+	f.root = Instance.new("Part") -- what the camera, the light and the name hold on to
+	f.root.Size, f.root.Transparency, f.root.Anchored, f.root.CanCollide, f.root.CanQuery, f.root.CanTouch, f.root.Name = Vector3.new(1, 1, 1), 1, true, false, false, false, "Middle"
+	f.root.Parent = f.model
+	f.fire = f.root:Clone() f.fire.Name = "Flame" f.fire.Size = Vector3.new(0.6, 0.6, 0.6) f.fire.Parent = f.model
+	f.model.Parent = parent
+	return f
+end
+local parts, frames = {}, {}
+local function set(g, cf) for i, p in ipairs(g.p) do table.insert(parts, p) table.insert(frames, cf * g.o[i]) end end
+-- cf: where its feet are and which way it faces. p: { mv, grab, dash, hide, busy, torch, caged, low }
+function M.pose(f, cf, p, dt)
+	f.t += dt
+	local t = f.t
+	f.mv += ((p.mv or 0) - f.mv) * math.min(1, dt * 10)
+	local mv = f.mv
+	f.ph += dt * (f.kind and 7.5 or 11) * mv
+	local k = f.ph
+	local s = math.sin(k)
+	if not f.kind then
+		local z = f.s
+		f.low += ((p.low and 1 or 0) - f.low) * math.min(1, dt * 12)
+		local low = f.low
+		set(f.legs[1], cf * at(-0.16 * z, 0.48 * z, 0) * A(s * 0.8 * mv, 0, 0)) set(f.legs[2], cf * at(0.16 * z, 0.48 * z, 0) * A(-s * 0.8 * mv, 0, 0))
+		local body = cf * at(0, (f.hip + math.abs(math.cos(k)) * 0.05 * mv - low * 0.2) * z, 0) * A(mv * 0.13 + low * 0.9 + (p.busy and 0.12 or 0), 0, 0)
+		set(f.body, body * at(0, 0.06 * z, 0)) set(f.head, body * at(0, 0.72 * z, 0) * A(-low * 0.7, math.sin(t * 1.1 + f.ph * 0.1) * 0.2 * (1 - mv), 0))
+		set(f.arms[1], body * at(-0.37 * z, 0.62 * z, 0) * A(p.busy and -1.3 + math.sin(t * 9) * 0.2 or p.caged and -2.5 + math.sin(t * 13) * 0.12 or -s * 0.8 * mv, 0, 0))
+		local arm = body * at(0.37 * z, 0.62 * z, 0) * A(p.torch and -1.55 + math.sin(k * 2) * 0.05 * mv or p.caged and -2.5 - math.sin(t * 13) * 0.12 or s * 0.8 * mv, 0, p.torch and 0.12 or 0)
+		set(f.arms[2], arm)
+		local tor = arm * at(0, -0.42 * z, 0.05 * z) * A(p.torch and 1.5 or 0.2, 0, 0)
+		set(f.torch, tor)
+		table.insert(parts, f.fire) table.insert(frames, tor * at(0, 0.58 * z, 0))
+		table.insert(parts, f.root) table.insert(frames, cf * at(0, 0.9, 0))
+	else
+		local P, n = f.P, f.kind
+		local by, bx, hx, hy, hz, headY, headZ = f.hip, 0, 0, 0, 0, 1.16, 0.06
+		local lift, hideLegs = 0, false
+		if n == "hound" then
+			headY, headZ = 0.62, 0.8
+			by = f.hip + math.abs(math.sin(k * 1.3)) * 0.12 * mv + math.sin(t * 2) * 0.02
+			bx = math.sin(k * 1.3) * 0.08 * mv - (p.dash and 0.3 or 0)
+			hy, hx = math.sin(t * 1.3) * 0.25 * (1 - mv), p.grab and -0.5 or 0.05
+		elseif n == "moth" then headY = 1.12 by = f.hip + 0.14 + math.sin(t * 2.2) * 0.1 lift = by - f.hip bx = mv * 0.16 hz = math.sin(t * 0.9) * 0.14
+		elseif n == "mimic" then
+			headY, headZ = 0.7, -0.42
+			f.hid += ((p.hide and 1 or 0) - f.hid) * math.min(1, dt * 12)
+			local o = 1 - f.hid
+			hideLegs = f.hid > 0.6
+			by = (f.hip + math.abs(math.cos(k)) * 0.1 * mv) * o + 0.01
+			hx = -(p.grab and 1.25 or 0.5 + math.abs(math.sin(k)) * 0.35 * mv + math.sin(t * 2) * 0.06) * o
+		else by = f.hip + math.abs(math.cos(k)) * 0.05 * mv bx = mv * 0.13 hy = math.sin(t * 0.8) * 0.3 * (1 - mv) end
+		if f.gone ~= hideLegs then
+			f.gone = hideLegs
+			for _, l in ipairs({ f.legs, f.arms or {}, { f.glow } }) do for _, g in ipairs(l) do for _, q in ipairs(g.p) do q.Transparency = hideLegs and 1 or 0 end end end
+		end
+		for i, q in ipairs(f.legAt) do
+			local turn = n == "hound" and math.sin(k * 1.3 + ((i - 1) % 3 ~= 0 and 0 or math.pi)) * 0.9 or n == "moth" and 0.16 or (i == 1 and s or -s) * 0.8
+			set(f.legs[i], cf * at(q[1] * P.gap, f.hip + lift, q[2]) * A(turn * mv, 0, 0))
+		end
+		local body = cf * at(0, by, 0) * A(bx, 0, 0)
+		set(f.body, body * at(0, 0.02, 0))
+		local head = body * at(0, headY, headZ) * A(hx, hy, hz)
+		set(f.head, head) set(f.glow, head)
+		if f.arms then
+			for i, g in ipairs(f.arms) do
+				local e = i == 1 and -1 or 1
+				local rx, rz
+				if n == "moth" then rx, rz = p.grab and -1.7 or -0.35 + math.sin(t * 1.7 + i) * 0.1, e * 0.3
+				elseif n == "mimic" then rx, rz = p.grab and -2 or (i == 1 and -s or s) * 0.5 * mv - 0.4, e * 0.5
+				else rx, rz = p.grab and -1.6 or (i == 1 and s or -s) * 0.5 * mv - 0.1, e * 0.16 end
+				set(g, body * at(e * P.reach, n == "moth" and 0.82 or n == "mimic" and 0.5 or 0.96, 0.05) * A(rx, 0, rz))
+			end
+		end
+		if f.wings then
+			local w = 0.45 + math.sin(t * (p.dash and 26 or 5 + mv * 6)) * 0.5
+			set(f.wings[1], body * at(-0.12, 0.7, -0.3) * A(0, math.pi - w, 0)) set(f.wings[2], body * at(0.12, 0.7, -0.3) * A(0, w, 0))
+		end
+		table.insert(parts, f.fire) table.insert(frames, head * at(0, 0.3, 0.3))
+		table.insert(parts, f.root) table.insert(frames, cf * at(0, P.tall * 0.6, 0))
+	end
+end
+function M.flush() -- move everything that was posed this frame in one go
+	if #parts > 0 then workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged) end
+	table.clear(parts) table.clear(frames)
+end
+return M
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
+-- One shape: { kind, x, y, z, width, height, depth, colour, turnX, turnY, turnZ, look }
+-- kind: b block, c cylinder (stands up), s ball or egg, k pyramid, t ring. look: a letter from LOOK below
+local M = {}
+local hexes = {}
+local function hex(c) local h = hexes[c] if not h then h = Color3.fromHex(c) hexes[c] = h end return h end
+M.hex = hex
+local LOOK = { w = Enum.Material.WoodPlanks, g = Enum.Material.Grass, m = Enum.Material.Metal, n = Enum.Material.Neon, f = Enum.Material.Fabric, i = Enum.Material.Ice, r = Enum.Material.Brick, a = Enum.Material.Sand, l = Enum.Material.Glass, o = Enum.Material.Marble, x = Enum.Material.ForceField }
+function M.shape(q, k, put)
+	local t, x, y, z, w, h, d, c = q[1], q[2] * k, q[3] * k, q[4] * k, q[5] * k, q[6] * k, q[7] * k, q[8]
+	local at = CFrame.new(x, y, z) * CFrame.Angles(q[9] or 0, q[10] or 0, q[11] or 0)
+	local function part(class, size, cf)
+		local p = Instance.new(class)
+		p.Size = Vector3.new(math.max(0.05, size.X), math.max(0.05, size.Y), math.max(0.05, size.Z))
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Material = LOOK[q[12]] or Enum.Material.SmoothPlastic
+		if q[12] == "l" then p.Transparency = 0.45 end
+		p.CastShadow = q[12] ~= "n" and math.max(size.X, size.Y, size.Z) > 0.7
+		p.Color = hex(c)
+		put(p, cf)
+		return p
+	end
+	if t == "b" then part("Part", Vector3.new(w, h, d), at)
+	elseif t == "c" then part("Part", Vector3.new(h, w, d), at * CFrame.Angles(0, 0, math.pi / 2)).Shape = Enum.PartType.Cylinder
+	elseif t == "s" then
+		local p = part("Part", Vector3.new(w, h, d), at)
+		if w == h and h == d then p.Shape = Enum.PartType.Ball
+		else local m = Instance.new("SpecialMesh") m.MeshType = Enum.MeshType.Sphere m.Parent = p end
+	elseif t == "k" then
+		for n = 0, 3 do
+			local a, b = w / 2, d / 2
+			if n % 2 == 1 then a, b = b, a end
+			part("CornerWedgePart", Vector3.new(a, h, b), at * CFrame.Angles(0, n * math.pi / 2, 0) * CFrame.new(-a / 2, 0, b / 2))
+		end
+	elseif t == "t" then
+		local n, thick = w > 6 and 14 or 8, 0.1 * (w + d)
+		for s = 0, n - 1 do
+			local g = s / n * 2 * math.pi
+			part("Part", Vector3.new(0.4 * math.pi * (w + h) / n * 1.18, thick, thick), at * CFrame.new(math.cos(g) * 0.4 * w, math.sin(g) * 0.4 * h, 0) * CFrame.Angles(0, 0, g + math.pi / 2)).Shape = Enum.PartType.Cylinder
+		end
+	end
+end
+-- scenery: never moves
+function M.static(list, cf, k, parent, solid)
+	local m = Instance.new("Model")
+	for _, q in ipairs(list) do M.shape(q, k or 1, function(p, off) p.Anchored = true p.CanCollide = solid == true p.CanQuery = solid == true p.CanTouch = false p.CFrame = cf * off p.Parent = m end) end
+	m.Parent = parent
+	return m
+end
+-- worn or held: every piece is stuck to `to` and weighs nothing
+function M.stick(list, to, off, k, parent, paint)
+	local out = {}
+	for _, q in ipairs(list) do M.shape(q, k or 1, function(p, at)
+		p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.Anchored = false, false, false, true, false
+		if paint then paint(p) end
+		p.CFrame = to.CFrame * off * at
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0 = to, p, off * at
+		w.Parent = p
+		p.Parent = parent
+		table.insert(out, p)
+	end) end
+	return out
+end
+return M
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">Models</string><ProtectedString name="Source"><![CDATA[-- Made by tools/translate.py from games/torches/models.js. Don't edit this file.
+return {
+	HUNT = {
+		warden = {["tall"]=2.75,["leg"]={{"b",0,-0.3,0,0.36,0.66,0.4,"2c313c"},{"b",0,-0.62,0.08,0.46,0.24,0.66,"59616f"}},["gap"]=0.32,["hip"]=0.74,["body"]={{"b",0,0.56,0,1.15,1.1,0.74,"2c313c"},{"b",0,0.82,0.1,1.28,0.5,0.78,"59616f"},{"b",0,0.16,0,1.22,0.2,0.82,"6b4526"},{"b",0,0.16,0.42,0.26,0.26,0.06,"e0a83c"},{"b",-0.32,0.82,0.5,0.08,0.4,0.04,"2c313c"},{"b",0,0.82,0.5,0.08,0.4,0.04,"2c313c"},{"b",0.32,0.82,0.5,0.08,0.4,0.04,"2c313c"},{"s",-0.72,1.04,0,0.62,0.5,0.66,"59616f"},{"k",-0.82,1.34,0,0.2,0.36,0.2,"d9ccb0"},{"k",-0.62,1.32,0.16,0.16,0.28,0.16,"d9ccb0"},{"s",0.72,1.04,0,0.62,0.5,0.66,"59616f"},{"k",0.82,1.34,0,0.2,0.36,0.2,"d9ccb0"},{"k",0.62,1.32,0.16,0.16,0.28,0.16,"d9ccb0"},{"t",0.44,0.02,0.4,0.34,0.34,0.5,"e0a83c"},{"b",0.38,-0.2,0.42,0.06,0.3,0.05,"e0a83c"},{"b",0.5,-0.18,0.42,0.06,0.26,0.05,"e0a83c"},{"b",0,0.5,-0.42,1,1.3,0.06,"5a1f28",0.12}},["head"]={{"c",0,0.02,0,0.56,0.1,0.56,"59616f"},{"c",0,0.68,0,0.6,0.1,0.6,"59616f"},{"k",0,0.9,0,0.66,0.4,0.66,"2c313c"},{"t",0,1.14,0,0.24,0.24,0.5,"59616f"},{"c",0.125,0.35,0.228,0.06,0.62,0.06,"59616f"},{"c",0.26,0.35,0.006,0.06,0.62,0.06,"59616f"},{"c",0.135,0.35,-0.222,0.06,0.62,0.06,"59616f"},{"c",-0.125,0.35,-0.228,0.06,0.62,0.06,"59616f"},{"c",-0.26,0.35,-0.006,0.06,0.62,0.06,"59616f"},{"c",-0.135,0.35,0.222,0.06,0.62,0.06,"59616f"}},["glow"]={{"s",0,0.34,0,0.34,0.46,0.34,"ffb347"},{"k",-0.1,0.4,0.2,0.12,0.1,0.06,"fff6d8",0,0,0.5},{"k",0.1,0.4,0.2,0.12,0.1,0.06,"fff6d8",0,0,-0.5}},["arm"]={{"c",0,-0.34,0,0.32,0.62,0.32,"2c313c"},{"b",0,-0.72,0.02,0.4,0.4,0.42,"59616f"},{"b",-0.13,-0.98,0.1,0.1,0.22,0.16,"2c313c"},{"b",0,-0.98,0.1,0.1,0.22,0.16,"2c313c"},{"b",0.13,-0.98,0.1,0.1,0.22,0.16,"2c313c"}},["reach"]=0.74,["light"]={"ffa040",6.5}},
+		hound = {["tall"]=1.7,["four"]=true,["gap"]=0.3,["hip"]=0.72,["leg"]={{"c",0,-0.2,0,0.22,0.46,0.24,"4a3036"},{"c",0,-0.5,0.05,0.16,0.4,0.16,"33232a"},{"b",0,-0.68,0.1,0.24,0.12,0.34,"17131f"},{"k",-0.07,-0.7,0.3,0.05,0.12,0.05,"d9ccb0",1.571},{"k",0,-0.7,0.3,0.05,0.12,0.05,"d9ccb0",1.571},{"k",0.07,-0.7,0.3,0.05,0.12,0.05,"d9ccb0",1.571}},["body"]={{"s",0,0.3,0.2,0.86,0.86,1.2,"5c3a42"},{"s",0,0.24,-0.5,0.68,0.66,1,"4a3036"},{"b",0,0.62,-0.1,0.24,0.2,1.3,"33232a"},{"k",0,0.74,0.5,0.12,0.34,0.2,"d9ccb0",-0.4},{"k",0,0.77,0.26,0.12,0.34,0.2,"d9ccb0",-0.4},{"k",0,0.8,0.02,0.12,0.34,0.2,"d9ccb0",-0.4},{"k",0,0.77,-0.22,0.12,0.34,0.2,"d9ccb0",-0.4},{"k",0,0.74,-0.46,0.12,0.34,0.2,"d9ccb0",-0.4},{"k",0,0.71,-0.7,0.12,0.34,0.2,"d9ccb0",-0.4},{"c",0,0.46,-1.06,0.12,0.7,0.12,"33232a",-1},{"k",0,0.74,-1.4,0.16,0.3,0.16,"d9ccb0",-1},{"t",0,0.52,0.74,0.74,0.74,1,"7a1f24",0.5},{"k",0,0.85,0.78,0.1,0.22,0.1,"c9ccd4",0.5,0,0},{"k",0.342,0.622,0.78,0.1,0.22,0.1,"c9ccd4",0.5,0,-1.257},{"k",0.211,0.253,0.78,0.1,0.22,0.1,"c9ccd4",0.5,0,-2.514},{"k",-0.212,0.253,0.78,0.1,0.22,0.1,"c9ccd4",0.5,0,-3.771},{"k",-0.342,0.622,0.78,0.1,0.22,0.1,"c9ccd4",0.5,0,-5.028}},["head"]={{"s",0,0.1,0.06,0.62,0.56,0.64,"5c3a42"},{"b",0,0.06,0.46,0.36,0.24,0.56,"6d474f"},{"b",0,-0.12,0.4,0.3,0.1,0.5,"33232a",0.18},{"s",0,0.16,0.74,0.18,0.14,0.12,"17131f"},{"k",-0.12,-0.08,0.68,0.05,0.12,0.05,"d9ccb0",3.142},{"k",-0.04,-0.08,0.68,0.05,0.12,0.05,"d9ccb0",3.142},{"k",0.04,-0.08,0.68,0.05,0.12,0.05,"d9ccb0",3.142},{"k",0.12,-0.08,0.68,0.05,0.12,0.05,"d9ccb0",3.142},{"k",-0.08,-0.06,0.62,0.05,0.1,0.05,"d9ccb0"},{"k",0,-0.06,0.62,0.05,0.1,0.05,"d9ccb0"},{"k",0.08,-0.06,0.62,0.05,0.1,0.05,"d9ccb0"},{"k",-0.24,0.46,-0.06,0.2,0.42,0.16,"33232a",-0.3,0,0.3},{"k",0.24,0.46,-0.06,0.2,0.42,0.16,"33232a",-0.3,0,-0.3}},["glow"]={{"s",-0.16,0.2,0.3,0.13,0.1,0.1,"ff3b2f"},{"s",0.16,0.2,0.3,0.13,0.1,0.1,"ff3b2f"}},["light"]={"ff3a28",4.2}},
+		mimic = {["tall"]=1.9,["gap"]=0.34,["hip"]=0.62,["leg"]={{"c",0,-0.2,0,0.2,0.5,0.2,"7a2f4a"},{"b",0,-0.52,0.1,0.34,0.16,0.5,"5a2036"},{"k",-0.1,-0.54,0.38,0.07,0.16,0.07,"d9ccb0",1.571},{"k",0,-0.54,0.38,0.07,0.16,0.07,"d9ccb0",1.571},{"k",0.1,-0.54,0.38,0.07,0.16,0.07,"d9ccb0",1.571}},["body"]={{"b",0,0.34,0,1.24,0.68,0.84,"8a5a2c"},{"b",-0.5,0.34,0,0.14,0.72,0.9,"e0a83c"},{"b",0.5,0.34,0,0.14,0.72,0.9,"e0a83c"},{"b",0,0.08,0,1.3,0.14,0.9,"7a4f2c"},{"k",-0.48,0.78,0.36,0.12,0.26,0.12,"d9ccb0"},{"k",-0.32,0.78,0.36,0.12,0.26,0.12,"d9ccb0"},{"k",-0.16,0.78,0.36,0.12,0.26,0.12,"d9ccb0"},{"k",0,0.78,0.36,0.12,0.26,0.12,"d9ccb0"},{"k",0.16,0.78,0.36,0.12,0.26,0.12,"d9ccb0"},{"k",0.32,0.78,0.36,0.12,0.26,0.12,"d9ccb0"},{"k",0.48,0.78,0.36,0.12,0.26,0.12,"d9ccb0"},{"b",0,0.7,0,1.06,0.06,0.66,"3a1020"},{"b",0.12,0.74,0.42,0.34,0.08,0.7,"e0506e",0.35},{"b",0.12,0.58,0.74,0.3,0.08,0.36,"e0506e",1.2}},["head"]={{"b",0,0.1,0.42,1.24,0.2,0.84,"9a6632"},{"b",0,0.24,0.42,1.1,0.14,0.66,"8a5a2c"},{"b",-0.5,0.13,0.42,0.14,0.28,0.9,"e0a83c"},{"b",0.5,0.13,0.42,0.14,0.28,0.9,"e0a83c"},{"b",0,0,0.86,0.26,0.3,0.08,"e0a83c"},{"b",0,0,0.91,0.08,0.12,0.03,"17131f"},{"k",-0.4,-0.08,0.8,0.12,0.24,0.12,"d9ccb0",3.142},{"k",-0.24,-0.08,0.8,0.12,0.24,0.12,"d9ccb0",3.142},{"k",-0.08,-0.08,0.8,0.12,0.24,0.12,"d9ccb0",3.142},{"k",0.08,-0.08,0.8,0.12,0.24,0.12,"d9ccb0",3.142},{"k",0.24,-0.08,0.8,0.12,0.24,0.12,"d9ccb0",3.142},{"k",0.4,-0.08,0.8,0.12,0.24,0.12,"d9ccb0",3.142},{"b",0,0.02,0.42,1.06,0.06,0.66,"3a1020"}},["glow"]={{"s",-0.24,-0.02,0.5,0.17,0.15,0.12,"ffe45c"},{"s",-0.24,-0.02,0.56,0.05,0.13,0.05,"17131f"},{"s",0.24,-0.02,0.5,0.17,0.15,0.12,"ffe45c"},{"s",0.24,-0.02,0.56,0.05,0.13,0.05,"17131f"}},["arm"]={{"c",0,-0.3,0,0.15,0.62,0.15,"7a2f4a"},{"s",0,-0.62,0,0.28,0.28,0.28,"5a2036"},{"k",-0.09,-0.82,0.05,0.07,0.24,0.07,"d9ccb0",3.142},{"k",0,-0.82,0.05,0.07,0.24,0.07,"d9ccb0",3.142},{"k",0.09,-0.82,0.05,0.07,0.24,0.07,"d9ccb0",3.142}},["reach"]=0.72,["light"]={"ffd040",3.4}},
+		moth = {["tall"]=2.8,["float"]=true,["gap"]=0,["hip"]=0.5,["leg"]={{"k",0,0.3,0,1,1.5,0.9,"3b3350"},{"k",0,0.1,0,1.2,0.9,1.06,"2a243c"}},["body"]={{"k",0,0.5,0,0.84,1.3,0.7,"4a4066"},{"s",0,0.96,0,0.94,0.46,0.8,"d8cdb8"},{"k",0,0.86,0.32,0.22,0.4,0.22,"c3b79f",3.142},{"k",0.231,0.86,0.245,0.22,0.4,0.22,"efe6d2",3.142},{"k",0.355,0.86,0.056,0.22,0.4,0.22,"c3b79f",3.142},{"k",0.312,0.86,-0.16,0.22,0.4,0.22,"efe6d2",3.142},{"k",0.123,0.86,-0.301,0.22,0.4,0.22,"c3b79f",3.142},{"k",-0.123,0.86,-0.301,0.22,0.4,0.22,"efe6d2",3.142},{"k",-0.312,0.86,-0.16,0.22,0.4,0.22,"c3b79f",3.142},{"k",-0.355,0.86,0.055,0.22,0.4,0.22,"efe6d2",3.142},{"k",-0.232,0.86,0.245,0.22,0.4,0.22,"c3b79f",3.142},{"s",0,0.5,0.3,0.2,0.3,0.1,"b9a7ff"}},["head"]={{"s",0,0.3,0,0.56,0.6,0.54,"8f84ab"},{"b",0,0.1,0.24,0.14,0.2,0.1,"2a243c"},{"c",-0.24,0.78,0.1,0.05,0.6,0.05,"d8cdb8",0.3,0,0.5},{"b",-0.17,0.66,0.12,0.24,0.03,0.04,"d8cdb8",0,0,-0.5},{"b",-0.23,0.76,0.15,0.22,0.03,0.04,"d8cdb8",0,0,-0.5},{"b",-0.29,0.86,0.18,0.2,0.03,0.04,"d8cdb8",0,0,-0.5},{"b",-0.35,0.96,0.21,0.18,0.03,0.04,"d8cdb8",0,0,-0.5},{"b",-0.41,1.06,0.24,0.16,0.03,0.04,"d8cdb8",0,0,-0.5},{"c",0.24,0.78,0.1,0.05,0.6,0.05,"d8cdb8",0.3,0,-0.5},{"b",0.17,0.66,0.12,0.24,0.03,0.04,"d8cdb8",0,0,0.5},{"b",0.23,0.76,0.15,0.22,0.03,0.04,"d8cdb8",0,0,0.5},{"b",0.29,0.86,0.18,0.2,0.03,0.04,"d8cdb8",0,0,0.5},{"b",0.35,0.96,0.21,0.18,0.03,0.04,"d8cdb8",0,0,0.5},{"b",0.41,1.06,0.24,0.16,0.03,0.04,"d8cdb8",0,0,0.5}},["glow"]={{"s",-0.17,0.34,0.2,0.22,0.26,0.16,"d6b4ff"},{"s",-0.4,1.06,0.2,0.09,0.09,0.09,"d6b4ff"},{"s",0.17,0.34,0.2,0.22,0.26,0.16,"d6b4ff"},{"s",0.4,1.06,0.2,0.09,0.09,0.09,"d6b4ff"}},["wing"]={{"s",0.8,0.3,0,1.5,1.2,0.06,"7a6a94",0,0,0.5},{"s",0.62,-0.5,0.01,1,0.96,0.06,"5b4e78",0,0,-0.5},{"s",0.98,0.42,0.03,0.5,0.46,0.05,"e8b04a"},{"s",0.98,0.42,0.05,0.26,0.24,0.05,"17131f"},{"s",0.68,-0.52,0.04,0.32,0.3,0.05,"e8b04a"},{"s",0.68,-0.52,0.06,0.16,0.15,0.05,"17131f"}},["arm"]={{"c",0,-0.36,0,0.1,0.74,0.1,"2a243c"},{"k",-0.07,-0.86,0.04,0.05,0.3,0.05,"d8cdb8",3.142},{"k",0,-0.86,0.04,0.05,0.3,0.05,"d8cdb8",3.142},{"k",0.07,-0.86,0.04,0.05,0.3,0.05,"d8cdb8",3.142}},["reach"]=0.42,["light"]={"a77dff",5}},
+	},
+	THINGS = {
+		rune = {{"b",0,0.14,0,1.5,0.28,1.5,"4c4756"},{"b",0,0.36,0,1.2,0.2,1.2,"5d5769"},{"b",0,1.16,0,0.86,1.5,0.46,"6b6577"},{"k",0,2.06,0,0.9,0.4,0.5,"5d5769"},{"b",-0.5,1,0,0.14,1.1,0.3,"4c4756"},{"b",0.5,1,0,0.14,1.1,0.3,"4c4756"}},
+		cage = {{"c",0,0.1,0,1.9,0.2,1.9,"2c313c"},{"c",0,2.34,0,1.9,0.16,1.9,"2c313c"},{"k",0,2.7,0,1.5,0.6,1.5,"59616f"},{"t",0,3.1,0,0.4,0.4,0.6,"59616f"},{"c",0,1.2,0.84,0.07,2.2,0.07,"59616f"},{"c",0.364,1.2,0.757,0.07,2.2,0.07,"59616f"},{"c",0.657,1.2,0.524,0.07,2.2,0.07,"59616f"},{"c",0.819,1.2,0.187,0.07,2.2,0.07,"59616f"},{"c",0.819,1.2,-0.187,0.07,2.2,0.07,"59616f"},{"c",0.657,1.2,-0.524,0.07,2.2,0.07,"59616f"},{"c",0.364,1.2,-0.757,0.07,2.2,0.07,"59616f"},{"c",0,1.2,-0.84,0.07,2.2,0.07,"59616f"},{"c",-0.364,1.2,-0.757,0.07,2.2,0.07,"59616f"},{"c",-0.657,1.2,-0.524,0.07,2.2,0.07,"59616f"},{"c",-0.819,1.2,-0.187,0.07,2.2,0.07,"59616f"},{"c",-0.819,1.2,0.187,0.07,2.2,0.07,"59616f"},{"c",-0.657,1.2,0.524,0.07,2.2,0.07,"59616f"},{"c",-0.364,1.2,0.757,0.07,2.2,0.07,"59616f"},{"t",0,1.2,0,1.75,1.75,0.5,"59616f",1.571},{"c",0,3.4,0,0.1,0.2,0.1,"59616f"},{"c",0,3.66,0,0.1,0.2,0.1,"59616f"},{"c",0,3.92,0,0.1,0.2,0.1,"59616f"},{"c",0,4.18,0,0.1,0.2,0.1,"59616f"}},
+		gate = {{"c",-0.93,1.45,0,0.11,2.9,0.11,"59616f"},{"c",-0.62,1.45,0,0.11,2.9,0.11,"59616f"},{"c",-0.31,1.45,0,0.11,2.9,0.11,"59616f"},{"c",0,1.45,0,0.11,2.9,0.11,"59616f"},{"c",0.31,1.45,0,0.11,2.9,0.11,"59616f"},{"c",0.62,1.45,0,0.11,2.9,0.11,"59616f"},{"c",0.93,1.45,0,0.11,2.9,0.11,"59616f"},{"b",0,0.5,0,2.1,0.1,0.16,"2c313c"},{"b",0,1.16,0,2.1,0.1,0.16,"2c313c"},{"b",0,1.82,0,2.1,0.1,0.16,"2c313c"},{"b",0,2.48,0,2.1,0.1,0.16,"2c313c"},{"k",-0.93,-0.06,0,0.16,0.24,0.16,"8b94a5",3.142},{"k",-0.62,-0.06,0,0.16,0.24,0.16,"8b94a5",3.142},{"k",-0.31,-0.06,0,0.16,0.24,0.16,"8b94a5",3.142},{"k",0,-0.06,0,0.16,0.24,0.16,"8b94a5",3.142},{"k",0.31,-0.06,0,0.16,0.24,0.16,"8b94a5",3.142},{"k",0.62,-0.06,0,0.16,0.24,0.16,"8b94a5",3.142},{"k",0.93,-0.06,0,0.16,0.24,0.16,"8b94a5",3.142}},
+		lintel = {{"b",0,3.62,0,2.2,1.2,2.2,"5a5466"},{"b",-0.98,1.6,0,0.24,3.2,2.34,"6d6679"},{"b",-0.84,2.94,0,0.36,0.34,2.4,"7b7488"},{"b",0.98,1.6,0,0.24,3.2,2.34,"6d6679"},{"b",0.84,2.94,0,0.36,0.34,2.4,"7b7488"}},
+		hole = {{"b",0,2.66,0,2.2,3.1,2.2,"5a5466"},{"b",-0.92,0.56,0,0.4,1.14,2.2,"4c4756"},{"s",-0.74,0.1,1.02,0.4,0.24,0.4,"6d6679"},{"s",-0.8,0.1,-1.02,0.5,0.26,0.3,"5d5769"},{"b",0.92,0.56,0,0.4,1.14,2.2,"4c4756"},{"s",0.74,0.1,1.02,0.4,0.24,0.4,"6d6679"},{"s",0.8,0.1,-1.02,0.5,0.26,0.3,"5d5769"}},
+		exit = {{"b",0,1.55,0,2,3.1,0.3,"7a4f2c"},{"b",-0.8,1.55,0.17,0.34,3,0.06,"8a5c33"},{"b",-0.4,1.55,0.17,0.34,3,0.06,"9a6a3c"},{"b",0,1.55,0.17,0.34,3,0.06,"8a5c33"},{"b",0.4,1.55,0.17,0.34,3,0.06,"9a6a3c"},{"b",0.8,1.55,0.17,0.34,3,0.06,"8a5c33"},{"b",0,0.5,0.22,2.05,0.2,0.08,"59616f"},{"b",0,1.55,0.22,2.05,0.2,0.08,"59616f"},{"b",0,2.6,0.22,2.05,0.2,0.08,"59616f"},{"t",0.6,1.5,0.3,0.36,0.36,0.6,"e0a83c"}},
+		exitFrame = {{"b",-1.06,1.7,0,0.34,3.4,2.5,"7b7488"},{"b",1.06,1.7,0,0.34,3.4,2.5,"7b7488"},{"b",0,3.74,0,2.6,0.9,2.5,"6d6679"},{"b",0,3.34,0,2.3,0.22,2.62,"e0a83c"}},
+		p0 = {{"c",0,0.5,0,0.92,1,0.92,"9a6a3c"},{"c",0,0.24,0,0.98,0.1,0.98,"59616f"},{"c",0,0.78,0,0.98,0.1,0.98,"59616f"},{"c",0,1,0,0.8,0.06,0.8,"7a4f2c"}},
+		p1 = {{"b",0,0.42,0,1.1,0.84,1.1,"7a4f2c"},{"b",-0.5,0.42,0,0.14,0.9,1.16,"9a6a3c"},{"b",0,0.42,-0.56,1.1,0.14,0.06,"9a6a3c"},{"b",0.5,0.42,0,0.14,0.9,1.16,"9a6a3c"},{"b",0,0.42,0.56,1.1,0.14,0.06,"9a6a3c"},{"b",0.1,1.08,0.05,0.7,0.5,0.7,"9a6a3c",0,0.5}},
+		p2 = {{"c",0,0.34,0,0.74,0.68,0.74,"8a5444"},{"s",0,0.62,0,0.86,0.5,0.86,"a0604c"},{"c",0,0.94,0,0.44,0.24,0.44,"8a5444"},{"c",0.56,0.2,0.4,0.4,0.4,0.4,"a0604c",1.3}},
+		p3 = {{"b",0,0.3,0,1.4,0.6,0.8,"5d5769"},{"b",0,0.64,0,1.5,0.12,0.9,"6b6577"},{"s",0.1,0.84,0.1,0.34,0.32,0.36,"d9ccb0"},{"b",-0.4,0.75,0,0.5,0.08,0.08,"d9ccb0",0,0.5},{"b",-0.3,0.75,0.2,0.44,0.08,0.08,"d9ccb0",0,-0.4}},
+		p4 = {{"b",0,0.34,0,1.24,0.68,0.84,"8a5a2c"},{"b",-0.5,0.34,0,0.14,0.72,0.9,"e0a83c"},{"b",0.5,0.34,0,0.14,0.72,0.9,"e0a83c"},{"b",0,0.08,0,1.3,0.14,0.9,"7a4f2c"},{"b",0,0.78,0,1.24,0.2,0.84,"9a6632"},{"b",0,0.92,0,1.1,0.14,0.66,"8a5a2c"},{"b",-0.5,0.81,0,0.14,0.28,0.9,"e0a83c"},{"b",0.5,0.81,0,0.14,0.28,0.9,"e0a83c"},{"b",0,0.68,0.44,0.26,0.3,0.08,"e0a83c"},{"b",0,0.68,0.49,0.08,0.12,0.03,"17131f"}},
+		smoke = {{"s",0,0.32,0,0.42,0.46,0.42,"7f8b98"},{"c",0,0.58,0,0.18,0.14,0.18,"7a4f2c"},{"t",0,0.32,0,0.46,0.46,0.5,"5c6673",1.571}},
+		decoy = {{"c",0,0.3,0,0.1,0.7,0.1,"7a4f2c"},{"c",0,0.66,0,0.2,0.14,0.2,"2c313c"},{"t",0,0.4,0,0.24,0.24,0.5,"ff9b3d",1.571}},
+		dash = {{"s",0,0.26,0,0.4,0.4,0.4,"5cff9a"},{"c",0,0.5,0,0.15,0.24,0.15,"c8ffe0"},{"c",0,0.64,0,0.18,0.08,0.18,"7a4f2c"}},
+		chain = {{"t",0,4.1,0,0.16,0.2,0.4,"59616f",0,0},{"t",0,3.91,0,0.16,0.2,0.4,"59616f",0,1.571},{"t",0,3.72,0,0.16,0.2,0.4,"59616f",0,0},{"t",0,3.53,0,0.16,0.2,0.4,"59616f",0,1.571},{"t",0,3.34,0,0.16,0.2,0.4,"59616f",0,0},{"t",0,3.15,0,0.16,0.2,0.4,"59616f",0,1.571},{"t",0,2.96,0,0.16,0.2,0.4,"59616f",0,0},{"t",0,2.77,0,0.16,0.2,0.4,"59616f",0,1.571},{"k",0,2.5,0,0.16,0.3,0.16,"59616f",3.142}},
+		banner = {{"c",0,3.3,0,0.07,1.3,0.07,"7a4f2c",0,0,1.571},{"b",0,2.4,0.02,1,1.7,0.04,"6e2030"},{"s",0,2.32,0.05,0.46,0.62,0.05,"e0a83c"},{"k",0,2.72,0.05,0.34,0.5,0.05,"e0a83c"},{"s",0,2.24,0.07,0.24,0.34,0.05,"6e2030"},{"k",-0.3,1.42,0.02,0.4,0.3,0.04,"6e2030",3.142},{"k",0.3,1.42,0.02,0.4,0.3,0.04,"6e2030",3.142}},
+		bones = {{"s",0,0.13,0,0.28,0.26,0.3,"d9ccb0"},{"b",0.3,0.05,0.2,0.5,0.07,0.07,"d9ccb0",0,0.7},{"b",0.24,0.05,-0.18,0.44,0.07,0.07,"d9ccb0",0,-0.5},{"s",0.08,0.14,0.13,0.07,0.08,0.05,"17131f"},{"s",-0.08,0.14,0.13,0.07,0.08,0.05,"17131f"}},
+		lamp = {{"c",0,3.5,0,0.05,1.5,0.05,"59616f"},{"c",0,2.7,0,1.2,0.1,1.2,"59616f"},{"c",0,2.84,0.52,0.1,0.24,0.1,"efe6d2"},{"c",0.495,2.84,0.161,0.1,0.24,0.1,"efe6d2"},{"c",0.305,2.84,-0.421,0.1,0.24,0.1,"efe6d2"},{"c",-0.306,2.84,-0.42,0.1,0.24,0.1,"efe6d2"},{"c",-0.494,2.84,0.161,0.1,0.24,0.1,"efe6d2"}},
+	},
+	COATS = {{"2f8fd0","ffd45c"},{"d9502f","ffe9c4"},{"3da85a","ff9d5c"},{"a259e0","8df0d2"},{"d99a1f","5cc8ff"},{"d6478c","fff2a8"},{"4a5fd6","ffb0d0"},{"7f8b98","ff7a5c"}},
+	runner = {["leg"]={{"c",0,-0.2,0,0.2,0.42,0.2,"4b3a2d"},{"b",0,-0.4,0.06,0.24,0.16,0.38,"2b2019"}},["body"]={{"c",0,0.3,0,0.6,0.62,0.48,"COAT_A"},{"k",0,0.12,0,0.86,0.62,0.74,"COAT_A"},{"b",0,0.2,0.02,0.62,0.1,0.54,"7a4f2c"},{"b",0,0.2,0.29,0.14,0.13,0.05,"e0a83c"},{"b",0,0.38,-0.34,0.46,0.5,0.28,"8a5a33"},{"b",0,0.5,-0.49,0.4,0.2,0.04,"6b4526"},{"c",0,0.7,-0.34,0.2,0.6,0.2,"c9a26b",0,0,1.571},{"t",0,0.62,0.02,0.58,0.58,0.9,"COAT_B",1.571}},["head"]={{"s",0,0.3,-0.02,0.66,0.66,0.64,"COAT_A"},{"s",0,0.27,0.15,0.5,0.46,0.42,"efbd96"},{"k",0,0.6,-0.2,0.34,0.44,0.34,"COAT_A",-0.8},{"s",-0.11,0.31,0.335,0.12,0.138,0.06,"ffffff"},{"s",-0.1,0.31,0.359,0.062,0.072,0.03,"17131f"},{"s",0.11,0.31,0.335,0.12,0.138,0.06,"ffffff"},{"s",0.12,0.31,0.359,0.062,0.072,0.03,"17131f"},{"b",0,0.17,0.36,0.12,0.03,0.03,"8a4a35"},{"s",-0.2,0.23,0.3,0.09,0.06,0.05,"f59a86"},{"s",0.2,0.23,0.3,0.09,0.06,0.05,"f59a86"}},["arm"]={{"c",0,-0.2,0,0.17,0.42,0.17,"COAT_A"},{"s",0,-0.42,0,0.18,0.18,0.18,"efbd96"}},["torch"]={{"c",0,0.1,0,0.08,0.62,0.08,"7a4f2c"},{"c",0,0.4,0,0.16,0.12,0.16,"2c313c"},{"s",0,0.46,0,0.15,0.14,0.15,"3a2a20"}}},
+}
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000010"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000000F"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000D"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Torches Out. Everything that decides something happens here: the rules are in Core, which is made from the DREX game.
+-- The dungeon itself is built on each player's own screen from the same number (the seed), so the server only keeps count.
+local Players, RS, Run, DSS = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("DataStoreService")
+local Shared = RS:WaitForChild("Shared")
+local C, Data = require(Shared:WaitForChild("Core")), require(Shared:WaitForChild("Data"))
+local K, AT = Data.K, Data.AT
+local function event(name) local e = Instance.new("RemoteEvent") e.Name = name e.Parent = RS return e end
+local remote, state = event("Torches"), event("TorchesState")
+local okStore, store = pcall(function() return DSS:GetDataStore("Torches_v1") end)
+if not okStore then store = nil end
+local people = {} -- what we know about each player
+local G, seats, phase, clock, wait0 = nil, {}, "wait", 0, Data.WAIT
+local rnd, lastHunter = Random.new(), ""
+local function spot(x, z, y) return AT + Vector3.new(x * K, y or 3, z * K) end
+local function body(plr) local c = plr.Character local r, h = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid") if r and h and h.Health > 0 then return r, h, c end end
+
+---------------------------------------------------------------- the camp, where everyone waits
+local lobby = Instance.new("Folder")
+lobby.Name, lobby.Parent = "Lobby", workspace
+local Kit, Models = require(Shared:WaitForChild("Kit")), require(Shared:WaitForChild("Models"))
+local function block(x, y, z, w, h, d, c, mat, shape)
+	local p = Instance.new("Part")
+	p.Size, p.CFrame, p.Color, p.Material, p.Anchored = Vector3.new(w, h, d), CFrame.new(x, y, z), Color3.fromHex(c), mat or Enum.Material.Rock, true
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	if shape then p.Shape = shape end
+	p.Parent = lobby
+	return p
+end
+do
+	block(0, -2, 0, 150, 4, 150, "4a5a45", Enum.Material.Grass)
+	block(0, 0.05, 0, 0.5, 46, 46, "6d6076", Enum.Material.Cobblestone, Enum.PartType.Cylinder).CFrame = CFrame.new(0, 0.05, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	for i = 0, 27 do -- old walls all round
+		local a = i / 28 * math.pi * 2
+		local h = 13 + (i * 7) % 9
+		local w = block(math.sin(a) * 62, h / 2, math.cos(a) * 62, 14.6, h, 5, i % 2 == 0 and "5f586e" or "565066", Enum.Material.Cobblestone)
+		w.CFrame = CFrame.new(math.sin(a) * 62, h / 2, math.cos(a) * 62) * CFrame.Angles(0, a, 0)
+	end
+	for i = 0, 6 do -- the fire in the middle
+		local a = i / 7 * math.pi * 2
+		block(math.sin(a) * 3.6, 0.7, math.cos(a) * 3.6, 1.9, 1.5, 1.9, "77707f")
+	end
+	for i = 0, 2 do local l = block(0, 1, 0, 5.4, 0.9, 0.9, "6b4526", Enum.Material.Wood) l.CFrame = CFrame.new(0, 0.9, 0) * CFrame.Angles(0, i * 1.05, 0.16) end
+	local fire = block(0, 1.6, 0, 2, 2, 2, "ffb347", Enum.Material.Neon, Enum.PartType.Ball)
+	fire.CanCollide = false
+	local f = Instance.new("Fire") f.Size, f.Heat, f.Parent = 9, 12, fire
+	local l = Instance.new("PointLight") l.Range, l.Brightness, l.Color, l.Shadows, l.Parent = 52, 3, Color3.fromRGB(255, 170, 90), true, fire
+	local order = { "warden", "hound", "moth", "mimic" }
+	for i, k in ipairs(order) do -- the four hunters, as statues to get to know
+		local a = math.pi + (i - 2.5) * 0.46
+		local at = CFrame.new(math.sin(a) * 34, 0, math.cos(a) * 34) * CFrame.Angles(0, a + math.pi, 0)
+		local base = block(0, 0, 0, 9, 2.4, 9, "3f3a4c", Enum.Material.Slate) base.CFrame = at * CFrame.new(0, 1.2, 0)
+		local P = Models.HUNT[k]
+		local up = at * CFrame.new(0, 2.4, 0)
+		local function put(list, x, y, z, flip) if list then Kit.static(list, up * CFrame.new(x * K, y * K, z * K) * CFrame.Angles(0, flip and math.pi or 0, 0), K, lobby) end end
+		for _, q in ipairs(P.four and { { -1, 0.5 }, { 1, 0.5 }, { -1, -0.6 }, { 1, -0.6 } } or P.float and { { 0, 0 } } or { { -1, 0 }, { 1, 0 } }) do put(P.leg, q[1] * P.gap, P.hip, q[2]) end
+		put(P.body, 0, P.hip + 0.02, 0)
+		local hy, hz = k == "hound" and 0.62 or k == "mimic" and 0.7 or k == "moth" and 1.12 or 1.16, k == "hound" and 0.8 or k == "mimic" and -0.42 or 0.06
+		put(P.head, 0, P.hip + hy, hz) put(P.glow, 0, P.hip + hy, hz)
+		if P.arm then for s = -1, 1, 2 do put(P.arm, s * P.reach, P.hip + (k == "moth" and 0.82 or k == "mimic" and 0.5 or 0.96), 0.05) end end
+		if P.wing then put(P.wing, 0.12, P.hip + 0.7, -0.3) put(P.wing, -0.12, P.hip + 0.7, -0.3, true) end
+		local sign = Instance.new("BillboardGui") sign.Size, sign.StudsOffset, sign.MaxDistance = UDim2.fromScale(13, 4), Vector3.new(0, 13, 0), 90
+		local t = Instance.new("TextLabel") t.Size, t.BackgroundTransparency, t.TextScaled, t.Font, t.TextColor3, t.TextStrokeTransparency = UDim2.fromScale(1, 1), 1, true, Enum.Font.FredokaOne, Color3.fromRGB(255, 226, 170), 0.4
+		t.Text = Data.HUNTER[k].icon .. " " .. C.HUNTERS[k].n t.Parent = sign sign.Parent = base
+		local g = Instance.new("PointLight") g.Range, g.Brightness, g.Color, g.Parent = 18, 1.4, Color3.fromHex(P.light[1]:gsub("#", "")), base
+	end
+	for i = 0, 5 do local a = 0.6 + i * 0.9 Kit.static(Models.THINGS["p" .. i % 5], CFrame.new(math.sin(a) * 25, 0.3, math.cos(a) * 25) * CFrame.Angles(0, i, 0), K, lobby, true) end
+	local s = Instance.new("SpawnLocation") s.Size, s.CFrame, s.Anchored, s.Transparency, s.CanCollide, s.Neutral, s.Duration = Vector3.new(16, 1, 8), CFrame.new(0, 0.6, 18), true, 1, false, true, 0
+	s.Parent = lobby
+end
+local function home(plr)
+	local r, h, c = body(plr)
+	if not r then return end
+	r.Anchored = false
+	h.WalkSpeed, h.UseJumpPower, h.JumpPower = 16, true, 50
+	for _, d in ipairs(c:GetDescendants()) do local was = d:GetAttribute("Was") if was then d.Transparency = was d:SetAttribute("Was", nil) end end
+	r.CFrame = CFrame.new(rnd:NextInteger(-9, 9), 5, 19 + rnd:NextInteger(-3, 3))
+end
+
+---------------------------------------------------------------- saving
+local function save(plr)
+	local p = people[plr]
+	if not p or not p.safe or not store then return end
+	pcall(function() store:SetAsync("u" .. plr.UserId, { esc = p.esc, got = p.got, rounds = p.rounds, flame = p.flame, role = p.role, seen = p.seen }) end)
+end
+local function up(plr, key, n) plr:SetAttribute(key, (plr:GetAttribute(key) or 0) + n) end
+local function stats(plr) local p = people[plr] p.ls.Escapes.Value, p.ls.Catches.Value = p.esc, p.got remote:FireClient(plr, "me", { esc = p.esc, got = p.got, rounds = p.rounds, flame = p.flame, role = p.role, seen = p.seen }) end
+
+---------------------------------------------------------------- rounds
+local function roundFor(plr)
+	if not G then return nil end
+	local who, mine = {}, 0
+	for i = 0, G.p.n - 1 do local p = G.p[i] who[i + 1] = { name = p.name, role = p.role, bot = p.bot, c = p.c, id = p.uid or 0, f = p.f or 1 } if p.plr == plr then mine = i + 1 end end
+	return { seed = G.seed, hunter = G.hunter, level = G.level, who = who, me = mine }
+end
+local function lobbyInfo(plr) remote:FireClient(plr, "wait", math.max(0, math.ceil(clock))) end
+local function start()
+	local hu, run = {}, {}
+	for _, plr in ipairs(Players:GetPlayers()) do if people[plr] and people[plr].ready and body(plr) then table.insert(run, plr) end end
+	if #run == 0 then clock = 3 return end
+	for _, plr in ipairs(run) do if people[plr].role == "hunt" then table.insert(hu, plr) end end
+	if #hu == 0 and #run >= 3 then for _, plr in ipairs(run) do if people[plr].role == "any" then table.insert(hu, plr) end end end
+	table.sort(hu, function(a, b) return people[a].hunted < people[b].hunted end) -- whoever waited longest
+	local hunter = hu[1]
+	local kinds, best = { "warden", "hound", "moth", "mimic" }, 0
+	table.remove(kinds, table.find(kinds, lastHunter) or 5)
+	local kind = kinds[rnd:NextInteger(1, #kinds)]
+	lastHunter = kind
+	local who = { n = 0 }
+	local function add(t) who[who.n] = t who.n += 1 end
+	for _, plr in ipairs(run) do
+		local p = people[plr]
+		best = math.max(best, p.esc)
+		if plr ~= hunter and who.n < 8 then add({ name = plr.DisplayName, role = "run", bot = false, plr = plr, uid = plr.UserId, c = who.n, f = p.flame }) end
+	end
+	local names = table.clone(Data.NAMES)
+	while who.n < Data.SEATS - 1 do add({ name = table.remove(names, rnd:NextInteger(1, #names)), role = "run", bot = true, c = who.n, f = 1 }) end
+	if hunter then people[hunter].hunted = os.clock() add({ name = hunter.DisplayName, role = "hunt", bot = false, plr = hunter, uid = hunter.UserId, c = 0 })
+	else add({ name = C.HUNTERS[kind].n, role = "hunt", bot = true, c = 0 }) end
+	G = C.round(rnd:NextInteger(1, 1000000), kind, who, math.clamp(1 + math.floor(best / 2), 1, 6))
+	seats, phase, clock = {}, "load", 5
+	for i = 0, G.p.n - 1 do
+		local p = G.p[i]
+		if p.plr then seats[p.plr] = p p.pace = 0 end
+	end
+	for _, plr in ipairs(Players:GetPlayers()) do if people[plr] then people[plr].built = false remote:FireClient(plr, "round", roundFor(plr)) end end
+end
+local function place(p) -- put a player where the rules say
+	local r, h, c = body(p.plr)
+	if not r then return end
+	r.CFrame = CFrame.new(spot(p.x, p.z)) * CFrame.Angles(0, p.a + math.pi, 0)
+	r.AssemblyLinearVelocity = Vector3.zero
+	r.Anchored = p.st == "caged"
+	p.lx, p.lz, p.seenTp, p.pace = p.x, p.z, p.tp, 0.6
+	return r, h, c
+end
+local function enter()
+	phase = "play"
+	for plr, p in pairs(seats) do
+		local r, h, c = place(p)
+		if r then
+			h.UseJumpPower, h.JumpPower = true, 0
+			if p.role == "hunt" then for _, d in ipairs(c:GetDescendants()) do if d:IsA("BasePart") or d:IsA("Decal") then d:SetAttribute("Was", d.Transparency) d.Transparency = 1 end end end
+			plr:SetAttribute("TORole", p.role)
+			plr:SetAttribute("THide", p.role == "hunt" or nil)
+			up(plr, "TRounds", 1)
+			people[plr].rounds += 1
+		else p.bot = true seats[plr] = nil end
+	end
+	remote:FireAllClients("go")
+end
+local function out(plr, p) -- someone's round is over, or they left: a computer player carries on if they were still in it
+	seats[plr] = nil
+	if G and not G.over and (p.st == "run" or p.st == "caged") then p.bot = true p.plr = nil p.name ..= " 🤖" p.use = false C.leave(p) remote:FireAllClients("bot", p.n + 1, p.name) end
+	plr:SetAttribute("TORole", nil) plr:SetAttribute("THide", nil)
+	home(plr)
+end
+local function finish()
+	local o, list = G.over, {}
+	for i = 0, G.p.n - 1 do local p = G.p[i] list[i + 1] = { p.st, p.did.runes, p.did.saves, p.did.caught } end
+	remote:FireAllClients("over", { free = o.free, of = o.of, list = list, t = math.floor(G.t) })
+	phase, clock = "over", 8
+end
+local EV = { caught = true, saved = true, rune = true, open = true, exit = true, free = true, out = true, gate = true, power = true, wrong = true, right = true, found = true, item = true, swing = true, leap = true, fooled = true }
+local function events()
+	local list = {}
+	for i = 0, G.ev.n - 1 do
+		local e = G.ev[i]
+		if EV[e.k] then
+			local s = { k = e.k, n = (e.n or -1) + 1, i = e.i, by = e.by and e.by + 1 or nil, x = e.x, z = e.z }
+			table.insert(list, s)
+			local who = e.n and G.p[e.n]
+			local plr = who and who.plr
+			if e.k == "free" and plr then people[plr].esc += 1 up(plr, "TFree", 1) stats(plr)
+			elseif e.k == "rune" and plr then up(plr, "TRunes", 1)
+			elseif e.k == "saved" and G.p[e.by].plr then up(G.p[e.by].plr, "TSaves", 1)
+			elseif e.k == "caught" then local h = C.hunterOf(G) if h and h.plr then people[h.plr].got += 1 up(h.plr, "TCatch", 1) stats(h.plr) end end
+		end
+	end
+	G.ev = { n = 0 }
+	if #list > 0 then remote:FireAllClients("ev", list) end
+end
+local r2 = function(v) return math.floor(v * 100 + 0.5) / 100 end
+local function snapshot()
+	local s = { t = r2(G.t), w = G.power, r = {}, e = {}, g = {}, i = {}, f = {}, p = {}, b = r2(G.reveal) }
+	for i = 0, G.runes.n - 1 do s.r[i + 1] = r2(G.runes[i]) end
+	for i = 0, G.exits.n - 1 do s.e[i + 1] = r2(G.exits[i]) end
+	for i = 0, G.gates.n - 1 do s.g[i + 1] = G.gates[i].shut > 0 and 1 or G.gates[i].cd > 0 and 2 or 0 end
+	for i = 0, G.items.n - 1 do s.i[i + 1] = G.items[i] end
+	for i = 0, G.fx.n - 1 do local f = G.fx[i] s.f[i + 1] = { f.k, r2(f.x), r2(f.z), f.f } end
+	for i = 0, G.p.n - 1 do
+		local p = G.p[i]
+		local bits = (p.torch and 1 or 0) + (p.rune >= 0 and 2 or 0) + (p.hide > 0 and 4 or 0) + (p.dash > 0 and 8 or 0) + (p.grab > 0.7 and 16 or 0) + (p.safe > 0 and 32 or 0)
+		s.p[i + 1] = { r2(p.x), r2(p.z), r2(p.a), p.st, bits, p.st == "caged" and math.ceil(C.CAGE - p.cageT) or 0, r2(p.mv) }
+	end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if people[plr] and people[plr].ready then
+			local p, mine = seats[plr], nil
+			if p then
+				local b = C.near(G, p)
+				mine = { cd = r2(p.cd), item = p.item, dark = r2(p.dark), slow = r2(p.slow), hold = r2(p.hold), lock = r2(p.lock), near = b and b.k or "", grab = r2(p.grab), hide = r2(p.hide), rune = p.rune + 1 }
+				if p.q then mine.g = p.q.g + 1 mine.o = { p.q.o[0] + 1, p.q.o[1] + 1, p.q.o[2] + 1, p.q.o[3] + 1 } end
+			end
+			state:FireClient(plr, s, mine)
+		end
+	end
+end
+local function track(plr, p, dt) -- read where a player walked, and pull them back if that isn't possible
+	local r, h = body(plr)
+	if not r then out(plr, p) return end
+	if p.st ~= "run" then p.mv = 0 return end
+	local v = r.Position - AT
+	local x, z = v.X / K, v.Z / K
+	local sp = C.speed(G, p)
+	local dx, dz = x - p.lx, z - p.lz
+	local d = math.sqrt(dx * dx + dz * dz)
+	p.pace = math.min(2.5, p.pace + (sp * 1.25 + 0.3) * dt) -- metres they may have walked by now
+	local tx, tz = C.tile(x), C.tile(z)
+	local wall = C.solid(G, tx, tz, p.role == "hunt") and C.id and tx >= 0 and tz >= 0 and tx < C.W and tz < C.H and G.M.g[C.id(tx, tz)]
+	if d > p.pace + 0.6 or r.Position.Y < AT.Y - 12 or wall == C.WALL or wall == C.EXIT or tx < 0 or tz < 0 or tx >= C.W or tz >= C.H then
+		p.x, p.z = p.lx, p.lz
+		place(p)
+		return
+	end
+	p.pace -= math.min(d, p.pace)
+	p.x, p.z, p.lx, p.lz = x, z, x, z
+	local w = r.AssemblyLinearVelocity
+	local flat = math.sqrt(w.X * w.X + w.Z * w.Z)
+	p.mv = math.min(1, flat / (5 * K))
+	local look = r.CFrame.LookVector
+	p.a = math.atan2(look.X, look.Z)
+	if p.rune >= 0 and flat > 6 then C.leave(p) end
+end
+local stepT, sendT = 0, 0
+Run.Heartbeat:Connect(function(dt)
+	dt = math.min(dt, 0.25)
+	if phase == "play" then
+		stepT += dt
+		while stepT >= 0.05 and G and not G.over do
+			stepT -= 0.05
+			for plr, p in pairs(seats) do track(plr, p, 0.05) end
+			C.step(G, 0.05)
+			for plr, p in pairs(seats) do
+				if p.tp ~= p.seenTp then place(p) end
+				local _, h = body(plr)
+				if h then local s = C.speed(G, p) * K if math.abs(h.WalkSpeed - s) > 0.05 then h.WalkSpeed = s end end
+			end
+			events()
+			for plr, p in pairs(seats) do if p.st == "free" or p.st == "out" then out(plr, p) end end
+		end
+		sendT += dt
+		if sendT >= 0.1 then sendT = 0 snapshot() end
+		if G.over then snapshot() finish() end
+		return
+	end
+	if next(people) == nil then return end
+	clock -= dt
+	if phase == "load" then
+		local all = true
+		for plr in pairs(seats) do if not (people[plr] and people[plr].built) then all = false end end
+		if all or clock <= 0 then enter() end
+	elseif phase == "over" then
+		if clock <= 0 then
+			for plr, p in pairs(seats) do out(plr, p) end
+			for plr in pairs(people) do task.spawn(save, plr) end
+			G, seats, phase, clock, wait0 = nil, {}, "wait", Data.WAIT, -1
+		end
+	elseif phase == "wait" then
+		local s = math.ceil(clock)
+		if s ~= wait0 then wait0 = s remote:FireAllClients("wait", math.max(0, s)) end
+		if clock <= 0 then start() end
+	end
+end)
+
+---------------------------------------------------------------- what players ask for
+local PICK = { any = true, run = true, hunt = true }
+remote.OnServerEvent:Connect(function(plr, what, a)
+	local p = people[plr]
+	if not p then return end
+	if what == "hello" and not p.ready then p.ready = true if #Players:GetPlayers() == 1 and phase == "wait" then clock = math.max(clock, 9) end stats(plr) if G and phase ~= "over" then remote:FireClient(plr, "round", roundFor(plr)) remote:FireClient(plr, "go") else lobbyInfo(plr) end
+	elseif what == "built" then p.built = true
+	elseif what == "role" and PICK[a] then p.role = a stats(plr)
+	elseif what == "seen" then p.seen = true stats(plr)
+	elseif what == "now" and phase == "wait" and #Players:GetPlayers() == 1 then clock = math.min(clock, 0.5)
+	elseif what == "flame" and type(a) == "number" and Data.FLAMES[a] and p.esc >= Data.FLAMES[a][2] then p.flame = a stats(plr)
+	elseif phase == "play" and seats[plr] then
+		local s = seats[plr]
+		if what == "torch" or what == "item" or what == "grab" or what == "power" then C.act(G, s.n, what)
+		elseif what == "use" then C.act(G, s.n, "use", a == true)
+		elseif what == "pick" and type(a) == "number" and a % 1 == 0 and a >= 1 and a <= #Data.GLYPHS then C.act(G, s.n, "pick", a - 1)
+		elseif what == "quit" then out(plr, s) end
+	end
+end)
+local function join(plr)
+	if people[plr] then return end
+	local data, ok = nil, store == nil
+	for try = 1, 3 do if store then ok = pcall(function() data = store:GetAsync("u" .. plr.UserId) end) end if ok then break end task.wait(try) end
+	if not plr.Parent then return end
+	data = type(data) == "table" and data or {}
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	for _, n in ipairs({ "Escapes", "Catches" }) do local v = Instance.new("IntValue") v.Name = n v.Parent = ls end
+	ls.Parent = plr
+	local n = function(v) return type(v) == "number" and v == v and math.max(0, math.floor(v)) or 0 end
+	people[plr] = { esc = n(data.esc), got = n(data.got), rounds = n(data.rounds), flame = Data.FLAMES[data.flame] and data.flame or 1, role = PICK[data.role] and data.role or "any", seen = data.seen == true, ls = ls, safe = ok, hunted = os.clock() - 1000 }
+	for _, k in ipairs({ "TRounds", "TRunes", "TSaves", "TFree", "TCatch" }) do plr:SetAttribute(k, 0) end
+	plr:SetAttribute("TOLoaded", true)
+	ls.Escapes.Value, ls.Catches.Value = people[plr].esc, people[plr].got
+end
+Players.PlayerAdded:Connect(join)
+for _, plr in ipairs(Players:GetPlayers()) do task.spawn(join, plr) end
+Players.PlayerRemoving:Connect(function(plr) local p = seats[plr] if p then seats[plr] = nil p.bot = true p.plr = nil end save(plr) people[plr] = nil end)
+game:BindToClose(function() for plr in pairs(people) do task.spawn(save, plr) end task.wait(2) end)
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0000000E"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[task.spawn(function() -- EXTRAS: levels, daily quests, daily gift, trails and pets. Made in roblox-games/extras, put in by inject.py
+	local CFG = { loaded = "TOLoaded", hide = "THide", attrs = { TRounds = { up = "Rounds" }, TRunes = { up = "Runes" }, TSaves = { up = "Saves" }, TFree = { up = "Escapes" }, TCatch = { up = "Catches" } }, xp = { Rounds = 20, Runes = 15, Saves = 20, Escapes = 50, Catches = 12, Time = 5 }, quests = { { "Rounds", 3, "Play 3 rounds", 90 }, { "Runes", 4, "Wake 4 rune stones", 120 }, { "Escapes", 2, "Escape 2 times", 130 }, { "Saves", 3, "Save 3 friends", 120 }, { "Time", 15, "Play for 15 minutes", 100 }, { "Rounds", 6, "Play 6 rounds", 150 }, { "Runes", 8, "Wake 8 rune stones", 180 } } }
+	local Players, RS = game:GetService("Players"), game:GetService("ReplicatedStorage")
+	local DSS = game:GetService("DataStoreService")
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = "Extras"
+	local ok1, store = pcall(function() return DSS:GetDataStore("Extras_v1") end) if not ok1 then store = nil end
+	local ok2, board = pcall(function() return DSS:GetOrderedDataStore("ExtrasXP_v1") end) if not ok2 then board = nil end
+	local TRAILS, PETS = { 2, 4, 6, 9, 12, 16, 20, 25 }, { 3, 5, 7, 10, 14, 18, 22, 30 } -- the level each one needs
+	local DAY, MAX = 86400, 50
+	local people, top = {}, {}
+	local function level(xp) local l, need = 1, 80 while xp >= need and l < MAX do xp -= need l += 1 need += 40 end return l, xp, need end
+	local function today(day) local o, n = {}, #CFG.quests for i = 0, 2 do table.insert(o, CFG.quests[(day + (i == 2 and 3 or i)) % n + 1]) end return o end
+	local function num(v, max) v = tonumber(v) return v and v == v and math.clamp(math.floor(v), 0, max) or 0 end
+	local function send(plr)
+		local p = people[plr]
+		if not p or not p.ready then return end
+		local l, have, need = level(p.xp)
+		local q = {}
+		for i, t in ipairs(today(p.day)) do q[i] = { t[3], math.min(p.q[i], t[2]), t[2], t[4] } end
+		remote:FireClient(plr, "me", { level = l, have = have, need = need, q = q, trail = p.trail, pet = p.pet, days = p.days, hide = CFG.hide or "" })
+	end
+	local function show(plr)
+		local p = people[plr]
+		plr:SetAttribute("XLevel", (level(p.xp)))
+		plr:SetAttribute("XTrail", p.trail)
+		plr:SetAttribute("XPet", p.pet)
+	end
+	local function xp(plr, n)
+		local p = people[plr]
+		local was = level(p.xp)
+		p.xp = math.min(1e7, p.xp + n)
+		local l = level(p.xp)
+		if l > was then
+			local prize = nil
+			for i, at in ipairs(TRAILS) do if at > was and at <= l then prize = "a new trail" if p.trail == 0 then p.trail = i end end end
+			for i, at in ipairs(PETS) do if at > was and at <= l then prize = "a new pet" if p.pet == 0 then p.pet = i end end end
+			show(plr)
+			remote:FireClient(plr, "up", l, prize)
+		end
+	end
+	local function count(plr, what, n) -- something happened: it may give points and may be part of a quest
+		local p = people[plr]
+		if not p then return end
+		if CFG.xp[what] then xp(plr, CFG.xp[what] * math.min(n, 200)) end
+		for i, t in ipairs(today(p.day)) do
+			if t[1] == what and p.q[i] < t[2] then
+				p.q[i] = math.min(t[2], p.q[i] + n)
+				if p.q[i] >= t[2] then xp(plr, t[4]) remote:FireClient(plr, "quest", t[3], t[4]) end
+			end
+		end
+		p.dirty = true
+	end
+	local function newDay(plr)
+		local p, day = people[plr], math.floor(os.time() / DAY)
+		if p.day >= day then return end
+		p.days = p.day == day - 1 and p.days + 1 or 1
+		p.day, p.q, p.dirty = day, { 0, 0, 0 }, true
+		local n = 40 * math.min(p.days, 7)
+		xp(plr, n)
+		if p.ready then remote:FireClient(plr, "gift", p.days, n) else p.gift = n end
+	end
+	local function save(plr)
+		local p = people[plr]
+		if not p or not p.safe or not store then return end
+		local data = { xp = p.xp, day = p.day, days = p.days, q = p.q, trail = p.trail, pet = p.pet }
+		if pcall(function() store:SetAsync("u" .. plr.UserId, data) end) and board and p.xp > 0 then pcall(function() board:SetAsync(tostring(plr.UserId), p.xp) end) end
+	end
+	local function watch(plr) -- notice when the game's own numbers go up
+		local wait0 = os.clock()
+		while plr.Parent and CFG.loaded and plr:GetAttribute(CFG.loaded) == nil and os.clock() - wait0 < 40 do task.wait(0.5) end
+		task.wait(1)
+		local ls = plr:FindFirstChild("leaderstats")
+		for _, key in ipairs(CFG.stats or {}) do
+			local v = ls and ls:FindFirstChild(key)
+			if v then local last = v.Value v:GetPropertyChangedSignal("Value"):Connect(function() local d = v.Value - last last = v.Value if d > 0 then count(plr, key, d) end end) end
+		end
+		for key, as in pairs(CFG.attrs or {}) do
+			local last = plr:GetAttribute(key)
+			plr:GetAttributeChangedSignal(key):Connect(function()
+				local v = plr:GetAttribute(key)
+				local old = last
+				last = v
+				if as.starts then if v and not old then count(plr, as.starts, 1) end -- a switch turning on
+				elseif type(v) == "number" then
+					local d = v - (tonumber(old) or 0)
+					if d > 0 and as.up then count(plr, as.up, d) elseif v == 0 and d < 0 and as.zero then count(plr, as.zero, 1) end
+				end
+			end)
+		end
+	end
+	local function join(plr)
+		if people[plr] then return end
+		local data, ok = nil, store == nil
+		for try = 1, 3 do if store then ok = pcall(function() data = store:GetAsync("u" .. plr.UserId) end) end if ok then break end task.wait(try) end
+		if not plr.Parent or people[plr] then return end
+		data = type(data) == "table" and data or {}
+		local q = type(data.q) == "table" and data.q or {}
+		local p = { xp = num(data.xp, 1e7), day = num(data.day, 1e6), days = num(data.days, 1e6), q = { num(q[1], 1e6), num(q[2], 1e6), num(q[3], 1e6) }, trail = num(data.trail, 8), pet = num(data.pet, 8), safe = ok, at = nil, walked = 0, mins = 0 }
+		people[plr] = p
+		if ok then newDay(plr) end
+		show(plr)
+		send(plr)
+		watch(plr)
+	end
+	remote.OnServerEvent:Connect(function(plr, what, n)
+		local p = people[plr]
+		if not p then return end
+		if what == "hello" then
+			if p.ready then return end
+			p.ready = true
+			send(plr)
+			remote:FireClient(plr, "top", top)
+			if p.gift then remote:FireClient(plr, "gift", p.days, p.gift) p.gift = nil end
+		elseif (what == "trail" or what == "pet") and type(n) == "number" and n == math.floor(n) and n >= 0 and n <= 8 then
+			if n > 0 and level(p.xp) < (what == "trail" and TRAILS or PETS)[n] then return end
+			p[what], p.dirty = n, true
+			show(plr)
+		end
+	end)
+	remote.Parent = RS
+	Players.PlayerAdded:Connect(join)
+	for _, plr in ipairs(Players:GetPlayers()) do task.spawn(join, plr) end
+	Players.PlayerRemoving:Connect(function(plr) save(plr) people[plr] = nil end)
+	game:BindToClose(function() for plr in pairs(people) do task.spawn(save, plr) end task.wait(2) end)
+	local names, ticks = {}, 0
+	while true do
+		task.wait(1)
+		ticks += 1
+		for plr, p in pairs(people) do
+			local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			if r then
+				local at = r.Position
+				if p.at then local d = (Vector3.new(at.X, 0, at.Z) - Vector3.new(p.at.X, 0, p.at.Z)).Magnitude if d > 1 and d < 120 then p.walked += d if p.walked >= 50 then count(plr, "Studs", math.floor(p.walked)) p.walked = 0 end end end
+				p.at = at
+			end
+			p.mins += 1
+			if p.mins >= 60 then p.mins = 0 count(plr, "Time", 1) if p.safe then newDay(plr) end end
+			if p.dirty then p.dirty = nil send(plr) end
+		end
+		if ticks % 150 == 0 then for plr in pairs(people) do task.spawn(save, plr) end end
+		if board and ticks % 120 == 5 then task.spawn(function()
+			local ok, page = pcall(function() return board:GetSortedAsync(false, 10):GetCurrentPage() end)
+			if not ok then return end
+			local list = {}
+			for i, e in ipairs(page) do
+				local id = tonumber(e.key)
+				if id and not names[id] then pcall(function() names[id] = Players:GetNameFromUserIdAsync(id) end) end
+				list[i] = { names[id] or "A mystery player", (level(e.value)) }
+			end
+			top = list
+			for plr, p in pairs(people) do if p.ready then remote:FireClient(plr, "top", top) end end
+		end) end
+	end
+end)
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX00000011"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX00000015"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">40</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000014"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000012"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Torches Out on one player's screen: the picture, the buttons and the sounds. The server decides everything that counts.
+local Players, RS, Run, UIS, Lighting, Tween = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("UserInputService"), game:GetService("Lighting"), game:GetService("TweenService")
+local Shared = RS:WaitForChild("Shared")
+local C, Data, Figure, Dungeon, Kit, Models = require(Shared:WaitForChild("Core")), require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Figure")), require(Shared:WaitForChild("Dungeon")), require(Shared:WaitForChild("Kit")), require(Shared:WaitForChild("Models"))
+local remote, state = RS:WaitForChild("Torches"), RS:WaitForChild("TorchesState")
+local me = Players.LocalPlayer
+local K, AT = Data.K, Data.AT
+local rgb = Color3.fromRGB
+local INK, CARD, HOT, GREEN, RED, WHITE, SOFT, BLUE = rgb(20, 17, 30), rgb(43, 37, 62), rgb(255, 166, 64), rgb(70, 200, 120), rgb(225, 66, 66), Color3.new(1, 1, 1), rgb(196, 188, 214), rgb(92, 120, 240)
+local st = { me = nil, round = nil, snap = nil, mine = nil, on = false, watch = nil, phase = "camp" }
+local W, figs, fxs = nil, {}, {}
+
+---------------------------------------------------------------- the screen
+local gui = Instance.new("ScreenGui")
+gui.Name, gui.ResetOnSpawn, gui.DisplayOrder, gui.ZIndexBehavior = "Torches", false, 5, Enum.ZIndexBehavior.Sibling
+gui.Parent = me:WaitForChild("PlayerGui")
+local function mk(class, parent, props) local o = Instance.new(class) for k, v in pairs(props) do o[k] = v end o.Parent = parent return o end
+local function round(o, r) mk("UICorner", o, { CornerRadius = UDim.new(0, r or 12) }) return o end
+local function edge(o, c, t) mk("UIStroke", o, { Color = c or WHITE, Thickness = t or 2, Transparency = 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) return o end
+local function text(parent, t, pos, size, ts, props)
+	local o = mk("TextLabel", parent, { BackgroundTransparency = 1, Position = pos, Size = size, Font = Enum.Font.FredokaOne, TextSize = ts, TextColor3 = WHITE, Text = t, TextWrapped = true })
+	for k, v in pairs(props or {}) do o[k] = v end
+	return o
+end
+local function button(parent, t, pos, size, c, ts, f)
+	local b = edge(round(mk("TextButton", parent, { Position = pos, Size = size, BackgroundColor3 = c, Font = Enum.Font.FredokaOne, TextSize = ts or 18, TextColor3 = WHITE, Text = t, TextWrapped = true, AutoButtonColor = true })))
+	if f then b.Activated:Connect(f) end
+	return b
+end
+local off, px = UDim2.fromOffset, UDim2.new
+local scales = {}
+local function scaled(o) table.insert(scales, mk("UIScale", o, {})) return o end
+local function fit()
+	local v = workspace.CurrentCamera.ViewportSize
+	local s = math.clamp(math.min(v.X / 844, v.Y / 390), 0.78, 1.5)
+	if v.Y > v.X then s = math.clamp(v.X / 390, 0.78, 1.4) end
+	for _, u in ipairs(scales) do u.Scale = s end
+	if st.tall ~= (v.Y > v.X) then -- a phone held upright has no room for everything side by side
+		st.tall = v.Y > v.X
+		local top, mates = gui:FindFirstChild("Top"), gui:FindFirstChild("Mates")
+		if top and mates then top.Position, mates.Position = UDim2.new(0.5, 0, 0, st.tall and 86 or 6), UDim2.fromOffset(12, st.tall and 160 or 50) else st.tall = nil end
+	end
+	return v, s
+end
+local SOUND = { good = "electronicpingshort.wav", bad = "bass.wav", grab = "swordslash.wav", tap = "clickfast.wav", snap = "snap.mp3" }
+local sounds = {}
+for k, f in pairs(SOUND) do sounds[k] = mk("Sound", gui, { SoundId = "rbxasset://sounds/" .. f, Volume = 0.5 }) end
+local function play(k, pitch) local s = sounds[k] s.PlaybackSpeed = pitch or 1 s:Play() end
+
+-- the top: how the round is going, and where to go next
+local top = scaled(mk("Frame", gui, { Name = "Top", AnchorPoint = Vector2.new(0.5, 0), Position = px(0.5, 0, 0, 6), Size = off(330, 74), BackgroundTransparency = 1 }))
+local bar = round(mk("Frame", top, { Position = off(35, 0), Size = off(260, 34), BackgroundColor3 = INK, BackgroundTransparency = 0.25 }), 17)
+local pips = {}
+for i = 1, C.NEED do pips[i] = round(mk("Frame", bar, { Position = off(14 + (i - 1) * 25, 8), Size = off(18, 18), BackgroundColor3 = CARD }), 9) end
+local barText = text(bar, "0 of 5 runes", off(140, 2), off(112, 30), 16)
+local goal = text(top, "", off(0, 38), off(330, 24), 17, { TextStrokeTransparency = 0.4 })
+local arrow = text(top, "➤", off(0, 38), off(26, 24), 22, { TextColor3 = HOT, TextStrokeTransparency = 0.4 })
+-- everyone in the round, on the left
+local mates = scaled(mk("Frame", gui, { Name = "Mates", Position = off(12, 50), Size = off(150, 200), BackgroundTransparency = 1 }))
+local mateRows = {}
+for i = 1, 8 do
+	local f = round(mk("Frame", mates, { Position = off(0, (i - 1) * 25), Size = off(138, 23), BackgroundColor3 = INK, BackgroundTransparency = 0.4, Visible = false }), 8)
+	mateRows[i] = { f = f, t = text(f, "", off(8, 0), off(126, 23), 14, { TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false }) }
+end
+-- the round buttons, under the right thumb
+local pad = scaled(mk("Frame", gui, { Name = "Pad", AnchorPoint = Vector2.new(1, 1), Position = px(1, -10, 1, -10), Size = off(190, 180), BackgroundTransparency = 1 }))
+local function padButton(name, x, y, s, c) local b = edge(round(mk("TextButton", pad, { Name = name, Position = off(x, y), Size = off(s, s), BackgroundColor3 = c, BackgroundTransparency = 0.12, Font = Enum.Font.FredokaOne, TextSize = s > 80 and 17 or 14, TextColor3 = WHITE, Text = "", TextWrapped = true }), s)) return b end
+local bigB, sideB, topB = padButton("Big", 98, 88, 90, HOT), padButton("Side", 16, 106, 70, CARD), padButton("Item", 112, 8, 70, CARD)
+-- waking a rune: tap the sign that matches
+local quiz = scaled(edge(round(mk("Frame", gui, { Name = "Quiz", AnchorPoint = Vector2.new(0.5, 1), Position = px(0.5, 0, 1, -10), Size = off(292, 150), BackgroundColor3 = INK, BackgroundTransparency = 0.08, Visible = false }), 18), BLUE, 3))
+local quizBar = round(mk("Frame", quiz, { Position = off(14, 10), Size = off(264, 8), BackgroundColor3 = CARD }), 4)
+local quizFill = round(mk("Frame", quizBar, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = BLUE }), 4)
+local quizSign = text(quiz, "🌙", off(14, 22), off(70, 50), 42)
+local quizTip = text(quiz, "Tap the same sign below", off(90, 24), off(190, 46), 17, { TextXAlignment = Enum.TextXAlignment.Left })
+local picks = {}
+for i = 1, 4 do picks[i] = button(quiz, "", off(14 + (i - 1) * 67, 78), off(62, 60), CARD, 34, function() local m = st.mine if m and m.o then remote:FireServer("pick", m.o[i]) play("tap") end end) end
+-- a big message in the middle, and a small one for news
+local big = text(gui, "", px(0.5, 0, 0.3, 0), off(560, 46), 40, { AnchorPoint = Vector2.new(0.5, 0.5), TextStrokeTransparency = 0.2, Visible = false, TextScaled = true }) mk("UITextSizeConstraint", big, { MaxTextSize = 40 }) mk("UISizeConstraint", big, { MaxSize = Vector2.new(560, 46) }) big.Size = px(0.92, 0, 0, 46)
+local small = text(gui, "", px(0.5, 0, 0.3, 26), px(0.86, 0, 0, 44), 18, { AnchorPoint = Vector2.new(0.5, 0), TextStrokeTransparency = 0.3, Visible = false, TextColor3 = rgb(255, 230, 190) }) mk("UISizeConstraint", small, { MaxSize = Vector2.new(520, 60) })
+local bigN = 0
+local function flash(a, b, c, secs) bigN += 1 local n = bigN big.Text, small.Text, big.TextColor3 = a, b or "", c or WHITE big.Visible, small.Visible = true, true task.delay(secs or 3, function() if n == bigN then big.Visible, small.Visible = false, false end end) end
+local news = {}
+local newsBox = scaled(mk("Frame", gui, { Name = "News", AnchorPoint = Vector2.new(1, 0), Position = px(1, -12, 0, 8), Size = off(200, 90), BackgroundTransparency = 1 }))
+for i = 1, 3 do news[i] = text(newsBox, "", off(0, (i - 1) * 24), off(200, 23), 14, { TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.4, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false }) end
+local newsN = 0
+local function tell(t, c)
+	for i = 3, 2, -1 do news[i].Text, news[i].TextColor3 = news[i - 1].Text, news[i - 1].TextColor3 end
+	news[1].Text, news[1].TextColor3 = t, c or WHITE
+	newsN += 1 local n = newsN
+	task.delay(6, function() if n == newsN then for i = 1, 3 do news[i].Text = "" end end end)
+end
+-- red edges when the hunter is near
+local danger = {}
+for i, q in ipairs({ { px(0, 0, 0, 0), px(0, 70, 1, 0), 0 }, { px(1, -70, 0, 0), px(0, 70, 1, 0), 180 }, { px(0, 0, 1, -50), px(1, 0, 0, 50), 270 } }) do
+	local f = mk("Frame", gui, { Name = "Danger", Position = q[1], Size = q[2], BackgroundColor3 = RED, BorderSizePixel = 0, BackgroundTransparency = 1, ZIndex = 0 })
+	mk("UIGradient", f, { Rotation = q[3], Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }) })
+	danger[i] = f
+end
+
+-- the camp: next round, flames, role, help
+local camp = scaled(mk("Frame", gui, { Name = "Camp", AnchorPoint = Vector2.new(0.5, 1), Position = px(0.5, 0, 1, -10), Size = off(372, 96), BackgroundTransparency = 1 }))
+local waitText = text(camp, "", off(0, 0), off(372, 34), 22, { TextStrokeTransparency = 0.3 })
+local nowB = button(camp, "▶ START", off(0, 42), off(88, 50), GREEN, 17, function() remote:FireServer("now") play("tap") end)
+local ROLES = { any = { "🎲 ANY", "run" }, run = { "🔥 RUNNER", "hunt" }, hunt = { "👹 HUNTER", "any" } }
+local roleB = button(camp, "🎲 ANY", off(94, 42), off(104, 50), CARD, 16, function() local r = st.me and st.me.role or "any" remote:FireServer("role", ROLES[r][2]) play("tap") end)
+local flameB = button(camp, "🕯️ FLAMES", off(204, 42), off(104, 50), CARD, 16)
+local helpB = button(camp, "?", off(314, 42), off(50, 50), CARD, 24)
+local watchBar = scaled(mk("Frame", gui, { Name = "Watch", AnchorPoint = Vector2.new(0.5, 1), Position = px(0.5, 0, 1, -10), Size = off(300, 48), BackgroundTransparency = 1, Visible = false }))
+local watchB = button(watchBar, "👁️ WATCH THE ROUND", off(0, 0), off(300, 44), BLUE, 17)
+-- windows
+local function window(name, w, h, title)
+	local f = scaled(edge(round(mk("Frame", gui, { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = px(0.5, 0, 0.5, 0), Size = off(w, h), BackgroundColor3 = INK, Visible = false, ZIndex = 10 }), 18), HOT, 3))
+	text(f, title, off(18, 10), off(w - 76, 30), 24, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = HOT })
+	button(f, "X", off(w - 48, 8), off(38, 34), RED, 18, function() f.Visible = false end)
+	return f
+end
+local help = window("Help", 360, 300, "HOW TO PLAY")
+for i, l in ipairs({ { "🔥", "Your torch is your light. It also shows the hunter where you are" }, { "🌑", "Hunter near? Put your torch OUT and hide in the dark" }, { "🌙", "Wake 5 rune stones: tap the sign that matches" }, { "🔒", "Friends in a cage? Hold SAVE next to them" }, { "🚪", "When 5 runes glow, hold OPEN at an exit and run out" } }) do
+	text(help, l[1], off(14, 6 + i * 40), off(40, 38), 26)
+	text(help, l[2], off(60, 6 + i * 40), off(286, 38), 15, { TextXAlignment = Enum.TextXAlignment.Left })
+end
+button(help, "GOT IT", off(110, 250), off(140, 40), GREEN, 18, function() help.Visible = false remote:FireServer("seen") end)
+helpB.Activated:Connect(function() help.Visible = not help.Visible end)
+local flameW = window("Flames", 360, 270, "FLAMES")
+text(flameW, "Escape from the dungeon to get new flames", off(18, 40), off(324, 20), 14, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = SOFT })
+local flameCards = {}
+for i, q in ipairs(Data.FLAMES) do
+	local b = button(flameW, "", off(16 + ((i - 1) % 4) * 83, 68 + math.floor((i - 1) / 4) * 98), off(78, 92), CARD, 14, function() remote:FireServer("flame", i) play("tap") end)
+	local dot = round(mk("Frame", b, { Position = off(24, 10), Size = off(30, 30), BackgroundColor3 = q[3] }), 15)
+	round(mk("Frame", dot, { Position = off(8, 10), Size = off(14, 14), BackgroundColor3 = q[4] }), 7)
+	text(b, q[1], off(0, 44), off(78, 20), 14)
+	flameCards[i] = { b = b, t = text(b, "", off(0, 64), off(78, 20), 12, { TextColor3 = SOFT }) }
+end
+flameB.Activated:Connect(function() flameW.Visible = not flameW.Visible end)
+local over = window("Over", 360, 290, "ROUND OVER")
+local overTitle = over:FindFirstChildOfClass("TextLabel")
+local overSub = text(over, "", off(18, 40), off(324, 22), 15, { TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = SOFT })
+local overRows = {}
+for i = 1, 9 do overRows[i] = text(over, "", off(18, 42 + i * 23), off(324, 22), 15, { TextXAlignment = Enum.TextXAlignment.Left }) end
+
+---------------------------------------------------------------- light: evening in the camp, night in the dungeon
+local function mood(air)
+	if air then
+		Lighting.ClockTime, Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.FogColor, Lighting.FogEnd = 0, 0, air, air, rgb(6, 5, 10), 190
+	else
+		Lighting.ClockTime, Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.FogColor, Lighting.FogEnd = 18.4, 1, rgb(92, 78, 110), rgb(104, 88, 120), rgb(60, 44, 74), 600
+	end
+end
+mood(nil)
+
+---------------------------------------------------------------- the dungeon and everyone in it
+local function role() local r = st.round return r and r.me > 0 and r.who[r.me].role or nil end
+local function rowOf(i) return st.snap and st.snap.p[i] end
+local function mineRow() return st.round and st.round.me > 0 and rowOf(st.round.me) or nil end
+local function clear()
+	if W then W.dir:Destroy() W = nil end
+	for _, f in pairs(figs) do if f.model then f.model:Destroy() end if f.extra then for _, p in ipairs(f.extra) do p:Destroy() end end end
+	figs, fxs = {}, {}
+end
+local function label(part, up, dist)
+	local b = mk("BillboardGui", part, { Size = off(150, 40), StudsOffset = Vector3.new(0, up, 0), AlwaysOnTop = true, MaxDistance = dist, LightInfluence = 0 })
+	return b, text(b, "", px(0, 0, 0, 0), px(1, 0, 1, 0), 15, { TextStrokeTransparency = 0.3 })
+end
+local function flameOf(i) local c = st.round.who[i] return Data.FLAMES[c.f or 1] end
+local function person(i) -- the body for one player: their own avatar with a torch, or a figure
+	local w = st.round.who[i]
+	local f = figs[i]
+	local plr = w.id ~= 0 and not w.bot and Players:GetPlayerByUserId(w.id) or nil
+	local root = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") or nil
+	local kind = w.role == "hunt" and "h" or root and "a" or "f"
+	if f and f.how == kind and (kind ~= "a" or f.root == root and root.Parent) then f.av = root return f end
+	if f then if f.model then f.model:Destroy() end if f.extra then for _, p in ipairs(f.extra) do p:Destroy() end end end
+	if kind == "a" then
+		f = { how = "a", root = root, av = root, extra = {} }
+		f.extra = Kit.stick(Models.runner.torch, root, CFrame.new(1.45, 0.2, -1.3) * CFrame.Angles(-0.35, 0, 0), K, W.dir)
+		f.fire = f.extra[#f.extra]
+	else
+		f = Figure.new(w.role == "hunt" and st.round.hunter or nil, w.c, W.dir)
+		f.how, f.av = kind, root
+	end
+	local q = flameOf(i)
+	if w.role == "hunt" then
+		local P = Models.HUNT[st.round.hunter]
+		f.light = mk("PointLight", f.fire, { Color = Color3.fromHex(P.light[1]), Range = P.light[2] * K * 1.25, Brightness = 1.6 })
+	else
+		f.flame, f.light = Dungeon.fire(f.fire, q[3], q[4], 3, i == st.round.me and 34 or 28, 1.7)
+		f.light.Shadows = true
+		f.flame.Enabled, f.light.Enabled = false, false
+		f.rainbow = w.f == 8
+	end
+	f.tag, f.tagText = label(f.root, w.role == "hunt" and 6 or 3.6, 400)
+	f.tag.Enabled = false
+	figs[i] = f
+	return f
+end
+local function begin(r)
+	clear()
+	st.round, st.snap, st.mine, st.watch, st.on = r, nil, nil, nil, false
+	W = Dungeon.build(r.seed, r.me > 0 and r.who[r.me].role == "hunt")
+	for i, q in ipairs(W.runes) do q.tag, q.text = label(q.o, 5, 260) end
+	for i, q in ipairs(W.exits) do q.tag, q.text = label(q.lamp, 3, 600) q.tag.Enabled = false end
+	for i in ipairs(r.who) do person(i) end
+	remote:FireServer("built")
+end
+local function smokeAt(x, z)
+	local p = mk("Part", W.dir, { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.new(16, 6, 16), CFrame = CFrame.new(Dungeon.pos(x, z, 3)) })
+	for i = 1, 9 do local a = i * 0.7 mk("Part", p, { Shape = Enum.PartType.Ball, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Transparency = 0.25, Color = rgb(120, 124, 138), Size = Vector3.new(8, 8, 8), CFrame = CFrame.new(Dungeon.pos(x, z, 3 + i % 3)) * CFrame.new(math.sin(a) * 5 * (i > 1 and 1 or 0), 0, math.cos(a) * 5 * (i > 1 and 1 or 0)) }) end
+	return p
+end
+local function decoyAt(x, z, i)
+	local m = Kit.static(Models.THINGS.decoy, CFrame.new(Dungeon.pos(x, z)), K, W.dir)
+	local p = mk("Part", m, { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.new(0.5, 0.5, 0.5), CFrame = CFrame.new(Dungeon.pos(x, z, 2.6)) })
+	Dungeon.fire(p, rgb(255, 150, 50), rgb(255, 230, 150), 3, 28, 1.6)
+	return m
+end
+
+---------------------------------------------------------------- news from the server
+local function nameOf(i) local w = st.round and st.round.who[i] return not w and "?" or i == st.round.me and "You" or w.name end
+local function showMe()
+	local m = st.me
+	if not m then return end
+	roleB.Text = ROLES[m.role][1]
+	for i, q in ipairs(flameCards) do local open = m.esc >= Data.FLAMES[i][2] q.t.Text = m.flame == i and "ON" or open and "Tap to use" or "🔒 " .. Data.FLAMES[i][2] .. " escapes" q.b.BackgroundColor3 = m.flame == i and rgb(92, 66, 150) or CARD end
+	if not m.seen and not st.told then st.told = true help.Visible = true end
+end
+local function screen()
+	local r, row = role(), mineRow()
+	local inside = st.on and r ~= nil and row and (row[4] == "run" or row[4] == "caged") and st.phase == "round"
+	local watching = st.on and st.watch ~= nil and not inside
+	pad.Visible = inside and row[4] == "run"
+	top.Visible, mates.Visible = inside or watching, inside or watching
+	camp.Visible = st.phase == "camp" or st.phase == "load"
+	watchBar.Visible = st.on and not inside and st.phase == "round"
+	watchB.Text = watching and "🏕️ BACK TO CAMP" or "👁️ WATCH THE ROUND"
+	if inside then help.Visible, flameW.Visible = false, false end
+	return inside, watching, r, row
+end
+local inWorld = nil
+local handlers = {}
+function handlers.me(m) st.me = m showMe() end
+function handlers.wait(s)
+	if st.phase ~= "camp" then st.phase = "camp" clear() st.round, st.on, st.watch = nil, false, nil over.Visible = false end
+	waitText.Text = s > 0 and "Next round in " .. s or "Here we go..."
+	nowB.Visible = #Players:GetPlayers() == 1
+	screen()
+end
+function handlers.round(r)
+	over.Visible = false
+	st.phase = "load"
+	waitText.Text = "Digging a new dungeon..."
+	begin(r)
+	screen()
+end
+function handlers.go()
+	if not st.round then return end
+	st.phase, st.on = "round", true
+	local r = role()
+	local h = Data.HUNTER[st.round.hunter]
+	local n = C.HUNTERS[st.round.hunter].n
+	if r == "run" then flash(h.icon .. " " .. n:upper(), h.tip, rgb(255, 140, 120), 5)
+	elseif r == "hunt" then flash("YOU ARE " .. n:upper(), "They get 6 seconds. " .. h.you, rgb(255, 140, 120), 5) end
+	play("bad", 0.7)
+end
+function handlers.bot(i, name) if st.round then st.round.who[i].bot, st.round.who[i].name = true, name if i == st.round.me then st.round.me = 0 end end end
+function handlers.over(o)
+	st.phase = "over"
+	local r, row = role(), st.round and st.round.me > 0 and o.list[st.round.me] or nil
+	local won = r == "run" and row and row[1] == "free" or r == "hunt" and o.free * 2 < o.of
+	overTitle.Text = r == "run" and (won and "YOU ESCAPED!" or "THE HUNTER GOT YOU") or r == "hunt" and (won and "GOOD HUNT!" or "THEY GOT AWAY") or "ROUND OVER"
+	overTitle.TextColor3 = (won or not r) and GREEN or HOT
+	overSub.Text = o.free .. " of " .. o.of .. " got out in " .. math.floor(o.t / 60) .. ":" .. string.format("%02d", o.t % 60)
+	for i, t in ipairs(overRows) do
+		local q, w = o.list[i], st.round and st.round.who[i]
+		if q and w then t.Text = w.role == "hunt" and "👹 " .. w.name .. ": caught " .. q[4] or (q[1] == "free" and "🚪 " or "💀 ") .. w.name .. ": " .. q[2] .. (q[2] == 1 and " rune, " or " runes, ") .. q[3] .. (q[3] == 1 and " save" or " saves") t.TextColor3 = i == st.round.me and HOT or WHITE else t.Text = "" end
+	end
+	quiz.Visible = false
+	over.Visible = true
+	play(won and "good" or "bad")
+	screen()
+end
+local function shake(p) st.shake = math.max(st.shake or 0, p) end
+function handlers.ev(list)
+	if not st.round then return end
+	local mine, hunter = st.round.me, role() == "hunt"
+	for _, e in ipairs(list) do
+		local k, n = e.k, e.n
+		if k == "caught" then tell("🔒 " .. nameOf(n) .. (n == mine and " are" or " is") .. " in a cage", RED) play("bad") if n == mine then flash("CAUGHT!", "Friends can let you out. Hold on for 45 seconds", RED) shake(1) end
+		elseif k == "saved" then tell("💚 " .. nameOf(e.by) .. " saved " .. (n == mine and "you" or nameOf(n)), GREEN) play("good") if n == mine then flash("FREE AGAIN!", "Run! The hunter can't grab you for 3 seconds", GREEN, 2) end
+		elseif k == "rune" then tell("🌙 " .. nameOf(n) .. " woke a rune", BLUE) play("good", 1.2)
+		elseif k == "open" then flash("THE EXITS HAVE POWER", hunter and "Guard the doors!" or "Find a green door and hold OPEN", GREEN, 4) play("good", 0.8)
+		elseif k == "exit" then tell("🚪 An exit is open!", GREEN) play("good", 0.6)
+		elseif k == "free" then tell("🚪 " .. nameOf(n) .. " got out", GREEN) if n == mine then flash("YOU ESCAPED!", "", GREEN) end
+		elseif k == "out" then tell("💀 " .. nameOf(n) .. (n == mine and " are" or " is") .. " out", RED) if n == mine then flash("OUT!", "You can watch the others", RED) end
+		elseif k == "power" then
+			local h = st.round.hunter
+			if h == "warden" and not hunter then flash("🔔 THE BELL", "It can see every lit torch!", HOT, 2) play("bad", 0.6) elseif h == "moth" then play("grab", 0.5) else play("grab", 0.8) end
+			local f = figs[n] if f then f.flap = 1.2 end
+		elseif k == "swing" or k == "leap" then play("grab", 1) local f = figs[n] if f then f.reach = 0.45 end
+		elseif k == "gate" then play("snap", 0.6)
+		elseif k == "found" and n == mine then play("good", 1.5) tell("🎒 You found " .. Data.ITEM[e.i][2], WHITE)
+		elseif k == "item" then play("snap", 0.8)
+		elseif k == "fooled" then tell("🕯️ The hunter fell for a decoy!", GREEN)
+		elseif k == "right" and n == mine then play("good", 1.6)
+		elseif k == "wrong" and n == mine then play("bad", 1.3) flash("", "Wrong sign! The hunter heard that", RED, 1.4) end
+	end
+end
+remote.OnClientEvent:Connect(function(what, ...) if handlers[what] then handlers[what](...) end end)
+
+---------------------------------------------------------------- the round buttons
+local using = false
+local function use(down) if using ~= down then using = down remote:FireServer("use", down) end end
+local function bigDown() if role() == "hunt" then remote:FireServer("grab") else use(true) end end
+local function bigUp() if using then use(false) end end
+local function side() remote:FireServer(role() == "hunt" and "power" or "torch") end
+local function item() remote:FireServer("item") end
+local function press(b, down, up)
+	b.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then down() end end)
+	if up then b.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then up() end end) end
+end
+press(bigB, bigDown, bigUp) press(sideB, side) press(topB, item)
+local KEYS = { E = bigDown, Space = function() if role() == "hunt" then bigDown() end end, F = side, R = side, Q = item, ButtonX = bigDown, ButtonY = side, ButtonB = item }
+UIS.InputBegan:Connect(function(i, busy)
+	if busy or not pad.Visible then return end
+	local f = KEYS[i.KeyCode.Name]
+	if f then f() return end
+	local n = ({ One = 1, Two = 2, Three = 3, Four = 4 })[i.KeyCode.Name]
+	if n and st.mine and st.mine.o then remote:FireServer("pick", st.mine.o[n]) elseif i.UserInputType == Enum.UserInputType.MouseButton1 and role() == "hunt" then bigDown() end
+end)
+UIS.InputEnded:Connect(function(i) if i.KeyCode == Enum.KeyCode.E or i.KeyCode == Enum.KeyCode.ButtonX then bigUp() end end)
+local function living() local l = {} if st.snap then for i, w in ipairs(st.round.who) do local p = st.snap.p[i] if w.role == "run" and p and p[4] == "run" then table.insert(l, i) end end end return l end
+watchB.Activated:Connect(function() if st.watch then st.watch = nil else st.watch = living()[1] end screen() end)
+
+local NEAR = { cage = "SAVE\nhold", rune = "WAKE\nRUNE", exit = "OPEN\nhold", gate = "DROP\nGATE" }
+local STATE = { run = "🔥", caged = "🔒", free = "🚪", out = "💀" }
+local function hud()
+	local inside, watching, r, row = screen()
+	local s, m = st.snap, st.mine
+	if not s then return end
+	local woke = 0
+	for _, v in ipairs(s.r) do if v >= 1 then woke += 1 end end
+	for i, q in ipairs(pips) do q.BackgroundColor3 = i <= woke and rgb(120, 150, 255) or CARD end
+	barText.Text = s.w and "Exits on!" or woke .. " of " .. C.NEED .. " runes"
+	local k = 0
+	for i, w in ipairs(st.round.who) do
+		if w.role == "run" then
+			k += 1
+			local p, q = s.p[i], mateRows[k]
+			if q and p then
+				q.f.Visible = true
+				q.t.Text = (p[4] == "run" and p[5] % 2 == 0 and "🌑" or STATE[p[4]]) .. " " .. w.name .. (p[4] == "caged" and " " .. p[6] or "")
+				q.t.TextColor3 = i == st.round.me and HOT or p[4] == "caged" and rgb(255, 130, 130) or p[4] == "run" and WHITE or SOFT
+			end
+		end
+	end
+	for i = k + 1, 8 do mateRows[i].f.Visible = false end
+	-- the buttons say what they do right now
+	local asking = false
+	if inside and m and r == "hunt" then
+		local ready = m.cd <= 0
+		bigB.Text, bigB.BackgroundColor3 = m.slow > 0 and "WAIT\n" .. math.ceil(m.slow) or "GRAB", m.slow > 0 and CARD or RED
+		sideB.Text, sideB.BackgroundColor3 = C.HUNTERS[st.round.hunter].p .. (ready and "" or "\n" .. math.ceil(m.cd)), ready and HOT or CARD
+		topB.Visible = false
+	elseif inside and m then
+		local lit = row[5] % 2 == 1
+		bigB.Text, bigB.BackgroundColor3 = NEAR[m.near] or "USE", m.near ~= "" and GREEN or CARD
+		if m.hold > 0 then bigB.Text = math.floor(m.hold * 100) .. "%" end
+		sideB.Text, sideB.BackgroundColor3 = lit and "TORCH\nOUT" or m.dark > 0 and "BLOWN\nOUT" or "LIGHT\nTORCH", lit and HOT or CARD
+		topB.Visible = m.item ~= ""
+		if m.item ~= "" then topB.Text = Data.ITEM[m.item][1] .. "\n" .. Data.ITEM[m.item][2] end
+		if m.o then
+			asking = true
+			quizSign.Text = Data.GLYPHS[m.g]
+			quizFill.Size = UDim2.fromScale(math.clamp(s.r[m.rune] or 0, 0, 1), 1)
+			quizTip.Text = m.lock > 0.5 and "Wrong! Wait a moment..." or "Tap the same sign below. Walk away to stop"
+			for i, b in ipairs(picks) do b.Text = Data.GLYPHS[m.o[i]] b.BackgroundColor3 = m.lock > 0.5 and rgb(90, 40, 50) or CARD end
+		end
+	end
+	quiz.Visible = asking
+	local v = workspace.CurrentCamera.ViewportSize
+	quiz.Position = v.Y > v.X and px(0.5, 0, 1, -230) or px(0.44, 0, 1, -10)
+	-- where to go
+	local at = inside and row or watching and st.watch and s.p[st.watch] or nil
+	arrow.Visible = false
+	goal.Text = watching and "Watching " .. nameOf(st.watch) or ""
+	if inside and row[4] == "caged" then goal.Text = "Friends can save you. " .. row[6] .. " seconds left" at = nil end
+	if inside and at then
+		local best, bd, what = nil, 1e9, ""
+		local function try(q, w, add) local d = math.sqrt((q.x - at[1]) ^ 2 + (q.z - at[2]) ^ 2) if d + (add or 0) < bd then best, bd, what = q, d + (add or 0), w end end
+		if r == "run" then
+			for i, w in ipairs(st.round.who) do local p = s.p[i] if p and p[4] == "caged" and i ~= st.round.me then try({ x = p[1], z = p[2] }, "Save " .. w.name, s.w and 20 or 6) end end
+			if s.w then for _, q in ipairs(W.exits) do try(q, "Get to an exit") end else for i, q in ipairs(W.runes) do if s.r[i] < 1 then try(q, "Wake a rune stone") end end end
+		else goal.Text = "Look for torches. Listen for wrong signs" end
+		if best then
+			goal.Text = what .. "  " .. math.floor(math.sqrt((best.x - at[1]) ^ 2 + (best.z - at[2]) ^ 2)) .. " m"
+			local cam = workspace.CurrentCamera.CFrame
+			local d = Vector3.new(best.x - at[1], 0, best.z - at[2])
+			arrow.Rotation = math.deg(math.atan2(d:Dot(cam.LookVector * -1), d:Dot(cam.RightVector)))
+			arrow.Position = off(math.max(0, 165 - #goal.Text * 4.6 - 32), 38)
+			arrow.Visible = true
+		end
+	end
+end
+
+---------------------------------------------------------------- every frame
+state.OnClientEvent:Connect(function(s, mine)
+	if not st.round or not W then return end
+	st.snap, st.mine = s, mine
+	for i, q in ipairs(W.runes) do
+		local v = s.r[i]
+		q.o.Color = v >= 1 and rgb(255, 200, 90) or rgb(90, 108, 255)
+		q.light.Color, q.light.Range = q.o.Color, v >= 1 and 24 or 14
+		q.text.Text = v >= 1 and "" or s.w and "" or v > 0 and "🌙 " .. math.floor(v * 100) .. "%" or "🌙"
+	end
+	for i, q in ipairs(W.exits) do q.light.Enabled = s.w == true q.tag.Enabled = s.w == true q.text.Text = s.e[i] >= 1 and "🚪 OPEN!" or s.e[i] > 0 and "🚪 " .. math.floor(s.e[i] * 100) .. "%" or "🚪 EXIT" q.want = s.e[i] >= 1 and 10 or 0 q.b.CanCollide = s.e[i] < 1 end
+	for i, q in ipairs(W.gates) do q.want = s.g[i] == 1 and 0 or 9 q.b.CanCollide = s.g[i] == 1 end
+	for i, q in ipairs(W.drops) do if s.i[i] == 0 and q.m then q.m:Destroy() q.b:Destroy() q.m = nil end end
+	local keep = {}
+	for _, f in ipairs(s.f) do local id = f[1] .. f[2] .. ":" .. f[3] keep[id] = true if not fxs[id] and f[1] ~= "dash" then fxs[id] = f[1] == "smoke" and smokeAt(f[2], f[3]) or decoyAt(f[2], f[3], f[4]) end end
+	for id, p in pairs(fxs) do if not keep[id] then p:Destroy() fxs[id] = nil end end
+	if st.watch then local p = s.p[st.watch] if not p or p[4] ~= "run" and p[4] ~= "caged" then st.watch = living()[1] end end
+	local row = mineRow()
+	if st.round.me > 0 and row and (row[4] == "free" or row[4] == "out") and not st.wasOut then st.wasOut = true st.watch = living()[1] elseif row and row[4] == "run" then st.wasOut = false end
+	hud()
+end)
+local function bit(v, b) return math.floor(v / b) % 2 == 1 end
+local beat = 0
+local function frame(dt)
+	dt = math.min(dt, 0.1)
+	fit()
+	local char = me.Character
+	local root, hum = char and char:FindFirstChild("HumanoidRootPart"), char and char:FindFirstChildOfClass("Humanoid")
+	local cam = workspace.CurrentCamera
+	local s, row = st.snap, mineRow()
+	local inside = st.on and row and (row[4] == "run" or row[4] == "caged") and st.phase == "round"
+	local seeing = (inside or st.on and st.watch ~= nil) and W ~= nil
+	local want = seeing and W or nil
+	if inWorld ~= want then inWorld = want mood(want and want.air or nil) local hu = role() == "hunt" and inside me.CameraMinZoomDistance = 0.5 me.CameraMaxZoomDistance = want and (hu and 21 or 15) or 40 me.CameraMinZoomDistance = want and (hu and 15 or 9) or 0.5 if not want then for _, d in ipairs(danger) do d.BackgroundTransparency = 1 end end end
+	if hum then local w = st.watch and figs[st.watch] local sub = not inside and seeing and w and w.root or hum if cam.CameraSubject ~= sub then cam.CameraSubject = sub end end
+	if not W or not s then return end
+	local hunterAt, near = nil, 1e9
+	local myRole = role()
+	for i, w in ipairs(st.round.who) do
+		local p, f = s.p[i], person(i)
+		if p then
+			local lit, gone = bit(p[5], 1), p[4] == "free" or p[4] == "out"
+			f.reach, f.flap = math.max(0, (f.reach or 0) - dt), math.max(0, (f.flap or 0) - dt)
+			if f.how ~= "a" then
+				local to = Vector3.new(p[1], 0, p[2])
+				local own = i == st.round.me and f.av
+				if own then to = (f.av.Position - AT) / K to = Vector3.new(to.X, 0, to.Z) end
+				if not f.at or (f.at - to).Magnitude > 4 or own then f.at = to else f.at += (to - f.at) * (1 - math.exp(-dt * 11)) end
+				local a = p[3]
+				if own then local l = f.av.CFrame.LookVector a = math.atan2(l.X, l.Z) end
+				local turn = (a - (f.a or a) + math.pi) % (math.pi * 2) - math.pi
+				f.a = (f.a or a) + turn * (1 - math.exp(-dt * 12))
+				if gone then f.at = Vector3.new(0, -60, 0) end
+				local tile = C.tile(f.at.X) + C.tile(f.at.Z) * C.W
+				f.look = f.look or {} local L = f.look
+				L.mv, L.grab, L.dash, L.hide, L.busy, L.torch, L.caged, L.low = p[7], f.reach > 0 or bit(p[5], 16), bit(p[5], 8) or f.flap > 0, bit(p[5], 4), bit(p[5], 2), lit, p[4] == "caged", W.D.g[tile] == C.HOLE
+				Figure.pose(f, CFrame.new(AT + f.at * K) * CFrame.Angles(0, f.a, 0), L, dt)
+			elseif i ~= st.round.me and f.av then f.at = (f.av.Position - AT) / K
+			end
+			if i == st.round.me and w.role == "hunt" and f.root then -- see through yourself when a wall pushes the camera close
+				local see = (cam.CFrame.Position - f.root.Position).Magnitude < 10 and 0.75 or 0
+				if f.see ~= see then f.see = see for _, q in ipairs(f.model:GetDescendants()) do if q:IsA("BasePart") then q.LocalTransparencyModifier = see end end end
+			end
+			if w.role == "hunt" then hunterAt = f.at f.light.Enabled = not bit(p[5], 4)
+			else
+				if f.lit ~= lit then f.lit = lit f.flame.Enabled = lit if i ~= st.round.me then f.light.Enabled = lit end end
+				if i == st.round.me then f.light.Enabled = p[4] == "run" f.light.Range, f.light.Brightness = lit and 36 or 15, lit and 1.8 or 0.55 end
+				if lit then f.light.Brightness = 1.7 + math.sin(os.clock() * 13 + i) * 0.12 end
+				if f.rainbow then local c = Color3.fromHSV(os.clock() * 0.2 % 1, 0.75, 1) f.flame.Color, f.light.Color = c, c end
+			end
+			-- names: friends always, torches for the hunter while the bell rings
+			local show = not gone and i ~= st.round.me and (myRole ~= "hunt" and w.role == "run" or myRole == "hunt" and w.role == "run" and lit and s.b > 0) or false
+			if f.tag.Enabled ~= show then f.tag.Enabled = show end
+			if show then f.tagText.Text = (p[4] == "caged" and "🔒 " or myRole == "hunt" and "🔥 " or "") .. w.name end
+		end
+	end
+	for _, l in ipairs({ W.gates, W.exits }) do for _, q in ipairs(l) do local go = (q.want or q.up) - q.up if math.abs(go) > 0.01 then local d = math.sign(go) * math.min(math.abs(go), dt * (go < 0 and 40 or 7)) q.up += d q.m:PivotTo(q.m:GetPivot() + Vector3.new(0, d, 0)) end end end
+	-- the heart beats faster the closer the hunter is
+	if inside and myRole == "run" and root and hunterAt then
+		local h = (hunterAt - (root.Position - AT) / K) near = math.sqrt(h.X * h.X + h.Z * h.Z)
+	end
+	local fear = math.clamp((13 - near) / 11, 0, 1)
+	beat += dt * (1.2 + fear * 2.6)
+	for _, d in ipairs(danger) do d.BackgroundTransparency = 1 - fear * (0.4 + 0.4 * math.abs(math.sin(beat * math.pi))) end
+	if fear > 0 and beat % 1 < dt * 3 and not st.beating then st.beating = true play("bad", 1.9) elseif beat % 1 > 0.5 then st.beating = false end
+	-- the Hound's leap goes straight ahead
+	if inside and myRole == "hunt" and hum and root and bit(row[5], 8) then hum:Move(root.CFrame.LookVector, false) end
+	if hum then
+		st.shake = math.max(0, (st.shake or 0) - dt * 2)
+		hum.CameraOffset = Vector3.new(math.sin(os.clock() * 50), math.cos(os.clock() * 43), 0) * st.shake * 0.5
+	end
+	Figure.flush()
+end
+Run.RenderStepped:Connect(frame)
+screen()
+fit()
+remote:FireServer("hello")
+task.spawn(function() while not st.me do task.wait(2) if not st.me then remote:FireServer("hello") end end end) -- the server may still be loading what we saved
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000013"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[task.spawn(function() -- EXTRAS: the level button, quests, trails, pets and top 10. Made in roblox-games/extras, put in by inject.py
+	local CFG = { hide = "THide", button = UDim2.fromOffset(12, 8) }
+	local Players, RS, RunService = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
+	local me = Players.LocalPlayer
+	local remote = RS:WaitForChild("Extras", 60)
+	if not remote then return end
+	local rgb = Color3.fromRGB
+	local TRAILS = { { "Sunset", 2, rgb(255, 150, 60), rgb(255, 80, 140) }, { "Ocean", 4, rgb(60, 200, 255), rgb(40, 90, 230) }, { "Lime", 6, rgb(190, 255, 80), rgb(40, 190, 90) }, { "Candy", 9, rgb(255, 170, 220), rgb(170, 120, 255) }, { "Ice", 12, rgb(230, 250, 255), rgb(120, 200, 255) }, { "Fire", 16, rgb(255, 220, 70), rgb(240, 50, 20) }, { "Galaxy", 20, rgb(190, 110, 255), rgb(40, 30, 140) }, { "Rainbow", 25 } }
+	-- name, level, body, belly, extra bits: ears, wings, horns, leaf, crown
+	local PETS = { { "Bean", 3, rgb(120, 210, 90), rgb(210, 245, 170), "leaf" }, { "Puff", 5, rgb(245, 245, 255), rgb(255, 215, 230), "ears" }, { "Ember", 7, rgb(255, 120, 50), rgb(255, 215, 110), "horns" }, { "Frosty", 10, rgb(130, 210, 255), rgb(235, 250, 255), "horns" }, { "Buzz", 14, rgb(255, 205, 50), rgb(60, 45, 40), "wings" }, { "Moony", 18, rgb(120, 100, 210), rgb(215, 205, 255), "ears" }, { "Goldie", 22, rgb(255, 200, 60), rgb(255, 240, 180), "crown" }, { "Cosmo", 30, rgb(60, 40, 120), rgb(255, 110, 230), "wings" } }
+	local st, top, page, open = nil, {}, "quests", false
+	local INK, CARD, HOT, GREEN, WHITE = rgb(24, 22, 38), rgb(44, 41, 66), rgb(255, 181, 46), rgb(63, 190, 110), Color3.new(1, 1, 1)
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "Extras", false, 20
+	gui.Parent = me:WaitForChild("PlayerGui")
+	local function mk(class, parent, props) local o = Instance.new(class) for k, v in pairs(props) do o[k] = v end o.Parent = parent return o end
+	local function round(o, r) mk("UICorner", o, { CornerRadius = UDim.new(0, r or 10) }) return o end
+	local function text(parent, t, x, y, w, h, size, props)
+		local o = mk("TextLabel", parent, { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), Font = Enum.Font.GothamBold, TextSize = size, TextColor3 = WHITE, Text = t, TextWrapped = true })
+		for k, v in pairs(props or {}) do o[k] = v end
+		return o
+	end
+	local LEFT = Enum.TextXAlignment.Left
+	local openBtn = round(mk("TextButton", gui, { Name = "ExtrasButton", Size = UDim2.fromOffset(110, 36), Position = CFG.button, BackgroundColor3 = HOT, TextColor3 = INK, Font = Enum.Font.GothamBlack, TextSize = 15, Text = "⭐ Level 1" }), 8)
+	local toast = round(mk("TextLabel", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 88), Size = UDim2.fromOffset(360, 40), BackgroundColor3 = INK, BackgroundTransparency = 0.1, TextColor3 = rgb(255, 225, 120), Font = Enum.Font.GothamBlack, TextSize = 17, TextWrapped = true, Visible = false, Text = "" }), 12)
+	local queue, showing = {}, false
+	local function say(t)
+		table.insert(queue, t)
+		if showing then return end
+		showing = true
+		task.spawn(function() while #queue > 0 do toast.Text = table.remove(queue, 1) toast.Visible = true task.wait(3) end toast.Visible, showing = false, false end)
+	end
+	local win = round(mk("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(440, 330), BackgroundColor3 = INK, BackgroundTransparency = 0.03, Visible = false }), 16)
+	mk("UIStroke", win, { Color = HOT, Thickness = 2, Transparency = 0.3 })
+	local s1, s2 = mk("UIScale", win, {}), mk("UIScale", toast, {})
+	local cam = workspace.CurrentCamera
+	local function fit() local v = cam.ViewportSize s1.Scale = math.min(1.25, (v.X - 16) / 440, (v.Y - 70) / 330) s2.Scale = math.min(1, (v.X - 16) / 360) end
+	cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit) fit()
+
+	-- a pet, made from balls. feet at 0
+	local function petParts(p)
+		local l = { { 0, 0.9, 0, 1.7, 1.55, 1.5, p[3] }, { 0, 0.72, -0.32, 1.15, 1.05, 1.05, p[4] }, { 0.42, 0.2, -0.2, 0.5, 0.4, 0.6, p[3] }, { -0.42, 0.2, -0.2, 0.5, 0.4, 0.6, p[3] } }
+		for _, s in ipairs({ -1, 1 }) do
+			table.insert(l, { s * 0.36, 1.16, -0.62, 0.36, 0.44, 0.24, WHITE }) table.insert(l, { s * 0.34, 1.16, -0.72, 0.2, 0.28, 0.14, rgb(25, 20, 35) })
+			if p[5] == "ears" then table.insert(l, { s * 0.5, 1.8, 0, 0.4, 0.9, 0.3, p[3] }) elseif p[5] == "horns" then table.insert(l, { s * 0.42, 1.72, 0, 0.26, 0.55, 0.26, p[4] }) elseif p[5] == "wings" then table.insert(l, { s * 1.05, 1.25, 0.25, 0.9, 0.7, 0.14, p[4], 0.3 }) end
+		end
+		if p[5] == "leaf" then table.insert(l, { 0.2, 1.85, 0, 0.75, 0.2, 0.4, rgb(70, 170, 60) }) elseif p[5] == "crown" then for i = 0, 4 do local a = i * 1.257 table.insert(l, { math.sin(a) * 0.4, 1.7, math.cos(a) * 0.4, 0.22, 0.5, 0.22, rgb(255, 225, 90) }) end end
+		return l
+	end
+	local function petModel(p, parent)
+		local m, at = Instance.new("Model"), {}
+		for _, q in ipairs(petParts(p)) do
+			local o = mk("Part", m, { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.SmoothPlastic, Size = Vector3.new(q[4], q[5], q[6]), Color = q[7], Transparency = q[8] or 0, CFrame = CFrame.new(q[1], q[2], q[3]) })
+			mk("SpecialMesh", o, { MeshType = Enum.MeshType.Sphere })
+			at[o] = CFrame.new(q[1], q[2], q[3])
+		end
+		m.Name = "ExtraPet"
+		m.Parent = parent
+		return m, at
+	end
+
+	-- the window
+	local body
+	local function draw()
+		if body then body:Destroy() end
+		body = mk("Frame", win, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+		if not st then text(body, "Loading...", 0, 130, 440, 40, 20) return end
+		text(body, "⭐ LEVEL " .. st.level, 14, 8, 200, 28, 21, { TextXAlignment = LEFT, Font = Enum.Font.GothamBlack, TextColor3 = rgb(255, 225, 120) })
+		text(body, st.have .. " / " .. st.need, 210, 10, 170, 22, 13, { TextXAlignment = Enum.TextXAlignment.Right })
+		local bar = round(mk("Frame", body, { Position = UDim2.fromOffset(14, 38), Size = UDim2.fromOffset(412, 10), BackgroundColor3 = CARD }), 5)
+		round(mk("Frame", bar, { Size = UDim2.fromScale(math.clamp(st.have / st.need, 0.02, 1), 1), BackgroundColor3 = HOT }), 5)
+		round(mk("TextButton", body, { Position = UDim2.fromOffset(394, 5), Size = UDim2.fromOffset(34, 30), BackgroundColor3 = rgb(210, 60, 70), TextColor3 = WHITE, Font = Enum.Font.GothamBlack, TextSize = 17, Text = "X" }), 8).Activated:Connect(function() open = false win.Visible = false end)
+		for i, t in ipairs({ { "quests", "QUESTS" }, { "trails", "TRAILS" }, { "pets", "PETS" }, { "top", "TOP 10" } }) do
+			round(mk("TextButton", body, { Position = UDim2.fromOffset(14 + (i - 1) * 104, 56), Size = UDim2.fromOffset(100, 32), BackgroundColor3 = page == t[1] and HOT or CARD, TextColor3 = page == t[1] and INK or WHITE, Font = Enum.Font.GothamBlack, TextSize = 14, Text = t[2] }), 8).Activated:Connect(function() page = t[1] draw() end)
+		end
+		if page == "quests" then
+			for i, q in ipairs(st.q) do
+				local done = q[2] >= q[3]
+				local f = round(mk("Frame", body, { Position = UDim2.fromOffset(14, 98 + (i - 1) * 62), Size = UDim2.fromOffset(412, 56), BackgroundColor3 = done and rgb(38, 110, 66) or CARD }), 10)
+				text(f, q[1], 12, 6, 280, 22, 16, { TextXAlignment = LEFT })
+				text(f, done and "DONE!" or "+" .. q[4] .. " XP", 300, 6, 100, 22, 15, { TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = rgb(255, 225, 120) })
+				local b = round(mk("Frame", f, { Position = UDim2.fromOffset(12, 35), Size = UDim2.fromOffset(290, 10), BackgroundColor3 = INK }), 5)
+				round(mk("Frame", b, { Size = UDim2.fromScale(math.clamp(q[2] / q[3], 0.01, 1), 1), BackgroundColor3 = GREEN }), 5)
+				text(f, math.floor(q[2]) .. " / " .. q[3], 308, 30, 92, 20, 13, { TextXAlignment = Enum.TextXAlignment.Right })
+			end
+			text(body, "New quests every day. Day " .. st.days .. " in a row: come back tomorrow for +" .. 40 * math.min(st.days + 1, 7) .. " XP", 14, 290, 412, 30, 13, { TextColor3 = rgb(200, 195, 225) })
+		elseif page == "top" then
+			if #top == 0 then text(body, "Nobody is on the board yet. Be the first!", 14, 160, 412, 40, 17) end
+			for i, q in ipairs(top) do
+				local c = i == 1 and rgb(255, 215, 70) or i == 2 and rgb(215, 225, 240) or i == 3 and rgb(235, 160, 100) or WHITE
+				local x, y = i <= 5 and 14 or 224, 100 + (i - 1) % 5 * 43
+				local f = round(mk("Frame", body, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(202, 38), BackgroundColor3 = CARD }), 8)
+				text(f, i .. ". " .. q[1], 8, 4, 128, 30, 13, { TextXAlignment = LEFT, TextColor3 = c, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+				text(f, "Lv " .. q[2], 138, 4, 58, 30, 14, { TextColor3 = c })
+			end
+		else
+			local list, what = page == "trails" and TRAILS or PETS, page == "trails" and "trail" or "pet"
+			for i, q in ipairs(list) do
+				local own, on = st.level >= q[2], st[what] == i
+				local b = round(mk("TextButton", body, { Position = UDim2.fromOffset(14 + (i - 1) % 4 * 104, 98 + math.floor((i - 1) / 4) * 104), Size = UDim2.fromOffset(100, 98), BackgroundColor3 = on and rgb(70, 60, 130) or CARD, Text = "", AutoButtonColor = own }), 10)
+				if on then mk("UIStroke", b, { Color = HOT, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) end
+				if page == "trails" then
+					local f = round(mk("Frame", b, { Position = UDim2.fromOffset(10, 16), Size = UDim2.fromOffset(80, 28), BackgroundColor3 = WHITE, BackgroundTransparency = own and 0 or 0.55 }), 14)
+					mk("UIGradient", f, { Color = q[3] and ColorSequence.new(q[3], q[4]) or ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(255, 70, 70)), ColorSequenceKeypoint.new(0.33, rgb(255, 225, 60)), ColorSequenceKeypoint.new(0.66, rgb(60, 220, 130)), ColorSequenceKeypoint.new(1, rgb(80, 120, 255)) }) })
+				else
+					local v = mk("ViewportFrame", b, { Position = UDim2.fromOffset(16, 0), Size = UDim2.fromOffset(68, 60), BackgroundTransparency = 1, Ambient = rgb(190, 190, 200), LightColor = WHITE, LightDirection = Vector3.new(-1, -2, 1), ImageTransparency = own and 0 or 0.55 })
+					petModel(q, v)
+					v.CurrentCamera = mk("Camera", v, { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(1.6, 1.9, -4.8), Vector3.new(0, 0.95, 0)) })
+				end
+				text(b, q[1], 2, 56, 96, 20, 14)
+				text(b, on and "ON" or own and "Tap to use" or "🔒 Level " .. q[2], 2, 75, 96, 18, 12, { TextColor3 = on and rgb(130, 255, 160) or rgb(200, 195, 225) })
+				b.Activated:Connect(function() if not own then say("Reach level " .. q[2] .. " to get " .. q[1]) return end st[what] = on and 0 or i remote:FireServer(what, st[what]) draw() end)
+			end
+		end
+	end
+	openBtn.Activated:Connect(function() open = not open win.Visible = open if open then draw() end end)
+	local On = {}
+	function On.me(s) st = s openBtn.Text = "⭐ Level " .. s.level if open then draw() end end
+	function On.top(t) top = t if open and page == "top" then draw() end end
+	function On.up(l, prize) say("⭐ LEVEL " .. l .. "!" .. (prize and "  You got " .. prize or "")) end
+	function On.quest(words, n) say("✅ " .. words .. "   +" .. n .. " XP") end
+	function On.gift(days, n) say("🎁 Daily gift: +" .. n .. " XP   Day " .. days) end
+	remote.OnClientEvent:Connect(function(what, ...) if On[what] then On[what](...) end end)
+	task.spawn(function() for _ = 1, 10 do remote:FireServer("hello") task.wait(1.5) if st then break end end end)
+
+	-- trails and pets, drawn on this screen for everybody
+	local worn = {} -- player -> { char, trail, pet, tm, m, at, cf }
+	local rainbow = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(255, 70, 70)), ColorSequenceKeypoint.new(0.33, rgb(255, 225, 60)), ColorSequenceKeypoint.new(0.66, rgb(60, 220, 130)), ColorSequenceKeypoint.new(1, rgb(80, 120, 255)) })
+	local function strip(w) if w.tm then for _, o in ipairs(w.tm) do o:Destroy() end w.tm = nil end if w.m then w.m:Destroy() w.m = nil end end
+	local function hidden(plr) return CFG.hide and plr:GetAttribute(CFG.hide) and true or false end -- no trails or pets while hiding would give you away
+	local folder = mk("Folder", workspace, { Name = "ExtraPets" })
+	local T = 0
+	RunService.RenderStepped:Connect(function(dt)
+		T += dt
+		for plr, w in pairs(worn) do if not plr.Parent then strip(w) worn[plr] = nil end end
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			local off = not root or hidden(plr)
+			local tr, pe = off and 0 or plr:GetAttribute("XTrail") or 0, off and 0 or plr:GetAttribute("XPet") or 0
+			local w = worn[plr] or {}
+			worn[plr] = w
+			if w.root ~= root or w.trail ~= tr or w.pet ~= pe then
+				strip(w)
+				w.root, w.trail, w.pet = root, tr, pe
+				if TRAILS[tr] then
+					local a, b = mk("Attachment", root, { Position = Vector3.new(0, 0.7, 0.3) }), mk("Attachment", root, { Position = Vector3.new(0, -1.6, 0.3) })
+					w.tm = { a, b, mk("Trail", root, { Attachment0 = a, Attachment1 = b, Lifetime = 0.55, LightEmission = 0.5, FaceCamera = true, Color = TRAILS[tr][3] and ColorSequence.new(TRAILS[tr][3], TRAILS[tr][4]) or rainbow, Transparency = NumberSequence.new(0.25, 1) }) }
+				end
+				if PETS[pe] then w.m, w.at = petModel(PETS[pe], folder) w.cf = root.CFrame end
+			end
+			if w.m and root then
+				local cf = root.CFrame
+				local speed = (Vector3.new(cf.Position.X, 0, cf.Position.Z) - Vector3.new(w.cf.Position.X, 0, w.cf.Position.Z)).Magnitude
+				local hop = math.abs(math.sin(T * (speed > 3.4 and 9 or 3))) * (speed > 3.4 and 0.7 or 0.15)
+				local goal = cf * CFrame.new(2.6, -2.9, 2.2)
+				w.cf = speed > 60 and goal or w.cf:Lerp(goal, math.min(1, dt * 6))
+				local now = w.cf * CFrame.new(0, hop, 0)
+				for o, q in pairs(w.at) do o.CFrame = now * q end
+			end
+		end
+	end)
+end)
+]]></ProtectedString></Properties></Item></Item></Item></roblox>
