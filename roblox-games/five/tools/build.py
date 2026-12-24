@@ -3,7 +3,7 @@ import pathlib, sys
 from xml.sax.saxutils import escape
 R = pathlib.Path(__file__).resolve().parent.parent
 G = {"cake": ("DontDropTheCake", 14.2, "cfe6ff", 2.7), "slice": ("LastSlice", 15.5, "ffd9b8", 2.6), "floor": ("OneMoreFloor", 14, "cfd6ff", 2.2), "boss": ("BossForADay", 17.6, "ff9e78", 2.4), "giant": ("SleepingGiant", 7.5, "ffe0c0", 2.8),
-     "hole": ("MyPetBlackHole", 14, "cfe4ff", 2.3), "train": ("StormTrain", 17.6, "b9b0d8", 2.0), "busy": ("LookBusy", 13, "dfeaff", 2.2)}
+     "hole": ("MyPetBlackHole", 14, "cfe4ff", 2.3), "train": ("StormTrain", 17.6, "b9b0d8", 2.0), "busy": ("LookBusy", 13, "dfeaff", 1.7)}
 ref = 0
 def item(cls, name, props="", kids=""):
     global ref; ref += 1

@@ -27,7 +27,7 @@ D.LANDS = {
 }
 function D.land(stop) return (stop % #D.LANDS) + 1 end
 function D.speed(heat, wheels) return (10 + heat * 0.3) * (1 - math.min(0.5, wheels * 0.13)) end -- metres each second
-function D.storm(dist) return 19 + dist / 1000 * 1.25 end
+function D.storm(dist) return 19 + dist / 1000 * 1.5 end
 D.CFG = {
 	store = "Train_v1", title = "STORM TRAIN", how = "Feed the fire to outrun the storm. Fix everything that breaks. Work together!", gift = 60, star = 25000, starName = "GOLDEN TICKET: ride again from zero", board = "Best", show = { "Best", "Stations", "Stars" },
 	upgrades = {

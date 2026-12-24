@@ -26,7 +26,7 @@ local warnT = new("TextLabel", warn, { Position = UDim2.fromOffset(12, 9), Size 
 local target
 local use = UI.action("USE", -24, -150, 124, "ffb52e", Enum.KeyCode.E, function(o) if target then o.wait(0.18) UI.send("use", target[1], target[2]) if target[1] == "bad" then UI.snd("thud", 1.5, 0.35) end end end)
 local ring = new("Part", UI.fx, { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Color = hex("ffe45c"), Transparency = 0.55, Size = Vector3.new(0.12, 6, 6) })
-local bb = new("BillboardGui", UI.fx, { Size = UDim2.fromScale(9, 2.2), AlwaysOnTop = true, StudsOffset = Vector3.new(0, 6, 0), Adornee = ring })
+local bb = new("BillboardGui", ring, { Size = UDim2.fromScale(9, 2.2), AlwaysOnTop = true, StudsOffsetWorldSpace = Vector3.new(0, 6, 0) })
 local bbT = new("TextLabel", bb, { Size = UDim2.fromScale(1, 1), TextColor3 = hex("ffe45c") }) new("UIStroke", bbT, { Thickness = 2, Color = UI.INK })
 local function arrow(text, x, z, c) -- floating words over a place that matters now
 	local p = new("Part", UI.fx, { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one, CFrame = CFrame.new(x, F + 6, z) })

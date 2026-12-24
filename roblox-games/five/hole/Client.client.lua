@@ -168,9 +168,8 @@ function UI.on.snackEnd(won)
 end
 function UI.on.shared(n) UI.big("YUM! +" .. UI.nice(n), "You helped eat the Mega Snack", "8dff7a", 2.6) UI.tune({ 1, 1.25, 1.5, 2, 2.5 }) end
 ---------------------------------------------------------------- too big to eat yet: say so
-local tag = new("BillboardGui", UI.fx, { Size = UDim2.fromScale(12, 3), AlwaysOnTop = true, Enabled = false, StudsOffset = Vector3.new(0, 2, 0) })
 local tagP = new("Part", UI.fx, { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one })
-tag.Adornee = tagP
+local tag = new("BillboardGui", tagP, { Size = UDim2.fromScale(12, 3), AlwaysOnTop = true, Enabled = false, StudsOffset = Vector3.new(0, 2, 0) })
 local tagT = new("TextLabel", tag, { Size = UDim2.fromScale(1, 1), TextColor3 = hex("ff9a9a") }) new("UIStroke", tagT, { Thickness = 2, Color = UI.INK })
 function UI.changed(s)
 	local l = D.level(s.st.Mass or 0)

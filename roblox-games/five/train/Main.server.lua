@@ -24,7 +24,7 @@ put({ -- the engine: cab at the back, boiler, cannon deck in front
 wall(0, F + 10, 13.6, 16, 30, 1) -- nobody falls off the front
 base(D.mid(2), "4a3f38", "8f5f2f")
 do local m = D.mid(2)
-	put({ { "b", 0, F + 1.2, m - 2, 8, 2.4, 11, "2a2628" }, { "s", 0, F + 2, m - 2, 9, 5, 11, "1f1c22" }, { "s", 1.6, F + 3.4, m, 4, 3, 4, "34303a" }, { "s", -1.6, F + 3.2, m - 4, 4, 3, 4, "2a2630" } })
+	put({ { "b", 0, F + 1.2, m - 2, 5, 2.4, 11, "2a2628" }, { "s", 0, F + 2, m - 2, 5.6, 5, 11, "1f1c22" }, { "s", 0.7, F + 3.4, m, 3, 3, 4, "34303a" }, { "s", -0.7, F + 3.2, m - 4, 3, 3, 4, "2a2630" } })
 end
 base(D.mid(3), "8a5f3f", "4bb3ff")
 do local m = D.mid(3)
@@ -110,6 +110,7 @@ function B.on.use(plr, p, what, id)
 		local a = S.ahead
 		if a and a.kind == "rock" then
 			S.ahead = nil
+			S.nextRoad = os.clock() + rnd:NextNumber(9, 16)
 			local n = (18 + S.stop * 8) * (1 + 0.25 * B.level(plr, "boom"))
 			gain(n)
 			B.earn(plr, 8 + S.stop * 3) B.count(plr, "rock")
@@ -202,7 +203,7 @@ task.spawn(function()
 		for _, h in pairs(S.bad) do bad[h.kind] += 1 end
 		if S.state == "ride" then
 			local k = 0.75 + 0.25 * math.min(n, 6)
-			S.heat = math.max(0, S.heat - dt * (0.9 + S.heat * 0.019 + bad.leak * 0.9) * k)
+			S.heat = math.max(0, S.heat - dt * (0.9 + S.heat * 0.019 + bad.leak * 0.6) * k)
 			if S.heat > 100 then hurt(dt * 3) end
 			hurt(dt * bad.fire * 0.75)
 			if bad.crow > 0 then S.pot = math.max(0, S.pot * (1 - dt * 0.025 * bad.crow)) end
@@ -218,7 +219,7 @@ task.spawn(function()
 				if t > b.at then
 					b.at = t + 6.4
 					local old for id, h in pairs(S.bad) do if t - h.at > 13 and (not old or h.at < S.bad[old].at) then old = id end end
-					if old then fixed(old) else feed(8) end
+					if old then fixed(old) else feed(5) end
 				end
 			end
 			if t > S.nextBad then
