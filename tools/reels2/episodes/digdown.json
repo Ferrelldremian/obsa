@@ -1,0 +1,190 @@
+{
+ "title": "Never dig straight down",
+ "voice": "alex",
+ "mood": "comic",
+ "lines": [
+  {
+   "id": "told",
+   "text": "Never dig straight down, they said.",
+   "gap": 0.25,
+   "fx": [
+    [
+     0.4,
+     "thud",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "so",
+   "text": "So I dug straight down.",
+   "gap": 0.25,
+   "fx": [
+    [
+     0.2,
+     "thud",
+     0.8
+    ],
+    [
+     0.6,
+     "thud",
+     0.8
+    ],
+    [
+     1.0,
+     "thud",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "m1",
+   "text": "One hundred metres.",
+   "gap": 0.15,
+   "fx": [
+    [
+     0.2,
+     "thud",
+     0.7
+    ],
+    [
+     0.6,
+     "thud",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "m2",
+   "text": "Two hundred.",
+   "gap": 0.15,
+   "fx": [
+    [
+     0.2,
+     "thud",
+     0.7
+    ],
+    [
+     0.5,
+     "coins",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "m3",
+   "text": "Four hundred.",
+   "gap": 0.5,
+   "fx": [
+    [
+     0.2,
+     "thud",
+     0.7
+    ],
+    [
+     0.5,
+     "thud",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "stop",
+   "text": "Then I stopped digging.",
+   "gap": 0.55,
+   "score": "none"
+  },
+  {
+   "id": "but",
+   "text": "But the digging didn't stop.",
+   "gap": 0.7,
+   "fx": [
+    [
+     1.1,
+     "knock",
+     0.7
+    ],
+    [
+     1.5,
+     "knock",
+     0.7
+    ],
+    [
+     1.9,
+     "knock",
+     0.8
+    ]
+   ],
+   "score": "dread"
+  },
+  {
+   "id": "below",
+   "text": "It was coming from below.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.2,
+     "knock",
+     0.8
+    ],
+    [
+     0.7,
+     "knock",
+     0.9
+    ],
+    [
+     1.2,
+     "knock",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "crack",
+   "text": "The floor cracked open.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.5,
+     "boom",
+     1.0
+    ],
+    [
+     0.6,
+     "bones",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "hand",
+   "text": "A hand came out.",
+   "gap": 0.7,
+   "fx": [
+    [
+     0.3,
+     "sting",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "oh",
+   "text": "Oh. Hi. They told me, never dig straight up.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.1,
+     "pop",
+     0.9
+    ]
+   ],
+   "who": "other",
+   "voice": "sam",
+   "score": "comic"
+  }
+ ],
+ "card": 1.6,
+ "root": 46,
+ "speed": 1.1
+}

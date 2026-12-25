@@ -1,0 +1,155 @@
+{
+ "title": "This is not a chest",
+ "voice": "james",
+ "mood": "dread",
+ "lines": [
+  {
+   "id": "not",
+   "text": "This is not a treasure chest.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.7,
+     "creak",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "open",
+   "text": "My friend opened it anyway.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.8,
+     "creak",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "sword",
+   "text": "It ate his sword.",
+   "gap": 0.25,
+   "fx": [
+    [
+     0.4,
+     "clang",
+     0.8
+    ]
+   ],
+   "score": "comic"
+  },
+  {
+   "id": "shield",
+   "text": "Then it ate his boots.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.7,
+     "slurp",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "run",
+   "text": "Everyone else ran.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.1,
+     "steps",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "sand",
+   "text": "I gave it my sandwich.",
+   "gap": 0.5,
+   "fx": [
+    [
+     0.9,
+     "slurp",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "purr",
+   "text": "It started to purr.",
+   "gap": 0.45,
+   "fx": [
+    [
+     0.3,
+     "sub",
+     0.4
+    ]
+   ],
+   "score": "wonder"
+  },
+  {
+   "id": "home",
+   "text": "So I took it home.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.3,
+     "thud",
+     0.4
+    ],
+    [
+     0.8,
+     "thud",
+     0.4
+    ]
+   ]
+  },
+  {
+   "id": "thief",
+   "text": "Last night, a thief broke in.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.4,
+     "creak",
+     0.8
+    ]
+   ],
+   "score": "dread"
+  },
+  {
+   "id": "saw",
+   "text": "He saw a treasure chest.",
+   "gap": 0.6,
+   "fx": [
+    [
+     1.0,
+     "creak",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "got",
+   "text": "This morning, I got new boots.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.5,
+     "slurp",
+     0.6
+    ],
+    [
+     1.1,
+     "pop",
+     0.8
+    ]
+   ],
+   "score": "comic"
+  }
+ ],
+ "card": 1.6,
+ "root": 44
+}

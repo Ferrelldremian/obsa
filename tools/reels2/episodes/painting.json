@@ -1,0 +1,144 @@
+{
+ "title": "The painting moved",
+ "voice": "james",
+ "mood": "dread",
+ "lines": [
+  {
+   "id": "found",
+   "text": "We found a painting of us in the vault.",
+   "gap": 0.3
+  },
+  {
+   "id": "same",
+   "text": "Same faces. Same armour.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.4,
+     "heart",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "old",
+   "text": "It was three hundred years old.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.6,
+     "sting",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "far",
+   "text": "Far behind us, there was a man in black.",
+   "gap": 0.45,
+   "fx": [
+    [
+     1.0,
+     "sub",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "laugh",
+   "text": "We laughed, and walked on.",
+   "gap": 0.3
+  },
+  {
+   "id": "again",
+   "text": "Next room, same painting.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.2,
+     "boom",
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "closer",
+   "text": "But he was closer.",
+   "gap": 0.6,
+   "fx": [
+    [
+     0.3,
+     "sting",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "third",
+   "text": "In the third one, he was right behind me.",
+   "gap": 0.5,
+   "fx": [
+    [
+     0.9,
+     "heart",
+     0.9
+    ],
+    [
+     1.6,
+     "heart",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "dont",
+   "text": "Don't turn around, she said.",
+   "gap": 0.6,
+   "hush": 0.1,
+   "hushfor": 1.8
+  },
+  {
+   "id": "last",
+   "text": "The last painting was empty.",
+   "gap": 0.55,
+   "fx": [
+    [
+     0.4,
+     "breath",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "just",
+   "text": "Just the frame.",
+   "gap": 0.7,
+   "fx": [
+    [
+     0.7,
+     "heart",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "paint",
+   "text": "And wet paint, on my shoulder.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.95,
+     "sting",
+     1.0
+    ],
+    [
+     1.0,
+     "boom",
+     0.9
+    ]
+   ]
+  }
+ ],
+ "card": 1.6,
+ "root": 43
+}

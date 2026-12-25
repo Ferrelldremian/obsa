@@ -1,0 +1,160 @@
+{
+ "title": "The most valuable thing",
+ "voice": "daniel",
+ "mood": "wonder",
+ "lines": [
+  {
+   "id": "told",
+   "text": "I told my drone, bring me the most valuable thing you find.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.5,
+     "bell",
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "coal",
+   "text": "It brought me coal.",
+   "gap": 0.2,
+   "fx": [
+    [
+     0.6,
+     "pop",
+     0.7
+    ]
+   ],
+   "score": "comic"
+  },
+  {
+   "id": "gold",
+   "text": "Then gold.",
+   "gap": 0.2,
+   "fx": [
+    [
+     0.2,
+     "coins",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "vaul",
+   "text": "Then Vaultium.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.3,
+     "shimmer",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "rich",
+   "text": "We were rich.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.2,
+     "coins",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "fell",
+   "text": "Then the roof came down.",
+   "gap": 0.6,
+   "fx": [
+    [
+     0.6,
+     "boom",
+     1.0
+    ],
+    [
+     0.8,
+     "bones",
+     0.9
+    ]
+   ],
+   "score": "dread"
+  },
+  {
+   "id": "dark",
+   "text": "Five hundred metres down. In the dark.",
+   "gap": 0.45,
+   "fx": [
+    [
+     1.2,
+     "heart",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "nobody",
+   "text": "Nobody came.",
+   "gap": 0.7,
+   "fx": [
+    [
+     0.6,
+     "heart",
+     0.8
+    ]
+   ],
+   "hush": 0.1,
+   "hushfor": 1.6
+  },
+  {
+   "id": "then",
+   "text": "Then I saw a little light.",
+   "gap": 0.45,
+   "fx": [
+    [
+     0.9,
+     "bell",
+     0.7
+    ]
+   ],
+   "score": "wonder"
+  },
+  {
+   "id": "drop",
+   "text": "It dropped all the gold.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.4,
+     "coins",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "picked",
+   "text": "And it picked up me.",
+   "gap": 0.5,
+   "fx": [
+    [
+     0.4,
+     "shimmer",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "most",
+   "text": "Most valuable thing, found.",
+   "gap": 0.4,
+   "who": "other",
+   "voice": "emily",
+   "pitch": 1.18,
+   "speed": 1.0
+  }
+ ],
+ "card": 1.6,
+ "root": 48
+}

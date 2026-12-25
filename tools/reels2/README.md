@@ -3,6 +3,8 @@
 Cinematic blocky 3D stories for @vaultbreakersroblox. Everything is made by code: no paid tools, no samples, nothing to license except the voices.
 
 - `stage.js`: the film set. Stone halls, torches, characters with faces and poses, lights, camera, captions, film look.
+- `props.js`: chicken, party hats, mimic, miners, drones, a mine and the Vault (third batch).
+- `batch3-captions.json`: captions for the third batch, in order, ready to copy into `queue.json` once the owner approves them.
 - `score.py`: music and sound effects, made from scratch.
 - `make.py`: records the voices, checks every line with a speech recogniser, draws the film and saves the mp4.
 - `episodes/<name>.json`: the script (lines, who says them, sounds, mood). `episodes/<name>.js`: the shots.

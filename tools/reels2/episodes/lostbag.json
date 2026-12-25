@@ -1,0 +1,159 @@
+{
+ "title": "The Hunter wouldn't stop",
+ "voice": "alex",
+ "mood": "chase",
+ "lines": [
+  {
+   "id": "ten",
+   "text": "The Hunter chased me for ten floors.",
+   "gap": 0.25,
+   "fx": [
+    [
+     0.1,
+     "roar",
+     0.8
+    ],
+    [
+     0.6,
+     "steps",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "hid",
+   "text": "I hid. He found me.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.7,
+     "boom",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "jump",
+   "text": "I jumped down a hole. He jumped too.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.3,
+     "whoosh",
+     0.8
+    ],
+    [
+     1.6,
+     "thud",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "day",
+   "text": "I ran for three days.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.2,
+     "steps",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "tired",
+   "text": "Then my legs stopped working.",
+   "gap": 0.5,
+   "fx": [
+    [
+     0.8,
+     "thud",
+     0.6
+    ]
+   ],
+   "score": "dread"
+  },
+  {
+   "id": "walk",
+   "text": "I heard him walk up.",
+   "gap": 0.5,
+   "fx": [
+    [
+     0.1,
+     "thud",
+     0.7
+    ],
+    [
+     0.7,
+     "thud",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "eyes",
+   "text": "I closed my eyes.",
+   "gap": 0.9,
+   "fx": [
+    [
+     0.8,
+     "heart",
+     1.0
+    ],
+    [
+     1.4,
+     "heart",
+     1.0
+    ]
+   ],
+   "hush": 0.1,
+   "hushfor": 2.2
+  },
+  {
+   "id": "drop",
+   "text": "You dropped this.",
+   "gap": 0.6,
+   "who": "hunter",
+   "voice": "robert",
+   "pitch": 0.78,
+   "speed": 0.95
+  },
+  {
+   "id": "wallet",
+   "text": "It was my wallet.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.4,
+     "pop",
+     0.9
+    ]
+   ],
+   "score": "comic"
+  },
+  {
+   "id": "sweat",
+   "text": "He was sweating.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.2,
+     "breath",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "please",
+   "text": "Please stop running.",
+   "gap": 0.4,
+   "who": "hunter",
+   "voice": "robert",
+   "pitch": 0.78,
+   "speed": 0.95
+  }
+ ],
+ "card": 1.6,
+ "root": 45
+}

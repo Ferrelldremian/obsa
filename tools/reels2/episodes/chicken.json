@@ -1,0 +1,186 @@
+{
+ "title": "One spell",
+ "voice": "alex",
+ "mood": "comic",
+ "lines": [
+  {
+   "id": "one",
+   "text": "Our wizard only knows one spell.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.9,
+     "zap",
+     0.4
+    ]
+   ]
+  },
+  {
+   "id": "sk",
+   "text": "Skeletons?",
+   "gap": 0.15,
+   "fx": [
+    [
+     0.1,
+     "bones",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "c1",
+   "text": "Chicken.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0,
+     "zap",
+     0.8
+    ],
+    [
+     0.1,
+     "pop",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "tr",
+   "text": "Locked door?",
+   "gap": 0.15,
+   "fx": [
+    [
+     0.3,
+     "thud",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "c2",
+   "text": "Chicken.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0,
+     "zap",
+     0.8
+    ],
+    [
+     0.1,
+     "pop",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "hu",
+   "text": "The Hunter?",
+   "gap": 0.2,
+   "fx": [
+    [
+     0.1,
+     "roar",
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "c3",
+   "text": "Big chicken.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0,
+     "zap",
+     0.8
+    ],
+    [
+     0.1,
+     "pop",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "we",
+   "text": "We said, learn another spell!",
+   "gap": 0.35
+  },
+  {
+   "id": "li",
+   "text": "Then we met the Lich King.",
+   "gap": 0.45,
+   "fx": [
+    [
+     0.5,
+     "boom",
+     0.9
+    ]
+   ],
+   "score": "dread"
+  },
+  {
+   "id": "la",
+   "text": "You bring me chickens?",
+   "gap": 0.4,
+   "who": "lich",
+   "voice": "robert",
+   "pitch": 0.82,
+   "speed": 0.98
+  },
+  {
+   "id": "no",
+   "text": "No, said the wizard.",
+   "gap": 0.6,
+   "fx": [
+    [
+     0.9,
+     "riser",
+     0.7
+    ]
+   ],
+   "hush": 0.05,
+   "hushfor": 1.2
+  },
+  {
+   "id": "you",
+   "text": "You are the chicken.",
+   "gap": 0.35,
+   "fx": [
+    [
+     1.0,
+     "zap",
+     1.0
+    ],
+    [
+     1.1,
+     "pop",
+     1.0
+    ],
+    [
+     1.15,
+     "boom",
+     0.8
+    ]
+   ],
+   "who": "old",
+   "voice": "daniel",
+   "score": "comic"
+  },
+  {
+   "id": "now",
+   "text": "He still wears the crown.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.2,
+     "bell",
+     0.6
+    ]
+   ]
+  }
+ ],
+ "card": 1.6,
+ "root": 48
+}

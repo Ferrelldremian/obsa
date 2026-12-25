@@ -1,0 +1,162 @@
+{
+ "title": "Grandpa's rusty pickaxe",
+ "voice": "daniel",
+ "mood": "wonder",
+ "lines": [
+  {
+   "id": "left",
+   "text": "My grandpa left me one rusty pickaxe.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.8,
+     "clang",
+     0.4
+    ]
+   ]
+  },
+  {
+   "id": "laugh",
+   "text": "Everyone laughed at it.",
+   "gap": 0.3,
+   "score": "comic"
+  },
+  {
+   "id": "they",
+   "text": "They had diamond. They had drones.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.5,
+     "shimmer",
+     0.5
+    ],
+    [
+     1.3,
+     "zap",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "dug",
+   "text": "I just kept digging.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.2,
+     "thud",
+     0.8
+    ],
+    [
+     0.7,
+     "thud",
+     0.8
+    ],
+    [
+     1.2,
+     "thud",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "five",
+   "text": "Five hundred metres down, we found the Vault.",
+   "gap": 0.35,
+   "fx": [
+    [
+     1.3,
+     "boom",
+     0.9
+    ]
+   ],
+   "score": "epic"
+  },
+  {
+   "id": "nothing",
+   "text": "Nothing could break it.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.2,
+     "clang",
+     0.9
+    ],
+    [
+     0.7,
+     "clang",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "hit",
+   "text": "I hit it once.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.4,
+     "clang",
+     1.0
+    ]
+   ],
+   "hush": 0.05,
+   "hushfor": 1.4
+  },
+  {
+   "id": "broke",
+   "text": "And grandpa's pickaxe broke.",
+   "gap": 0.6,
+   "fx": [
+    [
+     0.5,
+     "bones",
+     0.8
+    ]
+   ],
+   "score": "dread"
+  },
+  {
+   "id": "inside",
+   "text": "Inside the handle, there was a key.",
+   "gap": 0.5,
+   "fx": [
+    [
+     0.9,
+     "shimmer",
+     0.8
+    ]
+   ],
+   "score": "wonder"
+  },
+  {
+   "id": "note",
+   "text": "And a note.",
+   "gap": 0.4
+  },
+  {
+   "id": "knew",
+   "text": "I knew you'd get here.",
+   "gap": 0.6,
+   "who": "old",
+   "voice": "robert",
+   "speed": 0.96
+  },
+  {
+   "id": "open",
+   "text": "He built the Vault.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.3,
+     "door",
+     0.9
+    ]
+   ],
+   "score": "epic"
+  }
+ ],
+ "card": 1.6,
+ "root": 45
+}

@@ -1,0 +1,158 @@
+{
+ "title": "The one who always ran",
+ "voice": "daniel",
+ "mood": "dread",
+ "lines": [
+  {
+   "id": "every",
+   "text": "Every fight, he ran away.",
+   "gap": 0.25,
+   "fx": [
+    [
+     0.2,
+     "steps",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "skel",
+   "text": "Skeletons? He ran.",
+   "gap": 0.2,
+   "fx": [
+    [
+     0.2,
+     "bones",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "spid",
+   "text": "The Hunter? He ran.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.2,
+     "roar",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "kick",
+   "text": "So we kicked him out of the team.",
+   "gap": 0.45,
+   "fx": [
+    [
+     1.1,
+     "thud",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "next",
+   "text": "The next day, we opened the first door.",
+   "gap": 0.55,
+   "fx": [
+    [
+     1.2,
+     "creak",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "hund",
+   "text": "There were hundreds of them.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.1,
+     "boom",
+     0.9
+    ],
+    [
+     0.5,
+     "bones",
+     1.0
+    ]
+   ],
+   "score": "chase"
+  },
+  {
+   "id": "never",
+   "text": "We had never seen so many.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.4,
+     "clang",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "where",
+   "text": "Where did they all come from?",
+   "gap": 0.45,
+   "who": "other",
+   "voice": "lily",
+   "hush": 0.1,
+   "hushfor": 1.6
+  },
+  {
+   "id": "then",
+   "text": "Then I understood.",
+   "gap": 0.5,
+   "fx": [
+    [
+     0.1,
+     "heart",
+     0.9
+    ]
+   ],
+   "score": "wonder"
+  },
+  {
+   "id": "wasnt",
+   "text": "He was never running away.",
+   "gap": 0.35
+  },
+  {
+   "id": "lead",
+   "text": "He was leading them away from us.",
+   "gap": 0.6,
+   "fx": [
+    [
+     0.3,
+     "steps",
+     0.6
+    ],
+    [
+     0.9,
+     "bones",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "horn",
+   "text": "Hey, bone heads! Over here!",
+   "gap": 0.35,
+   "fx": [
+    [
+     1.3,
+     "braam",
+     0.5
+    ]
+   ],
+   "who": "other",
+   "voice": "alex",
+   "score": "epic"
+  }
+ ],
+ "card": 1.6,
+ "root": 45
+}

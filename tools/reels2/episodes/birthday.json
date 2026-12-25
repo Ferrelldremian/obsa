@@ -1,0 +1,165 @@
+{
+ "title": "Everyone forgot",
+ "voice": "alex",
+ "mood": "dread",
+ "lines": [
+  {
+   "id": "nobody",
+   "text": "Nobody remembered my birthday.",
+   "gap": 0.35
+  },
+  {
+   "id": "alone",
+   "text": "So I went into the vault alone.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.9,
+     "creak",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "one",
+   "text": "Floor one. Empty.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.8,
+     "step",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "two",
+   "text": "Floor two. Empty.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.8,
+     "step",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "where",
+   "text": "No skeletons. No Hunter. Nothing.",
+   "gap": 0.45,
+   "fx": [
+    [
+     1.4,
+     "heart",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "whis",
+   "text": "Then I heard whispering.",
+   "gap": 0.5,
+   "fx": [
+    [
+     0.5,
+     "breath",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "door",
+   "text": "Behind the last door.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.5,
+     "creak",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "kick",
+   "text": "I kicked it open.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.5,
+     "door",
+     1.0
+    ]
+   ],
+   "hush": 0.0,
+   "hushfor": 1.6
+  },
+  {
+   "id": "sur",
+   "text": "Surprise!",
+   "gap": 0.45,
+   "fx": [
+    [
+     0.05,
+     "pop",
+     1.0
+    ],
+    [
+     0.15,
+     "pop",
+     1.0
+    ],
+    [
+     0.2,
+     "shimmer",
+     0.8
+    ]
+   ],
+   "who": "other",
+   "voice": "lily",
+   "score": "party"
+  },
+  {
+   "id": "hats",
+   "text": "The skeletons had party hats.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.4,
+     "bones",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "cake",
+   "text": "The Lich King made the cake.",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.5,
+     "bell",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "wish",
+   "text": "Make a wish, mortal.",
+   "gap": 0.4,
+   "fx": [
+    [
+     1.0,
+     "snuff",
+     0.7
+    ]
+   ],
+   "who": "lich",
+   "voice": "robert",
+   "pitch": 0.82,
+   "speed": 0.98
+  }
+ ],
+ "card": 1.6,
+ "root": 48
+}

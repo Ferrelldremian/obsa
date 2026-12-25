@@ -1,0 +1,156 @@
+{
+ "title": "The door with a question",
+ "voice": "daniel",
+ "mood": "dread",
+ "lines": [
+  {
+   "id": "hund",
+   "text": "For a hundred years, nobody opened this door.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.4,
+     "boom",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "asks",
+   "text": "It asks one question.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.5,
+     "creak",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "want",
+   "text": "What do I want?",
+   "gap": 0.4,
+   "who": "old",
+   "voice": "robert",
+   "pitch": 0.75,
+   "speed": 0.92
+  },
+  {
+   "id": "gold",
+   "text": "Gold, said the rogue.",
+   "gap": 0.2,
+   "fx": [
+    [
+     0.3,
+     "coins",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "no1",
+   "text": "No.",
+   "gap": 0.25,
+   "fx": [
+    [
+     0.0,
+     "thud",
+     0.9
+    ]
+   ],
+   "who": "old",
+   "voice": "robert",
+   "pitch": 0.75,
+   "speed": 0.92
+  },
+  {
+   "id": "power",
+   "text": "Power, said the wizard.",
+   "gap": 0.2,
+   "fx": [
+    [
+     0.4,
+     "zap",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "no2",
+   "text": "No.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0.0,
+     "thud",
+     1.0
+    ]
+   ],
+   "who": "old",
+   "voice": "robert",
+   "pitch": 0.75,
+   "speed": 0.92
+  },
+  {
+   "id": "hit",
+   "text": "The barbarian just hit it.",
+   "gap": 0.45,
+   "fx": [
+    [
+     0.8,
+     "clang",
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "kid",
+   "text": "Then the smallest one walked up.",
+   "gap": 0.5,
+   "score": "wonder"
+  },
+  {
+   "id": "hug",
+   "text": "And gave it a hug.",
+   "gap": 0.9,
+   "fx": [
+    [
+     1.0,
+     "heart",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "cry",
+   "text": "The door started crying.",
+   "gap": 0.45,
+   "fx": [
+    [
+     0.4,
+     "creak",
+     0.4
+    ]
+   ]
+  },
+  {
+   "id": "ask",
+   "text": "Nobody ever asked how I was.",
+   "gap": 0.4,
+   "fx": [
+    [
+     1.4,
+     "shimmer",
+     0.7
+    ]
+   ],
+   "who": "old",
+   "voice": "robert",
+   "pitch": 0.8,
+   "speed": 0.95
+  }
+ ],
+ "card": 1.6,
+ "root": 45
+}
