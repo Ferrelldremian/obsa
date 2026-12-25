@@ -1190,6 +1190,7 @@ const Phone = (() => {
     dice: '<rect x="2" y="8" width="12" height="12" rx="3"/><rect x="10" y="3" width="12" height="12" rx="3" class="h" transform="rotate(12 16 9)"/><circle cx="6" cy="12" r="1.3" class="hole"/><circle cx="10" cy="16" r="1.3" class="hole"/>',
     magnet: '<path d="M4 3h5v9a3 3 0 006 0V3h5v9a8 8 0 01-16 0z"/><path d="M4 3h5v3H4zM15 3h5v3h-5z" class="h"/>',
     dig: '<path d="M4 3c5-1 11 0 16 4l-2.4 2.4C14.5 7 10 6 5 6.6z"/><path d="M13.2 8.2l2.6 2.6L6 20.6 3.4 18z"/>',
+    chess: '<path d="M4 4h16v16H4z"/>',
   };
   const gIcon = id => `<svg viewBox="0 0 24 24">${GI[id] || ""}</svg>`;
   const CARDS = [
@@ -1236,6 +1237,7 @@ const Phone = (() => {
     { id: "reversi", name: "Reversi", c: "#0b8a55", d: "Trap and flip their discs", tag: "ONLINE" },
     { id: "hotline", name: "Hotline Raid", c: "#4b2690", d: "7 rooms, 6 guests, one phone each. Lie, send the Cleaner, survive the vote.", tag: "BLUFF" },
     { id: "gomoku", name: "Five in a Row", c: "#b07a30", d: "Get 5 stones in a line", tag: "ONLINE" },
+    { id: "chess", name: "Chess", c: "#4b4b4b", d: "Classic 8x8 board, two players", tag: "ONLINE" },
     { id: "reflex", name: "Reflex Duel", c: "#e0304f", d: "Tap first when it goes green", tag: "1 PHONE" },
   ];
   const CASINO = [
@@ -1385,7 +1387,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 147;
+  const APP_V = 148;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
