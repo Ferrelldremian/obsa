@@ -189,7 +189,7 @@ const Titan = (() => {
   ];
   function cool(text) { if (cmdr()) for (const [re, f] of COOL) { const m = re.exec(text); if (m) return f(m[1]); } return text; }
   let nextLead = "", said = "";
-  function say(text, acts, rows) { text = nextLead + cool(text); nextLead = ""; said = text; line(text, acts, rows); speak(text); }
+  function say(text, acts, rows) { text = nextLead + cool(text); nextLead = ""; if (batch) { batch.push(text); return; } said = text; line(text, acts, rows); speak(text); }
   // ask for something and use whatever you say next as the answer
   function need(q, fn, acts) { say(q, (acts || []).concat({ t: "Never mind", alt: true, go: () => { askBody = null; hush(); line(cool("Okay.")); set("idle"); } })); askBody = fn; }
   function yesNo(q, yes) { ask(q, yes, () => say("Okay.")); }
@@ -199,6 +199,7 @@ const Titan = (() => {
     say(text, [{ t: "Yes", go: () => pending && pending.yes() }, { t: "No", alt: true, go: () => pending && pending.no() }]);
   }
   async function hear(text) {
+    lastTalk = Date.now(); if (chatting) chatting.quiet = 0;
     const h = $("#ttHeard"); if (h) h.textContent = text; set("thinking");
     try { await run(text.trim()); } catch (e) { console.error("titan", e); say("Something went wrong with that one. Try again."); }
   }
@@ -319,12 +320,17 @@ const Titan = (() => {
   const go = u => window.open(u, "_blank", "noopener");
   const asked = () => load("asked", []), cap = x => x ? x[0].toUpperCase() + x.slice(1) : x;
   const RBXNOTE = "This is for my Roblox games in this repo. Start from the latest main and read roblox-games/README.md (or roblox/README.md for Vaultbreakers). New scripts can't be added from GitHub, so edit the ones that exist. Pushing to main publishes the live game, so check the code carefully first. Never break players' saved data. Keep it smooth on phones and don't use anything that costs money. Finish with a short summary in plain words and how to try it.";
-  function codeLink(job, note) {
-    const q = note ? `${cap(job)}.\n\n${note}` : `${cap(job)}\n\nThis is for DREX (this repo). Start from the latest main. For app changes, raise the version in phone.js (APP_V), sw.js (cache name) and index.html (?v=), test at phone size, then push to main. Don't use anything that costs money. Finish with a short summary in plain words.`;
+  const NEWRBX = "This is a new Roblox game for this repo (if it clearly belongs in one of my existing games, follow roblox-games/README.md instead and ask me which game if you aren't sure). Start from the latest main, read roblox-games/five/README.md and build it the same way, in its own folder there. Don't change other games. Run the tests that folder has. A new game needs an empty place that only Roblox Studio can make, so don't publish it: give me the .rbxlx file and tell me the steps. It must work on phones, use only original names and characters, and cost nothing. Finish with a short summary in plain words.";
+  // Every coding job carries a code. Claude puts it in the commit, and that's how Titan can tell when the job is finished.
+  const jobs = () => load("jobs", []), JOBKEEP = 5 * 86400000;
+  const newJob = q => { const id = Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 5); save("jobs", [{ id, q: q.split("\n")[0].slice(0, 140), at: Date.now() }].concat(jobs()).slice(0, 20)); nextJobs = Date.now() + 240000; return id; };
+  const TRACK = id => `\n\nOther Claude chats may be changing this repo too, so fetch main again just before you push. When it's finished, end the commit message on main with [titan:${id}] so Titan can tell me it's done. If it isn't ready to go on main, push it to a branch called titan-job-${id} instead.`;
+  function codeLink(job, note, id) {
+    const q = (note ? `${cap(job)}.\n\n${note}` : `${cap(job)}\n\nThis is for DREX (this repo). Start from the latest main. For app changes, raise the version in phone.js (APP_V), sw.js (cache name) and index.html (?v=), test at phone size, then push to main. Don't use anything that costs money. Finish with a short summary in plain words.`) + (id ? TRACK(id) : "");
     return `https://claude.ai/code/new?q=${encodeURIComponent(q)}&repo=${encodeURIComponent(REPO)}&branch=main`;
   }
   const askLink = q => "https://claude.ai/new?q=" + encodeURIComponent(cap(q));
-  const toClaude = (q, code, note) => () => { save("asked", [{ q, code: !!code, note, at: Date.now() }].concat(asked().filter(a => a.q !== q)).slice(0, 20)); go(code ? codeLink(q, note) : askLink(q)); };
+  const toClaude = (q, code, note) => () => { save("asked", [{ q, code: !!code, note, at: Date.now() }].concat(asked().filter(a => a.q !== q)).slice(0, 20)); go(code ? codeLink(q, note, newJob(q)) : askLink(q)); };
   // ---------- "send it to Claude": what you've been telling Titan, handed to Claude in one go ----------
   // Things Titan couldn't do himself are kept here until you send or clear them. They stay in memory only, and never leave without your tap on send in Claude.
   let kept = [], idea = null, lastBit = null;
@@ -341,7 +347,8 @@ const Titan = (() => {
     const job = !!(x && !own) || bits.some(b => JOB.test(b)), note = x && !own && x.kind === "game" ? RBXNOTE : undefined;
     const open = code => () => { const at = Date.now(); toClaude(text, code, note)(); if (x && !own) mark(x, "built"); kept = kept.filter(k => k.at > at); idea = lastBit = null; hush(); line("Claude is open with your words in the chat. Press send there."); };
     const code = job && allowed(), acts = [{ t: "Open Claude", go: open(code) }].concat(allowed() ? [{ t: code ? "Just chat" : "Start coding", alt: true, go: open(!code) }] : [], own ? [] : [{ t: "Clear it", alt: true, go: () => { kept = []; idea = lastBit = null; say("Cleared."); } }]);
-    if (navigator.userActivation && navigator.userActivation.isActive && open2(code ? codeLink(text, note) : askLink(text))) { save("asked", [{ q: text, code, note, at: Date.now() }].concat(asked().filter(a => a.q !== text)).slice(0, 20)); if (x && !own) mark(x, "built"); kept = []; idea = lastBit = null; return line("Claude is open with your words in the chat. Press send there."); }
+    let jobId = ""; if (navigator.userActivation && navigator.userActivation.isActive && open2(code ? codeLink(text, note, jobId = newJob(text)) : askLink(text))) { save("asked", [{ q: text, code, note, at: Date.now() }].concat(asked().filter(a => a.q !== text)).slice(0, 20)); if (x && !own) mark(x, "built"); kept = []; idea = lastBit = null; return line("Claude is open with your words in the chat. Press send there."); }
+    if (jobId) save("jobs", jobs().filter(j => j.id !== jobId));   // the window was blocked, so nothing was sent
     say(x && !own ? `${x.title}${bits.length ? ", with your changes," : ""} is ready. Tap Open Claude, then press send.` : `Ready${bits.length > 1 ? `, all ${bits.length} things` : ""}. Tap Open Claude, then press send.`, acts, own ? [] : (x ? [{ h: "The idea" }, { t: x.title, s: x.game }] : []).concat(kept.some(k => bits.includes(k.t)) ? [{ h: "What you said" }] : [], kept.filter(k => bits.includes(k.t)).map(k => ({ t: k.t, s: "Tap to leave this out", go: () => { kept = kept.filter(q => q !== k); kept.length || x ? sendKept() : say("Cleared."); } }))));
   }
   const ago = t => { const m = Math.max(0, Date.now() - t) / 60000; return m < 2 ? "just now" : m < 60 ? `${m | 0} minutes ago` : m < 120 ? "an hour ago" : m < 1440 ? `${m / 60 | 0} hours ago` : m < 2880 ? "yesterday" : `${m / 1440 | 0} days ago`; };
@@ -351,6 +358,95 @@ const Titan = (() => {
     const j = await json(`https://api.github.com/repos/${REPO}/commits?sha=main&per_page=60`);
     work = j.map(c => ({ t: c.commit.message.split("\n")[0].replace(/\s*\((?:app )?v\d+\)$/i, ""), at: Date.parse(c.commit.author.date), by: c.commit.author.name, url: c.html_url })).filter(c => /claude/i.test(c.by) && !/^(merge|posted|app version|bump)\b/i.test(c.t)); workAt = Date.now(); return work;
   }
+  // ---------- coding jobs: he asks what he needs to know, hands the job over, then watches for it and tells you ----------
+  function planJob(q) {
+    q = cap(q.trim()); idea = null; const bits = [], low = " " + norm(q) + " ", G = P.games().find(g => norm(g.name).length > 3 && low.includes(` ${norm(g.name)} `));
+    const ready = where => {
+      const fresh = where === "roblox" && !G && /^(build|make|create|code|design|program)\b/i.test(q), note = where === "roblox" ? (fresh ? NEWRBX : RBXNOTE) : undefined;
+      const text = q + (bits.length ? ".\n\nI also want:\n" + bits.map(b => "- " + b).join("\n") : ""), send = () => { hush(); toClaude(text, true, note)(); kept = []; line("Claude is open. Press send there and the coding starts. I'll watch for it and tell you when it's done."); set("idle"); };
+      say(`Ready, for ${G && where === "roblox" ? G.name : where === "roblox" ? "Roblox" : "the DREX app"}. Tap Start coding, then press send in Claude. I'll tell you when it's done.`, [{ t: "Start coding", go: send }, { t: "Add more", alt: true, go: () => more(where) }], [{ h: "The job" }, { t: q, s: where === "roblox" ? (fresh ? "New Roblox game" : "Roblox") : "DREX app" }].concat(bits.map(b => ({ t: b, s: "Extra" }))));
+    };
+    const more = where => need(bits.length ? "Got it. Anything else?" : "What else should it have? Say no if that's all.", a => {
+      if (/^(no|nope|nah|nothing|none|that s (all|it)|just that|done|start|go|go ahead|ready|send|send it|yes|yeah|ok|okay)( .{0,16})?$/.test(norm(a)) || SENDIT.test(a)) return ready(where); bits.push(cap(a.replace(/^(?:yes|yeah|and|also|ok|okay)[ ,]+/i, ""))); return bits.length > 7 ? ready(where) : more(where);
+    }, [{ t: "That's all", go: () => { askBody = null; ready(where); } }]);
+    if (/\broblox\b/i.test(q) || (G && !/\b(drex|app)\b/i.test(q))) return more("roblox"); if (/\b(drex|app|titan|website|dashboard)\b/i.test(q)) return more("app");
+    const pick2 = w => ({ t: w === "app" ? "DREX app" : "Roblox", alt: w !== "app", go: () => { askBody = null; more(w); } });
+    return need("Should that be in the DREX app, or on Roblox?", a => more(/rob|blox/i.test(a) ? "roblox" : "app"), [pick2("app"), pick2("roblox")]);
+  }
+  let nextJobs = 0, jobsBusy = false, tellJob = null;
+  // looks on the public GitHub page for the code each job was given. Returns the jobs that have just finished, or null if GitHub can't be reached.
+  async function findJobs() {
+    const wait = jobs().filter(j => !j.done && Date.now() - j.at < JOBKEEP); if (!wait.length) return [];
+    const since = new Date(Math.min(...wait.map(j => j.at))).toISOString(), [c, b] = await Promise.all([json(`https://api.github.com/repos/${REPO}/commits?sha=main&per_page=100&since=${since}`), json(`https://api.github.com/repos/${REPO}/git/matching-refs/heads/titan-job-`)]).catch(() => [null]);
+    if (!c) return null; const out = [];
+    for (const j of wait) {
+      const m = c.find(x => x.commit.message.includes(`[titan:${j.id}]`)), w = !m && (b || []).find(x => x.ref === `refs/heads/titan-job-${j.id}`);
+      if (m) out.push({ ...j, done: Date.now(), live: true, did: m.commit.message.split("\n")[0].replace(/\s*\[titan:\w+\]/, ""), url: m.html_url }); else if (w) out.push({ ...j, done: Date.now(), url: `https://github.com/${REPO}/tree/titan-job-${j.id}` });
+    }
+    if (out.length) save("jobs", jobs().map(j => out.find(o => o.id === j.id) || j)); return out;
+  }
+  const doneText = d => d.live ? `Your job is finished: ${d.did.replace(/[.]+$/, "")}. It can take a few minutes to show up.` : `Claude saved your job, ${d.q.replace(/[.]+$/, "")}, but it isn't live yet. Open Claude to see what's left.`;
+  const doneActs = d => [{ t: d.live ? "See what changed" : "Open Claude", go: () => go(d.live ? d.url : "https://claude.ai/code") }];
+  const tellDone = f => { const l = f.slice(); const d = l[0]; say(f.length > 1 ? `${f.length} jobs came back. ${f.map(doneText).join(" ")}` : doneText(d), doneActs(d), f.length > 1 ? f.map(x => ({ t: x.q, s: x.live ? "Finished" : "Not live yet", go: () => go(x.url) })) : []); };
+  let doneWait = [];
+  async function lookForJobs() {   // only while DREX is open, never over a game or a call
+    if (!P || document.hidden || !allowed()) return;
+    if (!jobsBusy && Date.now() > nextJobs && jobs().some(j => !j.done && Date.now() - j.at < JOBKEEP)) { jobsBusy = true; nextJobs = Date.now() + 240000; try { doneWait.push(...(await findJobs() || [])); } finally { jobsBusy = false; } }
+    if (!doneWait.length || ringing || onCall || (typeof Live !== "undefined" && Live.inCall && Live.inCall()) || document.querySelector("#phone:not([hidden]) .scr.frame iframe")) return;
+    if (root) { if (state === "idle" && !pending && !askBody) { const f = doneWait; doneWait = []; tellDone(f); } return; }
+    const f = doneWait; doneWait = []; ring({ at: Date.now(), sub: "is calling. Your job is back", answer: () => { onCall = Date.now(); callK = null; tellJob = () => tellDone(f); P.app("titan"); } });
+  }
+  async function jobReport() {
+    set("thinking"); const fresh = await findJobs(), a = jobs(); doneWait = []; if (fresh && fresh.length) return tellDone(fresh);
+    if (!a.length) return say("I don't have any coding jobs yet. Say: build, and what you want.");
+    const w = a.filter(j => !j.done && Date.now() - j.at < JOBKEEP);
+    say(!fresh ? "I can't reach GitHub right now, so this is what I last knew." : w.length ? `${w.length} job${w.length > 1 ? "s aren't" : " isn't"} back yet: ${w[0].q.replace(/[.]+$/, "")}, from ${ago(w[0].at)}. If you didn't press send in Claude, it hasn't started.` : "Nothing is waiting. Every job I'm still watching is back.", [{ t: "Open Claude", go: () => go("https://claude.ai/code") }],
+      a.map(j => ({ t: j.q, s: j.done ? `${j.live ? "Finished" : "Saved, not live"} ${ago(j.done)}` : Date.now() - j.at < JOBKEEP ? `Sent ${ago(j.at)}, not back yet` : "Never came back, so I stopped looking", go: j.url ? () => go(j.url) : undefined })));
+  }
+
+  // ---------- several things in one go: "set a timer for 5 minutes and then open Maps" ----------
+  let batch = null;
+  const SAFE = /^(?:remind me|(?:set |start )?(?:a |an )?timer|set (?:a |an )|note|what(?:'s| is) the (?:time|date|weather)|weather|how are my games|how's my insta(?:gram)?|tell me a (?:joke|fact))\b/i, LAST = /^(?:open|play|call|message|text|brief me|quiz me|launch)\b/i, WORDY = /^(?:remind me|note)\b/i;
+  function steps(t) {
+    const out = [], bits = t.split(/\s*,?\s+(and then|then|and)\s+/i); let cur = bits[0];
+    for (let i = 1; i < bits.length; i += 2) {
+      const next = bits[i + 1].replace(/^(?:please|also)\s+/i, ""), sure = /then/i.test(bits[i]);
+      // "remind me to buy milk and call mum" is one reminder, so after a reminder or note a plain "and" only splits before a clear new command
+      if (SAFE.test(cur) && (SAFE.test(next) || (LAST.test(next) && (sure || !WORDY.test(cur))))) { out.push(cur); cur = next; } else cur += ` ${bits[i]} ${bits[i + 1]}`;
+    }
+    out.push(cur); return out.length > 1 && out.length < 7 ? out : null;
+  }
+  async function runSteps(list) {
+    const did = []; const last = list[list.length - 1], end = LAST.test(last), todo = end ? list.slice(0, -1) : list;
+    for (let i = 0; i < todo.length; i++) {
+      batch = []; try { await run0(todo[i]); } finally { batch.forEach(x => did.push(did.some(y => y.includes("Keep DREX open")) ? x.replace(/ ?Keep DREX open so I can call you\./, "") : x)); batch = null; }
+      if (askBody || pending) { const left = list.slice(i + 1); return say(did.join(" ") + (left.length ? ` After that, tell me again to ${left[0]}.` : "")); }   // that step needs an answer first
+    }
+    if (!end) return say(did.join(" "));
+    const mine = root; say(did.join(" ")); const id = speakId, t0 = Date.now();
+    while (Date.now() - t0 < 20000 && id === speakId && (state === "speaking" || state === "thinking")) await new Promise(r => setTimeout(r, 120));
+    if (gone || root !== mine || (id !== speakId && state !== "listening")) return; stopMic(); return run0(last);
+  }
+
+  // ---------- chatting: Titan leads, and brings up something new when it goes quiet ----------
+  let chatting = null, lastTalk = 0;
+  const TALK = ["What's been the best part of your day so far?", "If you could add one thing to any game, what would it be?", "What have you been playing lately?", "Would you rather explore space or the bottom of the ocean?", "What's something you want to get better at?", "If you could visit anywhere tomorrow, where would you go?", "What song has been stuck in your head?", "Would you rather fly or be invisible?", "What's the funniest thing that happened this week?", "Which game boss was the hardest you've ever beaten?"];
+  function topicNow(lead = "") {
+    const c = chatting; if (!c) return; const w = allowed() ? jobs().find(j => !j.done && Date.now() - j.at < JOBKEEP) : null, own = [];
+    if (w && !c.used.job) own.push(["job", `I'm still watching for your job, ${w.q.replace(/[.]+$/, "")}. What do you want to build after that?`]);
+    if (c.n % 3 === 1) { const f = FACTS.filter(x => !c.used[x]); if (f.length) { const x = pick(f); own.push([x, `Here's something odd. ${x} Do you know a stranger one?`]); } }
+    const q = TALK.filter(x => !c.used[x]), x = own[0] || (q.length ? (y => [y, y])(pick(q)) : null); if (!x) return endChat("I've run out of questions, so it's your turn. Ask me anything.");
+    c.used[x[0]] = 1; c.n++; c.build = x[0] === "job"; lastTalk = Date.now(); say(lead + x[1], [{ t: "Something else", alt: true, go: () => { c.quiet = 0; topicNow(); } }, { t: "Stop chatting", alt: true, go: () => endChat("Okay.") }]);
+  }
+  function endChat(t) { chatting = null; say(t); }
+  function startChat() { chatting = { quiet: 0, n: 0, used: {} }; byVoice = byVoice || (!!SR && load("micok", false)); topicNow("Sure. "); }
+  const chatReply = t => chatting.build && !/^(no|nope|nothing|dunno|idk|i don t|not |maybe later)/.test(norm(t)) ? planJob(JOB.test(t) ? t : "Build " + t) : topicNow(/^(no|nope|nothing|dunno|i don t know|not (really|much|sure))\b/.test(norm(t)) ? "No problem. " : pick(["Good answer. ", "I like that. ", "Fair enough. ", "Interesting. "]));
+  function chatTick() {
+    if (!chatting) return; if (gone || !root) { chatting = null; return; } const i = $("#ttIn"), h = $("#ttHeard");
+    if (document.hidden || state === "speaking" || state === "thinking" || pending || askBody || ringing || (i && i.value) || (state === "listening" && hearing && level > .05 && h && h.textContent)) { lastTalk = Date.now(); return; }
+    if (Date.now() - lastTalk < 20000) return; if (++chatting.quiet > 3) return endChat("I'll leave you to it. Say let's chat when you want me."); stopMic(); topicNow();
+  }
+
   const row = c => ({ t: c.t, s: ago(c.at), go: () => go(c.url) });
   async function claudeWork() {
     const w = await changes().catch(() => null); if (!w) return say("I can't reach GitHub right now."); if (!w.length) return say("I can't see any recent work from Claude.");
@@ -611,16 +707,17 @@ const Titan = (() => {
     if (!acts.length && !a.length) out.push("Nothing needs you.");
     say(out.join(" "), acts);
   }
-  const HELP = "I can call or message people on DREX, open any app or game, set timers and reminders, keep notes, check the weather, do sums and look things up. Tell me what you want built, then say: send it to Claude. I can also give you ideas, tell you how the Roblox games are doing, and send your location to a friend. You can ask me facts, like how tall is Mount Everest, and follow up with more. Or say: quiz me.";
+  const HELP = "I can call or message people on DREX, open any app or game, set timers and reminders, keep notes, check the weather, do sums and look things up. Say build, and what you want: I'll get the details, hand it to Claude to code for the DREX app or Roblox, and tell you when it's done. Say let's chat and I'll keep the conversation going. I can also give you ideas, tell you how the Roblox games are doing, and send your location to a friend. You can ask me facts, like how tall is Mount Everest, and follow up with more. Or say: quiz me.";
   const FACTS = ["An octopus has three hearts.", "Honey found in ancient Egyptian tombs was still safe to eat.", "A day on Venus is longer than its year.", "Bananas are berries, but strawberries aren't.", "Sharks were around before trees.", "Wombat poo is shaped like cubes.", "Sound travels about four times faster in water than in air.", "The Eiffel Tower gets a little taller in summer, because warm iron expands."];
   const JOKES = ["I told my computer I needed a break. It said: no problem, I'll go to sleep.", "Why did the skeleton stay out of the vault? He had no body to go with.", "Why was the pickaxe so tired? It worked itself into the ground.", "I'd tell you a joke about lag, but you might not get it for a while.", "Why don't wizards use lifts? They prefer to take the spell-evator."];
 
+  const CRISIS = /\b(kill(ing)? myself|suicid(e|al)|end (my|it all) ?life|want to die|wanna die|don t want to (live|be alive)|hurt(ing)? myself|harm(ing)? myself|self harm|cut(ting)? myself)\b/;
   // ---------- understanding what you said ----------
   async function run(raw) {
     const lastSaid = said; let t = raw.replace(/[’‘]/g, "'").replace(/^(?:hey |ok |okay )?titan[ ,.!]*/i, "").replace(/^(?:please|can you|could you|will you|would you|i want you to|i want to|i'd like to|let's)\s+/i, "").replace(/[.?!]+$/, "").trim(); const n = norm(t); let m;
     if (!pending && (m = /^let\s+([\p{L}'-]+)\s+know\s+(?:that\s+)?(.+)$/iu.exec(t)) && !/^(me|us|him|her|them|you)$/i.test(m[1])) return run0(`message ${m[1]} ${m[2]}`);
-    if (/\b(kill(ing)? myself|suicid(e|al)|end (my|it all) ?life|want to die|wanna die|don t want to (live|be alive)|hurt(ing)? myself|harm(ing)? myself|self harm|cut(ting)? myself)\b/.test(n)) {
-      pending = null; return say("I'm really glad you said that. I'm only an app, so please tell someone you trust right now, like family, a friend or a teacher. If you might be in danger, call your local emergency number.", [{ t: "Find someone to talk to", go: () => go("https://findahelpline.com/") }, { t: "Message someone", alt: true, go: () => P.app("msg") }]);
+    if (CRISIS.test(n)) {
+      pending = null; chatting = null; batch = null; return say("I'm really glad you said that. I'm only an app, so please tell someone you trust right now, like family, a friend or a teacher. If you might be in danger, call your local emergency number.", [{ t: "Find someone to talk to", go: () => go("https://findahelpline.com/") }, { t: "Message someone", alt: true, go: () => P.app("msg") }]);
     }
     if (/^(?:(?:get|give|download|install|turn on|show me|open)\s+)?(?:your\s+|the\s+|titan s\s+|you a\s+|you an\s+)?(?:ai )?brain$/.test(n)) return brainMenu();
     if ((m = SENDIT.exec(t))) { pending = null; const w = (m[1] || "").trim(); return sendKept(w && !VAGUE.test(w) ? w : ""); }
@@ -628,6 +725,10 @@ const Titan = (() => {
     lastBit = { t, at: Date.now() };
     if (pending && pending.idea && /^(make it|build it) (?!now|please|for me|happen)\S/.test(n)) pending = null;   // a change to the idea, not a yes
     if (pending) { if (pending.next && /^(stop|never mind|cancel|that s (all|it|enough)|enough|done|no more|end)\b/.test(n)) { pending = null; return say("Okay."); } if (pending.save && /^(save|keep|later|maybe later|remember)\b/.test(n)) return pending.save(); if (/^(next|another|skip|pass|what s next|what else|something else)\b/.test(n)) return pending.no(); if (/^(yes|yeah|yep|yup|sure|build|make it|fix it|do it|send it|send|call|ok|okay|go ahead|confirm)\b/.test(n)) return pending.yes(); if (/^(no|nope|nah|cancel|stop|don t|do not|never mind)\b/.test(n)) return pending.no(); pending = null; }
+    if (chatting && /^(stop|stop (chatting|talking)|bye|goodbye|enough|that s (all|enough)|i m done|quiet|be quiet)\b/.test(n)) return endChat("Okay.");
+    if (!batch && !busy) { const l = steps(t); if (l) return runSteps(l); }
+    if (allowed() && /^(?:how (?:are|is|s) (?:my|the) (?:coding )?jobs?(?: (?:going|doing))?|(?:my|show(?: me)?(?: my)?|check(?: my| the)?) (?:coding )?jobs?|(?:coding )?jobs?(?: status)?|is (?:it|my job|the job) (?:done|ready|finished)(?: yet)?|what are you (?:working on|building|coding))$/.test(n)) return jobReport();
+    if (allowed() && /^(?:build|make|code|create)(?: me)?(?: something| a game| an app)?$/.test(n)) return need("What should we build?", a => planJob(JOB.test(a) ? a : "Build " + a));
     if (!n || /^(hello|hi|hey|yo|sup|good (morning|afternoon|evening))$/.test(n)) return /good/.test(n) ? brief() : say(pick([`I'm here${mine() ? ", " + mine() : ""}. What do you need?`, "All systems online. Go ahead.", "Listening. What's the job?"]));
     if (/^(stop|be quiet|shut up|quiet|cancel|never mind|nothing)$/.test(n)) { hush(); set("idle"); return line(cool("Okay.")); }
     if (/^(brief me|give me (a|my) (brief|briefing|update|report)|(briefing|update|status|report|daily brief)$|what did i miss|what s (new|up|going on)|catch me up)/.test(n)) return brief();
@@ -644,11 +745,10 @@ const Titan = (() => {
     if (new RegExp(`^(show|open|see|read|list)?( me)?( my| the)? ?(${C} )?(chats|chat history|conversations|sessions)( with ${C})?$`).test(n) && !/messages/.test(n) && (n.includes("cl") || /history|conversations|sessions|my chats|show/.test(n))) return chats();
     if (new RegExp(`(what|show|list|any).*(${C}).*(do|did|done|doing|change|changes|updates|work|made|build|built)`).test(n) || new RegExp(`^${C}s? (updates|work|changes)$`).test(n) || /^what (changed|s changed|is changed)/.test(n)) return claudeWork();
     if ((m = new RegExp(`^(?:ask|tell|get|have|let|message)\\s+${C}\\s*(?:to|about|if|that|,)?\\s+(.+)$`, "i").exec(t)) || (m = new RegExp(`^${C}[ ,]+(.+)$`, "i").exec(t))) {
-      const q = m[1], job = JOB.test(q); idea = null; keep(q);
-      if (job && allowed()) return say(`Ready: “${cap(q)}”. Tap to open Claude with your DREX code, then press send.`, [{ t: "Open Claude", go: toClaude(q, true) }, { t: "Just ask", alt: true, go: toClaude(q) }]);
+      const q = m[1], job = JOB.test(q); idea = null; if (job && allowed()) return planJob(q); keep(q);
       return say(`Tap to ask Claude: “${cap(q)}”.`, [{ t: "Ask Claude", go: toClaude(q) }]);
     }
-    if (allowed() && (m = /^(?:code|build|program|develop)\s+(?:me\s+)?(.{4,})$/i.exec(t))) { const q = "Build " + m[1]; idea = null; keep(q); return say(`Ready: “${q}”. Tap to open Claude with your DREX code, then press send.`, [{ t: "Open Claude", go: toClaude(q, true) }]); }
+    if (allowed() && (m = /^(?:code|build|program|develop)\s+(?:me\s+)?(.{4,})$/i.exec(t))) return planJob("Build " + m[1]);
     if (allowed() && /^(call me|ring me|give me a call)( now)?$|^(call|ring) me about (my |the )?(games?|insta(gram)?|games? and insta(gram)?)$/.test(n)) { say("Okay, calling you now."); const k = await getNews(true); return setTimeout(() => { hush(); stopMic(); if (!ringing) ringNews(k); }, 1800); }
     if (allowed() && /^(any|are there any|what are the|is there a|what s the|got any)( new)? (problems?|issues?|news|alerts?)$|^what s wrong|^(anything|is anything) (wrong|new)/.test(n)) { const k = await getNews(true); return talkNews(k, true); }
     if (allowed() && ((/\b(videos?|shorts|reels?|clips)\b/.test(n) && /\b(how many|left|remaining|more|queue|waiting|ready|produced|run out|last)\b/.test(n)) && !/^(remember|note|remind|message|text|tell|call|send|play|search)/.test(n))) {
@@ -661,7 +761,7 @@ const Titan = (() => {
     }
     if (allowed() && /^(when (do|will|are) you (call|calling|ring)( me)?|what time (do|will) you (call|ring)( me)?)$/.test(n)) return say(load("ringme", owner()) ? `Every day at ${sayTime()}. If DREX is closed, I ring when you next open it.` : "Your daily call is off. Say: call me every day at 12 45 pm.");
     if (allowed() && /^(show |what are |open |read )?(me )?my (saved )?ideas$|^saved ideas$/.test(n)) return myIdeas();
-    if (allowed() && /\b(ideas?|inspire me|what should (we|i) (add|make|build)|what to (add|make|build)( next)?)\b/.test(n) && !/^(remember|note|remind|message|text|tell|call|send)/.test(n)) {
+    if (allowed() && !/^(i have |i ve got |got )?no idea/.test(n) && /\b(ideas?|inspire me|what should (we|i) (add|make|build)|what to (add|make|build)( next)?)\b/.test(n) && !/^(remember|note|remind|message|text|tell|call|send)/.test(n)) {
       const m2 = /\b(?:for|to|about)\s+(?:the |my )?(.+)$/.exec(n), about = m2 && m2[1].replace(/\b(please|now|today|next|new)\b/g, "").trim(), g = m2 && best(m2[1], ["Dig to the Vault", "Vaultbreakers", "Battles", "FD's Game", "Skyhook", "Magnet for Robots", "DREX", "Instagram"].map(name => ({ name })), x => [x.name]), f = await ideaFile(), a = pickIdeas(f, g && g.s >= .6 ? norm(g.x.name) : "");
       if (g && g.s < .6 && about && !/^(me|us|it|this|that|roblox|(a |some |any |new )?(roblox )?(games?|apps?|reels?|videos?|things?|something)|claude( to .*)?|(add|make|build|do)( .*)?)$/.test(about)) return say(`I don't have my own ideas for ${about} yet, but Claude can think of some.`, [{ t: "Get ideas from Claude", go: toClaude(`Give me 5 fresh ideas for ${about}. Keep each one to two sentences, and tell me which you'd do first and why`) }, { t: "Any idea", alt: true, go: () => hear("give me an idea") }]);
       if (!f) return say("I can't reach my ideas right now. Check your internet."); return a.length ? tellIdea({ n: [], ideas: a }) : say("I'm out of new ideas for that one. Claude can think of more.", [{ t: "Get ideas from Claude", go: toClaude(`Give me 5 fresh ideas for ${about || "my Roblox games and the DREX app"}. Keep each one to two sentences, and tell me which you'd do first and why`) }, { t: "Any game", alt: true, go: () => hear("give me an idea") }]);
@@ -695,7 +795,8 @@ const Titan = (() => {
 
     // Titan's own questions
     if (/^(quiz|quiz me|give me a quiz|start a quiz|test me|trivia|play trivia|ask me (some )?(questions|trivia)|play a quiz)$/.test(n)) return quiz();
-    if (/^(ask me (something|a question|anything)|talk to me|let s (talk|chat)|chat|i m bored|bored)( with me)?$/.test(n)) return askMe();
+    if (/^(ask me (something|a question|anything)|i m bored|bored)$/.test(n)) return askMe();
+    if (/^(talk to me|(let s|can we) (talk|chat)|chat|keep talking|start a conversation|talk (by|to) yourself)( with me)?$/.test(n)) return startChat();
     if (/^(call|phone|ring|video call)( someone| somebody)?$/.test(n)) return need("Who should I call?", r => run("call " + r));
     if (/^(message|text|send a (message|text))( someone| somebody)?$/.test(n)) return need("Who's it for?", r => run("message " + r.replace(/^to\s+/i, "")));
     if (/^(play|open|start)( a| some)?( game| games| something)?$/.test(n)) return need("Which one? Trio, Skull and Dig are good.", r => run("play " + r.replace(/^(play|open)\s+/i, "")), [{ t: "See all games", go: () => P.app("arcade") }]);
@@ -785,13 +886,15 @@ const Titan = (() => {
       if (f === 0) return say("I can't look that up without the internet."); if (f) topic = f.title; if (f) return say(sim(m[1].replace(/^(?:an?|the)\s+/i, ""), f.title) >= .8 ? f.text : `The closest I found is ${f.title}. ${f.text}`, [{ t: "Ask Claude", go: toClaude(t) }, { t: "Wikipedia", alt: true, go: () => go(f.url) }]);
     }
     if (!JOB.test(t) && await think(t)) return;   // things to build are kept for Claude instead
+    if (chatting && !JOB.test(t)) return chatReply(t);
+    if (JOB.test(t) && !soft && allowed() && t.split(/\s+/).length > 2) return planJob(t);
     const c = keep(t), toC = { t: "Send to Claude", go: () => sendKept() };
     if (soft) { byVoice = false; set("idle"); again(); return line(named() ? "If that was for me, start with “Titan”." : c > 1 ? `Kept ${c} things for Claude. Say “send it to Claude” when you're done.` : "I can't do that one, so I kept it for Claude. Say “send it to Claude”.", named() ? [] : [toC]); }   // may be people talking nearby, so no reply out loud
     if (c > 1) return say(`Added. That's ${c} things for Claude.`, [toC]);
     say("I can't do that one, but Claude might. Say: send it to Claude.", [toC].concat(TB && TB.app && !TB.status().have && !TB.status().why ? [{ t: "Give me an AI brain", alt: true, go: brainMenu }] : [], { t: "What can you do?", alt: true, go: () => say(HELP) }));
   }
   const run0 = run;   // when Titan has asked "what should I tell them?", the next thing you say is the message
-  run = async raw => { if (askBody) { const f = askBody; askBody = null; pending = null; if (/^(cancel|never mind|stop|quit|forget it)\b/i.test(raw)) return say("Okay."); return f(raw.replace(/[.]+$/, "")); } return run0(raw); };
+  run = async raw => { if (CRISIS.test(norm(raw))) { askBody = null; return run0(raw); } if (askBody) { const f = askBody; askBody = null; pending = null; if (/^(cancel|never mind|stop|quit|forget it)\b/i.test(raw)) return say("Okay."); return f(raw.replace(/[.]+$/, "")); } return run0(raw); };
 
   // ---------- the core: a slowly turning lattice that reacts to its state ----------
   function core(cv) {
@@ -865,11 +968,11 @@ const Titan = (() => {
     const s = P.screen("Titan", `<div class="ttbox"><div class="ttopt">${SR ? `<button id="ttFree">Hands-free</button>` : ""}${TB && (TB.app || /Android/.test(navigator.userAgent)) ? `<button id="ttBrain">AI brain</button>` : ""}<button id="ttVoice">Voices</button><button id="ttMute"></button></div>
       <button class="ttorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas><span id="ttState"></span></button>
       <div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
-      <div class="ttchips">${["Brief me", "Quiz me", "Ask me something"].concat(allowed() ? ["Give me an idea", "Send it to Claude", "What did Claude do?", "Call me", "Any problems?", "How many videos are left?", "How are my games?", "How's my Instagram?", "My ideas", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
+      <div class="ttchips">${["Let's chat", "Brief me", "Quiz me"].concat(allowed() ? ["Build something", "How are my jobs?", "Give me an idea", "Send it to Claude", "What did Claude do?", "Call me", "Any problems?", "How many videos are left?", "How are my games?", "How's my Instagram?", "My ideas", "Show my chats"] : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
       <form class="ttform" id="ttForm">${SR ? `<button type="button" class="ttmic" id="ttTalk" aria-label="Talk to Titan"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>` : ""}<input id="ttIn" placeholder="Or type to Titan" autocomplete="off" maxlength="300" aria-label="Type to Titan"><button class="ttgo" aria-label="Send">➤</button></form>
       ${SR ? `<div class="ttnote">Your browser turns speech into text, usually on Google's or Apple's servers. DREX doesn't save it.</div>` : ""}</div>`, "titan", same, () => open(true));
     wakeVoice();
-    root = s; gone = false; pending = null; askBody = null; state = "idle"; paint(); core(s.querySelector("canvas"));
+    root = s; gone = false; chatting = null; pending = null; askBody = null; state = "idle"; paint(); core(s.querySelector("canvas"));
     P.onLeave(() => { gone = true; pending = null; askBody = null; stopMic(); hushSoon(); cancelAnimationFrame(raf); root = null; bubble(); });
     bubble(); $("#ttMic").onclick = () => { if (state === "listening") { const r = rec; if (r) try { r.stop(); } catch (e) {} return; } hush(); set("idle"); micFails = 0; byVoice = true; hello = false; startMic(); };
     if ($("#ttTalk")) $("#ttTalk").onclick = () => $("#ttMic").onclick();
@@ -884,7 +987,7 @@ const Titan = (() => {
       const bar = document.createElement("div"); bar.className = "ttbar"; bar.innerHTML = `<b>On a call with Titan</b><span>0:00</span><button>End call</button>`; s.querySelector(".ttopt").replaceWith(bar);
       const t0 = onCall, tick = setInterval(() => { if (!bar.isConnected) return clearInterval(tick); const n = (Date.now() - t0) / 1000 | 0; bar.querySelector("span").textContent = `${n / 60 | 0}:${String(n % 60).padStart(2, "0")}`; }, 500);
       bar.querySelector("button").onclick = () => { onCall = 0; hush(); P.beep(480, .2, "sine"); P.home(); }; P.onLeave(() => { onCall = 0; });
-      byVoice = !!SR; hello = !!SR; const k = callK; callK = null; if (k) { line("Connected."); return void setTimeout(() => { if (!gone && root === s) talkNews(k, true); }, 500); }
+      byVoice = !!SR; hello = !!SR; if (tellJob) { const f = tellJob; tellJob = null; return void setTimeout(() => { if (!gone && root === s) f(); }, 500); } const k = callK; callK = null; if (k) { line("Connected."); return void setTimeout(() => { if (!gone && root === s) talkNews(k, true); }, 500); }
     }
     if (same) return line(cmdr() ? "Standing by." : "Ready when you are.");
     // start-up: a rising chime, the greeting, then it listens (once you've allowed the microphone)
@@ -931,7 +1034,7 @@ const Titan = (() => {
     s.innerHTML = `<div class="tovtop"><button class="tovorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas></button><div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="tovx"><button id="tovX" aria-label="Close Titan">✕</button><button id="tovBig" aria-label="Open the Titan app">⤢</button></div></div>
       <span id="ttState" class="tovst"></span><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
       <form class="ttform" id="ttForm"><input id="ttIn" placeholder="${SR ? "Or type to Titan" : "Type to Titan"}" autocomplete="off" maxlength="300" aria-label="Type to Titan"><button class="ttgo" aria-label="Send">➤</button></form>`;
-    document.body.appendChild(s); ov = root = s; gone = false; pending = null; askBody = null; state = "idle"; micFails = 0; dot.hidden = true; wakeVoice(); paint(); core(s.querySelector("canvas"));
+    document.body.appendChild(s); ov = root = s; gone = false; chatting = null; pending = null; askBody = null; state = "idle"; micFails = 0; dot.hidden = true; wakeVoice(); paint(); core(s.querySelector("canvas"));
     s.onkeydown = e => { e.stopPropagation(); if (e.key === "Escape") shut(); };   // the home screen has its own keys, like Enter s.addEventListener("pointerdown", () => VT && VT.unlock());
     $("#tovX").onclick = () => { P.beep(480, .05); hush(); shut(); }; $("#tovBig").onclick = () => { hush(); P.app("titan"); };
     $("#ttMic").onclick = () => { if (state === "listening") { if (rec) try { rec.stop(); } catch (e) {} return; } hush(); set("idle"); micFails = 0; byVoice = true; hello = false; startMic(); };
@@ -944,11 +1047,11 @@ const Titan = (() => {
     if (typeof PANE !== "undefined" && PANE) return;   // in Split Screen only the main phone rings
     // unlocked, or signed in as the owner, or neither: Titan's button and calls start or stop straight away
     let was = allowed(); setInterval(() => { const now = allowed(); if (now === was) return; was = now; if (!now) { shut(); hush(); stopMic(); if (ringing) ringing.end(); if (root) P.home(); } bubble(); if (APP4) tellApp("drex-owner:" + (now ? 1 : 0)); }, 700); if (was && APP4) tellApp("drex-owner:1");
-    setInterval(checkAlarms, 1000); nextLook = Date.now() + 8000; setInterval(lookForNews, 5000); if (document.body) bubble(); }
+    setInterval(checkAlarms, 1000); nextLook = Date.now() + 8000; setInterval(lookForNews, 5000); nextJobs = Date.now() + 12000; setInterval(lookForJobs, 5000); setInterval(chatTick, 1000); if (document.body) bubble(); }
   // Werewolf at the table borrows Titan's voice to tell the story, but only on a phone where he's unlocked. Resolves when he has finished (false: he can't speak now)
   window.DrexNarrator = {
     ok: async () => !!(allowed() && VT && ownVoice() && have() && await VT.has(setNow())), stop: () => VT && VT.stop(),
     say: text => new Promise(r => { const late = setTimeout(() => { VT.stop(); r(false); }, 9000); VT.say(split(text, 100), who(), type(), pace(), { start() { clearTimeout(late); }, done() { r(true); }, fail() { clearTimeout(late); r(false); } }); }),
   };
-  return { setup, open, allowed, over: { on: overOn, set: v => { save("over", !!v); if (!v) shut(); bubble(); } }, ask: t => hear(t), _t: { sum, span, clockTime, sim, news, parseFact, answer, convert, timeIn, define, fact } };
+  return { setup, open, allowed, over: { on: overOn, set: v => { save("over", !!v); if (!v) shut(); bubble(); } }, ask: t => hear(t), _t: { sum, span, clockTime, sim, news, parseFact, answer, convert, timeIn, define, fact, steps } };
 })();
