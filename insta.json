@@ -1,10 +1,10 @@
 {
- "at": 1798087044252,
+ "at": 1798173433692,
  "accounts": [
   {
    "name": "vaultbreakersroblox",
    "games": true,
-   "followers": 1,
+   "followers": 2,
    "posts": [
     {
      "hook": "big update just dropped",
@@ -208,7 +208,7 @@
      "hook": "never touch the Lich King's gold",
      "reel": true,
      "at": 1798025564000,
-     "views": 1543,
+     "views": 1545,
      "likes": 8,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhShyGmvvXo/"
@@ -217,13 +217,49 @@
      "hook": "he never healed us, then we found out why",
      "reel": true,
      "at": 1798086757000,
+     "views": 1353,
+     "likes": 13,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhUWg_oB3Dj/"
+    },
+    {
+     "hook": "what would you spawn first",
+     "reel": true,
+     "at": 1798148708000,
+     "views": 114,
+     "likes": 1,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhWMrdxuotV/"
+    },
+    {
+     "hook": "I'm on the roof of a plane",
+     "reel": true,
+     "at": 1798134211000,
+     "views": 111,
+     "likes": 1,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhVxAzZNz2I/"
+    },
+    {
+     "hook": "it knocked three times and it had Sam's voice",
+     "reel": true,
+     "at": 1798112013000,
+     "views": 138,
+     "likes": 2,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhVGrMVybGU/"
+    },
+    {
+     "hook": "he tried to kill me so I gave him a hat",
+     "reel": true,
+     "at": 1798173191000,
      "views": 0,
      "likes": 0,
      "comments": 0,
-     "url": "https://www.instagram.com/reel/DhUWg_oB3Dj/"
+     "url": "https://www.instagram.com/reel/DhW7Wvauxub/"
     }
    ],
-   "media": 24,
+   "media": 28,
    "daily": [
     {
      "d": "2026-11-26",
@@ -362,8 +398,13 @@
     },
     {
      "d": "2026-12-23",
-     "v": 1519,
-     "l": 9
+     "v": 2682,
+     "l": 20
+    },
+    {
+     "d": "2026-12-24",
+     "v": 524,
+     "l": 6
     }
    ]
   },
@@ -448,7 +489,7 @@
      "hook": "traffic? what traffic",
      "reel": true,
      "at": 1797903959000,
-     "views": 182,
+     "views": 184,
      "likes": 2,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhO51q9hY_p/"
@@ -592,7 +633,7 @@
      "hook": "no brakes",
      "reel": true,
      "at": 1798019221000,
-     "views": 173,
+     "views": 176,
      "likes": 0,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhSVs2ytu3h/"
@@ -601,13 +642,31 @@
      "hook": "surgical",
      "reel": true,
      "at": 1798076787000,
-     "views": 1007,
-     "likes": 6,
+     "views": 1315,
+     "likes": 8,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhUDfEYKZpG/"
+    },
+    {
+     "hook": "pov: late for work",
+     "reel": true,
+     "at": 1798105559000,
+     "views": 166,
+     "likes": 2,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhU6XWnIer1/"
+    },
+    {
+     "hook": "hands of god",
+     "reel": true,
+     "at": 1798163247000,
+     "views": 165,
+     "likes": 2,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhWoZUlocOc/"
     }
    ],
-   "media": 32,
+   "media": 34,
    "daily": [
     {
      "d": "2026-11-26",
@@ -746,8 +805,13 @@
     },
     {
      "d": "2026-12-23",
-     "v": 1182,
-     "l": 7
+     "v": 1277,
+     "l": 8
+    },
+    {
+     "d": "2026-12-24",
+     "v": 504,
+     "l": 5
     }
    ]
   }
