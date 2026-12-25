@@ -1298,11 +1298,11 @@ const Phone = (() => {
   // ---------- My Games: DREX's own Roblox games and the Unreal Engine one, with pictures, characters and codes ----------
   const PG = n => `pics/games/${n}.webp`;
   const RBX = [
-    { id: "kd", name: "Kitchen Defence", isNew: 1, mine: 1, img: PG("kd-icon"), place: "105768732432349", tag: "TOWER DEFENCE", c: "#c2571f",
+    { id: "kd", name: "Kitchen Defence", isNew: 1, img: PG("kd-icon"), place: "105768732432349", tag: "TOWER DEFENCE", c: "#c2571f",
       d: "Bugs want your cake! Build toasters, ketchup bottles and popcorn pots to stop them, and squash the rest with your spatula. A boss every ten waves.", codes: [], pics: ["kd-1", "kd-2"], chars: [] },
-    { id: "mh", name: "Monster Hotel", isNew: 1, mine: 1, img: PG("mh-icon"), place: "92231816738350", tag: "TYCOON", c: "#6a3fa0",
+    { id: "mh", name: "Monster Hotel", isNew: 1, img: PG("mh-icon"), place: "92231816738350", tag: "TYCOON", c: "#6a3fa0",
       d: "Run a hotel for ghosts, zombies and dragons. Check them in, bring them brain jelly and spider soup, mop up the slime, and build it four floors high.", codes: [], pics: ["mh-1", "mh-2"], chars: [] },
-    { id: "cc", name: "Colour Clash", isNew: 1, mine: 1, img: PG("cc-icon"), place: "112663798052330", tag: "PARTY GAME", c: "#c22f8a",
+    { id: "cc", name: "Colour Clash", isNew: 1, img: PG("cc-icon"), place: "112663798052330", tag: "PARTY GAME", c: "#c22f8a",
       d: "Paint the biggest piece of a giant sheet of paper. Run out, draw a loop and get home before somebody cuts your line.", codes: [], pics: ["cc-1", "cc-2"], chars: [] },
     { id: "wp", name: "Wall Panic!", isNew: 1, mine: 1, img: PG("wp-icon"), place: "108203283874571", tag: "PARTY GAME", c: "#c2417f",
       d: "A giant wall is coming with holes in it. Run to one, copy its pose, or end up in the slime. Last one standing wins.", codes: [], pics: ["wp-1", "wp-2"], chars: [] },
@@ -1310,7 +1310,7 @@ const Phone = (() => {
       d: "Flush to take off. Fly through rings, dodge cows and UFOs, and ride your toilet past the Moon, the Candy Planet and a black hole to the Golden Throne.", codes: [], pics: ["rt-1", "rt-2", "rt-3"], chars: [] },
     { id: "bh", name: "My Pet Black Hole", isNew: 1, mine: 1, img: PG("bh-icon"), place: "122481930889179", tag: "GROW", c: "#6d28d9",
       d: "Your pet starts by eating socks. Then cars. Then a whole city, and then the stars. Eight places and lots of golden snacks.", codes: [], pics: ["bh-1", "bh-2"], chars: [] },
-    { id: "st", name: "Storm Train", isNew: 1, mine: 1, img: PG("st-icon"), place: "124725146404734", tag: "TEAMWORK", c: "#a3372b",
+    { id: "st", name: "Storm Train", isNew: 1, img: PG("st-icon"), place: "124725146404734", tag: "TEAMWORK", c: "#a3372b",
       d: "A huge storm is chasing your train. Feed the fire, fix what breaks, blast the rocks and keep rolling, alone with robots or with friends.", codes: [], pics: ["st-1", "st-2"], chars: [] },
     { id: "lb", name: "Look Busy!", isNew: 1, mine: 1, img: PG("lb-icon"), place: "90417317567944", tag: "SNEAKY", c: "#2f6fb5",
       d: "Play games at your desk, but let go before the boss sees you. Five bosses, from Mr Grumble to a robot whose head spins round.", codes: [], pics: ["lb-1", "lb-2"], chars: [] },
@@ -1322,7 +1322,7 @@ const Phone = (() => {
       d: "Grab the gold and get back to the lift in time. Go home with it, or risk one more floor?", codes: [], pics: ["of-1", "of-2"], chars: [] },
     { id: "cd", name: "Cats vs Dogs 1v1", isNew: 1, img: PG("cd-icon"), place: "16836275959", tag: "1V1", c: "#0f8a8a",
       d: "Run to the chest, get a random weapon and beat the other pet. Twelve modes, nineteen weapons and nine maps.", codes: [], pics: ["cd-1", "cd-2"], chars: [] },
-    { id: "ls", name: "Last Slice", isNew: 1, mine: 1, img: PG("ls-icon"), place: "95426597060000", tag: "PARTY GAME", c: "#c2571a",
+    { id: "ls", name: "Last Slice", isNew: 1, img: PG("ls-icon"), place: "95426597060000", tag: "PARTY GAME", c: "#c2571a",
       d: "You are standing on a pizza and somebody is eating it. Shove the others and be on the last slice.", codes: [], pics: ["ls-1", "ls-2"], chars: [] },
     { id: "dc", name: "Don't Drop the Cake", isNew: 1, mine: 1, img: PG("dc-icon"), place: "77486284544470", tag: "BALANCE", c: "#b83280",
       d: "Carry a wobbly cake across town. The taller it gets, the more it pays, if it arrives.", codes: [], pics: ["dc-1", "dc-2"], chars: [] },
@@ -1385,7 +1385,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 145;
+  const APP_V = 146;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
