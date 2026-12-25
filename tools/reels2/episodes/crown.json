@@ -1,0 +1,212 @@
+{
+ "title": "Never touch his crown",
+ "voice": "alex",
+ "mood": "comic",
+ "lines": [
+  {
+   "id": "rule",
+   "text": "Rule number two. Never touch the Lich King's crown.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0,
+     "boom",
+     0.4
+    ]
+   ]
+  },
+  {
+   "id": "try",
+   "text": "I only tried it on.",
+   "gap": 0.45,
+   "fx": [
+    [
+     0.75,
+     "shimmer",
+     0.6
+    ],
+    [
+     0.8,
+     "thud",
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "bow",
+   "text": "His whole army bowed.",
+   "gap": 0.45,
+   "fx": [
+    [
+     0.55,
+     "bones",
+     1.0
+    ],
+    [
+     0.8,
+     "thud",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "dance",
+   "text": "So I made them dance.",
+   "gap": 0.9,
+   "fx": [
+    [
+     0.7,
+     "bones",
+     0.8
+    ],
+    [
+     1.25,
+     "bones",
+     0.8
+    ],
+    [
+     1.75,
+     "bones",
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "woke",
+   "text": "Then he woke up.",
+   "gap": 0.45,
+   "fx": [
+    [
+     0.55,
+     "sting",
+     0.8
+    ]
+   ],
+   "hush": 0.1,
+   "hushfor": 1.0
+  },
+  {
+   "id": "guards",
+   "text": "Guards! Get him!",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.1,
+     "roar",
+     0.7
+    ],
+    [
+     0.1,
+     "boom",
+     0.8
+    ]
+   ],
+   "who": "lich",
+   "voice": "robert",
+   "pitch": 0.72,
+   "speed": 0.92
+  },
+  {
+   "id": "me",
+   "text": "They all looked at me.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.45,
+     "bones",
+     0.9
+    ]
+   ],
+   "hush": 0.1,
+   "hushfor": 1.0
+  },
+  {
+   "id": "him",
+   "text": "No. Get him.",
+   "gap": 0.4,
+   "fx": [
+    [
+     0.1,
+     "shimmer",
+     0.5
+    ],
+    [
+     0.75,
+     "boom",
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "run",
+   "text": "That was three hours ago.",
+   "gap": 0.2,
+   "fx": [
+    [
+     0,
+     "steps",
+     0.6
+    ],
+    [
+     0.3,
+     "bones",
+     0.6
+    ]
+   ],
+   "score": "chase",
+   "early": 0.2
+  },
+  {
+   "id": "still",
+   "text": "He's still running.",
+   "gap": 0.3,
+   "fx": [
+    [
+     0,
+     "steps",
+     0.6
+    ],
+    [
+     0.7,
+     "bones",
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "give",
+   "text": "Give. It. Back!",
+   "gap": 0.35,
+   "fx": [
+    [
+     0.1,
+     "zap",
+     0.6
+    ]
+   ],
+   "who": "lich",
+   "voice": "robert",
+   "pitch": 0.72,
+   "speed": 0.85
+  },
+  {
+   "id": "no",
+   "text": "Never.",
+   "gap": 0.2,
+   "fx": [
+    [
+     0.2,
+     "coins",
+     0.9
+    ],
+    [
+     0.5,
+     "thud",
+     0.7
+    ]
+   ]
+  }
+ ],
+ "card": 1.6,
+ "root": 48
+}

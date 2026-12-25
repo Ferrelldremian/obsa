@@ -54,7 +54,7 @@ async def render(name, tl, d, stills):
     from playwright.async_api import async_playwright
     port = serve()
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]); pg = await b.new_page(viewport=dict(width=720, height=1280)); pg.on("pageerror", lambda e: print("ERR", e)); pg.on("console", lambda m: print("CON", m.text[:300]) if m.type == "error" else None)
+        b = await p.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]); pg = await b.new_page(viewport=dict(width=720, height=1280)); pg.on("pageerror", lambda e: print("ERR", e)); pg.on("console", lambda m: print("CON", m.text[:300]) if m.type == "error" else None)
         await pg.add_init_script("window.TIMELINE=" + json.dumps(tl) + ";window.EPISODE=" + json.dumps(name)); await pg.goto(f"http://127.0.0.1:{port}/tools/page.html"); await pg.wait_for_function("window.READY===true", timeout=90000)
         shot = lambda t: pg.evaluate("t=>{renderAt(t);return frame()}", t)
         if stills:

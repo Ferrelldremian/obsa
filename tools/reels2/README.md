@@ -13,3 +13,7 @@ Voices: Supertonic 3 by Supertone (Open RAIL-M, https://huggingface.co/Supertone
 Finished videos go on the `promo-media` branch as `promo/story-<name>.mp4`; their captions and "posted" marks are in `queue.json` on the `titan-insta` branch, which Titan counts.
 
 What works: a hook in the first second, a cut every 1 to 2 seconds, a twist at the end, then a short title. Views by post are in `insta.json` on `titan-insta`.
+
+Setting up on a new machine (all free): `pip install sherpa-onnx soundfile pillow playwright`; `npm i three` in `/tmp/vid`; the Supertonic 3 and whisper-base.en models from the sherpa-onnx GitHub releases in `/tmp/k` and `/tmp/v`; Montserrat Black in `/usr/local/share/fonts` (without it the captions come out in a serif font). If Playwright can't find its own browser, set `CHROME` to one that is installed.
+
+`crown` is part two of `onecoin` ("Rule number two…"). It ends the same way, with the roles swapped.
