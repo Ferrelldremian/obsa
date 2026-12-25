@@ -139,6 +139,10 @@ local function fit()
 			local b = was.base
 			local up = b.Y.Scale == 0 and b.Y.Offset < 170 and o.AnchorPoint.Y == 0
 			local to = tall and up and UDim2.new(b.X.Scale, b.X.Offset, 0, b.Y.Offset + 158 * big + (b.X.Scale >= 0.9 and 84 * k or 0)) or b
+			if not tall and up and b.X.Scale == 0.5 and o.AnchorPoint.X == 0.5 then -- on a small phone held sideways: beside the corner buttons, not over them
+				local left, need = gui.AbsoluteSize.X / 2 + b.X.Offset - o.Size.X.Offset * k / 2, 10 + 410 * big + 8
+				if o.Size.X.Scale == 0 and left < need then to = UDim2.new(0.5, b.X.Offset + math.min(need - left, math.max(0, gui.AbsoluteSize.X - 6 - left - o.Size.X.Offset * k)), 0, b.Y.Offset) end
+			end
 			if to ~= p then o.Position = to end
 			was.now = to
 		end
@@ -484,7 +488,7 @@ D.BOTS = { { "Bouncy Bob", "ff8a4b" }, { "Hoppy", "4bb3ff" }, { "Jumpin' Jo", "8
 D.CFG = {
 	store = "Slime_v1", music = { 1840082532, 1836405813 }, title = "SLIME RISING!", how = "Jump up the tower before the slime gets you! The first one at the trophy wins. The tower is different every time.", gift = 60, star = 30000, starName = "KING OF THE TOWER: start again at the bottom", board = "Best", show = { "Best", "Wins", "Tops" },
 	upgrades = {
-		{ id = "feet", n = "Fast feet", d = "Run a little faster", icon = "🏃", max = 8, cost = 50, grow = 1.6 }, { id = "jump", n = "Springy shoes", d = "Jump a little higher", icon = "🦘", max = 6, cost = 80, grow = 1.8 }, { id = "bubble", n = "Bubble", d = "Saves you from the slime, once or more in every round", icon = "🫧", max = 3, cost = 300, grow = 4 },
+		{ id = "feet", n = "Fast feet", d = "Run a little faster", icon = "🏃", max = 8, cost = 50, grow = 1.6 }, { id = "jump", n = "Springy shoes", d = "Jump a little higher", icon = "🦘", max = 6, cost = 80, grow = 1.8 }, { id = "bubble", n = "Bubble", d = "Saves you from the slime, once or more in every round", icon = "💧", max = 3, cost = 300, grow = 4 },
 		{ id = "grip", n = "Heavy boots", d = "Shoves move you less", icon = "🥾", max = 6, cost = 70, grow = 1.7 }, { id = "pay", n = "Tower bonus", d = "15% more coins", icon = "💰", max = 25, cost = 60, grow = 1.45 },
 	},
 	looks = {
@@ -1196,7 +1200,7 @@ function UI.on.high(l) highs = l end
 function UI.changed(s) UI.chipL.Text = ("🏆 Wins %d  ·  best %d"):format(s.st.Wins or 0, s.st.Best or 0) end
 task.spawn(function() while not UI.me do task.wait(0.2) end UI.send("late") end)
 ---------------------------------------------------------------- the button; trampolines work on your own screen, so there is no delay
-local shove = UI.action("🫸 SHOVE", -150, -150, 92, "ff7a4b", Enum.KeyCode.E, function(o) o.wait(2.9) UI.send("shove") end)
+local shove = UI.action("✋ SHOVE", -150, -150, 92, "ff7a4b", Enum.KeyCode.E, function(o) o.wait(2.9) UI.send("shove") end)
 local bounceAt = 0
 ---------------------------------------------------------------- every frame
 local lastList, trail = 0, 0
@@ -1232,7 +1236,7 @@ Run.RenderStepped:Connect(function(dt)
 		local gap = r and math.floor(r.Position.Y - 3 - y) or 0
 		C.sub.Text = st == "break" and ("Next tower in %d"):format(C.left()) or playing and ("The slime is %d below you"):format(math.max(0, gap)) or ""
 		C.sub.TextColor3 = playing and gap < 14 and UI.RED or UI.WHITE
-		UI.tip(st == "break" and "Buy upgrades while you wait. Friends can join you here!" or st == "play" and (playing and "Grey steps break! Glowing steps throw you up. E or 🫸 to shove" or "You're in the next round") or nil)
+		UI.tip(st == "break" and "Buy upgrades while you wait. Friends can join you here!" or st == "play" and (playing and "Grey steps break! Glowing steps throw you up. E or ✋ to shove" or "You're in the next round") or nil)
 	end
 end)
 ]]></ProtectedString></Properties></Item></Item></Item></roblox>

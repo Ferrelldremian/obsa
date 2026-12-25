@@ -72,6 +72,10 @@ local function fit()
 			local b = was.base
 			local up = b.Y.Scale == 0 and b.Y.Offset < 170 and o.AnchorPoint.Y == 0
 			local to = tall and up and UDim2.new(b.X.Scale, b.X.Offset, 0, b.Y.Offset + 158 * big + (b.X.Scale >= 0.9 and 84 * k or 0)) or b
+			if not tall and up and b.X.Scale == 0.5 and o.AnchorPoint.X == 0.5 then -- on a small phone held sideways: beside the corner buttons, not over them
+				local left, need = gui.AbsoluteSize.X / 2 + b.X.Offset - o.Size.X.Offset * k / 2, 10 + 410 * big + 8
+				if o.Size.X.Scale == 0 and left < need then to = UDim2.new(0.5, b.X.Offset + math.min(need - left, math.max(0, gui.AbsoluteSize.X - 6 - left - o.Size.X.Offset * k)), 0, b.Y.Offset) end
+			end
 			if to ~= p then o.Position = to end
 			was.now = to
 		end

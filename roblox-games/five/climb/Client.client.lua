@@ -39,7 +39,7 @@ function UI.on.high(l) highs = l end
 function UI.changed(s) UI.chipL.Text = ("🏆 Wins %d  ·  best %d"):format(s.st.Wins or 0, s.st.Best or 0) end
 task.spawn(function() while not UI.me do task.wait(0.2) end UI.send("late") end)
 ---------------------------------------------------------------- the button; trampolines work on your own screen, so there is no delay
-local shove = UI.action("🫸 SHOVE", -150, -150, 92, "ff7a4b", Enum.KeyCode.E, function(o) o.wait(2.9) UI.send("shove") end)
+local shove = UI.action("✋ SHOVE", -150, -150, 92, "ff7a4b", Enum.KeyCode.E, function(o) o.wait(2.9) UI.send("shove") end)
 local bounceAt = 0
 ---------------------------------------------------------------- every frame
 local lastList, trail = 0, 0
@@ -75,6 +75,6 @@ Run.RenderStepped:Connect(function(dt)
 		local gap = r and math.floor(r.Position.Y - 3 - y) or 0
 		C.sub.Text = st == "break" and ("Next tower in %d"):format(C.left()) or playing and ("The slime is %d below you"):format(math.max(0, gap)) or ""
 		C.sub.TextColor3 = playing and gap < 14 and UI.RED or UI.WHITE
-		UI.tip(st == "break" and "Buy upgrades while you wait. Friends can join you here!" or st == "play" and (playing and "Grey steps break! Glowing steps throw you up. E or 🫸 to shove" or "You're in the next round") or nil)
+		UI.tip(st == "break" and "Buy upgrades while you wait. Friends can join you here!" or st == "play" and (playing and "Grey steps break! Glowing steps throw you up. E or ✋ to shove" or "You're in the next round") or nil)
 	end
 end)

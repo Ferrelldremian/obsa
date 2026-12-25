@@ -44,7 +44,7 @@ function UI.on.over(name, id) if id ~= C.mine() then UI.say(name .. " wins the d
 function UI.changed(s) UI.chipL.Text = ("🏆 Wins %d  ·  best %d"):format(s.st.Wins or 0, s.st.Best or 0) end
 task.spawn(function() while not UI.me do task.wait(0.2) end UI.send("late") end)
 ---------------------------------------------------------------- buttons
-local shove = UI.action("🫸 SHOVE", -150, -150, 92, "ff7a4b", Enum.KeyCode.E, function(o) o.wait(2.5) UI.send("shove") end)
+local shove = UI.action("✋ SHOVE", -150, -150, 92, "ff7a4b", Enum.KeyCode.E, function(o) o.wait(2.5) UI.send("shove") end)
 local dance = UI.action("🕺 DANCE", -270, -40, 84, "ff5fd0", Enum.KeyCode.Q, function(o) o.wait(3) UI.send("dance") UI.tune({ 1.2, 1.5, 1.2 }) end)
 ---------------------------------------------------------------- lights
 local beams = {}

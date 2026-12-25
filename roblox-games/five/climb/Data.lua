@@ -26,7 +26,7 @@ D.BOTS = { { "Bouncy Bob", "ff8a4b" }, { "Hoppy", "4bb3ff" }, { "Jumpin' Jo", "8
 D.CFG = {
 	store = "Slime_v1", music = { 1840082532, 1836405813 }, title = "SLIME RISING!", how = "Jump up the tower before the slime gets you! The first one at the trophy wins. The tower is different every time.", gift = 60, star = 30000, starName = "KING OF THE TOWER: start again at the bottom", board = "Best", show = { "Best", "Wins", "Tops" },
 	upgrades = {
-		{ id = "feet", n = "Fast feet", d = "Run a little faster", icon = "🏃", max = 8, cost = 50, grow = 1.6 }, { id = "jump", n = "Springy shoes", d = "Jump a little higher", icon = "🦘", max = 6, cost = 80, grow = 1.8 }, { id = "bubble", n = "Bubble", d = "Saves you from the slime, once or more in every round", icon = "🫧", max = 3, cost = 300, grow = 4 },
+		{ id = "feet", n = "Fast feet", d = "Run a little faster", icon = "🏃", max = 8, cost = 50, grow = 1.6 }, { id = "jump", n = "Springy shoes", d = "Jump a little higher", icon = "🦘", max = 6, cost = 80, grow = 1.8 }, { id = "bubble", n = "Bubble", d = "Saves you from the slime, once or more in every round", icon = "💧", max = 3, cost = 300, grow = 4 },
 		{ id = "grip", n = "Heavy boots", d = "Shoves move you less", icon = "🥾", max = 6, cost = 70, grow = 1.7 }, { id = "pay", n = "Tower bonus", d = "15% more coins", icon = "💰", max = 25, cost = 60, grow = 1.45 },
 	},
 	looks = {

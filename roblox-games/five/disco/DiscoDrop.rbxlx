@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX000001BF"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX000001C4"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">20:00:00</string><float name="Brightness">1.6</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX000001C0"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>0.4157</R><G>0.3098</G><B>0.6902</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX000001C1"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX000001C2"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX000001C3"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX000001CB"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX000001CA"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX000001C5"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX000001D3"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX000001D8"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">20:00:00</string><float name="Brightness">1.6</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX000001D4"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>0.4157</R><G>0.3098</G><B>0.6902</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX000001D5"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX000001D6"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX000001D7"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX000001DF"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX000001DE"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX000001D9"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
 -- One shape: { kind, x, y, z, width, height, depth, colour, turnX, turnY, turnZ, look }
 -- kind: b block, c cylinder (stands up), s ball or egg, k pyramid, t ring. look: a letter from LOOK below
 local M = {}
@@ -65,7 +65,7 @@ function M.stick(list, to, off, k, parent, paint)
 	return out
 end
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000001C6"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000001DA"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
 local Players, RS, TS, UIS, Sounds = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("TweenService"), game:GetService("UserInputService"), game:GetService("SoundService")
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local hex = Kit.hex
@@ -139,6 +139,10 @@ local function fit()
 			local b = was.base
 			local up = b.Y.Scale == 0 and b.Y.Offset < 170 and o.AnchorPoint.Y == 0
 			local to = tall and up and UDim2.new(b.X.Scale, b.X.Offset, 0, b.Y.Offset + 158 * big + (b.X.Scale >= 0.9 and 84 * k or 0)) or b
+			if not tall and up and b.X.Scale == 0.5 and o.AnchorPoint.X == 0.5 then -- on a small phone held sideways: beside the corner buttons, not over them
+				local left, need = gui.AbsoluteSize.X / 2 + b.X.Offset - o.Size.X.Offset * k / 2, 10 + 410 * big + 8
+				if o.Size.X.Scale == 0 and left < need then to = UDim2.new(0.5, b.X.Offset + math.min(need - left, math.max(0, gui.AbsoluteSize.X - 6 - left - o.Size.X.Offset * k)), 0, b.Y.Offset) end
+			end
 			if to ~= p then o.Position = to end
 			was.now = to
 		end
@@ -438,7 +442,7 @@ function UI.float(at, text, c)
 	task.delay(0.9, function() a:Destroy() end)
 end
 return UI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000001C7"><Properties><string name="Name">Pets</string><ProtectedString name="Source"><![CDATA[-- The pets of all the small games: what they look like, how much they help and what they cost (a share of the price of a star)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000001DB"><Properties><string name="Name">Pets</string><ProtectedString name="Source"><![CDATA[-- The pets of all the small games: what they look like, how much they help and what they cost (a share of the price of a star)
 local function pet(c, c2, more)
 	local l = { { "b", 0, 0, 0, 1.7, 1.5, 1.8, c }, { "b", 0, -0.3, -0.9, 1.1, 0.8, 0.1, c2 }, { "s", 0.42, 0.25, -0.92, 0.36, 0.44, 0.16, "14101c" }, { "s", -0.42, 0.25, -0.92, 0.36, 0.44, 0.16, "14101c" }, { "s", 0.48, 0.34, -1, 0.13, 0.13, 0.08, "ffffff" }, { "s", -0.36, 0.34, -1, 0.13, 0.13, 0.08, "ffffff" }, { "s", 0.72, -0.08, -0.88, 0.3, 0.18, 0.12, "ff9ab8" }, { "s", -0.72, -0.08, -0.88, 0.3, 0.18, 0.12, "ff9ab8" }, { "b", 0.5, -0.9, -0.5, 0.45, 0.4, 0.5, c2 }, { "b", -0.5, -0.9, -0.5, 0.45, 0.4, 0.5, c2 }, { "b", 0.5, -0.9, 0.5, 0.45, 0.4, 0.5, c2 }, { "b", -0.5, -0.9, 0.5, 0.45, 0.4, 0.5, c2 } }
 	for _, q in ipairs(more) do table.insert(l, q) end
@@ -456,7 +460,7 @@ return {
 	{ n = "Baby Dragon", icon = "🐲", plus = 115, f = 3.2, art = pet("3fbf8a", "ffe08a", { { "k", 0.5, 1.15, 0, 0.35, 0.8, 0.35, "ffe08a" }, { "k", -0.5, 1.15, 0, 0.35, 0.8, 0.35, "ffe08a" }, { "b", 1.4, 0.7, 0.3, 1.5, 0.1, 1.1, "7ff0b0", 0, 0.3, 0.6 }, { "b", -1.4, 0.7, 0.3, 1.5, 0.1, 1.1, "7ff0b0", 0, -0.3, -0.6 }, { "k", 0, -0.1, 1.6, 0.8, 1.6, 0.8, "3fbf8a", 1.57 }, { "s", 0, -0.05, -1.1, 0.9, 0.5, 0.6, "3fbf8a" } }) },
 	{ n = "Star King", icon = "🌟", plus = 160, f = 7, art = pet("ffc92f", "fff4b0", { { "c", 0, 0.95, 0, 1.3, 0.35, 1.3, "ff4b8a", 0, 0, 0, "n" }, { "k", 0, 1.45, -0.45, 0.4, 0.8, 0.4, "ff4b8a", 0, 0, 0, "n" }, { "k", 0.45, 1.45, 0.2, 0.4, 0.8, 0.4, "ff4b8a", 0, 0, 0, "n" }, { "k", -0.45, 1.45, 0.2, 0.4, 0.8, 0.4, "ff4b8a", 0, 0, 0, "n" }, { "t", 0, 0, 0, 3.4, 3.4, 0, "ffffff", 1.3, 0, 0, "n" } }) },
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000001C8"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Disco Drop: the dance floor, the colours and the numbers
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000001DC"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Disco Drop: the dance floor, the colours and the numbers
 local D = { N = 9, CELL = 11, UP = 60, BREAK = 12, CROWD = 10, SHOVE = 8 }
 D.HALF = D.N * D.CELL / 2
 D.COL = { { n = "RED", c = "ff3f4f" }, { n = "BLUE", c = "2f7fff" }, { n = "YELLOW", c = "ffd92f" }, { n = "GREEN", c = "3fc84f" }, { n = "PINK", c = "ff7ad0" }, { n = "PURPLE", c = "8a4bff" }, { n = "ORANGE", c = "ff8a1f" }, { n = "WHITE", c = "ffffff" } }
@@ -478,7 +482,7 @@ D.CFG = {
 	quests = { { "safe", 25, "Survive 25 drops", 130 }, { "ten", 2, "Reach drop 10 twice", 170 }, { "shove", 5, "Shove 5 dancers", 130 }, { "play", 3, "Finish 3 rounds", 130 }, { "win", 1, "Win a round", 220 }, { "dance", 8, "Dance on a safe tile 8 times", 110 }, { "last", 3, "Make it with less than half a second left, 3 times", 200 } },
 }
 return D
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000001C9"><Properties><string name="Name">Arena</string><ProtectedString name="Source"><![CDATA[-- Shared by the party games (spot, bomb, sumo): drawing the bots, the list of players and the clock
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000001DD"><Properties><string name="Name">Arena</string><ProtectedString name="Source"><![CDATA[-- Shared by the party games (spot, bomb, sumo): drawing the bots, the list of players and the clock
 local Players, RS = game:GetService("Players"), game:GetService("RunService")
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local A = { Kit = Kit, EMOJI = { "😂", "😎", "😱", "😡", "👋", "🎉" } }
@@ -661,7 +665,7 @@ function A.server(B, D)
 	return S
 end
 return A
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX000001CF"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX000001CE"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX000001CC"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX000001E3"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX000001E2"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX000001E0"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
 -- Players only ask; every number is decided here.
 local Players, RS, DSS, Text = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("DataStoreService"), nil
 local B = { people = {}, on = {}, ready = {}, gone = {} }
@@ -930,7 +934,7 @@ function B.boardAt(parent, cf, title) -- a big board that fills itself in
 	B.board = function(l) for i = 1, 8 do rows[i].Text = l[i] and ("%d. %s   %s"):format(i, l[i][1], tostring(l[i][2])) or "" end end
 end
 return B
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX000001CD"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Disco Drop: the server mixes the colours, calls one, and drops the rest of the floor
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX000001E1"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Disco Drop: the server mixes the colours, calls one, and drops the rest of the floor
 local RS, Players, Run = game:GetService("ReplicatedStorage"), game:GetService("Players"), game:GetService("RunService")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, B = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(script.Parent:WaitForChild("Base"))
@@ -1107,7 +1111,7 @@ while true do
 	run(5)
 	for _, p in pairs(who) do if p.plr and not p.out then balcony(p.plr) end p.out = true end
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX000001D0"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX000001D3"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX000001D2"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX000001D1"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Disco Drop: the big colour card, the falling tiles, the lights and the dancing
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX000001E4"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX000001E7"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX000001E6"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX000001E5"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Disco Drop: the big colour card, the falling tiles, the lights and the dancing
 local Players, RS, Run = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, UI = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(Shared:WaitForChild("UI"))
@@ -1153,7 +1157,7 @@ function UI.on.over(name, id) if id ~= C.mine() then UI.say(name .. " wins the d
 function UI.changed(s) UI.chipL.Text = ("🏆 Wins %d  ·  best %d"):format(s.st.Wins or 0, s.st.Best or 0) end
 task.spawn(function() while not UI.me do task.wait(0.2) end UI.send("late") end)
 ---------------------------------------------------------------- buttons
-local shove = UI.action("🫸 SHOVE", -150, -150, 92, "ff7a4b", Enum.KeyCode.E, function(o) o.wait(2.5) UI.send("shove") end)
+local shove = UI.action("✋ SHOVE", -150, -150, 92, "ff7a4b", Enum.KeyCode.E, function(o) o.wait(2.5) UI.send("shove") end)
 local dance = UI.action("🕺 DANCE", -270, -40, 84, "ff5fd0", Enum.KeyCode.Q, function(o) o.wait(3) UI.send("dance") UI.tune({ 1.2, 1.5, 1.2 }) end)
 ---------------------------------------------------------------- lights
 local beams = {}

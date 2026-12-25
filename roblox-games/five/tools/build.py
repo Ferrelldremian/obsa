@@ -7,6 +7,7 @@ G = {"cake": ("DontDropTheCake", 14.2, "cfe6ff", 2.7), "slice": ("LastSlice", 15
      "fish": ("SkyFishing", 14.5, "cfe8ff", 2.0), "cart": ("CartCrash", 14, "d8ecff", 2.0), "garden": ("GiantGarden", 13.5, "e0f0ff", 1.9),
      "spot": ("SpotTheHuman", 13, "dfe6ff", 1.8), "bomb": ("PassTheBomb", 14, "cfe4ff", 2.0), "sumo": ("HamsterSumo", 14.5, "ffe4f2", 1.9),
      "thief": ("DragonThieves", 17.2, "ffd9b8", 1.9), "pillow": ("PillowWar", 13, "e4ecff", 1.9), "climb": ("SlimeRising", 14, "ffe8f4", 2.0),
+     "wind": ("Headwind", 16.5, "ecc49a", 2.7),
      "disco": ("DiscoDrop", 20, "6a4fb0", 1.6), "goo": ("GooTag", 14, "e4f4ff", 2.0)}
 PARTY = {"spot", "bomb", "sumo", "thief", "pillow", "climb", "disco", "goo"}  # these also get common/Arena.lua
 ref = 0

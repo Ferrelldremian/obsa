@@ -59,3 +59,12 @@ Added later the same day, on Roblox as private games (making them public was ref
 - `../tools/sim/shots.mjs` draws all 22 games and their menus without Roblox, at any screen size. On a phone held upright the score box covered QUESTS and the numbers in most games: `fit` in `common/UI.lua` now moves whatever a game shows along the top to under the corner buttons, and the corner buttons are bigger on phones
 - FISH BOOK, PLACES and START WAVE had two UIScales (one for size, one for the press effect), so their size was wrong: `UI.scaled` now uses the one that is there
 - All eight party games are on main now. They have no Roblox place yet
+
+## 25 December 2026, evening: Headwind (`wind`) and the first real Studio test
+- **Headwind** is the Roblox version of the browser game. A sand desert made with Terrain, a crawler you drive and shoot from, five guns, a dome, an EMP and a dash, five missions (salvage, stop the Colossus, hold the rig, shoot down the Vulture, the Salt King), three bosses, capes and flags that move in the wind. Missions are co-op for everybody in the server and work alone
+- Ground height is one sum in `wind/Data.lua` (`D.h`), used by the server and by every screen. Raiders are numbers on the server and are drawn by each screen
+- Studio-only switches: workspace attributes `TestMission` (1 to 5) and `TestTouch` (thumb buttons)
+- It needs real Terrain, so `tools/sim` can't play it. Test it in Studio
+- Played in Studio by a script: missions 1, 2, 4 and 5 were won, mission 3 was watched up to wave 2. Seen on a simulated Galaxy A16. Not played by real people, with two players or on a real phone
+- The eight party games, Sky Fishing, Cart Crash and Giant Garden were opened and played in Studio: no errors
+- `common/UI.lua`: on small phones held sideways, whatever a game shows at the top now stands beside the corner buttons and not over them
