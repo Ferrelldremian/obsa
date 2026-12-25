@@ -329,6 +329,7 @@ const Titan = (() => {
     const q = (note ? `${cap(job)}.\n\n${note}` : `${cap(job)}\n\nThis is for DREX (this repo). Start from the latest main. For app changes, raise the version in phone.js (APP_V), sw.js (cache name) and index.html (?v=), test at phone size, then push to main. Don't use anything that costs money. Finish with a short summary in plain words.`) + (id ? TRACK(id) : "");
     return `https://claude.ai/code/new?q=${encodeURIComponent(q)}&repo=${encodeURIComponent(REPO)}&branch=main`;
   }
+  // ---------- the free AI: the same kind of issue, but without the label and with the line "titan-free:CODE". The "Titan AI" program on the owner's PC looks for those ----------
   // ---------- coding on GitHub: Titan posts the job as an issue with the label "titan", and that starts the owner's "Titan coder" scheduled task in Claude ----------
   // It's off until the owner turns it on. Without a key, a filled-in GitHub page opens and you press Create. With a key, he posts it himself.
   // The key is the owner's own, can only touch issues on this one project, and stays on this phone. Nothing goes live until the owner presses Merge.
@@ -337,21 +338,22 @@ const Titan = (() => {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
     try { const x = await fetch("https://api.github.com" + path, { signal: c.signal, method: body ? "POST" : "GET", headers: Object.assign({ Accept: "application/vnd.github+json" }, key ? { Authorization: "Bearer " + key } : {}), body: body ? JSON.stringify(body) : undefined }); if (!x.ok) throw Object.assign(new Error("GitHub " + x.status), { status: x.status }); return await x.json(); } finally { clearTimeout(t); }
   }
-  const ghIssue = (q, note, id) => ({ title: "Titan: " + q.split("\n")[0].slice(0, 90), body: `${cap(q)}\n\n**Where:** ${note === NEWRBX ? "a new Roblox game" : note ? "Roblox" : "the DREX app"}\n\ntitan:${id}` });
-  async function ghStart(q, note) {
-    const id = newJob(q, { gh: 1 }), x = ghIssue(q, note, id), page = `https://github.com/${REPO}/issues/new?labels=titan&title=${encodeURIComponent(x.title)}&body=${encodeURIComponent(x.body)}`, drop = () => save("jobs", jobs().filter(j => j.id !== id));
-    if (!ghKey()) { hush(); set("idle"); if (!open2(page)) { drop(); return say("Your browser blocked the GitHub page. Tap Start coding again."); } kept = []; return line("GitHub is open. Press Create there and the coding starts. I'll tell you when it's ready to check."); }
-    set("thinking"); let i; try { i = await ghApi(`/repos/${REPO}/issues`, { ...x, labels: ["titan"] }); }
+  const ghIssue = (q, note, id, free) => ({ title: "Titan: " + q.split("\n")[0].slice(0, 90), body: `${cap(q)}\n\n**Where:** ${note === NEWRBX ? "a new Roblox game" : note ? "Roblox" : "the DREX app"}\n\n${free ? "titan-free" : "titan"}:${id}` });
+  async function ghStart(q, note, free) {
+    const id = newJob(q, free ? { gh: 1, free: 1 } : { gh: 1 }), x = ghIssue(q, note, id, free), page = `https://github.com/${REPO}/issues/new?${free ? "" : "labels=titan&"}title=${encodeURIComponent(x.title)}&body=${encodeURIComponent(x.body)}`, drop = () => save("jobs", jobs().filter(j => j.id !== id));
+    if (!ghKey()) { hush(); set("idle"); if (!open2(page)) { drop(); return say("I need a tap to open GitHub.", [{ t: "Open GitHub", go: () => ghStart(q, note, free) }]); } kept = []; return line(free ? "GitHub is open. Press Create there, and the free AI on your PC picks it up. I'll tell you when it's ready to check." : "GitHub is open. Press Create there and the coding starts. I'll tell you when it's ready to check."); }
+    set("thinking"); let i; try { i = await ghApi(`/repos/${REPO}/issues`, free ? x : { ...x, labels: ["titan"] }); }
     catch (e) {
-      if (!e.status) return say("I lost the connection, so I'm not sure the job was posted. Look on GitHub before you try again.", [{ t: "Look on GitHub", go: () => go(`https://github.com/${REPO}/issues?q=label%3Atitan`) }]);
+      if (!e.status) return say("I lost the connection, so I'm not sure the job was posted. Look on GitHub before you try again.", [{ t: "Look on GitHub", go: () => go(`https://github.com/${REPO}/issues?q=${free ? "" : "label%3Atitan"}`) }]);
       drop(); return say(e.status === 401 ? "GitHub says my key has run out. Make a new one, then try again." : e.status === 403 || e.status === 404 ? "My key isn't allowed to post jobs. It needs Issues, read and write, on the obsa project." : "GitHub didn't take the job. Try again in a bit.", [{ t: "GitHub setup", go: ghMenu }, { t: "Post it by hand", alt: true, go: () => go(page) }]);
     }
-    kept = []; save("jobs", jobs().map(j => j.id === id ? { ...j, issue: i.number, url: i.html_url } : j)); say("The job is on GitHub. I'll tell you when it's ready to check.", [{ t: "See it on GitHub", alt: true, go: () => go(i.html_url) }]);
+    kept = []; save("jobs", jobs().map(j => j.id === id ? { ...j, issue: i.number, url: i.html_url } : j)); say(free ? "Your PC has the job. It has to be on, with Titan AI open. I'll tell you when it's ready to check." : "The job is on GitHub. I'll tell you when it's ready to check.", [{ t: "See it on GitHub", alt: true, go: () => go(i.html_url) }]);
   }
   function ghMenu() {
     if (!owner()) return say("Only the owner of DREX can set that up. Log in to your DREX account first.");
     byVoice = false; hush(); set("idle"); line(ghOn() ? "GitHub coding is on." : "Let me code on GitHub."); const l = $("#ttList"); if (!l) return; const on = load("ghcode", false), k = ghKey();
-    l.innerHTML = `<div class="tv"><div class="tvget"><b>1. Connect the coder</b><small>One time. In Claude, open the scheduled task “Titan coder”, choose Edit, then + next to Trigger, then GitHub event. Pick ${REPO}, Issue, labeled. Save.</small><button id="tgTask">Open Claude</button></div>
+    l.innerHTML = `<div class="tv"><div class="tvget"><b>The free AI on your PC</b><small>Nothing to turn on here. Give me a job and pick Free AI. Your PC has to be on, with the Titan AI window open. It's best at small jobs, and nothing goes live until you press Merge.</small></div>
+      <div class="tvget"><b>1. Connect the coder</b><small>One time. In Claude, open the scheduled task “Titan coder”, choose Edit, then + next to Trigger, then GitHub event. Pick ${REPO}, Issue, labeled. Save.</small><button id="tgTask">Open Claude</button></div>
       <div class="tvget"><b>2. ${on ? "GitHub coding is on" : "Turn it on"}</b><small>Jobs you give me go to GitHub, where anyone can read them, so leave out anything private. Claude writes the code on your Claude plan. Nothing goes live until you press Merge.</small><button id="tgOn" class="${on ? "alt" : ""}">${on ? "Turn it off" : "Turn it on"}</button></div>
       <div class="tvget"><b>3. ${k ? "I can post jobs myself" : "No more tapping (you can skip this)"}</b><small>${k ? "My key is saved on this phone only." : `Without a key, you press Create on GitHub for each job. With one, I post it for you. On GitHub, make a fine-grained token for only the obsa project, with only Issues set to Read and write. Paste it here and nowhere else.`}</small>${k ? `<button id="tgDel" class="alt">Remove the key</button>` : `<button id="tgMake" class="alt">Make a key on GitHub</button><input type="password" id="tgKey" class="tgkey" placeholder="Paste the key" aria-label="GitHub key" autocomplete="off" autocapitalize="none" spellcheck="false"><button id="tgSave">Save the key</button>`}</div></div>`;
     const tap = (id, f) => { const b = $(id); if (b) b.onclick = () => { P.beep(900, .04); f(b); }; };
@@ -400,6 +402,11 @@ const Titan = (() => {
     const ready = where => {
       const fresh = where === "roblox" && !G && /^(build|make|create|code|design|program)\b/i.test(q), note = where === "roblox" ? (fresh ? NEWRBX : RBXNOTE) : undefined;
       const text = q + (bits.length ? ".\n\nI also want:\n" + bits.map(b => "- " + b).join("\n") : ""), send = () => { hush(); toClaude(text, true, note)(); kept = []; line("Claude is open. Press send there and the coding starts. I'll watch for it and tell you when it's done."); set("idle"); };
+      if (owner() && !fresh) {   // his own choice each time: the free AI on his PC, or Claude
+        const on = ghOn(), pick = f => () => { pending = null; return f(); }, free = pick(() => ghStart(text, note, true)), claude = pick(() => on ? ghStart(text, note) : send()), ask = () => { pending = { free, claude, yes: () => { ask(); say("Which one, the free AI or Claude?", acts); }, no: () => { pending = null; say("Okay, I won't."); }, voice: true }; };
+        const acts = [{ t: "Free AI", go: free }, { t: "Claude", go: claude }, { t: "Add more", alt: true, go: pick(() => more(where)) }];
+        say(`Ready, for ${G && where === "roblox" ? G.name : where === "roblox" ? "Roblox" : "the DREX app"}. Who should code it, the free AI on your PC, or Claude?`, acts, [{ h: on ? "The job, anyone can read it on GitHub" : "The job. With Free AI, anyone can read it on GitHub" }, { t: q, s: where === "roblox" ? "Roblox" : "DREX app" }].concat(bits.map(b => ({ t: b, s: "Extra" })))); return ask();
+      }
       if (ghOn()) {
         const start = () => { pending = null; return ghStart(text, note); }; say(`Ready, for ${G && where === "roblox" ? G.name : where === "roblox" ? "Roblox" : "the DREX app"}. Should I start coding it on GitHub?`, [{ t: "Start coding", go: start }, { t: "Add more", alt: true, go: () => { pending = null; more(where); } }, { t: "Use Claude instead", alt: true, go: () => { pending = null; send(); } }], [{ h: "The job, anyone can read it on GitHub" }, { t: q, s: where === "roblox" ? (fresh ? "New Roblox game" : "Roblox") : "DREX app" }].concat(bits.map(b => ({ t: b, s: "Extra" })))); pending = { yes: start, no: () => { pending = null; say("Okay, I won't."); }, voice: true }; return;
       }
@@ -419,9 +426,9 @@ const Titan = (() => {
     const get = p => ghApi(`/repos/${REPO}/${p}`);
     try {
       if (gh.length) {
-        const [pr, is] = await Promise.all([get("pulls?state=all&sort=created&direction=desc&per_page=50"), get("issues?labels=titan&state=all&per_page=50")]);
+        const [pr, is] = await Promise.all([get("pulls?state=all&sort=created&direction=desc&per_page=50"), get(`issues?creator=${REPO.split("/")[0]}&state=all&per_page=100`)]);
         for (const j of gh) {
-          const p = pr.find(x => x.head.ref === `titan-job-${j.id}` && x.head.repo && x.head.repo.full_name.toLowerCase() === REPO.toLowerCase()), i = is.find(x => !x.pull_request && (x.body || "").includes(`titan:${j.id}`));
+          const p = pr.find(x => x.head.ref === `titan-job-${j.id}` && x.head.repo && x.head.repo.full_name.toLowerCase() === REPO.toLowerCase()), i = is.find(x => !x.pull_request && (x.body || "").includes(`${j.free ? "titan-free" : "titan"}:${j.id}`));
           if (p && (!j.done || p.merged_at)) out.push({ ...j, done: Date.now(), pr: true, live: !!p.merged_at, shut: !p.merged_at && p.state === "closed", did: p.title.replace(/\s*\[titan:\w+\]/, ""), url: p.html_url }); else if (!p && !j.done && i && i.state === "closed") out.push({ ...j, done: Date.now(), stopped: true, url: i.html_url }); else if (!p && i && !j.url) { j.url = i.html_url; save("jobs", jobs().map(k => k.id === j.id ? { ...k, url: i.html_url } : k)); }
         }
       }
@@ -435,7 +442,7 @@ const Titan = (() => {
     } catch (e) { return null; }
     if (out.length) save("jobs", jobs().map(j => out.find(o => o.id === j.id) || j)); return out;
   }
-  const doneText = d => d.stopped ? `Claude stopped on your job, ${d.q.replace(/[.]+$/, "")}. The reason is on GitHub.` : d.pr && d.shut ? `Your job, ${d.did.replace(/[.]+$/, "")}, was closed without going live.` : d.pr && !d.live ? `Your job is ready to check: ${d.did.replace(/[.]+$/, "")}. It isn't live yet. Read what changed on GitHub, then press Merge to put it live.` : d.live ? `Your job is finished: ${d.did.replace(/[.]+$/, "")}. It can take a few minutes to show up.` : `Claude saved your job, ${d.q.replace(/[.]+$/, "")}, but it isn't live yet. Open Claude to see what's left.`;
+  const doneText = d => d.stopped ? `${d.free ? "The free AI couldn't do" : "Claude stopped on"} your job, ${d.q.replace(/[.]+$/, "")}. The reason is on GitHub.` : d.pr && d.shut ? `Your job, ${d.did.replace(/[.]+$/, "")}, was closed without going live.` : d.pr && !d.live ? `Your job is ready to check: ${d.did.replace(/[.]+$/, "")}. It isn't live yet. Read what changed on GitHub, then press Merge to put it live.` : d.live ? `Your job is finished: ${d.did.replace(/[.]+$/, "")}. It can take a few minutes to show up.` : `Claude saved your job, ${d.q.replace(/[.]+$/, "")}, but it isn't live yet. Open Claude to see what's left.`;
   const doneActs = d => [{ t: d.pr && !d.live && !d.shut ? "Check it on GitHub" : d.live || d.stopped || d.shut ? "See what happened" : "Open Claude", go: () => go(d.live || d.pr || d.stopped ? d.url : "https://claude.ai/code") }];
   const tellDone = f => { const l = f.slice(); const d = l[0]; say(f.length > 1 ? `${f.length} jobs came back. ${f.map(doneText).join(" ")}` : doneText(d), doneActs(d), f.length > 1 ? f.map(x => ({ t: x.q, s: x.live ? "Finished" : x.stopped ? "Stopped" : "Not live yet", go: () => go(x.url) })) : []); };
   let doneWait = [];
@@ -450,7 +457,7 @@ const Titan = (() => {
     set("thinking"); const fresh = await findJobs(true), a = jobs(); doneWait = []; if (fresh && fresh.length) return tellDone(fresh);
     if (!a.length) return say("I don't have any coding jobs yet. Say: build, and what you want.");
     const w = a.filter(j => !j.done && Date.now() - j.at < JOBKEEP);
-    say(!fresh ? "I can't reach GitHub right now, so this is what I last knew." : w.length ? `${w.length} job${w.length > 1 ? "s aren't" : " isn't"} back yet: ${w[0].q.replace(/[.]+$/, "")}, from ${ago(w[0].at)}. ${w[0].gh ? w[0].url ? "It's on GitHub." : "I can't see it on GitHub yet. If you didn't press Create, it hasn't started." : "If you didn't press send in Claude, it hasn't started."}` : "Nothing is waiting. Every job I'm still watching is back.", [{ t: "Open Claude", go: () => go("https://claude.ai/code") }],
+    say(!fresh ? "I can't reach GitHub right now, so this is what I last knew." : w.length ? `${w.length} job${w.length > 1 ? "s aren't" : " isn't"} back yet: ${w[0].q.replace(/[.]+$/, "")}, from ${ago(w[0].at)}. ${w[0].gh ? w[0].url ? w[0].free ? Date.now() - w[0].at > 12e5 ? "It's waiting for your PC. Check that it's on, with Titan AI open and no big game running." : "Your PC looks every 3 minutes, and a job takes 5 or more." : "It's on GitHub." : "I can't see it on GitHub yet. If you didn't press Create, it hasn't started." : "If you didn't press send in Claude, it hasn't started."}` : "Nothing is waiting. Every job I'm still watching is back.", [{ t: "Open Claude", go: () => go("https://claude.ai/code") }],
       a.map(j => ({ t: j.q, s: j.done ? `${j.live ? "Finished" : j.stopped ? "Stopped" : j.shut ? "Closed" : j.pr ? "Ready to check," : "Saved, not live"} ${ago(j.done)}` : Date.now() - j.at < JOBKEEP ? `Sent ${ago(j.at)}, not back yet` : "Never came back, so I stopped looking", go: j.url ? () => go(j.url) : undefined })));
   }
 
@@ -770,11 +777,11 @@ const Titan = (() => {
       pending = null; chatting = null; batch = null; return say("I'm really glad you said that. I'm only an app, so please tell someone you trust right now, like family, a friend or a teacher. If you might be in danger, call your local emergency number.", [{ t: "Find someone to talk to", go: () => go("https://findahelpline.com/") }, { t: "Message someone", alt: true, go: () => P.app("msg") }]);
     }
     if (/^(?:(?:get|give|download|install|turn on|show me|open)\s+)?(?:your\s+|the\s+|titan s\s+|you a\s+|you an\s+)?(?:ai )?brain$/.test(n)) return brainMenu();
-    if ((m = SENDIT.exec(t))) { pending = null; const w = (m[1] || "").trim(); return sendKept(w && !VAGUE.test(w) ? w : ""); }
+    if (!(pending && pending.free) && (m = SENDIT.exec(t))) { pending = null; const w = (m[1] || "").trim(); return sendKept(w && !VAGUE.test(w) ? w : ""); }
     if (/^(clear|forget|delete|scrap) (what i said|that list|the list|everything i said|it all)( for claude)?$/.test(n)) { kept = []; idea = lastBit = null; return say("Cleared."); }
     lastBit = { t, at: Date.now() };
     if (pending && pending.idea && /^(make it|build it) (?!now|please|for me|happen)\S/.test(n)) pending = null;   // a change to the idea, not a yes
-    if (pending) { if (pending.next && /^(stop|never mind|cancel|that s (all|it|enough)|enough|done|no more|end)\b/.test(n)) { pending = null; return say("Okay."); } if (pending.save && /^(save|keep|later|maybe later|remember)\b/.test(n)) return pending.save(); if (/^(next|another|skip|pass|what s next|what else|something else)\b/.test(n)) return pending.no(); if (/^(yes|yeah|yep|yup|sure|start|build|make it|fix it|do it|send it|send|call|ok|okay|go ahead|confirm)\b/.test(n)) return pending.yes(); if (/^(no|nope|nah|cancel|stop|don t|do not|never mind)\b/.test(n)) return pending.no(); pending = null; }
+    if (pending) { if (pending.free && !/^(no|don t|do not|not)\b/.test(n)) { if (/\b(free|my pc|the pc|computer)\b/.test(n)) return pending.free(); if (/\b(claude|cloud|clawed|claud)\b/.test(n)) return pending.claude(); } if (pending.next && /^(stop|never mind|cancel|that s (all|it|enough)|enough|done|no more|end)\b/.test(n)) { pending = null; return say("Okay."); } if (pending.save && /^(save|keep|later|maybe later|remember)\b/.test(n)) return pending.save(); if (/^(next|another|skip|pass|what s next|what else|something else)\b/.test(n)) return pending.no(); if (/^(yes|yeah|yep|yup|sure|start|build|make it|fix it|do it|send it|send|call|ok|okay|go ahead|confirm)\b/.test(n)) return pending.yes(); if (/^(no|nope|nah|cancel|stop|don t|do not|never mind)\b/.test(n)) return pending.no(); pending = null; }
     if (chatting && /^(stop|stop (chatting|talking)|bye|goodbye|enough|that s (all|enough)|i m done|quiet|be quiet)\b/.test(n)) return endChat("Okay.");
     if (!batch && !busy) { const l = steps(t); if (l) return runSteps(l); }
     if (allowed() && /^(?:how (?:are|is|s) (?:my|the) (?:coding )?jobs?(?: (?:going|doing))?|(?:my|show(?: me)?(?: my)?|check(?: my| the)?) (?:coding )?jobs?|(?:coding )?jobs?(?: status)?|is (?:it|my job|the job) (?:done|ready|finished)(?: yet)?|what are you (?:working on|building|coding))$/.test(n)) return jobReport();
