@@ -913,3 +913,5 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 #phone .ttlock input { width:100%; min-height:50px; border-radius:12px; border:1px solid #38546b; background:#0d1a26; color:#fff; font:inherit; font-size:17px; padding:0 14px; text-align:center; }
 #phone .ttlock button { width:100%; min-height:50px; border:0; border-radius:12px; background:#4cc3ff; color:#03121d; font:inherit; font-weight:800; font-size:17px; } #phone .ttlock button:disabled { opacity:.6; }
 #phone .ttlock .er { color:#ffb4b4; min-height:21px; }
+
+:is(#phone,#tov) .tgkey { width:100%; min-height:48px; box-sizing:border-box; border-radius:12px; border:1px solid #38546b; background:#0d1a26; color:#fff; font:inherit; font-size:16px; padding:0 12px; }
