@@ -1,14 +1,6 @@
 {
- "at": 1798173433692,
+ "at": 1798259838497,
  "ideas": [
-  {
-   "id": "dig-start",
-   "game": "Dig to the Vault",
-   "title": "A wow moment in the first minute",
-   "say": "New players decide in about a minute if they'll stay. Let's guarantee a sparkling treasure in their first 30 blocks, with an arrow showing where to sell it.",
-   "job": "Improve the first minute of Dig to the Vault for brand new players only: a guaranteed small treasure within their first 30 blocks, a clear arrow to the mine and then to the sell point, and a first upgrade they can afford within 90 seconds. Returning players must see no change",
-   "kind": "game"
-  },
   {
    "id": "dig-cavein",
    "game": "Dig to the Vault",
@@ -96,6 +88,14 @@
    "say": "None of your game Reels have a comment yet. So ask people to comment an idea, and the next Reel shows it being built in the game.",
    "job": "Make a Reel for my Instagram vaultbreakersroblox in the same blocky 3D style as my best ones (see tools/reels): ask viewers to comment what to add to Dig to the Vault, and show three funny examples being built. Show me the video and caption before posting anything",
    "kind": "reel"
+  },
+  {
+   "id": "dig-bones",
+   "game": "Dig to the Vault",
+   "title": "Build the dinosaur",
+   "say": "Giant bones are buried in the mine. Everyone on the server digs them up and builds one huge dinosaur on the surface, and when it's finished, it wakes up.",
+   "job": "Add a shared dinosaur skeleton to Dig to the Vault: hide 8 big bones at different depths in each mine reset, at least 3 of them above 60 metres so new players can help. Digging one up pays the finder and adds that bone to a skeleton on a stand near the mine, with a counter everyone can see. Progress carries over mine resets on that server. When it is complete, the dinosaur wakes up, walks around the surface for 2 minutes, and everyone who found a bone gets gold that scales with their prestige. It must be possible alone, stay smooth on phones, and never block the shop or the mine",
+   "kind": "game"
   }
  ]
 }
