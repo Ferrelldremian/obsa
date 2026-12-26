@@ -101,7 +101,7 @@ local function push(plr, withFound)
 	local p = people[plr]
 	if not p then return end
 	local s = p.s
-	remote:FireClient(plr, "state", { coins = s.coins, up = s.up, work = s.work, bag = s.bag, caught = s.caught, best = s.best, over = s.over, goal = s.goal, mixes = s.mixes, total = s.total, missed = s.missed, volts = s.volts, perk = s.perk, day = s.day, streak = s.streak, codes = s.codes, quest = s.quest, x2 = s.x2, n = s.n, own = s.own, perfect = s.perfect, sold = s.sold, trained = s.trained, gold = s.gold, boss = s.boss, skin = s.skin, found = withFound and s.found or nil })
+	remote:FireClient(plr, "state", { coins = s.coins, up = s.up, work = s.work, bag = s.bag, caught = s.caught, best = s.best, over = s.over, goal = s.goal, mixes = s.mixes, total = s.total, missed = s.missed, volts = s.volts, perk = s.perk, day = s.day, streak = s.streak, codes = s.codes, quest = s.quest, x2 = s.x2, n = s.n, own = s.own, perfect = s.perfect, sold = s.sold, trained = s.trained, gold = s.gold, boss = s.boss, skin = s.skin, play = s.play, found = withFound and s.found or nil })
 	stats(plr)
 end
 local function goals(plr)
@@ -299,6 +299,17 @@ function Do.gift(plr, p)
 	remote:FireClient(plr, "gift", n, coins, volts)
 	push(plr)
 end
+function Do.play(plr, p) -- a gift for playing
+	Rules.playDay(p.s)
+	local g = Rules.playNext(p.s)
+	if not g or p.s.play.t < g.at then return end
+	local pay = Rules.playPay(p.s, g)
+	p.s.play.n += 1
+	Rules.earn(p.s, pay)
+	p.s.volts += g.volts
+	remote:FireClient(plr, "play", p.s.play.n, pay, g.volts)
+	push(plr)
+end
 function Do.code(plr, p, text)
 	if type(text) ~= "string" or #text > 20 then return end
 	local k = string.upper((string.gsub(text, "%s", "")))
@@ -424,6 +435,7 @@ local function join(plr)
 	if not plr.Parent then return end
 	local s = Rules.load(ok and data or nil)
 	Rules.newDay(s)
+	Rules.playDay(s)
 	local p = { s = s, safe = ok and store ~= nil, plot = 0, budget = 30, top = {} }
 	passes(plr, p)
 	if not plr.Parent then return end
@@ -506,6 +518,7 @@ task.spawn(function()
 		n += 1
 		for plr, p in pairs(people) do
 			Rules.earn(p.s, Rules.rate(p.s) * dt)
+			p.s.play.t += dt
 			goals(plr)
 			local l = p.s.perk.drone
 			if l > 0 then -- the helper drone brings one in from the furthest area you can reach
@@ -520,7 +533,7 @@ task.spawn(function()
 					push(plr)
 				end
 			end
-			if n % 30 == 0 and Rules.newDay(p.s) then push(plr) end
+			if n % 30 == 0 then local a, b = Rules.newDay(p.s), Rules.playDay(p.s) if a or b then push(plr) end end
 			if n % 4 == 0 then
 				plr.leaderstats.Coins.Value = Rules.short(p.s.coins)
 				remote:FireClient(plr, "coins", p.s.coins)

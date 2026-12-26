@@ -281,6 +281,7 @@ local function item(order, o) -- one line in a list: o = { name, d, now, c, text
 	elseif o.now then new("TextLabel", f, { Position = UDim2.fromOffset(38, 54), Size = UDim2.new(1, -198, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, Font = BOLD, TextSize = 15, TextColor3 = hex(o.c), Text = o.now }) end
 	local b = round(new("TextButton", f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(136, 54), BackgroundColor3 = o.can and GREEN or hex("4a3f6b"), TextColor3 = o.can and hex("06321a") or hex("b9b0d0"), Text = o.text, TextSize = 24, AutoButtonColor = o.can }), 14)
 	b.Activated:Connect(function() if o.can then o.click() else snd("click", 0.7) end end)
+	return b
 end
 
 ---------------------------------------------------------------- menus
@@ -334,12 +335,17 @@ function Draw.quest()
 	local free = st.day < Rules.today()
 	local n, coins, volts = Rules.gift(st)
 	item(1, { name = "Daily gift, day " .. (free and n or st.streak) .. " of 7", c = "ff4b4b", d = free and short(coins) .. " coins and " .. volts .. (volts == 1 and " Volt" or " Volts") or "Come back tomorrow for a bigger one", now = "Day 4 has 2 Volts, day 7 has 5", text = free and "OPEN" or "DONE", can = free, click = function() send("gift") end })
-	say("Today's jobs. New ones in " .. clockOf(86400 - os.time() % 86400), 2, WHITE, 20)
+	if st.play then
+		local g, left = Rules.playNext(st), G.playLeft()
+		local coins2 = g and Rules.playPay(st, g)
+		G.playB = item(2, { name = g and "Gift for playing, " .. st.play.n + 1 .. " of " .. #Rules.PLAY or "Gifts for playing", c = "ffe45c", d = not g and "All opened. New ones tomorrow" or short(coins2) .. " coins" .. (g.volts > 0 and " and " .. g.volts .. " Volts" .. (st.perk.drone == 0 and ", enough for a Helper drone" or "") or ""), k = g and 1 - left / g.at or 1, text = not g and "DONE" or left == 0 and "OPEN" or string.format("%d:%02d", left // 60, left % 60), can = left == 0, click = function() send("play") end })
+	end
+	say("Today's jobs. New ones in " .. clockOf(86400 - os.time() % 86400), 3, WHITE, 20)
 	if st.quest.got then
 		for i = 1, 3 do
 			local have, to, text = Rules.questAt(st, i)
 			local done = have >= to
-			item(2 + i, { name = text, c = ({ "5ad1ff", "45e07b", "ff6bf2" })[i], d = math.floor(have) .. " of " .. to .. ". Pays " .. short(Rules.questPay(st)) .. " coins and 1 Volt", k = have / to, text = st.quest.got[i] and "DONE" or done and "CLAIM" or "NOT YET", can = done and not st.quest.got[i], click = function() send("quest", i) end })
+			item(3 + i, { name = text, c = ({ "5ad1ff", "45e07b", "ff6bf2" })[i], d = math.floor(have) .. " of " .. to .. ". Pays " .. short(Rules.questPay(st)) .. " coins and 1 Volt", k = have / to, text = st.quest.got[i] and "DONE" or done and "CLAIM" or "NOT YET", can = done and not st.quest.got[i], click = function() send("quest", i) end })
 		end
 	end
 	say("Got a code? Type it here", 20, WHITE, 20)
@@ -500,6 +506,11 @@ function draw()
 end
 -- coins go up smoothly between messages from the server
 function G.coins() return st.coins + Rules.rate(st) * (os.clock() - (G.at or os.clock())) end
+-- the gift for playing: how many seconds until the next one, or nil if they are all opened
+function G.playLeft()
+	local g = st.play and Rules.playNext(st)
+	return g and math.max(0, g.at - st.play.t - (os.clock() - (G.playAt or os.clock()))) or nil
+end
 -- which button a new player should press next, and why
 local function coach()
 	if G.mode == "wait" or st.over > 0 then return nil end
@@ -511,6 +522,7 @@ local function coach()
 		for i, x in ipairs(l) do for j = i + 1, #l do if Rules.canMix(x, l[j]) and c >= Rules.mixCost(st, x, l[j]) then return "mix", "Tap MIX to put two robots together" end end end
 	end
 	if st.caught >= 5 and st.day < Rules.today() then return "quest", "Tap QUESTS for your daily gift" end
+	if G.playLeft() == 0 then return "quest", "Tap QUESTS to open your gift" end
 end
 function ui()
 	local hunting = G.mode == "hunt"
@@ -526,6 +538,7 @@ function ui()
 		if t[1] == "up" then for _, k in ipairs(Rules.UPS) do if Rules.upCost(st, k) <= G.coins() then n += 1 end end for _, k in ipairs(Rules.PERKS) do if Rules.perkCost(st, k) <= st.volts then n += 1 end end
 		elseif t[1] == "quest" then
 			if st.day < Rules.today() then n += 1 end
+			if G.playLeft() == 0 then n += 1 end
 			if st.quest.got then for i = 1, 3 do local a, b = Rules.questAt(st, i) if a >= b and not st.quest.got[i] then n += 1 end end end
 		elseif t[1] == "book" then n = G.fresh and 1 or 0
 		elseif t[1] == "work" then n = math.min(#st.bag, Rules.slots(st) - #st.work) end
@@ -768,6 +781,7 @@ function On.state(s)
 	local old = st
 	st = s
 	G.at = os.clock()
+	G.playAt = G.at
 	if old.up.reach > s.up.reach then G.aimD = 22 end
 	if not G.shot then wear(s.skin or "classic") end
 	if G.known then -- a magnet has just been earned
@@ -857,6 +871,7 @@ function On.goal(t, pay)
 end
 function On.rush(untilT) G.rush = untilT flash("GOLD RUSH!", "Every robot walking in is gold for 25 seconds", hex("ffd23f")) tune({ 1.5, 1.8, 2.2, 3, 2.2, 3 }) end
 function On.gift(n, coins, volts) flash("DAY " .. n .. " GIFT!", short(coins) .. " coins and " .. volts .. (volts == 1 and " Volt" or " Volts"), hex("ffe45c")) tune({ 1, 1.25, 1.5, 2 }) end
+function On.play(n, coins, volts) flash("GIFT " .. n .. "!", short(coins) .. " coins" .. (volts > 0 and " and " .. volts .. " Volts" or ""), hex("ffe45c")) tune({ 1, 1.25, 1.5, 2 }) if volts > 0 and st.perk.drone == 0 then hint("Tap BOOST: 3 Volts can get you a Helper drone", 8) end end
 function On.quest(pay) flash("QUEST DONE!", short(pay) .. " coins and 1 Volt", hex("9dffb0")) tune({ 1.2, 1.5, 1.8, 2.4 }) end
 function On.code(good, text) flash(good and "CODE USED!" or "HMM", text, hex(good and "9dffb0" or "ffd9b0")) if good then tune({ 1, 1.25, 1.5, 2 }) else snd("click", 0.6) end end
 function On.thanks(name) flash("THANK YOU!", name .. " is yours", hex("ffe45c")) tune({ 1, 1.25, 1.5, 2, 2.5 }) end
@@ -1160,4 +1175,15 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 while not me:GetAttribute("Ready") do me:GetAttributeChangedSignal("Ready"):Wait() end
+task.spawn(function() -- says so when a gift for playing is ready, and keeps its clock right
+	local was
+	while true do
+		task.wait(1)
+		local left = G.playLeft()
+		if G.tab == "quest" and left and left > 0 and G.playB and G.playB.Parent then G.playB.Text = string.format("%d:%02d", left // 60, left % 60) end
+		if G.tab == "quest" and left == 0 and was ~= 0 and not UserInputService:GetFocusedTextBox() then local at = U.body.CanvasPosition draw() U.body.CanvasPosition = at end
+		if left == 0 and was ~= 0 then ui() if not G.tab and not G.pull and not U.got.Visible then hint("A gift for playing is ready in QUESTS", 6) end end
+		was = left
+	end
+end)
 send("hello")

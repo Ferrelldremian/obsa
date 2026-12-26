@@ -160,6 +160,7 @@ function Methods.Emit(o, n) assert(realtype(n) == "number") end
 function Methods.Play() end
 function Methods.Create(_, o, info, goal) assert(typeof2(info) == "TweenInfo") return { Play = function() for k, v in pairs(goal) do setProp(o, raw[o], k, v) end end } end
 function Methods.GetServerTimeNow() return 1.8e9 + M.clock end
+function Methods.GetFocusedTextBox() end
 function Methods.GetPlayers(o) local l = {} for _, c in ipairs(raw[o].kids) do if raw[c].c == "Player" then table.insert(l, c) end end return l end
 -- messages between the server and the screens: copied, as Roblox does, so nothing is shared by accident
 local function copy(v, seen)

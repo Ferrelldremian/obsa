@@ -195,6 +195,17 @@ click("OPEN") run(1)
 check(last.gift and last.state[1].volts == 1 and last.state[1].coins >= cg + 100, "the daily gift gives coins and a Volt")
 check(text("DONE"), "and only once a day")
 remote:FireServer("gift") run(0.5) check(last.state[1].volts == 1, "asking the server again changes nothing")
+do -- gifts for playing
+	local sent = 0 remote.OnClientEvent:Connect(function(k) if k == "play" then sent += 1 end end)
+	local n0 = last.state[1].play.n
+	remote:FireServer("play") run(0.5) check(last.state[1].play.n == n0 and sent == 0, "a gift for playing can't be opened too early")
+	local v = last.state[1].volts
+	for i = 1, 4 do run(150, 0.1) remote:FireServer("play") run(0.5) remote:FireServer("play") run(0.5) end
+	check(last.state[1].play.n == 4 and sent == 4, "all four gifts open after ten minutes of playing, once each (" .. sent .. ")")
+	check(last.state[1].volts >= v + 3, "the last one gives 3 Volts")
+	run(150, 0.1) remote:FireServer("play") run(0.5) check(sent == 4, "and then there are no more today")
+	check(has("New ones tomorrow"), "the page says so") DUMP("playgifts")
+end
 do
 	local box for _, o in ipairs(gui:GetDescendants()) do if raw[o].c == "TextBox" then box = o end end
 	local v = last.state[1].volts
