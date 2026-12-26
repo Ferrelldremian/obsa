@@ -1304,15 +1304,15 @@ const Phone = (() => {
       d: "Run a hotel for ghosts, zombies and dragons. Check them in, bring them brain jelly and spider soup, mop up the slime, and build it four floors high.", codes: [], pics: ["mh-1", "mh-2"], chars: [] },
     { id: "cc", name: "Colour Clash", isNew: 1, img: PG("cc-icon"), place: "112663798052330", tag: "PARTY GAME", c: "#c22f8a",
       d: "Paint the biggest piece of a giant sheet of paper. Run out, draw a loop and get home before somebody cuts your line.", codes: [], pics: ["cc-1", "cc-2"], chars: [] },
-    { id: "wp", name: "Wall Panic!", isNew: 1, mine: 1, img: PG("wp-icon"), place: "108203283874571", tag: "PARTY GAME", c: "#c2417f",
+    { id: "wp", name: "Wall Panic!", isNew: 1, img: PG("wp-icon"), place: "108203283874571", tag: "PARTY GAME", c: "#c2417f",
       d: "A giant wall is coming with holes in it. Run to one, copy its pose, or end up in the slime. Last one standing wins.", codes: [], pics: ["wp-1", "wp-2"], chars: [] },
-    { id: "rt", name: "Rocket Toilet", isNew: 1, mine: 1, img: PG("rt-icon"), place: "73634100090713", tag: "FLYING", c: "#2563a8",
+    { id: "rt", name: "Rocket Toilet", isNew: 1, img: PG("rt-icon"), place: "73634100090713", tag: "FLYING", c: "#2563a8",
       d: "Flush to take off. Fly through rings, dodge cows and UFOs, and ride your toilet past the Moon, the Candy Planet and a black hole to the Golden Throne.", codes: [], pics: ["rt-1", "rt-2", "rt-3"], chars: [] },
-    { id: "bh", name: "My Pet Black Hole", isNew: 1, mine: 1, img: PG("bh-icon"), place: "122481930889179", tag: "GROW", c: "#6d28d9",
+    { id: "bh", name: "My Pet Black Hole", isNew: 1, img: PG("bh-icon"), place: "122481930889179", tag: "GROW", c: "#6d28d9",
       d: "Your pet starts by eating socks. Then cars. Then a whole city, and then the stars. Eight places and lots of golden snacks.", codes: [], pics: ["bh-1", "bh-2"], chars: [] },
     { id: "st", name: "Storm Train", isNew: 1, img: PG("st-icon"), place: "124725146404734", tag: "TEAMWORK", c: "#a3372b",
       d: "A huge storm is chasing your train. Feed the fire, fix what breaks, blast the rocks and keep rolling, alone with robots or with friends.", codes: [], pics: ["st-1", "st-2"], chars: [] },
-    { id: "lb", name: "Look Busy!", isNew: 1, mine: 1, img: PG("lb-icon"), place: "90417317567944", tag: "SNEAKY", c: "#2f6fb5",
+    { id: "lb", name: "Look Busy!", isNew: 1, img: PG("lb-icon"), place: "90417317567944", tag: "SNEAKY", c: "#2f6fb5",
       d: "Play games at your desk, but let go before the boss sees you. Five bosses, from Mr Grumble to a robot whose head spins round.", codes: [], pics: ["lb-1", "lb-2"], chars: [] },
     { id: "sg", name: "Shhh! Sleeping Giant", isNew: 1, img: PG("sg-icon"), place: "116234600808354", tag: "SNEAKY", c: "#2f7a4a",
       d: "Climb a giant while he sleeps and steal his treasure. Make too much noise and he wakes up.", codes: [], pics: ["sg-1", "sg-2"], chars: [] },
@@ -1324,7 +1324,7 @@ const Phone = (() => {
       d: "Run to the chest, get a random weapon and beat the other pet. Twelve modes, nineteen weapons and nine maps.", codes: [], pics: ["cd-1", "cd-2"], chars: [] },
     { id: "ls", name: "Last Slice", isNew: 1, img: PG("ls-icon"), place: "95426597060000", tag: "PARTY GAME", c: "#c2571a",
       d: "You are standing on a pizza and somebody is eating it. Shove the others and be on the last slice.", codes: [], pics: ["ls-1", "ls-2"], chars: [] },
-    { id: "dc", name: "Don't Drop the Cake", isNew: 1, mine: 1, img: PG("dc-icon"), place: "77486284544470", tag: "BALANCE", c: "#b83280",
+    { id: "dc", name: "Don't Drop the Cake", isNew: 1, img: PG("dc-icon"), place: "77486284544470", tag: "BALANCE", c: "#b83280",
       d: "Carry a wobbly cake across town. The taller it gets, the more it pays, if it arrives.", codes: [], pics: ["dc-1", "dc-2"], chars: [] },
     { id: "to", name: "Torches Out", isNew: 1, mine: 1, img: PG("to-icon"), place: "132168439553619", tag: "DUNGEON", c: "#7a2e12",
       d: "Wake the rune stones and get out. Your torch lets you see, but it lets the hunter see you too.", codes: [], pics: ["to-1", "to-2"], chars: [] },
@@ -1385,7 +1385,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 147;
+  const APP_V = 148;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
