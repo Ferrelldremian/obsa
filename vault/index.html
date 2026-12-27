@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The World's Vault</title>
+<meta name="claude:search" content="A tapping game website about one giant vault that everyone breaks open together, through five doors: steel, clockwork, ice, stone eyes and glass. Taps break locks, tools grow, something inside knocks back, countries race and there are 12 hidden secrets. Red room, round metal door, glowing cracks. A clicker or idle-style game similar to shared tapping experiments such as Curiosity.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="One vault. Five doors. Everybody on Earth is breaking in together. Tap to help, and find out what is inside.">
+<meta name="theme-color" content="#7d1420">
+<meta property="og:title" content="The World's Vault">
+<meta property="og:description" content="Everybody on Earth is breaking into one vault. Something inside is knocking back.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ferrelldremian.github.io/obsa/vault/">
+<meta property="og:image" content="https://ferrelldremian.github.io/obsa/vault/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Big+Shoulders+Display:wght@800;900&display=swap">
+<style>
+:root{color-scheme:dark;--wall:#7d1420;--deep:#3d0710;--night:#22030a;--ink:#fff3ee;--soft:#f3c4bd;--glow:#b9ffe8;--red:#b5202f}
+*{box-sizing:border-box;min-width:0}
+html{height:100%;scroll-behavior:smooth}
+body{margin:0;min-height:100%;background:var(--night);color:var(--ink);font:500 17px/1.5 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.02;margin:0}
+h2{font-weight:900;font-size:clamp(36px,8vw,56px)}
+button,select,input{font:inherit}
+button,select{min-height:44px;border:0;border-radius:8px;padding:0 15px;background:#8c1522;color:var(--ink);cursor:pointer}
+:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+.band{padding:clamp(44px,8vw,88px) max(5vw,18px)}.in{max-width:1080px;margin:auto}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{position:relative;height:100vh;height:100svh;min-height:520px;max-height:1100px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;background:var(--wall);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#scene{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:pointer}
+#top,#foot{position:relative;pointer-events:none}
+#top{padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0}
+#top h1{font-weight:800;font-size:21px;color:var(--soft)}
+#left{font-weight:900;font-size:clamp(52px,16vw,88px);line-height:.95;font-variant-numeric:tabular-nums}
+#unit{font-size:16px;color:var(--soft)}
+#foot{padding:0 16px calc(12px + env(safe-area-inset-bottom,0px))}
+#msg{margin:0 auto 8px;max-width:30em;min-height:2.7em;display:grid;align-content:end;font-weight:600;line-height:1.35}
+#tool{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;max-width:420px;margin:0 auto 6px;font-size:15px}
+#tool i{display:block;height:8px;border-radius:4px;background:#1a0207;overflow:hidden}#tool b{display:block;height:100%;width:0;background:var(--glow)}
+#you{margin:0 0 8px;font-size:15px;color:var(--soft)}
+#row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:auto;font-size:16px}
+#fever{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 0 6px var(--glow),inset 0 0 70px rgba(185,255,232,.55)}
+.hot #fever{opacity:1}
+.film #top h1,.film #unit,.film #foot{opacity:0}.film #row{pointer-events:none}
+.opened #foot,.opened #left,.opened #unit{visibility:hidden}
+#end{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:440px;margin:auto;background:var(--ink);color:#2b0509;border-radius:14px;padding:18px;text-align:left;user-select:text;-webkit-user-select:text}
+#end h2{font-size:34px;margin-bottom:6px}#end p{margin:0 0 12px;line-height:1.4}
+#nf{display:flex;gap:8px;margin:0 0 12px}#nm{flex:1;width:100%;min-height:44px;font-size:16px;border:2px solid #7d1420;border-radius:8px;padding:0 12px;background:#fff;color:#2b0509}
+</style>
+<main id="app">
+<canvas id="scene" tabindex="0" role="button" aria-label="Vault door. Tap or press Space to break a lock."></canvas>
+<header id="top">
+<h1>The World's Vault</h1>
+<div id="left" class="big">0</div>
+<div id="unit">locks left on door 1 of 5</div>
+</header>
+<div id="fever"></div>
+<div id="foot">
+<p id="msg" aria-live="polite">Tap the door. Every tap breaks a lock.</p>
+<div id="tool"><span id="tn">Finger</span><i><b id="tb"></b></i><span id="tx">Hammer at 50</span></div>
+<p id="you">You broke 0 locks</p>
+<div id="row">
+<button id="share" type="button">Share</button>
+<button id="snd" type="button" aria-pressed="true">Sound on</button>
+<button id="film" type="button">Hide text</button>
+</div>
+</div>
+<section id="end" hidden aria-live="polite">
+<h2>It was never treasure</h2>
+<p id="who"></p>
+<form id="nf" hidden><input id="nm" maxlength="16" autocomplete="nickname" aria-label="Your name for the door" placeholder="Your name for the door"><button>Carve it</button></form>
+<button id="again" type="button">Start a new practice vault</button>
+</section>
+</main>
+
+<style>
+#doors{background:linear-gradient(#22030a,#3d0710)}
+#doors ol{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,2vw,24px)}
+#doors li{text-align:center;line-height:1.3}#doors canvas,#doors .no{display:block;width:100%;aspect-ratio:1;border-radius:50%}
+#doors .no{display:grid;place-items:center;background:#14010a;color:#8d3a45;font:900 clamp(40px,8vw,72px) "Big Shoulders Display",Impact,sans-serif}
+#doors h3{margin:12px 0 2px;font-weight:800;font-size:22px}#doors span{color:var(--soft);font-size:15px}
+#sum{margin:12px 0 0;max-width:38em}
+@media(max-width:640px){#doors ol{grid-template-columns:1fr;gap:14px}#doors li{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:16px;text-align:left;align-items:center}#doors canvas,#doors .no{grid-row:1/3}#doors .no{font-size:44px}#doors h3{margin:0;align-self:end}#doors span{align-self:start}}
+</style>
+<section id="doors" class="band"><div class="in">
+<h2>Five doors, one vault</h2>
+<p id="sum"></p>
+<ol id="dl"></ol>
+</div></section>
+
+<style>
+#race{background:var(--ink);color:#2b0509}
+#race .in{display:grid;gap:28px}
+#race p{margin:12px 0 18px;max-width:32em}#race label{display:block;font-weight:600;margin-bottom:6px}#race select{width:100%;max-width:320px}
+#bars{list-style:none;margin:0;padding:0;display:grid;gap:12px;align-content:start}
+#bars li{display:grid;grid-template-columns:minmax(0,1fr) auto;font-weight:600}#bars i{grid-column:1/3;display:block;height:16px;background:#f1d5cd;border-radius:3px;margin-top:3px}#bars b{display:block;height:100%;background:#c9808a;border-radius:3px}#bars .me b{background:var(--red)}
+@media(min-width:800px){#race .in{grid-template-columns:1fr 1.2fr;gap:64px}}
+</style>
+<section id="race" class="band"><div class="in">
+<div><h2>Which country hits hardest?</h2>
+<p>Every lock you break counts for the country you pick. You can change it whenever you like.</p>
+<label for="cc">You are tapping for</label><select id="cc"></select></div>
+<ul id="bars"></ul>
+</div></section>
+
+<style>
+#secrets{background:var(--wall)}
+#sl{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+@media(min-width:900px){#sl{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:520px){#sl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#sl li{background:#4d0a14;border-radius:10px;padding:14px;min-height:118px;line-height:1.35;font-size:15px;color:var(--soft)}
+#sl h3{font-weight:800;font-size:21px;margin-bottom:5px;color:var(--ink)}
+#sl .got{background:var(--glow);color:#0b3b33}#sl .got h3{color:#06231f}
+</style>
+<section id="secrets" class="band"><div class="in">
+<h2 id="sh">12 secrets in the room</h2>
+<p>The door is not the only thing you can tap. Found secrets stay on this device.</p>
+<ul id="sl"></ul>
+</div></section>
+
+<style>
+#faq{background:var(--night)}#faq dl{margin:24px 0 0;display:grid;gap:24px 56px}#faq dt{font:800 25px/1.1 "Big Shoulders Display",Impact,sans-serif;margin-bottom:6px}#faq dd{margin:0;color:var(--soft);max-width:34em}
+@media(min-width:800px){#faq dl{grid-template-columns:1fr 1fr}}
+footer{border-top:1px solid #5a0d18;padding:24px max(5vw,18px) calc(28px + env(safe-area-inset-bottom,0px));background:var(--night);font-size:16px;color:var(--soft)}footer .in{display:flex;flex-wrap:wrap;gap:8px 24px}a{color:var(--glow)}
+</style>
+<section id="faq" class="band"><div class="in">
+<h2>Before you ask</h2>
+<dl>
+<div><dt>Is everybody really on the same vault?</dt><dd id="real"></dd></div>
+<div><dt>What do the knocks mean?</dt><dd>Something inside is copying you. When it knocks, stop, count, and knock back exactly that many times. If you get it right, it pushes from its side.</dd></div>
+<div><dt>Why did my taps stop counting?</dt><dd>There is a limit per person, so click robots can't open the vault on their own. It goes away after a rest.</dd></div>
+<div><dt>What is inside?</dt><dd>Not money and not a prize. The hints on each door are true.</dd></div>
+</dl>
+</div></section>
+<footer><div class="in"><span>Made by DREX</span><a href="https://www.instagram.com/vaultbreakersroblox/">Instagram</a><a href="privacy.html">Privacy</a><a href="#app">Back to the door</a></div></footer>
+<script src="vault.js"></script>
+</body>
+</html>
