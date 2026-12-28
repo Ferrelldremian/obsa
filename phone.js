@@ -1251,7 +1251,7 @@ const Phone = (() => {
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
     { id: "headwind", name: "Headwind", c: "#a8501c", d: "3D! Rob a walking vault, leap between giant machines. 8 story chapters, raids with friends", at: "2026-12-28", nb: 1, k: "story shooter friends online" },
-    { id: "touge", name: "DREX Touge", c: "#1c4f9c", d: "Drift 12 cars down four Japanese mountains and beat eight rivals", at: "2026-12-28", k: "cars drift race" },
+    { id: "touge", name: "DREX Touge", c: "#1c4f9c", d: "3D! Drift down four Japanese mountains. 8 rivals, races with friends, replays you can save as video", at: "2026-12-28", k: "cars drift race friends online rivals" },
     { id: "rally", name: "DREX Snow Rally", c: "#20616b", d: "3D snow rally with jumps and a frozen lake. Wheels work too", at: "2026-12-28", s: lapTime, k: "cars race" },
     { id: "compass", name: "Compass Arena", c: "#3d6b2f", d: "Stand up and turn round. Your phone's compass is the controller", at: "2026-12-28", k: "phone friends online sensor" },
     { id: "vault", name: "The World's Vault", c: "#8e1526", d: "Tap locks off a giant vault. Five doors and 12 secrets", at: "2026-12-28", f: "vault/index.html", nb: 1, k: "quick tap" },
@@ -1472,7 +1472,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 163;
+  const APP_V = 164;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
