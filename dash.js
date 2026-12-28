@@ -1,6 +1,6 @@
 // Dashboard: every Roblox game and both Instagram accounts in one app. Only the owner sees it (hid() in phone.js).
 // Numbers: stats.json and history.json (titan-data branch, saved every hour by tools/titan/stats.py) and insta.json and queue.json
-// (titan-insta branch, refreshed once a day by the "Titan calls at 12 45" task). Videos left to post: posting.json on titan-insta (what
+// (titan-insta branch, refreshed twice a day by the "Titan calls at 12 45" and "Evening Instagram numbers" tasks). Videos left to post: posting.json on titan-insta (what
 // the posting tasks will post and when) and videos/shorts/*.txt on main (car Shorts, ticked off after each post). See stock().
 const Dash = (() => {
   const RAW = "https://raw.githubusercontent.com/Ferrelldremian/obsa/", KEY = "drex-dash", DAY = 86400000;
@@ -161,7 +161,7 @@ const Dash = (() => {
     s.querySelectorAll(".dtabs button").forEach(b => { b.classList.toggle("on", b.dataset.tab === tab); b.setAttribute("aria-pressed", b.dataset.tab === tab); });
     s.querySelector(".dat").innerHTML = busy ? "Getting the newest numbers…" : failed.length && !none ? "No connection. These are the last numbers saved." : none ? "" : `Roblox ${D.stats ? ago(D.stats.at) : "not ready"} · Instagram ${D.ig ? ago(D.ig.at) : "not ready"}`;
     s.querySelector("[data-again]").classList.toggle("spin", busy);
-    box.innerHTML = none ? `<section class="dc"><p>${busy ? "Loading…" : "I couldn't get the numbers. Check your internet, then tap the arrow at the top."}</p></section>` : (tab === "games" ? pageGames() : tab === "insta" ? pageInsta() : tab === "vids" ? pageVids() : pageAll()) + `<p class="dfoot">Roblox numbers refresh every hour. Instagram refreshes once a day, around 12:40, and counts a day after it ends.</p>`;
+    box.innerHTML = none ? `<section class="dc"><p>${busy ? "Loading…" : "I couldn't get the numbers. Check your internet, then tap the arrow at the top."}</p></section>` : (tab === "games" ? pageGames() : tab === "insta" ? pageInsta() : tab === "vids" ? pageVids() : pageAll()) + `<p class="dfoot">Roblox numbers refresh every hour. Instagram refreshes twice a day, around 12:40 PM and 10:55 PM, and counts a day after it ends.</p>`;
     box.scrollTop = y;
     const on = (q, f) => box.querySelectorAll(q).forEach(b => { b.onclick = () => f(b); });
     on("[data-span]", b => { span = +b.dataset.span; pick = null; P.beep(700, .04); draw(); });
