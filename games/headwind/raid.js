@@ -1,5 +1,5 @@
 // The Glass Waste: a big desert with crawlers, loot, raiders, big battles and the new story chapters.
-import { THREE, v3, U, scene, camera, setSky, wind, windRibbons, drift, Kit, clamp, lerp, rnd, pick, damp, angDiff, sparks, burst, puff, boom, tracer, ring, flash, audio, touch, quality } from './engine.js';
+import { THREE, terrain, v3, U, scene, camera, setSky, wind, windRibbons, drift, Kit, clamp, lerp, rnd, pick, damp, angDiff, sparks, burst, puff, boom, tracer, ring, flash, audio, touch, quality } from './engine.js';
 import { crest, grass, sandMaterial, updraft, banner, sign, canyon, stones } from './maps.js';
 import { makeCrawler, makeBike, makeCrate, makeFighter, poseFighter, makeGun, makeBlade, Cape, KINDS, GUNCOL, DARK, STEEL, GUN } from './models.js';
 import { Ally, G, kick, groundAt, rayWorld, rayMachines, rayFoes, moveBody, bolt, missile, after, Foe, Fighter, Drone } from './actors.js';
@@ -20,9 +20,9 @@ const R = 370;
 export const wasteH = (x, z) => crest(z * .027 + x * .012 + Math.sin(x * .016) * 1.1) * 7 + crest(x * .021 - z * .008 + 2) * 4.5 + Math.sin(x * .061 + z * .047) * .35 - 4;
 export const wasteGL = 'float cr(float a){float s=.5+.5*sin(a);return s*s*(1.6-.6*s);}float ph(vec2 p){return cr(p.y*.027+p.x*.012+sin(p.x*.016)*1.1)*7.+cr(p.x*.021-p.y*.008+2.)*4.5+sin(p.x*.061+p.y*.047)*.35-4.;}';
 export function wastes(seed) {
-  setSky({ dir: [-.55, .34, -.75], top: 0x3f7383, mid: 0xcf9767, low: 0xf0ba7c, sun: 0xffd090, sunPow: .8, cloud: 0x9a6a58, amount: .4, dust: .75, rays: 1, rayPow: .5, cool: [-.035, .014, .07], tint: [.96, 1, 1.1], moons: true, wind: [.9, .5], windSpeed: 15, light: 0xffc080, lightPow: 5.4, hemi: [0xb4c2be, 0x9a6238, 1.25], fog: 0xd29a64, fogD: .0029, exp: .92, bloom: .38, env: .6 });
+  setSky({ dir: [-.55, .34, -.75], top: 0x3f7383, mid: 0xc99478, low: 0xf3bf90, sun: 0xffd6a0, sunPow: .8, cloud: 0x9a6a62, amount: .4, dust: .75, rays: 1, rayPow: .5, cool: [-.035, .014, .07], tint: [.96, 1, 1.1], moons: true, wind: [.9, .5], windSpeed: 15, light: 0xffca92, lightPow: 5.6, hemi: [0xb4c2be, 0x9a6238, 1.25], fog: 0xd6a488, fogD: .0025, exp: .92, bloom: .38, env: .6 });
   const root = new THREE.Group(), boxes = [], ups = [], sites = [], crates = [], blocks = [], rng = mulberry(seed), rr = (a, b) => a + rng() * (b - a);
-  const g = new THREE.PlaneGeometry(1500, 1500, 300, 300); g.rotateX(-PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, wasteH(p.getX(i), p.getZ(i))); g.computeVertexNormals();
+  const g = terrain(1500, 1500, touch ? 6 : 5, 390, 390, wasteH);
   const ground = new THREE.Mesh(g, sandMaterial()); ground.receiveShadow = true; root.add(ground, grass(Math.round(quality.grass * .7), wasteGL));
   // sites on a loose ring grid, so nothing overlaps
   const spots = []; for (let i = 0; i < 9; i++) { const a = i / 8 * 2 * PI + rr(-.14, .14), d = i === 8 ? 0 : i % 2 ? rr(245, 290) : rr(140, 175); spots.push([Math.cos(a) * d, Math.sin(a) * d]); }

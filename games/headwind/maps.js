@@ -1,5 +1,5 @@
 // The four maps. Each returns { root, boxes, height, start, update, bounds, kill }.
-import { THREE, v3, Kit, U, scene, setSky, skyU, windRibbons, drift, NOISE, rnd, pick, clamp, quality, touch, audio, wind } from './engine.js';
+import { THREE, terrain, noisy, ground, groundFx, v3, Kit, U, scene, setSky, skyU, windRibbons, drift, NOISE, rnd, pick, clamp, quality, touch, audio, wind } from './engine.js';
 import { makeCar, DARK, STEEL, GUN, BONE } from './models.js';
 
 const PI = Math.PI;
@@ -13,7 +13,7 @@ export function banner(w, h, color, text) {
   x.fillStyle = '#f2ead8'; x.fillRect(12, 12, 104, 5); x.fillRect(12, c.height - 17, 104, 5);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: .9 });
-  m.onBeforeCompile = s => { s.uniforms.uTime = U.time; s.uniforms.uW = U.wind; s.vertexShader = 'uniform float uTime;uniform vec3 uW;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position;{float k=1.-uv.y;float sp=length(uW);vec3 wl=(inverse(mat3(modelMatrix))*uW);transformed+=wl*k*k*.035*${h.toFixed(1)};float ph=uTime*(3.+sp*.16)-k*5.+position.x*.6;transformed.z+=sin(ph)*k*.09*${h.toFixed(1)};transformed.x+=cos(ph*.7)*k*.12;transformed.y+=k*k*sp*.02;}`); };
+  m.onBeforeCompile = s => { noisy(s); s.uniforms.uTime = U.time; s.uniforms.uW = U.wind; s.vertexShader = 'uniform float uTime;uniform vec3 uW;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position;{float k=1.-uv.y;float sp=length(uW);vec3 wl=(inverse(mat3(modelMatrix))*uW);transformed+=wl*k*k*.035*${h.toFixed(1)};float ph=uTime*(3.+sp*.16)-k*5.+position.x*.6;transformed.z+=sin(ph)*k*.09*${h.toFixed(1)};transformed.x+=cos(ph*.7)*k*.12;transformed.y+=k*k*sp*.02;}`); };
   const g = new THREE.PlaneGeometry(w, h, 6, 22); g.translate(0, -h / 2, 0); const b = new THREE.Mesh(g, m); b.castShadow = true; return b;
 }
 export function updraft(x, y, z) { // a column of rising wind that throws you up
@@ -24,7 +24,7 @@ export function updraft(x, y, z) { // a column of rising wind that throws you up
 // ---------- 1: rooftops at night, in the rain ----------
 const cityMat = () => {
   const m = new THREE.MeshStandardMaterial({ color: 0x171b24, roughness: .55, metalness: .4 });
-  m.onBeforeCompile = s => {
+  m.onBeforeCompile = s => { noisy(s);
     s.uniforms.uT = U.time;
     s.vertexShader = 'varying vec3 vW,vNw;varying float vId;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{vec4 q=instanceMatrix*vec4(position,1.);vW=q.xyz;vNw=normal;vId=instanceMatrix[3].x*.731+instanceMatrix[3].z*1.37;}');
     s.fragmentShader = 'varying vec3 vW,vNw;varying float vId;uniform float uT;\n' + NOISE + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -112,18 +112,18 @@ export function grass(n, GL = plainGL) {
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; return o;
 }
 export function sandMaterial() {
-  const gm = new THREE.MeshStandardMaterial({ color: 0xc88a50, roughness: .95 }); gm.onBeforeCompile = s => { s.uniforms.uT = U.time; s.uniforms.uW = U.wind; s.uniforms.uG = U.gust; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;'); s.fragmentShader = 'varying vec3 vW;uniform float uT,uG;uniform vec3 uW;\n' + NOISE + s.fragmentShader
-    .replace('#include <color_fragment>', `vec2 wd=normalize(uW.xz),wp=vec2(dot(vW.xz,wd),dot(vW.xz,vec2(-wd.y,wd.x)));float q=fbm(vW.xz*.05),fine=vn(vW.xz*9.);diffuseColor.rgb=mix(vec3(.6,.33,.17),vec3(.88,.6,.36),q)*(.86+.2*fine+.1*vn(vW.xz*37.));vec3 vd=normalize(cameraPosition-vW);float gl=step(.9965,h2(floor(vW.xz*46.)+floor(vd.xz*9.)))*smoothstep(16.,4.,length(cameraPosition-vW));diffuseColor.rgb+=vec3(1.6,1.2,.8)*gl;
+  const gm = ground(0xc88a50); gm.onBeforeCompile = s => { groundFx(s); s.uniforms.uT = U.time; s.uniforms.uW = U.wind; s.uniforms.uG = U.gust; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;'); s.fragmentShader = 'varying vec3 vW;uniform float uT,uG;uniform vec3 uW;\n' + NOISE + s.fragmentShader
+    .replace('#include <color_fragment>', `vec2 wd=normalize(uW.xz),wp=vec2(dot(vW.xz,wd),dot(vW.xz,vec2(-wd.y,wd.x)));float q=fbm(vW.xz*.05),fine=vn(vW.xz*9.);diffuseColor.rgb=mix(vec3(.62,.33,.19),vec3(.93,.64,.42),smoothstep(.2,.75,q))*(.88+.16*fine+.1*vn(vW.xz*37.));float farK=length(cameraPosition-vW),w0=wp.x*5.5+vn(vW.xz*.7)*5.;float rip=cos(w0)*.7+cos(w0*2.7+vn(vW.xz*2.)*4.)*.3;diffuseColor.rgb*=1.+rip*.09*(1.-smoothstep(20.,75.,farK));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.27,.17),smoothstep(.56,.7,vn(vW.xz*.021+11.))*.3);float peb=smoothstep(.83,.9,vn(vW.xz*7.3))*smoothstep(.45,.65,vn(vW.xz*.31+4.))*smoothstep(26.,8.,farK);diffuseColor.rgb*=1.-peb*.45;vec3 vd=normalize(cameraPosition-vW);float gl=step(.9965,h2(floor(vW.xz*46.)+floor(vd.xz*9.)))*smoothstep(16.,4.,length(cameraPosition-vW));diffuseColor.rgb+=vec3(1.6,1.2,.8)*gl;
       float st=fbm(vec2(wp.x*.1-uT*1.5,wp.y*.9+vn(wp*.12)*3.));float sheet=smoothstep(.5,.78,st)*(.25+uG*.65);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.98,.78,.54),sheet*.6);`)
-    .replace('#include <normal_fragment_maps>', `{float w=wp.x*5.5+vn(vW.xz*.7)*5.;float fade=1.-smoothstep(14.,48.,length(vViewPosition));float rp=(cos(w)*.2+cos(w*2.7+vn(vW.xz*2.)*4.)*.07)*fade*(1.-sheet*.6);float gz=(vn(vW.xz*31.)-.5)*.16*fade;normal=normalize(normal+(viewMatrix*vec4(wd.x*rp+gz,0.,wd.y*rp-gz,0.)).xyz);}`); };
+    .replace('#include <normal_fragment_maps>', `{float fade=1.-smoothstep(18.,85.,farK);float rp=(sin(w0)*.24+sin(w0*2.7+vn(vW.xz*2.)*4.)*.08)*fade*(1.-sheet*.6);float gz=(vn(vW.xz*31.)-.5)*.16*fade;normal=normalize(normal+(viewMatrix*vec4(wd.x*rp+gz,0.,wd.y*rp-gz,0.)).xyz);}`); };
   return gm;
 }
 export function plains() {
-  setSky({ dir: [-.45, .3, -.85], top: 0x3f7383, mid: 0xcf9767, low: 0xf0ba7c, sun: 0xffd090, sunPow: .8, cloud: 0x9a6a58, amount: .4, dust: .75, rays: 1, rayPow: .5, cool: [-.035, .014, .07], tint: [.96, 1, 1.1], moons: true, wind: [.9, .5], windSpeed: 15, light: 0xffc080, lightPow: 5.4, hemi: [0xb4c2be, 0x9a6238, 1.25], fog: 0xcd9a6c, fogD: .0048, exp: .92, bloom: .38, env: .6 });
+  setSky({ dir: [-.45, .3, -.85], top: 0x3f7383, mid: 0xc99478, low: 0xf3bf90, sun: 0xffd6a0, sunPow: .8, cloud: 0x9a6a62, amount: .4, dust: .75, rays: 1, rayPow: .5, cool: [-.035, .014, .07], tint: [.96, 1, 1.1], moons: true, wind: [.9, .5], windSpeed: 15, light: 0xffca92, lightPow: 5.6, hemi: [0xb4c2be, 0x9a6238, 1.25], fog: 0xd2a286, fogD: .0042, exp: .92, bloom: .38, env: .6 });
   const root = new THREE.Group(), boxes = [], K = new Kit();
-  const g = new THREE.PlaneGeometry(520, 620, 200, 240); g.rotateX(-PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, plainH(p.getX(i), p.getZ(i))); g.computeVertexNormals();
+  const g = terrain(520, 620, touch ? 4 : 3, 100, 190, plainH);
   const gm = sandMaterial();
-  const ground = new THREE.Mesh(g, gm); ground.receiveShadow = true; root.add(ground, grass(quality.grass), stones(plainH, 120, touch ? 110 : 260, (x, z) => Math.abs(x) > 14 && z > -150));
+  const floor = new THREE.Mesh(g, gm); floor.receiveShadow = true; root.add(floor, grass(quality.grass), stones(plainH, 120, touch ? 110 : 260, (x, z) => Math.abs(x) > 14 && z > -150));
   // broken highway pillars and wrecks to hide behind
   const solid = (x, z, w, h, d, c, r) => { const y = plainH(x, z) - 1; K.box(w, h + 1, d, c, { panel: .5, ro: .85, m: .1, p: [x, y + (h + 1) / 2, z], bev: .15 }); boxes.push(box(x, y + h + 1, z, w, h + 1, d)); };
   for (let i = 0; i < 9; i++) { const z = 90 - i * 24, s = i % 2 ? 1 : -1; solid(26 * s, z, 3, [9, 5, 13, 3, 8, 11, 4, 9, 6][i], 3, 0x8f8878); if (i % 3 !== 1) solid(26 * s, z + 4.5, 7, 1.5, 3, 0x7f7a6d); solid(-14 * s, z - 9, 5, 1.7, 2.2, 0x5b4038); solid(40 * s, z + 8, 4, 2.6, 6, 0x6e6a60); }
@@ -142,17 +142,17 @@ export function plains() {
 
 // Layered canyon rock: terraces, cracks and weather streaks. Used for mesas, cliffs and loose stones.
 export function canyon() {
-  const rg = new THREE.CylinderGeometry(.74, 1, 1, touch ? 26 : 44, touch ? 18 : 30), rp = rg.attributes.position, q = [.93, .78, .97, .7, .9, .82, 1.02, .76, .95, .86];
+  const rg = new THREE.CylinderGeometry(.74, 1, 1, touch ? 20 : 26, touch ? 12 : 15), rp = rg.attributes.position, q = [.93, .78, .97, .7, .9, .82, 1.02, .76, .95, .86];
   for (let i = 0; i < rp.count; i++) { const y = rp.getY(i), x = rp.getX(i), z = rp.getZ(i), a = Math.atan2(z, x), t = (y + .5) * 9.99, j = Math.floor(t), f = t - j, st = q[j % 10] + (q[(j + 1) % 10] - q[j % 10]) * Math.min(1, Math.max(0, (f - .72) / .28)); if (Math.hypot(x, z) < .01) continue; const k = st * (1 + .13 * Math.sin(a * 3 + 1) + .1 * Math.sin(a * 5 + j * .4) + .07 * Math.sin(a * 11 + y * 4) + .035 * Math.sin(a * 23 + j)); rp.setX(i, x * k); rp.setZ(i, z * k); } rg.computeVertexNormals();
-  const rm = new THREE.MeshStandardMaterial({ roughness: .97 }); rm.onBeforeCompile = s => {
+  const rm = ground(0xffffff); rm.onBeforeCompile = s => { groundFx(s);
     s.vertexShader = 'varying vec3 vW,vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(instanceMatrix*vec4(position,1.)).xyz;vL=vW;vL.xz=position.xz*length(instanceMatrix[0].xyz);vW.y=vL.y;');
     s.fragmentShader = 'varying vec3 vW,vL;\n' + NOISE + s.fragmentShader.replace('#include <color_fragment>', `float ang=atan(vL.z,vL.x);float ly=vL.y+vn(vL.xz*.12)*3.;float b=vn(vec2(ly*.5,1.))*.6+vn(vec2(ly*2.1,4.))*.4;float st=vn(vec2(ang*26.,vL.y*.05));float g=fbm(vec2(vL.x+vL.z,vL.y)*.9);
       diffuseColor.rgb=mix(vec3(.36,.15,.085),vec3(.84,.5,.29),b);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.66,.44),smoothstep(.62,.7,vn(vec2(ly*.9,9.)))*.55);diffuseColor.rgb*=(.66+.42*st)*(.72+.55*g);float bH=(b*.5+st*.45+g*.8)*.55;`)
       .replace('#include <normal_fragment_maps>', '{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1)*faceDirection;vec3 gd=sign(dt)*(clamp(dFdx(bH),-.6,.6)*r1+clamp(dFdy(bH),-.6,.6)*r2);normal=normalize(abs(dt)*normal-gd*smoothstep(420.,40.,length(vViewPosition)));}'); }; return { rg, rm };
 }
 export function stones(height, area, n, keep = () => true) { // loose rocks half sunk in the sand
-  const { rm } = canyon(), g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position, h = (x, y, z) => Math.sin(x * 2.3 + 1) * Math.sin(y * 2.9) * Math.sin(z * 2.1 + 2); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .86 + .26 * h(x, y, z) + .1 * h(x * 3, y * 3, z * 3); p.setXYZ(i, Math.round(x * k * 5) / 5 * .35 + x * k * .65, y * k * .8, Math.round(z * k * 5) / 5 * .35 + z * k * .65); } g.computeVertexNormals();
-  const m = new THREE.InstancedMesh(g, rm, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let c = 0; for (let t = 0; t < n * 6 && c < n;) { const cx = rnd(-area, area), cz = rnd(-area, area), k = 3 + Math.floor(rnd(6)); for (let i = 0; i < k && c < n; i++, t++) { const x = cx + rnd(-9, 9), z = cz + rnd(-9, 9); if (!keep(x, z)) continue; const s = (i ? rnd(.12, .6) : rnd(.7, 2.1)); m.setMatrixAt(c++, M.compose(v3(x, height(x, z) + s * .15, z), q.setFromEuler(e.set(rnd(3), rnd(6), rnd(3))), v3(s, s * rnd(.6, 1), s * rnd(.8, 1.3)))); } } m.count = c; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m;
+  const { rm } = canyon(), g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, h = (x, y, z) => Math.sin(x * 2.3 + 1) * Math.sin(y * 2.9) * Math.sin(z * 2.1 + 2); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .86 + .26 * h(x, y, z) + .1 * h(x * 3, y * 3, z * 3); p.setXYZ(i, Math.round(x * k * 5) / 5 * .35 + x * k * .65, y * k * .8, Math.round(z * k * 5) / 5 * .35 + z * k * .65); } g.computeVertexNormals();
+  const m = new THREE.InstancedMesh(g, rm, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let c = 0; for (let t = 0; t < n * 6 && c < n;) { const cx = rnd(-area, area), cz = rnd(-area, area), k = 3 + Math.floor(rnd(6)); for (let i = 0; i < k && c < n; i++, t++) { const x = cx + rnd(-9, 9), z = cz + rnd(-9, 9); if (!keep(x, z)) continue; const s = (i ? rnd(.12, .6) : rnd(.7, 2.1)); m.setMatrixAt(c++, M.compose(v3(x, height(x, z) + s * .15, z), q.setFromEuler(e.set(rnd(3), rnd(6), rnd(3))), v3(s, s * rnd(.6, 1), s * rnd(.8, 1.3)))); } } m.count = c; m.castShadow = !touch; m.receiveShadow = true; m.frustumCulled = false; return m;
 }
 
 // ---------- 3: train through the canyon at dawn ----------
@@ -164,8 +164,8 @@ export function train() {
   root.add(K.mesh());
   for (const z of [12, -16, 44]) { const b = banner(1.4, 4, '#a3301f', 'HEADWIND'); b.position.set(3.4, 5, z); b.rotation.y = 0; root.add(b, new Kit().cyl(.06, .08, 5.2, DARK, { p: [2.7, 2.6, z] }).mesh()); }
   // desert floor and mesas slide past
-  const gm = new THREE.MeshStandardMaterial({ color: 0xc08050, roughness: 1 }); gm.onBeforeCompile = s => { s.uniforms.uS = U.scroll; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;'); s.fragmentShader = 'varying vec3 vW;uniform float uS;\n' + NOISE + s.fragmentShader.replace('#include <color_fragment>', 'vec2 q=vW.xz-vec2(0.,uS);float n=fbm(q*.035),k=vn(vec2(q.x*.9,q.y*.12)),rk=vn(q*.8);float sl=step(abs(vW.x),4.6)*step(.45,fract(q.y*.55));float rl=smoothstep(.3,.18,abs(abs(vW.x)-2.6));diffuseColor.rgb=mix(vec3(.55,.25,.12),vec3(.85,.5,.27),n)*(.75+.25*k+.2*rk);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.06,.06),sl);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4,.38,.36),rl);'); };
-  const g = new THREE.PlaneGeometry(900, 900); g.rotateX(-PI / 2); const ground = new THREE.Mesh(g, gm); ground.position.y = -7; ground.receiveShadow = true; root.add(ground);
+  const gm = ground(0xc08050); gm.onBeforeCompile = s => { groundFx(s); s.uniforms.uS = U.scroll; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;'); s.fragmentShader = 'varying vec3 vW;uniform float uS;\n' + NOISE + s.fragmentShader.replace('#include <color_fragment>', 'vec2 q=vW.xz-vec2(0.,uS);float n=fbm(q*.035),k=vn(vec2(q.x*.9,q.y*.12)),rk=vn(q*.8);float sl=step(abs(vW.x),4.6)*step(.45,fract(q.y*.55));float rl=smoothstep(.3,.18,abs(abs(vW.x)-2.6));diffuseColor.rgb=mix(vec3(.55,.25,.12),vec3(.85,.5,.27),n)*(.75+.25*k+.2*rk);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.06,.06),sl);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4,.38,.36),rl);'); };
+  const g = new THREE.PlaneGeometry(900, 900); g.rotateX(-PI / 2); const floor = new THREE.Mesh(g, gm); floor.position.y = -7; floor.receiveShadow = true; root.add(floor);
   const { rg, rm } = canyon();
   const N = 58, rocks = new THREE.InstancedMesh(rg, rm, N), R = Array.from({ length: N }, (_, i) => { const s = i % 2 ? 1 : -1, near = i < 14; return { x: s * (near ? rnd(26, 44) : rnd(60, 260)), z: rnd(-420, 420), w: near ? rnd(5, 9) : rnd(18, 48), h: near ? rnd(8, 26) : rnd(30, 90), r: rnd(6) }; }); rocks.frustumCulled = false; rocks.receiveShadow = true; root.add(rocks);
   const PN = 14, poles = new THREE.InstancedMesh(new Kit().cyl(.18, .26, 13, 0x4a4038, { p: [0, 0, 0] }).box(3.4, .18, .18, 0x4a4038, { p: [0, 5.6, 0] }).ball(.16, 0xffc070, { glow: 5, m: 0, p: [1.6, 5.9, 0] }).mesh().geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), PN); poles.frustumCulled = false; root.add(poles);

@@ -81,7 +81,7 @@ function walkBody(a, dt) { // walking on boxes and hills
 }
 
 // ---------- bolts ----------
-const BN = 170, boltMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ fog: false }), BN); boltMesh.frustumCulled = false; scene.add(boltMesh);
+const BN = 170, boltMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshBasicMaterial({ fog: false }), BN); boltMesh.frustumCulled = false; scene.add(boltMesh);
 const bolts = Array.from({ length: BN }, () => ({ life: 0, p: v3(), v: v3(), dmg: 0, mine: false, c: new THREE.Color(), s: 1 })); let bI = 0;
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = v3(), Zero = new THREE.Matrix4().makeScale(0, 0, 0), Zax = v3(0, 0, 1), C = new THREE.Color();
 for (let i = 0; i < BN; i++) { boltMesh.setMatrixAt(i, Zero); boltMesh.setColorAt(i, C); }
@@ -91,8 +91,8 @@ export function reflect(center, dir, range) {
 }
 function updateBolts(dt) {
   const P = G.player, fly = G.map.fly;
-  bolts.forEach((b, i) => {
-    if (b.life <= 0) { boltMesh.setMatrixAt(i, Zero); return; }
+  let live = 0; bolts.forEach(b => {
+    if (b.life <= 0) return; const i = live++;
     b.life -= dt; const sp = b.v.length(); t2.copy(b.v).divideScalar(sp);
     const end = () => { b.life = 0; if (b.splash) { boom(b.p, b.splash * .42, b.mine ? 0x8dffe4 : 0xff7a38); audio.play('boom'); kick(near(b.p, 60) * .4); if (!b.mine && b.team !== P.team) blast(b.p, b.splash, b.dmg * .45); } };
     if (b.mine) { const h = rayFoes(b.p, t2, sp * dt + .2, .4, P.team); if (h.foe) { h.foe.damage(b.dmg, h.hit, b.p, 'bolt'); end(); } }
@@ -101,7 +101,7 @@ function updateBolts(dt) {
     if (rayWorld(b.p, t2, sp * dt + .05) < sp * dt) { burst(b.p, b.mine ? 0x7dffe0 : 0xff6a40, 6, 6, .16, .3); end(); }
     b.p.addScaledVector(b.v, dt); S.set(.085 * b.s, .085 * b.s, .42 * b.s + sp * .006); boltMesh.setMatrixAt(i, M.compose(b.p, Q.setFromUnitVectors(Zax, t2), S)); boltMesh.setColorAt(i, b.c);
   });
-  boltMesh.instanceMatrix.needsUpdate = true; boltMesh.instanceColor.needsUpdate = true;
+  boltMesh.count = live; boltMesh.visible = live > 0; if (live) { boltMesh.instanceMatrix.needsUpdate = true; boltMesh.instanceColor.needsUpdate = true; }
 }
 
 // ---------- missiles ----------

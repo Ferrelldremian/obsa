@@ -339,7 +339,9 @@ export function makeCrawler(kind, paint = 0xb5382a, gun = 'coil', glow = 0x7dffe
   });
   // hab block with the helm in front, reactor at the stern, stacked containers
   const cz = l * .16, cw = w * .52, cd = l * .24; solid(0, 0, cz, cw, 2.7, cd, C, { bev: .3 }); K.box(cw + .5, .3, cd + .6, paint, { ...P, p: [0, 2.8, cz], bev: .1 }).box(cw * .8, .8, .12, 0x0d1a1e, { m: .9, ro: .06, p: [0, 1.8, cz - cd / 2 - .05] }).box(cw * .8, .08, .14, glow, { ...L, p: [0, 1.32, cz - cd / 2 - .06], bev: 0 });
-  for (let i = 0; i < 3; i++) K.mirror(s => K.box(.1, .7, .8, 0xffc070, { glow: .45, m: 0, p: [s * (cw / 2 + .02), 1.7, cz + (i - 1) * cd * .28], bev: 0 }));
+  for (let i = 0; i < 3; i++) K.mirror(s => { // cabin windows: frame, glass with the lamp light low down, blinds, a cross bar
+    const x = s * (cw / 2 + .02), z = cz + (i - 1) * cd * .28, G1 = { m: .2, ro: .1, bev: 0 }; K.box(.12, .92, 1.02, DARK, { m: .6, ro: .5, p: [x - s * .02, 1.7, z], bev: .03 }).box(.1, .3, .8, 0xffb060, { ...G1, glow: .5, p: [x + s * .02, 1.5, z], bev: 0 }).box(.1, .2, .8, 0xe08a48, { ...G1, glow: .24, p: [x + s * .02, 1.75, z] }).box(.1, .2, .8, 0x6a4630, { ...G1, glow: .12, p: [x + s * .02, 1.95, z] });
+    K.box(.14, .72, .05, DARK, { m: .6, ro: .5, p: [x + s * .02, 1.7, z], bev: 0 }).box(.14, .04, .8, DARK, { m: .6, ro: .5, p: [x + s * .02, 1.66, z], bev: 0 }).box(.22, .07, 1.12, paint, { ...P, panel: 0, p: [x + s * .06, 2.2, z], bev: .02 }); });
   solid(0, 0, cz - cd / 2 - 1.5, 1.1, .95, .5, DARK); K.box(1, .06, .42, glow, { ...L, p: [0, 1, cz - cd / 2 - 1.5], r: [.3, 0, 0], bev: 0 }); // helm
   solid(-w * .32, 0, -l * .1, w * .2, 1.5, l * .17, 0x7a4a34); if (kind !== 'jackal') { solid(w * .31, 0, l * .36, w * .22, 2.3, l * .15, 0x50606a); solid(w * .3, 0, -l * .22, w * .18, 1.1, l * .1, 0x8d8675); }
   const rz = l * .39; K.cyl(1, 1.25, .5, DARK, { p: [0, .25, rz] }).cyl(.95, .95, .3, STEEL, { p: [0, 2.5, rz] }); boxes.push({ min: v3(-1, 0, rz - 1), max: v3(1, 2.4, rz + 1) }); for (let i = 0; i < 4; i++) K.cyl(.08, .08, 2.1, STEEL, { p: [Math.cos(i * X + .8) * .95, 1.45, rz + Math.sin(i * X + .8) * .95], seg: 6 });
@@ -366,7 +368,7 @@ export function makeCrawler(kind, paint = 0xb5382a, gun = 'coil', glow = 0x7dffe
   const n = k.legs / 2, legs = []; for (let i = 0; i < n; i++) for (const x of [1, -1]) {
     const z = n === 2 ? (i ? 1 : -1) : i - 1;
     const up = new Kit().box(1, 1.3, k.A, H, { ...P, p: [0, 0, k.A / 2], bev: .25 }).box(1.25, .7, k.A * .7, C, { ...P, p: [0, .45, k.A * .45], bev: .2 }).ball(.8, DARK, { p: [0, 0, 0] }).mesh(mat);
-    const lo = new Kit().box(.8, 1, k.B * .92, H, { ...P, p: [0, 0, k.B * .48], bev: .2 }).box(1.05, 1.2, k.B * .45, paint, { ...P, p: [0, -.08, k.B * .4], bev: .25 }).ball(.85, STEEL).ring(.75, .12, glow, { ...L, r: [0, X, 0] }).mesh(mat);
+    const lo = new Kit().box(.8, 1, k.B * .98, H, { ...P, p: [0, 0, k.B * .5], bev: .2 }).ball(.62, STEEL, { p: [0, 0, k.B * .99] }).box(1.05, 1.2, k.B * .45, paint, { ...P, p: [0, -.08, k.B * .4], bev: .25 }).ball(.85, STEEL).ring(.75, .12, glow, { ...L, r: [0, X, 0] }).mesh(mat);
     const ft = new Kit().cyl(.7, 1.35, .8, H, { ...P, p: [0, .4, 0], seg: 8 }).box(.8, .4, 1.6, DARK, { p: [0, .2, -1.2] }).box(.8, .4, 1.6, DARK, { p: [1, .2, .7], r: [0, 2.1, 0] }).box(.8, .4, 1.6, DARK, { p: [-1, .2, .7], r: [0, -2.1, 0] }).mesh(mat);
     legs.push({ x, z, i: legs.length, up, lo, ft, foot: v3(), from: v3(), to: v3(), t: 1 });
   }

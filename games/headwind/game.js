@@ -1,5 +1,6 @@
 // Player, guns, missions, screens and the main loop.
-import { THREE, fx, v3, U, scene, camera, composer, renderer, grade, quality, resize, adapt, followSun, wind, clamp, rnd, pick, damp, angDiff, sparks, burst, puff, boom, tracer, ring, flash, updateFx, clearFx, audio, touch } from './engine.js';
+import * as eng from './engine.js';
+import { THREE, fx, warm, adaptReset, v3, U, scene, camera, composer, renderer, grade, quality, resize, adapt, followSun, wind, clamp, rnd, pick, damp, angDiff, sparks, burst, puff, boom, tracer, ring, flash, updateFx, clearFx, audio, touch } from './engine.js';
 import { makeFighter, poseFighter, makeGun, makeBlade, makeGunship, Cape, GUNCOL, KINDS } from './models.js';
 import { rooftops, plains, train, storm } from './maps.js';
 import { G, kick, groundAt, rayWorld, rayMachines, rayFoes, moveBody, reflect, missile, clearShots, updateShots, threat, Fighter, Drone, Kestrel, Mech, Gunship, Carrier, Ally } from './actors.js';
@@ -18,7 +19,8 @@ const base = JSON.parse(JSON.stringify(save));
 try { if (!TEST) Object.assign(save, JSON.parse(localStorage.getItem('headwind') || '{}')); } catch (e) { }
 save.own = { ...base.own, ...save.own }; save.fit = { ...base.fit, ...save.fit }; if (!KINDS[save.fit.kind]) save.fit = base.fit; if (!save.name) save.name = 'Raider ' + Math.floor(rnd(10, 99));
 const store = () => { try { localStorage.setItem('headwind', JSON.stringify(save)); } catch (e) { } };
-if (save.quality !== null) quality.level = save.quality;
+if (save.quality !== null) quality.level = save.quality; if (save.auto) { quality.ratio = clamp(+save.auto[0] || 1, .55, 1); if (save.quality === null) quality.level = clamp(save.auto[1] | 0, 0, 3); }
+quality.saved = () => { save.auto = [quality.ratio, quality.level]; store(); };
 audio.on = save.sound;
 
 // ---------- guns ----------
@@ -401,7 +403,8 @@ function load(i, menu) {
   document.body.classList.toggle('fly', !!G.map.fly); document.body.classList.toggle('raid', !!G.raid); drawGuns();
 }
 const show = s => { state = s; document.body.dataset.s = s; if (s !== 'menu') camera.clearViewOffset(); };
-const fade = f => { $('fade').className = 'on'; setTimeout(() => { f(); requestAnimationFrame(() => requestAnimationFrame(() => $('fade').className = '')); }, 260); };
+let warming = 0;
+const fade = f => { $('fade').className = 'on'; const slow = setTimeout(() => { $('fade').dataset.w = 'Loading...'; }, 900); setTimeout(async () => { f(); if (!TEST) { warming++; try { camera.updateMatrixWorld(); await warm(); } finally { warming--; } } clearTimeout(slow); requestAnimationFrame(() => requestAnimationFrame(() => { $('fade').className = ''; delete $('fade').dataset.w; })); }, 260); };
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const TABS = { story: 'Story', raid: 'Raid', war: 'Big battle', garage: 'Garage', endless: 'Endless roof' };
 const PRICE = { drover: 400, monolith: 1200, rack: 350, arc: 500, dome: 200, emp: 250 }, GEAR = { medgel: 'Medgel', dome: 'Barrier dome', emp: 'EMP pulse' }, up = n => 150 * (n + 1);
@@ -466,7 +469,7 @@ function end(ok, text) {
 $('list').onclick = e => { const b = e.target.closest('[data-t]'); if (b) setTab(b.dataset.t); };
 $('againB').onclick = $('againB2').onclick = play; $('pauseB').onclick = pause; $('resB').onclick = resume; $('menuB').onclick = $('menuB2').onclick = menu; $('nextB').onclick = () => { sel = ix(STORY[STORY.indexOf(MISSIONS[sel].id) + 1]); delete ckpt[MISSIONS[sel].id]; delete seenIntro[MISSIONS[sel].id]; play(); };
 const sync = () => { $('fxB').textContent = 'Effects: ' + (fx.calm ? 'calm' : 'full'); $('sndB').textContent = 'Sound: ' + (save.sound ? 'on' : 'off'); $('qB').textContent = 'Graphics: ' + ['light', 'medium', 'high', 'ultra'][quality.level]; $('sens').value = save.sens; };
-$('fxB').onclick = () => { save.full = fx.calm; fx.set(!fx.calm); store(); sync(); }; $('sndB').onclick = () => { save.sound = !save.sound; audio.set(save.sound); store(); sync(); }; $('qB').onclick = () => { quality.level = save.quality = (quality.level + 1) % 4; quality.ratio = 1; resize(); store(); sync(); }; $('sens').oninput = e => { save.sens = +e.target.value; store(); };
+$('fxB').onclick = () => { save.full = fx.calm; fx.set(!fx.calm); store(); sync(); }; $('sndB').onclick = () => { save.sound = !save.sound; audio.set(save.sound); store(); sync(); }; $('qB').onclick = () => { quality.level = save.quality = (quality.level + 1) % 4; quality.ratio = 1; save.auto = null; adaptReset(); resize(); store(); sync(); }; $('sens').oninput = e => { save.sens = +e.target.value; store(); };
 
 // ---------- HUD drawing ----------
 const mk = Array.from({ length: 12 }, () => { const e = document.createElement('div'); $('marks').append(e); return e; }), mapC = $('map').getContext('2d'); let mapT = 0;
@@ -527,7 +530,7 @@ function step(dt) {
   followSun(G.map.fly ? P.pos : t1.copy(P.pos).addScaledVector(state === 'menu' ? t2.set(0, 0, 0) : aimD, 9).setY(P.pos.y)); audio.update(state === 'menu' ? .2 : G.over ? .1 : ms.boss || G.raid?.call || G.raid?.war ? 1 : alive() > (G.raid ? 3 : 0) ? .7 : .3);
 }
 let last = 0;
-function frame(t) { requestAnimationFrame(frame); const real = (t - last) / 1000; if (last && state !== 'pause' && real < .3) adapt(real); last = t; step(clamp(real, .001, .05)); composer.render(); }
+function frame(t) { requestAnimationFrame(frame); if (warming) { last = 0; return; } const real = (t - last) / 1000; if (last && state !== 'pause' && real < .3) adapt(real); last = t; step(clamp(real, .001, .05)); composer.render(); }
 fx.set(!save.full); sync(); resize(); setTab(invited ? invited[0] === 'W' ? 'war' : 'raid' : 'story'); load(sel, true); drawMenu(); net.changed = () => { if (state === 'menu') drawMenu(); }; net.lost = () => { if (G.raid && state === 'play') say('Ines', 'Connection lost. You play on alone.'); }; net.init(); show('menu'); $('fade').className = ''; window.HWON = true; $('wait')?.remove();
-if (TEST) window.HW = { Fighter, threat, Npc, LOOK, startIntro: () => new Cine(STORYLINES[MISSIONS[sel].id].intro(ms), null, { yaw: G.player.yaw, pitch: 0 }), win: t => win(t), STORYLINES, ckpt, seenIntro, X, openDeploy, drop, openMap, closeMap, get dep() { return dep; }, get spots() { return dSpots; }, set pick(i) { dPick = dep.pick = i; }, net, save, online, setTab, choose, ix, play, get ask() { return ask; }, get code() { return code; }, G, inp, key, press, load, show, step, render: () => composer.render(), U, camera, THREE, MISSIONS, audio, drawMenu, get ms() { return ms; }, get state() { return state; } };
+if (TEST) window.HW = { eng, Fighter, threat, Npc, LOOK, startIntro: () => new Cine(STORYLINES[MISSIONS[sel].id].intro(ms), null, { yaw: G.player.yaw, pitch: 0 }), win: t => win(t), STORYLINES, ckpt, seenIntro, X, openDeploy, drop, openMap, closeMap, get dep() { return dep; }, get spots() { return dSpots; }, set pick(i) { dPick = dep.pick = i; }, net, save, online, setTab, choose, ix, play, get ask() { return ask; }, get code() { return code; }, G, inp, key, press, load, show, step, render: () => composer.render(), U, camera, THREE, MISSIONS, audio, drawMenu, get ms() { return ms; }, get state() { return state; } };
 else requestAnimationFrame(frame);
