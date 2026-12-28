@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T20:55",
+ "at": "2026-12-28T21:00",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -916,9 +916,34 @@
    "kind": "DREX app",
    "about": "A planet with 10,000 years of history, from one word.",
    "repo": "app"
+  },
+  {
+   "id": "code",
+   "wing": "D",
+   "name": "DREX Code",
+   "color": "#c9302a",
+   "state": "public",
+   "crew": "The DREX Code chat",
+   "at": "2026-12-28T20:46",
+   "did": "New in the app (v155): DREX's own coding language with 15 games made in it, sliders that change a game while it runs, an editor and a shell.",
+   "next": "Test typing, sound and speed on a real phone.",
+   "you": "Play Halls, the 3D maze, then change a number in the code.",
+   "url": "https://ferrelldremian.github.io/obsa/games/code.html",
+   "pics": [
+    "../games/covers/code.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "A coding language of its own, with 15 games to play and change.",
+   "repo": "app"
   }
  ],
  "log": [
+  [
+   "2026-12-28T20:46",
+   "code",
+   "DREX Code is in the app"
+  ],
   [
    "2026-12-28T20:41",
    "planet",
