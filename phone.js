@@ -96,6 +96,8 @@ const Phone = (() => {
     if (gm[2] || rc) return `${esc(String(body).replace(/:?\s*https?:\S+/, ""))}<button class="joinww" data-src="${gm[2] ? `games/${gm[1]}.html?room=${gm[2]}` : `game.html?race=${rc[1]}`}">🎮 JOIN GAME</button>`;
     const cg = String(body).match(/games\/code\.html#(play=[a-z]{2,20}|g=[01][A-Za-z0-9_-]{4,900})(?![A-Za-z0-9_=-])/);
     if (cg) return `${esc(String(body).replace(/:?\s*https?:\S+/, ""))}<button class="joinww" data-src="games/code.html#${cg[1]}">🎮 PLAY</button>`;
+    const sg = String(body).match(/games\/street\.html#(t=[\w-]{12,1500}&b=\d{3,6}&l=[1-5]&n=[\w%.,'-]{0,400})/);   // a dare from My Street GP
+    if (sg) return `${esc(String(body).replace(/:?\s*https?:\S+/, ""))}<button class="joinww" data-src="games/street.html#${sg[1]}">🎮 RACE</button>`;
     return g ? `<span class="gift"><span class="ge">${g[1]}</span><b>${esc(g[0])}</b><small>GIFT FROM COVE MART</small></span>` : esc(body); };   // GTA VI style keeps these in a dock at the bottom
   const SKINS = [["tank", "Tank Team", "Bright, chunky and cartoony"], ["gta6", "GTA VI", "Vice City glass, sunset wallpaper"], ["gta5", "GTA V", "The classic DREX phone"]];
   let el, depth = 0, sel = -1, ac = null, lastHash = location.hash;
@@ -1258,6 +1260,7 @@ const Phone = (() => {
   // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
+    { id: "street", name: "My Street GP", c: "#0a6b3c", d: "3D! Pick any place in the world and race its real streets", at: "2026-12-29", k: "cars race map real world friends", s: b => b + (b === 1 ? " TRACK WON" : " TRACKS WON") },
     { id: "getaway", name: "Getaway", c: "#1d2f6f", d: "3D police chase. Bank the cash, or drive on and risk it all", at: "2026-12-28", k: "cars race action", s: b => "$" + b.toLocaleString("en") },
     { id: "bosses", name: "100 Bosses", c: "#8f2458", d: "A new boss every few seconds. How many can you beat?", at: "2026-12-28", k: "quick action", s: b => b + (b === 1 ? " BOSS" : " BOSSES") },
     { id: "king", name: "King of the Mountain", c: "#2f6f8f", d: "Bump 29 cars off a mountain that is falling apart", at: "2026-12-28", k: "cars action quick" },
@@ -1509,7 +1512,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 171;
+  const APP_V = 172;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
