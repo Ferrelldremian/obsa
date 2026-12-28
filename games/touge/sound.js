@@ -1,10 +1,11 @@
-// All sound is made live: engine, turbo, tyres, wind, rails, rain and insects. No recordings, no music.
+// All sound is made live: engine, turbo, tyres, wind, rails, rain and insects. No recordings.
 import { clamp } from './track.js';
 import { CARS } from './physics.js';
+import { Music } from './music.js';
 export class Sound {
   constructor() { this.on = true; }
   start() {
-    if (this.c) { this.c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.c = new A(); this.out = c.createGain(); this.out.gain.value = 0; const cmp = c.createDynamicsCompressor(); this.out.connect(cmp); cmp.connect(c.destination);
+    if (this.c) { this.c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.c = new A(); this.out = c.createGain(); this.out.gain.value = 0; const cmp = c.createDynamicsCompressor(); this.out.connect(cmp); cmp.connect(c.destination); this.cmp = cmp;
     const len = c.sampleRate * 2, b = this.noise = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     // engine: a waveform with the uneven firing pulses of a real one, pushed through a soft clip and a filter that opens with the gas
     const wave = amps => { const n = amps.length, re = new Float32Array(n), im = new Float32Array(n); amps.forEach((a, i) => { re[i] = a * Math.cos(i * 1.7); im[i] = a * Math.sin(i * 1.7); }); return c.createPeriodicWave(re, im); };
@@ -16,7 +17,7 @@ export class Sound {
     this.sq = G(0); this.s1 = F('bandpass', 900, 9); this.s2 = F('bandpass', 1500, 12); const n2 = N(); n2.connect(this.s1); n2.connect(this.s2); this.s1.connect(this.sq); this.s2.connect(this.sq); this.sq.connect(this.out); this.rg = G(0); this.rf = F('bandpass', 420, .6); N(.7).connect(this.rf); this.rf.connect(this.rg); this.rg.connect(this.out);
     this.tu = c.createOscillator(); this.tg = G(0); this.tu.type = 'sine'; this.tu.connect(this.tg); this.tg.connect(this.out); this.tu.start(); this.wg = G(0); const wf = F('lowpass', 500); N(.5).connect(wf); wf.connect(this.wg); this.wg.connect(this.out);
     this.scr = G(0); const sf = F('highpass', 2400), sp = F('peaking', 3600, 4); sp.gain.value = 14; N(1.3).connect(sf); sf.connect(sp); sp.connect(this.scr); this.scr.connect(this.out); this.amb = G(0); this.af = F('bandpass', 4300, 14); N().connect(this.af); this.af.connect(this.amb); this.amb.connect(this.out); this.rn = G(0); const rf = F('highpass', 1200, .4); N().connect(rf); rf.connect(this.rn); this.rn.connect(this.out);
-    this.lfo = 0; this.boost = 0;
+    this.lfo = 0; this.boost = 0; this.music = new Music(c, cmp, b);
   }
   car(id) { this.kind = CARS[id].snd; this.div = { four: 60, rotary: 52, six: 40, v8: 74, kei: 74 }[this.kind]; if (this.c) { this.o1.setPeriodicWave(this.waves[this.kind]); this.o2.setPeriodicWave(this.waves[this.kind]); this.set = id; } }
   update(dt, p, on, time) { if (!this.c) return; const t = this.c.currentTime, to = (a, v, k = .04) => a.setTargetAtTime(v, t, k); to(this.out.gain, this.on ? on ? .8 : .22 : 0, .12); if (!p) return; if (this.set !== p.id) this.car(p.id);

@@ -1,0 +1,33 @@
+// Original phonk, played live by the page: drums, a sliding bass, a cowbell tune and a dark chord. No recordings.
+const M = [0, 2, 3, 5, 7, 8, 10], note = (root, d) => root * 2 ** ((M[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7)) / 12), _ = null;
+// 16 steps a bar, four bars. bell: steps of the minor scale. bass: same, one number per hit.
+export const SONGS = {
+  kurosugi: { bpm: 142, root: 46.25, bell: [[0, _, 0, _, 3, _, 2, 0, _, _, 0, _, 4, _, 3, _], [0, _, 0, _, 3, _, 2, 0, _, _, -1, _, -2, _, -1, _], [0, _, 0, _, 5, _, 4, 2, _, _, 2, _, 4, _, 3, _], [2, _, 0, _, -1, _, 0, _, _, _, 4, 4, 3, _, 2, _]], bass: [[0, _, _, _, _, _, 0, _, _, _, 0, _, _, _, _, _], [0, _, _, _, _, _, 0, _, _, _, -2, _, _, _, -1, _], [-2, _, _, _, _, _, -2, _, _, _, -2, _, _, _, _, _], [-3, _, _, _, _, _, -3, _, _, _, -1, _, _, _, _, _]], chord: [0, 0, -2, -3] },
+  momiji: { bpm: 134, root: 51.91, bell: [[4, _, _, 4, _, _, 3, _, 2, _, _, 2, _, _, 0, _], [4, _, _, 4, _, _, 5, _, 4, _, _, 2, _, _, 3, _], [2, _, _, 2, _, _, 1, _, 0, _, _, 0, _, _, -1, _], [0, _, _, 2, _, _, 4, _, 3, _, 2, _, 0, _, -1, _]], bass: [[0, _, _, 0, _, _, _, _, _, _, 0, _, _, _, 0, _], [-2, _, _, -2, _, _, _, _, _, _, -2, _, _, _, _, _], [-4, _, _, -4, _, _, _, _, _, _, -4, _, _, _, -3, _], [-3, _, _, -3, _, _, _, _, _, _, -1, _, _, _, _, _]], chord: [0, -2, -4, -3] },
+  hanamine: { bpm: 150, root: 55, bell: [[0, 0, _, 2, _, _, 4, _, 0, 0, _, 2, _, _, 5, _], [0, 0, _, 2, _, _, 4, _, 3, 3, _, 2, _, _, 1, _], [-1, -1, _, 1, _, _, 3, _, -1, -1, _, 1, _, _, 4, _], [0, _, 2, _, 4, _, 5, _, 7, _, 5, _, 4, _, 2, _]], bass: [[0, _, _, _, 0, _, _, _, _, _, 0, _, _, 0, _, _], [0, _, _, _, 0, _, _, _, 3, _, _, _, 1, _, _, _], [-1, _, _, _, -1, _, _, _, _, _, -1, _, _, -1, _, _], [-2, _, _, _, -2, _, _, _, 0, _, _, _, _, _, _, _]], chord: [0, 0, -1, -2] },
+  yukigami: { bpm: 138, root: 43.65, bell: [[7, _, _, _, 4, _, _, _, 5, _, 4, _, 2, _, _, _], [7, _, _, _, 4, _, _, _, 3, _, 2, _, 0, _, _, _], [5, _, _, _, 2, _, _, _, 4, _, 2, _, 1, _, _, _], [0, _, 2, _, 3, _, 2, _, 0, _, -1, _, -1, 0, _, _]], bass: [[0, _, _, _, _, _, _, 0, _, _, 0, _, _, _, _, _], [3, _, _, _, _, _, _, 3, _, _, 0, _, _, _, _, _], [-2, _, _, _, _, _, _, -2, _, _, -2, _, _, _, _, _], [-3, _, _, _, _, _, _, -3, _, _, -1, _, -1, _, _, _]], chord: [0, 3, -2, -3] },
+};
+const KICK = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0], CLAP = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0];
+
+export class Music {
+  constructor(c, out, noise) {
+    this.c = c; this.noise = noise; const G = v => { const g = c.createGain(); g.gain.value = v; return g; }, F = (t, f, q = 1) => { const x = c.createBiquadFilter(); x.type = t; x.frequency.value = f; x.Q.value = q; return x; };
+    this.bus = G(0); this.lp = F('lowpass', 900, .7); this.bus.connect(this.lp); this.lp.connect(out); const sh = c.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) cv[i] = Math.tanh((i / 512 - 1) * 2.2) * .9; sh.curve = cv; this.dirt = G(1); this.dirt.connect(sh); sh.connect(this.bus);
+    this.bell = G(.5); this.bell.connect(this.bus); const d = c.createDelay(1), fb = G(.32), wet = G(.3); this.echo = d; this.bell.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(this.bus); this.top = G(.6); this.top.connect(this.bus); this.pad = G(.5); this.pad.connect(this.bus); this.step = 0; this.t = 0; this.song = SONGS.kurosugi; this.mood = 0;
+  }
+  play(id) { const s = SONGS[id] || SONGS.kurosugi; if (this.song === s && this.t) return; this.song = s; this.step = 0; this.t = this.c.currentTime + .08; this.echo.delayTime.value = 60 / s.bpm * .75; }
+  // racing: full sound. In menus it plays as if from the next car park.
+  set(on, race, heat) { const t = this.c.currentTime; this.bus.gain.setTargetAtTime(on ? race ? .5 : .3 : 0, t, .25); this.lp.frequency.setTargetAtTime(race ? 5200 + heat * 9000 : 650, t, .3); this.bell.gain.setTargetAtTime(race ? .4 + heat * .22 : .5, t, .3); this.on = on; }
+  tick(ahead = .22) { if (!this.on) { this.t = 0; return; } const c = this.c; if (!this.t || this.t < c.currentTime - .4) this.t = c.currentTime + .05; const len = 15 / this.song.bpm; while (this.t < c.currentTime + ahead) { this.hit(this.step, this.t + (this.step & 1 ? len * .12 : 0), len); this.t += len; this.step = (this.step + 1) % 128; } }
+  tone(type, f, t, a, d, to, f2) { const c = this.c, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d * .6); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + .004); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(to); o.start(t); o.stop(t + d + .02); }
+  hiss(t, a, d, f, type, to) { const c = this.c, s = c.createBufferSource(), g = c.createGain(), q = c.createBiquadFilter(); s.buffer = this.noise; q.type = type; q.frequency.value = f; q.Q.value = .8; g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(q); q.connect(g); g.connect(to); s.start(t, (this.step * .137) % 1.5); s.stop(t + d + .02); }
+  hit(n, t, len) {
+    const s = this.song, bar = (n >> 4) & 3, i = n & 15, late = n >= 64, b = s.bell[bar][i], w = s.bass[bar][i];
+    if (KICK[i] || (late && bar === 3 && i === 13)) this.tone('sine', 165, t, 1, .3, this.dirt, 41);
+    if (CLAP[i]) { this.hiss(t, .75, .17, 1700, 'bandpass', this.top); this.hiss(t + .013, .4, .1, 1200, 'bandpass', this.top); }
+    if (!(i & 1) || (late && bar & 1 && i > 11)) this.hiss(t, i & 2 ? .3 : .17, i === 14 ? .16 : .045, 8200, 'highpass', this.top);
+    if (w !== _) { const f = note(s.root, w); this.tone('sine', f * 1.5, t, .95, len * 6.4, this.dirt, f); this.tone('triangle', f * 2, t, .22, len * 5, this.dirt, f * 2 * .995); }
+    if (b !== _) { const f = note(s.root * 8, b); this.tone('square', f, t, .2, .24, this.bell); this.tone('square', f * 1.483, t, .13, .17, this.bell); }
+    if (i === 0) for (const [d, u] of [[0, 0], [2, 7], [4, -6]]) { const c = this.c, o = c.createOscillator(), g = c.createGain(), q = c.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = note(s.root * 4, s.chord[bar] + d); o.detune.value = u; q.type = 'lowpass'; q.frequency.setValueAtTime(300, t); q.frequency.linearRampToValueAtTime(1100, t + len * 8); q.frequency.linearRampToValueAtTime(320, t + len * 16); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.075, t + len * 2); g.gain.setValueAtTime(.075, t + len * 13); g.gain.linearRampToValueAtTime(0, t + len * 16.5); o.connect(q); q.connect(g); g.connect(this.pad); o.start(t); o.stop(t + len * 17); }
+  }
+}

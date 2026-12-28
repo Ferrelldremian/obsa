@@ -122,6 +122,7 @@ export class Car {
     wx += (nx * j + tx * jt) * im; wz += (nz * j + tz * jt) * im; this.r += (rn * j * 0.6 + rt * jt) / this.Iz;
     this.vx = wx * n + wz * c; this.vy = wx * c - wz * n; return -vn;
   }
+  shove(dx, dz, dr) { const c = Math.cos(this.yaw), n = Math.sin(this.yaw); this.vx += dx * n + dz * c; this.vy += dx * c - dz * n; this.r += dr; }
   walls() {
     const T = this.T, s = this.s, c = Math.cos(this.yaw), n = Math.sin(this.yaw); let worst = 0; this.touch = 0;
     for (const [f, l] of [[0.47, 0.46], [0.47, -0.46], [-0.47, 0.46], [-0.47, -0.46]]) {
