@@ -1,0 +1,293 @@
+{
+ "at": 1798461079506,
+ "note": "What the posting tasks will post, for the DREX Dashboard and Titan (dash.js, stock()). Times are Malaysia time. Change this file when a posting task gets new videos, new times or is turned off. Never remove posted videos from a set: the app works out what is posted from the times and insta.json. Car Shorts are not listed here: they come from videos/shorts on main.",
+ "accounts": [
+  {
+   "name": "vaultbreakersroblox",
+   "on": "Instagram",
+   "what": "game Reel",
+   "sets": [
+    {
+     "name": "Quiz Reels",
+     "slots": [
+      {
+       "t": [
+        "15:39",
+        "21:39"
+       ],
+       "from": "2026-12-27",
+       "to": "2026-12-31"
+      }
+     ],
+     "items": [
+      {
+       "title": "Which robot would you build?",
+       "game": "Magnet for Robots"
+      },
+      {
+       "title": "Only 1 is worth 150,000 gold",
+       "game": "Dig to the Vault"
+      },
+      {
+       "title": "Which car are you?",
+       "game": "FD's Game"
+      },
+      {
+       "title": "The giant is waking up. Bush or run?",
+       "game": "Sleeping Giant"
+      },
+      {
+       "title": "7 weapons. Pick one",
+       "game": "Battles"
+      },
+      {
+       "title": "Which wave beats you?",
+       "game": "Boss for a Day"
+      },
+      {
+       "title": "10 seconds left. One more chest or run?",
+       "game": "Vaultbreakers"
+      },
+      {
+       "title": "I rated the floors. Do you agree?",
+       "game": "One More Floor"
+      },
+      {
+       "title": "Which mode would you win?",
+       "game": "Cats vs Dogs"
+      },
+      {
+       "title": "6 bosses. Who beats you?",
+       "game": "Skyhook"
+      }
+     ]
+    },
+    {
+     "name": "Three Reels a day",
+     "slots": [
+      {
+       "t": [
+        "12:11"
+       ],
+       "from": "2026-12-29"
+      },
+      {
+       "t": [
+        "15:39",
+        "21:39"
+       ],
+       "from": "2027-01-01",
+       "to": "2027-01-09"
+      }
+     ],
+     "items": [
+      {
+       "title": "Never dig straight down",
+       "game": "Dig to the Vault"
+      },
+      {
+       "title": "Can you find the Hunter?",
+       "game": "Vaultbreakers"
+      },
+      {
+       "title": "Our wizard only knows one spell",
+       "game": "Vaultbreakers"
+      },
+      {
+       "title": "Will it make it? Yes or no",
+       "game": "FD's Game"
+      },
+      {
+       "title": "100 days to break this Vault",
+       "game": "Dig to the Vault"
+      },
+      {
+       "title": "Follow the dragon egg",
+       "game": "Dig to the Vault"
+      },
+      {
+       "title": "This is not a treasure chest",
+       "game": "Vaultbreakers"
+      },
+      {
+       "title": "Which 2 robots did I mix?",
+       "game": "Magnet for Robots"
+      },
+      {
+       "title": "My drone and the most valuable thing",
+       "game": "Dig to the Vault"
+      },
+      {
+       "title": "Count the knights: 11, 13 or 15?",
+       "game": "Boss for a Day"
+      },
+      {
+       "title": "A painting of us in the vault",
+       "game": "Vaultbreakers"
+      },
+      {
+       "title": "1 hammer vs 10 blasters",
+       "game": "Battles"
+      },
+      {
+       "title": "The Hunter chased me for ten floors",
+       "game": "Vaultbreakers"
+      },
+      {
+       "title": "Guess the floor from one clue",
+       "game": "One More Floor"
+      },
+      {
+       "title": "Grandpa's rusty pickaxe",
+       "game": "Dig to the Vault"
+      },
+      {
+       "title": "How close would you go to a sleeping giant?",
+       "game": "Sleeping Giant"
+      },
+      {
+       "title": "This statue only moves when you look away",
+       "game": "Vaultbreakers"
+      },
+      {
+       "title": "Which pet are you?",
+       "game": "Cats vs Dogs"
+      },
+      {
+       "title": "He ran away from every fight",
+       "game": "Vaultbreakers"
+      },
+      {
+       "title": "How brave are you? Level 1 to 5",
+       "game": "Skyhook"
+      },
+      {
+       "title": "The door nobody could open for 100 years",
+       "game": "Vaultbreakers"
+      },
+      {
+       "title": "Nobody remembered my birthday",
+       "game": "Vaultbreakers"
+      }
+     ]
+    },
+    {
+     "name": "Trailers",
+     "slots": [
+      {
+       "t": [
+        "19:26"
+       ],
+       "from": "2027-01-08",
+       "to": "2027-01-20"
+      }
+     ],
+     "items": [
+      {
+       "title": "Trailer: Brain or eyeballs?",
+       "game": "Monster Hotel"
+      },
+      {
+       "title": "Trailer: I need the toilet…",
+       "game": "Rocket Toilet"
+      },
+      {
+       "title": "Trailer: My pet is tiny… for now",
+       "game": "My Pet Black Hole"
+      },
+      {
+       "title": "Trailer: The boss is coming",
+       "game": "Look Busy!"
+      },
+      {
+       "title": "Trailer: How far could you carry this cake?",
+       "game": "Don't Drop the Cake"
+      },
+      {
+       "title": "Trailer: The bugs want your cake",
+       "game": "Kitchen Defence"
+      },
+      {
+       "title": "Trailer: 10 on one pizza",
+       "game": "Last Slice"
+      },
+      {
+       "title": "Trailer: Which hole is yours?",
+       "game": "Wall Panic!"
+      },
+      {
+       "title": "Trailer: The storm is coming",
+       "game": "Storm Train"
+      },
+      {
+       "title": "Trailer: Don't let them cut your line",
+       "game": "Colour Clash"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ferrelldremian",
+   "on": "Instagram",
+   "what": "car Short",
+   "done": "posted.txt",
+   "slots": [
+    {
+     "t": [
+      "09:43",
+      "12:43",
+      "17:43"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "FerrellDremian",
+   "on": "YouTube",
+   "what": "car Short",
+   "done": "posted_first_yt.txt",
+   "skip": [
+    "evo3_01.mp4"
+   ],
+   "slots": [
+    {
+     "t": [
+      "17:43"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "MK2-D.R.E.X",
+   "on": "YouTube",
+   "what": "car Short",
+   "done": "posted_second_yt.txt",
+   "skip": [
+    "evo3_01.mp4"
+   ],
+   "copies": "posted_first_yt.txt",
+   "slots": [
+    {
+     "t": [
+      "17:43"
+     ]
+    }
+   ]
+  }
+ ],
+ "held": [
+  {
+   "title": "Your number is how deep you dig",
+   "game": "Dig to the Vault",
+   "on": "YouTube",
+   "why": "Long film, 3 min 36 s. Waiting for your yes."
+  },
+  {
+   "title": "Trailer: Cart Crash",
+   "game": "Cart Crash",
+   "on": "Instagram",
+   "why": "Waits until the game is public."
+  }
+ ]
+}
