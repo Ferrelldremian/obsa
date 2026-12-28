@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T21:21",
+ "at": "2026-12-28T21:45",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -988,9 +988,134 @@
    "kind": "DREX app",
    "about": "A coding language of its own, with 15 games to play and change.",
    "repo": "app"
+  },
+  {
+   "id": "igcse",
+   "wing": "D",
+   "name": "IGCSE",
+   "color": "#3730a3",
+   "state": "public",
+   "crew": "The IGCSE chat",
+   "at": "2026-12-28T21:45",
+   "did": "New app (v169): notes, endless easy and hard questions with working, written questions and timed papers.",
+   "next": "Fix any question that looks wrong.",
+   "you": "Add your exam dates and practise 20 questions a day.",
+   "url": "https://ferrelldremian.github.io/obsa/games/igcse.html",
+   "pics": [
+    "../games/covers/igcse.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Endless practice for four subjects.",
+   "repo": "app"
+  },
+  {
+   "id": "carday",
+   "wing": "D",
+   "name": "Car of the Day",
+   "color": "#d9a400",
+   "state": "public",
+   "crew": "The IGCSE chat",
+   "at": "2026-12-28T21:45",
+   "did": "New in the app (v169): 86 cars, a new one every day and endless runs.",
+   "next": "Add more cars.",
+   "you": "Say which cars are missing.",
+   "url": "https://ferrelldremian.github.io/obsa/games/carday.html",
+   "pics": [
+    "../games/covers/carday.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Guess the car from a tiny piece.",
+   "repo": "app"
+  },
+  {
+   "id": "dare",
+   "wing": "D",
+   "name": "Photo Dare",
+   "color": "#e0482a",
+   "state": "public",
+   "crew": "The IGCSE chat",
+   "at": "2026-12-28T21:45",
+   "did": "New in the app (v169): a dare every day, and rooms for up to 8 friends.",
+   "next": "Test a room with real phones.",
+   "you": "Play one round with a friend.",
+   "url": "https://ferrelldremian.github.io/obsa/games/dare.html",
+   "pics": [
+    "../games/covers/dare.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "The same dare for everyone.",
+   "repo": "app"
+  },
+  {
+   "id": "pads",
+   "wing": "D",
+   "name": "Soundboard",
+   "color": "#454c50",
+   "state": "public",
+   "crew": "The IGCSE chat",
+   "at": "2026-12-28T21:45",
+   "did": "New in the app (v169): record sounds, loop them, or copy the pattern.",
+   "next": "Check recording on a real phone.",
+   "you": "Record a sound and say how it comes out.",
+   "url": "https://ferrelldremian.github.io/obsa/games/pads.html",
+   "pics": [
+    "../games/covers/pads.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Your own sounds on nine pads.",
+   "repo": "app"
+  },
+  {
+   "id": "capsule",
+   "wing": "D",
+   "name": "Time Capsule",
+   "color": "#6b3f27",
+   "state": "public",
+   "crew": "The IGCSE chat",
+   "at": "2026-12-28T21:45",
+   "did": "New in the app (v169): messages, photos, voice and guesses, locked until a day you pick.",
+   "next": "Check it on the first real opening day.",
+   "you": "Bury one for New Year.",
+   "url": "https://ferrelldremian.github.io/obsa/games/capsule.html",
+   "pics": [
+    "../games/covers/capsule.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Bury it now, dig it up later.",
+   "repo": "app"
+  },
+  {
+   "id": "wrapped",
+   "wing": "D",
+   "name": "DREX Wrapped",
+   "color": "#1d2bff",
+   "state": "public",
+   "crew": "The IGCSE chat",
+   "at": "2026-12-28T21:45",
+   "did": "New in the app (v169): your year in pages, and a card to post.",
+   "next": "Add more numbers as DREX collects them.",
+   "you": "Post your card before New Year.",
+   "url": "https://ferrelldremian.github.io/obsa/games/wrapped.html",
+   "pics": [
+    "../games/covers/wrapped.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Your year in DREX.",
+   "repo": "app"
   }
  ],
  "log": [
+  [
+   "2026-12-28T21:45",
+   "igcse",
+   "IGCSE and five new games are in the app"
+  ],
   [
    "2026-12-28T21:21",
    "code",
