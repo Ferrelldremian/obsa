@@ -1,0 +1,20 @@
+<!doctype html><!-- the cover, made of the games' own pictures: open at 960x600 and take a picture (saved as games/covers/code.webp, 480x300) -->
+<body style="margin:0;overflow:hidden;background:#e5382c"><iframe src="/games/code.html" style="position:absolute;left:-2000px;width:400px;height:700px"></iframe>
+<pre style="position:absolute;inset:0;margin:0;padding:14px 24px;font:600 31px/41px 'Red Hat Mono',monospace;color:#ff8a7d">every frame
+  if left
+    a -= steer
+  end
+  if right
+    a += steer
+  end
+  x += cos(a) * power
+  y += sin(a) * power
+  clear green
+  drawroad 38, white
+  drawcar
+  if tap
+    newrun
+  end</pre><script>
+const f = document.querySelector("iframe"); f.onload = () => setTimeout(() => { const w = f.contentWindow, d = w.drexCode; d.open("traffic");
+  for (const [n, x, y, z, r] of [["swarm", 20, 160, 350, -9], ["drift", 590, 160, 350, 9], ["halls", 255, 75, 450, 0]]) { const c = d.snap(n, w.DrexGames[n]), i = new Image(); i.src = c.toDataURL(); i.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${z}px;border-radius:44px;border:9px solid #fff;transform:rotate(${r}deg);box-shadow:0 14px 0 #7d1711`; document.body.append(i); } document.title = "ok"; }, 1500);
+</script>

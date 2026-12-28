@@ -31,3 +31,10 @@
 #phone .dash .dbtn { display:block; width:100%; margin-top:12px; min-height:46px; border:0; border-radius:13px; background:#7d1538; font-size:16px; font-weight:700; color:#fff; }
 #phone .dash .dc > .dseg { margin:10px 0 2px; } #phone .dash .dc > .dseg button { font-size:14px; }
 #phone .dash .dfoot { margin:2px 6px 0; font-size:13px; line-height:1.45; color:#b8aabd; }
+#phone .dash .dtabs button { font-size:14.5px; }
+#phone .dash .dsub { margin:14px 0 2px !important; font-size:14px !important; font-weight:700; color:#d9cdde !important; }
+#phone .dash .dl { display:flex; align-items:center; gap:10px; min-height:40px; padding:6px 0; border-bottom:1px solid #2d2033; font-size:15px; } #phone .dash .dl:last-child { border-bottom:0; } #phone .dash .dl .dot, #phone .dash .dg > .dot { margin:0; flex:none; }
+#phone .dash .dl > span { flex:1; min-width:0; letter-spacing:0; overflow-wrap:anywhere; } #phone .dash .dl b { font-weight:750; white-space:nowrap; } #phone .dash .dl em { min-width:52px; text-align:right; white-space:nowrap; }
+#phone .dash .dl.up { align-items:flex-start; padding:9px 0; } #phone .dash .dl.up .dot { margin-top:4px; } #phone .dash .dl.up small { display:block; font-size:13px; color:#b8aabd; } #phone .dash .dl time { width:72px; white-space:nowrap; font-size:14px; line-height:1.55; flex:none; font-variant-numeric:tabular-nums; color:#d9cdde; }
+#phone .dash .dleft { display:flex; align-items:center; gap:14px; margin:8px 0 2px; } #phone .dash .dleft b { font-size:42px; line-height:1.1; font-weight:800; letter-spacing:-.02em; } #phone .dash .dleft span { font-size:15px; line-height:1.4; color:#d9cdde; } #phone .dash .don { font-size:13px; color:#b8aabd; }
+#phone .dash .dq u { text-decoration:none; font-weight:750; color:#fff; } #phone .dash .dq.warn { color:#ffc27a; }

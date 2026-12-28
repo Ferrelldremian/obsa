@@ -1,0 +1,1049 @@
+{
+ "at": "2026-12-28T21:10",
+ "posters": [
+  [
+   "../games/office/pics/headwind-1.webp",
+   "headwind"
+  ],
+  [
+   "../pics/games/mg-2.webp",
+   "magnet"
+  ]
+ ],
+ "wings": [
+  {
+   "id": "A",
+   "name": "Big games",
+   "color": "#d0212b"
+  },
+  {
+   "id": "B",
+   "name": "Small games",
+   "color": "#1d5fd1"
+  },
+  {
+   "id": "C",
+   "name": "Party games and more",
+   "color": "#b8246f"
+  },
+  {
+   "id": "D",
+   "name": "Browser and new",
+   "color": "#0b7f7a"
+  }
+ ],
+ "games": [
+  {
+   "id": "vb-pc",
+   "wing": "A",
+   "name": "Vaultbreakers PC",
+   "color": "#a63a1e",
+   "state": "building",
+   "crew": "PC chat",
+   "at": "2026-12-28T00:50",
+   "did": "0.11 is built with two story missions, tested by script to the end. The third, One Night: Morning, is written but not compiled yet.",
+   "next": "Compile the third mission, run TestMission, then make version 0.12.",
+   "you": "Choose where to share it: itch.io or Google Drive.",
+   "url": "",
+   "pics": [
+    "../pics/games/ue-boss.webp",
+    "../pics/games/ue-lobby.webp"
+   ],
+   "dark": 1,
+   "kind": "Unreal, PC",
+   "about": "Slow, heavy dungeon raids in Unreal.",
+   "repo": ""
+  },
+  {
+   "id": "vb",
+   "wing": "A",
+   "name": "Vaultbreakers",
+   "color": "#4338ca",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-24T16:13",
+   "did": "Fixed the player script that did not start, so menus and dungeons work again. Hall light is softer.",
+   "next": "Play one raid in real Roblox with a second person.",
+   "you": "",
+   "url": "https://www.roblox.com/games/98578764390774",
+   "pics": [
+    "../pics/games/vb-key.webp",
+    "../pics/games/vb-fight.webp"
+   ],
+   "dark": 1,
+   "kind": "Roblox",
+   "about": "Grab the gold and get out alive.",
+   "repo": "roblox"
+  },
+  {
+   "id": "dig",
+   "wing": "A",
+   "name": "Dig to the Vault",
+   "color": "#d97706",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-24T16:23",
+   "did": "Bright new look, quests, miner ranks, a free chest every 10 minutes and auto dig.",
+   "next": "Make the 5 paid items (developer products) on the PC.",
+   "you": "",
+   "url": "https://www.roblox.com/games/107112033949597",
+   "pics": [
+    "../pics/games/dig-vault.webp",
+    "../pics/games/dig-gold.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Dig 500 m down and break the Vault together.",
+   "repo": "roblox"
+  },
+  {
+   "id": "battles",
+   "wing": "A",
+   "name": "Battles",
+   "color": "#c2410c",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-24T15:50",
+   "did": "Clearer timer. Three bot modes work with one player, so nobody waits alone.",
+   "next": "Play the bot modes in real Roblox. They were tested outside it only.",
+   "you": "",
+   "url": "https://www.roblox.com/games/99513036756871",
+   "pics": [
+    "../pics/games/bt-1.webp",
+    "../pics/games/bt-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "A random weapon and an ability for everyone.",
+   "repo": "roblox"
+  },
+  {
+   "id": "fds",
+   "wing": "A",
+   "name": "FD's Game",
+   "color": "#0e7490",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-24T15:50",
+   "did": "Removed a hidden backdoor from a free car model. Zombie Night and Star Hunt work alone.",
+   "next": "See if the zombies find their way round the real map.",
+   "you": "",
+   "url": "https://www.roblox.com/games/91559309335714",
+   "pics": [
+    "../pics/games/fd-1.webp",
+    "../pics/games/fd-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Spawn cars, weapons and buildings in a huge sandbox.",
+   "repo": "roblox"
+  },
+  {
+   "id": "cats",
+   "wing": "A",
+   "name": "Cats vs Dogs 1v1",
+   "color": "#0891b2",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-24T15:45",
+   "did": "12 modes, 19 weapons, 9 maps, ranks and daily quests. Every mode ran in Studio with a bot.",
+   "next": "Try the touch buttons on a real phone, and a match of two real players.",
+   "you": "Icon and thumbnail are still missing on Roblox.",
+   "url": "https://www.roblox.com/games/16836275959",
+   "pics": [
+    "../pics/games/cd-1.webp",
+    "../pics/games/cd-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "One against one, with a surprise chest on each side.",
+   "repo": "roblox"
+  },
+  {
+   "id": "skyhook",
+   "wing": "A",
+   "name": "Skyhook",
+   "color": "#9d3c8f",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-24T12:41",
+   "did": "A race every day: the same mission for everybody, with the five fastest on a list.",
+   "next": "Watch missions 1, 4, 5, 6, 7 and 8 in real Roblox. Only 2 and 3 were seen.",
+   "you": "Icon, thumbnail and genre are still missing on Roblox. The genre is your choice.",
+   "url": "https://www.roblox.com/games/124758117988603",
+   "pics": [
+    "../pics/games/sk-1.webp",
+    "../pics/games/sk-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "A courier with a grapple hook, 8 spy missions.",
+   "repo": "roblox"
+  },
+  {
+   "id": "magnet",
+   "wing": "A",
+   "name": "Magnet for Robots",
+   "color": "#e0457b",
+   "state": "public",
+   "crew": "Plans chat",
+   "at": "2026-12-26T17:34",
+   "did": "Version 27: gifts for playing 2, 5, 8 and 10 minutes. The last one pays for a Helper drone.",
+   "next": "Play 11 minutes as a new player and check all four gifts.",
+   "you": "Upload the store thumbnail.",
+   "url": "https://www.roblox.com/games/87002703389836",
+   "pics": [
+    "../pics/games/mg-2.webp",
+    "../pics/games/mg-3.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Fire a giant magnet at robots and put them to work.",
+   "repo": "roblox"
+  },
+  {
+   "id": "giant",
+   "wing": "B",
+   "name": "Shhh! Sleeping Giant",
+   "color": "#2f7d4f",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-25T17:38",
+   "did": "Got pets, levels, trophies, gifts, codes and music. The top bar now fits small phones.",
+   "next": "Look at the new menus in real Roblox. Nobody has seen them there yet.",
+   "you": "Icon, thumbnail and genre are still missing on Roblox. The genre is your choice.",
+   "url": "https://www.roblox.com/games/116234600808354",
+   "pics": [
+    "../pics/games/sg-1.webp",
+    "../pics/games/sg-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Steal the treasure while he sleeps.",
+   "repo": "roblox"
+  },
+  {
+   "id": "boss",
+   "wing": "B",
+   "name": "Boss for a Day",
+   "color": "#b3202c",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-25T17:38",
+   "did": "Got pets, levels, trophies, gifts, codes and music. The top bar now fits small phones.",
+   "next": "Look at the new menus in real Roblox. Nobody has seen them there yet.",
+   "you": "Icon, thumbnail and genre are still missing on Roblox. The genre is your choice.",
+   "url": "https://www.roblox.com/games/70901839166447",
+   "pics": [
+    "../pics/games/bd-1.webp",
+    "../pics/games/bd-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "This time you are the boss.",
+   "repo": "roblox"
+  },
+  {
+   "id": "floor",
+   "wing": "B",
+   "name": "One More Floor",
+   "color": "#2f6fdb",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-25T17:38",
+   "did": "Got pets, levels, trophies, gifts, codes and music. The top bar now fits small phones.",
+   "next": "Look at the new menus in real Roblox. Nobody has seen them there yet.",
+   "you": "Icon, thumbnail and genre are still missing on Roblox. The genre is your choice.",
+   "url": "https://www.roblox.com/games/106159369400273",
+   "pics": [
+    "../pics/games/of-1.webp",
+    "../pics/games/of-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Go up once more, or cash out now?",
+   "repo": "roblox"
+  },
+  {
+   "id": "slice",
+   "wing": "B",
+   "name": "Last Slice",
+   "color": "#d9551e",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-25T17:38",
+   "did": "Got pets, levels, trophies, gifts, codes and music. The top bar now fits small phones.",
+   "next": "Look at the new menus in real Roblox. Nobody has seen them there yet.",
+   "you": "Icon and thumbnail are still missing on Roblox.",
+   "url": "https://www.roblox.com/games/95426597060000",
+   "pics": [
+    "../pics/games/ls-1.webp",
+    "../pics/games/ls-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Last topping on the pizza wins.",
+   "repo": "roblox"
+  },
+  {
+   "id": "cake",
+   "wing": "B",
+   "name": "Don't Drop the Cake",
+   "color": "#e0659b",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-26T18:15",
+   "did": "Went public. Got pets, levels, trophies, gifts, codes and music. The top bar now fits small phones.",
+   "next": "Look at the new menus in real Roblox. Nobody has seen them there yet.",
+   "you": "Icon, thumbnail and genre are still missing on Roblox. The genre is your choice.",
+   "url": "https://www.roblox.com/games/77486284544470",
+   "pics": [
+    "../pics/games/dc-1.webp",
+    "../pics/games/dc-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Carry a wobbly cake to the glowing house.",
+   "repo": "roblox"
+  },
+  {
+   "id": "hole",
+   "wing": "B",
+   "name": "My Pet Black Hole",
+   "color": "#6b34c9",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-26T18:15",
+   "did": "Went public. Got pets, levels, trophies, gifts, codes and music. The top bar now fits small phones.",
+   "next": "Look at the new menus in real Roblox. Nobody has seen them there yet.",
+   "you": "Icon, thumbnail and genre are still missing on Roblox. The genre is your choice.",
+   "url": "https://www.roblox.com/games/122481930889179",
+   "pics": [
+    "../pics/games/bh-1.webp",
+    "../pics/games/bh-2.webp"
+   ],
+   "dark": 1,
+   "kind": "Roblox",
+   "about": "It eats socks. Then it eats the city.",
+   "repo": "roblox"
+  },
+  {
+   "id": "train",
+   "wing": "B",
+   "name": "Storm Train",
+   "color": "#35508f",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-25T17:38",
+   "did": "Got pets, levels, trophies, gifts, codes and music. The top bar now fits small phones.",
+   "next": "Look at the new menus in real Roblox. Nobody has seen them there yet.",
+   "you": "Icon and thumbnail are still missing on Roblox.",
+   "url": "https://www.roblox.com/games/124725146404734",
+   "pics": [
+    "../pics/games/st-1.webp",
+    "../pics/games/st-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Keep the train ahead of the storm.",
+   "repo": "roblox"
+  },
+  {
+   "id": "busy",
+   "wing": "B",
+   "name": "Look Busy!",
+   "color": "#2563eb",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-26T18:15",
+   "did": "Went public. Got pets, levels, trophies, gifts, codes and music. The top bar now fits small phones.",
+   "next": "Look at the new menus in real Roblox. Nobody has seen them there yet.",
+   "you": "Icon, thumbnail and genre are still missing on Roblox. The genre is your choice.",
+   "url": "https://www.roblox.com/games/90417317567944",
+   "pics": [
+    "../pics/games/lb-1.webp",
+    "../pics/games/lb-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Have fun at work. Don't let the boss see it.",
+   "repo": "roblox"
+  },
+  {
+   "id": "toilet",
+   "wing": "B",
+   "name": "Rocket Toilet",
+   "color": "#0284c7",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-26T18:15",
+   "did": "Went public. Got pets, levels, trophies, gifts, codes and music. The top bar now fits small phones.",
+   "next": "Look at the new menus in real Roblox. Nobody has seen them there yet.",
+   "you": "Icon, thumbnail and genre are still missing on Roblox. The genre is your choice.",
+   "url": "https://www.roblox.com/games/73634100090713",
+   "pics": [
+    "../pics/games/rt-1.webp",
+    "../pics/games/rt-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Fly a toilet to the Golden Throne.",
+   "repo": "roblox"
+  },
+  {
+   "id": "wall",
+   "wing": "B",
+   "name": "Wall Panic!",
+   "color": "#17a2a2",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-26T18:15",
+   "did": "Went public. Got pets, levels, trophies, gifts, codes and music. The top bar now fits small phones.",
+   "next": "Look at the new menus in real Roblox. Nobody has seen them there yet.",
+   "you": "Icon, thumbnail and genre are still missing on Roblox. The genre is your choice.",
+   "url": "https://www.roblox.com/games/108203283874571",
+   "pics": [
+    "../pics/games/wp-1.webp",
+    "../pics/games/wp-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Copy the pose before the wall hits you.",
+   "repo": "roblox"
+  },
+  {
+   "id": "kitchen",
+   "wing": "B",
+   "name": "Kitchen Defence",
+   "color": "#d6336c",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-25T17:38",
+   "did": "Got pets, levels, trophies, gifts, codes and music. The top bar now fits small phones.",
+   "next": "Look at the new menus in real Roblox. Nobody has seen them there yet.",
+   "you": "Icon and thumbnail are still missing on Roblox.",
+   "url": "https://www.roblox.com/games/105768732432349",
+   "pics": [
+    "../pics/games/kd-1.webp",
+    "../pics/games/kd-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Toasters and ketchup against hungry bugs.",
+   "repo": "roblox"
+  },
+  {
+   "id": "hotel",
+   "wing": "B",
+   "name": "Monster Hotel",
+   "color": "#7c3aed",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-25T17:38",
+   "did": "Got pets, levels, trophies, gifts, codes and music. The top bar now fits small phones.",
+   "next": "Look at the new menus in real Roblox. Nobody has seen them there yet.",
+   "you": "Icon and thumbnail are still missing on Roblox.",
+   "url": "https://www.roblox.com/games/92231816738350",
+   "pics": [
+    "../pics/games/mh-1.webp",
+    "../pics/games/mh-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Run a hotel for ghosts and dragons.",
+   "repo": "roblox"
+  },
+  {
+   "id": "clash",
+   "wing": "B",
+   "name": "Colour Clash",
+   "color": "#db2777",
+   "state": "public",
+   "crew": "Roblox chat",
+   "at": "2026-12-25T17:38",
+   "did": "Got pets, levels, trophies, gifts, codes and music. The top bar now fits small phones.",
+   "next": "Look at the new menus in real Roblox. Nobody has seen them there yet.",
+   "you": "Icon and thumbnail are still missing on Roblox.",
+   "url": "https://www.roblox.com/games/112663798052330",
+   "pics": [
+    "../pics/games/cc-1.webp",
+    "../pics/games/cc-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Draw a loop, and everything inside is yours.",
+   "repo": "roblox"
+  },
+  {
+   "id": "torches",
+   "wing": "C",
+   "name": "Torches Out",
+   "color": "#b4431b",
+   "state": "private",
+   "crew": "Roblox chat",
+   "at": "2026-12-24T16:28",
+   "did": "Built and on your account. Kept private until somebody has played it inside Roblox.",
+   "next": "PC chat: play a round in Studio, write the page text, then release it.",
+   "you": "",
+   "url": "https://www.roblox.com/games/132168439553619",
+   "pics": [
+    "../pics/games/to-1.webp",
+    "../pics/games/to-2.webp"
+   ],
+   "dark": 1,
+   "kind": "Roblox",
+   "about": "Light five runes while a hunter follows your torch.",
+   "repo": "roblox"
+  },
+  {
+   "id": "bluff",
+   "wing": "C",
+   "name": "Bluff Tavern",
+   "color": "#7c2d12",
+   "state": "private",
+   "crew": "Roblox chat",
+   "at": "2026-12-24T12:14",
+   "did": "Built. The dice game already works in the DREX app.",
+   "next": "Test it in Studio and put it on your account. No note says this was done.",
+   "you": "",
+   "url": "",
+   "pics": [
+    "../games/covers/dice.webp"
+   ],
+   "dark": 1,
+   "kind": "Roblox",
+   "about": "Hidden dice and big lies.",
+   "repo": "roblox"
+  },
+  {
+   "id": "thief",
+   "wing": "C",
+   "name": "Dragon Thieves!",
+   "color": "#b91c1c",
+   "state": "private",
+   "crew": "Roblox chat",
+   "at": "2026-12-26T17:18",
+   "did": "Tested in Studio by a script for about a minute, no errors. On your account, private.",
+   "next": "Set it to 8 players on the Creator Hub (it still allows 12). Add it to the GitHub key and the publish list.",
+   "you": "",
+   "url": "",
+   "pics": [
+    "../pics/games/dt-1.webp",
+    "../pics/games/dt-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Steal from the dragon. Don't wake it.",
+   "repo": "roblox"
+  },
+  {
+   "id": "pillow",
+   "wing": "C",
+   "name": "Pillow War!",
+   "color": "#e26aa5",
+   "state": "private",
+   "crew": "Roblox chat",
+   "at": "2026-12-26T17:18",
+   "did": "Tested in Studio by a script for about a minute, no errors. On your account, private.",
+   "next": "Add it to the GitHub key and the publish list.",
+   "you": "",
+   "url": "",
+   "pics": [
+    "../pics/games/pw-1.webp",
+    "../pics/games/pw-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Pink against Blue in a giant bedroom.",
+   "repo": "roblox"
+  },
+  {
+   "id": "slime",
+   "wing": "C",
+   "name": "Slime Rising!",
+   "color": "#3f8f2f",
+   "state": "private",
+   "crew": "Roblox chat",
+   "at": "2026-12-26T17:18",
+   "did": "Tested in Studio by a script for about a minute, no errors. On your account, private.",
+   "next": "Add it to the GitHub key and the publish list.",
+   "you": "",
+   "url": "",
+   "pics": [
+    "../pics/games/sr-1.webp",
+    "../pics/games/sr-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Climb! The slime is coming.",
+   "repo": "roblox"
+  },
+  {
+   "id": "spot",
+   "wing": "C",
+   "name": "Spot the Human!",
+   "color": "#64748b",
+   "state": "private",
+   "crew": "Roblox chat",
+   "at": "2026-12-25T17:45",
+   "did": "Tested in Studio by a script for about a minute, no errors. On your account, private.",
+   "next": "Add it to the GitHub key and the publish list.",
+   "you": "",
+   "url": "",
+   "pics": [
+    "../pics/games/sh-1.webp",
+    "../pics/games/sh-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Walk like a robot, or find who is faking.",
+   "repo": "roblox"
+  },
+  {
+   "id": "bomb",
+   "wing": "C",
+   "name": "Pass the Bomb!",
+   "color": "#c2410c",
+   "state": "private",
+   "crew": "Roblox chat",
+   "at": "2026-12-25T17:45",
+   "did": "Tested in Studio by a script for about a minute, no errors. On your account, private.",
+   "next": "Add it to the GitHub key and the publish list.",
+   "you": "",
+   "url": "",
+   "pics": [
+    "../pics/games/pb-1.webp",
+    "../pics/games/pb-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "You have it? Touch somebody, quick.",
+   "repo": "roblox"
+  },
+  {
+   "id": "sumo",
+   "wing": "C",
+   "name": "Hamster Sumo!",
+   "color": "#c98a2b",
+   "state": "private",
+   "crew": "Roblox chat",
+   "at": "2026-12-25T17:45",
+   "did": "Tested in Studio by a script for about a minute, no errors. On your account, private.",
+   "next": "Add it to the GitHub key and the publish list.",
+   "you": "",
+   "url": "",
+   "pics": [
+    "../pics/games/hs-1.webp",
+    "../pics/games/hs-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Bonk the other hamsters into the bath.",
+   "repo": "roblox"
+  },
+  {
+   "id": "disco",
+   "wing": "C",
+   "name": "Disco Drop!",
+   "color": "#a21caf",
+   "state": "private",
+   "crew": "Roblox chat",
+   "at": "2026-12-26T17:18",
+   "did": "Tested in Studio by a script for about a minute, no errors. On your account, private.",
+   "next": "Add it to the GitHub key and the publish list.",
+   "you": "",
+   "url": "",
+   "pics": [
+    "../pics/games/dd-1.webp",
+    "../pics/games/dd-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Stand on the right colour before the floor falls.",
+   "repo": "roblox"
+  },
+  {
+   "id": "goo",
+   "wing": "C",
+   "name": "Goo Tag!",
+   "color": "#4d9a2a",
+   "state": "private",
+   "crew": "Roblox chat",
+   "at": "2026-12-26T17:18",
+   "did": "Tested in Studio by a script for about a minute, no errors. On your account, private.",
+   "next": "Add it to the GitHub key and the publish list.",
+   "you": "",
+   "url": "",
+   "pics": [
+    "../pics/games/gt-1.webp",
+    "../pics/games/gt-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "One goo monster. Everybody it touches turns too.",
+   "repo": "roblox"
+  },
+  {
+   "id": "fish",
+   "wing": "C",
+   "name": "Sky Fishing",
+   "color": "#0ea5c6",
+   "state": "private",
+   "crew": "Roblox chat",
+   "at": "2026-12-26T17:18",
+   "did": "Tested in Studio by a script for about a minute, no errors. On your account, private.",
+   "next": "Add it to the GitHub key and the publish list.",
+   "you": "",
+   "url": "",
+   "pics": [
+    "../pics/games/sf-1.webp",
+    "../pics/games/sf-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "40 kinds of fish above the clouds.",
+   "repo": "roblox"
+  },
+  {
+   "id": "cart",
+   "wing": "C",
+   "name": "Cart Crash",
+   "color": "#e11d48",
+   "state": "private",
+   "crew": "Roblox chat",
+   "at": "2026-12-26T17:18",
+   "did": "Tested in Studio by a script for about a minute, no errors. On your account, private. Its trailer is ready.",
+   "next": "Add it to the GitHub key and the publish list.",
+   "you": "",
+   "url": "",
+   "pics": [
+    "../pics/games/cs-1.webp",
+    "../pics/games/cs-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Shopping carts racing down a hill.",
+   "repo": "roblox"
+  },
+  {
+   "id": "garden",
+   "wing": "C",
+   "name": "Giant Garden",
+   "color": "#4b8b1f",
+   "state": "private",
+   "crew": "Roblox chat",
+   "at": "2026-12-26T17:18",
+   "did": "Tested in Studio by a script for about a minute, no errors. On your account, private.",
+   "next": "Add it to the GitHub key and the publish list.",
+   "you": "",
+   "url": "",
+   "pics": [
+    "../pics/games/gg-1.webp",
+    "../pics/games/gg-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Roblox",
+   "about": "Grow the biggest vegetable in the world.",
+   "repo": "roblox"
+  },
+  {
+   "id": "headwind",
+   "wing": "D",
+   "name": "Headwind",
+   "color": "#c2661b",
+   "state": "public",
+   "crew": "Its own chat",
+   "at": "2026-12-28T21:05",
+   "did": "New in the DREX app (v157): a vault heist opens the story, big machines are solid so nobody gets stuck in them, and friends can join with an invite link.",
+   "next": "Play it on a real phone, and online with two real people.",
+   "you": "Play The vault job on your phone and say if it runs smoothly.",
+   "url": "https://ferrelldremian.github.io/obsa/games/headwind.html",
+   "pics": [
+    "../games/office/pics/headwind-1.webp",
+    "../games/office/pics/headwind-2.webp"
+   ],
+   "dark": 0,
+   "kind": "Browser",
+   "about": "Walking bases in a cyberpunk desert.",
+   "repo": ""
+  },
+  {
+   "id": "rally",
+   "wing": "D",
+   "name": "Snow Rally",
+   "color": "#c81e2b",
+   "state": "public",
+   "crew": "Its own chat",
+   "at": "2026-12-28T21:10",
+   "did": "Now in the DREX app (v158): Games > Solo, with a leaderboard for the best lap.",
+   "next": "Try it with the real G29, and check the force feedback.",
+   "you": "Say which bug you saw, and on which device.",
+   "url": "https://ferrelldremian.github.io/obsa/games/rally.html",
+   "pics": [
+    "../games/office/pics/rally-1.webp",
+    "../games/office/pics/rally-2.webp"
+   ],
+   "dark": 0,
+   "kind": "DREX app",
+   "about": "A 5 km snow loop for your steering wheel.",
+   "repo": "app"
+  },
+  {
+   "id": "barcode",
+   "wing": "D",
+   "name": "Barcode Beasts",
+   "color": "#7c3aed",
+   "state": "public",
+   "crew": "Its own chat",
+   "at": "2026-12-28T01:52",
+   "did": "New in the DREX app (v149): scan a barcode at home and a beast hatches from it.",
+   "next": "Test the camera and the sound on a real phone.",
+   "you": "Scan something in your kitchen and see if it works.",
+   "url": "https://ferrelldremian.github.io/obsa/games/barcode.html",
+   "pics": [
+    "../games/covers/barcode.webp"
+   ],
+   "dark": 0,
+   "kind": "DREX app",
+   "about": "The same barcode gives everybody the same beast.",
+   "repo": "app"
+  },
+  {
+   "id": "vault",
+   "wing": "D",
+   "name": "The World's Vault",
+   "color": "#9f1239",
+   "state": "public",
+   "crew": "Its own chat",
+   "at": "2026-12-28T21:10",
+   "did": "Now has a card in the DREX app (v158). The website is one million locks behind five doors.",
+   "next": "Until the shared counter is on, each visitor gets a practice vault of 3,000 locks.",
+   "you": "Run the file 020_vault.sql in Supabase, so the whole world shares one vault.",
+   "url": "https://ferrelldremian.github.io/obsa/vault/",
+   "pics": [
+    "../vault/share.jpg"
+   ],
+   "dark": 0,
+   "kind": "Website",
+   "about": "One giant vault that everybody opens together.",
+   "repo": "app",
+   "must": 1
+  },
+  {
+   "id": "bounty",
+   "wing": "D",
+   "name": "Bounty Below",
+   "color": "#0f766e",
+   "state": "story",
+   "crew": "Its own chat",
+   "at": "2026-12-27T17:03",
+   "did": "The full script is written: 43 episodes, five worlds. A trailer and a 44-scene story film are made. No code yet, as you asked.",
+   "next": "After your notes on the script: a build plan for the Roblox chat.",
+   "you": "Read the script and say what to change.",
+   "url": "",
+   "pics": [],
+   "dark": 1,
+   "kind": "Story",
+   "about": "Wash glasses, meet a god, win your brother back.",
+   "repo": ""
+  },
+  {
+   "id": "paper",
+   "wing": "D",
+   "name": "Paper Racers",
+   "color": "#1f3fa8",
+   "state": "public",
+   "crew": "The new games chat",
+   "at": "2026-12-28T14:15",
+   "did": "New in the app (v150): draw a car, its weapons and its shots, then race it and wreck it. Online rooms for up to 6.",
+   "next": "Test a race over the real internet, and the speed on a real phone.",
+   "you": "Draw a car and race a friend with a room code.",
+   "url": "https://ferrelldremian.github.io/obsa/games/paper.html",
+   "pics": [
+    "../games/covers/paper.webp"
+   ],
+   "dark": 0,
+   "kind": "DREX app",
+   "about": "Draw your car, then drive it to pieces.",
+   "repo": "app"
+  },
+  {
+   "id": "phonk",
+   "wing": "D",
+   "name": "House Phonk",
+   "color": "#8f2a4a",
+   "state": "public",
+   "crew": "The new games chat",
+   "at": "2026-12-28T14:15",
+   "did": "New in the app (v150): record four noises at home and play them as a phonk track. 6 tracks, and you can save the song.",
+   "next": "Check the sound by ear on a real phone.",
+   "you": "Record your four noises and say how the track sounds.",
+   "url": "https://ferrelldremian.github.io/obsa/games/phonk.html",
+   "pics": [
+    "../games/covers/phonk.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Your house as a phonk track.",
+   "repo": "app"
+  },
+  {
+   "id": "touge",
+   "wing": "D",
+   "name": "DREX Touge",
+   "color": "#0b4a9e",
+   "state": "public",
+   "crew": "Its own chat",
+   "at": "2026-12-28T21:10",
+   "did": "Now in the DREX app (v158): Games > Solo, with a leaderboard for drift points. 12 cars, 3 mountain roads, a real clutch.",
+   "next": "Check the speed on a real phone, and try a controller or the G29.",
+   "you": "Drive it on your phone and say if the lag is gone.",
+   "url": "https://ferrelldremian.github.io/obsa/games/touge.html",
+   "pics": [
+    "../games/office/pics/touge-1.webp",
+    "../games/office/pics/touge-2.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Drifting down Japanese mountain roads, seen from above.",
+   "repo": "app"
+  },
+  {
+   "id": "compass",
+   "wing": "D",
+   "name": "Compass Arena",
+   "color": "#3d6b2f",
+   "state": "public",
+   "crew": "Its own chat",
+   "at": "2026-12-28T21:10",
+   "did": "Rebuilt and added to the DREX app (v158): real city directions, online duels, and a compass that no longer jumps about.",
+   "next": "Try the compass, the microphone games and an online duel on real phones.",
+   "you": "Stand up, open Bot Hunt and turn round. Say if the aim follows you.",
+   "url": "https://ferrelldremian.github.io/obsa/games/compass.html",
+   "pics": [
+    "../games/covers/compass.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Your phone's compass is the controller.",
+   "repo": "app"
+  },
+  {
+   "id": "hands",
+   "wing": "D",
+   "name": "Titan Hands",
+   "color": "#0a7ea8",
+   "state": "public",
+   "crew": "The new games chat",
+   "at": "2026-12-28T20:31",
+   "did": "New in the app (v151): grab a hologram car with your bare hands and pull it apart. It also has a mode for a clear plastic pyramid.",
+   "next": "Test the hand tracking and the speed on a real phone.",
+   "you": "Hold your hands up to the front camera and see if it follows them.",
+   "url": "https://ferrelldremian.github.io/obsa/games/hands.html",
+   "pics": [
+    "../games/covers/hands.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "A hologram you hold with your own hands.",
+   "repo": "app"
+  },
+  {
+   "id": "planet",
+   "wing": "D",
+   "name": "The Echo Planet",
+   "color": "#6f7d10",
+   "state": "public",
+   "crew": "The new games chat",
+   "at": "2026-12-28T20:41",
+   "did": "New in the app (v154): any word grows a whole planet. Zoom from space into its towns, or fly an airship and wake three silent wells.",
+   "next": "Test the speed on a real phone, and the leaderboard while signed in.",
+   "you": "Type your name and see which planet you get.",
+   "url": "https://ferrelldremian.github.io/obsa/games/planet.html",
+   "pics": [
+    "../games/covers/planet.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "A planet with 10,000 years of history, from one word.",
+   "repo": "app"
+  },
+  {
+   "id": "code",
+   "wing": "D",
+   "name": "DREX Code",
+   "color": "#c9302a",
+   "state": "public",
+   "crew": "The DREX Code chat",
+   "at": "2026-12-28T20:46",
+   "did": "New in the app (v155): DREX's own coding language with 15 games made in it, sliders that change a game while it runs, an editor and a shell.",
+   "next": "Test typing, sound and speed on a real phone.",
+   "you": "Play Halls, the 3D maze, then change a number in the code.",
+   "url": "https://ferrelldremian.github.io/obsa/games/code.html",
+   "pics": [
+    "../games/covers/code.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "A coding language of its own, with 15 games to play and change.",
+   "repo": "app"
+  }
+ ],
+ "log": [
+  [
+   "2026-12-28T21:10",
+   "compass",
+   "Compass Arena, DREX Touge and Snow Rally are in the app"
+  ],
+  [
+   "2026-12-28T20:46",
+   "code",
+   "DREX Code is in the app"
+  ],
+  [
+   "2026-12-28T20:41",
+   "planet",
+   "The Echo Planet is in the app"
+  ],
+  [
+   "2026-12-28T20:31",
+   "hands",
+   "Titan Hands is in the app"
+  ],
+  [
+   "2026-12-28T16:22",
+   "touge",
+   "DREX Touge version 3"
+  ],
+  [
+   "2026-12-28T14:15",
+   "paper",
+   "Paper Racers and House Phonk are in the app"
+  ],
+  [
+   "2026-12-28T01:52",
+   "barcode",
+   "Barcode Beasts is in the app"
+  ],
+  [
+   "2026-12-28T01:23",
+   "headwind",
+   "Headwind version 11"
+  ],
+  [
+   "2026-12-28T00:43",
+   "vault",
+   "The World's Vault got its website"
+  ],
+  [
+   "2026-12-28T00:33",
+   "rally",
+   "Snow Rally: bugs fixed"
+  ],
+  [
+   "2026-12-26T18:15",
+   "cake",
+   "Five more Roblox games went public"
+  ]
+ ]
+}

@@ -559,28 +559,24 @@ const Titan = (() => {
   const ideaFile = () => json(`https://raw.githubusercontent.com/${REPO}/titan-insta/ideas.json?t=${Date.now() / 600000 | 0}`).then(j => (save("ideas", j), j)).catch(() => load("ideas", null));
   const pickIdeas = (f, want) => { const st = load("ideaSt", {}), ok = x => { const s = st[x.id]; return !s || (s.s === "no" && Date.now() - s.at > 14 * DAY); }; return ((f && f.ideas) || []).filter(x => ok(x) && (!want || norm(x.game).includes(want) || want.includes(norm(x.game)))); };
   const mark = (x, s) => { const st = load("ideaSt", {}); st[x.id] = { s, at: Date.now(), t: x.title, g: x.game }; save("ideaSt", st); };
-  // videos that are made and waiting to be posted. The car Shorts are counted from the lists the posting task keeps; the game Reels from queue.json
+  // videos that are made and waiting to be posted, counted by the Dashboard (stock() in dash.js)
   const MORE = {
     ferrelldremian: "Make 10 more car Shorts for my Instagram ferrelldremian in the same style as videos/shorts (evo3_NN.mp4: about 7 seconds, fast, phonk music). First check what footage is already in the repo or shared with you, and tell me if you need a new recording. Use new captions, number them on from the last one and add them to captions.txt so the posting task picks them up. Show me two before adding them all",
     vaultbreakersroblox: "Make 3 new Reels for my Instagram vaultbreakersroblox with tools/reels2 (read its README): new short stories with a hook and a twist, never repeating one that is in queue.json. Look at insta.json for which posts got the most views. Put them on the promo-media branch and add them to queue.json on the titan-insta branch. Show me each one with its caption before posting anything",
   };
-  async function videos() {
-    const text = f => fetch(f + "?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : Promise.reject()), names = t => new Set(t.match(/^evo\w+\.mp4/gm) || []);
-    const [cap1, posted, q] = await Promise.all([text("videos/shorts/captions.txt").catch(() => null), text("videos/shorts/posted.txt").catch(() => null), json(`https://raw.githubusercontent.com/${REPO}/titan-insta/queue.json?t=${Date.now() / 600000 | 0}`).catch(() => null)]), out = [];
-    if (cap1 !== null && posted !== null) { const done = names(posted), left = [...names(cap1)].filter(x => !done.has(x)).length; out.push({ acc: "ferrelldremian", left, what: "car video", until: left ? lastDay(left) : 0 }); }
-    if (q) out.push({ acc: "vaultbreakersroblox", left: q.vaultbreakersroblox.filter(x => !x.posted).length, what: "game Reel", until: 0 });
+  async function videos() {   // the Dashboard's own count, so the two never disagree
+    const S = typeof Dash === "undefined" ? null : await Dash.stock().catch(() => null), out = (S || []).filter(a => a.on === "Instagram" && a.left != null).map(a => ({ acc: a.name, left: a.left, what: a.what, until: a.until, next: a.next }));
     return out.length ? out : null;
   }
-  function lastDay(n) { const d = new Date(), t = d.getUTCHours() * 60 + d.getUTCMinutes(); let slots = t < 105 ? 2 : t < 585 ? 1 : 0, day = 0; while (n > slots) { n -= slots; slots = 2; day++; } return Date.now() + day * DAY; }   // two a day, at 9:43 and 17:43 Singapore time
-  const vidLine = v => v.left ? `${v.acc} has ${v.left} more ${v.what}${v.left > 1 ? "s" : ""} ready${v.until ? `, two a day, so they last until ${new Date(v.until).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}` : ""}` : `${v.acc} has no videos left to post`;
+  const vidLine = v => v.left ? `${v.acc} has ${v.left} more ${v.what}${v.left > 1 ? "s" : ""} ready${v.until ? `, and they last until ${new Date(v.until).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}` : ""}` : `${v.acc} has no videos left to post`;
   const moreBtn = (acc, alt) => ({ t: "Make more for " + acc, alt, go: toClaude(MORE[acc], true) });
   async function videoReport() {
     const v = await videos(); if (!v) return say("I can't reach the video list right now. Check your internet.");
-    say(v.map(vidLine).join(". ") + ". Want Claude to make more?", v.slice().sort((a, b) => a.left - b.left).map((x, i) => moreBtn(x.acc, i > 0)), v.map(x => ({ t: `${x.acc}: ${x.left} left`, s: x.left ? (x.until ? "Posts itself at 9:43 and 17:43" : "Ready to post") : "Nothing waiting" })));
+    say(v.map(vidLine).join(". ") + ". Want Claude to make more?", v.slice().sort((a, b) => a.left - b.left).map((x, i) => moreBtn(x.acc, i > 0)), v.map(x => ({ t: `${x.acc}: ${x.left} left`, s: x.left ? (x.next ? `Next one: ${new Date(x.next.t).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit", hour12: true })}, ${x.next.title}` : "Ready to post") : "Nothing waiting" })));
   }
   function vidNews(v, all) {
     const old = all ? {} : told();
-    return (v || []).filter(x => x.left <= (x.until ? 6 : 0) && !(Date.now() - old["vids" + x.acc] < 2 * DAY)).map(x => ({ id: "vids" + x.acc, bad: 1, text: x.left ? `${x.acc} is running out. Only ${x.left} left.` : `There's nothing left to post on ${x.acc}.`, ask: `Want Claude to make ${x.until || x.acc === "ferrelldremian" ? "10" : "3"} more?`, job: MORE[x.acc], app: 1 }));
+    return (v || []).filter(x => x.left <= 6 && !(Date.now() - old["vids" + x.acc] < 2 * DAY)).map(x => ({ id: "vids" + x.acc, bad: 1, text: x.left ? `${x.acc} is running out. Only ${x.left} left.` : `There's nothing left to post on ${x.acc}.`, ask: `Want Claude to make ${x.acc === "ferrelldremian" ? "10" : "3"} more?`, job: MORE[x.acc], app: 1 }));
   }
   async function getNews(all) {
     const [s, ig, f, vids] = await Promise.all([stats().catch(() => null), insta().catch(() => null), ideaFile(), videos()]), v = views(ig), vn = vidNews(vids, all);

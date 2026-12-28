@@ -1,0 +1,4 @@
+<!doctype html><body style="margin:0;background:#000"><canvas id=c></canvas><script type=module>
+// the cover: open through a web server at 960x600 and save the picture as games/covers/hands.webp at 480x300
+import * as T from "../../vendor/three.module.min.js"; import * as H from "../../games/hands/holo.js";
+const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});r.setSize(960,600);r.setClearColor("#000814");const cam=new T.PerspectiveCamera(30,1.6,.1,99),s=new T.Scene(),C=H.car("blue");H.time.value=2.3;s.add(C.g);for(const p of C.parts)p.o.position.copy(p.home).addScaledVector(p.off,.62);C.g.rotation.set(.26,-.72,.03);cam.position.set(0,0,8.7);cam.lookAt(0,.1,0);r.render(s,cam);document.title="ok";</script>
