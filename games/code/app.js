@@ -294,7 +294,7 @@ async function picture(name, code, text) { // the game's picture, with the game 
 let sending = null;
 async function sendBox(name) {
   const code = files[name], d = $('send'); sending = null;
-  $('sh2').textContent = `Send ${name}`; $('smsg').textContent = ''; $('scon').hidden = !phone; $('scon').textContent = TO ? `Send to ${TO}` : 'Send to a DREX contact'; $('smore').hidden = !navigator.share || !!TO;
+  $('sh2').textContent = `Send ${name}`; $('smsg').textContent = ''; $('scon').hidden = !phone; $('scon').textContent = TO ? `Send to ${TO}` : 'Send to a DREX contact or group'; $('smore').hidden = !navigator.share || !!TO;
   $('spic').getContext('2d').drawImage(snap(name, code), 0, 0); $('slink').value = ''; d.showModal(); document.activeElement.blur();
   if (code.length > MAX) { $('smsg').textContent = 'This program is too long to send'; return; }
   try { L.compile(code); } catch (e) { $('smsg').textContent = `It has a mistake on line ${e.line}, so it won't run for them yet`; }

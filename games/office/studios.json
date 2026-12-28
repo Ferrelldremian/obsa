@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T21:12",
+ "at": "2026-12-28T21:21",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -976,10 +976,10 @@
    "color": "#c9302a",
    "state": "public",
    "crew": "The DREX Code chat",
-   "at": "2026-12-28T21:02",
-   "did": "Games can be sent (v160): by a link anyone can play, or straight to a DREX contact, who gets the game's picture with a Play button in the chat.",
+   "at": "2026-12-28T21:21",
+   "did": "Games can be sent by link, to a DREX contact or to a group chat. They get the game's picture with a Play button.",
    "next": "Test sending between two real phones, and typing, sound and speed.",
-   "you": "Send a game to somebody from Contacts and see if they can play it.",
+   "you": "Send a game to a group and see if everyone can play it.",
    "url": "https://ferrelldremian.github.io/obsa/games/code.html",
    "pics": [
     "../games/covers/code.webp"
@@ -991,6 +991,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-28T21:21",
+   "code",
+   "DREX Code games can go to group chats"
+  ],
   [
    "2026-12-28T21:12",
    "touge",

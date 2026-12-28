@@ -15,5 +15,5 @@ DREX's own little programming language, with fifteen games written in it. DREX >
 
 - `play=halls` is a starter game nobody changed; `g=1` + base64url is squeezed JSON `{n: name, c: code}` (`g=0` not squeezed). `pack`, `unpack` and `arrive` in app.js.
 - Link: `games/code.html#` + that text. The part after the # never reaches a server, and the page works without an account.
-- To a DREX contact: a chat message holds 1,000 characters at most, so the game goes in its own picture, in a PNG part called `drCd`. The message is an ordinary photo with the text "🎮 Game: name", so nothing changed in the database. phone.js: `sendGame`, `playGame`, `giveGame`.
+- To a DREX contact or group chat: a chat message holds 1,000 characters at most, so the game goes in its own picture, in a PNG part called `drCd`. The message is an ordinary photo with the text "🎮 Game: name", so nothing changed in the database. phone.js: `sendGame`, `playGame`, `giveGame`.
 - **Games come from other people.** Everything is checked and capped when it's unpacked (64,000 letters of code), and the language itself has no way to reach the page, the internet or other apps. Keep it that way: any new word that does more than draw, beep or save under the program's own name has to be safe for a stranger's program.

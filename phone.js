@@ -595,7 +595,7 @@ const Phone = (() => {
   function failBubble() { toast("Couldn't send. They may have blocked you, or the DREX phone update hasn't been run yet."); const p = el.querySelector("#phB .bub.pending:last-of-type"); if (p) p.classList.add("fail"); }
   function chatMenu(u) {
     const blk = blocked.has(u.id);
-    menu([[`👤 View profile`, () => toDrex(null, () => Cloud.openProfile(u.id))],
+    menu([[`🎮 Send a game`, () => giveGame(u)], [`👤 View profile`, () => toDrex(null, () => Cloud.openProfile(u.id))],
       [`🚩 Report @${u.username}`, () => report(u)],
       [blk ? `✅ Unblock @${u.username}` : `⛔ Block @${u.username}`, () => blk ? unblock(u) : block(u)]]);
   }
@@ -622,7 +622,7 @@ const Phone = (() => {
     if (!Cloud.user) return;
     chatGroup = g; chatUser = null;
     const s = chatShell(g.name, `<div class="chd">${grpAv(g)}<span><b>${esc(g.name)}</b><small id="phSub">Group chat</small></span><button class="callb more" id="phMore" aria-label="Group options">⋯</button></div>`, same, () => groupChat(g, true));
-    s.querySelector("#phMore").onclick = () => menu([["👥 Members", () => groupMembers(g)], ["➕ Add people", () => addToGroup(g)], ["✏️ Rename group", () => renameGroup(g)], ["🚪 Leave group", () => leaveGroup(g)]]);
+    s.querySelector("#phMore").onclick = () => menu([["🎮 Send a game", () => giveGame({ id: g.id, name: g.name, group: true })], ["👥 Members", () => groupMembers(g)], ["➕ Add people", () => addToGroup(g)], ["✏️ Rename group", () => renameGroup(g)], ["🚪 Leave group", () => leaveGroup(g)]]);
     s.querySelector("#phSend").onsubmit = async e => {
       e.preventDefault(); const inp = s.querySelector("#phMsg"), text = inp.value.trim(); if (!text) return;
       inp.value = ""; inp.dispatchEvent(new Event("input")); addBubble({ me: true, body: text, t: Date.now(), pending: true }); beep(1000, .04);
@@ -650,15 +650,15 @@ const Phone = (() => {
     if (!confirm(`Leave "${g.name}"?`)) return;
     await Cloud.sb.from("group_members").delete().eq("group_id", g.id).eq("user_id", Cloud.user.id); toast("You left the group."); back();
   }
-  async function pickPeople(title, done, skip = new Set(), over) {
-    const s = over || screen(title, "", "msgs tt"); s.insertAdjacentHTML("beforeend", `<div class="mlist" id="phPL"><div class="note">Loading…</div></div><div class="srch row2"><input id="phPQ" placeholder="SEARCH PEOPLE" autocomplete="off"><button class="plus go" id="phPOk" aria-label="Done">✓</button></div>`);
-    await loadExtras(); const all = [...(await people()).values()].filter(u => !blocked.has(u.id) && !skip.has(u.id)), picked = new Set();
+  async function pickPeople(title, done, skip = new Set(), over, groups = []) {
+    const s = over || screen(title, "", "msgs tt"); s.insertAdjacentHTML("beforeend", `<div class="mlist" id="phPL"><div class="note">Loading…</div></div><div class="srch row2"><input id="phPQ" placeholder="SEARCH${groups.length ? "" : " PEOPLE"}" autocomplete="off"><button class="plus go" id="phPOk" aria-label="Done">✓</button></div>`);
+    await loadExtras(); const all = [...groups, ...[...(await people()).values()].filter(u => !blocked.has(u.id) && !skip.has(u.id))], picked = new Set();
     const box = s.querySelector("#phPL");
-    const draw = q => { const list = all.filter(u => !q || ((u.name || "") + " " + u.username).toLowerCase().includes(q));
-      box.innerHTML = list.length ? list.map(u => `<button class="mrow ${picked.has(u.id) ? "picked" : ""}" data-id="${u.id}">${avTile(u)}<span class="mt"><b>${esc(u.name || u.username)}</b><small>@${esc(u.username)}</small></span><span class="mr"><em class="tick">${picked.has(u.id) ? "✓" : ""}</em></span></button>`).join("") : `<div class="note big">Nobody to add.</div>`;
+    const draw = q => { const list = all.filter(u => !q || ((u.name || "") + " " + (u.username || "")).toLowerCase().includes(q));
+      box.innerHTML = list.length ? list.map(u => `<button class="mrow ${picked.has(u.id) ? "picked" : ""}" data-id="${u.id}">${u.group ? grpAv(u) : avTile(u)}<span class="mt"><b>${esc(u.name || u.username)}</b><small>${u.group ? "Group chat" : "@" + esc(u.username)}</small></span><span class="mr"><em class="tick">${picked.has(u.id) ? "✓" : ""}</em></span></button>`).join("") : `<div class="note big">Nobody to add.</div>`;
       box.querySelectorAll(".mrow").forEach(b => b.onclick = () => { const id = b.dataset.id; picked.has(id) ? picked.delete(id) : picked.add(id); draw(s.querySelector("#phPQ").value.trim().toLowerCase()); }); };
     s.querySelector("#phPQ").oninput = e => draw(e.target.value.trim().toLowerCase());
-    s.querySelector("#phPOk").onclick = () => { if (!picked.size) return toast("Pick at least one person."); done(all.filter(u => picked.has(u.id))); };
+    s.querySelector("#phPOk").onclick = () => { if (!picked.size) return toast(groups.length ? "Pick a person or a group." : "Pick at least one person."); done(all.filter(u => picked.has(u.id))); };
     draw("");
   }
   function newGroup() {
@@ -684,7 +684,7 @@ const Phone = (() => {
 
   // ---------- a DREX Code game, sent as its own picture with the game inside (games/code/app.js puts it there) ----------
   const GAME_MSG = /^🎮 Game: ([\p{L}\p{N}_-]{1,24})$/u;
-  let gameFor = null;   // whose contact card "Send a game" was opened from
+  let gameFor = null;   // the person or group "Send a game" was opened from
   function giveGame(u) { appColors(APPS.find(a => a.id === "arcade")); frame("DREX Code", "games/code.html?to=" + encodeURIComponent((u.name || u.username || "").slice(0, 40))); gameFor = u; const c = cleanup; cleanup = () => { c && c(); gameFor = null; }; }
   async function sendGame({ name, picture }, win) {
     const say = t => { try { win.postMessage({ drexGameSent: t }, location.origin); } catch (e) {} };
@@ -695,16 +695,21 @@ const Phone = (() => {
       const path = `${Cloud.user.id}/dm-game-${Date.now().toString(36)}.png`, up = await Cloud.sb.storage.from("media").upload(path, picture, { contentType: "image/png" }).catch(e => ({ error: e }));
       if (up.error) return say("Couldn't send it. Check your internet and try again");
       const got = [];
-      for (const u of list) { const { error } = await Cloud.sb.from("messages").insert({ recipient: u.id, body, media_path: path, media_type: "image" }).then(r => r, e => ({ error: e })); if (!error) { got.push(u.name || u.username); accept(u.id); pushTo(u.id, "msg", body); } }
+      const row = { body, media_path: path, media_type: "image" };
+      for (const u of list) {
+        const { error } = await (u.group ? Cloud.sb.from("group_messages").insert({ group_id: u.id, ...row }) : Cloud.sb.from("messages").insert({ recipient: u.id, ...row })).then(r => r, e => ({ error: e }));
+        if (!error) { got.push(u.name || u.username); if (u.group) pushGroup(u, body); else { accept(u.id); pushTo(u.id, "msg", body); } }
+      }
       if (got.length && typeof Missions !== "undefined") Missions.track("msg");
-      beep(got.length ? 1000 : 200, .06); say(got.length ? `Sent to ${got.join(", ")}${got.length < list.length ? `. ${list.length - got.length} didn't get it, they may have blocked you` : ""}` : "Couldn't send it. They may have blocked you");
+      beep(got.length ? 1000 : 200, .06); say(got.length ? `Sent to ${got.join(", ")}${got.length < list.length ? `. ${list.length - got.length} didn't get it, they may have blocked you` : ""}` : list[0].group ? "Couldn't send it. You may not be in this group any more" : "Couldn't send it. They may have blocked you");
     };
     if (gameFor) return send([gameFor]);
     el.querySelectorAll(".gsend").forEach(x => x.remove());
     const o = document.createElement("div"); o.className = "scr msgs tt gsend"; o.innerHTML = `<div class="gshd"><b>Send ${esc(name)} to</b><button aria-label="Close">✕</button></div>`;
     el.querySelector(".screen").appendChild(o); const c = cleanup; cleanup = () => { c && c(); o.remove(); };
     o.querySelector(".gshd button").onclick = () => { o.remove(); say(""); };
-    pickPeople("", list => { o.remove(); send(list); }, new Set(), o);
+    const groups = (await myGroups().catch(() => [])).map(x => ({ id: x.g.id, name: x.g.name, group: true })); if (!o.isConnected) return;
+    pickPeople("", list => { o.remove(); send(list); }, new Set(), o, groups);
   }
   async function playGame(url) {
     try {
@@ -1474,7 +1479,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 165;
+  const APP_V = 166;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
