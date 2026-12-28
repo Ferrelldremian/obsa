@@ -1188,6 +1188,7 @@ const Phone = (() => {
     placemap: '<path d="M3 15l9-4.500 9 4.500-9 4.500z" class="h"/><path d="M12 1.500a5 5 0 00-5 5c0 3.500 5 8.500 5 8.500s5-5 5-8.500a5 5 0 00-5-5z"/><circle cx="12" cy="6.500" r="1.800" class="hole"/>',
     faces: '<circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="9.5" r="1.5" class="hole"/><circle cx="15.5" cy="9.5" r="1.5" class="hole"/><path d="M7.5 14c2.5 3 6.5 3 9 0" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>',
     dice: '<rect x="2" y="8" width="12" height="12" rx="3"/><rect x="10" y="3" width="12" height="12" rx="3" class="h" transform="rotate(12 16 9)"/><circle cx="6" cy="12" r="1.3" class="hole"/><circle cx="10" cy="16" r="1.3" class="hole"/>',
+    hands: '<path d="M7 12V5.500a1.500 1.500 0 013 0V11h1V3.500a1.500 1.500 0 013 0V11h1V5a1.500 1.500 0 013 0v9a7 7 0 01-7 7 7 7 0 01-6-3.500L2.500 13a1.500 1.500 0 012.500-1.500z"/><circle cx="12.500" cy="15.500" r="1.700" class="h"/>',
     paper: '<path d="M2 14l3-5h9l4 5h4v4h-3a3 3 0 01-6 0h-3a3 3 0 01-6 0H2z"/><path d="M8 3h7v3H8z" class="h"/>',
     phonk: '<path d="M2 21L9 5h2l-3 16zM22 21L15 5h-2l3 16z"/><path d="M11 8h2v4h-2zM10.500 15h3v6h-3z" class="h"/>',
     barcode: '<path d="M2 4h3v16H2zM7 4h1.500v16H7zM11 4h4v16h-4zM17 4h1.500v16H17zM20.500 4H22v16h-1.500z"/>',
@@ -1204,6 +1205,7 @@ const Phone = (() => {
     { id: "eights", name: "Crazy Eights", c: "#2f4bd0", d: "Match it, dump your hand" },
   ];
   const GAMES = [
+    { id: "hands", name: "Titan Hands", c: "#0f5f96", d: "Grab a hologram with your bare hands and pull it apart" },
     { id: "phonk", name: "House Phonk", c: "#8f2a4a", d: "Record noises at home and play them as a phonk track" },
     { id: "barcode", name: "Barcode Beasts", c: "#0b7a4b", d: "3D! Scan any barcode at home and hatch the beast inside" },
     { id: "skyhook", name: "Skyhook", c: "#c2482f", d: "3D spy story. 8 missions, 7 bosses and a hook" },
@@ -1391,7 +1393,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 150;
+  const APP_V = 151;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
