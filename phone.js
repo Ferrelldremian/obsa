@@ -1262,7 +1262,7 @@ const Phone = (() => {
   const GAMES = [
     { id: "street", name: "My Street GP", c: "#0a6b3c", d: "3D! Pick any place in the world and race its real streets", at: "2026-12-29", k: "cars race map real world friends", s: b => b + (b === 1 ? " TRACK WON" : " TRACKS WON") },
     { id: "getaway", name: "Getaway", c: "#1d2f6f", d: "3D police chase. Bank the cash, or drive on and risk it all", at: "2026-12-28", k: "cars race action", s: b => "$" + b.toLocaleString("en") },
-    { id: "bosses", name: "100 Bosses", c: "#8f2458", d: "A new boss every few seconds. How many can you beat?", at: "2026-12-28", k: "quick action", s: b => b + (b === 1 ? " BOSS" : " BOSSES") },
+    { id: "bosses", name: "100 Bosses", c: "#8f2458", d: "Fast moves, hard mode and full boss fights where everything happens at once", at: "2026-12-28", k: "quick action", s: b => b + (b === 1 ? " BOSS" : " BOSSES") },
     { id: "king", name: "King of the Mountain", c: "#2f6f8f", d: "Bump 29 cars off a mountain that is falling apart", at: "2026-12-28", k: "cars action quick" },
     { id: "carday", name: "Car of the Day", c: "#d9a400", d: "Guess the car from a tiny piece of a photo. A new one every day, or an endless run", at: "2026-12-28", k: "cars quiz quick" },
     { id: "pads", name: "Soundboard", c: "#454c50", d: "Record your own sounds, loop them, or copy a pattern that keeps growing", at: "2026-12-28", k: "phone music sound quick" },
@@ -1512,7 +1512,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 173;
+  const APP_V = 174;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
