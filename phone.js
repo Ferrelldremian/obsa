@@ -1203,34 +1203,43 @@ const Phone = (() => {
     { id: "cheat", name: "Cheat", c: "#e03131", d: "Lie about your cards" },
     { id: "eights", name: "Crazy Eights", c: "#2f4bd0", d: "Match it, dump your hand" },
   ];
+  // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
+  const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
-    { id: "phonk", name: "House Phonk", c: "#8f2a4a", d: "Record noises at home and play them as a phonk track" },
-    { id: "barcode", name: "Barcode Beasts", c: "#0b7a4b", d: "3D! Scan any barcode at home and hatch the beast inside" },
-    { id: "skyhook", name: "Skyhook", c: "#c2482f", d: "3D spy story. 8 missions, 7 bosses and a hook" },
-    { id: "go", name: "DREX Go", c: "#4a35b8", d: "Walk around and catch Werewolf and game characters with your camera" },
-    { id: "magnet", name: "Magnet for Robots", c: "#7a3fc8", d: "3D! Catch robots with a giant magnet, then mix two into one" },
-    { id: "dice", name: "Bluff Dice", c: "#a8622c", d: "Bet on hidden dice, call out liars. Every bot has a tell." },
-    { id: "vaultbreakers", name: "Vaultbreakers 2D", c: "#1e6f8f", d: "Raid the vault, loot gear, get out alive" },
-    { id: "dig", name: "Vault Digger", c: "#9a5a2b", d: "Dig deep, outrun the lava" },
-    { id: "flappy", name: "Flappy", c: "#7a5fc9", d: "Tap to fly through the gaps" },
-    { id: "blocks", name: "Blocks", c: "#15467a", d: "Fill rows to clear them" },
-    { id: "stack", name: "Stack", c: "#e8590c", d: "Tap to stack the blocks high" },
-    { id: "runner", name: "Runner", c: "#8a3fd1", d: "Jump the cones, don't crash" },
-    { id: "mines", name: "Mines", c: "#5f8a2f", d: "Clear the board, avoid mines" },
+    { id: "headwind", name: "Headwind", c: "#b8621b", d: "3D cyberpunk desert story in 8 chapters, plus raids with friends", at: "2026-12-28", s: v => "WAVE " + v, k: "story friends shooter online" },
+    { id: "touge", name: "DREX Touge", c: "#1c4f9c", d: "Drift 12 cars down Japanese mountains, seen from above", at: "2026-12-28", k: "cars drift race" },
+    { id: "rally", name: "DREX Snow Rally", c: "#20616b", d: "3D snow rally with jumps and a frozen lake. Wheels work too", at: "2026-12-28", s: lapTime, k: "cars race" },
+    { id: "compass", name: "Compass Arena", c: "#3d6b2f", d: "Stand up and turn round. Your phone's compass is the controller", at: "2026-12-28", k: "phone friends online sensor" },
+    { id: "vault", name: "The World's Vault", c: "#8e1526", d: "Tap locks off a giant vault. Five doors and 12 secrets", at: "2026-12-28", f: "vault/index.html", nb: 1, k: "quick tap" },
+    { id: "planet", name: "The Echo Planet", c: "#7a2c4d", d: "One word grows a whole planet. Explore it in an airship", at: "2026-12-28", nb: 1, k: "story explore" },
+    { id: "code", name: "DREX Code", c: "#cf2f25", d: "Make your own small games in plain words, on your phone", at: "2026-12-28", nb: 1, k: "make programming" },
+    { id: "phonk", name: "House Phonk", c: "#8f2a4a", d: "Record noises at home and play them as a phonk track", at: "2026-12-28", k: "phone music sound" },
+    { id: "barcode", name: "Barcode Beasts", c: "#0b7a4b", d: "3D! Scan any barcode at home and hatch the beast inside", at: "2026-12-28", k: "phone camera" },
+    { id: "skyhook", name: "Skyhook", c: "#c2482f", d: "3D spy story. 8 missions, 7 bosses and a hook", at: "2026-12-23", k: "story shooter" },
+    { id: "go", name: "DREX Go", c: "#4a35b8", d: "Walk around and catch Werewolf and game characters with your camera", at: "2026-12-23", k: "phone camera walk" },
+    { id: "magnet", name: "Magnet for Robots", c: "#7a3fc8", d: "3D! Catch robots with a giant magnet, then mix two into one", at: "2026-12-22", k: "robots" },
+    { id: "dice", name: "Bluff Dice", c: "#a8622c", d: "Bet on hidden dice, call out liars. Every bot has a tell.", at: "2026-12-20", k: "bluff" },
+    { id: "vaultbreakers", name: "Vaultbreakers 2D", c: "#1e6f8f", d: "Raid the vault, loot gear, get out alive", k: "story dungeon" },
+    { id: "dig", name: "Vault Digger", c: "#9a5a2b", d: "Dig deep, outrun the lava", k: "quick" },
+    { id: "flappy", name: "Flappy Dragon", c: "#8a3f6b", d: "Fly the temple gates and burn down the doors", k: "quick dragon" },
+    { id: "blocks", name: "Blocks", c: "#15467a", d: "Fill rows, hold a piece, chain combos", k: "quick puzzle" },
+    { id: "stack", name: "Stack", c: "#e8590c", d: "Stack it straight and turn the tower gold", k: "quick" },
+    { id: "runner", name: "Runner", c: "#8a3fd1", d: "Jump cones, drive over lorries, hit the nitro", k: "quick cars" },
+    { id: "mines", name: "Mines", c: "#5f8a2f", d: "Clear the board. Easy, normal or hard", k: "quick puzzle" },
   ];
   // group games: rooms for up to 8, online or over Bluetooth in the DREX Nearby Android app
   const GROUP = [
-    { id: "paper", name: "Paper Racers", c: "#1f3fa8", d: "Draw a car, its weapons and shots. Race it, wreck it, keep it in your garage", tag: "1-6 PLAYERS" },
-    { id: "torches", name: "Torches Out", c: "#4a2a63", d: "3D! Escape the dungeon, or be the hunter. Alone or with friends", tag: "1-5 PLAYERS" },
-    { id: "radio", name: "Road Radio", c: "#a35f12", d: "Hold to talk like truckers, or a group voice chat", tag: "2-8 PEOPLE" },
-    { id: "line", name: "Dead Line", c: "#8f2f20", d: "Locked rooms, one phone each. Lie, scam, survive", tag: "3-8 PLAYERS" },
-    { id: "table", name: "Werewolf at the Table", c: "#5b4a1c", d: "Sit together. Each phone is a secret card", tag: "3-8 PLAYERS" },
-    { id: "screen", name: "Big Screen", c: "#b5502c", d: "Play on a TV with phones as gamepads", tag: "1-7 PHONES" },
-    { id: "chat", name: "Nearby Chat", c: "#15795a", d: "Message with no signal, and friend alerts", tag: "2-8 PEOPLE" },
-    { id: "dungeon", name: "Dungeon Party", c: "#b4531a", d: "Drop into a friend's dungeon and fight together", tag: "2-8 PLAYERS" },
-    { id: "xray", name: "X-Ray", c: "#0d5f7f", d: "See where your friends are through the walls, or play a hunt", tag: "2-8 PEOPLE" },
-    { id: "guess", name: "Where in Tamarind", c: "#0f6b52", d: "Dropped somewhere in the mall. Guess the spot, closest wins", tag: "2-8 PLAYERS" },
-    { id: "placemap", name: "Place Map", c: "#17795a", d: "See everyone on one map, in 2D or 3D", tag: "2-8 PEOPLE" },
+    { id: "paper", name: "Paper Racers", c: "#1f3fa8", d: "Draw a car, its weapons and shots. Race it, wreck it, keep it in your garage", tag: "1-6 PLAYERS", at: "2026-12-28", k: "cars race draw" },
+    { id: "torches", name: "Torches Out", c: "#4a2a63", d: "3D! Escape the dungeon, or be the hunter. Alone or with friends", tag: "1-5 PLAYERS", at: "2026-12-23", k: "dungeon horror story" },
+    { id: "radio", name: "Road Radio", c: "#a35f12", d: "Hold to talk like truckers, or a group voice chat", tag: "2-8 PEOPLE", at: "2026-12-23", k: "phone talk" },
+    { id: "line", name: "Dead Line", c: "#8f2f20", d: "Locked rooms, one phone each. Lie, scam, survive", tag: "3-8 PLAYERS", at: "2026-12-23", k: "bluff" },
+    { id: "table", name: "Werewolf at the Table", c: "#5b4a1c", d: "Sit together. Each phone is a secret card", tag: "3-8 PLAYERS", at: "2026-12-23", k: "bluff phone" },
+    { id: "screen", name: "Big Screen", c: "#b5502c", d: "Play on a TV with phones as gamepads", tag: "1-7 PHONES", at: "2026-12-23", k: "phone" },
+    { id: "chat", name: "Nearby Chat", c: "#15795a", d: "Message with no signal, and friend alerts", tag: "2-8 PEOPLE", at: "2026-12-23", k: "phone" },
+    { id: "dungeon", name: "Dungeon Party", c: "#b4531a", d: "Drop into a friend's dungeon and fight together", tag: "2-8 PLAYERS", k: "dungeon" },
+    { id: "xray", name: "X-Ray", c: "#0d5f7f", d: "See where your friends are through the walls, or play a hunt", tag: "2-8 PEOPLE", k: "phone map" },
+    { id: "guess", name: "Where in Tamarind", c: "#0f6b52", d: "Dropped somewhere in the mall. Guess the spot, closest wins", tag: "2-8 PLAYERS", k: "map" },
+    { id: "placemap", name: "Place Map", c: "#17795a", d: "See everyone on one map, in 2D or 3D", tag: "2-8 PEOPLE", k: "map phone" },
   ];
   const DUOS = [
     { id: "connect4", name: "Connect 4", c: "#1864d8", d: "Four in a row wins", tag: "ONLINE" },
@@ -1250,37 +1259,35 @@ const Phone = (() => {
     { id: "roulette", name: "Roulette", c: "#9c1c2a", d: "Red, black or one number", f: "web/roulette.html" },
     { id: "coin", name: "Flip & Crash", c: "#2757c9", d: "Coin flip and the rocket", f: "web/lucky-den.html" },
   ];
+  const isNew = g => !!g.at && Date.now() - Date.parse(g.at) < 14 * 864e5, src = g => g.f || `games/${g.id}.html`;
+  // the games you opened last, newest first (their names), for "Keep playing"
+  const recent = n => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-recent") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (n) { l = [n, ...l.filter(x => x !== n)].slice(0, 8); try { localStorage.setItem("drex-recent", JSON.stringify(l)); } catch (e) {} } return l; };
+  const FILTERS = [["All"], ["New", g => isNew(g)], ["Cars", /cars|race|drift/], ["Story and action", /story|shooter|dungeon|robots/], ["With friends", /friends|online|bluff/], ["Cards", /card/], ["Quick", /quick/], ["Uses your phone", /phone|camera|sensor/], ["Casino", /casino/]];
+  let arcF = "All", arcS = "";   // stays while DREX is open, so Back brings you to the same list
   function arcade(same) {
-    const best = id => { try { return +(localStorage.getItem("drex-arcade-" + id) || 0); } catch (e) { return 0; } };
-    const card = (g, attr, tag) => `<button class="arcg pic" ${attr} style="--g:${g.c}"><img src="games/covers/${g.id}.webp" alt="" loading="lazy" width="480" height="300"><b>${g.name}</b><small>${g.d}</small><i>${tag}</i></button>`;
-    const s = screen("Games", `<div class="arcwrap"><div class="arctop"><button class="arclb" id="arcLb">Leaderboards</button><button class="arclb" id="arcQ">Missions</button></div>
-      <h3 class="arch">Werewolf X</h3><div class="arcgrid one"><button class="arcg pic wide" data-go="wolfx" style="--g:#ef4444"><img src="games/covers/wolfx.webp" alt="" width="480" height="300"><b>Werewolf X</b><small>Online card game with your skins. Wins pay CC.</small><i>ONLINE</i></button>
-        <button class="arcg pic wide" data-go="duel" style="--g:#dc2626"><img src="games/covers/duel.webp" alt="" width="480" height="300"><b>Skin Duel</b><small>1v1: put up a skin, best of 3, winner takes both.</small><i>1V1</i></button>
-        <button class="arcg pic wide" data-go="flip" style="--g:#a855f7"><img src="games/covers/flip.webp" alt="" width="480" height="300"><b>Card Flip</b><small>Flip skins into new ones and find wild cards.</small><i>SKINS</i></button></div>
-      <h3 class="arch">My own games</h3><div class="arcgrid one"><button class="arcg pic wide" data-go="roblox" style="--g:#4338ca"><img src="pics/games/vb-key.webp" alt="" width="880" height="550"><b>Roblox and Unreal</b><small>All of DREX's own games, with characters and codes.</small><i>6 GAMES</i></button></div>
-      <h3 class="arch">Card games · online or bots</h3><div class="arcgrid">${CARDS.map(g => card(g, `data-card="${g.id}"`, "ONLINE")).join("")}</div>
-      <h3 class="arch">With friends</h3><div class="arcgrid">${GROUP.map(g => card(g, `data-grp="${g.id}"`, g.tag)).join("")}</div>
-      <h3 class="arch">Solo</h3><div class="arcgrid">${GAMES.map(g => card(g, `data-id="${g.id}"`, best(g.id) ? "BEST " + best(g.id) : "NEW")).join("")}${card({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic" }, `data-go="race"`, "DREX")}</div>
-      <h3 class="arch">Casino · pretend CC</h3><div class="arcgrid">${CASINO.map(g => card(g, `data-cas="${g.id}"`, "CC")).join("")}</div>
-      <h3 class="arch">2 players</h3><div class="arcgrid">${DUOS.map(g => card(g, `data-duo="${g.id}"`, g.tag)).join("")}</div></div>`, "arcade", same, () => arcade(true));
+    const best = id => { try { return +(localStorage.getItem("drex-arcade-" + id) || 0); } catch (e) { return 0; } }, note = g => { const b = best(g.id); return b && !g.nb ? (g.s ? g.s(b) : "BEST " + b.toLocaleString("en")) : isNew(g) ? "NEW" : "SOLO"; };
+    const go = (g, f) => () => { recent(g.name); frame(g.name, f || src(g)); }, mk = (l, k, tag, f) => l.map(g => ({ ...g, k: k + " " + (g.k || ""), tag: isNew(g) && f !== 1 ? "NEW · " + tag(g) : tag(g), open: go(g) }));
+    const X = [{ id: "wolfx", name: "Werewolf X", c: "#ef4444", d: "Online card game with your skins. Wins pay CC.", tag: "ONLINE", k: "card friends online", open: () => { recent("Werewolf X"); wolfM(); } }, { id: "duel", name: "Skin Duel", c: "#dc2626", d: "1v1: put up a skin, best of 3, winner takes both.", tag: "1V1", k: "card friends", open: go({ name: "Skin Duel" }, "games/duel.html") }, { id: "flip", name: "Card Flip", c: "#a855f7", d: "Flip skins into new ones and find wild cards.", tag: "SKINS", k: "card", open: go({ name: "Card Flip" }, "games/flip.html") }];
+    const own = { id: "roblox", img: "pics/games/vb-key.webp", name: "Roblox and Unreal", c: "#4338ca", d: "All of DREX's own games, with characters and codes.", tag: RBX.length + 1 + " GAMES", k: "roblox unreal " + RBX.map(g => g.name).join(" "), open: () => { appColors(APPS.find(a => a.id === "roblox")); robloxApp(); } };
+    const L = { cards: mk(CARDS, "card friends online", () => "ONLINE"), group: mk(GROUP, "friends", g => g.tag), solo: mk(GAMES, "solo", note, 1).concat({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic", tag: "DREX", k: "cars race quick friends online", open: go({ name: "Gap Runner" }, "game.html") }), casino: mk(CASINO, "casino", () => "CC"), duos: mk(DUOS, "friends 2 players quick", g => g.tag) };
+    const ALL = [...X, own, ...L.solo, ...L.group, ...L.cards, ...L.duos, ...L.casino], card = (g, wide) => `<button class="arcg pic${wide ? " wide" : ""}" data-n="${esc(g.name)}" style="--g:${g.c}"><img src="${g.img || `games/covers/${g.id}.webp`}" alt="" loading="lazy" width="480" height="300"><b>${esc(g.name)}</b><small>${esc(g.d)}</small><i${/^NEW/.test(g.tag) ? ' class="new"' : ""}>${g.tag}</i></button>`;
+    const sec = (t, l, wide) => l.length ? `<h3 class="arch">${t}</h3><div class="arcgrid${wide ? " one" : ""}">${l.map(g => card(g, wide)).join("")}</div>` : "", low = t => String(t).toLowerCase();
+    const s = screen("Games", `<div class="arcwrap"><input class="arcs" id="arcS" type="search" placeholder="Search ${ALL.length} games" aria-label="Search games" autocomplete="off" value="${esc(arcS)}"><div class="lbchips arcf">${FILTERS.map(([n]) => `<button data-f="${n}">${n}</button>`).join("")}</div><div class="arctop"><button class="arclb" id="arcLb">Leaderboards</button><button class="arclb" id="arcQ">Missions</button></div><div id="arcB"></div></div>`, "arcade", same, () => arcade(true));
+    const box = s.querySelector("#arcB"), draw = () => {
+      s.querySelectorAll(".arcf button").forEach(b => b.classList.toggle("on", !arcS && b.dataset.f === arcF)); s.querySelector(".arctop").hidden = !!arcS || arcF !== "All";
+      if (arcS || arcF !== "All") { const q = low(arcS).split(/\s+/).filter(Boolean), t = (FILTERS.find(f => f[0] === arcF) || [])[1], rate = g => q.reduce((n, w) => n + (low(g.name).startsWith(w) ? 4 : 0) + (new RegExp("\\b" + w.replace(/\W/g, "") + "s?\\b").test(low(g.name + " " + g.d + " " + g.k)) ? 5 : 0) + (low(g.name).includes(w) ? 2 : 0), 0), hit = ALL.filter(g => arcS ? q.every(w => low(g.name + " " + g.d + " " + g.k).includes(w)) : typeof t === "function" ? t(g) : t.test(g.k)); if (arcS) hit.sort((x, y) => rate(y) - rate(x));
+        box.innerHTML = sec(arcS ? hit.length + (hit.length === 1 ? " game" : " games") : arcF, hit) || `<div class="note big">No game called that. Try a shorter word, like "car".</div>`; }
+      else { const r = recent().map(n => ALL.find(g => g.name === n)).filter(Boolean).slice(0, 4); box.innerHTML = (r.length ? `<h3 class="arch">Keep playing</h3><div class="arcrow">${r.map(g => card(g)).join("")}</div>` : "") + sec("Solo", L.solo) + sec("With friends", L.group) + sec("My own games", [own], 1) + sec("Werewolf X", X, 1) + sec("Card games · online or bots", L.cards) + sec("2 players", L.duos) + sec("Casino · pretend CC", L.casino); }
+    }; draw();
+    box.onclick = e => { const b = e.target.closest(".arcg"), g = b && ALL.find(x => x.name === b.dataset.n); if (g) { beep(820, .05); g.open(); } };
+    s.querySelector("#arcS").oninput = e => { arcS = e.target.value.trim(); draw(); };
+    s.querySelectorAll(".arcf button").forEach(b => b.onclick = () => { beep(700, .03); arcS = s.querySelector("#arcS").value = ""; arcF = b.dataset.f; draw(); });
     s.querySelector("#arcQ").onclick = () => { beep(820, .05); frame("Missions", "games/missions.html"); };
-    s.querySelector("#arcLb").onclick = () => { beep(820, .05); leaderboard(CARDS[0].id); };
-    s.querySelectorAll(".arcg").forEach(b => b.onclick = () => {
-      beep(820, .05);
-      if (b.dataset.cas) { const g = CASINO.find(x => x.id === b.dataset.cas); return frame(g.name, g.f); }
-      if (b.dataset.go === "roblox") { appColors(APPS.find(a => a.id === "roblox")); return robloxApp(); }
-      if (b.dataset.go === "wolfx") return wolfM();
-      if (b.dataset.go === "duel") return frame("Skin Duel", "games/duel.html");
-      if (b.dataset.go === "flip") return frame("Card Flip", "games/flip.html");
-      if (b.dataset.go) return frame("Gap Runner", "game.html");
-      if (b.dataset.grp) { const g = GROUP.find(x => x.id === b.dataset.grp); return frame(g.name, `games/${g.id}.html`); }
-      if (b.dataset.card) { const g = CARDS.find(x => x.id === b.dataset.card); return frame(g.name, `games/${g.id}.html`); }
-      if (b.dataset.duo) { const g = DUOS.find(x => x.id === b.dataset.duo); return frame(g.name, `games/${g.id}.html`); }
-      const g = GAMES.find(x => x.id === b.dataset.id); frame(g.name, `games/${g.id}.html`);
-    });
+    s.querySelector("#arcLb").onclick = () => { beep(820, .05); leaderboard(BOARD[0].id); };
+    const on = s.querySelector(".arcf .on"); if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
   }
   // ---------- Leaderboards: everyone's best score in each 1-player game ----------
-  const BOARD = CARDS.concat(GAMES);
+  const BOARD = GAMES.concat(CARDS).filter(g => !g.nb);
   async function leaderboard(game, same) {
     const g = BOARD.find(x => x.id === game) || BOARD[0];
     const s = screen("Leaderboards", `<div class="lbchips">${BOARD.map(x => `<button data-id="${x.id}" class="${x.id === g.id ? "on" : ""}">${esc(x.name)}</button>`).join("")}</div><div class="lblist" id="lbL"><div class="note">Loading…</div></div>`, "arcade lb", same, () => leaderboard(g.id, true));
@@ -1295,60 +1302,84 @@ const Phone = (() => {
     let mine = data.findIndex(r => r.user_id === Cloud.user.id), myRow = null;
     if (mine < 0) { const r = await Cloud.sb.from("arcade_scores").select("best").eq("game", g.id).eq("user_id", Cloud.user.id).maybeSingle(); if (r.data) { const c = await Cloud.sb.from("arcade_scores").select("user_id", { count: "exact", head: true }).eq("game", g.id).gt("best", r.data.best); myRow = { rank: (c.count || 0) + 1, best: r.data.best }; } }
     const medal = i => `${i + 1}`;
-    box.innerHTML = (data.length ? data.map((r, i) => `<div class="lbrow${r.user_id === Cloud.user.id ? " me" : ""}"><span class="lbr">${medal(i)}</span><span class="lbn"><b>${esc(r.profiles ? r.profiles.name || r.profiles.username : "Player")}</b><small>@${esc(r.profiles ? r.profiles.username : "")}</small></span><span class="lbs">${r.best.toLocaleString()}</span></div>`).join("")
+    box.innerHTML = (data.length ? data.map((r, i) => `<div class="lbrow${r.user_id === Cloud.user.id ? " me" : ""}"><span class="lbr">${medal(i)}</span><span class="lbn"><b>${esc(r.profiles ? r.profiles.name || r.profiles.username : "Player")}</b><small>@${esc(r.profiles ? r.profiles.username : "")}</small></span><span class="lbs">${g.s ? g.s(r.best) : r.best.toLocaleString()}</span></div>`).join("")
       : `<div class="note big">No scores yet for ${esc(g.name)}. Play it and be first!</div>`)
-      + (myRow ? `<div class="lbrow me"><span class="lbr">${myRow.rank}</span><span class="lbn"><b>You</b></span><span class="lbs">${myRow.best.toLocaleString()}</span></div>` : "")
+      + (myRow ? `<div class="lbrow me"><span class="lbr">${myRow.rank}</span><span class="lbn"><b>You</b></span><span class="lbs">${g.s ? g.s(myRow.best) : myRow.best.toLocaleString()}</span></div>` : "")
       + `<button class="pill lbplay" id="lbPlay">PLAY ${esc(g.name.toUpperCase())}</button>`;
-    box.querySelector("#lbPlay").onclick = () => { beep(820, .05); frame(g.name, `games/${g.id}.html`); };
+    box.querySelector("#lbPlay").onclick = () => { beep(820, .05); recent(g.name); frame(g.name, src(g)); };
   }
   // ---------- My Games: DREX's own Roblox games and the Unreal Engine one, with pictures, characters and codes ----------
   const PG = n => `pics/games/${n}.webp`;
   const RBX = [
     { id: "kd", name: "Kitchen Defence", isNew: 1, img: PG("kd-icon"), place: "105768732432349", tag: "TOWER DEFENCE", c: "#c2571f",
-      d: "Bugs want your cake! Build toasters, ketchup bottles and popcorn pots to stop them, and squash the rest with your spatula. A boss every ten waves.", codes: [], pics: ["kd-1", "kd-2"], chars: [] },
+      d: "Bugs want your cake! Build toasters, ketchup bottles and popcorn pots to stop them, and squash the rest with your spatula. A boss every ten waves.", codes: ["DREX", "MYGAMES"], pics: ["kd-1", "kd-2"], chars: [] },
     { id: "mh", name: "Monster Hotel", isNew: 1, img: PG("mh-icon"), place: "92231816738350", tag: "TYCOON", c: "#6a3fa0",
-      d: "Run a hotel for ghosts, zombies and dragons. Check them in, bring them brain jelly and spider soup, mop up the slime, and build it four floors high.", codes: [], pics: ["mh-1", "mh-2"], chars: [] },
+      d: "Run a hotel for ghosts, zombies and dragons. Check them in, bring them brain jelly and spider soup, mop up the slime, and build it four floors high.", codes: ["DREX", "MYGAMES"], pics: ["mh-1", "mh-2"], chars: [] },
     { id: "cc", name: "Colour Clash", isNew: 1, img: PG("cc-icon"), place: "112663798052330", tag: "PARTY GAME", c: "#c22f8a",
-      d: "Paint the biggest piece of a giant sheet of paper. Run out, draw a loop and get home before somebody cuts your line.", codes: [], pics: ["cc-1", "cc-2"], chars: [] },
+      d: "Paint the biggest piece of a giant sheet of paper. Run out, draw a loop and get home before somebody cuts your line.", codes: ["DREX", "MYGAMES"], pics: ["cc-1", "cc-2"], chars: [] },
     { id: "wp", name: "Wall Panic!", isNew: 1, img: PG("wp-icon"), place: "108203283874571", tag: "PARTY GAME", c: "#c2417f",
-      d: "A giant wall is coming with holes in it. Run to one, copy its pose, or end up in the slime. Last one standing wins.", codes: [], pics: ["wp-1", "wp-2"], chars: [] },
+      d: "A giant wall is coming with holes in it. Run to one, copy its pose, or end up in the slime. Last one standing wins.", codes: ["DREX", "MYGAMES"], pics: ["wp-1", "wp-2"], chars: [] },
     { id: "rt", name: "Rocket Toilet", isNew: 1, img: PG("rt-icon"), place: "73634100090713", tag: "FLYING", c: "#2563a8",
-      d: "Flush to take off. Fly through rings, dodge cows and UFOs, and ride your toilet past the Moon, the Candy Planet and a black hole to the Golden Throne.", codes: [], pics: ["rt-1", "rt-2", "rt-3"], chars: [] },
+      d: "Flush to take off. Fly through rings, dodge cows and UFOs, and ride your toilet past the Moon, the Candy Planet and a black hole to the Golden Throne.", codes: ["DREX", "MYGAMES"], pics: ["rt-1", "rt-2", "rt-3"], chars: [] },
     { id: "bh", name: "My Pet Black Hole", isNew: 1, img: PG("bh-icon"), place: "122481930889179", tag: "GROW", c: "#6d28d9",
-      d: "Your pet starts by eating socks. Then cars. Then a whole city, and then the stars. Eight places and lots of golden snacks.", codes: [], pics: ["bh-1", "bh-2"], chars: [] },
+      d: "Your pet starts by eating socks. Then cars. Then a whole city, and then the stars. Eight places and lots of golden snacks.", codes: ["DREX", "MYGAMES"], pics: ["bh-1", "bh-2"], chars: [] },
     { id: "st", name: "Storm Train", isNew: 1, img: PG("st-icon"), place: "124725146404734", tag: "TEAMWORK", c: "#a3372b",
-      d: "A huge storm is chasing your train. Feed the fire, fix what breaks, blast the rocks and keep rolling, alone with robots or with friends.", codes: [], pics: ["st-1", "st-2"], chars: [] },
+      d: "A huge storm is chasing your train. Feed the fire, fix what breaks, blast the rocks and keep rolling, alone with robots or with friends.", codes: ["DREX", "MYGAMES"], pics: ["st-1", "st-2"], chars: [] },
     { id: "lb", name: "Look Busy!", isNew: 1, img: PG("lb-icon"), place: "90417317567944", tag: "SNEAKY", c: "#2f6fb5",
-      d: "Play games at your desk, but let go before the boss sees you. Five bosses, from Mr Grumble to a robot whose head spins round.", codes: [], pics: ["lb-1", "lb-2"], chars: [] },
+      d: "Play games at your desk, but let go before the boss sees you. Five bosses, from Mr Grumble to a robot whose head spins round.", codes: ["DREX", "MYGAMES"], pics: ["lb-1", "lb-2"], chars: [] },
     { id: "sg", name: "Shhh! Sleeping Giant", isNew: 1, img: PG("sg-icon"), place: "116234600808354", tag: "SNEAKY", c: "#2f7a4a",
-      d: "Climb a giant while he sleeps and steal his treasure. Make too much noise and he wakes up.", codes: [], pics: ["sg-1", "sg-2"], chars: [] },
+      d: "Climb a giant while he sleeps and steal his treasure. Make too much noise and he wakes up.", codes: ["DREX", "MYGAMES"], pics: ["sg-1", "sg-2"], chars: [] },
     { id: "bd", name: "Boss for a Day", isNew: 1, img: PG("bd-icon"), place: "70901839166447", tag: "FIGHTING", c: "#a32638",
-      d: "This time you are the big boss. Smash, roar and breathe fire at waves of heroes, and pick a new evil plan after each one.", codes: [], pics: ["bd-1", "bd-2"], chars: [] },
+      d: "This time you are the big boss. Smash, roar and breathe fire at waves of heroes, and pick a new evil plan after each one.", codes: ["DREX", "MYGAMES"], pics: ["bd-1", "bd-2"], chars: [] },
     { id: "of", name: "One More Floor", isNew: 1, img: PG("of-icon"), place: "106159369400273", tag: "LUCK", c: "#b7791f",
-      d: "Grab the gold and get back to the lift in time. Go home with it, or risk one more floor?", codes: [], pics: ["of-1", "of-2"], chars: [] },
+      d: "Grab the gold and get back to the lift in time. Go home with it, or risk one more floor?", codes: ["DREX", "MYGAMES"], pics: ["of-1", "of-2"], chars: [] },
     { id: "cd", name: "Cats vs Dogs 1v1", isNew: 1, img: PG("cd-icon"), place: "16836275959", tag: "1V1", c: "#0f8a8a",
       d: "Run to the chest, get a random weapon and beat the other pet. Twelve modes, nineteen weapons and nine maps.", codes: [], pics: ["cd-1", "cd-2"], chars: [] },
     { id: "ls", name: "Last Slice", isNew: 1, img: PG("ls-icon"), place: "95426597060000", tag: "PARTY GAME", c: "#c2571a",
-      d: "You are standing on a pizza and somebody is eating it. Shove the others and be on the last slice.", codes: [], pics: ["ls-1", "ls-2"], chars: [] },
+      d: "You are standing on a pizza and somebody is eating it. Shove the others and be on the last slice.", codes: ["DREX", "MYGAMES"], pics: ["ls-1", "ls-2"], chars: [] },
     { id: "dc", name: "Don't Drop the Cake", isNew: 1, img: PG("dc-icon"), place: "77486284544470", tag: "BALANCE", c: "#b83280",
-      d: "Carry a wobbly cake across town. The taller it gets, the more it pays, if it arrives.", codes: [], pics: ["dc-1", "dc-2"], chars: [] },
+      d: "Carry a wobbly cake across town. The taller it gets, the more it pays, if it arrives.", codes: ["DREX", "MYGAMES"], pics: ["dc-1", "dc-2"], chars: [] },
     { id: "to", name: "Torches Out", isNew: 1, mine: 1, img: PG("to-icon"), place: "132168439553619", tag: "DUNGEON", c: "#7a2e12",
-      d: "Wake the rune stones and get out. Your torch lets you see, but it lets the hunter see you too.", codes: [], pics: ["to-1", "to-2"], chars: [] },
+      d: "Wake the rune stones and get out. Your torch lets you see, but it lets the hunter see you too.", codes: [], pics: ["to-1", "to-2"], chars: [], play: ["torches", "Play the DREX version now"] },
     { id: "mg", name: "Magnet for Robots", img: PG("mg-icon"), place: "87002703389836", tag: "ROBOTS", c: "#be185d",
-      d: "Fire a giant magnet, win the tug of war and put your robots to work. Mix any two into a new one and beat the Mega Bot with the whole server.", codes: ["ROBOT", "MAGNET"], pics: ["mg-1", "mg-2", "mg-3", "mg-4"], chars: [] },
+      d: "Fire a giant magnet, win the tug of war and put your robots to work. Mix any two into a new one and beat the Mega Bot with the whole server.", codes: ["ROBOT", "MAGNET"], pics: ["mg-1", "mg-2", "mg-3", "mg-4"], chars: [], play: ["magnet", "Play it here in DREX"] },
     { id: "sk", name: "Skyhook", img: PG("sk-icon"), place: "124758117988603", tag: "SPY STORY", c: "#2f8f86",
-      d: "You're a courier with a grapple hook, and Captain Vale owns the sky. Eight spy missions, big robot bosses, side jobs and three endings. For ages 16 and up on Roblox.", codes: [], pics: ["sk-1", "sk-2", "sk-3", "sk-4"], chars: [] },
+      d: "You're a courier with a grapple hook, and Captain Vale owns the sky. Eight spy missions, big robot bosses, side jobs and three endings. For ages 16 and up on Roblox.", codes: [], pics: ["sk-1", "sk-2", "sk-3", "sk-4"], chars: [], play: ["skyhook", "Play it here in DREX"] },
     { id: "dig", name: "Dig to the Vault", img: "icons/rbx-dig.jpg", place: "107112033949597", tag: "DIGGING", c: "#d97706",
       d: "Dig 500m down, sell your ores, and break the golden Vault with the whole server. Then prestige for permanent bonuses.", codes: ["DIG", "VAULT", "RELEASE"],
-      pics: ["dig-vault", "dig-surface", "dig-gold", "dig-door"], chars: [["dig-miner", "The Miner", "Found Vaultium at 300m"]] },
+      pics: ["dig-vault", "dig-surface", "dig-gold", "dig-door"], chars: [["dig-miner", "The Miner", "Found Vaultium at 300m"]], play: ["dig", "Play Vault Digger here"] },
     { id: "vb", name: "Vaultbreakers", img: "icons/rbx-vaultbreakers.jpg", place: "98578764390774", tag: "DUNGEONS", c: "#4338ca",
       d: "Break into the vault, grab the gold and get out alive. Squad up with friends or go solo.", codes: ["RELEASE", "VAULT"],
-      pics: ["vb-key", "vb-fight"], chars: [["vb-fighter", "Fighter", "Sturdy melee tank"], ["vb-rogue", "Rogue", "Fast, sneaky, huge burst"], ["vb-ranger", "Ranger", "Traps and volleys"], ["vb-wizard", "Wizard", "Fire and frost"], ["vb-cleric", "Cleric", "Heals and shields"], ["vb-barbarian", "Barbarian", "Rage and leap"], ["vb-warlock", "Warlock", "Drains life"], ["vb-hunter", "The Hunter", "Comes if you stay too long"], ["vb-lich", "Lich King", "Boss of the old vault"]] },
+      pics: ["vb-key", "vb-fight"], chars: [["vb-fighter", "Fighter", "Sturdy melee tank"], ["vb-rogue", "Rogue", "Fast, sneaky, huge burst"], ["vb-ranger", "Ranger", "Traps and volleys"], ["vb-wizard", "Wizard", "Fire and frost"], ["vb-cleric", "Cleric", "Heals and shields"], ["vb-barbarian", "Barbarian", "Rage and leap"], ["vb-warlock", "Warlock", "Drains life"], ["vb-hunter", "The Hunter", "Comes if you stay too long"], ["vb-lich", "Lich King", "Boss of the old vault"]], play: ["vaultbreakers", "Play the 2D version here"] },
     { id: "bt", name: "Battles", img: PG("bt-icon"), place: "99513036756871", tag: "FIGHTING", c: "#b45309",
       d: "Everyone gets a random weapon and an ability. Fight it out in the arena, find the traitor, or play the bot modes on your own.", codes: [],
       pics: ["bt-1", "bt-2", "bt-arena"], chars: [["bt-red", "Red", "Big sword"], ["bt-blue", "Blue", "Blaster"], ["bt-pink", "Pink", "Whatever she's given"]] },
     { id: "fd", name: "FD's Game", img: PG("fd-icon"), place: "91559309335714", tag: "SANDBOX", c: "#0e7490",
       d: "Open the spawn menu and make cars, weapons and buildings in one huge random world. Play Murder Mystery with friends.", codes: [], pics: ["fd-1", "fd-2"], chars: [] },
+    { id: "hw", name: "Headwind", mine: 1, img: PG("hw-icon"), place: "123721791674028", tag: "ADVENTURE", c: "#b8621b",
+      d: "Drive a walking base across a cyberpunk desert, shoot from its deck and board the raiders'. Five guns, five missions and three bosses.", codes: [], pics: ["hw-1"], chars: [], play: ["headwind", "Play the DREX version now"] },
+    { id: "cs", name: "Cart Crash", mine: 1, img: PG("cs-icon"), place: "109396157884668", tag: "RACING", c: "#c2571f",
+      d: "Race shopping carts down the hill. Hop over junk, land a flip for a turbo, and watch out for bananas.", codes: ["DREX", "MYGAMES"], pics: ["cs-1", "cs-2"], chars: [] },
+    { id: "sf", name: "Sky Fishing", mine: 1, img: PG("sf-icon"), place: "80206723232754", tag: "FISHING", c: "#2b7fae",
+      d: "Fish from islands in the sky. 40 kinds of fish, five floating islands, and a Sky Whale that makes everybody lucky.", codes: ["DREX", "MYGAMES"], pics: ["sf-1", "sf-2"], chars: [] },
+    { id: "gg", name: "Giant Garden", mine: 1, img: PG("gg-icon"), place: "70980593870523", tag: "GROW", c: "#4d8a2b",
+      d: "Grow the biggest vegetable in the world. Plant, water, wait, and keep the moles away.", codes: ["DREX", "MYGAMES"], pics: ["gg-1", "gg-2"], chars: [] },
+    { id: "dt", name: "Dragon Thieves!", mine: 1, img: PG("dt-icon"), place: "131027844986443", tag: "SNEAKY", c: "#5b3f8c",
+      d: "Steal from the dragon. Steal from your friends. Just don't wake it up.", codes: [], pics: ["dt-1", "dt-2"], chars: [] },
+    { id: "pw", name: "Pillow War!", mine: 1, img: PG("pw-icon"), place: "77430127841328", tag: "TEAMS", c: "#b0487f",
+      d: "Pink against Blue in a giant bedroom. Put the other team to sleep with pillows and bring the teddy home.", codes: [], pics: ["pw-1", "pw-2"], chars: [] },
+    { id: "sr", name: "Slime Rising!", mine: 1, img: PG("sr-icon"), place: "83834386283812", tag: "CLIMBING", c: "#2f8f4a",
+      d: "Climb! The slime is coming. A new tower every round, with trampolines and steps that break.", codes: [], pics: ["sr-1", "sr-2"], chars: [] },
+    { id: "sh", name: "Spot the Human!", mine: 1, img: PG("sh-icon"), place: "81354472657883", tag: "HIDING", c: "#5a6a86",
+      d: "Everybody looks like a robot. Some of them are people. Hide by acting like one, or be the Inspector.", codes: [], pics: ["sh-1", "sh-2"], chars: [] },
+    { id: "pb", name: "Pass the Bomb!", mine: 1, img: PG("pb-icon"), place: "84082563085941", tag: "PARTY GAME", c: "#b3372b",
+      d: "You have the bomb? Touch somebody, quick. The last one standing wins.", codes: [], pics: ["pb-1", "pb-2"], chars: [] },
+    { id: "hs", name: "Hamster Sumo!", mine: 1, img: PG("hs-icon"), place: "104113016932240", tag: "PARTY GAME", c: "#c2741f",
+      d: "Bonk the other hamsters into the bath. The more they're hit, the further they fly.", codes: [], pics: ["hs-1", "hs-2"], chars: [] },
+    { id: "dd", name: "Disco Drop!", mine: 1, img: PG("dd-icon"), place: "138235154129336", tag: "PARTY GAME", c: "#8a2fb0",
+      d: "Red! Blue! Pink! Stand on the right colour before the floor drops.", codes: [], pics: ["dd-1", "dd-2"], chars: [] },
+    { id: "gt", name: "Goo Tag!", mine: 1, img: PG("gt-icon"), place: "118545710757787", tag: "TAG", c: "#3f8f2f",
+      d: "One goo monster, and everybody it touches turns to goo too. Use soap to wash them clean.", codes: [], pics: ["gt-1", "gt-2"], chars: [] },
     { id: "tv", name: "Bluff Tavern", img: "games/covers/dice.webp", tag: "COMING SOON", c: "#7c2d12",
       d: "Hidden dice, big lies. Sit at a table, bet on everyone's dice and call out the liars.", codes: [], pics: [], chars: [], play: ["dice", "Try the dice game here"] },
   ];
@@ -1360,29 +1391,34 @@ const Phone = (() => {
   };
   const UE = {
     classes: [["Fighter", "sword", "#64748b", "Sword and greatsword", "Second Wind: heal 40%"], ["Barbarian", "axe", "#b4441c", "Greatsword only", "Rage: hit harder, take more"], ["Rogue", "dagger", "#0f766e", "Sword only, very fast", "Hide: enemies can't see you"], ["Ranger", "bow", "#4d7c0f", "Bow and sword", "Multishot: five arrows"], ["Wizard", "staff", "#6d28d9", "Staff only", "Meditate: restore 70 mana"], ["Cleric", "cross", "#b8860b", "Sword and staff", "Holy Purge: hurt skeletons, heal friends"]],
-    maps: [["The Forgotten Crypt", 1, "#57534e", "Portals always open"], ["The Sunken Halls", 3, "#166534", "Fast skulls, more treasure"], ["The Frozen Catacombs", 5, "#1e5a8c", "More archers, better loot"], ["The Infernal Depths", 8, "#9a2413", "Portals sealed until the last 4 minutes"], ["The Bone King's Hall", 12, "#4c1d95", "Champions and the best loot"]],
+    maps: [["The Forgotten Crypt", 1, "#57534e", "Portals always open"], ["The Sunken Halls", 3, "#166534", "Fast skulls, more treasure"], ["The Frozen Catacombs", 5, "#1e5a8c", "More archers, better loot"], ["The Infernal Depths", 8, "#9a2413", "Portals sealed until the last 4 minutes"], ["The Bone King's Hall", 12, "#4c1d95", "Champions and the best loot"], ["The Mine", 0, "#8a5a12", "The roof falls in. Find the daylight"]],
     bosses: [["Warden Aldric", "Keeper of the Crypt", "#8f1d1d"], ["Captain Morrow", "Drowned Lord of the Halls", "#166534"], ["Ysolde the Pale", "Queen Under the Ice", "#1e5a8c"], ["Vargoth", "Lord of Embers", "#b4441c"], ["The Bone King", "He Who Never Lay Down", "#4c1d95"], ["Foreman Grull", "Buried Alive, Working Still", "#8a5a12"]],
-    foes: ["Skeleton Swordsman", "Skeleton Archer", "Death Skull", "Skeleton Champion"], spells: ["Fireball", "Frost Nova", "Chain Lightning", "Healing Light", "Teleport"], skins: ["5 hooded robes", "Iron Sentinel", "Gold Sentinel", "Blood Red Sentinel", "Bone Walker"],
+    foes: ["Skeleton Swordsman", "Skeleton Archer", "Death Skull", "Skeleton Champion", "Crypt Spider", "Wraith", "The Collector"],
+    stories: [["The Last Shift", "Sneak past Warden Aldric and put out his six lamps", "#8f1d1d"], ["The Bell Rope", "Cut five banners and tie them under the bell", "#1e5a8c"]],
+    news: ["Block, parry and dodge", "Go deeper: a new floor after each guardian", "The golden idol", "Barrels that smash", "Ray traced torchlight"], spells: ["Fireball", "Frost Nova", "Chain Lightning", "Healing Light", "Teleport"], skins: ["5 hooded robes", "Iron Sentinel", "Gold Sentinel", "Blood Red Sentinel", "Bone Walker"],
   };
+  let rbxF = "Play now";
   function robloxApp(same, tab = "rb") {
+    const RF = { "Play now": g => g.place && !g.mine, "Coming soon": g => !g.place || g.mine, "Has codes": g => g.codes.length && !g.mine, "Play in DREX": g => g.play }, count = k => RBX.filter(RF[k]).length;
     const strip = (p, name) => p.length ? `<div class="rbxpics">${p.map((x, i) => `<img src="${PG(x)}" alt="${esc(name)} picture ${i + 1}" loading="lazy" width="880" height="550">`).join("")}</div>` : "";
     const chips = a => `<div class="uechips">${a.map(x => `<span>${esc(x)}</span>`).join("")}</div>`;
-    const roblox = () => RBX.map(g => `<div class="rbxcard" style="--g:${g.c}">
-        <div class="rbxtop"><span class="rbximg" style="background-image:url(${g.img})"></span><div><i>${g.isNew ? "NEW · " : ""}${g.tag}</i><b>${esc(g.name)}</b></div></div>
+    const roblox = () => `<div class="lbchips rbxf">${Object.keys(RF).map(k => `<button data-rf="${k}" class="${k === rbxF ? "on" : ""}">${k} ${count(k)}</button>`).join("")}</div>` + RBX.filter(RF[rbxF]).map(g => `<div class="rbxcard" style="--g:${g.c}">
+        <div class="rbxtop"><span class="rbximg" style="background-image:url(${g.img})"></span><div><i>${g.mine ? "COMING SOON · " : g.isNew ? "NEW · " : ""}${g.tag}</i><b>${esc(g.name)}</b></div></div>
         ${strip(g.pics, g.name)}<p>${esc(g.d)}</p>
         ${g.chars.length ? `<h4>Characters</h4><div class="rbxchars">${g.chars.map(c => `<figure><img src="${PG(c[0])}" alt="" loading="lazy" width="360" height="420"><figcaption><b>${esc(c[1])}</b>${esc(c[2])}</figcaption></figure>`).join("")}</div>` : ""}
         ${g.codes.length ? `<div class="rbxcodes"><small>CODES · tap to copy</small>${g.codes.map(c => `<button data-code="${c}">${c}</button>`).join("")}</div>` : ""}
-        ${g.place ? `<button class="pill rbxplay" data-place="${g.place}">PLAY ON ROBLOX</button>${g.mine ? `<small class="rbxmine">Not public yet: only DREX's own account can open it</small>` : `<button class="rbxshare" data-share="${g.place}" data-name="${esc(g.name)}">Share with a friend</button>`}` : `<button class="pill rbxplay" data-game="${g.play[0]}">${esc(g.play[1])}</button>`}</div>`).join("") + `<div class="note">Some pictures are promo art. Codes are typed in each game's CODES menu.</div>`;
+        ${g.play && g.place ? `<button class="pill rbxplay here" data-game="${g.play[0]}">${esc(g.play[1])}</button>` : ""}${g.place ? `<button class="pill rbxplay${g.mine ? " soon" : ""}" data-place="${g.place}">PLAY ON ROBLOX</button>${g.mine ? `<small class="rbxmine">Not public yet: only DREX's own account can open it</small>` : `<button class="rbxshare" data-share="${g.place}" data-name="${esc(g.name)}">Share with a friend</button>`}` : `<button class="pill rbxplay" data-game="${g.play[0]}">${esc(g.play[1])}</button>`}</div>`).join("") + `<div class="note">Some pictures are promo art. Codes are typed in each game's CODES menu.</div>`;
     const unreal = () => `<div class="rbxcard ue"><div class="uehero"><i>IN DEVELOPMENT · UNREAL ENGINE 5</i><b>Vaultbreakers</b><span>The dark one. Slow, heavy fights, real dungeons, and you lose your gear if you die.</span></div>
         ${UE_SHOTS.length ? strip(UE_SHOTS, "Vaultbreakers Unreal") : `<div class="uesoon">Screenshots are on the way</div>`}
         <h4>Pick your class</h4><div class="uecls">${UE.classes.map(c => `<div style="--g:${c[2]}"><svg viewBox="0 0 24 24" fill="currentColor">${UI[c[1]]}</svg><b>${c[0]}</b><small>${c[3]}</small><em>${c[4]}</em></div>`).join("")}</div>
-        <h4>Five dungeons</h4><div class="uemaps">${UE.maps.map(m => `<div style="--g:${m[2]}"><b>${m[0]}</b><small>${m[3]}</small><i>LVL ${m[1]}</i></div>`).join("")}</div>
-        <h4>New: a guardian at every vault</h4><div class="uemaps">${UE.bosses.map(m => `<div style="--g:${m[2]}"><b>${m[0]}</b><small>${m[1]}</small><i>BOSS</i></div>`).join("")}</div>
-        <h4>Enemies</h4>${chips(UE.foes)}<h4>Wizard spells</h4>${chips(UE.spells)}<h4>Skins</h4>${chips(UE.skins)}</div>
+        <h4>Six dungeons</h4><div class="uemaps">${UE.maps.map(m => `<div style="--g:${m[2]}"><b>${m[0]}</b><small>${m[3]}</small><i>${m[1] ? "LVL " + m[1] : "NEW"}</i></div>`).join("")}</div>
+        <h4>A guardian at every vault</h4><div class="uemaps">${UE.bosses.map(m => `<div style="--g:${m[2]}"><b>${m[0]}</b><small>${m[1]}</small><i>BOSS</i></div>`).join("")}</div>
+        <h4>Story missions</h4><div class="uemaps">${UE.stories.map(m => `<div style="--g:${m[2]}"><b>${m[0]}</b><small>${m[1]}</small><i>STORY</i></div>`).join("")}</div><h4>Lately added</h4>${chips(UE.news)}<h4>Enemies</h4>${chips(UE.foes)}<h4>Wizard spells</h4>${chips(UE.spells)}<h4>Skins</h4>${chips(UE.skins)}</div>
         <div class="note">Not out yet. The Roblox version is free to play now.</div>`;
     const s = screen("My Games", `<div class="rbxtabs"><button data-t="rb" class="${tab === "rb" ? "on" : ""}">Roblox</button><button data-t="ue" class="${tab === "ue" ? "on" : ""}">Unreal Engine</button></div><div class="rbxwrap">${tab === "ue" ? unreal() : roblox()}</div>`, "tt rbx", same, () => robloxApp(true, tab));
     s.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { beep(700, .04); stack[stack.length - 1] = () => robloxApp(true, b.dataset.t); robloxApp(true, b.dataset.t); });
-    s.querySelectorAll("[data-game]").forEach(b => b.onclick = () => { beep(820, .05); frame("Bluff Dice", `games/${b.dataset.game}.html`); });
+    s.querySelectorAll("[data-game]").forEach(b => b.onclick = () => { beep(820, .05); const g = GAMES.concat(GROUP).find(x => x.id === b.dataset.game); if (!g) return; recent(g.name); frame(g.name, src(g)); });
+    s.querySelectorAll("[data-rf]").forEach(b => b.onclick = () => { beep(700, .04); rbxF = b.dataset.rf; robloxApp(true, tab); });
     const link = id => "https://www.roblox.com/games/" + id;
     s.querySelectorAll("[data-place]").forEach(b => b.onclick = () => { beep(820, .05); window.open(link(b.dataset.place), "_blank", "noopener"); });
     s.querySelectorAll("[data-code]").forEach(b => b.onclick = async () => { beep(1100, .04);
@@ -1391,7 +1427,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 150;
+  const APP_V = 151;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1530,7 +1566,7 @@ const Phone = (() => {
   }
   // what Titan is allowed to do on this phone
   const launchApp = id => { const a = APPS.find(x => x.id === id); if (hid(a)) return; appColors(a); a.go(); };
-  const gameFrame = (g, f) => () => { appColors(APPS.find(a => a.id === "arcade")); frame(g.name, f || `games/${g.id}.html`); };
+  const gameFrame = (g, f) => () => { appColors(APPS.find(a => a.id === "arcade")); frame(g.name, f || src(g)); recent(g.name); };
   if (typeof Titan !== "undefined") Titan.setup({
     apk: APK, screen, beep, people, home, app: launchApp, colors: () => appColors(APPS.find(a => a.id === "titan")), host: () => el && !el.hidden ? el.querySelector(".screen") : document.body,
     onLeave: fn => { const c0 = cleanup; cleanup = () => { c0 && c0(); fn(); }; },

@@ -1,52 +1,73 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Runner</title></head>
-<body><script src="arcade.js"></script><script>
-// world: 700 wide units scaled to screen width; ground line in the lower part of the screen
-let k = 1, WH = 1000, GY, car, obs, speed, dist, nextGap, last = 0, hills = [], stars = [];
-const A = Arcade({ id: "runner", title: "Runner", color: "#fb7185", bg: "#1a1033",
-  help: "Tap (or press space) to jump over the cones and barriers. Tap again in the air for a double jump. It keeps getting faster.", start: reset,
-  resize: v => { k = v.W / 700; WH = v.H / k; GY = WH * .7; } });
-const V = A.canvas();
-for (let i = 0; i < 40; i++) stars.push([Math.random() * 700, Math.random() * 400, Math.random()]);
-function reset() { car = { y: 0, v: 0, jumps: 0 }; obs = []; speed = 360; dist = 0; nextGap = 500; }
-function jump() { if (!A.playing || !car || car.jumps >= 2) return; car.v = car.jumps ? 620 : 760; car.jumps++; A.sound(car.jumps === 1 ? 600 : 800, .06, "triangle", .05); }
-addEventListener("pointerdown", e => { if (!e.target.closest(".apanel")) jump(); });
-addEventListener("keydown", e => { if (e.code === "Space" || e.key === "ArrowUp") { e.preventDefault(); jump(); } });
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Runner</title>
+<style>#nos{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:4;min-width:104px;height:66px;border:0;border-radius:18px;background:#0b7285;color:#fff;font:800 18px/1.1 system-ui;overflow:hidden;box-shadow:inset 0 -5px 0 #0004}#nos i{position:absolute;inset:0 auto 0 0;background:#22d3ee}#nos span{position:relative}#nos.full{color:#04262c}#nos[hidden]{display:none}</style></head>
+<body><button id="nos" hidden><i></i><span>Nitro</span></button><script src="arcade.js"></script><script>
+// world: 700 units wide, scaled to the screen; the road is a bit below the middle. Height above the road is car.y.
+let k = 1, WH = 1000, GY = 700, car, obs, coins, bits, words, speed, dist, next, nitro, boost, combo, shake = 0, last = 0, way = 0, bonus = 0;
+const N = document.getElementById("nos"), A = Arcade({ id: "runner", title: "Runner", color: "#22d3ee", bg: "#140f2b",
+  help: "Tap to jump, tap again in the air for a double jump. Land on lorries and drive over them. Coins fill the nitro: use it to smash through everything.", start: reset,
+  resize: v => { k = v.W / 700; WH = v.H / k; GY = WH * .64; } });
+const V = A.canvas(), rnd = (a, b) => a + Math.random() * (b - a), CX = 120, CW = 76;
+const stars = Array.from({ length: 46 }, () => [Math.random() * 700, Math.random() * .5, Math.random()]), town = [0, 1].map(l => Array.from({ length: 16 }, (_, i) => ({ x: i * 90, w: rnd(54, 84), h: rnd(80, l ? 190 : 300), s: Math.random() * 1e4 | 0 })));
+function reset() { car = { y: 0, v: 0, jumps: 0, air: 0, sq: 0 }; obs = []; coins = []; bits = []; words = []; speed = 370; dist = 0; bonus = 0; next = 520; nitro = 0; boost = 0; combo = 0; N.hidden = false; bar(); }
+const bar = () => { N.firstElementChild.style.width = nitro * 100 + "%"; N.classList.toggle("full", nitro >= 1); };
+function jump() { if (!A.playing || !car || car.jumps >= 2) return; car.v = car.jumps ? 640 : 780; car.jumps++; car.sq = -.25; A.sound(car.jumps === 1 ? 600 : 820, .07, "triangle", .06); if (car.jumps === 2) puff(CX + 38, car.y, 7, "#8bdcff"); }
+function go() { if (!A.playing || nitro < 1 || boost > 0) return; nitro = 0; boost = 3.200; bar(); A.sound(160, .6, "sawtooth", .08); shake = .3; words.push({ t: "Nitro!", x: 330, y: 250, l: 1 }); }
+addEventListener("pointerdown", e => { if (!e.target.closest(".apanel") && !e.target.closest("#nos")) jump(); }); N.addEventListener("pointerdown", e => { e.preventDefault(); go(); });
+addEventListener("keydown", e => { if (e.code === "Space" || e.key === "ArrowUp") { e.preventDefault(); jump(); } else if (e.key === "n" || e.key === "ArrowRight") go(); });
+const puff = (x, y, n, c, s = 200) => { for (let i = 0; i < n; i++) bits.push({ x, y, vx: rnd(-s, s * .6), vy: rnd(-20, s), l: rnd(.25, .7), c, s: rnd(4, 9) }); };
+// what comes next. Every one of these can be passed with one or two jumps at any speed: the room between them grows with the speed
+const line = (x, y, n, dy = 0) => { for (let i = 0; i < n; i++) coins.push({ x: x + i * 44, y: y + dy * i }); };
+const PLAN = [
+  [0, x => { obs.push({ k: "cone", x, w: 28, h: 36 }); line(x - 40, 130, 3); return 40; }],
+  [0, x => { obs.push({ k: "bar", x, w: 48, h: 46 }); return 60; }],
+  [6, x => { obs.push({ k: "cone", x, w: 28, h: 36 }, { k: "cone", x: x + 32, w: 28, h: 36 }, { k: "cone", x: x + 64, w: 28, h: 36 }); line(x - 10, 150, 3); return 100; }],
+  [14, x => { const w = rnd(250, 380); obs.push({ k: "lorry", x, w, h: 84 }); line(x + 50, 125, Math.floor((w - 60) / 44)); return w + 40; }],
+  [24, x => { obs.push({ k: "hole", x, w: 130 + speed * .1, h: 0 }); line(x + 20, 140, 3); return 220; }],
+  [34, x => { obs.push({ k: "sign", x, w: 40, h: 150, low: 96 }); line(x - 60, 30, 4); return 60; }],
+  [44, x => { obs.push({ k: "bar", x, w: 48, h: 46 }, { k: "lorry", x: x + 48 + speed * .55, w: 300, h: 84 }); line(x + 120 + speed * .55, 125, 5); return 400 + speed * .55; }],
+];
 function step(dt) {
-  hills.forEach(h => h.x -= speed * .2 * dt); if (!hills.length || hills[hills.length - 1].x < 700) hills.push({ x: (hills.length ? hills[hills.length - 1].x : 0) + 160 + Math.random() * 120, h: 60 + Math.random() * 90 }); hills = hills.filter(h => h.x > -300);
-  if (!A.playing || !car) return;
-  speed += 6 * dt; dist += speed * dt; A.set(Math.floor(dist / 50));
-  car.v -= 2200 * dt; car.y += car.v * dt; if (car.y <= 0) { car.y = 0; car.v = 0; car.jumps = 0; }
-  nextGap -= speed * dt;
-  if (nextGap <= 0) { const big = Math.random() < .3; obs.push({ x: 760, w: big ? 46 : 26, h: big ? 44 : 34, big }); nextGap = 260 + Math.random() * 380 + speed * .25; }
-  obs.forEach(o => o.x -= speed * dt); obs = obs.filter(o => o.x > -80);
-  const cx = 120, cw = 70, ch = 30;
-  if (obs.some(o => cx + cw - 8 > o.x && cx + 8 < o.x + o.w && car.y < o.h - 4)) { A.sound(140, .3, "sawtooth", .06); A.over("Crashed!"); }
-}
-function draw() {
-  const { ctx, W, H } = V; ctx.save(); ctx.scale(k, k);
-  const sky = ctx.createLinearGradient(0, 0, 0, GY); sky.addColorStop(0, "#1a1033"); sky.addColorStop(1, "#7c2d6b"); ctx.fillStyle = sky; ctx.fillRect(0, 0, 700, WH);
-  stars.forEach(([x, y, b]) => { ctx.fillStyle = `rgba(255,255,255,${.3 + b * .5})`; ctx.fillRect(x, y, 2, 2); });
-  ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(560, GY - 170, 60, 0, 7); ctx.fill();
-  ctx.fillStyle = "#3b1a52"; hills.forEach(h => { ctx.beginPath(); ctx.moveTo(h.x - 160, GY); ctx.quadraticCurveTo(h.x, GY - h.h * 2, h.x + 160, GY); ctx.fill(); });
-  ctx.fillStyle = "#26262e"; ctx.fillRect(0, GY, 700, WH - GY);
-  ctx.fillStyle = "#facc15"; const off = (dist || 0) % 80; for (let x = -off; x < 700; x += 80) ctx.fillRect(x, GY + 40, 44, 6);
-  if (obs) obs.forEach(o => {
-    if (o.big) { ctx.fillStyle = "#ef4444"; ctx.fillRect(o.x, GY - o.h, o.w, o.h); ctx.fillStyle = "#fff"; for (let i = 0; i < 3; i++) ctx.fillRect(o.x + 4 + i * 14, GY - o.h + 6, 8, o.h - 12); }
-    else { ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(o.x, GY); ctx.lineTo(o.x + o.w / 2, GY - o.h); ctx.lineTo(o.x + o.w, GY); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillRect(o.x + o.w * .28, GY - o.h * .5, o.w * .44, 5); }
-  });
-  if (car) {
-    const x = 120, y = GY - car.y, tilt = car.y > 0 ? -Math.min(.25, car.v / 3000) : 0;
-    ctx.save(); ctx.translate(x + 35, y - 16); ctx.rotate(tilt);
-    ctx.fillStyle = "#22d3ee"; ctx.beginPath(); ctx.roundRect(-35, -12, 70, 20, 6); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-18, -12); ctx.lineTo(-8, -26); ctx.lineTo(14, -26); ctx.lineTo(24, -12); ctx.fill();
-    ctx.fillStyle = "#0e7490"; ctx.fillRect(-6, -23, 8, 10); ctx.fillRect(6, -23, 10, 10);
-    ctx.fillStyle = "#fde047"; ctx.fillRect(30, -8, 6, 5);
-    ctx.fillStyle = "#111"; for (const wx of [-20, 20]) { ctx.beginPath(); ctx.arc(wx, 8, 9, 0, 7); ctx.fill(); ctx.fillStyle = "#999"; ctx.beginPath(); ctx.arc(wx, 8, 4, 0, 7); ctx.fill(); ctx.fillStyle = "#111"; }
-    ctx.restore();
+  shake = Math.max(0, shake - dt); const v = A.playing && car ? speed * (boost > 0 ? 1.700 : 1) : 90; way += v * dt;
+  bits = (bits || []).filter(b => (b.l -= dt) > 0); for (const b of bits) { b.x += (b.vx - v * .5) * dt; b.y += b.vy * dt; b.vy -= 900 * dt; } words = (words || []).filter(w => (w.l -= dt) > 0);
+  if (!A.playing || !car) return; speed = Math.min(980, speed + 6.500 * dt); dist += v * dt; boost = Math.max(0, boost - dt); if (boost && Math.random() < .8) bits.push({ x: CX, y: car.y + 16, vx: -300, vy: rnd(-40, 80), l: .35, c: Math.random() < .5 ? "#7df3ff" : "#4aa8ff", s: rnd(7, 15) });
+  A.set(Math.floor(dist / 50) + bonus);
+  next -= v * dt; if (next <= 0) { const o = PLAN.filter(p => dist / 100 >= p[0]), len = o[Math.random() * o.length | 0][1](780); next = len + 230 + speed * .62 + rnd(0, 260); }
+  for (const o of obs) o.x -= v * dt; for (const c of coins) c.x -= v * dt;
+  const a = CX + 10, b = CX + CW - 10; let floor = 0; for (const o of obs) { const over = b > o.x && a < o.x + o.w; if (o.k === "lorry" && over && car.y >= o.h - 16) floor = o.h; if (o.k === "hole" && a > o.x && b < o.x + o.w && !boost) floor = -400; }
+  const was = car.y; car.v -= 2250 * dt; car.y += car.v * dt; if (floor > -400 && car.y <= floor && (was >= floor - 16)) { if (car.v < -500) { car.sq = .22; puff(CX + 38, floor, 5, "#b9b4c9", 90); } car.y = floor; car.v = 0; car.jumps = 0; } car.sq *= Math.pow(.002, dt);
+  if (car.y < -30) return crash("Down the hole!");
+  for (const o of obs) {
+    if (o.dead) { o.vy -= 1500 * dt; o.y2 += o.vy * dt; o.x += v * 1.300 * dt; o.r += 7 * dt; continue; }
+    if (b > o.x + 5 && a < o.x + o.w - 5 && o.k !== "hole") { const hit = o.k === "sign" ? car.y + 36 > o.low : car.y < o.h - (o.k === "lorry" ? 16 : 7); if (hit) { if (boost > 0) { o.dead = true; o.vy = 620; o.y2 = 0; o.r = 0; bonus += 10; shake = .18; A.sound(110, .2, "square", .08); puff(o.x + 20, 40, 12, "#ffb14a"); words.push({ t: "+10", x: o.x + 40, y: GY - 150, l: .7 }); continue; } return crash(o.k === "lorry" ? "Into a lorry!" : o.k === "sign" ? "Too high!" : "Crashed!"); }
+      o.min = Math.min(o.min ?? 99, o.k === "sign" ? o.low - car.y - 36 : car.y - o.h); }
+    if (!o.past && o.x + o.w < a) { o.past = true; if (o.min < 20 && o.k !== "lorry" && o.k !== "hole") { combo++; const p = 3 * Math.min(combo, 5); bonus += p; words.push({ t: "Close! +" + p, x: CX + 60, y: GY - car.y - 90, l: .8 }); A.sound(900 + combo * 60, .06, "triangle", .06); } else if (o.k !== "hole") combo = 0; }
   }
-  ctx.restore();
+  for (const c of coins) if (!c.got && Math.abs(c.x - CX - 38) < 44 && Math.abs(c.y - car.y - 20) < 36) { c.got = true; bonus += 2; nitro = Math.min(1, nitro + .067); bar(); A.sound(1300, .05, "square", .03); if (nitro >= 1 && !car.full) { car.full = 1; A.sound(700, .25, "triangle", .08); } if (nitro < 1) car.full = 0; }
+  obs = obs.filter(o => o.x + o.w > -120 && (o.y2 ?? 0) > -900); coins = coins.filter(c => c.x > -30 && !c.got);
+}
+function crash(t) { shake = .4; puff(CX + 50, car.y + 20, 22, "#ff7a3c", 320); if (navigator.vibrate) navigator.vibrate([60, 30, 90]); N.hidden = true; A.over(t); }
+function draw() {
+  const { ctx } = V; ctx.save(); ctx.scale(k, k); if (shake) ctx.translate(rnd(-1, 1) * shake * 28, rnd(-1, 1) * shake * 28);
+  const g = ctx.createLinearGradient(0, 0, 0, GY); g.addColorStop(0, "#140f2b"); g.addColorStop(.6, "#4b2561"); g.addColorStop(1, "#f0785a"); ctx.fillStyle = g; ctx.fillRect(-30, -30, 760, WH + 60);
+  for (const s of stars) { ctx.fillStyle = `rgba(255,255,255,${.25 + s[2] * .5})`; ctx.fillRect(s[0], s[1] * GY, 2.500, 2.500); } ctx.fillStyle = "#ffd9a0"; ctx.beginPath(); ctx.arc(530, GY - 150, 62, 0, 7); ctx.fill();
+  town.forEach((T, l) => { const span = 16 * 90, col = l ? "#241540" : "#432052"; for (const h of T) { const x = ((h.x - way * (l ? .28 : .12)) % span + span) % span - 90; ctx.fillStyle = col; ctx.fillRect(x, GY - h.h, h.w, h.h); ctx.fillStyle = l ? "#ffcf7acc" : "#ffb98a55"; for (let i = 0; i < 18; i++) if ((h.s >> i % 13 ^ i * 7) % 3 === 0) { const wy = 14 + (i / 3 | 0) * 24; if (wy < h.h - 14) ctx.fillRect(x + 9 + i % 3 * (h.w / 3.300), GY - h.h + wy, 8, 11); } } });
+  ctx.fillStyle = "#1d1b2a"; ctx.fillRect(-30, GY, 760, WH - GY + 40); ctx.fillStyle = "#6d6885"; ctx.fillRect(-30, GY, 760, 5); ctx.fillStyle = "#f4c542"; for (let x = -(way % 96); x < 740; x += 96) ctx.fillRect(x, GY + 52, 52, 7); ctx.fillStyle = "#15131f"; ctx.fillRect(-30, GY + 118, 760, WH); ctx.fillStyle = "#3a3650"; for (let x = -(way * 1.250 % 180); x < 760; x += 180) { ctx.fillRect(x, GY + 96, 12, 60); } ctx.fillRect(-30, GY + 100, 760, 16);
+  for (const o of obs || []) { ctx.save(); if (o.dead) { ctx.translate(o.x + o.w / 2, GY - o.y2 - 30); ctx.rotate(o.r); ctx.translate(-o.x - o.w / 2, -GY + 30); } const x = o.x, y = GY - o.h;
+    if (o.k === "cone") { ctx.fillStyle = "#ff7a1a"; ctx.beginPath(); ctx.moveTo(x + 3, GY); ctx.lineTo(x + 11, y); ctx.lineTo(x + 17, y); ctx.lineTo(x + 25, GY); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillRect(x + 8, GY - 21, 12, 6); ctx.fillStyle = "#c4560c"; ctx.fillRect(x, GY - 5, 28, 5); }
+    else if (o.k === "bar") { ctx.fillStyle = "#e8e6f0"; ctx.fillRect(x, y, o.w, 20); ctx.fillStyle = "#e03131"; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x + i * 17, y + 20); ctx.lineTo(x + 9 + i * 17, y); ctx.lineTo(x + 17 + i * 17 - 2, y); ctx.lineTo(x + 6 + i * 17, y + 20); ctx.fill(); } ctx.fillStyle = "#8a86a0"; ctx.fillRect(x + 6, y + 20, 6, 26); ctx.fillRect(x + o.w - 12, y + 20, 6, 26); ctx.fillStyle = Math.sin(way / 40) > 0 ? "#ffd43b" : "#a17a10"; ctx.beginPath(); ctx.arc(x + o.w / 2, y - 5, 6, 0, 7); ctx.fill(); }
+    else if (o.k === "lorry") { ctx.fillStyle = "#2b6fb3"; ctx.fillRect(x, y, o.w - 56, o.h - 16); ctx.fillStyle = "#5b9bd8"; ctx.fillRect(x, y, o.w - 56, 8); ctx.fillStyle = "#ffffff26"; for (let q = x + 26; q < x + o.w - 66; q += 26) ctx.fillRect(q, y + 14, 3, o.h - 38); ctx.fillStyle = "#c9372c"; ctx.fillRect(x + o.w - 52, y + 8, 52, o.h - 24); ctx.fillStyle = "#bfe3f2"; ctx.fillRect(x + o.w - 24, y + 18, 20, 20); ctx.fillStyle = "#fff"; ctx.font = '700 24px system-ui'; ctx.fillText("DREX", x + 24, y + 46); ctx.fillStyle = "#0b0a10"; for (const q of [30, 62, o.w - 26]) { ctx.beginPath(); ctx.arc(x + q, GY - 12, 13, 0, 7); ctx.fill(); } }
+    else if (o.k === "hole") { ctx.fillStyle = "#07060c"; ctx.fillRect(x, GY, o.w, 96); ctx.fillStyle = "#f4c542"; ctx.fillRect(x - 8, GY - 3, 8, 12); ctx.fillRect(x + o.w, GY - 3, 8, 12); }
+    else { ctx.fillStyle = "#8a86a0"; ctx.fillRect(x + 14, GY - 330, 10, 330 - o.low - 60); ctx.fillStyle = "#0b7a4b"; ctx.fillRect(x - 40, GY - o.low - 74, 120, 74); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.strokeRect(x - 35, GY - o.low - 69, 110, 64); ctx.fillStyle = "#fff"; ctx.font = '700 22px system-ui'; ctx.fillText("STAY", x - 10, GY - o.low - 42); ctx.fillText("LOW", x - 6, GY - o.low - 17); }
+    ctx.restore(); }
+  for (const c of coins || []) { const w = Math.abs(Math.cos(way / 70 + c.x / 50)); ctx.fillStyle = "#b97a0a"; ctx.beginPath(); ctx.ellipse(c.x, GY - c.y - 20, 12 * w + 2, 13, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#ffe066"; ctx.beginPath(); ctx.ellipse(c.x, GY - c.y - 20, 8 * w + 1, 9.500, 0, 0, 7); ctx.fill(); }
+  for (const b of bits || []) { ctx.globalAlpha = Math.min(1, b.l * 3); ctx.fillStyle = b.c; ctx.fillRect(b.x, GY - b.y - b.s, b.s, b.s); } ctx.globalAlpha = 1;
+  if (car) { const air = car.y > 0 && car.jumps, t = air ? -Math.max(-.22, Math.min(.25, car.v / 3200)) : 0; ctx.fillStyle = "#0005"; ctx.beginPath(); ctx.ellipse(CX + 38, GY + 5, 40 - Math.min(24, car.y * .08), 6, 0, 0, 7); ctx.fill(); ctx.save(); ctx.translate(CX + 38, GY - car.y - 16); ctx.rotate(t); ctx.scale(1 + car.sq, 1 - car.sq);
+    if (A.playing) { ctx.fillStyle = "#fff3b022"; ctx.beginPath(); ctx.moveTo(36, -4); ctx.lineTo(210, -30); ctx.lineTo(210, 24); ctx.fill(); } ctx.fillStyle = boost ? "#7df3ff" : "#e8343f"; ctx.beginPath(); ctx.moveTo(-39, 8); ctx.lineTo(-39, -8); ctx.lineTo(-24, -11); ctx.lineTo(-13, -25); ctx.lineTo(11, -25); ctx.lineTo(24, -10); ctx.lineTo(38, -6); ctx.lineTo(40, 8); ctx.fill(); ctx.fillStyle = "#14202e"; ctx.beginPath(); ctx.moveTo(-17, -11); ctx.lineTo(-10, -22); ctx.lineTo(9, -22); ctx.lineTo(18, -11); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillRect(-39, -1, 78, 3); ctx.fillStyle = "#14202e"; ctx.fillRect(-46, -17, 18, 4); ctx.fillRect(-41, -15, 4, 8); ctx.fillStyle = "#ffe98a"; ctx.fillRect(34, -5, 6, 5); ctx.fillStyle = "#ff5a4a"; ctx.fillRect(-40, -6, 4, 6);
+    for (const q of [-22, 22]) { ctx.fillStyle = "#0c0b12"; ctx.beginPath(); ctx.arc(q, 8, 10, 0, 7); ctx.fill(); ctx.strokeStyle = "#d9dbe6"; ctx.lineWidth = 2.500; for (let i = 0; i < 3; i++) { const z = way / 10 + i * 2.094; ctx.beginPath(); ctx.moveTo(q, 8); ctx.lineTo(q + Math.cos(z) * 6, 8 + Math.sin(z) * 6); ctx.stroke(); } } ctx.restore(); }
+  if (boost) { ctx.strokeStyle = "#ffffff55"; ctx.lineWidth = 3; for (let i = 0; i < 12; i++) { const y = (i * 97 + way * .3) % GY, x = 700 - (way * 2 + i * 211) % 900; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 130, y); ctx.stroke(); } }
+  ctx.textAlign = "center"; for (const w of words || []) { ctx.globalAlpha = Math.min(1, w.l * 2.500); ctx.font = '400 36px "Lilita One",system-ui'; ctx.lineWidth = 7; ctx.strokeStyle = "#000a"; const y = w.y - 40 + w.l * 40; ctx.strokeText(w.t, w.x, y); ctx.fillStyle = "#fff"; ctx.fillText(w.t, w.x, y); } ctx.globalAlpha = 1; ctx.textAlign = "left"; ctx.restore();
 }
 function loop(now) { const dt = Math.min(.033, (now - (last || now)) / 1000); last = now; step(dt); draw(); requestAnimationFrame(loop); }
-reset(); requestAnimationFrame(loop);
+requestAnimationFrame(loop);
 </script></body></html>

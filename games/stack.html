@@ -1,22 +1,22 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Stack</title></head>
 <body><script src="arcade.js"></script><script>
-const WW = 400, BH = 34; let k = 1, WH = 700, tower, mov, dir, speed, cam, last = 0, falls = [], hue0;
+const WW = 400, BH = 34; let k = 1, WH = 700, tower, mov, dir, speed, cam, last = 0, falls = [], hue0, run = 0, words = [], shake = 0;
 const A = Arcade({ id: "stack", title: "Stack", color: "#fb923c", bg: "#1b1030",
-  help: "Tap (or press space) to drop the moving block. Only the part on top of the tower stays. Land it perfectly to keep it full size.", start: reset,
+  help: "Tap (or press space) to drop the moving block. Only the part on top of the tower stays. Land it perfectly to keep it full size. Three perfect ones in a row and it starts to grow back.", start: reset,
   resize: v => { k = v.W / WW; WH = v.H / k; } });
 const V = A.canvas();
-function reset() { hue0 = Math.random() * 360; tower = [{ x: 100, w: 200 }]; cam = 0; speed = 190; falls = []; next(); }
+function reset() { hue0 = Math.random() * 360; tower = [{ x: 100, w: 200 }]; cam = 0; speed = 190; falls = []; run = 0; words = []; next(); }
 function next() { const top = tower[tower.length - 1]; dir = tower.length % 2 ? 1 : -1; mov = { x: dir > 0 ? -top.w : WW, w: top.w }; }
 function drop() {
   if (!A.playing || !mov) return;
   const top = tower[tower.length - 1], l = Math.max(top.x, mov.x), r = Math.min(top.x + top.w, mov.x + mov.w);
-  if (r - l <= 0) { falls.push({ x: mov.x, w: mov.w, y: tower.length, vy: 0, hue: hueAt(tower.length) }); mov = null; return A.over(); }
-  if (Math.abs(mov.x - top.x) < 5) { tower.push({ x: top.x, w: top.w, perfect: .4 }); A.sound(1040 + Math.min(tower.length, 20) * 20, .1, "triangle", .07); }
+  if (r - l <= 0) { falls.push({ x: mov.x, w: mov.w, y: tower.length, vy: 0, hue: hueAt(tower.length) }); mov = null; run = 0; shake = .3; return A.over(tower.length > 40 ? "Sky high!" : "Game over"); }
+  if (Math.abs(mov.x - top.x) < 6) { run++; const w = run > 2 ? Math.min(200, top.w + 10) : top.w, x = Math.max(0, Math.min(WW - w, top.x - (w - top.w) / 2)); tower.push({ x, w, perfect: .5, gold: run > 2 }); const p = Math.min(run, 6); A.add(p - 1); words.push({ t: run > 2 ? `Perfect x${run}` : "Perfect", l: .9, i: tower.length }); [0, 4, 7].slice(0, Math.min(3, run)).forEach((n, i) => setTimeout(() => A.sound(620 * 2 ** ((n + Math.min(run, 12)) / 12), .12, "triangle", .07), i * 55)); if (navigator.vibrate) navigator.vibrate(12); }
   else {
     const cut = mov.x < top.x ? { x: mov.x, w: top.x - mov.x } : { x: r, w: mov.x + mov.w - r };
     falls.push({ ...cut, y: tower.length, vy: 0, hue: hueAt(tower.length) });
-    tower.push({ x: l, w: r - l }); A.sound(520, .06, "square", .05);
+    tower.push({ x: l, w: r - l }); run = 0; shake = .08; A.sound(300, .08, "square", .05);
   }
   A.add(1); speed = Math.min(420, speed + 8); next();
 }
@@ -24,26 +24,28 @@ addEventListener("pointerdown", e => { if (!e.target.closest(".apanel")) drop();
 addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); drop(); } });
 const hueAt = i => (hue0 + i * 7) % 360;
 function step(dt) {
-  falls.forEach(f => { f.vy += 1400 * dt; f.y -= f.vy * dt / BH; }); falls = falls.filter(f => f.y > -40);
+  falls.forEach(f => { f.vy += 1400 * dt; f.y -= f.vy * dt / BH; }); falls = falls.filter(f => f.y > -40); shake = Math.max(0, shake - dt); words = words.filter(w => (w.l -= dt) > 0);
   if (!tower) return;
   tower.forEach(t => t.perfect && (t.perfect = Math.max(0, t.perfect - dt)));
   cam += (Math.max(0, tower.length - 9) * BH - cam) * Math.min(1, dt * 6);
   if (A.playing && mov) { mov.x += dir * speed * dt; if (mov.x > WW - mov.w + 40 && dir > 0 || mov.x < -40 && dir < 0) dir = -dir; }
 }
-function block(ctx, x, w, i, alpha = 1) {
-  const y = WH - 110 - i * BH + cam, h = hueAt(i);
-  ctx.globalAlpha = alpha; ctx.fillStyle = `hsl(${h} 70% 58%)`; ctx.fillRect(x, y, w, BH);
-  ctx.fillStyle = `hsl(${h} 70% 70%)`; ctx.fillRect(x, y, w, 6); ctx.fillStyle = `hsl(${h} 60% 42%)`; ctx.fillRect(x, y + BH - 5, w, 5); ctx.globalAlpha = 1;
+function block(ctx, x, w, i, gold) {
+  const y = WH - 110 - i * BH + cam; if (y > WH + 40 || y < -60) return; if (gold) { ctx.fillStyle = "#f2b71b"; ctx.fillRect(x, y, w, BH); ctx.fillStyle = "#ffe48a"; ctx.fillRect(x, y, w, 7); ctx.fillStyle = "#b57f08"; ctx.fillRect(x, y + BH - 5, w, 5); return; } const h = hueAt(i);
+  ctx.fillStyle = `hsl(${h} 70% 58%)`; ctx.fillRect(x, y, w, BH);
+  ctx.fillStyle = `hsl(${h} 70% 70%)`; ctx.fillRect(x, y, w, 6); ctx.fillStyle = `hsl(${h} 60% 42%)`; ctx.fillRect(x, y + BH - 5, w, 5);
 }
 function draw() {
   const { ctx, W, H } = V, h = tower ? hueAt(tower.length) : 260;
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `hsl(${h} 45% 22%)`); g.addColorStop(1, `hsl(${(h + 40) % 360} 50% 10%)`);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); if (!tower) return;
-  ctx.save(); ctx.scale(k, k);
+  for (let i = 0; i < 40; i++) { const y = (i * 137.5 + (cam || 0) * k * .3) % H; ctx.fillStyle = `rgba(255,255,255,${Math.min(.7, tower.length / 60) * (i % 5 + 1) / 5})`; ctx.fillRect(i * 97.300 % W, y, 2, 2); }
+  ctx.save(); ctx.scale(k, k); if (shake) ctx.translate((Math.random() - .5) * shake * 40, (Math.random() - .5) * shake * 40);
   ctx.fillStyle = "#0006"; ctx.fillRect(100, WH - 110 + BH + cam, 200, WH);
-  tower.forEach((t, i) => { block(ctx, t.x, t.w, i); if (t.perfect) { ctx.strokeStyle = `rgba(255,255,255,${t.perfect * 2.5})`; ctx.lineWidth = 3; ctx.strokeRect(t.x - 4, WH - 110 - i * BH + cam - 4, t.w + 8, BH + 8); } });
+  tower.forEach((t, i) => { block(ctx, t.x, t.w, i, t.gold); if (t.perfect) { ctx.strokeStyle = `rgba(255,255,255,${t.perfect * 2.5})`; ctx.lineWidth = 3; ctx.strokeRect(t.x - 4, WH - 110 - i * BH + cam - 4, t.w + 8, BH + 8); } });
   falls.forEach(f => { ctx.fillStyle = `hsl(${f.hue} 70% 58%)`; ctx.fillRect(f.x, WH - 110 - f.y * BH + cam, f.w, BH); });
   if (mov) block(ctx, mov.x, mov.w, tower.length);
+  ctx.textAlign = "center"; words.forEach(w => { ctx.globalAlpha = Math.min(1, w.l * 2); ctx.font = '400 30px "Lilita One",system-ui'; ctx.fillStyle = "#fff"; ctx.fillText(w.t, WW / 2, WH - 150 - w.i * BH + cam - (1 - w.l) * 40); }); ctx.globalAlpha = 1; ctx.textAlign = "left";
   if (!A.playing && tower.length === 1) { ctx.fillStyle = "#fff8"; ctx.textAlign = "center"; ctx.font = "700 15px system-ui"; ctx.fillText("Tap to drop", WW / 2, WH / 2); ctx.textAlign = "left"; }
   ctx.restore();
 }

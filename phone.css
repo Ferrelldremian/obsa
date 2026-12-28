@@ -915,3 +915,21 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 #phone .ttlock .er { color:#ffb4b4; min-height:21px; }
 
 :is(#phone,#tov) .tgkey { width:100%; min-height:48px; box-sizing:border-box; border-radius:12px; border:1px solid #38546b; background:#0d1a26; color:#fff; font:inherit; font-size:16px; padding:0 12px; }
+
+/* Games: search, filters, keep playing */
+#phone .arcs { display:block; width:calc(100% - 24px); margin:12px 12px 0; height:48px; border:0; border-radius:14px; padding:0 16px; background:rgba(255,255,255,.94); color:#1a1430; font:500 17px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+#phone .arcs::placeholder { color:#6b6485; }
+#phone .arcs:focus-visible { outline:3px solid #fbbf24; outline-offset:2px; }
+#phone .lbchips.arcf { padding:10px 12px 0; }
+#phone .lbchips.arcf button { min-height:44px; padding:8px 14px; }
+#phone .arctop[hidden] { display:none; }
+#phone .arcrow { display:flex; gap:10px; overflow-x:auto; padding:0 12px; scrollbar-width:none; scroll-snap-type:x proximity; }
+#phone .arcrow::-webkit-scrollbar { display:none; }
+#phone .arcrow .arcg { flex:0 0 42%; scroll-snap-align:start; scroll-margin-left:12px; }
+#phone .arcrow .arcg.pic small { display:none; }
+#phone .arcg.pic i.new { background:#fbbf24; color:#2b1c00; font-weight:700; }
+#phone .rbxf.lbchips { padding:0; margin:0 -12px; padding-left:12px; padding-right:12px; }
+#phone .rbxf.lbchips button { min-height:44px; background:rgba(0,0,0,.3); }
+#phone .rbxf.lbchips button.on { background:#fff; color:#111; }
+#phone .rbxplay.here { background:#fbbf24; color:#2b1c00; }
+#phone .rbxplay.soon { opacity:.55; }
