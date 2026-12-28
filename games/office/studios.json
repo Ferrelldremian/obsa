@@ -720,13 +720,13 @@
    "wing": "D",
    "name": "Headwind",
    "color": "#c2661b",
-   "state": "building",
+   "state": "public",
    "crew": "Its own chat",
-   "at": "2026-12-28T01:23",
-   "did": "Version 11: a hover bike chase, a walker you blow up by the foot and gold storm rings. There is a Roblox version too, not public yet.",
+   "at": "2026-12-28T21:05",
+   "did": "New in the DREX app (v157): a vault heist opens the story, big machines are solid so nobody gets stuck in them, and friends can join with an invite link.",
    "next": "Play it on a real phone, and online with two real people.",
-   "you": "Play chapter 1 and say if the pace is right now.",
-   "url": "",
+   "you": "Play The vault job on your phone and say if it runs smoothly.",
+   "url": "https://ferrelldremian.github.io/obsa/games/headwind.html",
    "pics": [
     "../games/office/pics/headwind-1.webp",
     "../games/office/pics/headwind-2.webp"
