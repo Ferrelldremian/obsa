@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Game Office</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#17181c;--mut:#5d616b;--line:#dfe1e4;--red:#d0212b;--pub:#1c8a4b;--pri:#747984;--bui:#1d5fd1;--sto:#7c4dd6;--you:#f2a900}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#e9ebea;color:var(--ink);font:500 16px/1.5 Overpass,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:none}
+#top>*{pointer-events:auto}#where{pointer-events:none;background:var(--ink);color:#fff;padding:9px 14px 7px;border-radius:6px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
+.tb{flex:none;white-space:nowrap;height:44px;min-width:44px;padding:3px 14px 0;border-radius:6px;background:#fff;font-weight:700;box-shadow:0 1px 6px #0003}
+#dot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0007;pointer-events:none}
+#act{position:fixed;left:50%;bottom:max(88px,16vh);transform:translateX(-50%);max-width:calc(100vw - 32px);height:52px;padding:4px 22px 0;border-radius:8px;background:var(--red);color:#fff;font-weight:700;font-size:18px;box-shadow:0 4px 18px #0005;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#act kbd{font:inherit;background:#fff;color:var(--ink);border-radius:4px;padding:2px 8px 0;margin-right:10px}
+#stick{position:fixed;left:24px;bottom:28px;width:112px;height:112px;border-radius:50%;border:2px solid #fff;background:#17181c38;pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#fff;opacity:.92}
+#help{position:fixed;left:16px;bottom:14px;color:var(--ink);background:#ffffffd9;padding:5px 10px 3px;border-radius:5px;font-size:14px;pointer-events:none}
+#fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .22s}#fade.on{opacity:1}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:clamp(20px,6vw,72px);background:linear-gradient(#e9ebea00 25%,#17181ce0 82%);color:#fff}
+#start h1{font-weight:900;font-size:clamp(46px,11vw,104px);line-height:.92;letter-spacing:-.03em;margin:0 0 14px}
+#start p{margin:0 0 20px;max-width:34ch;font-size:18px}
+#go{height:58px;padding:4px 34px 0;border-radius:8px;background:var(--red);color:#fff;font-weight:900;font-size:21px}#go:disabled{background:#5d616b}
+#sheet{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:#fff;overflow-y:auto;overscroll-behavior:contain;box-shadow:-6px 0 40px #0004;-webkit-user-select:text;user-select:text;padding-bottom:28px}
+@media(max-width:620px){#sheet{top:auto;width:100%;height:84%;border-radius:14px 14px 0 0;box-shadow:0 -6px 40px #0005}}
+#xx{position:sticky;top:10px;height:0;z-index:2}#x{position:absolute;right:10px;top:0;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;font-size:22px;line-height:1;padding:3px 0 0}
+.in{padding:0 20px}#sheet h2{padding-right:44px;font-weight:900;font-size:32px;line-height:1.05;margin:16px 0 6px;letter-spacing:-.01em}#sheet h3{font-size:16px;font-weight:700;margin:20px 0 3px}#sheet p{margin:0 0 6px}
+.strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0}.strip img{flex:0 0 100%;width:100%;aspect-ratio:1.6;object-fit:cover;scroll-snap-align:start;display:block}
+.pill{display:inline-block;color:#fff;border-radius:4px;padding:3px 9px 1px;font-weight:700;font-size:14px;margin-right:8px}.mut{color:var(--mut);font-size:15px}
+.you{background:#fff1c9;border-radius:8px;padding:12px 14px 10px;margin-top:18px}.you h3{margin:0 0 3px!important}
+.big{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:4px 20px 0;border-radius:7px;background:var(--red);color:#fff;font-weight:700;text-decoration:none;margin:16px 8px 0 0}.alt{background:#eceeef;color:var(--ink)}
+textarea,input[type=search]{width:100%;border:2px solid var(--line);border-radius:7px;padding:10px 12px;background:#fff;font-size:16px;display:block}textarea{min-height:84px;resize:vertical}
+.job{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;align-items:start;justify-content:space-between}.jt{display:flex;gap:14px;flex:none}.jx{padding-top:10px;overflow-wrap:anywhere}.job .lnk{text-decoration:none}@media(max-width:480px){.job{display:block}}.job button,.lnk{background:none;color:var(--red);font-weight:700;padding:10px 0;min-height:44px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:50px;text-align:left;background:none;border-top:1px solid var(--line);padding:6px 0}.row b{color:#fff;border-radius:4px;text-align:center;padding:4px 0 2px;font-size:14px}.row span{font-weight:700}.row i{font-style:normal;font-size:14px;color:var(--mut);display:flex;gap:6px;align-items:center}
+.row i::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}.row em{font-style:normal;background:var(--you);border-radius:4px;padding:2px 7px 0;font-weight:700;color:var(--ink)}
+#map{width:100%;aspect-ratio:920/580;display:block;background:#f1f2f2;cursor:pointer}.tl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;border-top:1px solid var(--line);padding:9px 0}.tl b{font-variant-numeric:tabular-nums}
+</style></head><body>
+<canvas id="view" tabindex="0" aria-label="3D office. The Games button lists every studio as text."></canvas>
+<div id="top" hidden><div id="where" role="status">Lobby</div><button class="tb" id="snd" aria-pressed="true">Sound on</button><button class="tb" id="dir">Games</button></div>
+<div id="dot" hidden></div><div id="stick" hidden><i></i></div><div id="help" hidden></div>
+<button id="act" hidden></button>
+<section id="start"><h1>DREX<br>game office</h1><p id="intro">Every game has its own studio. Walk in and read the latest report.</p><button id="go" disabled>Opening</button></section>
+<aside id="sheet" hidden aria-label="Details"><div id="xx"><button id="x" aria-label="Close">×</button></div><div id="body"></div></aside>
+<div id="fade"></div>
+<script type="module">
+import * as THREE from "../vendor/three.module.min.js";
+window.THREE = { ...THREE };
+for (const f of ["props", "build", "office"]) await new Promise((r, x) => { const s = document.createElement("script"); s.src = "office/" + f + ".js"; s.onload = r; s.onerror = x; document.body.append(s); });
+</script>
+</body></html>

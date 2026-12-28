@@ -31,6 +31,7 @@ const Phone = (() => {
     wolfnet: svg('<path d="M3 3l5 5h8l5-5v10l-3 5-6 4-6-4-3-5z"/><circle cx="18" cy="18" r="5" class="hole"/><circle cx="18" cy="18" r="3.2"/>'),
     web: svg('<circle cx="12" cy="12" r="10"/><path class="hole" d="M7 6c2 1 3 3 2 5s-3 2-3 4 2 3 1 5c-2-1-4-4-4-8 0-3 1-5 4-6zM15 4c2 1 2 3 1 4s-1 3 1 4 3 2 2 5c2-2 3-4 3-6 0-4-3-7-7-7z"/>'),
     titan: svg('<path d="M12 1.5l9 5.200v10.600l-9 5.200-9-5.200V6.700z"/><path class="hole" d="M12 5l6 3.500v7L12 19l-6-3.500v-7z"/><circle cx="12" cy="12" r="3.400"/>'),
+    office: svg('<path d="M3 21V4.500L14 2v19h-2.500v-4.500h-4V21zM6 7v2.500h2V7zm4-.5V9h2V6.500zM6 11.500V14h2v-2.500zm4 0V14h2v-2.500z"/><path d="M15.500 8H21v13h-5.500zM17.500 10.500v2h1.700v-2zm0 4.500v2h1.700v-2z"/>'),
     dash: svg('<path d="M3 13h4.500v8H3zM9.750 3h4.500v18h-4.500zM16.500 8.500H21V21h-4.500z"/>'),
     contacts: svg('<circle cx="8" cy="8" r="3.6"/><circle cx="17" cy="8" r="3"/><path d="M1.5 20c0-4.2 3-6.8 6.5-6.8s6.5 2.6 6.5 6.8z"/><path d="M15.5 13.6c3.6-.6 7 1.6 7 5.6h-6.4c0-2.4-.2-4-.6-5.6z"/>'),
     msg: svg('<path d="M12 2.5c5.8 0 10 3.9 10 8.8s-4.2 8.8-10 8.8c-1.3 0-2.5-.2-3.6-.5L3 21.5l1.6-4.6C3.2 15.3 2 13.4 2 11.3 2 6.4 6.2 2.5 12 2.5z"/><circle cx="7.5" cy="11.3" r="1.4" class="hole"/><circle cx="12" cy="11.3" r="1.4" class="hole"/><circle cx="16.5" cy="11.3" r="1.4" class="hole"/>'),
@@ -46,6 +47,7 @@ const Phone = (() => {
     { id: "web", name: "DrexNet", c: "#1763e6", sc: ["#1a5fd6", "#0c2f7a"], ic: "#fff", go: () => frame("DrexNet", "web/") },
     { id: "titan", name: "Titan", c: "#0e141d", sc: ["#0a1420", "#04070c"], ic: "#4cc3ff", go: () => Titan.open() },   // the talking assistant (titan.js)
     { id: "dash", name: "Dashboard", c: "#7d1538", sc: ["#4a1026", "#140d17"], ic: "#fff", go: () => Dash.open() },   // games and Instagram numbers (dash.js)
+    { id: "office", name: "Game Office", c: "#123f2c", sc: ["#17573d", "#07150f"], ic: "#fff", go: () => frame("Game Office", "games/office.html") },   // a 3D office with a studio for every game (games/office/). Only the owner sees it
     { id: "contacts", name: "Contacts", c: "#0a9d63", sc: ["#0d9a62", "#06492f"], ic: "#fff", go: () => contacts() },
     { id: "msg", name: "Messages", c: "#b5ff3a", sc: ["#7cc242", "#2e7d1f"], lt: 1, go: () => messages() },
     { id: "cam", name: "Camera", c: "#f1f4f8", sc: ["#7f8a9a", "#39424f"], ic: "#1b2430", lt: 1, go: () => camera() },
@@ -158,7 +160,7 @@ const Phone = (() => {
   const HOME_KEY = "drex-home-apps";
   const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(HOME_KEY)); return Array.isArray(v) ? v.filter(id => id !== "split" && APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
   // Dashboard and Admin are only for the owner's account: nobody else sees them anywhere. Titan is for everyone, behind his password (titan.js)
-  const MINE = ["dash", "mod"];
+  const MINE = ["dash", "office", "mod"];
   const boss = () => !!(typeof Cloud !== "undefined" && Cloud.isOwner()), hid = a => MINE.includes(a.id) && !boss();
   // Split Screen isn't an app: it's opened from Settings. The switch there adds a split button to open games.
   const splitOn = () => opt("split", false) === true;
@@ -234,7 +236,7 @@ const Phone = (() => {
     questBadge();
     const isAdm = boss(); el.querySelectorAll(".home .grid .app:not(.addapp)").forEach(b => { const id = (APPS[+b.dataset.i] || {}).id; if (MINE.includes(id)) b.classList.toggle("adm-off", !isAdm); });
     if (tick.boss !== isAdm) { tick.boss = isAdm;
-      if (isAdm && !PANE && !opt("dash-added", false)) { setOpt("dash-added", true); if (homeApps().length && !homeApps().includes("dash")) setHome([...homeApps(), "dash"]); }   // it puts itself on the owner's home screen once
+      if (isAdm && !PANE) for (const id of ["dash", "office"]) if (!opt(id + "-added", false)) { setOpt(id + "-added", true); if (homeApps().length && !homeApps().includes(id)) setHome([...homeApps(), id]); }   // they put themselves on the owner's home screen once
       applyHome(); }
     streak();
   }
@@ -1393,7 +1395,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 152;
+  const APP_V = 153;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1543,7 +1545,7 @@ const Phone = (() => {
     // locations people sent you in a chat (the database only gives you your own messages)
     async shared(u) { try { let q = Cloud.sb.from("messages").select("sender, body, created_at").eq("recipient", Cloud.user.id).ilike("body", "%maps.google.com/?q=%"); if (u) q = q.eq("sender", u.id); const { data } = await q.order("created_at", { ascending: false }).limit(u ? 3 : 60); return (data || []).map(m => ({ from: m.sender, body: m.body, at: Date.parse(m.created_at) })); } catch (e) { return []; } },
     things() {
-      const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], dash: ["my dashboard", "stats", "my stats", "my numbers"], maps: ["map"], radio: ["walkie talkie", "cb radio", "road radio", "voice chat"] };
+      const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], office: ["the office", "my office", "game studio", "my studios"], dash: ["my dashboard", "stats", "my stats", "my numbers"], maps: ["map"], radio: ["walkie talkie", "cb radio", "road radio", "voice chat"] };
       const tabs = ["physics", "math", "addmath"], admin = !!(Cloud.me && Cloud.me.is_admin);
       return APPS.filter(a => a.id !== "titan" && (!MINE.includes(a.id) || admin)).map(a => ({ name: a.name, also: also[a.id], out: tabs.includes(a.id) ? "a new tab" : "", go: tabs.includes(a.id) ? a.go : () => launchApp(a.id) }))
         .concat(CARDS.concat(GAMES, GROUP, DUOS).map(g => ({ name: g.name, go: gameFrame(g) })), CASINO.map(g => ({ name: g.name, go: gameFrame(g, g.f) })), [{ name: "Gap Runner", go: gameFrame({ name: "Gap Runner" }, "game.html") }, { name: "Skin Duel", go: gameFrame({ name: "Skin Duel" }, "games/duel.html") }, { name: "Card Flip", go: gameFrame({ name: "Card Flip" }, "games/flip.html") }],
@@ -1556,7 +1558,7 @@ const Phone = (() => {
     // turn the app that's open now into a split screen, keeping it running
     adopt() { leave(); const s = el.querySelector("#phScr"); s.className = "scr frame split"; stack[stack.length - 1] = () => Split.open(true); title("Split Screen"); status("In Split Screen"); return s; },
     things() {
-      const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1", radio: "games/radio.html" }, no = ["split", "titan", "dash", "mod", "physics", "math", "addmath", "vault"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
+      const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1", radio: "games/radio.html" }, no = ["split", "titan", "dash", "office", "mod", "physics", "math", "addmath", "vault"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
       return APPS.filter(a => !no.includes(a.id)).map(a => ({ g: "Apps", n: a.name, c: a.c, src: own[a.id] || "./?pane=" + a.id }))
         .concat(APPS.filter(a => ["physics", "math", "addmath"].includes(a.id)).map(a => ({ g: "School", n: a.name, c: a.c, src: { physics: "https://examforge.uk/join/7CC0AC8C", math: "https://examforge.uk/join/21CC748D", addmath: "https://examforge.uk/join/D611821C" }[a.id] })))
         .concat(g(GAMES, "Solo games"), [{ g: "Solo games", n: "Gap Runner", c: "#ffa53a", src: "game.html" }], g(CARDS, "Card games"), g(GROUP.filter(x => x.id !== "placemap").concat(DUOS), "With friends"), g(CASINO, "Casino, pretend CC"),
