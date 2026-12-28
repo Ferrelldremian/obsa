@@ -990,6 +990,126 @@
    "repo": "app"
   },
   {
+   "id": "igcse",
+   "wing": "D",
+   "name": "IGCSE",
+   "color": "#3730a3",
+   "state": "public",
+   "crew": "The IGCSE chat",
+   "at": "2026-12-28T21:45",
+   "did": "New app (v169): notes, endless easy and hard questions with working, written questions and timed papers.",
+   "next": "Fix any question that looks wrong.",
+   "you": "Add your exam dates and practise 20 questions a day.",
+   "url": "https://ferrelldremian.github.io/obsa/games/igcse.html",
+   "pics": [
+    "../games/covers/igcse.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Endless practice for four subjects.",
+   "repo": "app"
+  },
+  {
+   "id": "carday",
+   "wing": "D",
+   "name": "Car of the Day",
+   "color": "#d9a400",
+   "state": "public",
+   "crew": "The IGCSE chat",
+   "at": "2026-12-28T21:45",
+   "did": "New in the app (v169): 86 cars, a new one every day and endless runs.",
+   "next": "Add more cars.",
+   "you": "Say which cars are missing.",
+   "url": "https://ferrelldremian.github.io/obsa/games/carday.html",
+   "pics": [
+    "../games/covers/carday.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Guess the car from a tiny piece.",
+   "repo": "app"
+  },
+  {
+   "id": "dare",
+   "wing": "D",
+   "name": "Photo Dare",
+   "color": "#e0482a",
+   "state": "public",
+   "crew": "The IGCSE chat",
+   "at": "2026-12-28T21:45",
+   "did": "New in the app (v169): a dare every day, and rooms for up to 8 friends.",
+   "next": "Test a room with real phones.",
+   "you": "Play one round with a friend.",
+   "url": "https://ferrelldremian.github.io/obsa/games/dare.html",
+   "pics": [
+    "../games/covers/dare.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "The same dare for everyone.",
+   "repo": "app"
+  },
+  {
+   "id": "pads",
+   "wing": "D",
+   "name": "Soundboard",
+   "color": "#454c50",
+   "state": "public",
+   "crew": "The IGCSE chat",
+   "at": "2026-12-28T21:45",
+   "did": "New in the app (v169): record sounds, loop them, or copy the pattern.",
+   "next": "Check recording on a real phone.",
+   "you": "Record a sound and say how it comes out.",
+   "url": "https://ferrelldremian.github.io/obsa/games/pads.html",
+   "pics": [
+    "../games/covers/pads.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Your own sounds on nine pads.",
+   "repo": "app"
+  },
+  {
+   "id": "capsule",
+   "wing": "D",
+   "name": "Time Capsule",
+   "color": "#6b3f27",
+   "state": "public",
+   "crew": "The IGCSE chat",
+   "at": "2026-12-28T21:45",
+   "did": "New in the app (v169): messages, photos, voice and guesses, locked until a day you pick.",
+   "next": "Check it on the first real opening day.",
+   "you": "Bury one for New Year.",
+   "url": "https://ferrelldremian.github.io/obsa/games/capsule.html",
+   "pics": [
+    "../games/covers/capsule.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Bury it now, dig it up later.",
+   "repo": "app"
+  },
+  {
+   "id": "wrapped",
+   "wing": "D",
+   "name": "DREX Wrapped",
+   "color": "#1d2bff",
+   "state": "public",
+   "crew": "The IGCSE chat",
+   "at": "2026-12-28T21:45",
+   "did": "New in the app (v169): your year in pages, and a card to post.",
+   "next": "Add more numbers as DREX collects them.",
+   "you": "Post your card before New Year.",
+   "url": "https://ferrelldremian.github.io/obsa/games/wrapped.html",
+   "pics": [
+    "../games/covers/wrapped.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Your year in DREX.",
+   "repo": "app"
+  },
+  {
    "id": "getaway",
    "wing": "D",
    "name": "Getaway",
@@ -997,7 +1117,7 @@
    "state": "public",
    "crew": "The app games chat",
    "at": "2026-12-28T22:05",
-   "did": "New in the app (v169): a 3D police chase at night. Grab cash, ram the police, and pull into a safe house to keep it.",
+   "did": "New in the app (v170): a 3D police chase at night. Grab cash, ram the police, and pull into a safe house to keep it.",
    "next": "Test the steering, sound and speed on a real phone.",
    "you": "Drive past one safe house and see if you can bank double at the next.",
    "url": "https://ferrelldremian.github.io/obsa/games/getaway.html",
@@ -1017,7 +1137,7 @@
    "state": "public",
    "crew": "The app games chat",
    "at": "2026-12-28T22:05",
-   "did": "New in the app (v169): 30 cars on five mountains that fall apart under you.",
+   "did": "New in the app (v170): 30 cars on five mountains that fall apart under you.",
    "next": "Test the joystick and the speed on a real phone.",
    "you": "Play all five mountains and see where you finish out of 30.",
    "url": "https://ferrelldremian.github.io/obsa/games/king.html",
@@ -1037,7 +1157,7 @@
    "state": "public",
    "crew": "The app games chat",
    "at": "2026-12-28T22:05",
-   "did": "New in the app (v169): 100 bosses with 22 different tricks, and a big boss every ten.",
+   "did": "New in the app (v170): 100 bosses with 22 different tricks, and a big boss every ten.",
    "next": "Test on a real phone if any trick is too fast.",
    "you": "See how many bosses you can beat with three hearts.",
    "url": "https://ferrelldremian.github.io/obsa/games/bosses.html",
@@ -1055,6 +1175,11 @@
    "2026-12-28T22:05",
    "getaway",
    "Getaway, King of the Mountain and 100 Bosses are in the app, and the old games are back in an OG section"
+  ],
+  [
+   "2026-12-28T21:45",
+   "igcse",
+   "IGCSE and five new games are in the app"
   ],
   [
    "2026-12-28T21:21",

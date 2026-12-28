@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Car of the Day</title>
+<meta name="description" content="Guess the car from a tiny piece of a photo."><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}:root{--y:#ffd000;--k:#17130a;--r:#d3221b;--g:#0c7a3c;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--a:Anton,Impact,"Arial Narrow Bold",sans-serif}
+html{background:var(--y)}body{min-height:100vh;background:var(--y);color:var(--k);font:500 19px/1.35 Barlow,Roboto,sans-serif;overscroll-behavior:none}button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible{outline:3px solid var(--r);outline-offset:2px}[hidden]{display:none!important}
+main{max-width:560px;margin:0 auto;padding:calc(14px + var(--st)) 24px calc(24px + var(--sb));min-height:100vh;display:flex;flex-direction:column;gap:12px}h1{font:400 clamp(50px,17vw,82px)/.9 var(--a);text-transform:uppercase}h2{font:400 34px/1.02 var(--a)}b{font-weight:700}small{font-size:16px;line-height:1.3;display:block}a{color:inherit}
+.go{min-height:62px;width:100%;background:var(--k);color:var(--y);font:400 27px/1.1 var(--a);padding:10px 16px}.go:active,.al:active{transform:translateY(3px)}.al{min-height:54px;width:100%;border:3px solid var(--k);font-weight:700;padding:8px 12px;background:#ffe26a}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#ph{position:relative;width:100%;aspect-ratio:3/2;background:var(--k);overflow:hidden;border:6px solid var(--k)}#ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.2,.8,.2,1)}#ph span{position:absolute;inset:0;display:grid;place-items:center;color:var(--y);text-align:center;padding:20px}
+.row{display:flex;justify-content:space-between;align-items:end;gap:10px}.tr{display:flex;gap:6px}.tr i{flex:1;height:12px;background:#0002}.tr i.x{background:var(--r)}.tr i.o{background:var(--g)}
+#in{width:100%;min-height:58px;border:3px solid var(--k);background:#fff;padding:8px 14px;font-size:21px;font-weight:700;border-radius:0}#li{display:grid;background:#fff;border:3px solid var(--k);border-top:0;max-height:250px;overflow:auto}#li button{min-height:50px;text-align:left;padding:8px 14px;border-bottom:1px solid #0002;font-weight:700}.gs{display:grid;gap:6px}.gs div{display:flex;justify-content:space-between;gap:10px;background:#fff;padding:9px 12px;border-left:10px solid var(--r)}.gs div.n{border-color:#e98b00}.st{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.st b{display:block;font:400 42px/1 var(--a)}
+.x{width:48px;height:48px;border:3px solid var(--k);display:grid;place-items:center;background:#ffe26a;flex:none}.x svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3.5}@media (prefers-reduced-motion:reduce){#ph img{transition:none}}
+</style></head><body><main id="m"></main><script src="score.js"></script><script>
+"use strict";
+// Car of the Day: one car a day (the same for everybody), and as many extra ones as you like. Photos are on Wikimedia Commons, shown with the photographer's name.
+const CARS = `Toyota|Supra|Japan|2020_Toyota_GR_Supra_(United_States).png
+Nissan|Skyline GT-R R34|Japan|Nissan_Skyline_GT-R_R34_V_Spec_II.jpg
+Mazda|RX-7|Japan|1994_Mazda_RX-7_R2_in_Vintage_Red,_front_left_(Lime_Rock).jpg
+Honda|NSX|Japan|Honda_NSX_red.jpg
+Nissan|GT-R R35|Japan|2009-2010_Nissan_GT-R_(R35)_coupe_01.jpg
+Toyota|GR86|Japan|2022_Toyota_GR86_Premium_in_Halo,_Front_Right,_04-10-2022.jpg
+Mazda|MX-5|Japan|Mazda_Roadster_(MX-5)_by_Negawa_Bridge_(cropped).jpg
+Subaru|Impreza|Japan|2024_Subaru_Impreza_Base,_front_right,_03-02-2024.jpg
+Mitsubishi|Lancer Evolution|Japan|2017-04-02_Mitsubishi_Lancer_Evolution_X_MR_SST_14_(2).jpg
+Honda|S2000|Japan|HondaS2000-004.jpg
+Nissan|Silvia S15|Japan|Nissan_Silvia_S15_001.JPG
+Nissan|350Z|Japan|2004_Nissan_350Z_3.5_Front.jpg
+Toyota|Corolla AE86|Japan|1983_Toyota_Corolla_Levin.jpg
+Lexus|LFA|Japan|Lexus_LFA_001.JPG
+Ford|Mustang|United States|Ford_Mustang_VII_GT_Rutesheimer_Autoschau_2025_DSC_9234.jpg
+Chevrolet|Corvette C8|United States|Chevrolet_Corvette_C8_IAA_2021_1X7A0156.jpg
+Dodge|Challenger|United States|Dodge_Challenger_SRT8_(2015)_Hirschaid-20220709-RM-120221_(cropped).jpg
+Chevrolet|Camaro|United States|2019_Chevrolet_Camaro_2SS_6.2L_front_3.16.19.jpg
+Tesla|Cybertruck|United States|2024_Tesla_Cybertruck_Foundation_Series,_front_left_(Greenwich).jpg
+Tesla|Model S|United States|Tesla_Model_S_(Facelift_ab_04-2016)_(cropped).jpg
+Jeep|Wrangler|United States|2018_Jeep_Wrangler_Sahara_Unlimited_Multijet_2.1_Front.jpg
+Hummer|H1|United States|94-00_AM_General_Hummer_soft_top.jpg
+DMC|DeLorean|United States|Delorean_DMC-12_side.jpg
+Ferrari|F40|Italy|F40_Ferrari_20090509.jpg
+Ferrari|458|Italy|Ferrari_458_Fort_Worth_June_2016_56_(Ferrari)_(cropped-2).jpg
+Ferrari|LaFerrari|Italy|LaFerrari_in_Beverly_Hills_(14563979888).jpg
+Ferrari|Enzo|Italy|Orange_Enzo_Ferrari_(7191948164).jpg
+Ferrari|Testarossa|Italy|Ferrari_Testarossa_IMG_3043.jpg
+Ferrari|Roma|Italy|2021_Ferrari_Roma_in_Rosso_Fiorano,_front_right.jpg
+Lamborghini|Countach|Italy|Lamborghini_Countach_-_Flickr_-_exfordy_(2)_(cropped-2).jpg
+Lamborghini|Diablo|Italy|1995_Lamborghini_Diablo_SE_30.jpg
+Lamborghini|Aventador|Italy|Lamborghini_Aventador_S_(44554).jpg
+Lamborghini|Huracán|Italy|2017_Lamborghini_Huracan_LP610.jpg
+Lamborghini|Urus|Italy|Lamborghini_Urus_SE_DSC_8524.jpg
+Lamborghini|Miura|Italy|1971_Lamborghini_Miura_P400_SV.jpg
+Pagani|Huayra|Italy|Pagani,_GIMS_2019,_Le_Grand-Saconnex_(GIMS0023).jpg
+Maserati|MC20|Italy|Maserati_MC20_IAA_2021_1X7A0087.jpg
+Alfa Romeo|4C|Italy|Festival_automobile_international_2014_-_Alfa_Romeo_4C_-_009.jpg
+Lancia|Stratos|Italy|1974_Lancia_Stratos_Stradale_at_Greenwich_2021,_front_left.jpg
+Fiat|500|Italy|1970_Fiat_500_L_--_2011_DC_1.jpg
+Porsche|911 GT3|Germany|Porsche_992_GT3_1X7A0323.jpg
+Porsche|918 Spyder|Germany|2015_Porsche_918_Spyder_Platinum_Silver_Metallic_SCD_24.jpg
+Porsche|Carrera GT|Germany|Porsche_Carrera_GT_-_Goodwood_Breakfast_Club_(July_2008).jpg
+Porsche|Taycan|Germany|2020_Porsche_Taycan_4S_79kWh_Front.jpg
+BMW|M3|Germany|BMW_M3_Competition_(G80)_IMG_4041.jpg
+BMW|M5|Germany|BMW_M5_(G90)_IMG_3266.jpg
+BMW|i8|Germany|2016_BMW_i8.jpg
+BMW|M1|Germany|BMW_M1,_front_right_(Brooklyn).jpg
+Mercedes|SLS AMG|Germany|Mercedes-Benz_SLS_AMG_(C_197)_–_Frontansicht_geöffnet,_10._August_2011,_Düsseldorf.jpg
+Mercedes|AMG GT|Germany|Festival_automobile_international_2015_-_Mercedes_AMG_GT_-_003.jpg
+Mercedes|G-Class|Germany|Mercedes-Benz_W463_G_350_BlueTEC_01_(cropped).jpg
+Mercedes|SLR McLaren|Germany|Mercedes-Benz_SLR_McLaren_(8615164079).jpg
+Audi|R8|Germany|2018_Audi_R8_Coupe_V10_plus_Front.jpg
+Audi|TT|Germany|2019_Audi_TT_Sport_40_TFSi_S-A_2.0_Front.jpg
+Audi|Quattro|Germany|1985_Audi_Quattro.jpg
+Audi|RS 6|Germany|2021_Audi_RS6_Avant_in_Nardo_Gray,_front_right.jpg
+Volkswagen|Golf|Germany|2020_Volkswagen_Golf_Style_1.5_Front.jpg
+Volkswagen|Beetle|Germany|VW_Käfer_Baujahr_1966.jpg
+Bugatti|Veyron|France|Bugatti_Veyron_16.4_–_Frontansicht_(1),_5._April_2012,_Düsseldorf.jpg
+Bugatti|Chiron|France|Bugatti_Chiron_1.jpg
+Alpine|A110|France|Alpine_A110_S_Automesse_Ludwigsburg_2022_1X7A5946.jpg
+Citroën|2CV|France|Citroen_2CV_1X7A7979.jpg
+Peugeot|205|France|Peugeot_205_front_20080121.jpg
+Renault|Twingo|France|Renault_Twingo_Dynamique_(III)_–_Frontansicht,_24._Oktober_2015,_Münster.jpg
+McLaren|F1|United Kingdom|1996_McLaren_F1_Chassis_No_63_6.1_Front.jpg
+McLaren|P1|United Kingdom|McLaren_P1.jpg
+McLaren|720S|United Kingdom|2018_McLaren_720S_V8_S-A_4.0.jpg
+McLaren|Senna|United Kingdom|McLaren_Senna_IMG_3279.jpg
+Aston Martin|DB5|United Kingdom|Aston_Martin_DB5_(Skyfall).jpg
+Aston Martin|DB11|United Kingdom|2018_Aston_Martin_DB11_V8_Automatic_4.0_Front.jpg
+Jaguar|E-Type|United Kingdom|Jaguar_E-Type_Series_1_3.8_Litre_1961.jpg
+Jaguar|F-Type|United Kingdom|2017_Jaguar_F-Type_V6_R-Dynamic_Automatic_3.0_Front.jpg
+Jaguar|XJ220|United Kingdom|JaguarXJ220.jpg
+Mini|Hatch|United Kingdom|Mini_Hatch_(J01)_Ditzingen_Mobil_IMG_9772_(cropped).jpg
+Lotus|Elise|United Kingdom|Lotus_Elise_Club_Racer_(front_quarter).jpg
+Lotus|Evija|United Kingdom|2020_Lotus_Evija.jpg
+Rolls-Royce|Phantom|United Kingdom|2019_Rolls-Royce_Phantom_V12_Automatic_6.75.jpg
+Bentley|Continental GT|United Kingdom|Bentley_Continental_GT_First_Edition_(49919050697)_(cropped)_(cropped).jpg
+Land Rover|Defender|United Kingdom|2015_Land_Rover_Defender_(L316_MY15)_90_3-door_wagon_(2015-10-24)_01.jpg
+Range Rover|Evoque|United Kingdom|2019_Land_Rover_Range_Rover_Evoque_R-Dynamic_2.0.jpg
+Koenigsegg|Jesko|Sweden|GIMS_2019,_Le_Grand-Saconnex_(GIMS0833).jpg
+Koenigsegg|Agera|Sweden|Agera_RST_Koenigsegg.jpg
+Volvo|240|Sweden|1988-1991_Volvo_240_GL_station_wagon_(2011-06-15)_01.jpg
+Rimac|Nevera|Croatia|Rimac_Nevera.jpg
+Hyundai|Ioniq 5|South Korea|Hyundai_Ioniq_5_AWD_Techniq-Paket_–_f_31122024.jpg
+Kia|Stinger|South Korea|Kia_Stinger_Facelift_IMG_4468.jpg`.split("\n").map(l => { const [m, n, c, f] = l.split("|"); return { m, n, c, f, t: m === "Ferrari" && n === "LaFerrari" ? n : m + " " + n }; });
+const $ = id => document.getElementById(id), KEY = "drex-carday", esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), ZOOM = [7, 4.6, 3.1, 2.1, 1.5, 1], X = '<svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>';
+let S = { day: "", g: [], done: 0, streak: 0, last: "", best: 0, got: 0, seen: [] }; try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch (e) {} const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const iso = (o = 0) => { const d = new Date(Date.now() + o * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }, rand = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+// every car comes once before any comes again
+const dayNo = Math.floor((Date.parse(iso() + "T00:00Z") - Date.parse("2026-12-28T00:00Z")) / 864e5), daily = () => { const N = CARS.length, r = rand(4711 + Math.floor(dayNo / N)), l = CARS.map((_, i) => i); for (let i = N - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return CARS[l[((dayNo % N) + N) % N]]; };
+const flat = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+if (S.day !== iso()) { S.day = iso(); S.g = []; S.done = 0; } let G = null, shown = null;
+async function photo(car) {   // the picture and who took it
+  const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=960&iiextmetadatafilter=Artist|LicenseShortName&titles=${encodeURIComponent("File:" + car.f)}`, r = await fetch(u); if (!r.ok) throw 0; const p = Object.values((await r.json()).query.pages)[0].imageinfo[0], d = document.createElement("div"); d.innerHTML = (p.extmetadata.Artist || {}).value || ""; const by = (d.textContent || "").trim().replace(/\s+/g, " ").slice(0, 60) || "Wikimedia Commons";
+  await new Promise((y, n) => { const i = new Image(); i.onload = y; i.onerror = n; i.src = p.thumburl || p.url; }); return { src: p.thumburl || p.url, by, lic: (p.extmetadata.LicenseShortName || {}).value || "", page: p.descriptionurl };
+}
+function home() { G = null; const d = S.done; $("m").innerHTML = `<h1>Car of<br>the Day</h1><p>You see a tiny piece of a photo. Six guesses, and every miss shows you more.</p><div class="st"><div><b>${S.last === iso() || S.last === iso(-1) ? S.streak : 0}</b>streak</div><div><b>${S.got}</b>cars got</div><div><b>${S.best}</b>best run</div></div><div style="flex:1"></div>${d ? `<p><b>Today's car was the ${esc(daily().t)}.</b> A new one comes at midnight.</p>` : ""}<button class="go" id="a">${d ? "See today's car" : S.g.length ? "Carry on" : "Today's car"}</button><button class="al" id="b">Endless run</button>`; $("a").onclick = () => start(daily(), 1); $("b").onclick = () => start(any(), 0, 0); }
+const any = () => { const l = CARS.filter(c => !S.seen.includes(c.t) && c !== daily()), c = (l.length ? l : CARS)[Math.floor(Math.random() * (l.length || CARS.length))]; S.seen.push(c.t); S.seen = S.seen.slice(-60); save(); return c; };
+async function start(car, day, run = 0) { const r = rand([...car.f].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 7)); G = { car, day, run, g: day ? S.g.slice() : [], over: day && S.done, x: 28 + r() * 44, y: 48 + r() * 22, p: null }; const me = G; draw(); try { const p = await photo(car); if (G !== me) return; G.p = p; draw(); } catch (e) { if (G === me) { $("ph").innerHTML = `<span>The photo didn't load.<br>Check your internet.</span>`; $("bx").innerHTML = '<button class="go" id="re">Try again</button>'; $("re").onclick = () => start(car, day, run); } } }
+function draw() {
+  const { car, g, p, over } = G, win = g.includes(car.t), z = over ? 1 : ZOOM[Math.min(5, g.length)];
+  $("m").innerHTML = `<div class="row"><button class="x" id="x" aria-label="Back">${X}</button><h2 style="flex:1">${G.day ? "Today's car" : "Run: " + G.run}</h2></div><div id="ph">${p ? `<img alt="${over ? esc(car.t) : "Part of a car"}" src="${esc(p.src)}" style="transform-origin:${G.x}% ${G.y}%;transform:scale(${shown === car.t ? G.z || z : z})">` : "<span>Getting the photo…</span>"}</div><div class="tr" role="img" aria-label="${g.length} of 6 guesses used">${ZOOM.map((_, i) => `<i class="${g[i] ? g[i] === car.t ? "o" : "x" : ""}"></i>`).join("")}</div><div id="bx"></div><div class="gs">${g.filter(q => q !== car.t).map(q => { const c = CARS.find(k => k.t === q), same = c && c.m === car.m, ct = c && c.c === car.c; return `<div class="${same || ct ? "n" : ""}"><b>${esc(q)}</b><span>${q === "Skipped" ? "" : same ? "Right maker" : ct ? "Right country" : "No"}</span></div>`; }).reverse().join("")}</div>`;
+  $("x").onclick = home; const im = $("ph").querySelector("img"); if (im) { shown = car.t; requestAnimationFrame(() => requestAnimationFrame(() => im.style.transform = `scale(${z})`)); } G.z = z; if (!p) return;
+  if (over) { $("bx").innerHTML = `<div style="display:grid;gap:10px"><h2>${win ? ["First try!", "Two guesses!", "Got it in 3!", "Got it in 4", "Got it in 5", "Just in time"][g.length - 1] : "It was the"} ${esc(win ? "" : car.t)}</h2>${win ? `<p><b>${esc(car.t)}</b>, ${esc(car.c)}</p>` : ""}<small>Photo: ${esc(p.by)}${p.lic ? ", " + esc(p.lic) : ""}, <a href="${esc(p.page)}" target="_blank" rel="noopener">Wikimedia Commons</a></small>${G.day ? `<button class="al" id="sh">Share my result</button><button class="go" id="n">Endless run</button>` : win ? `<button class="go" id="n">Next car</button>` : `<p>Your run ended at ${G.run}.</p><button class="go" id="n">New run</button>`}</div>`; $("n").onclick = () => start(any(), 0, G.day || !win ? 0 : G.run); if (G.day) $("sh").onclick = share; return; }
+  $("bx").innerHTML = `<div><input id="in" placeholder="Which car is it?" aria-label="Which car is it?" autocomplete="off" autocapitalize="none" spellcheck="false"><div id="li" hidden></div></div><button class="al" id="sk" style="margin-top:10px">${g.length < 5 ? "Skip and show more" : "I give up"}</button>`;
+  $("sk").onclick = () => guess("Skipped"); $("in").oninput = () => { const q = flat($("in").value), l = q ? CARS.filter(c => !g.includes(c.t) && flat(c.t + c.m + c.n).includes(q)).slice(0, 8) : []; $("li").hidden = !q; $("li").innerHTML = l.map(c => `<button data-c="${esc(c.t)}">${esc(c.t)}</button>`).join("") || `<button disabled>Not in the list</button>`; $("li").querySelectorAll("[data-c]").forEach(b => b.onclick = () => guess(b.dataset.c)); };
+}
+function guess(t) {
+  const win = t === G.car.t; G.g.push(t); G.over = win || G.g.length >= 6; try { navigator.vibrate && navigator.vibrate(win ? [30, 40, 60] : 40); } catch (e) {}
+  if (win) S.got++; if (!G.day && win) { G.run++; if (G.run > S.best) S.best = G.run; DrexScore("carday", G.run); } if (G.day) { S.g = G.g.slice(); if (G.over) { S.done = 1; if (win) { S.streak = S.last === iso(-1) ? S.streak + 1 : 1; S.last = iso(); } else S.streak = 0; } } save(); draw(); scrollTo(0, 0);
+}
+async function share() { const w = S.g.includes(G.car.t), t = `DREX Car of the Day ${iso()}: ${w ? S.g.length : "X"}/6\n${S.g.map(q => q === G.car.t ? "🟩" : "🟥").join("")}\nhttps://ferrelldremian.github.io/obsa/games/carday.html`; try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); $("sh").textContent = "Copied"; } } catch (e) {} }
+home();
+</script></body></html>
