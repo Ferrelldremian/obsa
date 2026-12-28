@@ -1,10 +1,10 @@
 // Shared game state, shots, enemies and the four big machines.
-import { THREE, V3, v3, U, scene, camera, clamp, lerp, rnd, pick, damp, angDiff, sparks, burst, puff, boom, tracer, ring, marker, flash, audio, wind, Kit, touch } from './engine.js';
+import { THREE, fx, V3, v3, U, scene, camera, clamp, lerp, rnd, pick, damp, angDiff, sparks, burst, puff, boom, tracer, ring, marker, flash, audio, wind, Kit, touch } from './engine.js';
 import { makeFighter, poseFighter, makeGun, makeBlade, makeShield, makeHammer, makeTank, makeDrone, makeGunship, makeMech, makeCarrier, Cape, GUNCOL } from './models.js';
 
 export const G = { map: null, player: null, foes: [], root: null, shake: 0, diff: 1, passive: true, stats: null, cb: {}, slow: 1, raid: null, shooter: null };
 const t1 = v3(), t2 = v3(), t3 = v3(), t4 = v3(), UP = v3(0, 1, 0);
-export const kick = a => { G.shake = Math.min(1.6, G.shake + a); };
+export const kick = a => { G.shake = Math.min(fx.calm ? .7 : 1.6, G.shake + a * (fx.calm ? .4 : 1)); };
 const near = (p, r) => clamp(1 - p.distanceTo(G.player.pos) / r, 0, 1);
 
 // ---------- world queries ----------
@@ -85,9 +85,9 @@ const BN = 170, boltMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8
 const bolts = Array.from({ length: BN }, () => ({ life: 0, p: v3(), v: v3(), dmg: 0, mine: false, c: new THREE.Color(), s: 1 })); let bI = 0;
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = v3(), Zero = new THREE.Matrix4().makeScale(0, 0, 0), Zax = v3(0, 0, 1), C = new THREE.Color();
 for (let i = 0; i < BN; i++) { boltMesh.setMatrixAt(i, Zero); boltMesh.setColorAt(i, C); }
-export function bolt(p, dir, speed, dmg, color = 0xffa648, s = 1, mine = false, splash = 0) { const b = bolts[bI = (bI + 1) % BN]; b.p.copy(p); b.v.copy(dir).multiplyScalar(speed); b.dmg = dmg; b.c.set(color).multiplyScalar(4); b.s = s; b.mine = mine; b.splash = splash; b.src = mine ? null : G.shooter; b.ally = !mine && !!G.shooter?.ally; b.team = mine ? G.player.team : G.shooter?.team; b.life = G.map.fly ? 6 : 4; flash(p, color, 14 * s, .07); }
+export function bolt(p, dir, speed, dmg, color = 0xffa648, s = 1, mine = false, splash = 0) { const b = bolts[bI = (bI + 1) % BN]; b.p.copy(p); b.v.copy(dir).multiplyScalar(speed); b.dmg = dmg; b.c.set(color).multiplyScalar(fx.calm ? 2 : 4); b.s = s; b.mine = mine; b.splash = splash; b.src = mine ? null : G.shooter; b.ally = !mine && !!G.shooter?.ally; b.team = mine ? G.player.team : G.shooter?.team; b.life = G.map.fly ? 6 : 4; flash(p, color, 14 * s, .07); }
 export function reflect(center, dir, range) {
-  let n = 0; for (const b of bolts) if (b.life > 0 && !b.mine) { t1.subVectors(b.p, center); if (t1.length() < range && t1.normalize().dot(dir) > -.2) { b.mine = true; b.team = G.player.team; b.dmg *= 3.2; b.v.copy(dir).multiplyScalar(55); b.c.set(0x7dffe0).multiplyScalar(4); burst(b.p, 0x7dffe0, 8, 8, .2, .3); n++; } } return n;
+  let n = 0; for (const b of bolts) if (b.life > 0 && !b.mine) { t1.subVectors(b.p, center); if (t1.length() < range && t1.normalize().dot(dir) > -.2) { b.mine = true; b.team = G.player.team; b.dmg *= 3.2; b.v.copy(dir).multiplyScalar(55); b.c.set(0x7dffe0).multiplyScalar(fx.calm ? 2 : 4); burst(b.p, 0x7dffe0, 8, 8, .2, .3); n++; } } return n;
 }
 function updateBolts(dt) {
   const P = G.player, fly = G.map.fly;
@@ -132,7 +132,7 @@ export class Foe {
   }
   take(n, src) { if (this.dead || !this.own) return; this.hp -= n; this.flashT = .08; this.byMe = false; if (this.hp <= 0) this.die(); }
   die() { this.dead = true; G.cb.kill(this); }
-  glow(mat, dt) { this.flashT -= dt; mat.userData.u.uFlash.value.setScalar(this.flashT > 0 ? .7 : 0); }
+  glow(mat, dt) { this.flashT -= dt; mat.userData.u.uFlash.value.setScalar(this.flashT > 0 ? (fx.calm ? .16 : .7) : 0); }
 }
 // gunner and blade are the basic raiders. shield: only a slash, a Longwave shot or a shot from behind gets past it.
 // lobber: throws grenades, his fuel tank blows up. rail: long red laser, then one hard shot. heavy: a hammer slam you jump or dash.
@@ -296,7 +296,7 @@ export class Mech extends Foe {
   }
   die() { super.die(); this.deadT = 0; }
   update(dt) {
-    const P = G.player, m = this.m; this.t += dt; const br = this.broken, down = br === 4; this.stun = (this.stun || 0) - dt; this.glow(m.coreMat, dt); this.legs.forEach(l => { l.flashT = (l.flashT || 0) - dt; l.km.userData.u.uFlash.value.setScalar(l.flashT > 0 ? .8 : 0); });
+    const P = G.player, m = this.m; this.t += dt; const br = this.broken, down = br === 4; this.stun = (this.stun || 0) - dt; this.glow(m.coreMat, dt); this.legs.forEach(l => { l.flashT = (l.flashT || 0) - dt; l.km.userData.u.uFlash.value.setScalar(l.flashT > 0 ? (fx.calm ? .18 : .8) : 0); });
     const v = this.dead || this.stun > 0 ? 0 : this.speed * [1, .9, .78, .66, .5][br]; this.vNow = damp(this.vNow || 0, v, 2, dt); this.z -= this.vNow * dt; this.x = Math.sin(this.z * .02) * 5; this.pos.set(this.x, G.map.height(this.x, this.z), this.z);
     if (this.dead) { this.deadT += dt; this.hgt = damp(this.hgt, 3.2, 1.6, dt); if (Math.random() < dt * 7) { t1.set(this.x + rnd(-8, 8), this.y + rnd(-3, 6), this.z + rnd(-9, 9)); boom(t1, rnd(1, 2.4)); audio.play('boom'); kick(.35); } m.coreMat.userData.u.uGlow.value = 1 + Math.sin(this.t * 40); if (this.deadT > 2.6 && !this.fin) { this.fin = true; for (let i = 0; i < 6; i++) boom(t1.set(this.x + rnd(-7, 7), this.y + rnd(-1, 6), this.z + rnd(-8, 8)), 4); kick(1.5); m.coreMat.userData.u.uGlow.value = 0; m.mat.userData.u.uGlow.value = .05; } }
     else this.hgt = damp(this.hgt, down ? 9.5 : 17 - br * .7, 1.5, dt);
@@ -373,10 +373,10 @@ export class Carrier extends Foe {
   die() { super.die(); this.deadT = 0; }
   update(dt) {
     const P = G.player, m = this.m; this.t += dt; this.glow(m.coreMat, dt); const sh = m.shield.material.uniforms.uHit; sh.value *= Math.exp(-8 * dt);
-    for (const e of this.eng) { e.flashT = (e.flashT || 0) - dt; e.mat.userData.u.uFlash.value.setScalar(e.flashT > 0 ? .8 : 0); if (!e.dead) e.rot.rotation.y += dt * 16; else if (Math.random() < .5) { puff(t1.copy(e.hit.p).add(t2.set(rnd(-3, 3), 0, rnd(-3, 3))), 0x1c1a20, 1, 7, 3, 4, .7); if (Math.random() < .2) burst(e.hit.p, 0xffa050, 5, 16, .6, .5); } }
+    for (const e of this.eng) { e.flashT = (e.flashT || 0) - dt; e.mat.userData.u.uFlash.value.setScalar(e.flashT > 0 ? (fx.calm ? .18 : .8) : 0); if (!e.dead) e.rot.rotation.y += dt * 16; else if (Math.random() < .5) { puff(t1.copy(e.hit.p).add(t2.set(rnd(-3, 3), 0, rnd(-3, 3))), 0x1c1a20, 1, 7, 3, 4, .7); if (Math.random() < .2) burst(e.hit.p, 0xffa050, 5, 16, .6, .5); } }
     if (this.dead) { this.deadT += dt; m.g.position.y -= dt * this.deadT * 4; m.g.rotation.x = damp(m.g.rotation.x, -.3, .5, dt); m.g.rotation.z = damp(m.g.rotation.z, .2, .5, dt); if (Math.random() < dt * 11) { boom(t1.set(rnd(-15, 15), rnd(-4, 9) + m.g.position.y, rnd(-55, 42)), rnd(3, 7)); audio.play('boom'); kick(.3); } return; }
     if (G.passive || P.dead) return;
-    for (const q of this.tur) { if (q.dead) continue; q.flashT = (q.flashT || 0) - dt; q.mat.userData.u.uFlash.value.setScalar(q.flashT > 0 ? .8 : 0); t3.subVectors(P.pos, q.hit.p); const d = t3.length(); q.p.rotation.y = Math.atan2(-t3.x, -t3.z); q.cool -= dt; const up = q.hit.p.y > 0 ? t3.y > -4 : t3.y < 4; if (q.cool < 0 && d < 170 && up) { q.cool = rnd(2.4, 4.4); for (let i = 0; i < 4; i++) after(i * .15, () => { if (q.dead) return; t2.copy(P.pos).addScaledVector(P.vel, .75 * d / 90).sub(q.hit.p).normalize(); t2.x += rnd(-.03, .03); t2.y += rnd(-.03, .03); t2.z += rnd(-.03, .03); bolt(t1.copy(q.hit.p).addScaledVector(t2, 4.5), t2.normalize(), 90, 6 * G.diff, 0xffa040, 4.5); }); } }
+    for (const q of this.tur) { if (q.dead) continue; q.flashT = (q.flashT || 0) - dt; q.mat.userData.u.uFlash.value.setScalar(q.flashT > 0 ? (fx.calm ? .18 : .8) : 0); t3.subVectors(P.pos, q.hit.p); const d = t3.length(); q.p.rotation.y = Math.atan2(-t3.x, -t3.z); q.cool -= dt; const up = q.hit.p.y > 0 ? t3.y > -4 : t3.y < 4; if (q.cool < 0 && d < 170 && up) { q.cool = rnd(2.4, 4.4); for (let i = 0; i < 4; i++) after(i * .15, () => { if (q.dead) return; t2.copy(P.pos).addScaledVector(P.vel, .75 * d / 90).sub(q.hit.p).normalize(); t2.x += rnd(-.03, .03); t2.y += rnd(-.03, .03); t2.z += rnd(-.03, .03); bolt(t1.copy(q.hit.p).addScaledVector(t2, 4.5), t2.normalize(), 90, 6 * G.diff, 0xffa040, 4.5); }); } }
   }
   dispose() { G.root.remove(this.m.g); }
 }

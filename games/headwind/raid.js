@@ -315,7 +315,7 @@ export const CHAPTERS = {
     start(w) {
       const x = 322, z = 288, a = PI / 2; Object.assign(w, { chapter: this, step: 0, k: 0, solo: true, noBoard: true, blows: [] }); const c = w.mine(x, z + 27, a); c.take = function (n) { this.hp = Math.max(this.max * .3, this.hp - n * .4); }; w.pal();
       const v = w.vault = w.enemy({ x, z, yaw: a, kind: 'monolith', paint: 0xd8d2c4, name: 'The vault', id: 'cv', crew: 0, team: 2 }); v.ai = false; v.damage = function (n, h, p) { G.cb.hit(0, p, 'armor'); }; v.core.label = v.boss = false; v.thr = .8; v.spd = 6.4; c.spd = 6.4; this.ride(w);
-      w.key = new Kit().box(.2, .2, .95, 0x7dffe0, { glow: 6, m: 0 }).ring(.3, .06, 0xffc070, { glow: 4, m: 0, p: [0, 0, .6] }).mesh(); G.root.add(w.key); w.guards = this.crewUp(w, v, [['blade', -2, -5], ['gunner', 3, -9], ['blade', 3.6, -4], ['gunner', -4, -11]]);
+      w.key = new Kit().box(.2, .2, .95, 0x7dffe0, { glow: 6, m: 0 }).ring(.3, .06, 0xffc070, { glow: 4, m: 0, p: [0, 0, .6] }).mesh(); G.root.add(w.key); w.guards = this.crewUp(w, v, [['gunner', -4, -10]]); w.guards[0].cool = 5;
       const P = G.player; P.on = v; P.lp = v.m.st.land.clone(); toW(v, P.lp, P.pos); P.yaw = P.face = a; P.camP = null;
     },
     ride(w) { const v = w.vault, c = w.me; c.net = { x: v.pos.x, z: v.pos.z + 27, yaw: v.yaw }; c.spd = v.spd; },
@@ -332,7 +332,7 @@ export const CHAPTERS = {
       }
       if (w.step === 0) {
         this.cover(w, dt); w.obj('Clear the vault deck', `${left.length} left`); w.marks = left.map(f => ({ p: f.pos, t: 'Guard' })); if (w.k > 5 && !w.a) { w.a = 1; w.say('Ines', 'I am right beside you. Shoot them, slash them, throw them off!', 4); }
-        if (left.length < 2 && !w.wave2) { w.wave2 = 1; w.guards.push(...this.crewUp(w, v, touch ? [['shield', 0, -4], ['blade', -4, 10]] : [['shield', 0, -4], ['blade', -4, 10], ['gunner', 4, -11]])); w.guards.slice(-3).forEach(f => ring(f.pos, 0xffc080, 3, .4)); w.say('Ines', 'More of them! Slash the shield open!', 3); return; }
+        if (!left.length && !w.wave2) { w.wave2 = 1; w.guards.push(...this.crewUp(w, v, [['blade', -3.6, -8], ['gunner', 3, -11]])); w.guards.slice(-2).forEach(f => ring(f.pos, 0xffc080, 3, .4)); w.say('Ines', 'Two more! Slash with your blade when they come close.', 4); return; }
         if (!left.length || w.k > 45) { left.forEach(f => f.take(999)); w.step = 1; w.k = 0; audio.play('over'); w.say('Ines', 'Deck is yours! The key is in the reactor, at the back. Pull it!', 4); }
       } else if (w.step === 1) {
         w.keyP = toW(v, t1.set(P.lp && P.lp.x > 0 && P.on === v ? 4.4 : -4.4, 0, v.k.l * .3), w.keyP || v3()); w.marks = [{ p: w.keyP, t: 'The wind key', y: 2 }]; w.obj('Pull the wind key', 'It sits in the reactor'); if (P.on === v && P.lp.z > v.k.l * .24) w.finish = { text: 'Pull the key', act: () => this.steal(w) };
@@ -353,7 +353,7 @@ export const CHAPTERS = {
       new Cine([
         { t: 1.7, text: 'Come on. Come on!', who: 'You', at: () => P.pos, follow: true, act: () => { P.slash = -1; P.yaw = P.face = y + PI; audio.play('charge'); kick(.5); }, each: k => { w.key.position.copy(toW(v, t1.set(0, 3.9 - k * 1.4, v.k.l * .39 - k * 1.6), t2)); if (Math.random() < .5) burst(w.key.position, 0x7dffe0, 3, 6, .16, .4); }, cam: [turn(v3(2.6, 1.5, 3), y), turn(v3(1.9, 1.7, 2.3), y)], look: [[0, 1.7, 0]], fov: 50 },
         { t: 2.7, who: 'Ines', text: 'That key was holding the reactor together! Get off, it is going to blow!', at: () => v.pos, follow: true, act: () => { w.key.visible = false; boom(v.core.p, 3); boom(toW(v, t1.set(4, -1, 6), v3()), 3.4); audio.play('boom'); kick(1.2); }, cam: [turn(v3(-26, 9, 22), y), turn(v3(-20, 7, 27), y)], look: [[0, 0, 0]], fov: 52 }
-      ], () => { P.yaw = P.face = y; w.key.visible = false; w.guards = this.crewUp(w, v, [['blade', 0, -6], ['shield', -3, -9]]); w.banner('Get off', 'Run to the left rail and jump'); }, { yaw: y, pitch: 0 });
+      ], () => { P.yaw = P.face = y; w.key.visible = false; w.guards = this.crewUp(w, v, [['blade', 0, -9]]); w.banner('Get off', 'Run to the left rail and jump'); }, { yaw: y, pitch: 0 });
     },
     leap(w) {
       const v = w.vault, c = w.me, P = G.player, y = v.yaw; w.step = 3; w.k = 0; w.finish = null; w.marks = []; w.guards.forEach(f => !f.dead && f.take(999)); P.safe = 6; P.on = null; P.seat = null; P.board = { c, t: 0, from: P.pos.clone(), rate: .42, up: 7 }; P.yaw = P.face = y + PI / 2; audio.play('dash');
@@ -362,12 +362,12 @@ export const CHAPTERS = {
       ], () => this.chase(w), { yaw: y + PI, pitch: 0 });
     },
     chase(w) {
-      const c = w.me, P = G.player, y = c.yaw; w.solo = false; c.net = null; P.board = null; P.on = c; P.lp = c.m.st.gun.clone(); w.go = { x: -330, z: c.pos.z - 10, pos: null }; w.go.pos = v3(-330, 0, 292); w.pace = .62; w.gun(y + PI); w.banner('They saw that', 'Hold the deck gun'); w.say('Ines', 'You are insane! Get on the gun, we have company!', 3); const F = [[58, -16], [66, 16], [84, 0]];
-      w.foes = F.slice(0, touch ? 2 : 3).map(([d, l], i) => { const e = w.enemy({ x: Math.min(R - 14, c.pos.x + d), z: clamp(c.pos.z + l, -R + 14, R - 14), yaw: y, kind: 'jackal', gun: i === 1 ? 'rack' : 'coil', name: 'Scavenger', id: 'cs' + i, crew: 1, scale: .42 }); e.goal = c.pos; e.thr = .8; e.spd = 9; e.cool = 2.5 + i; return e; });
+      const c = w.me, P = G.player, y = c.yaw; w.solo = false; c.net = null; P.board = null; P.on = c; P.lp = c.m.st.gun.clone(); w.go = { x: -330, z: c.pos.z - 10, pos: null }; w.go.pos = v3(-330, 0, 292); w.pace = .62; w.gun(y + PI); w.banner('They saw that', 'Hold the deck gun'); w.say('Ines', 'You are insane! Get on the gun, we have company!', 3); const F = [[66, -16], [80, 14]];
+      w.foes = F.map(([d, l], i) => { const e = w.enemy({ x: Math.min(R - 14, c.pos.x + d), z: clamp(c.pos.z + l, -R + 14, R - 14), yaw: y, kind: 'jackal', gun: 'coil', name: 'Scavenger', id: 'cs' + i, crew: 0, scale: .4 }); e.goal = c.pos; e.thr = .8; e.spd = 9; e.cool = 4 + i * 2.5; return e; });
     },
     gold(w) {
       const c = w.me, y = c.yaw; w.step = 4; w.k = 0; const e = w.g = w.enemy({ x: clamp(c.pos.x + 46, -R + 14, R - 14), z: clamp(c.pos.z - 46, -R + 14, R - 14), yaw: y, kind: 'drover', gun: 'rack', paint: 0xd8a23a, name: 'Goldtooth', id: 'cg', crew: 1, scale: .6 }); e.goal = c.pos; e.spd = 9; e.boss = true; e.take = function (n, h) { Foe.prototype.take.call(this, Math.max(0, Math.min(n, this.hp - this.max * .12)), h); }; boom(v3().copy(e.pos).setY(e.pos.y - 6), 3); audio.play('boom'); kick(.7); w.banner('Goldtooth', 'The richest thief in the Waste'); w.say('Goldtooth', 'That key is worth more than you, courier. Boys, go and fetch it!', 4);
-      after(2.2, () => { if (w.g === e && !e.dead && !G.over) { w.guards = this.crewUp(w, c, [['blade', -1.5, -4.4], ['blade', 1.6, 5.2]]); w.guards.forEach(f => { ring(f.pos, 0xffc080, 3, .4); f.pos.y += 5; }); if (G.player.seat) w.leave(); w.say('Ines', 'Boarders! Blades out!', 2); } });
+      after(2.2, () => { if (w.g === e && !e.dead && !G.over) { w.guards = this.crewUp(w, c, [['blade', -1.5, -4.4]]); w.guards.forEach(f => { ring(f.pos, 0xffc080, 3, .4); f.pos.y += 5; }); if (G.player.seat) w.leave(); w.say('Ines', 'Boarder! Blade out!', 2); } });
     },
     end(w) {
       const g = w.g, c = w.me, P = G.player; w.finish = null; w.leave(); P.on = null; const a = Math.atan2(P.pos.x - g.pos.x, P.pos.z - g.pos.z), land = v3(g.pos.x + Math.sin(a) * 26, 0, g.pos.z + Math.cos(a) * 26); land.y = wasteH(land.x, land.z) + .1; w.solo = true; w.guards.forEach(f => !f.dead && f.take(999));

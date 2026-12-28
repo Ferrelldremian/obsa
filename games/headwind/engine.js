@@ -112,6 +112,8 @@ export const grade = new ShaderPass({
 });
 composer.addPass(grade);
 
+// calm effects are the normal setting: same fight, softer light. "Full" brings the big flashes back
+export const fx = { calm: true, bloom: .5, set(c) { this.calm = c; bloom.strength = this.bloom * (c ? .5 : 1); document.body.classList.toggle('calm', c); } };
 export const quality = { level: touch ? 1 : 2, ratio: 1, slow: 0, get grass() { return [9000, 17000, 46000, 80000][this.level]; } };
 export function resize() {
   const w = innerWidth, h = innerHeight;
@@ -152,7 +154,7 @@ const flashes = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffffff, 0
 let flashI = 0;
 export function flash(p, color, power = 60, life = .12) {
   const l = flashes[flashI = (flashI + 1) % 3];
-  l.position.copy(p); l.color.set(color); l.power0 = power; l.life = l.max = life;
+  l.position.copy(p); l.color.set(color); l.power0 = power * (fx.calm ? .28 : 1); l.life = l.max = life;
 }
 
 // ---------- shader helpers ----------
@@ -199,8 +201,8 @@ export function setSky(o) {
   hemi.color.set(o.hemi[0]); hemi.groundColor.set(o.hemi[1]); hemi.intensity = o.hemi[2];
   scene.fog = new THREE.FogExp2(new THREE.Color(o.fog), o.fogD);
   grade.uniforms.uExp.value = o.exp || 1;
-  bloom.strength = o.bloom ?? .5;
-  const s = new THREE.Scene(), m = new THREE.Mesh(sky.geometry, skyMat); U.dust.value = o.dust || 0; U.wet.value = o.wet || 0; atmos.sun = o.rays ?? .8; atmos.m2.uniforms.uC.value.set(o.sun).multiplyScalar(o.rayPow ?? .55); grade.uniforms.uCool.value.set(...(o.cool || [0, 0, 0])); grade.uniforms.uTint.value.set(...(o.tint || [1, 1, 1])); for (const [cx, cy, cz, ch, cs] of o.neon || []) { const q = new THREE.Mesh(new THREE.PlaneGeometry(cs, cs * .6), new THREE.MeshBasicMaterial({ color: new THREE.Color(ch).multiplyScalar(2.4), side: THREE.DoubleSide })); q.position.set(cx, cy, cz); q.lookAt(0, 0, 0); s.add(q); } m.scale.setScalar(.1); s.add(m);
+  fx.bloom = o.bloom ?? .5; fx.set(fx.calm);
+  const s = new THREE.Scene(), m = new THREE.Mesh(sky.geometry, skyMat); U.dust.value = o.dust || 0; U.wet.value = o.wet || 0; atmos.sun = o.rays ?? .8; atmos.m2.uniforms.uC.value.set(o.sun).multiplyScalar((o.rayPow ?? .55) * (fx.calm ? .6 : 1)); grade.uniforms.uCool.value.set(...(o.cool || [0, 0, 0])); grade.uniforms.uTint.value.set(...(o.tint || [1, 1, 1])); for (const [cx, cy, cz, ch, cs] of o.neon || []) { const q = new THREE.Mesh(new THREE.PlaneGeometry(cs, cs * .6), new THREE.MeshBasicMaterial({ color: new THREE.Color(ch).multiplyScalar(2.4), side: THREE.DoubleSide })); q.position.set(cx, cy, cz); q.lookAt(0, 0, 0); s.add(q); } m.scale.setScalar(.1); s.add(m);
   RIM.value.set(o.rim ?? o.sun).multiplyScalar(o.rimPow ?? 1);
   env?.dispose(); env = pmrem.fromScene(s, 0, .1, 200); scene.environment = env.texture; scene.environmentIntensity = o.env ?? .8;
 }
@@ -284,9 +286,10 @@ class Points {
         ? 'varying vec4 vC;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(1.-d,0.),2.2);gl_FragColor=vec4(vC.rgb*a*vC.a,1.);}'
         : NOISE + 'varying vec4 vC;void main(){vec2 u=gl_PointCoord-.5;float d=length(u)*2.;float n=vn(gl_PointCoord*4.+vC.a*3.);float a=smoothstep(1.,.15,d+n*.35);gl_FragColor=vec4(vC.rgb*(1.15-gl_PointCoord.y*.6),a*vC.a);}'
     });
-    this.mesh = new THREE.Points(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = additive ? 6 : 5; scene.add(this.mesh);
+    this.add2 = additive; this.mesh = new THREE.Points(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = additive ? 6 : 5; scene.add(this.mesh);
   }
   add(x, y, z, vx, vy, vz, r, g, b, a, life, s0, s1, drag = 1, grav = 0) {
+    if (this.add2 && fx.calm) { const m = Math.max(r, g, b) / 1.05; if (m > 1) { r /= m; g /= m; b /= m; } if (s0 > 1.2) s0 = 1.2 + (s0 - 1.2) * .5; if (s1 > 1.2) s1 = 1.2 + (s1 - 1.2) * .5; }
     const i = this.i = (this.i + 1) % this.n, j = i * 3, k = i * 6;
     this.p[j] = x; this.p[j + 1] = y; this.p[j + 2] = z; this.v[j] = vx; this.v[j + 1] = vy; this.v[j + 2] = vz;
     this.c[i * 4] = r; this.c[i * 4 + 1] = g; this.c[i * 4 + 2] = b; this.a0[i] = a;
@@ -359,10 +362,10 @@ export function updateFx(dt) {
   sparks.update(dt, .25); smoke.update(dt, 1);
   for (let i = 0; i < TR; i++) {
     const t = trs[i]; if (t.life <= 0) { trMesh.setMatrixAt(i, zero); continue; }
-    t.life -= dt; const k = Math.max(0, t.life / t.max); _s.set(t.w * k, t.w * k, t.len); trMesh.setMatrixAt(i, _m.compose(t.pos, t.q, _s)); trMesh.setColorAt(i, col.copy(t.c).multiplyScalar(4 * k));
+    t.life -= dt; const k = Math.max(0, t.life / t.max); _s.set(t.w * k, t.w * k, t.len); trMesh.setMatrixAt(i, _m.compose(t.pos, t.q, _s)); trMesh.setColorAt(i, col.copy(t.c).multiplyScalar((fx.calm ? 1.6 : 4) * k));
   }
   trMesh.instanceMatrix.needsUpdate = true; trMesh.instanceColor.needsUpdate = true;
-  for (const r of rings) if (r.visible) { r.life -= dt; const k = 1 - r.life / r.max; if (k >= 1) { r.visible = false; continue; } r.scale.setScalar(r.size * (1 - (1 - k) ** 3) + .01); r.material.opacity = 1 - k; if (!r.flat) r.quaternion.copy(camera.quaternion); }
+  for (const r of rings) if (r.visible) { r.life -= dt; const k = 1 - r.life / r.max; if (k >= 1) { r.visible = false; continue; } r.scale.setScalar(r.size * (1 - (1 - k) ** 3) + .01); r.material.opacity = (1 - k) * (fx.calm ? .28 : 1); if (!r.flat) r.quaternion.copy(camera.quaternion); }
   for (const m of marks) if (m.visible) { m.life -= dt; if (m.life <= 0) { m.visible = false; continue; } m.fill.scale.setScalar(1 - m.life / m.max); }
   for (const l of flashes) { l.life -= dt; l.intensity = l.life > 0 ? l.power0 * l.life / l.max : 0; }
 }

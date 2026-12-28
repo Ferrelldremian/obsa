@@ -1,5 +1,5 @@
 // Player, guns, missions, screens and the main loop.
-import { THREE, v3, U, scene, camera, composer, renderer, grade, quality, resize, adapt, followSun, wind, clamp, rnd, pick, damp, angDiff, sparks, burst, puff, boom, tracer, ring, flash, updateFx, clearFx, audio, touch } from './engine.js';
+import { THREE, fx, v3, U, scene, camera, composer, renderer, grade, quality, resize, adapt, followSun, wind, clamp, rnd, pick, damp, angDiff, sparks, burst, puff, boom, tracer, ring, flash, updateFx, clearFx, audio, touch } from './engine.js';
 import { makeFighter, poseFighter, makeGun, makeBlade, makeGunship, Cape, GUNCOL, KINDS } from './models.js';
 import { rooftops, plains, train, storm } from './maps.js';
 import { G, kick, groundAt, rayWorld, rayMachines, rayFoes, moveBody, reflect, missile, clearShots, updateShots, threat, Fighter, Drone, Kestrel, Mech, Gunship, Carrier, Ally } from './actors.js';
@@ -129,7 +129,7 @@ Object.assign(G.cb, {
   hit(n, p, kind) {
     hitT = .12; hitK = kind; const P = G.player;
     if (kind === 'armor') { if (Math.random() < .2) number('Armour', p, kind); return; }
-    number(Math.max(1, Math.round(n)), p, kind); G.stats.hitShot = true; audio.play(kind === 'weak' ? 'weak' : 'hit'); if (P.over <= 0) P.charge = Math.min(1, P.charge + n / 2600);
+    if (!fx.calm || kind === 'weak') number(Math.max(1, Math.round(n)), p, kind); G.stats.hitShot = true; audio.play(kind === 'weak' ? 'weak' : 'hit'); if (P.over <= 0) P.charge = Math.min(1, P.charge + n / 2600);
   },
   kill(f) { if (G.raid && !f.byMe && f.own !== undefined) return; hitT = .3; hitK = 'kill'; G.stats.score += f.score || 100; G.player.charge = Math.min(1, G.player.charge + .06); streak.n = streak.t > 0 ? streak.n + 1 : 1; streak.t = 4.5; const P = G.player, k = streak.n; if (k > 1 && !P.dead) { P.hp = Math.min(100, P.hp + 4); G.stats.score += k * 25; const e = $('combo'); e.textContent = `${k} in a row`; e.className = ''; void e.offsetWidth; e.className = 'on'; }
     if (k > 1 && !f.boss && !f.cr && !net.on && !(G.raid && G.raid.mode !== 'story') && !G.foes.some(q => !q.dead && !q.ally && !q.cr && !q.boss && q.pos && q.pos.distanceTo(P.pos) < 70 && !(G.raid && q.team === P.team))) { G.slow = .2; G.slowT = .5; }
@@ -275,7 +275,7 @@ function strike() {
 }
 const arcs = [], arcGeo = (() => { const g = new THREE.BufferGeometry(), P = [], A = [], I = []; for (let i = 0; i <= 28; i++) { const a = -1.5 + i / 28 * 3, k = i / 28; P.push(-Math.sin(a), 0, -Math.cos(a), -Math.sin(a) * 2.5, 0, -Math.cos(a) * 2.5); A.push(k, 0, k, 1); if (i) { const b = i * 2; I.push(b - 2, b - 1, b, b - 1, b + 1, b); } } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(A, 2)); g.setIndex(I); return g; })();
 function slashArc(k) {
-  const P = G.player, m = new THREE.Mesh(arcGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, f: { value: k === 1 ? 1 : 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float k,f;void main(){float x=mix(u.x,1.-u.x,f);float h=k*1.7;float a=smoothstep(h-.75,h,x)*step(x,h);float e=pow(max(u.y,0.),5.)*2.6+smoothstep(.2,1.,u.y)*.35;gl_FragColor=vec4(vec3(.55,1.,.9)*a*e*(1.-k)*2.2,1.);}' }));
+  const P = G.player, m = new THREE.Mesh(arcGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, f: { value: k === 1 ? 1 : 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform float k,f;void main(){float x=mix(u.x,1.-u.x,f);float h=k*1.7;float a=smoothstep(h-.75,h,x)*step(x,h);float e=pow(max(u.y,0.),5.)*2.6+smoothstep(.2,1.,u.y)*.35;gl_FragColor=vec4(vec3(.55,1.,.9)*a*e*(1.-k)*${fx.calm ? '.8' : '2.2'},1.);}` }));
   m.position.copy(P.pos).setY(P.pos.y + 1.15); m.rotation.set(0, P.yaw, [.28, -.35, 1.35][k], 'YXZ'); G.root.add(m); arcs.push({ m, t: 0 });
 }
 
@@ -349,7 +349,7 @@ function updateCamera(dt) {
   if (fly) eye.copy(P.camP).addScaledVector(d, back); else { eye.copy(P.camP).addScaledVector(d, Math.max(.4, Math.min(back, (G.raid && !seat ? G.raid.camRay(P.camP, d, back + .3) : rayMachines(P.camP, d, rayWorld(P.camP, d, back + .3), P.on)) - .25))); const gy = G.map.height(eye.x, eye.z); if (eye.y < gy + .3) eye.y = gy + .3; }
   camera.position.copy(eye); camera.rotation.set(P.pitch, P.yaw, 0, 'YXZ'); const k = G.shake * G.shake * (fly ? .9 : .32), T = U.time.value * 34;
   camera.position.x += Math.sin(T * 1.1) * k * .4; camera.position.y += Math.sin(T * 1.37 + 1) * k * .4; camera.rotation.z += Math.sin(T * .9 + 2) * k * .07 - inp.x * .008; camera.rotation.x += Math.sin(T * 1.7) * k * .035;
-  fov = damp(fov, (a ? 46 : 68) + (P.dash > 0 ? 13 : 0) + (P.fall ? 9 : 0) + clamp((P.seat ? 0 : P.vel.length()) - 6, 0, 30) * .25 + (port ? 10 : 0), 9, dt); if (Math.abs(camera.fov - fov) > .02) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  fov = damp(fov, (a ? 46 : 68) + (P.dash > 0 ? (fx.calm ? 4 : 13) : 0) + (P.fall ? 9 : 0) + clamp((P.seat ? 0 : P.vel.length()) - 6, 0, 30) * .25 + (port ? 10 : 0), 9, dt); if (Math.abs(camera.fov - fov) > .02) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 function menuCamera(dt) {
   camT += dt; const c = MISSIONS[loaded].cam, w = innerWidth, h = innerHeight, port = w / h < .9, k = G.map.fly ? 5 : 1; camera.position.set(c[0] + Math.sin(camT * .23) * .35 * k, c[1] + Math.sin(camT * .31) * .14 * k, c[2] + Math.cos(camT * .19) * .3 * k);
@@ -465,8 +465,8 @@ function end(ok, text) {
 }
 $('list').onclick = e => { const b = e.target.closest('[data-t]'); if (b) setTab(b.dataset.t); };
 $('againB').onclick = $('againB2').onclick = play; $('pauseB').onclick = pause; $('resB').onclick = resume; $('menuB').onclick = $('menuB2').onclick = menu; $('nextB').onclick = () => { sel = ix(STORY[STORY.indexOf(MISSIONS[sel].id) + 1]); delete ckpt[MISSIONS[sel].id]; delete seenIntro[MISSIONS[sel].id]; play(); };
-const sync = () => { $('sndB').textContent = 'Sound: ' + (save.sound ? 'on' : 'off'); $('qB').textContent = 'Graphics: ' + ['light', 'medium', 'high', 'ultra'][quality.level]; $('sens').value = save.sens; };
-$('sndB').onclick = () => { save.sound = !save.sound; audio.set(save.sound); store(); sync(); }; $('qB').onclick = () => { quality.level = save.quality = (quality.level + 1) % 4; quality.ratio = 1; resize(); store(); sync(); }; $('sens').oninput = e => { save.sens = +e.target.value; store(); };
+const sync = () => { $('fxB').textContent = 'Effects: ' + (fx.calm ? 'calm' : 'full'); $('sndB').textContent = 'Sound: ' + (save.sound ? 'on' : 'off'); $('qB').textContent = 'Graphics: ' + ['light', 'medium', 'high', 'ultra'][quality.level]; $('sens').value = save.sens; };
+$('fxB').onclick = () => { save.full = fx.calm; fx.set(!fx.calm); store(); sync(); }; $('sndB').onclick = () => { save.sound = !save.sound; audio.set(save.sound); store(); sync(); }; $('qB').onclick = () => { quality.level = save.quality = (quality.level + 1) % 4; quality.ratio = 1; resize(); store(); sync(); }; $('sens').oninput = e => { save.sens = +e.target.value; store(); };
 
 // ---------- HUD drawing ----------
 const mk = Array.from({ length: 12 }, () => { const e = document.createElement('div'); $('marks').append(e); return e; }), mapC = $('map').getContext('2d'); let mapT = 0;
@@ -476,7 +476,7 @@ function drawRaid(dt) {
   const L = [...(w.marks || []).map(m => ({ p: m.p, t: m.t, y: 5, k: 'q' }))]; const D = p => Math.hypot(p.x - P.pos.x, p.z - P.pos.z);
   if (w.mode === 'raid') { if (w.call) L.push({ p: w.call.b, t: 'Beacon', y: 8, k: 'q' }); else { if ((w.me?.hold || w.carryN) || w.left < 200) w.constructor && G.map.beacons.forEach(b => L.push({ p: b, t: 'Beacon', y: 10, k: 'q' })); G.map.sites.filter(s => w.crates.some(k => k.site === s.id)).sort((a, b) => D(a) - D(b)).slice(0, 3).forEach(s => L.push({ p: s, t: s.name, y: 24 })); } if (P.on !== w.me && w.me && !w.me.dead) L.push({ p: w.me.pos, t: 'Your crawler', y: 6, k: 'me' }); for (const k of w.crates) if (D(k.pos) < 34 && L.length < 9) L.push({ p: k.pos, t: '', y: 1.3, k: k.rare ? 'q' : 'me' }); }
   if (w.points) w.points.forEach((p, i) => L.push({ p, t: 'Rig ' + 'ABC'[i], y: 20, k: !p.owner ? '' : p.owner === w.team ? 'me' : 'bad' }));
-  for (const f of G.foes) if (!f.dead && L.length < 12) { if (f.cr && f !== w.me && D(f.pos) < 230 && !(w.marks || []).some(m => m.p === f.pos)) L.push({ p: f.pos, t: f.name, y: 6, k: f.team === w.team ? 'me' : 'bad', h: f.hp / f.max }); else if (f.avatar && !(f.f & 2)) L.push({ p: f.pos, t: net.nameOf(f.peer), y: 2.6, k: f.team === w.team ? 'me' : 'bad' }); }
+  for (const f of G.foes) if (!f.dead && L.length < 12) { if (f.cr && f !== w.me && f !== w.vault && D(f.pos) < 230 && !(w.marks || []).some(m => m.p === f.pos)) L.push({ p: f.pos, t: f.name, y: 6, k: f.team === w.team ? 'me' : 'bad', h: f.hp / f.max }); else if (f.avatar && !(f.f & 2)) L.push({ p: f.pos, t: net.nameOf(f.peer), y: 2.6, k: f.team === w.team ? 'me' : 'bad' }); }
   mk.forEach((e, i) => { const m = L[i]; if (!m) { if (e.style.display !== 'none') e.style.display = 'none'; return; } t2.set(m.p.x, num0(m.p.y) + m.y, m.p.z); const on = scr(t2, t1); if (!on && m.k !== 'q') { e.style.display = 'none'; return; } let { x, y } = t1; if (!on) { if (t1.z > 1) { x = -x; y = -y; } const g = Math.max(Math.abs(x), Math.abs(y)) || 1; x = x / g * .86; y = clamp(y / g * .7, -.45, .6); } const txt = m.t ? `${m.t}  ${Math.round(D(m.p))} m` : ''; if (e.textContent !== txt) e.textContent = txt; const cl = (m.k || '') + (m.h !== undefined ? ' hb' : ''); if (e.className !== cl) e.className = cl; e.style.cssText = `display:block;--v:${m.h ?? 0};transform:translate(${(x * .5 + .5) * W}px,${(-y * .5 + .5) * H}px) translate(-50%,-100%)`; });
   if ((mapT -= dt) > 0) return; mapT = .1; const x = mapC, S = 132, Rg = 210, co = Math.cos(P.yaw), si = Math.sin(P.yaw), pt = p => { const dx = p.x - P.pos.x, dz = p.z - P.pos.z; let a = (co * dx - si * dz) / Rg, b = (si * dx + co * dz) / Rg; const l = Math.hypot(a, b); if (l > .92) { a *= .92 / l; b *= .92 / l; } return [66 + a * 62, 66 + b * 62, l > .92]; };
   x.clearRect(0, 0, S, S); x.fillStyle = 'rgba(29,16,8,.55)'; x.beginPath(); x.arc(66, 66, 64, 0, 7); x.fill(); x.strokeStyle = 'rgba(244,223,184,.35)'; x.lineWidth = 2; x.stroke(); const dot = (p, col, r, sq) => { const [a, b] = pt(p); x.fillStyle = col; if (sq) x.fillRect(a - r, b - r, r * 2, r * 2); else { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); } };
@@ -494,7 +494,7 @@ function drawHud(dt) {
   if (hud.n !== n) { hud.n = n; hpI.forEach((e, i) => e.className = i < n ? 'on' : ''); $('hpBox').classList.toggle('low', P.hp < 35); }
   set('hpN', Math.ceil(P.hp)); sty('heat', '--v', P.heat.toFixed(2)); $('cross').classList.toggle('hot', P.locked); set('oh', P.locked ? 'Overheated' : ''); sty('dash', '--v', (P.dashes / 2).toFixed(2)); sty('over', '--v', (P.over > 0 ? P.over / 6 : P.charge).toFixed(2)); $('over').classList.toggle('full', P.charge >= 1 || P.over > 0);
   hitT -= dt; const hc = hitT > 0 ? hitK : ''; if (hud.hc !== hc) { hud.hc = hc; $('hm').setAttribute('class', hc); }
-  hurtT = Math.max(0, hurtT - dt * 1.6); streak.t -= dt; grade.uniforms.uHurt.value = Math.max(hurtT, P.hp < 35 ? .25 + .1 * Math.sin(U.time.value * 6) : 0);
+  hurtT = Math.max(0, hurtT - dt * 1.6); streak.t -= dt; grade.uniforms.uHurt.value = fx.calm ? Math.max(hurtT * .4, P.hp < 35 ? .18 : 0) : Math.max(hurtT, P.hp < 35 ? .25 + .1 * Math.sin(U.time.value * 6) : 0);
   const b = ms.boss, on = !!b && !b.dead; $('boss').hidden = !on;
   if (on) { set('bN', b.name); const parts = b.legs || b.pods || b.eng || []; const tot = parts.reduce((a, q) => a + (q.max || 900), b.max), now = parts.reduce((a, q) => a + Math.max(0, q.hp), b.hp); sty('bB', '--v', Math.max(0, now / tot).toFixed(3)); }
   let i = 0;
@@ -513,7 +513,7 @@ function step(dt) {
   if (state === 'deploy' && dep.active) { grade.uniforms.uHurt.value = 0; roomAbove(); dep.update(dt); drawPins(); if (dFirst && !dep.view && !net.on) { U.time.value += dt; audio.update(.2); return; } if (!dep.active) return; inp.x = inp.y = inp.lx = inp.ly = 0; inp.fire = false; }
   if (state === 'pause' && !net.on || state === 'end' && G.over?.still > 6) return; let k = 1; if (G.slowT > 0) { G.slowT -= dt; k = net.on ? 1 : G.slow; } if (state === 'pause') { inp.x = inp.y = inp.lx = inp.ly = 0; inp.fire = false; }
   const P = G.player, over = P.over > 0, pd = dt * k * (over ? .9 : 1), wd = dt * k * (over && !net.on ? .32 : 1); U.time.value += wd; wind.update(wd); G.shake = Math.max(0, G.shake - dt * 2.4);
-  grade.uniforms.uFocus.value = damp(grade.uniforms.uFocus.value, over ? 1 : 0, 8, dt); grade.uniforms.uWarp.value = damp(grade.uniforms.uWarp.value, P.dash > 0 ? 1 : 0, 10, dt); G.map.update(wd);
+  grade.uniforms.uFocus.value = damp(grade.uniforms.uFocus.value, over ? 1 : 0, 8, dt); grade.uniforms.uWarp.value = damp(grade.uniforms.uWarp.value, P.dash > 0 ? (fx.calm ? .25 : 1) : 0, 10, dt); G.map.update(wd);
   if (state === 'menu') {
     updateStory(wd); if (P.rig) { P.ground = true; animate(wd); } else { P.pos.y = 25 + Math.sin(camT * .8) * .5; P.vel.set(Math.sin(camT * .5) * 5, 0, 0); poseShip(wd); }
     if (ms.boss instanceof Mech) ms.boss.speed = 0; G.foes.forEach(f => f.update(wd)); menuCamera(dt);
@@ -528,6 +528,6 @@ function step(dt) {
 }
 let last = 0;
 function frame(t) { requestAnimationFrame(frame); const real = (t - last) / 1000; if (last && state !== 'pause' && real < .3) adapt(real); last = t; step(clamp(real, .001, .05)); composer.render(); }
-sync(); resize(); setTab(invited ? invited[0] === 'W' ? 'war' : 'raid' : 'story'); load(sel, true); drawMenu(); net.changed = () => { if (state === 'menu') drawMenu(); }; net.lost = () => { if (G.raid && state === 'play') say('Ines', 'Connection lost. You play on alone.'); }; net.init(); show('menu'); $('fade').className = ''; window.HWON = true; $('wait')?.remove();
+fx.set(!save.full); sync(); resize(); setTab(invited ? invited[0] === 'W' ? 'war' : 'raid' : 'story'); load(sel, true); drawMenu(); net.changed = () => { if (state === 'menu') drawMenu(); }; net.lost = () => { if (G.raid && state === 'play') say('Ines', 'Connection lost. You play on alone.'); }; net.init(); show('menu'); $('fade').className = ''; window.HWON = true; $('wait')?.remove();
 if (TEST) window.HW = { Fighter, threat, Npc, LOOK, startIntro: () => new Cine(STORYLINES[MISSIONS[sel].id].intro(ms), null, { yaw: G.player.yaw, pitch: 0 }), win: t => win(t), STORYLINES, ckpt, seenIntro, X, openDeploy, drop, openMap, closeMap, get dep() { return dep; }, get spots() { return dSpots; }, set pick(i) { dPick = dep.pick = i; }, net, save, online, setTab, choose, ix, play, get ask() { return ask; }, get code() { return code; }, G, inp, key, press, load, show, step, render: () => composer.render(), U, camera, THREE, MISSIONS, audio, drawMenu, get ms() { return ms; }, get state() { return state; } };
 else requestAnimationFrame(frame);
