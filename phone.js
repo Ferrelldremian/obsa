@@ -1195,6 +1195,7 @@ const Phone = (() => {
     planet: '<circle cx="12" cy="12" r="7"/><path d="M1 15.500c2 3 9 1.500 14-1.500s9-7 7-9c-1-1-3-.700-5 0l1.500 1.600c1-.200 1.500-.100 1.600.200.300 1-3 3.800-6.600 5.800-4.500 2.500-9 3.500-9.800 2.600-.300-.400 0-1 .700-1.700L3.300 11.500C1.300 13.300.300 14.500 1 15.500z" class="h"/>',
     phonk: '<path d="M2 21L9 5h2l-3 16zM22 21L15 5h-2l3 16z"/><path d="M11 8h2v4h-2zM10.500 15h3v6h-3z" class="h"/>',
     barcode: '<path d="M2 4h3v16H2zM7 4h1.500v16H7zM11 4h4v16h-4zM17 4h1.500v16H17zM20.500 4H22v16h-1.500z"/>',
+    code: '<path d="M8.500 5L2 12l6.500 7 2-2L6 12l4.500-5zM15.500 5l-2 2L18 12l-4.500 5 2 2L22 12z"/>',
     magnet: '<path d="M4 3h5v9a3 3 0 006 0V3h5v9a8 8 0 01-16 0z"/><path d="M4 3h5v3H4zM15 3h5v3h-5z" class="h"/>',
     dig: '<path d="M4 3c5-1 11 0 16 4l-2.4 2.4C14.5 7 10 6 5 6.6z"/><path d="M13.2 8.2l2.6 2.6L6 20.6 3.4 18z"/>',
   };
@@ -1208,6 +1209,7 @@ const Phone = (() => {
     { id: "eights", name: "Crazy Eights", c: "#2f4bd0", d: "Match it, dump your hand" },
   ];
   const GAMES = [
+    { id: "code", name: "DREX Code", c: "#c9302a", d: "15 games in DREX's own coding language. Play them, change them, make yours" },
     { id: "planet", name: "The Echo Planet", c: "#7d8c12", d: "Zoom from space into its towns, then fly an airship to wake the wells" },
     { id: "hands", name: "Titan Hands", c: "#0f5f96", d: "Grab a hologram with your bare hands and pull it apart" },
     { id: "phonk", name: "House Phonk", c: "#8f2a4a", d: "Record noises at home and play them as a phonk track" },
@@ -1286,7 +1288,7 @@ const Phone = (() => {
     });
   }
   // ---------- Leaderboards: everyone's best score in each 1-player game ----------
-  const BOARD = CARDS.concat(GAMES);
+  const BOARD = CARDS.concat(GAMES.filter(g => g.id !== "code"));   // DREX Code: you can change its games, so a score there means nothing
   async function leaderboard(game, same) {
     const g = BOARD.find(x => x.id === game) || BOARD[0];
     const s = screen("Leaderboards", `<div class="lbchips">${BOARD.map(x => `<button data-id="${x.id}" class="${x.id === g.id ? "on" : ""}">${esc(x.name)}</button>`).join("")}</div><div class="lblist" id="lbL"><div class="note">Loading…</div></div>`, "arcade lb", same, () => leaderboard(g.id, true));
@@ -1397,7 +1399,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 154;
+  const APP_V = 155;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DREX Code</title>
+<meta name="description" content="Fifteen little games in DREX's own programming language. Play them, change them, make your own.">
+<meta name="claude:search" content="A phone-first coding app with its own small programming language called DREX. Write short plain commands, press Run and a game plays on the square screen; slide the Tune it knobs to change numbers while it runs. Has a shelf of fifteen games, such as Drift, Shift, Halls (a 3D maze), Miner and Traffic, plus an editor, a shell and a word list. Red and white, like a handheld console. Also: mini IDE, fantasy console, beginner coding toy.">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--case:light-dark(#e5382c,#8f1d18);--case2:light-dark(#c22a20,#701410);--paper:light-dark(#fff,#201416);--ink:light-dark(#201416,#fbeeec);--soft:light-dark(#6d5a5c,#b9a3a3);--rule:light-dark(#ecdfdd,#3b272a);--cmd:light-dark(#c4261b,#ff8d80);--num:light-dark(#1f56c4,#8db6ff);--str:light-dark(#0b7a6b,#6fd6c4);--mine:light-dark(#6a3ab0,#cbabff);--mark:light-dark(#ffe1dc,#4c1f20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--case);color:var(--ink);font:16px/1.5 "Red Hat Display",system-ui,sans-serif;font-weight:600;display:flex;flex-direction:column;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button,input,label{-webkit-tap-highlight-color:transparent}button{user-select:none;-webkit-user-select:none}
+button{min-height:44px;border:0;border-radius:10px;cursor:pointer;touch-action:manipulation;padding:0 14px;background:var(--rule);color:var(--ink)}
+:focus-visible{outline:3px solid var(--num);outline-offset:2px}
+[hidden]{display:none!important}
+code,.mono{font-family:"Red Hat Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;gap:8px;align-items:center;padding:10px 16px 8px;color:#fff}
+h1{font-size:clamp(17px,5.4vw,21px);line-height:1.05;font-weight:800;margin:0;flex:1;white-space:nowrap}
+#file{background:var(--case2);color:#fff;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#file::after{content:"";display:inline-block;margin-left:8px;border:5px solid transparent;border-top-color:#fff;transform:translateY(3px)}
+#run{background:#fff;color:#a01f16;font-weight:800;min-width:76px}
+nav{display:flex;gap:4px;padding:0 16px}
+nav button{flex:1 1 auto;background:none;color:#fff;border-radius:12px 12px 0 0;padding:0 4px}
+nav button[aria-selected=true]{background:var(--paper);color:var(--ink);font-weight:800}
+main{flex:1;min-height:0;background:var(--paper);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+main>section{grid-area:1/1;min-height:0;overflow:auto;overscroll-behavior:contain}
+@media(min-width:900px){
+ main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 1px}
+ #code{grid-area:1/1!important;border-right:1px solid var(--rule)}
+ main>section:not(#code){grid-area:1/2}
+ nav{padding-left:calc(50% + 16px)} #t-code{display:none}
+}
+</style>
+<header>
+  <h1>DREX Code</h1>
+  <button id="file" aria-haspopup="dialog">traffic</button>
+  <button id="run">Run</button>
+</header>
+<nav role="tablist">
+  <button role="tab" id="t-shelf" data-tab="shelf">Games</button>
+  <button role="tab" id="t-play" data-tab="play">Play</button>
+  <button role="tab" id="t-code" data-tab="code">Code</button>
+  <button role="tab" id="t-shell" data-tab="shell">Shell</button>
+  <button role="tab" id="t-words" data-tab="words">Words</button>
+</nav>
+<main>
+<style>
+#shelf{padding:16px 16px 40px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:18px 14px;align-items:start}
+.card{background:none;padding:0;text-align:left;border-radius:16px;display:block;height:auto;position:relative}
+.card canvas,.card .plus{width:100%;aspect-ratio:1;display:block;border-radius:16px;background:#15131a;box-shadow:0 0 0 2px var(--ink)}
+.card .plus{background:var(--case);display:grid;place-items:center}
+.plus svg{width:38%;fill:#fff}
+.card b{display:block;font-size:18px;font-weight:800;line-height:1.2;margin-top:9px;text-transform:capitalize;overflow:hidden;text-overflow:ellipsis}
+.card span{display:block;font-size:14px;line-height:1.3;color:var(--soft)}
+</style>
+<section id="shelf" role="tabpanel" aria-labelledby="t-shelf"><div id="cards"></div></section>
+<style>
+#play{padding:14px 16px 24px;display:flex;flex-direction:column;align-items:center;gap:12px}
+#play>*{width:100%;max-width:min(520px,62vh);flex:none}
+.tv{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;background:#15131a;box-shadow:0 0 0 2px var(--ink)}
+#screen{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#askbar{position:absolute;inset:auto 0 0;display:flex;gap:8px;padding:10px;background:#fff;color:#201416;flex-wrap:wrap}
+#askbar label{width:100%;line-height:1.2}
+#askbar input{flex:1;min-height:44px;border:2px solid #201416;border-radius:10px;padding:0 12px;background:#fff;color:#201416;font-size:16px}
+#askbar button{background:#e5382c;color:#fff}
+#pad{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:46px 46px;gap:8px}
+#pad button{background:var(--case);touch-action:none;user-select:none;-webkit-user-select:none;display:grid;place-items:center;height:100%}
+#pad button.on{background:var(--case2)}
+#pad svg{width:26px;fill:#fff;display:block}
+#pad [data-k=left]{grid-area:1/1/3/2}#pad [data-k=right]{grid-area:1/3/3/4}
+#pad.two{grid-template-columns:1fr 1fr}#pad.two [data-k=right]{grid-area:1/2/3/3}
+#pad.two [data-k=up],#pad.two [data-k=down]{display:none}
+h2{font-size:19px;line-height:1.2;font-weight:800;margin:0 0 4px}
+.knob{display:grid;grid-template-columns:7.5em 1fr 3.6em;gap:10px;align-items:center;min-height:44px}
+.knob b{text-align:right}
+.knob span{overflow:hidden;text-overflow:ellipsis}
+input[type=range]{width:100%;height:32px;accent-color:var(--case);touch-action:pan-y}
+#out{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;padding:10px 12px;background:var(--rule);border-radius:10px;font-size:15px}
+#oops{background:var(--mark);border-radius:10px;padding:10px 12px;text-align:left;height:auto}
+</style>
+<section id="play" role="tabpanel" aria-labelledby="t-play">
+  <div class="tv"><canvas id="screen" width="800" height="800" aria-label="Game screen"></canvas>
+    <form id="askbar" hidden><label id="askq" for="aska"></label><input id="aska" autocomplete="off"><button>OK</button></form></div>
+  <button id="oops" hidden></button>
+  <div id="pad" hidden>
+    <button data-k="left" aria-label="Left"><svg viewBox="0 0 10 10"><path d="M8 0v10L1 5z"/></svg></button>
+    <button data-k="up" aria-label="Up"><svg viewBox="0 0 10 10"><path d="M0 8h10L5 1z"/></svg></button>
+    <button data-k="down" aria-label="Down"><svg viewBox="0 0 10 10"><path d="M0 2h10L5 9z"/></svg></button>
+    <button data-k="right" aria-label="Right"><svg viewBox="0 0 10 10"><path d="M2 0v10l7-5z"/></svg></button>
+  </div>
+  <pre id="out" class="mono" hidden></pre>
+  <div id="tune" hidden><h2>Tune it while it runs</h2><div id="knobs"></div></div>
+</section>
+<style>
+#code{display:flex;flex-direction:column;overflow:hidden!important}
+#keys{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--rule);flex:none;scrollbar-width:none}
+#keys button{flex:none;min-width:44px;padding:0 12px}
+#keys .w{background:var(--mark)}
+.ed{flex:1;min-height:0;position:relative;overflow:hidden;font:400 16px/25px "Red Hat Mono",ui-monospace,Menlo,Consolas,monospace}
+#hl,#src{position:absolute;inset:0;margin:0;padding:10px 16px 45vh 46px;font:inherit;letter-spacing:0;white-space:pre;tab-size:2;border:0}
+#hl{overflow:hidden;pointer-events:none;color:var(--ink);inset:0 auto auto 0;min-width:100%}
+#src{width:100%;height:100%;resize:none;background:none;color:transparent;caret-color:var(--ink);overflow:auto;outline:0;overscroll-behavior:contain}
+#src::selection{background:color-mix(in srgb,var(--num) 30%,transparent)}
+#hl .l{display:block;position:relative;height:25px}
+#hl .l::before{content:attr(data-n);position:absolute;left:-46px;width:34px;text-align:right;color:var(--soft);font-size:13px}
+#hl .bad{background:var(--mark)}
+#hl i{font-style:normal;color:var(--soft)}#hl b{font-weight:600;color:var(--cmd)}#hl u{text-decoration:none;color:var(--num)}#hl s{text-decoration:none;color:var(--str)}#hl em{font-style:normal;color:var(--mine)}
+#status{flex:none;width:100%;border-radius:0;text-align:left;padding:8px 16px;height:auto;line-height:1.3;background:var(--rule)}
+#status.bad{background:var(--mark)}
+</style>
+<section id="code" role="tabpanel" aria-labelledby="t-code">
+  <div id="keys" aria-label="Quick keys"></div>
+  <div class="ed"><pre id="hl" aria-hidden="true"></pre>
+  <textarea id="src" aria-label="Your code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div>
+  <button id="status">Ready to run</button>
+</section>
+<style>
+#shell{display:flex;flex-direction:column;overflow:hidden!important}
+#log{flex:1;min-height:0;overflow:auto;padding:12px 16px;font-size:15px;line-height:1.5}
+#log div{white-space:pre-wrap;overflow-wrap:anywhere}
+#log .in{color:var(--cmd);font-weight:600}#log .no{background:var(--mark);padding:4px 8px;border-radius:8px}
+#log pre{margin:4px 0;overflow-x:auto;font:inherit}
+#log canvas{width:min(240px,70%);border-radius:12px;display:block;margin:6px 0}
+#sh{display:flex;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--rule);flex:none}
+#sh input{flex:1;min-height:44px;border:2px solid var(--ink);border-radius:10px;background:none;padding:0 12px;font-size:16px}
+#sh button{background:var(--case);color:#fff}
+#words{padding:16px 16px 40px}
+#words p{margin:0 0 14px;max-width:62ch}
+#words h2{margin:22px 0 4px}
+.wd{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--rule)}
+.wd code{color:var(--cmd);font-weight:600;overflow-wrap:anywhere}.wd span{grid-column:1;color:var(--soft);line-height:1.35}.wd button{grid-area:1/2/3/3}
+.sw{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:6px}.sw span{display:flex;gap:6px;align-items:center}.sw i{width:22px;height:22px;border-radius:50%;border:1px solid var(--soft)}
+</style>
+<section id="shell" role="tabpanel" aria-labelledby="t-shell">
+  <div id="log" class="mono" aria-live="polite"></div>
+  <form id="sh"><input id="cmd" class="mono" aria-label="Type a command" placeholder="help" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="go"><button>Enter</button></form>
+</section>
+<section id="words" role="tabpanel" aria-labelledby="t-words"></section>
+</main>
+<style>
+dialog{border:0;border-radius:18px;padding:18px;width:min(440px,calc(100% - 32px));max-height:80%;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgb(32 10 10/.6)}
+.f{display:flex;gap:6px;border-top:1px solid var(--rule);padding:4px 0;align-items:center}
+.f .o{flex:1;text-align:left;background:none;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.f[aria-current=true] .o{font-weight:800;color:var(--cmd)}
+#newf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#newf input{grid-column:1/-1;min-height:44px;border:2px solid var(--ink);border-radius:10px;background:none;padding:0 12px;font-size:16px}
+#newf .go{background:var(--case);color:#fff}
+#dmsg{margin:10px 0 0;min-height:1.5em;color:var(--soft)}
+</style>
+<dialog id="files" aria-labelledby="fh">
+  <h2 id="fh">Your programs</h2>
+  <div id="flist"></div>
+  <form id="newf"><input id="fname" aria-label="Program name" placeholder="Name for a new program" autocapitalize="off" autocomplete="off" maxlength="24"><button class="go">New program</button><button type="button" id="ren">Rename to this</button><button type="button" id="copycode">Copy code</button><button type="button" id="fclose">Close</button></form>
+  <p id="dmsg" role="status"></p>
+</dialog>
+<script src="code/lang.js"></script>
+<script src="code/games.js"></script>
+<script src="code/app.js"></script>
+</body>
+</html>
