@@ -786,6 +786,8 @@ const Titan = (() => {
     if (!n || /^(hello|hi|hey|yo|sup|good (morning|afternoon|evening))$/.test(n)) return /good/.test(n) ? brief() : say(pick([`I'm here${mine() ? ", " + mine() : ""}. What do you need?`, "All systems online. Go ahead.", "Listening. What's the job?"]));
     if (/^(stop|be quiet|shut up|quiet|cancel|never mind|nothing)$/.test(n)) { hush(); set("idle"); return line(cool("Okay.")); }
     if (/^(brief me|give me (a|my) (brief|briefing|update|report)|(briefing|update|status|report|daily brief)$|what did i miss|what s (new|up|going on)|catch me up)/.test(n)) return brief();
+    if (/^(?:(?:turn on|use|start|open|show me|show)\s+)?(?:the |my |your )?hand signs?(?: on)?$|^(?:watch|look at|see) my hands?$/.test(n)) { if (gone) { open(); return void setTimeout(() => handSigns(true), 900); } return signs ? say("I'm already watching your hand.") : handSigns(true); }
+    if (/^(?:turn off|stop)\s+(?:the |my )?hand signs?$|^hand signs? off$|^stop (?:watching|looking)(?: at)?(?: me| my hands?)?$/.test(n)) return signs ? handSigns(false) : say("Hand signs are off.");
     if (/^(help|what can you do|what do you do|commands)/.test(n)) return say(HELP);
     if (/^(who are you|what are you|what s your name|introduce yourself)/.test(n)) return say("I'm Titan. I live in this phone, and I run errands for you on DREX.");
     if (/are you (an? )?(ai|real|human|robot|alive|ultron|jarvis)/.test(n)) return say(TB && TB.have() ? "I'm an AI, a small one that runs on this phone. Not a person, and I can get things wrong." : "I'm a program built for DREX. Not a person, and no plans to take over the world.");
@@ -1019,7 +1021,7 @@ const Titan = (() => {
   function open(same) {
     if (!allowed()) { onCall = 0; callK = null; return askPass(same); }
     shut(); gone = true; cancelAnimationFrame(raf); P.colors();
-    const s = P.screen("Titan", `<div class="ttbox"><div class="ttopt">${SR ? `<button id="ttFree">Hands-free</button>` : ""}${TB && (TB.app || /Android/.test(navigator.userAgent)) ? `<button id="ttBrain">AI brain</button>` : ""}<button id="ttVoice">Voices</button><button id="ttMute"></button></div>
+    const s = P.screen("Titan", `<div class="ttbox"><div class="ttopt">${SR ? `<button id="ttFree">Hands-free</button>` : ""}${TB && (TB.app || /Android/.test(navigator.userAgent)) ? `<button id="ttBrain">AI brain</button>` : ""}<button id="ttSigns" aria-pressed="false">Hand signs</button><button id="ttVoice">Voices</button><button id="ttMute"></button></div>
       <button class="ttorb" id="ttMic" aria-label="Talk to Titan"><canvas></canvas><span id="ttState"></span></button>
       <div class="ttsay" aria-live="polite"><p id="ttHeard"></p><p id="ttOut"></p></div><div class="ttacts" id="ttActs"></div><div class="ttlist" id="ttList"></div>
       <div class="ttchips">${["Let's chat", "Brief me", "Quiz me"].concat(allowed() ? ["Build something", "How are my jobs?"].concat(owner() ? ["GitHub coding"] : [], ["Give me an idea", "Send it to Claude", "What did Claude do?", "Call me", "Any problems?", "How many videos are left?", "How are my games?", "How's my Instagram?", "My ideas", "Show my chats"]) : ["How are the games?"], ["What's the weather?", "Who's online?", "Play Trio", "Timer for 5 minutes", "Tell me a joke"]).map(x => `<button>${esc(x)}</button>`).join("")}</div>
@@ -1036,6 +1038,7 @@ const Titan = (() => {
     if ($("#ttBrain")) $("#ttBrain").onclick = () => { hush(); stopMic(); set("idle"); brainMenu(); };
     $("#ttVoice").onclick = () => { hush(); stopMic(); byVoice = false; pickVoice(); };
     if ($("#ttFree")) $("#ttFree").onclick = () => { const f = !load("free", false); save("free", f); micFails = 0; paint(); if (f) say(named() ? "Hands-free is on. Start with my name: Titan." : "Hands-free is on. Just talk, I'm listening."); else { stopMic(); set("idle"); line("Hands-free is off. Tap the core to talk."); } };
+    $("#ttSigns").onclick = () => { P.beep(900, .04); handSigns(); }; P.onLeave(() => { if (signs) { signs.stop(); signs = null; } });
     s.addEventListener("pointerdown", () => VT && VT.unlock());
     if (onCall) {   // answered a call: a call bar with a timer, and Titan starts with the news
       const bar = document.createElement("div"); bar.className = "ttbar"; bar.innerHTML = `<b>On a call with Titan</b><span>0:00</span><button>End call</button>`; s.querySelector(".ttopt").replaceWith(bar);
@@ -1049,6 +1052,16 @@ const Titan = (() => {
     byVoice = hello = !!auto; if (!load("mute", false)) [330, 494, 740].forEach((f, k) => setTimeout(() => { if (!gone) P.beep(f, .09, "sine"); }, k * 95));
     const hi = cmdr() ? `All systems online. ${pick([`Welcome back${you()}.`, `Good to see you${you()}.`, `Titan at your service${you()}.`, `Standing by${you()}.`])}` : `Hello${you()}. What do you need?`;
     line(hi, acts); const id = speakId; setTimeout(() => { if (!gone && root === s && id === speakId && state === "idle") { said = hi; speak(hi); } }, 330);
+  }
+  // ---------- hand signs: the front camera watches your hand, and a sign does the job you gave it (titan-signs.js) ----------
+  let signs = null, signsBusy = false;
+  async function handSigns(want) {
+    if (gone || !root || signsBusy || want !== undefined && want === !!signs) return; const s = root, b = $("#ttSigns"), mark = on => { if (b && b.isConnected) { b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); } };
+    if (signs) { signs.stop(); signs = null; mark(false); return line("Hand signs are off."); }
+    signsBusy = true; try {
+      const M = await import("./titan-signs.js"); if (gone || root !== s) return;
+      signs = M.open(s.querySelector(".ttsay"), { load, save, esc, beep: P.beep, asking: () => !!pending, yes: () => pending && pending.yes(), no: () => pending && pending.no(), quiet: () => { hush(); stopMic(); set("idle"); line(cool("Okay.")); }, listen: () => { if (state !== "listening") $("#ttMic").onclick(); }, run: t => { hush(); stopMic(); hear(t); }, say, line, off: t => { signs = null; mark(false); if (t && root === s) say(t); } }); mark(true);
+    } catch (e) { console.error("titan signs", e); say("I can't open the camera part right now. Check your internet."); } finally { signsBusy = false; }
   }
   // let "Opening Trio." finish, but don't keep talking over a game
   function hushSoon() { const id = speakId; setTimeout(() => { if (id === speakId && gone) hush(); }, 900); }

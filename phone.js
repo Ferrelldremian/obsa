@@ -1229,6 +1229,7 @@ const Phone = (() => {
     placemap: '<path d="M3 15l9-4.500 9 4.500-9 4.500z" class="h"/><path d="M12 1.500a5 5 0 00-5 5c0 3.500 5 8.500 5 8.500s5-5 5-8.500a5 5 0 00-5-5z"/><circle cx="12" cy="6.500" r="1.800" class="hole"/>',
     faces: '<circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="9.5" r="1.5" class="hole"/><circle cx="15.5" cy="9.5" r="1.5" class="hole"/><path d="M7.5 14c2.5 3 6.5 3 9 0" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>',
     dice: '<rect x="2" y="8" width="12" height="12" rx="3"/><rect x="10" y="3" width="12" height="12" rx="3" class="h" transform="rotate(12 16 9)"/><circle cx="6" cy="12" r="1.3" class="hole"/><circle cx="10" cy="16" r="1.3" class="hole"/>',
+    spell: '<path d="M7 13V6a1.500 1.500 0 013 0v5h1V9.500a1.400 1.400 0 012.800 0V11h.4V9.800a1.400 1.400 0 012.800 0V11h.3V5.500a1.500 1.500 0 013 0V15a6.500 6.500 0 01-6.500 6.500h-1.300A6 6 0 017 16z"/><path d="M3.500 2l.9 2.100L6.500 5l-2.100.9L3.500 8l-.9-2.100L.5 5l2.100-.9z" class="h"/>',
     hands: '<path d="M7 12V5.500a1.500 1.500 0 013 0V11h1V3.500a1.500 1.500 0 013 0V11h1V5a1.500 1.500 0 013 0v9a7 7 0 01-7 7 7 7 0 01-6-3.500L2.500 13a1.500 1.500 0 012.500-1.500z"/><circle cx="12.500" cy="15.500" r="1.700" class="h"/>',
     paper: '<path d="M2 14l3-5h9l4 5h4v4h-3a3 3 0 01-6 0h-3a3 3 0 01-6 0H2z"/><path d="M8 3h7v3H8z" class="h"/>',
     planet: '<circle cx="12" cy="12" r="7"/><path d="M1 15.500c2 3 9 1.500 14-1.500s9-7 7-9c-1-1-3-.700-5 0l1.500 1.600c1-.200 1.500-.100 1.600.200.300 1-3 3.800-6.600 5.800-4.500 2.500-9 3.500-9.800 2.600-.300-.400 0-1 .700-1.700L3.300 11.500C1.300 13.300.300 14.500 1 15.500z" class="h"/>',
@@ -1250,6 +1251,7 @@ const Phone = (() => {
   // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
+    { id: "spell", name: "Spellfists", c: "#b5482f", d: "Cast spells with real hand signs and beat 6 wizards", at: "2026-12-28", k: "phone camera fighting magic action" },
     { id: "headwind", name: "Headwind", c: "#a8501c", d: "3D! Rob a walking vault, leap between giant machines. 8 story chapters, raids with friends", at: "2026-12-28", nb: 1, k: "story shooter friends online" },
     { id: "touge", name: "DREX Touge", c: "#1c4f9c", d: "3D! Drift down four Japanese mountains. 8 rivals, races with friends, replays you can save as video", at: "2026-12-28", k: "cars drift race friends online rivals" },
     { id: "rally", name: "DREX Snow Rally", c: "#20616b", d: "3D snow rally with jumps and a frozen lake. Wheels work too", at: "2026-12-28", s: lapTime, k: "cars race" },
