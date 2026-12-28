@@ -55,7 +55,10 @@ export function rooftops() {
   const solid = (x, y, z, w, h, d, c = 0x4a5260) => { K.box(w, h, d, c, { panel: .9, ro: .45, m: .6, p: [x, y + h / 2, z], bev: .1 }); boxes.push(box(x, y + h, z, w, h, d)); };
   plat(0, 0, 0, 46, 46); plat(0, 2, -42, 30, 26); plat(44, -1, 6, 28, 30); plat(-42, 3, 4, 24, 34);
   const bridge = (x, y, z, w, d) => { K.box(w, .5, d, 0x59606c, { panel: 1, p: [x, y - .25, z], bev: .05 }); boxes.push(box(x, y, z, w, .5, d)); };
-  bridge(0, .7, -26, 5, 8); bridge(0, 1.4, -28.6, 5, 3); bridge(26.5, -.4, 4, 9, 5); bridge(-26, 1, 2, 7, 5); bridge(-28.5, 2, 2, 5, 5);
+  // bridges are flights of low steps, so you can simply walk across
+  const steps = (ax, az, ay, bx, bz, by, w) => { const n = Math.max(1, Math.ceil(Math.abs(by - ay) / .3)), l = Math.hypot(bx - ax, bz - az) / n; for (let i = 0; i < n; i++) { const k = (i + .5) / n, x = ax + (bx - ax) * k, z = az + (bz - az) * k, y = ay + (by - ay) * (i + .5) / n, along = Math.abs(bx - ax) > Math.abs(bz - az); bridge(x, y, z, along ? l + .3 : w, along ? w : l + .3); } };
+  steps(0, -22.4, 0, 0, -29.4, 2, 6); steps(22.4, 4, 0, 30.6, 4, -1, 5); steps(-22.4, 2, 0, -30.4, 2, 3, 5);
+  for (const s of [1, -1]) K.box(.1, .1, 7.4, 0x7dffe0, { glow: 2, m: 0, p: [s * 2.9, 1.9, -26], r: [.278, 0, 0], bev: 0 });
   // cover and roof machinery
   solid(-11, 0, -9, 6, 2.4, 3); solid(11, 0, -8, 3, 1.3, 7, 0x8d8675); solid(12, 0, 11, 7, 2.2, 3); solid(-12, 0, 10, 3, 1.3, 6, 0x8d8675); solid(0, 0, 15, 5, 1.2, 2.4); solid(-19, 0, -19, 5, 5, 5, 0x39404b); solid(19, 0, 19, 4, 3.4, 4, 0x39404b);
   solid(-8, 2, -46, 4, 2.6, 5); solid(8, 2, -40, 5, 1.3, 2, 0x8d8675); solid(48, -1, 12, 6, 2.5, 4); solid(-46, 3, 10, 5, 2.6, 4);

@@ -10,6 +10,16 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 // style: trooper (heavy armour), raider (desert people in coats, wraps and scrap), boss (duellist)
 const any = a => a[Math.floor(Math.random() * a.length)];
 const SKIN = [0x8d5a3c, 0xc68e66, 0x5e3a28, 0xd9a988, 0xa8714c], COATS = [0x6b5438, 0x4c5140, 0x74624a, 0x45433f, 0x7d6a4e, 0x3e4a4c], WRAPS = [0x9a8560, 0x5d6a5c, 0x8a5b3c, 0xb5a27c, 0x4e5a66, 0x7a3f30];
+// The courier's outfits. price: scrap. after: comes free with that chapter.
+export const LOOKS = [
+  { name: 'Courier', cape: 0x7d3524, mark: 0xe0cfa6 },
+  { name: 'Dune scout', price: 150, armor: 0x9a7b52, suit: 0x3a2c1e, trim: 0xe8d9b4, accent: 0x2a8c84, glow: 0xffc15a, cape: 0x2f6f69, mark: 0xf0e0b8 },
+  { name: 'Night runner', price: 300, armor: 0x1d222c, suit: 0x101217, trim: 0x5a6a88, accent: 0x7a3fc8, glow: 0xc58bff, cape: 0x2a2148, mark: 0xb79cff },
+  { name: 'Snowbird', price: 500, armor: 0xd9dee0, suit: 0x39424c, trim: 0x8fb3c4, accent: 0xe0603a, glow: 0x7dd8ff, cape: 0xe4e8ea, mark: 0x3f7f9c },
+  { name: "Kestrel's coat", after: 'fort', armor: 0x2c3038, suit: 0x17181c, trim: 0xb99a5a, accent: 0xe8dcc0, glow: 0xffd9a0, cape: 0x1b1c22, mark: 0xd8b45a },
+  { name: 'Salt King gold', after: 'king', armor: 0xb98a2e, suit: 0x2a1d10, trim: 0xf2e2b0, accent: 0xb5382a, glow: 0xfff0b0, cape: 0x8f1f1a, mark: 0xf2c75a }
+];
+export const dress = i => { const { name, price, after, cape, mark, ...o } = LOOKS[i] || LOOKS[0]; return o; };
 const rimMat = () => { const m = kitMaterial(); m.userData.u.uRim.value = 1; return m; };
 export function makeFighter(o = {}) {
   const c = { style: 'trooper', suit: 0x23262b, armor: 0x3b4046, trim: 0xc9c0ab, accent: 0xc98a34, glow: 0x8dffe4, scale: 1, ...o }, mat = rimMat(), g = new THREE.Group(), T = c.style === 'trooper', D = c.style === 'boss', Q = !T && !D;
@@ -343,7 +353,7 @@ export function makeCrawler(kind, paint = 0xb5382a, gun = 'coil', glow = 0x7dffe
     const x = s * (cw / 2 + .02), z = cz + (i - 1) * cd * .28, G1 = { m: .2, ro: .1, bev: 0 }; K.box(.12, .92, 1.02, DARK, { m: .6, ro: .5, p: [x - s * .02, 1.7, z], bev: .03 }).box(.1, .3, .8, 0xffb060, { ...G1, glow: .5, p: [x + s * .02, 1.5, z], bev: 0 }).box(.1, .2, .8, 0xe08a48, { ...G1, glow: .24, p: [x + s * .02, 1.75, z] }).box(.1, .2, .8, 0x6a4630, { ...G1, glow: .12, p: [x + s * .02, 1.95, z] });
     K.box(.14, .72, .05, DARK, { m: .6, ro: .5, p: [x + s * .02, 1.7, z], bev: 0 }).box(.14, .04, .8, DARK, { m: .6, ro: .5, p: [x + s * .02, 1.66, z], bev: 0 }).box(.22, .07, 1.12, paint, { ...P, panel: 0, p: [x + s * .06, 2.2, z], bev: .02 }); });
   solid(0, 0, cz - cd / 2 - 1.5, 1.1, .95, .5, DARK); K.box(1, .06, .42, glow, { ...L, p: [0, 1, cz - cd / 2 - 1.5], r: [.3, 0, 0], bev: 0 }); // helm
-  solid(-w * .32, 0, -l * .1, w * .2, 1.5, l * .17, 0x7a4a34); if (kind !== 'jackal') { solid(w * .31, 0, l * .36, w * .22, 2.3, l * .15, 0x50606a); solid(w * .3, 0, -l * .22, w * .18, 1.1, l * .1, 0x8d8675); }
+  solid(-w * .32, 0, -l * .175, w * .2, 1.5, l * .15, 0x7a4a34); if (kind !== 'jackal') { solid(w * .31, 0, l * .36, w * .22, 2.3, l * .15, 0x50606a); solid(w * .3, 0, -l * .22, w * .18, 1.1, l * .1, 0x8d8675); }
   const rz = l * .39; K.cyl(1, 1.25, .5, DARK, { p: [0, .25, rz] }).cyl(.95, .95, .3, STEEL, { p: [0, 2.5, rz] }); boxes.push({ min: v3(-1, 0, rz - 1), max: v3(1, 2.4, rz + 1) }); for (let i = 0; i < 4; i++) K.cyl(.08, .08, 2.1, STEEL, { p: [Math.cos(i * X + .8) * .95, 1.45, rz + Math.sin(i * X + .8) * .95], seg: 6 });
   K.cyl(.06, .1, 7, STEEL, { p: [cw * .36, 6, cz + cd * .3], seg: 6 }).ball(.16, 0xff4030, { glow: 6, m: 0, p: [cw * .36, 9.6, cz + cd * .3] }).cyl(.05, .07, 4.4, STEEL, { p: [-cw * .3, 5, cz + cd * .3], seg: 6 }).ring(.7, .07, C, { p: [-cw * .3, 7, cz + cd * .2], r: [.5, 0, 0] });
   K.cyl(1.2, 1.5, .9, DARK, { ...P, p: [0, .45, -l * .36] }); boxes.push({ min: v3(-1.2, 0, -l * .36 - 1.2), max: v3(1.2, 1, -l * .36 + 1.2) });

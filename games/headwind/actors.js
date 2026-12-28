@@ -10,7 +10,7 @@ const near = (p, r) => clamp(1 - p.distanceTo(G.player.pos) / r, 0, 1);
 // ---------- world queries ----------
 export function groundAt(x, z, y, r = .3) {
   let g = G.map.height(x, z);
-  for (const b of G.map.boxes) if (x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r && b.max.y <= y + .55 && b.max.y > g) g = b.max.y;
+  for (const b of G.map.boxes) if (x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r && b.max.y <= y + .72 && b.max.y > g) g = b.max.y;
   return g;
 }
 export function rayWorld(o, d, max) {
@@ -69,7 +69,7 @@ export { walkBody as moveBody };
 function walkBody(a, dt) { // walking on boxes and hills
   a.pos.x += a.vel.x * dt; a.pos.z += a.vel.z * dt;
   for (const b of G.map.boxes) {
-    if (a.pos.y + .55 >= b.max.y || a.pos.y + a.h <= b.min.y) continue;
+    if (a.pos.y + .72 >= b.max.y || a.pos.y + a.h <= b.min.y) continue;
     const x0 = b.min.x - a.r, x1 = b.max.x + a.r, z0 = b.min.z - a.r, z1 = b.max.z + a.r;
     if (a.pos.x > x0 && a.pos.x < x1 && a.pos.z > z0 && a.pos.z < z1) {
       const l = a.pos.x - x0, r = x1 - a.pos.x, n = a.pos.z - z0, f = z1 - a.pos.z, m = Math.min(l, r, n, f);
