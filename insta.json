@@ -1,5 +1,5 @@
 {
- "at": 1798432649930,
+ "at": 1798469552015,
  "accounts": [
   {
    "name": "vaultbreakersroblox",
@@ -316,8 +316,8 @@
      "hook": "cash out or one more floor",
      "reel": true,
      "at": 1798272065000,
-     "views": 134,
-     "likes": 0,
+     "views": 135,
+     "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhZ38eaJhs0/"
     },
@@ -361,8 +361,8 @@
      "hook": "four players, one key, we threw out the wrong one",
      "reel": true,
      "at": 1798371325000,
-     "views": 179,
-     "likes": 3,
+     "views": 183,
+     "likes": 4,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhc1R_qBj0I/"
     },
@@ -379,13 +379,40 @@
      "hook": "someone had to stay behind and hold the lever",
      "reel": true,
      "at": 1798432380000,
-     "views": 0,
-     "likes": 0,
+     "views": 176,
+     "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhepsIIBG7X/"
+    },
+    {
+     "hook": "which car are you",
+     "reel": true,
+     "at": 1798443630000,
+     "views": 166,
+     "likes": 2,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/Dhe_LlqhRiw/"
+    },
+    {
+     "hook": "one more chest",
+     "reel": true,
+     "at": 1798457559000,
+     "views": 143,
+     "likes": 1,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhfZv_WvM_N/"
+    },
+    {
+     "hook": "the giant is waking up, bush or run",
+     "reel": true,
+     "at": 1798465210000,
+     "views": 118,
+     "likes": 2,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhfoW-TBBe_/"
     }
    ],
-   "media": 42,
+   "media": 45,
    "daily": [
     {
      "d": "2026-11-26",
@@ -544,7 +571,7 @@
     },
     {
      "d": "2026-12-27",
-     "v": 440,
+     "v": 607,
      "l": 7
     }
    ]
@@ -855,7 +882,7 @@
      "hook": "would you take this gap",
      "reel": true,
      "at": 1798346790000,
-     "views": 1432,
+     "views": 1439,
      "likes": 4,
      "comments": 1,
      "url": "https://www.instagram.com/reel/DhcGeEfhpxS/"
@@ -864,7 +891,7 @@
      "hook": "brake or send it",
      "reel": true,
      "at": 1798364824000,
-     "views": 151,
+     "views": 154,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhco5MGPnOF/"
@@ -873,13 +900,31 @@
      "hook": "rate this run 1 to 10",
      "reel": true,
      "at": 1798422399000,
-     "views": 148,
-     "likes": 0,
+     "views": 158,
+     "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DheWsC-MR41/"
+    },
+    {
+     "hook": "count the close ones",
+     "reel": true,
+     "at": 1798433190000,
+     "views": 1442,
+     "likes": 5,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DherRKHOpU0/"
+    },
+    {
+     "hook": "evo or supra",
+     "reel": true,
+     "at": 1798451081000,
+     "views": 156,
+     "likes": 1,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhfNY_7h7b1/"
     }
    ],
-   "media": 42,
+   "media": 44,
    "daily": [
     {
      "d": "2026-11-26",
@@ -999,7 +1044,7 @@
     {
      "d": "2026-12-19",
      "v": 939,
-     "l": 11
+     "l": 10
     },
     {
      "d": "2026-12-20",
@@ -1038,8 +1083,8 @@
     },
     {
      "d": "2026-12-27",
-     "v": 697,
-     "l": 2
+     "v": 2088,
+     "l": 8
     }
    ]
   }
