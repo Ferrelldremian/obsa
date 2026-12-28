@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T01:47",
+ "at": "2026-12-29T02:30",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -1156,17 +1156,17 @@
    "color": "#8f2458",
    "state": "public",
    "crew": "The app games chat",
-   "at": "2026-12-28T22:05",
-   "did": "New in the app (v170): 100 bosses with 22 different tricks, and a big boss every ten.",
-   "next": "Test on a real phone if any trick is too fast.",
-   "you": "See how many bosses you can beat with three hearts.",
+   "at": "2026-12-29T02:30",
+   "did": "Upgraded (v174): 2 to 5 fast moves per boss, much less waiting, seven new moves, hard mode, and Showdown: ten full boss fights with many attacks at once.",
+   "next": "Test on a real phone if the Showdown fights are too hard or too easy.",
+   "you": "Beat King Turnip in a hard Showdown without being hit.",
    "url": "https://ferrelldremian.github.io/obsa/games/bosses.html",
    "pics": [
     "../games/covers/bosses.webp"
    ],
    "dark": 1,
    "kind": "DREX app",
-   "about": "A new boss every few seconds.",
+   "about": "Fast moves and full boss fights.",
    "repo": "app"
   },
   {
@@ -1191,6 +1191,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-29T02:30",
+   "bosses",
+   "100 Bosses got a hard mode, seven new moves and ten full boss fights"
+  ],
   [
    "2026-12-29T01:47",
    "street",
