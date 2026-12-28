@@ -1,6 +1,7 @@
 // Dashboard: every Roblox game and both Instagram accounts in one app. Only the owner sees it (hid() in phone.js).
 // Numbers: stats.json and history.json (titan-data branch, saved every hour by tools/titan/stats.py) and insta.json and queue.json
-// (titan-insta branch, refreshed once a day by the "Titan calls at 12 45" task). Nothing here is estimated.
+// (titan-insta branch, refreshed once a day by the "Titan calls at 12 45" task). Videos left to post: posting.json on titan-insta (what
+// the posting tasks will post and when) and videos/shorts/*.txt on main (car Shorts, ticked off after each post). See stock().
 const Dash = (() => {
   const RAW = "https://raw.githubusercontent.com/Ferrelldremian/obsa/", KEY = "drex-dash", DAY = 86400000;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -8,14 +9,15 @@ const Dash = (() => {
   const many = (n, w) => `${full(n)} ${w}${n === 1 ? "" : "s"}`;
   const ago = t => { const m = Math.max(0, Date.now() - t) / 60000; return m < 2 ? "just now" : m < 60 ? `${m | 0} min ago` : m < 1440 ? `${m / 60 | 0} h ago` : `${m / 1440 | 0} day${m < 2880 ? "" : "s"} ago`; };
   const COL = ["#3987e5", "#d95926", "#2ea37c", "#b06be0"], day = (d, o) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", Object.assign({ timeZone: "UTC" }, o));
-  let P, D = null, tab = "all", span = 28, sort = "views", table = false, pick = null, s, busy = false, failed = [];
+  let P, D = null, tab = "all", span = 28, whole = false, sort = "views", table = false, pick = null, s, busy = false, failed = [];
 
-  const get = async (branch, f) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const r = await fetch(`${RAW}${branch}/${f}?t=${Date.now() / 60000 | 0}`, { signal: c.signal, cache: "no-store" }); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(t); } };
+  const get = async (branch, f, txt) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const r = await fetch(`${RAW}${branch}/${f}?t=${Date.now() / 60000 | 0}`, { signal: c.signal, cache: "no-store" }); if (!r.ok) throw 0; return await (txt ? r.text() : r.json()); } finally { clearTimeout(t); } };
+  const SH = "videos/shorts/", VID = { plan: ["titan-insta", "posting.json"], caps: ["main", SH + "captions.txt", 1], "posted.txt": ["main", SH + "posted.txt", 1], "posted_first_yt.txt": ["main", SH + "posted_first_yt.txt", 1], "posted_second_yt.txt": ["main", SH + "posted_second_yt.txt", 1] };
   async function load() {
     if (busy) return; busy = true; draw();
-    const want = { stats: ["titan-data", "stats.json"], hist: ["titan-data", "history.json"], ig: ["titan-insta", "insta.json"], queue: ["titan-insta", "queue.json"] }, got = {};
+    const want = { stats: ["titan-data", "stats.json"], hist: ["titan-data", "history.json"], ig: ["titan-insta", "insta.json"], queue: ["titan-insta", "queue.json"], ...VID }, got = {};
     failed = [];
-    await Promise.all(Object.entries(want).map(([k, [b, f]]) => get(b, f).then(j => { got[k] = j; }, () => failed.push(k))));
+    await Promise.all(Object.entries(want).map(([k, [b, f, txt]]) => get(b, f, txt).then(j => { got[k] = j; }, () => failed.push(k))));
     D = Object.assign({}, D, got); busy = false;
     try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {}
     draw();
@@ -34,6 +36,58 @@ const Dash = (() => {
   function grown(name) { const h = ((D.hist && D.hist.days) || []).filter(x => x.g && name in x.g).slice(-8); return h.length > 1 ? [h[h.length - 1].g[name] - h[0].g[name], (Date.parse(h[h.length - 1].d) - Date.parse(h[0].d)) / DAY] : null; }
   function fans(name) { const h = ((D.hist && D.hist.days) || []).filter(x => x.ig && name in x.ig).slice(-8); return h.length > 1 ? [h[h.length - 1].ig[name] - h[0].ig[name], (Date.parse(h[h.length - 1].d) - Date.parse(h[0].d)) / DAY] : null; }
   const up = x => { if (!x) return ""; const [n, d] = x, t = d === 1 ? "since yesterday" : `in ${d} days`; return n ? `<em class="${n > 0 ? "up" : "dn"}">${n > 0 ? "▲" : "▼"} ${full(Math.abs(n))} ${t}</em>` : `<em>No change ${t}</em>`; };
+
+  // ---------- videos left to post ----------
+  const MY = 288e5, HOUR = 36e5, dayOf = t => new Date(t + MY).toISOString().slice(0, 10), at8 = (d, hm) => Date.parse(`${d}T${hm}:00+08:00`);   // the posting tasks run on Malaysia time
+  const clock = t => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kuala_Lumpur" });
+  const date8 = (t, o = { weekday: "short", day: "numeric", month: "short" }) => day(dayOf(t), o);
+  const near = t => { const d = dayOf(t), n = Date.now(); return d === dayOf(n) ? "Today" : d === dayOf(n + DAY) ? "Tomorrow" : date8(t); };
+  function times(slots, from, n) {   // the next n posting times from `from` on
+    const out = []; let d = dayOf(from);
+    for (let i = 0; i < 400 && out.length < n; i++, d = dayOf(at8(d, "12:00") + DAY)) out.push(...slots.filter(s => (!s.from || d >= s.from) && (!s.to || d <= s.to)).flatMap(s => s.t).sort().map(t => at8(d, t)).filter(t => t >= from));
+    return out.slice(0, n);
+  }
+  // every account: how many videos are left, and when each one goes up. A set of game Reels has no list of what's posted, so each posting time that has
+  // passed counts as one video, unless Instagram's own post list was read after it and shows nothing went up then.
+  function stock(d = D, now = Date.now()) {
+    if (!d || !d.plan) return null;
+    const names = k => d[k] == null ? null : new Set(d[k].match(/^\w+\.mp4/gm) || []), caps = d.caps == null ? null : [...d.caps.matchAll(/^(\w+\.mp4): ([^#\n]*)/gm)].map(m => ({ file: m[1], title: m[2].trim() }));
+    const out = d.plan.accounts.map(a => {
+      const r = { name: a.name, on: a.on, what: a.what, per: 0, soon: [], loose: 0, unseen: 0, left: null };
+      if (a.sets) {
+        const ig = d.ig && d.ig.accounts.find(x => x.name === a.name), seen = ig && d.ig.at;
+        for (const s of a.sets) {
+          let i = 0; const first = Math.min(...s.slots.map(x => at8(x.from, "00:00")));
+          for (const t of times(s.slots, first, 999).filter(t => t < now)) { if (i >= s.items.length) break; if (seen && seen > t + HOUR && seen - t < 26 * DAY) {   // its post list goes back 28 days
+            if (ig.posts.some(p => p.at > t - 6e5 && p.at < t + HOUR)) i++; } else { i++; r.unseen++; } }
+          const rest = s.items.slice(i), T = times(s.slots, now, rest.length); T.forEach((t, k) => r.soon.push({ t, title: rest[k].title, game: rest[k].game })); r.loose += rest.length - T.length;
+        }
+        const q = d.queue && d.queue[a.name]; if (q) r.loose += q.filter(x => !x.posted).length;   // made, but no posting time yet
+        r.left = r.soon.length + r.loose;
+      } else {
+        const done = names(a.done); if (!done || !caps) return r;
+        const rest = caps.filter(c => !done.has(c.file) && !(a.skip || []).includes(c.file)); r.left = rest.length; r.rest = rest; r.slots = a.slots; r.copies = a.copies && names(a.copies);
+        if (a.on !== "YouTube") r.soon = times(a.slots, now, rest.length).map((t, k) => ({ t, title: rest[k].title }));
+      }
+      return r;
+    });
+    // YouTube takes one upload a day for both channels together: a Short the first channel already has goes to the second, otherwise the first gets a new one
+    const [y1, y2] = [out.find(a => a.on === "YouTube" && !a.copies), out.find(a => a.copies)];
+    if (y1 && y2 && y1.rest && y2.rest) {
+      const A = y1.rest.slice(), B = y2.rest.slice(), has = new Set(y2.copies);
+      for (const t of times(y1.slots, now, A.length + B.length)) { const k = B.findIndex(x => has.has(x.file)); if (k >= 0) y2.soon.push({ t, title: B.splice(k, 1)[0].title }); else if (A.length) { const x = A.shift(); has.add(x.file); y1.soon.push({ t, title: x.title }); } }
+    }
+    out.forEach(a => { a.soon.sort((x, y) => x.t - y.t); a.next = a.soon[0]; a.until = a.soon.length ? a.soon[a.soon.length - 1].t : 0; const e = dayOf(now + DAY); a.per = a.soon.filter(x => dayOf(x.t) === e).length; });
+    return out;
+  }
+  async function fresh() {   // for Titan, who counts the same way
+    const d = {}; await Promise.all(Object.entries({ ...VID, ig: ["titan-insta", "insta.json"], queue: ["titan-insta", "queue.json"] }).map(([k, v]) => get(...v).then(j => { d[k] = j; }, () => {}))); return stock(d);
+  }
+  const vcol = a => { const i = accs().find(x => x.name === a.name); return a.on === "Instagram" && i ? i.col : a.name === "FerrellDremian" ? COL[2] : COL[3]; };
+  const vname = a => a.on === "Instagram" ? a.name : `${a.name} (YouTube)`;
+  const vrow = a => `<button class="dg" data-vids><i class="dot" style="background:${vcol(a)}"></i><span class="dn"><b>${esc(a.name)}</b><small>${a.on} · ${esc(near2(a))}</small></span><span class="dv"><b>${a.left == null ? "?" : full(a.left)}</b><small>left</small></span></button>`;
+  const near2 = a => a.left == null ? "couldn't read the list" : !a.left ? "nothing left to post" : !a.next ? "no posting time yet" : `next ${near(a.next.t) === "Today" ? "today" : near(a.next.t) === "Tomorrow" ? "tomorrow" : near(a.next.t)}, ${clock(a.next.t)}`;
+  const low = a => a.left != null && (!a.next || a.until - Date.now() < 3 * DAY);
 
   // ---------- pieces ----------
   const tile = (n, l, sub = "") => `<div class="dt"><small>${l}</small><b>${n}</b><span>${sub}</span></div>`;
@@ -57,14 +111,32 @@ const Dash = (() => {
   const row = g => `<button class="dg" data-game="${esc(g.name)}"><span class="dic" style="background-image:url(${esc(pic(g.name))})"></span><span class="dn"><b>${esc(g.name)}</b><small>${g.playing ? `${full(g.playing)} playing now` : "Nobody playing now"}</small></span><span class="dv"><b>${big(g.visits)}</b><small>visit${g.visits === 1 ? "" : "s"}</small></span></button>`;
   const post = (p, i) => `<a class="dp" href="${esc(p.url)}" target="_blank" rel="noopener"><span class="rank">${i + 1}</span><span class="dn"><b>${esc(p.hook)}</b><small><i style="background:${p.acc.col}"></i>${esc(p.acc.name)} · ${new Date(p.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}${p.reel ? "" : " · picture"}</small></span><span class="dv"><b>${big(p.views)}</b><small>${many(p.likes, "like")}</small></span></a>`;
   const posts = () => { const A = accs(); return A.flatMap(a => (a.posts || []).filter(p => D.ig.at - p.at < span * DAY).map(p => Object.assign({ acc: a }, p))); };
-  const waiting = () => { const q = D.queue && D.queue.vaultbreakersroblox; return q ? q.filter(x => !x.posted).length : null; };
+  const left = () => { const S = stock(); return `<section class="dc"><div class="dh"><h3>Videos left to post</h3>${S ? `<button class="dlink" data-vids>See the plan</button>` : ""}</div>${S ? S.map(vrow).join("") : "<p>The posting plan isn't ready yet.</p>"}</section>`; };
+  function latest() {   // the newest finished day against the day before, the newest posts, and the last game update
+    const A = accs(), L = days().slice(-2), N = L[L.length - 1], G = games().slice().sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated))[0]; if (!N) return "";
+    const line = A.map((a, k) => { const v = N.v[k], w = L.length > 1 ? v - L[0].v[k] : 0; return `<div class="dl"><i class="dot" style="background:${a.col}"></i><span>${esc(a.name)}</span><b>${full(v)}</b>${L.length > 1 ? `<em class="${w > 0 ? "up" : w < 0 ? "dn" : ""}">${w ? (w > 0 ? "▲ " : "▼ ") + full(Math.abs(w)) : "same"}</em>` : ""}</div>`; }).join("");
+    const P3 = A.flatMap(a => (a.posts || []).map(p => Object.assign({ acc: a }, p))).sort((a, b) => b.at - a.at).slice(0, 4);
+    return `<section class="dc"><h3>Latest</h3><p class="dsub">${day(N.d, { weekday: "long", day: "numeric", month: "short" })}: views, and the change in a day</p>${line}<p class="dsub">Newest posts</p>${P3.map(p => `<a class="dp" href="${esc(p.url)}" target="_blank" rel="noopener"><span class="dn"><b>${esc(p.hook)}</b><small><i style="background:${p.acc.col}"></i>${esc(p.acc.name)} · ${near(p.at) === "Today" ? "today" : date8(p.at, { day: "numeric", month: "short" })}, ${clock(p.at)}</small></span><span class="dv">${p.views ? `<b>${big(p.views)}</b><small>${many(p.likes, "like")}</small>` : `<small>too new<br>to count</small>`}</span></a>`).join("")}${G ? `<p class="dsub">Last game update</p><div class="dl"><span>${esc(G.name)}</span><b>${ago(Date.parse(G.updated))}</b></div>` : ""}</section>`;
+  }
 
   function pageAll() {
     const L = days(), A = accs(), G = games(), v = sum(L, x => sum(x.v, y => y)), l = sum(L, x => sum(x.l, y => y)), f = sum(A, a => a.followers || 0), vis = sum(G, g => g.visits), on = sum(G, g => g.playing);
-    return `${spans()}<div class="dts">${tile(D.ig ? big(v) : "?", "Instagram views", when())}${tile(D.ig ? big(l) : "?", "Instagram likes", when())}${tile(D.ig ? big(f) : "?", "Followers", `on ${A.length} accounts`)}${tile(D.stats ? big(vis) : "?", "Roblox visits", on ? `${full(on)} playing now` : `in ${G.length} games`)}</div>
-      ${chart()}
+    return `${left()}${spans()}<div class="dts">${tile(D.ig ? big(v) : "?", "Instagram views", when())}${tile(D.ig ? big(l) : "?", "Instagram likes", when())}${tile(D.ig ? big(f) : "?", "Followers", `on ${A.length} accounts`)}${tile(D.stats ? big(vis) : "?", "Roblox visits", on ? `${full(on)} playing now` : `in ${G.length} games`)}</div>
+      ${latest()}${chart()}
       <section class="dc"><h3>My Roblox games</h3>${G.length ? G.slice().sort((a, b) => b.playing - a.playing || b.visits - a.visits).map(row).join("") : "<p>The game numbers aren't ready yet.</p>"}</section>
       <section class="dc"><h3>Best posts, last ${span} days</h3>${posts().sort((a, b) => b.views - a.views).slice(0, 3).map(post).join("") || "<p>No posts in this time.</p>"}</section>`;
+  }
+  function pageVids() {
+    const S = stock(); if (!S) return `<section class="dc"><p>I couldn't get the posting plan. Check your internet, then tap the arrow at the top.</p></section>`;
+    const all = S.flatMap(a => a.soon.map(x => Object.assign({ a }, x))).sort((x, y) => x.t - y.t), n = all[0], today = all.filter(x => near(x.t) === "Today").length, ig = S.filter(a => a.on === "Instagram"), unseen = sum(S, a => a.unseen);
+    const by = {}; all.forEach(x => (by[dayOf(x.t)] = by[dayOf(x.t)] || []).push(x)); const D8 = Object.keys(by), show = whole ? D8 : D8.slice(0, 3), held = D.plan.held || [];
+    return `<div class="dts">${tile(ig.some(a => a.left == null) ? "?" : full(sum(ig, a => a.left)), "Left on Instagram", "both accounts")}${tile(n ? clock(n.t).replace(" ", "&nbsp;") : "–", "Next post", n ? `${near(n.t)} · ${full(today)} more today` : "Nothing planned")}</div>`
+      + S.map(a => `<section class="dc"><div class="dh"><h3><i class="dot" style="background:${vcol(a)}"></i>${esc(a.name)}</h3><small class="don">${a.on}</small></div>
+        <div class="dleft"><b>${a.left == null ? "?" : full(a.left)}</b><span>${a.left == null ? "I couldn't read this list." : a.left ? `${esc(a.what)}${a.left === 1 ? "" : "s"} left to post${a.until ? `<br>Last one: ${date8(a.until)}` : ""}` : "Nothing left to post"}</span></div>
+        ${a.next ? `<p class="dq"><u>Next</u> ${near(a.next.t)}, ${clock(a.next.t)}: ${esc(a.next.title)}${a.next.game ? ` (${esc(a.next.game)})` : ""}</p>` : ""}${a.loose ? `<p class="dq">${many(a.loose, "video")} ready without a posting time</p>` : ""}${low(a) ? `<p class="dq warn">${a.left ? "Running out soon. Ask Claude for more." : "Ask Claude for more videos."}</p>` : ""}</section>`).join("")
+      + `<section class="dc"><h3>Coming up</h3>${show.map(d => `<p class="dsub">${near(by[d][0].t)}</p>${by[d].map(x => `<div class="dl up"><time>${clock(x.t)}</time><i class="dot" style="background:${vcol(x.a)}"></i><span>${esc(x.title)}<small>${esc(x.game ? x.game + " · " : "")}${esc(vname(x.a))}</small></span></div>`).join("")}`).join("") || "<p>Nothing is planned.</p>"}${D8.length > 3 ? `<button class="dbtn" data-whole>${whole ? "Show less" : `Show all ${full(D8.length)} days`}</button>` : ""}</section>`
+      + (held.length ? `<section class="dc"><h3>Made, but on hold</h3>${held.map(h => `<div class="dl up"><span>${esc(h.title)}<small>${esc(h.on)} · ${esc(h.why)}</small></span></div>`).join("")}</section>` : "")
+      + `<p class="dfoot">Times are Malaysia time. Both YouTube channels share one upload a day. Car Shorts are ticked off right after they go up. Game Reels count as posted at their posting time, then get checked against Instagram at the next refresh${unseen ? ` (${full(unseen)} not checked yet)` : ""}.</p>`;
   }
   function pageGames() {
     const G = games(); if (!G.length) return `<section class="dc"><p>The game numbers aren't ready yet.</p></section>`;
@@ -76,10 +148,10 @@ const Dash = (() => {
   }
   function pageInsta() {
     const A = accs(), L = days(); if (!A.length) return `<section class="dc"><p>The Instagram numbers aren't ready yet.</p></section>`;
-    const w = waiting(), all = posts().sort((a, b) => sort === "views" ? b.views - a.views : sort === "likes" ? b.likes - a.likes : b.at - a.at);
+    const S = stock() || [], all = posts().sort((a, b) => sort === "views" ? b.views - a.views : sort === "likes" ? b.likes - a.likes : b.at - a.at);
     return spans() + A.map((a, k) => `<section class="dc"><div class="dh"><h3><i class="dot" style="background:${a.col}"></i>${esc(a.name)}</h3><a class="dlink" href="https://www.instagram.com/${esc(a.name)}/" target="_blank" rel="noopener">Open</a></div>
         <div class="d4"><div><b>${big(a.followers)}</b><small>follower${a.followers === 1 ? "" : "s"}</small></div><div><b>${big(sum(L, x => x.v[k]))}</b><small>views</small></div><div><b>${big(sum(L, x => x.l[k]))}</b><small>likes</small></div><div><b>${big(a.media || a.posts.length)}</b><small>posts ever</small></div></div>
-        ${up(fans(a.name))}${a.name === "vaultbreakersroblox" && w != null ? `<p class="dq">${w ? `${many(w, "Reel")} ready and waiting to post` : "No Reels waiting to post"}</p>` : ""}</section>`).join("") + chart()
+        ${up(fans(a.name))}${S.filter(x => x.on === "Instagram" && x.name === a.name && x.left != null).map(x => `<p class="dq">${x.left ? `${many(x.left, x.what)} left to post${x.next ? `, ${near2(x)}` : ""}` : "No videos left to post"}</p>`).join("")}</section>`).join("") + chart()
       + `<section class="dc"><h3>Posts, last ${span} days</h3><div class="dseg" role="group" aria-label="Sort posts">${[["views", "Most views"], ["likes", "Most likes"], ["new", "Newest"]].map(([k, t]) => `<button data-sort="${k}" class="${sort === k ? "on" : ""}">${t}</button>`).join("")}</div>${all.map(post).join("") || "<p>No posts in this time.</p>"}</section>`;
   }
 
@@ -89,11 +161,13 @@ const Dash = (() => {
     s.querySelectorAll(".dtabs button").forEach(b => { b.classList.toggle("on", b.dataset.tab === tab); b.setAttribute("aria-pressed", b.dataset.tab === tab); });
     s.querySelector(".dat").innerHTML = busy ? "Getting the newest numbers…" : failed.length && !none ? "No connection. These are the last numbers saved." : none ? "" : `Roblox ${D.stats ? ago(D.stats.at) : "not ready"} · Instagram ${D.ig ? ago(D.ig.at) : "not ready"}`;
     s.querySelector("[data-again]").classList.toggle("spin", busy);
-    box.innerHTML = none ? `<section class="dc"><p>${busy ? "Loading…" : "I couldn't get the numbers. Check your internet, then tap the arrow at the top."}</p></section>` : (tab === "games" ? pageGames() : tab === "insta" ? pageInsta() : pageAll()) + `<p class="dfoot">Roblox numbers refresh every hour. Instagram refreshes once a day, around 12:40, and counts a day after it ends.</p>`;
+    box.innerHTML = none ? `<section class="dc"><p>${busy ? "Loading…" : "I couldn't get the numbers. Check your internet, then tap the arrow at the top."}</p></section>` : (tab === "games" ? pageGames() : tab === "insta" ? pageInsta() : tab === "vids" ? pageVids() : pageAll()) + `<p class="dfoot">Roblox numbers refresh every hour. Instagram refreshes once a day, around 12:40, and counts a day after it ends.</p>`;
     box.scrollTop = y;
     const on = (q, f) => box.querySelectorAll(q).forEach(b => { b.onclick = () => f(b); });
     on("[data-span]", b => { span = +b.dataset.span; pick = null; P.beep(700, .04); draw(); });
     on("[data-sort]", b => { sort = b.dataset.sort; P.beep(700, .04); draw(); });
+    on("[data-vids]", () => { tab = "vids"; P.beep(700, .04); draw(); box.scrollTop = 0; });
+    on("[data-whole]", () => { whole = !whole; P.beep(700, .04); draw(); });
     on("[data-table]", () => { table = !table; draw(); });
     on("[data-game]", b => { tab = "games"; P.beep(700, .04); draw(); const c = box.querySelector("#dg-" + b.dataset.game.replace(/\W/g, "")); box.scrollTop = c ? c.offsetTop - box.offsetTop - 10 : 0; });
     on("[data-place]", b => window.open("https://www.roblox.com/games/" + b.dataset.place, "_blank", "noopener"));
@@ -105,12 +179,12 @@ const Dash = (() => {
     r.querySelector("b").textContent = `${day(x.d, { weekday: "short", day: "numeric", month: "short" })}: ${full(sum(x.v, y => y))} views`; r.querySelectorAll("u").forEach((u, k) => { u.textContent = full(x.v[k]); });
   }
   function open(same) {
-    s = P.screen("Dashboard", `<div class="dtop"><div class="dtabs">${[["all", "All"], ["games", "Games"], ["insta", "Instagram"]].map(([k, t]) => `<button data-tab="${k}">${t}</button>`).join("")}</div><button class="dre" data-again aria-label="Get the newest numbers"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 7.700 10h-2.900A5.300 5.300 0 1 1 12 6.700c1.500 0 2.800.6 3.700 1.600L13 11h8V3l-3.300 3.300A8 8 0 0 0 12 4z"/></svg></button></div><div class="dat" role="status"></div><div class="dbody"></div>`, "tt dash", same, () => open(true));
+    s = P.screen("Dashboard", `<div class="dtop"><div class="dtabs">${[["all", "All"], ["vids", "Videos"], ["games", "Games"], ["insta", "Insta"]].map(([k, t]) => `<button data-tab="${k}">${t}</button>`).join("")}</div><button class="dre" data-again aria-label="Get the newest numbers"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 7.700 10h-2.900A5.300 5.300 0 1 1 12 6.700c1.500 0 2.800.6 3.700 1.600L13 11h8V3l-3.300 3.300A8 8 0 0 0 12 4z"/></svg></button></div><div class="dat" role="status"></div><div class="dbody"></div>`, "tt dash", same, () => open(true));
     s.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => { tab = b.dataset.tab; P.beep(700, .04); draw(); s.querySelector(".dbody").scrollTop = 0; }; });
     s.querySelector("[data-again]").onclick = () => { P.beep(820, .05); load(); };
     if (!D) try { D = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
     load(); const t = setInterval(() => { if (!document.hidden) load(); }, 300000), z = () => draw(); addEventListener("resize", z);
     P.onLeave(() => { clearInterval(t); removeEventListener("resize", z); });
   }
-  return { setup: p => { P = p; }, open };
+  return { setup: p => { P = p; }, open, stock: fresh };
 })();
