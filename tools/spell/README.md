@@ -6,3 +6,5 @@
 - `cover.html` draws the cover.
 
 Not checked here: a real phone's camera and speed, real moving fingers, sound by ear.
+
+Since the 36-spell version: the test also checks that every spell has its opposite (the same signs backwards) and that all of them can be learned. `burst` and `chips.add` get their numbers from the damage, so they must cope with fractions: a counter that didn't once froze the fight. In the browser every spell was thrown both ways round, and an upright camera film was played in both camera views.
