@@ -23,4 +23,4 @@ h1{position:absolute;top:calc(58px + env(safe-area-inset-top));left:0;right:0;te
 </style></head><body><canvas id="c"></canvas>
 <div id="hud" hidden><div id="left" class="dis"></div><div id="kos" class="dis"></div><div id="feed"></div><div id="msg" class="dis"></div><div id="joy" hidden><b></b></div><button id="ram" class="dis"><i></i>RAM</button></div>
 <div class="ov" id="menu"></div>
-<script src="score.js"></script><script type="module" src="king/main.js"></script></body></html>
+<script>addEventListener("error", e => { const m = document.getElementById("menu"); if (m && !m.innerHTML) m.innerHTML = '<div class="card"><div class="big">This game didn\'t start</div>' + (/WebGL/i.test(e.message) ? "It needs 3D graphics, and they're switched off in this browser." : "Close it and open it again.") + "</div>"; });</script><script src="score.js"></script><script type="module" src="king/main.js"></script></body></html>
