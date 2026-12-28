@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T21:21",
+ "at": "2026-12-28T22:05",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -988,9 +988,74 @@
    "kind": "DREX app",
    "about": "A coding language of its own, with 15 games to play and change.",
    "repo": "app"
+  },
+  {
+   "id": "getaway",
+   "wing": "D",
+   "name": "Getaway",
+   "color": "#1d2f6f",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-28T22:05",
+   "did": "New in the app (v169): a 3D police chase at night. Grab cash, ram the police, and pull into a safe house to keep it.",
+   "next": "Test the steering, sound and speed on a real phone.",
+   "you": "Drive past one safe house and see if you can bank double at the next.",
+   "url": "https://ferrelldremian.github.io/obsa/games/getaway.html",
+   "pics": [
+    "../games/covers/getaway.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Keep the cash, or drive on for more.",
+   "repo": "app"
+  },
+  {
+   "id": "king",
+   "wing": "D",
+   "name": "King of the Mountain",
+   "color": "#2f6f8f",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-28T22:05",
+   "did": "New in the app (v169): 30 cars on five mountains that fall apart under you.",
+   "next": "Test the joystick and the speed on a real phone.",
+   "you": "Play all five mountains and see where you finish out of 30.",
+   "url": "https://ferrelldremian.github.io/obsa/games/king.html",
+   "pics": [
+    "../games/covers/king.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Bump everyone else off the top.",
+   "repo": "app"
+  },
+  {
+   "id": "bosses",
+   "wing": "D",
+   "name": "100 Bosses",
+   "color": "#8f2458",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-28T22:05",
+   "did": "New in the app (v169): 100 bosses with 22 different tricks, and a big boss every ten.",
+   "next": "Test on a real phone if any trick is too fast.",
+   "you": "See how many bosses you can beat with three hearts.",
+   "url": "https://ferrelldremian.github.io/obsa/games/bosses.html",
+   "pics": [
+    "../games/covers/bosses.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "A new boss every few seconds.",
+   "repo": "app"
   }
  ],
  "log": [
+  [
+   "2026-12-28T22:05",
+   "getaway",
+   "Getaway, King of the Mountain and 100 Bosses are in the app, and the old games are back in an OG section"
+  ],
   [
    "2026-12-28T21:21",
    "code",

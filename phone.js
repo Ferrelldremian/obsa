@@ -295,7 +295,7 @@ const Phone = (() => {
   let stNow = "", stAt = 0;
   // other people only see the game's name, never which other app you're in, and nothing at all if it's turned off in Settings
   function share() { if (PANE || typeof Live === "undefined" || !Live.setDoing) return; const m = /^(?:In|Playing) (.+)$/.exec(stNow), n = m && m[1];
-    Live.setDoing(!opt("showdoing", true) ? "" : document.hidden ? "Away" : n === "Maps" || n === "Place Map" ? "On the map" : n && (/^Werewolf|^Skin Duel|^Card Flip|^Gap Runner/.test(n) || [GAMES, GROUP, DUOS, CARDS].some(a => a.some(g => g.name === n))) ? "Playing " + n : ""); }
+    Live.setDoing(!opt("showdoing", true) ? "" : document.hidden ? "Away" : n === "Maps" || n === "Place Map" ? "On the map" : n && (/^Werewolf|^Skin Duel|^Card Flip|^Gap Runner/.test(n) || [GAMES, GROUP, DUOS, CARDS, OG].some(a => a.some(g => g.name === n))) ? "Playing " + n : ""); }
   document.addEventListener("visibilitychange", share);
   function status(t, force) { stNow = t || stNow; share(); if (PANE || typeof Cloud === "undefined" || !Cloud.sb || !Cloud.user) return; if (!force && Date.now() - stAt < 4000) return; stAt = Date.now(); Cloud.sb.rpc("set_status", { s: stNow }).then(() => {}, () => {}); }
   setInterval(() => status(document.hidden ? "Away" : stNow || "On the home screen", true), 60000);
@@ -310,7 +310,7 @@ const Phone = (() => {
   let framed = null;
   function frame(name, src) {
     screen(name, `<div class="spwrap"><div class="spg"><section class="spane"><div class="spb"><iframe src="${src}" title="${name}" allow="autoplay; fullscreen; camera; microphone"></iframe></div></section></div></div>`, PANE ? "frame" : "frame can-split");
-    framed = { n: name, src, c: (APPS.find(a => a.name === name) || CARDS.concat(GAMES, GROUP, DUOS, CASINO).find(g => g.name === name) || {}).c };
+    framed = { n: name, src, c: (APPS.find(a => a.name === name) || CARDS.concat(GAMES, GROUP, DUOS, CASINO, OG).find(g => g.name === name) || {}).c };
   }
   function splitThis() {
     const s = el.querySelector("#phScr"); if (!framed || !s.classList.contains("can-split")) return;
@@ -792,7 +792,7 @@ const Phone = (() => {
       html += `<div class="bub ${mine ? "me" : ""} ${giftOf(m.body) ? "isgift" : ""} ${m.media_path ? "hasmedia" : ""}" data-id="${m.id}">${who}${body}<i>${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${!g && mine && m.read_at ? " ✓✓" : ""}</i>${rx.length ? `<span class="rx">${rx.join("")}</span>` : ""}</div>`;
       prev = m.sender; });
     b.innerHTML = html || `<div class="note big">No messages yet. Say hi${u ? " to " + esc(u.username) : ""} 👋</div>`;
-    b.querySelectorAll(".joinww").forEach(x => x.onclick = e => { e.stopPropagation(); if (x.dataset.game) return playGame(x.dataset.game); if (x.dataset.src) { const id = x.dataset.src.replace(/^games\/|\.html.*/g, ""), g = [GAMES, GROUP, DUOS, CARDS].flat().find(q => q.id === id); return gameFrame({ name: g ? g.name : id === "game" ? "Gap Runner" : "Game" }, x.dataset.src)(); } const wx = !!x.dataset.x; appColors(APPS.find(a => a.id === (wx ? "wolfx" : "wolf"))); frame(wx ? "Werewolf X" : "Werewolf", (wx ? "wolfx" : "werewolf") + ".html?room=" + x.dataset.room); });
+    b.querySelectorAll(".joinww").forEach(x => x.onclick = e => { e.stopPropagation(); if (x.dataset.game) return playGame(x.dataset.game); if (x.dataset.src) { const id = x.dataset.src.replace(/^games\/|\.html.*/g, ""), g = [GAMES, GROUP, DUOS, CARDS, OG].flat().find(q => q.id === id); return gameFrame({ name: g ? g.name : id === "game" ? "Gap Runner" : "Game" }, x.dataset.src)(); } const wx = !!x.dataset.x; appColors(APPS.find(a => a.id === (wx ? "wolfx" : "wolf"))); frame(wx ? "Werewolf X" : "Werewolf", (wx ? "wolfx" : "werewolf") + ".html?room=" + x.dataset.room); });
     b.scrollTop = 1e9;
     // double-tap (or long-press) a bubble to react
     if (!g) b.querySelectorAll(".bub[data-id]").forEach(x => { let lt = 0, hold;
@@ -1256,6 +1256,9 @@ const Phone = (() => {
   // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
+    { id: "getaway", name: "Getaway", c: "#1d2f6f", d: "3D police chase. Bank the cash, or drive on and risk it all", at: "2026-12-28", k: "cars race action", s: b => "$" + b.toLocaleString("en") },
+    { id: "bosses", name: "100 Bosses", c: "#8f2458", d: "A new boss every few seconds. How many can you beat?", at: "2026-12-28", k: "quick action", s: b => b + (b === 1 ? " BOSS" : " BOSSES") },
+    { id: "king", name: "King of the Mountain", c: "#2f6f8f", d: "Bump 29 cars off a mountain that is falling apart", at: "2026-12-28", k: "cars action quick" },
     { id: "spell", name: "Spellfists", c: "#b5482f", d: "36 spells you cast with real hand signs, and 10 wizards to beat", at: "2026-12-28", k: "phone camera fighting magic action" },
     { id: "headwind", name: "Headwind", c: "#a8501c", d: "3D! Rob a walking vault, leap between giant machines. 8 story chapters, raids with friends", at: "2026-12-28", nb: 1, k: "story shooter friends online" },
     { id: "touge", name: "DREX Touge", c: "#1c4f9c", d: "3D! Drift down four Japanese mountains. 8 rivals, races with friends, replays you can save as video", at: "2026-12-28", k: "cars drift race friends online rivals" },
@@ -1311,25 +1314,45 @@ const Phone = (() => {
     { id: "roulette", name: "Roulette", c: "#9c1c2a", d: "Red, black or one number", f: "web/roulette.html" },
     { id: "coin", name: "Flip & Crash", c: "#2757c9", d: "Coin flip and the rocket", f: "web/lucky-den.html" },
   ];
+  // OG: the first games of the app. They sit in their own section at the very bottom of the Games screen
+  const OG = [
+    { id: "snake", name: "Snake", c: "#3f7d2a", d: "Swipe to turn and eat apples" },
+    { id: "2048", name: "2048", c: "#a5822a", d: "Swipe to join the numbers" },
+    { id: "bricks", name: "Bricks", c: "#a83a78", d: "Bounce the ball, break the bricks" },
+    { id: "blaster", name: "Blaster", c: "#1b3f8a", d: "Blast the rocks in space" },
+    { id: "dragon", name: "Dragon Dash", c: "#c2471a", d: "Fly the D.R.E.X. dragon, burn the drones" },
+    { id: "whack", name: "Whack", c: "#4f8f2f", d: "Tap the moles, not the bombs" },
+    { id: "memory", name: "Memory", c: "#6d28d9", d: "Find all the matching pairs" },
+    { id: "higher", name: "Higher or Lower", c: "#17854a", d: "Guess which skin is worth more" },
+    { id: "faces-speed", name: "Happy or Sad: Speed", c: "#a87410", d: "Happy or sad? Tap before the time runs out" },
+    { id: "tictactoe", name: "Tic-Tac-Toe", c: "#1f5a9c", d: "Three in a row", tag: "2 PLAYERS", nb: 1 },
+    { id: "pong", name: "Pong", c: "#0f6f63", d: "First to 7", tag: "2 PLAYERS", nb: 1 },
+    { id: "rps", name: "Rock Paper Scissors", c: "#862e9c", d: "First to 3", tag: "2 PLAYERS", nb: 1 },
+    { id: "battleship", name: "Battleships", c: "#1c6ea4", d: "Sink your friend's fleet", tag: "2 PLAYERS", nb: 1 },
+    { id: "paintbombs", name: "Paint Bombs", c: "#a8335a", d: "A DREX original: bomb and paint the board", tag: "2 PLAYERS", nb: 1 },
+    { id: "tug", name: "Tug of War", c: "#b3262e", d: "Tap fast to pull the rope", tag: "1 PHONE", nb: 1 },
+    { id: "hockey", name: "Air Hockey", c: "#1c5fb0", d: "Smash the puck in the goal", tag: "1 PHONE", nb: 1 },
+    { id: "mathduel", name: "Math Duel", c: "#5a36c4", d: "Fastest right answer wins", tag: "1 PHONE", nb: 1 },
+  ];
   const isNew = g => !!g.at && Date.now() - Date.parse(g.at) < 14 * 864e5, src = g => g.f || `games/${g.id}.html`;
   // the games you opened last, newest first (their names), for "Keep playing"
   const recent = n => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-recent") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (n) { l = [n, ...l.filter(x => x !== n)].slice(0, 8); try { localStorage.setItem("drex-recent", JSON.stringify(l)); } catch (e) {} } return l; };
-  const FILTERS = [["All"], ["New", g => isNew(g)], ["Cars", /cars|race|drift/], ["Story and action", /story|shooter|dungeon|robots/], ["With friends", /friends|online|bluff/], ["Cards", /card/], ["Quick", /quick/], ["Uses your phone", /phone|camera|sensor/], ["Casino", /casino/]];
+  const FILTERS = [["All"], ["New", g => isNew(g)], ["Cars", /cars|race|drift/], ["Story and action", /story|shooter|dungeon|robots/], ["With friends", /friends|online|bluff/], ["Cards", /card/], ["Quick", /quick/], ["Uses your phone", /phone|camera|sensor/], ["Casino", /casino/], ["OG", /\bog\b/]];
   let arcF = "All", arcS = "";   // stays while DREX is open, so Back brings you to the same list
   function arcade(same) {
     const best = id => { try { return +(localStorage.getItem("drex-arcade-" + id) || 0); } catch (e) { return 0; } }, note = g => { const b = best(g.id); return b && !g.nb ? (g.s ? g.s(b) : "BEST " + b.toLocaleString("en")) : isNew(g) ? "NEW" : "SOLO"; };
     const go = (g, f) => () => { recent(g.name); frame(g.name, f || src(g)); }, mk = (l, k, tag, f) => l.map(g => ({ ...g, k: k + " " + (g.k || ""), tag: isNew(g) && f !== 1 ? "NEW · " + tag(g) : tag(g), open: go(g) }));
     const X = [{ id: "wolfx", name: "Werewolf X", c: "#ef4444", d: "Online card game with your skins. Wins pay CC.", tag: "ONLINE", k: "card friends online", open: () => { recent("Werewolf X"); wolfM(); } }, { id: "duel", name: "Skin Duel", c: "#dc2626", d: "1v1: put up a skin, best of 3, winner takes both.", tag: "1V1", k: "card friends", open: go({ name: "Skin Duel" }, "games/duel.html") }, { id: "flip", name: "Card Flip", c: "#a855f7", d: "Flip skins into new ones and find wild cards.", tag: "SKINS", k: "card", open: go({ name: "Card Flip" }, "games/flip.html") }];
     const own = { id: "roblox", img: "pics/games/vb-key.webp", name: "Roblox and Unreal", c: "#4338ca", d: "All of DREX's own games, with characters and codes.", tag: RBX.length + 1 + " GAMES", k: "roblox unreal " + RBX.map(g => g.name).join(" "), open: () => { appColors(APPS.find(a => a.id === "roblox")); robloxApp(); } };
-    const L = { cards: mk(CARDS, "card friends online", () => "ONLINE"), group: mk(GROUP, "friends", g => g.tag), solo: mk(GAMES, "solo", note, 1).concat({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic", tag: "DREX", k: "cars race quick friends online", open: go({ name: "Gap Runner" }, "game.html") }), casino: mk(CASINO, "casino", () => "CC"), duos: mk(DUOS, "friends 2 players quick", g => g.tag) };
-    const ALL = [...X, own, ...L.solo, ...L.group, ...L.cards, ...L.duos, ...L.casino], card = (g, wide) => `<button class="arcg pic${wide ? " wide" : ""}" data-n="${esc(g.name)}" style="--g:${g.c}"><img src="${g.img || `games/covers/${g.id}.webp`}" alt="" loading="lazy" width="480" height="300"><b>${esc(g.name)}</b><small>${esc(g.d)}</small><i${/^NEW/.test(g.tag) ? ' class="new"' : ""}>${g.tag}</i></button>`;
+    const L = { cards: mk(CARDS, "card friends online", () => "ONLINE"), group: mk(GROUP, "friends", g => g.tag), solo: mk(GAMES, "solo", note, 1).concat({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic", tag: "DREX", k: "cars race quick friends online", open: go({ name: "Gap Runner" }, "game.html") }), casino: mk(CASINO, "casino", () => "CC"), duos: mk(DUOS, "friends 2 players quick", g => g.tag), og: OG.map(g => mk([g], g.nb ? "og old classic friends 2 players quick" : "og old classic quick", g.nb ? g => g.tag : g => best(g.id) ? note(g) : "OG", 1)[0]) };
+    const ALL = [...X, own, ...L.solo, ...L.group, ...L.cards, ...L.duos, ...L.casino, ...L.og], card = (g, wide) => `<button class="arcg pic${wide ? " wide" : ""}" data-n="${esc(g.name)}" style="--g:${g.c}"><img src="${g.img || `games/covers/${g.id}.webp`}" alt="" loading="lazy" width="480" height="300"><b>${esc(g.name)}</b><small>${esc(g.d)}</small><i${/^NEW/.test(g.tag) ? ' class="new"' : ""}>${g.tag}</i></button>`;
     const sec = (t, l, wide) => l.length ? `<h3 class="arch">${t}</h3><div class="arcgrid${wide ? " one" : ""}">${l.map(g => card(g, wide)).join("")}</div>` : "", low = t => String(t).toLowerCase();
     const s = screen("Games", `<div class="arcwrap"><input class="arcs" id="arcS" type="search" placeholder="Search ${ALL.length} games" aria-label="Search games" autocomplete="off" value="${esc(arcS)}"><div class="lbchips arcf">${FILTERS.map(([n]) => `<button data-f="${n}">${n}</button>`).join("")}</div><div class="arctop"><button class="arclb" id="arcLb">Leaderboards</button><button class="arclb" id="arcQ">Missions</button></div><div id="arcB"></div></div>`, "arcade", same, () => arcade(true));
     const box = s.querySelector("#arcB"), draw = () => {
       s.querySelectorAll(".arcf button").forEach(b => b.classList.toggle("on", !arcS && b.dataset.f === arcF)); s.querySelector(".arctop").hidden = !!arcS || arcF !== "All";
       if (arcS || arcF !== "All") { const q = low(arcS).split(/\s+/).filter(Boolean), t = (FILTERS.find(f => f[0] === arcF) || [])[1], rate = g => q.reduce((n, w) => n + (low(g.name).startsWith(w) ? 4 : 0) + (new RegExp("\\b" + w.replace(/\W/g, "") + "s?\\b").test(low(g.name + " " + g.d + " " + g.k)) ? 5 : 0) + (low(g.name).includes(w) ? 2 : 0), 0), hit = ALL.filter(g => arcS ? q.every(w => low(g.name + " " + g.d + " " + g.k).includes(w)) : typeof t === "function" ? t(g) : t.test(g.k)); if (arcS) hit.sort((x, y) => rate(y) - rate(x));
         box.innerHTML = sec(arcS ? hit.length + (hit.length === 1 ? " game" : " games") : arcF, hit) || `<div class="note big">No game called that. Try a shorter word, like "car".</div>`; }
-      else { const r = recent().map(n => ALL.find(g => g.name === n)).filter(Boolean).slice(0, 4); box.innerHTML = (r.length ? `<h3 class="arch">Keep playing</h3><div class="arcrow">${r.map(g => card(g)).join("")}</div>` : "") + sec("Solo", L.solo) + sec("With friends", L.group) + sec("My own games", [own], 1) + sec("Werewolf X", X, 1) + sec("Card games · online or bots", L.cards) + sec("2 players", L.duos) + sec("Casino · pretend CC", L.casino); }
+      else { const r = recent().map(n => ALL.find(g => g.name === n)).filter(Boolean).slice(0, 4); box.innerHTML = (r.length ? `<h3 class="arch">Keep playing</h3><div class="arcrow">${r.map(g => card(g)).join("")}</div>` : "") + sec("Solo", L.solo) + sec("With friends", L.group) + sec("My own games", [own], 1) + sec("Werewolf X", X, 1) + sec("Card games · online or bots", L.cards) + sec("2 players", L.duos) + sec("Casino · pretend CC", L.casino) + sec("OG · the first games", L.og); }
     }; draw();
     box.onclick = e => { const b = e.target.closest(".arcg"), g = b && ALL.find(x => x.name === b.dataset.n); if (g) { beep(820, .05); g.open(); } };
     s.querySelector("#arcS").oninput = e => { arcS = e.target.value.trim(); draw(); };
@@ -1339,7 +1362,7 @@ const Phone = (() => {
     const on = s.querySelector(".arcf .on"); if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
   }
   // ---------- Leaderboards: everyone's best score in each 1-player game ----------
-  const BOARD = GAMES.concat(CARDS).filter(g => !g.nb);
+  const BOARD = GAMES.concat(CARDS, OG).filter(g => !g.nb);
   async function leaderboard(game, same) {
     const g = BOARD.find(x => x.id === game) || BOARD[0];
     const s = screen("Leaderboards", `<div class="lbchips">${BOARD.map(x => `<button data-id="${x.id}" class="${x.id === g.id ? "on" : ""}">${esc(x.name)}</button>`).join("")}</div><div class="lblist" id="lbL"><div class="note">Loading…</div></div>`, "arcade lb", same, () => leaderboard(g.id, true));
@@ -1479,7 +1502,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 168;
+  const APP_V = 169;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1632,7 +1655,7 @@ const Phone = (() => {
       const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], office: ["the office", "my office", "game studio", "my studios"], dash: ["my dashboard", "stats", "my stats", "my numbers"], maps: ["map"], radio: ["walkie talkie", "cb radio", "road radio", "voice chat"] };
       const tabs = ["physics", "math", "addmath"], admin = !!(Cloud.me && Cloud.me.is_admin);
       return APPS.filter(a => a.id !== "titan" && (!MINE.includes(a.id) || admin)).map(a => ({ name: a.name, also: also[a.id], out: tabs.includes(a.id) ? "a new tab" : "", go: tabs.includes(a.id) ? a.go : () => launchApp(a.id) }))
-        .concat(CARDS.concat(GAMES, GROUP, DUOS).map(g => ({ name: g.name, go: gameFrame(g) })), CASINO.map(g => ({ name: g.name, go: gameFrame(g, g.f) })), [{ name: "Gap Runner", go: gameFrame({ name: "Gap Runner" }, "game.html") }, { name: "Skin Duel", go: gameFrame({ name: "Skin Duel" }, "games/duel.html") }, { name: "Card Flip", go: gameFrame({ name: "Card Flip" }, "games/flip.html") }],
+        .concat(CARDS.concat(GAMES, GROUP, DUOS, OG).map(g => ({ name: g.name, go: gameFrame(g) })), CASINO.map(g => ({ name: g.name, go: gameFrame(g, g.f) })), [{ name: "Gap Runner", go: gameFrame({ name: "Gap Runner" }, "game.html") }, { name: "Skin Duel", go: gameFrame({ name: "Skin Duel" }, "games/duel.html") }, { name: "Card Flip", go: gameFrame({ name: "Card Flip" }, "games/flip.html") }],
           RBX.filter(g => g.place).map(g => ({ name: g.name, out: "Roblox", go: () => window.open("https://www.roblox.com/games/" + g.place, "_blank", "noopener") })));
     },
   });
@@ -1645,7 +1668,7 @@ const Phone = (() => {
       const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1", radio: "games/radio.html" }, no = ["split", "titan", "dash", "office", "mod", "physics", "math", "addmath", "vault"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
       return APPS.filter(a => !no.includes(a.id)).map(a => ({ g: "Apps", n: a.name, c: a.c, src: own[a.id] || "./?pane=" + a.id }))
         .concat(APPS.filter(a => ["physics", "math", "addmath"].includes(a.id)).map(a => ({ g: "School", n: a.name, c: a.c, src: { physics: "https://examforge.uk/join/7CC0AC8C", math: "https://examforge.uk/join/21CC748D", addmath: "https://examforge.uk/join/D611821C" }[a.id] })))
-        .concat(g(GAMES, "Solo games"), [{ g: "Solo games", n: "Gap Runner", c: "#ffa53a", src: "game.html" }], g(CARDS, "Card games"), g(GROUP.filter(x => x.id !== "placemap").concat(DUOS), "With friends"), g(CASINO, "Casino, pretend CC"),
+        .concat(g(GAMES, "Solo games"), [{ g: "Solo games", n: "Gap Runner", c: "#ffa53a", src: "game.html" }], g(CARDS, "Card games"), g(GROUP.filter(x => x.id !== "placemap").concat(DUOS), "With friends"), g(CASINO, "Casino, pretend CC"), g(OG, "OG games"),
           [["Black Market", "web/black-market.html"], ["Forge", "web/forge.html"], ["Cases", "games/cases.html"], ["Customize", "games/custom.html"]].map(x => ({ g: "Werewolf cards", n: x[0], c: "#ef4444", src: x[1] })));
     },
   });

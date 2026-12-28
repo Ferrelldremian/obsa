@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Getaway — DREX</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0b1030;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100vw;height:100dvh;display:block}
+.dis,h1,.big{font-family:"Lilita One",system-ui;font-weight:400}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}#hud[hidden],.ov[hidden]{display:none}
+#bag{position:absolute;top:calc(8px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:44px;line-height:1;text-shadow:0 3px 0 #0008,0 0 14px #0009;font-variant-numeric:tabular-nums}#bag i{font-style:normal;font-size:24px;color:#ffd23f;margin-left:8px;vertical-align:8px}#bag.pop{color:#7dffa0}#bag.lose{color:#ff6b6b}
+#house{position:absolute;top:calc(58px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-weight:800;font-size:15px;text-shadow:0 1px 5px #000}#house.near{color:#7dffa0;font-size:18px}
+#heat{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;display:grid;grid-template-columns:repeat(3,16px);gap:4px}#heat b{height:10px;border-radius:3px;background:#ffffff30}#heat b.on:nth-child(odd){background:#ff3b4e}#heat b.on:nth-child(even){background:#3f8cff}
+#heat::after{content:"HEAT";grid-column:1/-1;font:800 11px system-ui;text-shadow:0 1px 4px #000}
+#car{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:74px;text-align:right;font:800 11px system-ui;text-shadow:0 1px 4px #000}#car div{height:10px;border-radius:5px;background:#ffffff30;overflow:hidden;margin-bottom:4px}#car div b{display:block;height:100%;background:#4be07c;width:100%}
+#msg{position:absolute;top:19%;left:8px;right:8px;text-align:center;font-size:40px;line-height:1.05;text-shadow:0 4px 0 #000a,0 0 18px #000b}#msg small{display:block;font:800 17px system-ui;margin-top:5px}
+#pops{position:absolute;top:33%;left:0;right:0;text-align:center;font-size:24px;text-shadow:0 2px 0 #000a,0 0 10px #000a;line-height:1.25;color:#ffe27a}
+#arr{position:absolute;top:43%;font-size:0;width:90px;height:70px;left:34px}#arr[hidden]{display:none}#arr svg{width:100%;height:100%}
+.pad{position:absolute;border:0;border-radius:50%;color:#fff;pointer-events:auto;touch-action:none}
+#nitro{right:18px;bottom:calc(30px + env(safe-area-inset-bottom));width:112px;height:112px;background:#1677ffd0;font-size:25px;box-shadow:inset 0 -8px 0 #0004,0 6px 18px #0006}#nitro i{position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(#6fe3ff var(--p,100%),#ffffff28 0);-webkit-mask:radial-gradient(closest-side,transparent 89%,#000 90%);mask:radial-gradient(closest-side,transparent 89%,#000 90%)}
+#brake{right:34px;bottom:calc(166px + env(safe-area-inset-bottom));width:78px;height:78px;background:#e23b3bc0;font-size:18px;box-shadow:inset 0 -6px 0 #0004}
+#st{position:absolute;height:14px;width:150px;margin:-7px -75px;border-radius:9px;background:#ffffff2e;border:2px solid #ffffff55}#st[hidden]{display:none}#st b{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fffffff0}
+#kmh{position:absolute;left:16px;bottom:calc(26px + env(safe-area-inset-bottom));font-size:34px;line-height:.9;text-shadow:0 2px 6px #000}#kmh small{display:block;font:800 11px system-ui}
+#fx{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#ff2b2bb0)}#nz{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 45%,transparent 38%,#4bb4ff70)}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:16px 18px calc(22px + env(safe-area-inset-bottom));z-index:3}
+h1{position:absolute;top:calc(52px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:clamp(54px,18vw,96px);line-height:.9;color:#fff;text-shadow:0 5px 0 #d8263c,0 0 34px #ff2b5a90}
+.card{width:min(410px,100%);background:#0b1230ee;border-radius:22px;padding:14px 15px;font-size:15px;line-height:1.4;color:#cfd9f5}.card .big{font-size:33px;color:#fff;line-height:1.05;margin-bottom:3px}.card b{color:#ffd23f}
+.ups{display:grid;gap:6px;margin-top:10px}.ups button{display:flex;align-items:center;gap:8px;width:100%;padding:8px 11px;border:0;border-radius:13px;background:#1b2750;color:#fff;font:700 15px system-ui;text-align:left}.ups button span{flex:1}.ups button small{display:block;font-weight:600;font-size:12px;color:#9fb0dc}.ups button em{font-style:normal;color:#0b1230;background:#7dffa0;border-radius:9px;padding:5px 10px;font-weight:800}.ups button.no em{background:#33416f;color:#9fb0dc}.ups i{display:inline-flex;gap:3px;margin-left:7px;vertical-align:1px}.ups i u{width:9px;height:9px;border-radius:3px;background:#ffffff26}.ups i u.on{background:#ffd23f}
+.ov>button{width:min(410px,100%);border:0;border-radius:18px;padding:15px;font:inherit;font-weight:800;font-size:18px;background:#ffd23f;color:#1a1530;box-shadow:inset 0 -5px 0 #0003}
+.ov>button.alt{background:#ffffff24;color:#fff;box-shadow:none;font-size:16px;padding:12px}
+#snd{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));width:auto!important;padding:9px 13px!important;font-size:12px!important;border-radius:12px!important;background:#ffffff24!important;color:#fff!important;box-shadow:none!important}
+</style></head><body><canvas id="c"></canvas>
+<div id="hud" hidden><div id="nz"></div><div id="fx"></div><div id="heat"><b></b><b></b><b></b><b></b><b></b><b></b></div><div id="car"><div><b></b></div>CAR</div><div id="bag" class="dis"></div><div id="house"></div><div id="msg" class="dis"></div><div id="arr" hidden><svg viewBox="0 0 90 70"><path d="M88 22v26H46v20L3 35 46 2v20z" fill="#ffd23f" stroke="#000" stroke-width="5" stroke-linejoin="round"/></svg></div><div id="pops" class="dis"></div><div id="kmh" class="dis"></div><div id="st" hidden><b></b></div><button id="brake" class="pad dis">BRAKE</button><button id="nitro" class="pad dis"><i></i>NITRO</button></div>
+<div class="ov" id="menu"></div>
+<script src="score.js"></script><script type="module" src="getaway/main.js"></script></body></html>
