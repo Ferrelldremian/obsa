@@ -27,6 +27,7 @@
   }
   async function join(code) {
     if (!await ready()) throw new Error("offline");
+    if (sb) await Promise.all(sb.getChannels().filter(c => c.topic === "realtime:headwind-" + code).map(c => sb.removeChannel(c)));   // back into a room you just left
     const me = "p" + Math.random().toString(36).slice(2, 10), P = new Map(), subs = new Set(); let mine = {}, shut = false, slow = 0, order = [me], first;
     const seen = new Promise(r => first = r), tell = () => subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
     const got = (id, s) => { const p = P.get(id); if (!p || !s || typeof s !== "object") return; p.presence = s; tell(); };
