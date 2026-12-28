@@ -277,7 +277,7 @@ const Phone = (() => {
     sel = i; el.querySelectorAll(".app").forEach(b => b.classList.toggle("sel", +b.dataset.i === i));
     if (!el.classList.contains("inapp")) title("DREX"); beep(1200, .03);
   }
-  function openApp(i) { highlight(i); beep(660, .08, "triangle"); appColors(APPS[i]); setTimeout(() => APPS[i].go(), 90); }
+  function openApp(i) { if (hid(APPS[i])) return; highlight(i); beep(660, .08, "triangle"); appColors(APPS[i]); setTimeout(() => APPS[i].go(), 90); }
 
   // ---------- screens inside the phone ----------
   let cleanup = null;
@@ -1472,7 +1472,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 161;
+  const APP_V = 162;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1643,7 +1643,7 @@ const Phone = (() => {
     },
   });
   // inside a Split Screen window: go straight to the one app this window is for
-  function pane(id) { open(true); el.classList.remove("down"); const a = APPS.find(x => x.id === id && x.id !== "split"); if (a) { appColors(a); a.go(); } }
+  function pane(id) { open(true); el.classList.remove("down"); const a = APPS.find(x => x.id === id && x.id !== "split"); if (a && !hid(a)) { appColors(a); a.go(); } }
   return { pane, people, quickMsg, open, close, openApp: launch, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };
 })();
 window.Phone = Phone;   // lets the map message people
@@ -1658,12 +1658,22 @@ window.Phone = Phone;   // lets the map message people
 })();
 // ---------- notifications: service worker + push subscription ----------
 const Notify = (() => {
+  async function offer() {
+    try {
+      if (await Versions.pinned()) return;   // on an older version on purpose
+      const top = Math.max(0, ...(await caches.keys()).map(k => +(/^drex-v(\d+)$/.exec(k) || [])[1] || 0)), home = document.querySelector("#phone .home");
+      if (!home || top <= Versions.now() || home.querySelector("#phNew")) return;
+      const b = document.createElement("button"); b.id = "phNew"; b.type = "button"; b.textContent = "New version ready. Tap to update";
+      b.onclick = () => { b.disabled = true; b.textContent = "Updating…"; location.reload(); };
+      home.insertBefore(b, home.querySelector(".grid"));
+    } catch (e) {}
+  }
   const KEY = "BBCBMiuL2MDAM1YoCfS-3wR6-XInkLZ50OmmA0FGZ2SfiE4P2Op_nG-HgGR6fLjf6hm1XQm7cCga9KD2DZ5b-5M";
   const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   if ("serviceWorker" in navigator) {
-    // when a new version of the site is installed, reload once so it shows straight away
-    const had = !!navigator.serviceWorker.controller; let done = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !done) { done = true; location.reload(); } });
+    // when a new version is installed, never reload by itself: that closed games, chats and calls in the middle. The home screen
+    // shows a button instead, and without a tap the new version opens the next time DREX starts
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!PANE) offer(); });
     navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {});
   }
   const b64 = s => { const p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };

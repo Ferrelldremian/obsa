@@ -2,7 +2,7 @@
   * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; background:var(--bg); color:var(--text);
     font-family:-apple-system,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; font-size:14px; }
-  body { overscroll-behavior:none; }
+  html, body { overscroll-behavior:none; }   /* both: pulling down must not reload DREX */
   button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
   input { font:inherit; color:inherit; }
   a { color:inherit; text-decoration:none; }

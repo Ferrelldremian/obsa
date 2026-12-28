@@ -82,6 +82,7 @@
 /* app screens */
 #phone .scr { position:relative; flex:1; min-height:0; overflow:auto; display:none; color:#fff; }
 #phone.inapp .home { display:none; }
+#phNew { flex:none; align-self:center; min-height:44px; margin:4px 0 8px; padding:0 20px; border:0; border-radius:22px; background:#fff; color:#10202e; font:700 15px system-ui, sans-serif; box-shadow:0 4px 14px rgba(0,0,0,.3); }
 #phone.inapp .scr { display:block; }
 #phone .scr.tt { display:none; flex-direction:column; overflow:hidden; }
 #phone.inapp .scr.tt { display:flex; }
