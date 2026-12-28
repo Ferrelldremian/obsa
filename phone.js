@@ -92,6 +92,8 @@ const Phone = (() => {
     if (room) return `${esc(String(body).replace(/:?\s*https?:\S+/, ""))}<button class="joinww" data-room="${room}" data-x="${rm[1] === "wolfx" ? 1 : ""}">🐺 JOIN GAME</button>`;
     const gm = String(body).match(/games\/([a-z0-9-]+)\.html\?room=([A-Z0-9]{4,6})\b/) || [], rc = String(body).match(/game\.html\?race=([A-Z0-9]{5})\b/);
     if (gm[2] || rc) return `${esc(String(body).replace(/:?\s*https?:\S+/, ""))}<button class="joinww" data-src="${gm[2] ? `games/${gm[1]}.html?room=${gm[2]}` : `game.html?race=${rc[1]}`}">🎮 JOIN GAME</button>`;
+    const cg = String(body).match(/games\/code\.html#(play=[a-z]{2,20}|g=[01][A-Za-z0-9_-]{4,900})(?![A-Za-z0-9_=-])/);
+    if (cg) return `${esc(String(body).replace(/:?\s*https?:\S+/, ""))}<button class="joinww" data-src="games/code.html#${cg[1]}">🎮 PLAY</button>`;
     return g ? `<span class="gift"><span class="ge">${g[1]}</span><b>${esc(g[0])}</b><small>GIFT FROM COVE MART</small></span>` : esc(body); };   // GTA VI style keeps these in a dock at the bottom
   const SKINS = [["tank", "Tank Team", "Bright, chunky and cartoony"], ["gta6", "GTA VI", "Vice City glass, sunset wallpaper"], ["gta5", "GTA V", "The classic DREX phone"]];
   let el, depth = 0, sel = -1, ac = null, lastHash = location.hash;
@@ -153,6 +155,7 @@ const Phone = (() => {
       const h = e.data.hash || "";
       toDrex("home"); if (h) setTimeout(() => { location.hash = h; }, 50);
     });
+    addEventListener("message", e => { const g = e.origin === location.origin && e.data && e.data.drexGame; if (g && [...el.querySelectorAll("#phScr iframe")].some(f => f.contentWindow === e.source)) sendGame(g, e.source); });
     addEventListener("popstate", onPop);
     addEventListener("drex-online", () => { tick(); if (el.querySelector("#phScr.contacts")) contacts(true); if (el.querySelector("#phML") && messages.tab === 1) messages(true); });
   }
@@ -385,7 +388,8 @@ const Phone = (() => {
     } else {
       if (!on) cb.title = "They're offline: they'll get a notification and can answer when they open DREX";
       cb.onclick = () => Live.callUser(user);
-      pb.insertAdjacentHTML("beforebegin", `<button id="phVid" class="g">VIDEO</button>`);
+      pb.insertAdjacentHTML("beforebegin", `<button id="phVid" class="g">VIDEO</button><button id="phGame" class="g">SEND A GAME</button>`);
+      s.querySelector("#phGame").onclick = () => giveGame(user);
       s.querySelector("#phVid").onclick = () => Live.callUser(user, { video: true });
       tb.onclick = () => chat(user);
       pb.onclick = () => toDrex(null, () => Cloud.openProfile(user.id));
@@ -646,8 +650,8 @@ const Phone = (() => {
     if (!confirm(`Leave "${g.name}"?`)) return;
     await Cloud.sb.from("group_members").delete().eq("group_id", g.id).eq("user_id", Cloud.user.id); toast("You left the group."); back();
   }
-  async function pickPeople(title, done, skip = new Set()) {
-    const s = screen(title, `<div class="mlist" id="phPL"><div class="note">Loading…</div></div><div class="srch row2"><input id="phPQ" placeholder="SEARCH PEOPLE" autocomplete="off"><button class="plus go" id="phPOk" aria-label="Done">✓</button></div>`, "msgs tt");
+  async function pickPeople(title, done, skip = new Set(), over) {
+    const s = over || screen(title, "", "msgs tt"); s.insertAdjacentHTML("beforeend", `<div class="mlist" id="phPL"><div class="note">Loading…</div></div><div class="srch row2"><input id="phPQ" placeholder="SEARCH PEOPLE" autocomplete="off"><button class="plus go" id="phPOk" aria-label="Done">✓</button></div>`);
     await loadExtras(); const all = [...(await people()).values()].filter(u => !blocked.has(u.id) && !skip.has(u.id)), picked = new Set();
     const box = s.querySelector("#phPL");
     const draw = q => { const list = all.filter(u => !q || ((u.name || "") + " " + u.username).toLowerCase().includes(q));
@@ -676,6 +680,40 @@ const Phone = (() => {
       await Cloud.sb.from("group_messages").insert({ group_id: g.id, body: `➕ ${Cloud.me.username} added ${list.map(u => u.username).join(", ")}` });
       back(); groupChat(g, true);
     }, new Set((data || []).map(m => m.user_id)));
+  }
+
+  // ---------- a DREX Code game, sent as its own picture with the game inside (games/code/app.js puts it there) ----------
+  const GAME_MSG = /^🎮 Game: ([\p{L}\p{N}_-]{1,24})$/u;
+  let gameFor = null;   // whose contact card "Send a game" was opened from
+  function giveGame(u) { appColors(APPS.find(a => a.id === "arcade")); frame("DREX Code", "games/code.html?to=" + encodeURIComponent((u.name || u.username || "").slice(0, 40))); gameFor = u; const c = cleanup; cleanup = () => { c && c(); gameFor = null; }; }
+  async function sendGame({ name, picture }, win) {
+    const say = t => { try { win.postMessage({ drexGameSent: t }, location.origin); } catch (e) {} };
+    if (!Cloud.user) return say("Log in to DREX first, then you can send it to people");
+    const body = "🎮 Game: " + name; if (!GAME_MSG.test(body) || !(picture instanceof Blob) || picture.type !== "image/png" || picture.size > 600e3) return say("This game is too big to send");
+    const send = async list => {
+      say("Sending…");
+      const path = `${Cloud.user.id}/dm-game-${Date.now().toString(36)}.png`, up = await Cloud.sb.storage.from("media").upload(path, picture, { contentType: "image/png" }).catch(e => ({ error: e }));
+      if (up.error) return say("Couldn't send it. Check your internet and try again");
+      const got = [];
+      for (const u of list) { const { error } = await Cloud.sb.from("messages").insert({ recipient: u.id, body, media_path: path, media_type: "image" }).then(r => r, e => ({ error: e })); if (!error) { got.push(u.name || u.username); accept(u.id); pushTo(u.id, "msg", body); } }
+      if (got.length && typeof Missions !== "undefined") Missions.track("msg");
+      beep(got.length ? 1000 : 200, .06); say(got.length ? `Sent to ${got.join(", ")}${got.length < list.length ? `. ${list.length - got.length} didn't get it, they may have blocked you` : ""}` : "Couldn't send it. They may have blocked you");
+    };
+    if (gameFor) return send([gameFor]);
+    el.querySelectorAll(".gsend").forEach(x => x.remove());
+    const o = document.createElement("div"); o.className = "scr msgs tt gsend"; o.innerHTML = `<div class="gshd"><b>Send ${esc(name)} to</b><button aria-label="Close">✕</button></div>`;
+    el.querySelector(".screen").appendChild(o); const c = cleanup; cleanup = () => { c && c(); o.remove(); };
+    o.querySelector(".gshd button").onclick = () => { o.remove(); say(""); };
+    pickPeople("", list => { o.remove(); send(list); }, new Set(), o);
+  }
+  async function playGame(url) {
+    try {
+      const r = await fetch(url), u = new Uint8Array(await r.arrayBuffer()); if (!r.ok || u.length > 1e6) throw 0;
+      const v = new DataView(u.buffer); let at = 8, t = "";
+      while (at + 12 <= u.length) { const n = v.getUint32(at); if (at + 12 + n > u.length) break; if (String.fromCharCode(...u.subarray(at + 4, at + 8)) === "drCd") { t = new TextDecoder().decode(u.subarray(at + 8, at + 8 + n)); break; } at += 12 + n; }
+      if (!/^(play=[a-z]{2,20}|g=[01][A-Za-z0-9_-]{4,200000})$/.test(t)) throw 0;
+      gameFrame({ name: "DREX Code" }, "games/code.html#" + t)();
+    } catch (e) { toast("Couldn't open this game. Ask them to send it again."); }
   }
 
   // ---------- photos and voice notes ----------
@@ -745,11 +783,11 @@ const Phone = (() => {
       if (d !== day) { day = d; html += `<div class="day">${t.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }).toUpperCase()}</div>`; }
       const who = g && !mine && prev !== m.sender ? `<b class="who">${esc(names[m.sender] || "someone")}</b>` : "";
       const rx = [m.r_sender, m.r_recipient].filter(Boolean);
-      const body = m.media_path ? mediaHTML(m, urls[m.media_path]) : bubbleBody(m.body);
+      const gm = m.media_type === "image" && GAME_MSG.exec(m.body), body = m.media_path ? mediaHTML(m, urls[m.media_path]) + (gm && urls[m.media_path] ? `<b class="gname">${esc(gm[1])}</b><button class="joinww" data-game="${esc(urls[m.media_path])}">🎮 PLAY</button>` : "") : bubbleBody(m.body);
       html += `<div class="bub ${mine ? "me" : ""} ${giftOf(m.body) ? "isgift" : ""} ${m.media_path ? "hasmedia" : ""}" data-id="${m.id}">${who}${body}<i>${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${!g && mine && m.read_at ? " ✓✓" : ""}</i>${rx.length ? `<span class="rx">${rx.join("")}</span>` : ""}</div>`;
       prev = m.sender; });
     b.innerHTML = html || `<div class="note big">No messages yet. Say hi${u ? " to " + esc(u.username) : ""} 👋</div>`;
-    b.querySelectorAll(".joinww").forEach(x => x.onclick = e => { e.stopPropagation(); if (x.dataset.src) { const id = x.dataset.src.replace(/^games\/|\.html.*/g, ""), g = [GAMES, GROUP, DUOS, CARDS].flat().find(q => q.id === id); return gameFrame({ name: g ? g.name : id === "game" ? "Gap Runner" : "Game" }, x.dataset.src)(); } const wx = !!x.dataset.x; appColors(APPS.find(a => a.id === (wx ? "wolfx" : "wolf"))); frame(wx ? "Werewolf X" : "Werewolf", (wx ? "wolfx" : "werewolf") + ".html?room=" + x.dataset.room); });
+    b.querySelectorAll(".joinww").forEach(x => x.onclick = e => { e.stopPropagation(); if (x.dataset.game) return playGame(x.dataset.game); if (x.dataset.src) { const id = x.dataset.src.replace(/^games\/|\.html.*/g, ""), g = [GAMES, GROUP, DUOS, CARDS].flat().find(q => q.id === id); return gameFrame({ name: g ? g.name : id === "game" ? "Gap Runner" : "Game" }, x.dataset.src)(); } const wx = !!x.dataset.x; appColors(APPS.find(a => a.id === (wx ? "wolfx" : "wolf"))); frame(wx ? "Werewolf X" : "Werewolf", (wx ? "wolfx" : "werewolf") + ".html?room=" + x.dataset.room); });
     b.scrollTop = 1e9;
     // double-tap (or long-press) a bubble to react
     if (!g) b.querySelectorAll(".bub[data-id]").forEach(x => { let lt = 0, hold;
@@ -1434,7 +1472,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 159;
+  const APP_V = 160;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

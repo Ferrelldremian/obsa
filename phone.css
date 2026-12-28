@@ -933,3 +933,9 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 #phone .rbxf.lbchips button.on { background:#fff; color:#111; }
 #phone .rbxplay.here { background:#fbbf24; color:#2b1c00; }
 #phone .rbxplay.soon { opacity:.55; }
+/* a DREX Code game in a chat, and the list of people to send one to */
+#phone .bub .gname { display:block; padding:6px 8px 0; font-weight:700; text-transform:capitalize; }
+#phone .gsend { position:absolute; inset:0; z-index:30; display:flex; flex-direction:column; background:var(--ph, #26262e); }
+#phone .gshd { display:flex; align-items:center; gap:10px; padding:14px 16px 8px; font-size:20px; color:#fff; }
+#phone .gshd b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+#phone .gshd button { width:44px; height:44px; border:0; border-radius:12px; background:rgba(0,0,0,.25); color:#fff; font-size:18px; }

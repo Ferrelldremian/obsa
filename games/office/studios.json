@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T21:10",
+ "at": "2026-12-28T21:11",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -975,10 +975,10 @@
    "color": "#c9302a",
    "state": "public",
    "crew": "The DREX Code chat",
-   "at": "2026-12-28T20:46",
-   "did": "New in the app (v155): DREX's own coding language with 15 games made in it, sliders that change a game while it runs, an editor and a shell.",
-   "next": "Test typing, sound and speed on a real phone.",
-   "you": "Play Halls, the 3D maze, then change a number in the code.",
+   "at": "2026-12-28T21:02",
+   "did": "Games can be sent (v160): by a link anyone can play, or straight to a DREX contact, who gets the game's picture with a Play button in the chat.",
+   "next": "Test sending between two real phones, and typing, sound and speed.",
+   "you": "Send a game to somebody from Contacts and see if they can play it.",
    "url": "https://ferrelldremian.github.io/obsa/games/code.html",
    "pics": [
     "../games/covers/code.webp"
@@ -990,6 +990,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-28T21:02",
+   "code",
+   "DREX Code games can be sent to friends"
+  ],
   [
    "2026-12-28T21:10",
    "compass",

@@ -17,5 +17,7 @@ t('to f\nf\nend\nf',/never stops/);t('red = 1',/already a word/);t('2+2',/Try: s
 t('x = 5 5',/didn't expect "5"/);t('say (1',/expected "\)"/);t('to f a\nsay a\nend\nf',/needs 1 value/);t('say "a',/need a "/);t('x = @',/don't know what "@"/);t('say 0.1+0.2','0.3');
 const k=L.compile('speed = 1.5\nx = 3\nx += 1\nto f\nz = 2\nend').knobs;(k.length===1&&k[0].name==='speed'&&k[0].value===1.5)?ok++:(bad++,console.log('knobs',k));
 t('while true\nend','');
+t('x = "aaaaaaaaaa"\nrepeat 40\nx = x + x\nend',/too long/);t('l=[1]\nadd l, l\nsay len(l)','2');{const r=run('l=[1]\nadd l, l\nadd l, l\nsay l');r.length<9000?ok++:(bad++,console.log('list in itself',r.length))}
+{const l=[1];l.push(l,l);JSON.stringify(L.plain(l)).length<20000?ok++:(bad++,console.log('plain'))}
 for(const n in G){try{const p=L.compile(G[n]);console.log(n,G[n].split('\n').length-1,'lines',p.main.ops.length+Object.values(p.funcs).reduce((s,c)=>s+c.ops.length,0),'steps; knobs',p.knobs.map(k=>k.name).join());if(L.tidy(G[n])!==G[n]){bad++;console.log('tidy differs',n)}}catch(e){bad++;console.log('GAME',n,e.line,e.message)}}
 console.log(ok,'ok',bad,'bad');

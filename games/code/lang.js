@@ -402,8 +402,12 @@ function compile(src, known = {}) {
 }
 
 // ---------- the machine ----------
-const show = v => v === null || v === undefined ? 'nothing' : typeof v === 'number' ? String(Math.round(v * 1e4) / 1e4)
-  : Array.isArray(v) ? '[' + v.slice(0, 50).map(x => typeof x === 'string' ? `"${x}"` : show(x)).join(', ') + (v.length > 50 ? ', …' : '') + ']' : String(v);
+// lists can hold themselves, so writing one out stops after 400 items and 6 levels
+const show = (v, left = { n: 400 }, deep = 0) => v === null || v === undefined ? 'nothing' : typeof v === 'number' ? String(Math.round(v * 1e4) / 1e4)
+  : !Array.isArray(v) ? String(v) : deep > 5 || left.n <= 0 ? '[…]'
+  : '[' + v.slice(0, 50).map(x => { left.n--; return typeof x === 'string' ? `"${x}"` : show(x, left, deep + 1); }).join(', ') + (v.length > 50 ? ', …' : '') + ']';
+// a copy that is safe to keep: small, and never a list inside itself
+const plain = (v, left = { n: 5000 }, deep = 0) => Array.isArray(v) ? (deep > 5 ? [] : v.slice(0, Math.max(0, left.n)).map(x => { left.n--; return plain(x, left, deep + 1); })) : typeof v === 'string' ? v.slice(0, 5000) : v === undefined ? null : v;
 const kind = v => v === null || v === undefined ? 'nothing' : typeof v === 'number' ? 'a number' : typeof v === 'string' ? `the words "${v.slice(0, 20)}"` : typeof v === 'boolean' ? String(v) : 'a list';
 const truthy = v => !(v === false || v === null || v === undefined || v === 0 || v === '');
 const D = Math.PI / 180;
@@ -481,7 +485,7 @@ class Machine {
   }
   math(op, l, r) {
     if (op === '==') return l === r; if (op === '!=') return l !== r;
-    if (op === '+' && (typeof l === 'string' || typeof r === 'string')) return show(l) + show(r);
+    if (op === '+' && (typeof l === 'string' || typeof r === 'string')) { const t = show(l) + show(r); if (t.length > 100000) throw this.err('These words are too long (100,000 letters)'); return t; }
     if (typeof l !== 'number' || typeof r !== 'number') throw this.err(`"${op}" works on numbers, but got ${kind(typeof l !== 'number' ? l : r)}`);
     switch (op) {
       case '+': return l + r; case '-': return l - r; case '*': return l * r; case '^': return l ** r;
@@ -508,7 +512,7 @@ class Machine {
       case 'text': for (let i = 1; i < a.length; i++) N(i); a[0] = show(a[0]); break;
       case 'beep': case 'buzz': a.forEach((_, i) => N(i)); break;
       case 'color': case 'clear': if (a.length && typeof a[0] !== 'string') throw this.err(`"${w}" needs a colour, like ${w} red`); break;
-      case 'say': a = [a.map(show).join('')]; break;
+      case 'say': a = [a.map(x => show(x)).join('')]; break;
     }
     return this.host.word ? this.host.word(w, a) : undefined;
   }
@@ -531,6 +535,6 @@ function bytes(prog) {
   return [prog.main, ...Object.values(prog.funcs)].map(c => `${c.name}\n` + c.ops.map((o, i) => `${String(i).padStart(4)}  ${o.padEnd(8)} ${arg(o, c.args[i])}`.trimEnd()).join('\n')).join('\n\n');
 }
 
-const api = { compile, parse, tokenize, Machine, DrexError, WORDS: W, COLORS, BLOCKS, KEYWORDS, tidy, bytes, show, OPEN };
+const api = { plain, compile, parse, tokenize, Machine, DrexError, WORDS: W, COLORS, BLOCKS, KEYWORDS, tidy, bytes, show, OPEN };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DrexLang = api;
 })(typeof window !== 'undefined' ? window : globalThis);

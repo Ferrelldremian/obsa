@@ -15,8 +15,9 @@ const wide = matchMedia('(min-width:900px)');
 // ---------- sound ----------
 let ac = null;
 addEventListener('pointerdown', () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} }, true);
+let notes = 0; setInterval(() => { notes = 0; }, 100);
 function beep(hz, sec = 0.15) {
-  if (!ac || ac.state !== 'running') return;
+  if (!ac || ac.state !== 'running' || ++notes > 12) return;
   sec = Math.min(4, Math.max(0.02, sec)); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
   o.type = 'square'; o.frequency.value = Math.min(12000, Math.max(20, hz));
   g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.0008, t + sec);
@@ -46,8 +47,8 @@ function makeHost(getCtx, say, prog, clock, quiet) {
         case 'beep': return quiet ? undefined : beep(a[0], a[1]);
         case 'buzz': if (quiet) return; try { navigator.vibrate && navigator.vibrate(Math.min(2000, (a[0] || 0.1) * 1000)); } catch {} return;
         case 'say': return say(a[0]);
-        case 'save': { if (quiet) return; const k = `save.${prog()}.${L.show(a[0])}`; mem[k] = a[1]; store.set(k, a[1]); return; }
-        case 'load': { const k = `save.${prog()}.${L.show(a[0])}`; const v = store.get(k, mem[k]); return v === undefined ? (a.length > 1 ? a[1] : null) : v; }
+        case 'save': { if (quiet) return; const k = `save.${prog()}.${L.show(a[0]).slice(0, 60)}`; mem[k] = L.plain(a[1]); store.set(k, mem[k]); return; }
+        case 'load': { const k = `save.${prog()}.${L.show(a[0]).slice(0, 60)}`; const v = L.plain(store.get(k, mem[k]) ?? null) ?? undefined; return v === undefined ? (a.length > 1 ? a[1] : null) : v; }
       }
     },
   };
@@ -62,6 +63,7 @@ const playing = () => vm && vm.state !== 'done';
 const playSeen = () => tab === 'play';
 
 function run(show = true) {
+  $('from').hidden = true;
   files[file] = src.value; keep();
   let p; try { p = L.compile(src.value); } catch (e) { return trouble(e, true); }
   prog = p; running = file; mark(0); status('Ready to run');
@@ -101,7 +103,7 @@ function step() {
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(100, now - last); last = now;
-  if (playing() && playSeen() && !$('files').open) {
+  if (playing() && playSeen() && !$('files').open && !$('send').open) {
     lag += dt; let n = 0; // always 60 steps a second, also on 90 and 120 Hz phones
     while (lag >= 16.6 && n++ < 4 && playing() && vm.state === 'run') { lag -= 1000 / 60; step(); }
     if (n >= 4) lag = 0;
@@ -253,7 +255,67 @@ $('fclose').onclick = () => $('files').close();
 $('newf').onsubmit = e => { e.preventDefault(); const m = make($('fname').value); if (m) return void ($('dmsg').textContent = m); halt(); open(clean($('fname').value)); $('files').close(); go('code'); };
 $('ren').onclick = () => { const m = rename(file, $('fname').value); $('dmsg').textContent = m || `Renamed to ${file}`; list(); };
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }
+$('sendit').onclick = () => { files[file] = src.value; keep(); sendBox(file); };
 $('copycode').onclick = async () => { $('dmsg').textContent = await copy(files[file]) ? `Copied the code of ${file}` : "This app didn't allow copying. Select the text in Code instead"; };
+
+// ---------- sending a game to somebody ----------
+// A game travels as text: "play=halls" for a starter game nobody changed, or "g=" and the squeezed code.
+// It goes in the part of a link after the #, which never reaches a server, or inside the game's own picture when it's sent to a DREX contact (tools/code/README.md).
+const HOME = 'https://ferrelldremian.github.io/obsa/games/code.html', MAX = 64000;
+const TO = (new URLSearchParams(location.search).get('to') || '').slice(0, 40);   // opened from somebody's contact card
+const phone = (() => { try { return parent !== window && parent.location.origin === location.origin && !!parent.Phone; } catch { return false; } })();
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function drain(stream, most) { // reads at most this much, so a small file can't unfold into a giant one
+  const r = stream.getReader(), out = []; let n = 0;
+  for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > most) { r.cancel().catch(() => {}); throw new Error('too big'); } out.push(value); }
+  const all = new Uint8Array(n); let at = 0; for (const c of out) { all.set(c, at); at += c.length; } return all;
+}
+const through = (u, s) => new Blob([u]).stream().pipeThrough(s);
+async function pack(name, code) {
+  if (GAMES[name] === code) return 'play=' + name;
+  const u = new TextEncoder().encode(JSON.stringify({ n: name, c: code }));
+  try { return 'g=1' + b64(await drain(through(u, new CompressionStream('deflate-raw')), 4e6)); } catch { return 'g=0' + b64(u); }
+}
+async function unpack(t) {
+  const p = /^play=([a-z]{2,20})$/.exec(t); if (p && Object.hasOwn(GAMES, p[1])) return { n: p[1], c: GAMES[p[1]] };
+  const g = /^g=([01])([A-Za-z0-9_-]{4,200000})$/.exec(t); if (!g) throw new Error('not a game');
+  let u = un64(g[2]); if (g[1] === '1') u = await drain(through(u, new DecompressionStream('deflate-raw')), MAX * 4);
+  const o = JSON.parse(new TextDecoder().decode(u)); if (!o || typeof o.c !== 'string' || !o.c.trim() || o.c.length > MAX) throw new Error('not a game');
+  return { n: clean(String(o.n || '')) || 'game', c: o.c.replace(/\r/g, '') };
+}
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+async function picture(name, code, text) { // the game's picture, with the game in a "drCd" part that picture viewers skip
+  const png = new Uint8Array(await (await new Promise(r => snap(name, code).toBlob(r, 'image/png'))).arrayBuffer()), t = new TextEncoder().encode('drCd' + text), part = new Uint8Array(t.length + 8), v = new DataView(part.buffer);
+  let c = 0xffffffff; for (const b of t) c = CRC[(c ^ b) & 255] ^ (c >>> 8);
+  v.setUint32(0, t.length - 4); part.set(t, 4); v.setUint32(t.length + 4, (c ^ 0xffffffff) >>> 0);
+  return new Blob([png.subarray(0, png.length - 12), part, png.subarray(png.length - 12)], { type: 'image/png' });
+}
+let sending = null;
+async function sendBox(name) {
+  const code = files[name], d = $('send'); sending = null;
+  $('sh2').textContent = `Send ${name}`; $('smsg').textContent = ''; $('scon').hidden = !phone; $('scon').textContent = TO ? `Send to ${TO}` : 'Send to a DREX contact'; $('smore').hidden = !navigator.share || !!TO;
+  $('spic').getContext('2d').drawImage(snap(name, code), 0, 0); $('slink').value = ''; d.showModal(); document.activeElement.blur();
+  if (code.length > MAX) { $('smsg').textContent = 'This program is too long to send'; return; }
+  try { L.compile(code); } catch (e) { $('smsg').textContent = `It has a mistake on line ${e.line}, so it won't run for them yet`; }
+  const text = await pack(name, code); sending = { name, code, text }; $('slink').value = HOME + '#' + text;
+}
+$('scon').onclick = async () => { if (!sending) return; $('smsg').textContent = TO ? 'Sending…' : 'Pick who gets it'; const s = sending; parent.postMessage({ drexGame: { name: s.name, picture: await picture(s.name, s.code, s.text) } }, location.origin); };
+$('scopy').onclick = async () => { if (!sending) return; const l = $('slink'); if (await copy(l.value)) $('smsg').textContent = 'Link copied. Paste it to anyone, they can play without an account'; else { l.focus(); l.select(); $('smsg').textContent = 'Copying is blocked here. Hold the link above and copy it'; } };
+$('smore').onclick = async () => { if (!sending) return; try { await navigator.share({ title: `${sending.name}, a DREX Code game`, text: `Play my game "${sending.name}"`, url: $('slink').value }); } catch (e) { if (e.name !== 'AbortError') $('smsg').textContent = 'Sharing is blocked here. Copy the link instead'; } };
+$('sclose').onclick = () => $('send').close();
+addEventListener('message', e => { if (phone && e.source === parent && e.origin === location.origin && e.data && typeof e.data.drexGameSent === 'string') $('smsg').textContent = e.data.drexGameSent; });
+
+// a game that arrived: keep it under a free name, unless it's already here, then play it
+async function arrive() {
+  const t = location.hash.slice(1); if (!/^(g|play)=/.test(t)) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  let g; try { g = await unpack(t); } catch { go('play'); halt(); $('from').textContent = "This game didn't arrive whole. Ask them to send it again"; $('from').hidden = false; return; }
+  let n = names().find(k => k === g.n && files[k] === g.c) || names().find(k => files[k] === g.c), got = n;
+  if (!n) { n = g.n; for (let i = 2; Object.hasOwn(files, n); i++) n = g.n.slice(0, 20) + i; files[n] = g.c; keep(); }
+  halt(); open(n); run(); $('from').textContent = got && GAMES[n] === g.c ? `Somebody sent you ${n}` : got ? `You already have this one: ${n}` : `Somebody sent you ${n}. It's saved in your Games`; $('from').hidden = false;
+}
+addEventListener('hashchange', arrive);
 
 // ---------- shell ----------
 const log = $('log'), hist = []; let hi = 0, held2 = [], shCv = null, shCx = null, prevCv = null, shStart = Date.now(), shWait = 0;
@@ -346,13 +408,14 @@ function snap(name, code) { // plays the program for a moment, out of sight, and
   return c;
 }
 function shelf() {
+  $('pick').hidden = !TO; $('pick').textContent = TO ? `Pick a game to send to ${TO}` : '';
   const order = [...Object.keys(SHELF).filter(n => Object.hasOwn(files, n)), ...names().filter(n => !SHELF[n]).reverse()].sort((a, b) => !!SHELF[a] - !!SHELF[b]);
   const card = (n, text, pic, f) => { const b = document.createElement('button'), t = document.createElement('b'), s = document.createElement('span'); b.className = 'card'; t.textContent = n; s.textContent = text; b.append(pic, t, s); b.onclick = f; return b; };
   queue = [];
   const cards = order.map(n => {
     const code = files[n], old = shots.get(n), pic = document.createElement('canvas'); pic.width = pic.height = 320;
     if (old) pic.getContext('2d').drawImage(old.c, 0, 0); if (!old || old.code !== code) queue.push([n, code, pic]);
-    return card(n, SHELF[n] ? SHELF[n][0] : 'Made by you', pic, () => { open(n); run(); });
+    return card(n, SHELF[n] ? SHELF[n][0] : 'Yours to change', pic, () => { if (TO) return sendBox(n); open(n); run(); });
   });
   const plus = document.createElement('div'); plus.className = 'plus'; plus.innerHTML = '<svg viewBox="0 0 10 10"><path d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg>';
   cards.push(card('Make your own', 'Start from a small program', plus, () => { let i = 1; while (Object.hasOwn(files, 'mygame' + i)) i++; make('mygame' + i); halt(); open('mygame' + i); go('code'); if (wide.matches) run(); }));
@@ -384,11 +447,11 @@ function boot(d) {
   store.set('seen', Object.keys(GAMES));
   file = d.file || store.get('file', 'traffic'); if (!Object.hasOwn(files, file)) file = names()[0];
   open(file); put('This is the shell. Type a line and it runs at once. Try: ball 50, 50, 20'); put('Type "help" for the commands.');
-  run(false); go(d.tab || 'shelf');
+  run(false); go(d.tab || 'shelf'); arrive();
   requestAnimationFrame(t => { last = t; loop(t); });
 }
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ files, file, tab }));
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
-window.drexCode = { get vm() { return vm; }, get prog() { return prog; }, step, input, held, run, open, snap, L };
+window.drexCode = { get vm() { return vm; }, get prog() { return prog; }, step, input, held, run, open, snap, pack, unpack, picture, get files() { return files; }, L };
 }
