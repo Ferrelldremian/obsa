@@ -1364,7 +1364,18 @@ const Phone = (() => {
   const isNew = g => !!g.at && Date.now() - Date.parse(g.at) < 14 * 864e5, src = g => g.f || `games/${g.id}.html`;
   // the games you opened last, newest first (their names), for "Keep playing"
   const recent = n => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-recent") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (n) { l = [n, ...l.filter(x => x !== n)].slice(0, 8); try { localStorage.setItem("drex-recent", JSON.stringify(l)); } catch (e) {} } return l; };
-  const FILTERS = [["All"], ["New", g => isNew(g)], ["Cars", /cars|race|drift/], ["Story and action", /story|shooter|dungeon|robots/], ["With friends", /friends|online|bluff/], ["Cards", /card/], ["Quick", /quick/], ["Uses your phone", /phone|camera|sensor/], ["Casino", /casino/], ["OG", /\bog\b/]];
+  // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
+  const SHELVES = [
+    ["Together", "camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
+    ["Cars", "street touge getaway halfcar king rally carday gap runner", ""],
+    ["Adventure", "nightguard headwind skyhook spell bosses planet magnet vaultbreakers", "solo"],
+    ["Camera and phone", "other bodyball window trick hands barcode go compass", ""],
+    ["Quick", "crewofme zoom vault stack flappy blocks mines dig", ""],
+    ["Make and listen", "code pads phonk capsule wrapped", ""],
+    ["In one room", "guess line table screen dice radio xray placemap chat", "group"],
+    ["2 players", "", "duos"], ["Cards", "wolfx duel flip", "cards"], ["Casino", "", "casino"], ["My own games", "roblox", ""], ["OG", "", "og"],
+  ].map(([n, ids, def]) => ({ n, ids: ids.split(" ").filter(Boolean), def }));
+  const pins = id => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-pins") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (id) { l = l.includes(id) ? l.filter(x => x !== id) : [id, ...l].slice(0, 9); try { localStorage.setItem("drex-pins", JSON.stringify(l)); } catch (e) {} } return l; };
   let arcF = "All", arcS = "";   // stays while DREX is open, so Back brings you to the same list
   function arcade(same) {
     const best = id => { try { return +(localStorage.getItem("drex-arcade-" + id) || 0); } catch (e) { return 0; } }, note = g => { const b = best(g.id); return b && !g.nb ? (g.s ? g.s(b) : "BEST " + b.toLocaleString("en")) : isNew(g) ? "NEW" : "SOLO"; };
@@ -1372,20 +1383,32 @@ const Phone = (() => {
     const X = [{ id: "wolfx", name: "Werewolf X", c: "#ef4444", d: "Online card game with your skins. Wins pay CC.", tag: "ONLINE", k: "card friends online", open: () => { recent("Werewolf X"); wolfM(); } }, { id: "duel", name: "Skin Duel", c: "#dc2626", d: "1v1: put up a skin, best of 3, winner takes both.", tag: "1V1", k: "card friends", open: go({ name: "Skin Duel" }, "games/duel.html") }, { id: "flip", name: "Card Flip", c: "#a855f7", d: "Flip skins into new ones and find wild cards.", tag: "SKINS", k: "card", open: go({ name: "Card Flip" }, "games/flip.html") }];
     const own = { id: "roblox", img: "pics/games/vb-key.webp", name: "Roblox and Unreal", c: "#4338ca", d: "All of DREX's own games, with characters and codes.", tag: RBX.length + 1 + " GAMES", k: "roblox unreal " + RBX.map(g => g.name).join(" "), open: () => { appColors(APPS.find(a => a.id === "roblox")); robloxApp(); } };
     const L = { cards: mk(CARDS, "card friends online", () => "ONLINE"), group: mk(GROUP, "friends", g => g.tag), solo: mk(GAMES, "solo", note, 1).concat({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic", tag: "DREX", k: "cars race quick friends online", open: go({ name: "Gap Runner" }, "game.html") }), casino: mk(CASINO, "casino", () => "CC"), duos: mk(DUOS, "friends 2 players quick", g => g.tag), og: OG.map(g => mk([g], g.nb ? "og old classic friends 2 players quick" : "og old classic quick", g.nb ? g => g.tag : g => best(g.id) ? note(g) : "OG", 1)[0]) };
-    const ALL = [...X, own, ...L.solo, ...L.group, ...L.cards, ...L.duos, ...L.casino, ...L.og], card = (g, wide) => `<button class="arcg pic${wide ? " wide" : ""}" data-n="${esc(g.name)}" style="--g:${g.c}"><img src="${g.img || `games/covers/${g.id}.webp`}" alt="" loading="lazy" width="480" height="300"><b>${esc(g.name)}</b><small>${esc(g.d)}</small><i${/^NEW/.test(g.tag) ? ' class="new"' : ""}>${g.tag}</i></button>`;
-    const sec = (t, l, wide) => l.length ? `<h3 class="arch">${t}</h3><div class="arcgrid${wide ? " one" : ""}">${l.map(g => card(g, wide)).join("")}</div>` : "", low = t => String(t).toLowerCase();
-    const s = screen("Games", `<div class="arcwrap"><input class="arcs" id="arcS" type="search" placeholder="Search ${ALL.length} games" aria-label="Search games" autocomplete="off" value="${esc(arcS)}"><div class="lbchips arcf">${FILTERS.map(([n]) => `<button data-f="${n}">${n}</button>`).join("")}</div><div class="arctop"><button class="arclb" id="arcLb">Leaderboards</button><button class="arclb" id="arcQ">Missions</button></div><div id="arcB"></div></div>`, "arcade", same, () => arcade(true));
-    const box = s.querySelector("#arcB"), draw = () => {
-      s.querySelectorAll(".arcf button").forEach(b => b.classList.toggle("on", !arcS && b.dataset.f === arcF)); s.querySelector(".arctop").hidden = !!arcS || arcF !== "All";
-      if (arcS || arcF !== "All") { const q = low(arcS).split(/\s+/).filter(Boolean), t = (FILTERS.find(f => f[0] === arcF) || [])[1], rate = g => q.reduce((n, w) => n + (low(g.name).startsWith(w) ? 4 : 0) + (new RegExp("\\b" + w.replace(/\W/g, "") + "s?\\b").test(low(g.name + " " + g.d + " " + g.k)) ? 5 : 0) + (low(g.name).includes(w) ? 2 : 0), 0), hit = ALL.filter(g => arcS ? q.every(w => low(g.name + " " + g.d + " " + g.k).includes(w)) : typeof t === "function" ? t(g) : t.test(g.k)); if (arcS) hit.sort((x, y) => rate(y) - rate(x));
-        box.innerHTML = sec(arcS ? hit.length + (hit.length === 1 ? " game" : " games") : arcF, hit) || `<div class="note big">No game called that. Try a shorter word, like "car".</div>`; }
-      else { const r = recent().map(n => ALL.find(g => g.name === n)).filter(Boolean).slice(0, 4); box.innerHTML = (r.length ? `<h3 class="arch">Keep playing</h3><div class="arcrow">${r.map(g => card(g)).join("")}</div>` : "") + sec("Solo", L.solo) + sec("With friends", L.group) + sec("My own games", [own], 1) + sec("Werewolf X", X, 1) + sec("Card games · online or bots", L.cards) + sec("2 players", L.duos) + sec("Casino · pretend CC", L.casino) + sec("OG · the first games", L.og); }
-    }; draw();
-    box.onclick = e => { const b = e.target.closest(".arcg"), g = b && ALL.find(x => x.name === b.dataset.n); if (g) { beep(820, .05); g.open(); } };
+    const ALL = [...X, own, ...L.solo, ...L.group, ...L.cards, ...L.duos, ...L.casino, ...L.og], low = t => String(t).toLowerCase(), byId = id => ALL.find(g => g.id === id);
+    // each game on its shelf. A game may be named on two (Half a Car is a car game too), the rest go where their list belongs
+    const named = new Set(SHELVES.flatMap(q => q.ids)), shelf = q => q.ids.map(byId).filter(Boolean).concat((L[q.def] || []).filter(g => !named.has(g.id)).sort((a, b) => (b.at || "").localeCompare(a.at || "")));
+    const fresh = ALL.filter(g => isNew(g)).sort((a, b) => b.at.localeCompare(a.at));
+    // what stands under the name: your best, or for how many people it is
+    const sub = g => { const t = String(g.tag || "").replace(/^NEW( · )?/, ""), v = !t || t === "SOLO" ? (/friends|online|coop/.test(g.k) ? "1 or more" : "1 player") : t; return /^[A-Z0-9 -]+$/.test(v) && !/^(CC|1V1|OG|DREX)$/.test(v) ? v[0] + v.slice(1).toLowerCase() : v; };
+    const card = g => `<button class="arcg gt" data-n="${esc(g.name)}" style="--g:${g.c}"><span class="ph"><img src="${g.img || `games/covers/${g.id}.webp`}" alt="" loading="lazy" width="480" height="300">${g.at && Date.now() - Date.parse(g.at) < 3 * 864e5 ? '<i class="new">New</i>' : ""}</span><b>${esc(g.name)}</b><small>${esc(sub(g))}</small></button>`;
+    const sec = (t, l, all) => l.length ? `<div class="arch2"><h3>${t}</h3>${all ? `<button data-f="${t}">All ${all}</button>` : ""}</div><div class="arcgrid three">${l.map(card).join("")}</div>` : "";
+    const s = screen("Games", `<div class="arcwrap"><div class="arcbar"><input class="arcs" id="arcS" type="search" placeholder="Search ${ALL.length} games" aria-label="Search games" autocomplete="off" value="${esc(arcS)}"><div class="lbchips arcf">${["All", "New", ...SHELVES.map(q => q.n)].map(n => `<button data-f="${n}">${n}</button>`).join("")}</div></div><div class="arctop three"><button id="arcR">Surprise me</button><button id="arcLb">Best scores</button><button id="arcQ">Missions</button></div><div id="arcB"></div></div>`, "arcade", same, () => arcade(true));
+    const box = s.querySelector("#arcB"), wrap = s, draw = () => {
+      if (arcF !== "All" && arcF !== "New" && !SHELVES.some(q => q.n === arcF)) arcF = "All"; s.querySelectorAll(".arcf button").forEach(b => b.classList.toggle("on", !arcS && b.dataset.f === arcF)); s.querySelector(".arctop").hidden = !!arcS || arcF !== "All";
+      if (arcS) { const q = low(arcS).split(/\s+/).filter(Boolean), rate = g => q.reduce((n, w) => n + (low(g.name).startsWith(w) ? 4 : 0) + (new RegExp("\\b" + w.replace(/\W/g, "") + "s?\\b").test(low(g.name + " " + g.d + " " + g.k)) ? 5 : 0) + (low(g.name).includes(w) ? 2 : 0), 0), hit = ALL.filter(g => q.every(w => low(g.name + " " + g.d + " " + g.k).includes(w))).sort((x, y) => rate(y) - rate(x));
+        box.innerHTML = sec(hit.length + (hit.length === 1 ? " game" : " games"), hit) || `<div class="note big">No game called that. Try a shorter word, like "car".</div>`; }
+      else if (arcF !== "All") box.innerHTML = sec(arcF, arcF === "New" ? fresh : shelf(SHELVES.find(q => q.n === arcF)));
+      else { const p = pins().map(byId).filter(Boolean), r = recent().map(n => ALL.find(g => g.name === n)).filter(g => g && !p.includes(g)).slice(0, 3); box.innerHTML = sec("Pinned", p) + sec("Keep playing", r) + sec("New", fresh.slice(0, 6), fresh.length > 6 ? fresh.length : 0) + SHELVES.map(q => { const l = shelf(q); return sec(q.n, l.slice(0, 6), l.length > 6 ? l.length : 0); }).join("") + `<p class="arcnote">Hold a game to pin it or see what it is.</p>`; }
+    }, only = f => { beep(700, .03); arcS = s.querySelector("#arcS").value = ""; arcF = f; draw(); wrap.scrollTop = 0; const on = s.querySelector(".arcf .on"); if (on) on.scrollIntoView({ inline: "center", block: "nearest" }); }; draw();
+    // hold a game: what it is, pin it, see the scores
+    const info = g => { const old = s.querySelector(".arcinfo"); old && old.remove(); const e = document.createElement("div"), on = pins().includes(g.id), board = BOARD.some(b => b.id === g.id); e.className = "arcinfo"; e.innerHTML = `<div role="dialog" aria-label="${esc(g.name)}"><img src="${g.img || `games/covers/${g.id}.webp`}" alt=""><h3>${esc(g.name)}</h3><p>${esc(g.d)}</p><small>${esc(sub(g))}</small><button class="a" data-a="play">Play</button><div><button data-a="pin">${on ? "Unpin" : "Pin to the top"}</button>${board ? '<button data-a="lb">Best scores</button>' : ""}</div></div>`; s.append(e); beep(620, .05); e.onclick = x => { const a = x.target.closest("[data-a]"); if (!a && x.target !== e) return; e.remove(); if (!a) return; beep(820, .05); if (a.dataset.a === "play") g.open(); if (a.dataset.a === "pin") { pins(g.id); draw(); } if (a.dataset.a === "lb") leaderboard(g.id); }; };
+    let hold = 0, held = false; const find = e => { const b = e.target.closest(".arcg"); return b && ALL.find(x => x.name === b.dataset.n); }, stop = () => clearTimeout(hold); box.addEventListener("pointerdown", e => { const g = find(e); held = false; stop(); if (g) hold = setTimeout(() => { held = true; info(g); }, 480); }); for (const n of ["pointerup", "pointercancel", "pointerleave"]) box.addEventListener(n, stop); let py = 0; box.addEventListener("pointerdown", e => { py = e.clientY; }); box.addEventListener("pointermove", e => { if (Math.abs(e.clientY - py) > 9) stop(); }); box.addEventListener("contextmenu", e => { const g = find(e); if (g) { e.preventDefault(); if (!s.querySelector(".arcinfo")) { stop(); held = true; info(g); } } });
+    box.onclick = e => { const f = e.target.closest("[data-f]"); if (f) return only(f.dataset.f); if (held) { held = false; return; } const g = find(e); if (g) { beep(820, .05); g.open(); } };
     s.querySelector("#arcS").oninput = e => { arcS = e.target.value.trim(); draw(); };
-    s.querySelectorAll(".arcf button").forEach(b => b.onclick = () => { beep(700, .03); arcS = s.querySelector("#arcS").value = ""; arcF = b.dataset.f; draw(); });
+    s.querySelectorAll(".arcf button").forEach(b => b.onclick = () => only(b.dataset.f));
     s.querySelector("#arcQ").onclick = () => { beep(820, .05); frame("Missions", "games/missions.html"); };
     s.querySelector("#arcLb").onclick = () => { beep(820, .05); leaderboard(BOARD[0].id); };
+    // any game you haven't opened lately
+    s.querySelector("#arcR").onclick = () => { const r = recent(), l = ALL.filter(g => !r.includes(g.name) && !/casino|skins/i.test(g.k + g.tag) && g.id !== "roblox" && g.id !== "chat"); info(l[Math.floor(Math.random() * l.length)]); };
     const on = s.querySelector(".arcf .on"); if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
   }
   // ---------- Leaderboards: everyone's best score in each 1-player game ----------
@@ -1529,7 +1552,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 181;
+  const APP_V = 182;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
