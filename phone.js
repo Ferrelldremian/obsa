@@ -1267,6 +1267,7 @@ const Phone = (() => {
   // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
+    { id: "tower", name: "DREX Tower", c: "#f5b82e", d: "Every floor is a tiny game, and every floor is faster. Alone or against friends", at: "2026-12-30", k: "wario quick mini games race climb floor online multiplayer", s: b => "FLOOR " + b },
     { id: "crewofme", name: "Crew of Me", c: "#2340c8", d: "Rob a vault in 20 seconds, helped by copies of yourself", at: "2026-12-29", k: "quick puzzle brain heist time", s: b => b + " / 48 ★" },
     { id: "nightguard", name: "Night Guard", c: "#0f1a24", d: "3D! Alone in the mall at night. Spot what has changed before morning", at: "2026-12-29", k: "horror story tamarind mall puzzle", s: b => b + " / 40 FOUND" },
     { id: "other", name: "The Other You", c: "#3b4a47", d: "A mirror that slowly stops copying you. Creepy", at: "2026-12-29", nb: 1, k: "phone camera story horror" },
@@ -1309,6 +1310,8 @@ const Phone = (() => {
   // group games: rooms for up to 8, online or over Bluetooth in the DREX Nearby Android app
   const GROUP = [
     { id: "camera9", name: "Camera 9", c: "#1b1430", d: "3D! One sneaks in, the other watches the cameras and opens the doors", tag: "2 PLAYERS", at: "2026-12-29", k: "coop teamwork heist online multiplayer two" },
+    { id: "klu", name: "KL Underground", c: "#04553a", d: "3D! The real streets of KL at night. Jobs, races, police and your own garage, alone or with friends", tag: "1-6 PLAYERS", at: "2026-12-30", k: "gta open world kuala lumpur klcc bukit bintang cars police driving multiplayer online real map", s: b => "RM " + b.toLocaleString("en") },
+    { id: "years", name: "100 Years Apart", c: "#1f5a55", d: "Same house. One of you is in 1926, the other in 2026", tag: "2 PLAYERS", at: "2026-12-30", k: "coop teamwork puzzle time escape room story online multiplayer two", s: b => b + (b > 1 ? " HOUSES SAVED" : " HOUSE SAVED") },
     { id: "halfcar", name: "Half a Car", c: "#f2542d", d: "3D! One steers, one has the pedals, and there's a bomb on board", tag: "2-4 PLAYERS", at: "2026-12-29", k: "cars coop teamwork online multiplayer two" },
     { id: "dare", name: "Photo Dare", c: "#e0482a", d: "Everyone gets the same dare. Send your photo to see the others", tag: "1-8 PLAYERS", at: "2026-12-28", k: "phone camera friends" },
     { id: "paper", name: "Paper Racers", c: "#1f3fa8", d: "Draw a car, its weapons and shots. Race it, wreck it, keep it in your garage", tag: "1-6 PLAYERS", at: "2026-12-28", k: "cars race draw" },
@@ -1367,7 +1370,7 @@ const Phone = (() => {
   // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
   const SHELVES = [
     ["Together", "camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
-    ["Cars", "street touge getaway halfcar king rally carday gap runner", ""],
+    ["Cars", "klu street touge getaway halfcar king rally carday gap runner", ""],
     ["Adventure", "nightguard headwind skyhook spell bosses planet magnet vaultbreakers", "solo"],
     ["Camera and phone", "other bodyball window trick hands barcode go compass", ""],
     ["Quick", "crewofme zoom vault stack flappy blocks mines dig", ""],
@@ -1552,7 +1555,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 182;
+  const APP_V = 183;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

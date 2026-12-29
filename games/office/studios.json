@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T22:57",
+ "at": "2026-12-30T01:25",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -1250,6 +1250,65 @@
    "repo": "app"
   },
   {
+   "id": "tower",
+   "wing": "D",
+   "name": "DREX Tower",
+   "color": "#f5b82e",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T01:25",
+   "did": "New in the app (v183): 14 tiny games, one on every floor, faster as you climb. Up to 6 race the same floors.",
+   "next": "More tiny games from the app.",
+   "you": "Climb and say which floor feels unfair.",
+   "url": "https://ferrelldremian.github.io/obsa/games/tower.html",
+   "pics": [
+    "../games/covers/tower.webp"
+   ],
+   "kind": "DREX app",
+   "about": "Every floor is a tiny game, and every floor is faster.",
+   "repo": "app"
+  },
+  {
+   "id": "years",
+   "wing": "D",
+   "name": "100 Years Apart",
+   "color": "#1f5a55",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T01:25",
+   "did": "New in the app (v183): one player in 1926, one in 2026, six rooms that change every time.",
+   "next": "Play it with a friend on two real phones.",
+   "you": "Play it once with a friend, without showing each other the screen.",
+   "url": "https://ferrelldremian.github.io/obsa/games/years.html",
+   "pics": [
+    "../games/covers/years.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Two players, one house, 1926 and 2026.",
+   "repo": "app"
+  },
+  {
+   "id": "klu",
+   "wing": "D",
+   "name": "KL Underground",
+   "color": "#04553a",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T01:25",
+   "did": "New in the app (v183): drive the real streets of KL at night. Jobs, races, police, 27 cars to buy and friends in the same city.",
+   "next": "Try the steering and the police on a real phone.",
+   "you": "Do five jobs and say if the money comes too fast or too slow.",
+   "url": "https://ferrelldremian.github.io/obsa/games/klu.html",
+   "pics": [
+    "../games/covers/klu.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Kuala Lumpur's real streets at night: jobs, races, police and a garage.",
+   "repo": "app"
+  },
+  {
    "id": "survive",
    "wing": "D",
    "name": "Compass Survival",
@@ -1391,6 +1450,21 @@
   }
  ],
  "log": [
+  [
+   "2026-12-30T01:25",
+   "tower",
+   "DREX Tower: a tiny game on every floor"
+  ],
+  [
+   "2026-12-30T01:25",
+   "years",
+   "100 Years Apart: one house, two players, two times"
+  ],
+  [
+   "2026-12-30T01:25",
+   "klu",
+   "KL Underground: the real streets of KL at night"
+  ],
   [
    "2026-12-29T22:57",
    "camera9",
