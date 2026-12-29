@@ -1,14 +1,6 @@
 {
- "at": 1798432649930,
+ "at": 1798519070433,
  "ideas": [
-  {
-   "id": "dig-cavein",
-   "game": "Dig to the Vault",
-   "title": "Cave-ins",
-   "say": "The ground shakes, the server gets a warning, and rocks seal off part of the mine. A trapped miner is down there, and whoever digs him out first gets paid.",
-   "job": "Add a cave-in event to Dig to the Vault every 10 to 15 minutes: a rumble and a warning, rocks refill part of the mine without trapping players inside blocks, and a trapped miner NPC to dig out within 90 seconds. Everyone who helped gets gold that scales with their prestige",
-   "kind": "game"
-  },
   {
    "id": "dig-race",
    "game": "Dig to the Vault",
@@ -95,6 +87,14 @@
    "title": "Build the dinosaur",
    "say": "Giant bones are buried in the mine. Everyone on the server digs them up and builds one huge dinosaur on the surface, and when it's finished, it wakes up.",
    "job": "Add a shared dinosaur skeleton to Dig to the Vault: hide 8 big bones at different depths in each mine reset, at least 3 of them above 60 metres so new players can help. Digging one up pays the finder and adds that bone to a skeleton on a stand near the mine, with a counter everyone can see. Progress carries over mine resets on that server. When it is complete, the dinosaur wakes up, walks around the surface for 2 minutes, and everyone who found a bone gets gold that scales with their prestige. It must be possible alone, stay smooth on phones, and never block the shop or the mine",
+   "kind": "game"
+  },
+  {
+   "id": "bt-drop",
+   "game": "Battles",
+   "title": "Supply drop",
+   "say": "Halfway through a match, a glowing crate floats down on a parachute. Everyone sees where it lands, and whoever holds on to it for three seconds gets a super weapon.",
+   "job": "Add a supply drop to Battles: once per match, about halfway through, announce it in the battle feed and float a crate down on a parachute to a safe open spot of the current arena, with a light beam everyone can see. A player who stands next to it for 3 seconds without taking damage opens it, and gets a charged version of their current weapon for 20 seconds (faster shots, more damage and a glow), then goes back to normal. Use it in Free For All, Team Deathmatch, King of the Hill, Juggernaut and the three bot modes, but not in Gun Game, Infection or Traitor. Computer fighters can't open it, it must work with one player, and it is removed when the match ends",
    "kind": "game"
   }
  ]

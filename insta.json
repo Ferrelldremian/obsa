@@ -1,5 +1,5 @@
 {
- "at": 1798469552015,
+ "at": 1798519070433,
  "accounts": [
   {
    "name": "vaultbreakersroblox",
@@ -379,7 +379,7 @@
      "hook": "someone had to stay behind and hold the lever",
      "reel": true,
      "at": 1798432380000,
-     "views": 176,
+     "views": 177,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhepsIIBG7X/"
@@ -397,7 +397,7 @@
      "hook": "one more chest",
      "reel": true,
      "at": 1798457559000,
-     "views": 143,
+     "views": 147,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhfZv_WvM_N/"
@@ -406,13 +406,22 @@
      "hook": "the giant is waking up, bush or run",
      "reel": true,
      "at": 1798465210000,
-     "views": 118,
+     "views": 127,
      "likes": 2,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhfoW-TBBe_/"
+    },
+    {
+     "hook": "never dig straight down, so I did",
+     "reel": true,
+     "at": 1798517555000,
+     "views": 0,
+     "likes": 0,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhhMLjpFhOO/"
     }
    ],
-   "media": 45,
+   "media": 46,
    "daily": [
     {
      "d": "2026-11-26",
@@ -573,6 +582,11 @@
      "d": "2026-12-27",
      "v": 607,
      "l": 7
+    },
+    {
+     "d": "2026-12-28",
+     "v": 441,
+     "l": 8
     }
    ]
   },
@@ -603,7 +617,7 @@
      "hook": "don't blink",
      "reel": true,
      "at": 1797673526000,
-     "views": 483,
+     "views": 487,
      "likes": 5,
      "comments": 1,
      "url": "https://www.instagram.com/reel/DhICVGozjpF/"
@@ -909,7 +923,7 @@
      "hook": "count the close ones",
      "reel": true,
      "at": 1798433190000,
-     "views": 1442,
+     "views": 1449,
      "likes": 5,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DherRKHOpU0/"
@@ -918,13 +932,22 @@
      "hook": "evo or supra",
      "reel": true,
      "at": 1798451081000,
-     "views": 156,
+     "views": 159,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhfNY_7h7b1/"
+    },
+    {
+     "hook": "wait for the double gap",
+     "reel": true,
+     "at": 1798508805000,
+     "views": 1209,
+     "likes": 5,
+     "comments": 1,
+     "url": "https://www.instagram.com/reel/Dhg7g_aiEs4/"
     }
    ],
-   "media": 44,
+   "media": 45,
    "daily": [
     {
      "d": "2026-11-26",
@@ -1083,8 +1106,13 @@
     },
     {
      "d": "2026-12-27",
-     "v": 2088,
+     "v": 2089,
      "l": 8
+    },
+    {
+     "d": "2026-12-28",
+     "v": 1275,
+     "l": 6
     }
    ]
   }
