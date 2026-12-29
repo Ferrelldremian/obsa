@@ -1210,6 +1210,26 @@
    "repo": "app"
   },
   {
+   "id": "livewire",
+   "wing": "D",
+   "name": "Live Wire",
+   "color": "#0a6f8f",
+   "state": "public",
+   "crew": "The Reel games chat",
+   "at": "2026-12-30T00:42",
+   "did": "New in the app (v183): pull wires of light out of the air with your real hands. Blackout, eight songs at three levels, and free play with a loop.",
+   "next": "Test pinching and flicking on a real phone.",
+   "you": "Play it with your hands and film a song. Say if pinches or flicks get missed.",
+   "url": "https://ferrelldremian.github.io/obsa/games/livewire.html",
+   "pics": [
+    "../games/covers/livewire.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "A harp of light that you pull out of the air.",
+   "repo": "app"
+  },
+  {
    "id": "crewofme",
    "wing": "D",
    "name": "Crew of Me",
@@ -1257,7 +1277,7 @@
    "state": "public",
    "crew": "The app games chat",
    "at": "2026-12-30T01:25",
-   "did": "New in the app (v183): 14 tiny games, one on every floor, faster as you climb. Up to 6 race the same floors.",
+   "did": "New in the app (v184): 14 tiny games, one on every floor, faster as you climb. Up to 6 race the same floors.",
    "next": "More tiny games from the app.",
    "you": "Climb and say which floor feels unfair.",
    "url": "https://ferrelldremian.github.io/obsa/games/tower.html",
@@ -1276,7 +1296,7 @@
    "state": "public",
    "crew": "The app games chat",
    "at": "2026-12-30T01:25",
-   "did": "New in the app (v183): one player in 1926, one in 2026, six rooms that change every time.",
+   "did": "New in the app (v184): one player in 1926, one in 2026, six rooms that change every time.",
    "next": "Play it with a friend on two real phones.",
    "you": "Play it once with a friend, without showing each other the screen.",
    "url": "https://ferrelldremian.github.io/obsa/games/years.html",
@@ -1296,7 +1316,7 @@
    "state": "public",
    "crew": "The app games chat",
    "at": "2026-12-30T01:25",
-   "did": "New in the app (v183): drive the real streets of KL at night. Jobs, races, police, 27 cars to buy and friends in the same city.",
+   "did": "New in the app (v184): drive the real streets of KL at night. Jobs, races, police, 27 cars to buy and friends in the same city.",
    "next": "Try the steering and the police on a real phone.",
    "you": "Do five jobs and say if the money comes too fast or too slow.",
    "url": "https://ferrelldremian.github.io/obsa/games/klu.html",
@@ -1464,6 +1484,11 @@
    "2026-12-30T01:25",
    "klu",
    "KL Underground: the real streets of KL at night"
+  ],
+  [
+   "2026-12-30T00:42",
+   "livewire",
+   "Live Wire: pull wires of light out of the air and play them"
   ],
   [
    "2026-12-29T22:57",
