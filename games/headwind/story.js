@@ -123,7 +123,7 @@ function planeAt(x, y, z) {
 }
 
 // ---------- sky dive ----------
-const label = (j, d) => { for (const [k, t] of [['jump', j], ['dash', d]]) { const b = document.querySelector(`#pad [data-b=${k}]`); if (!b) continue; b.dataset.h ??= b.innerHTML; b.innerHTML = t || b.dataset.h; } }, unfall = () => { document.body.classList.remove('falling'); label(); };
+export const label = (j, d) => { for (const [k, t] of [['jump', j], ['dash', d]]) { const b = document.querySelector(`#pad [data-b=${k}]`); if (!b) continue; b.dataset.h ??= b.innerHTML; b.innerHTML = t || b.dataset.h; } }, unfall = () => { document.body.classList.remove('falling'); label(); };
 export class Fall {
   constructor(o) { // o: y landing height, area {x0,x1,z0,z1}, fog [high, low], land()
     Object.assign(this, o); const p = P(); this.top = p.pos.y; this.t = 0; this.v = 12; this.flak = 1.5; this.fog0 = scene.fog.density; p.fall = this; document.body.classList.add('falling'); label('Brake', 'Dive'); p.ground = false; p.seat = null; p.yaw = p.face = 0; p.pitch = -.8; p.camP = null; this.rings = []; this.shells = []; this.clouds = [];

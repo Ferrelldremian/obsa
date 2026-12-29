@@ -3,6 +3,7 @@ import * as eng from './engine.js';
 import { THREE, fx, warm, adaptReset, v3, U, scene, camera, composer, renderer, grade, quality, resize, adapt, followSun, wind, clamp, rnd, pick, damp, angDiff, sparks, burst, puff, boom, tracer, ring, flash, updateFx, clearFx, audio, touch } from './engine.js';
 import { LOOKS, dress, makeFighter, poseFighter, makeGun, makeBlade, makeGunship, Cape, GUNCOL, KINDS } from './models.js';
 import { rooftops, plains, train, storm } from './maps.js';
+import { HEIST } from './heist.js';
 import { G, kick, groundAt, rayWorld, rayMachines, rayFoes, moveBody, reflect, missile, clearShots, updateShots, threat, Fighter, Drone, Kestrel, Mech, Gunship, Carrier, Ally } from './actors.js';
 import { wastes, World, Crawler, CHAPTERS, MAIN, PAINT, wasteH, toW } from './raid.js';
 import { net } from './net.js';
@@ -63,7 +64,7 @@ const waste = (o, start) => ({ map: () => wastes(seed), par: 400, cam: [15, -2.6
     if (menu) { const f = save.fit, y = Math.PI * .72; s.show = new Crawler({ kind: f.kind, gun: f.gun, paint: PAINT[f.paint], x: 1, z: -88, yaw: y, team: 1 }); s.show.aim.set(.3, .12, .9).normalize(); return; }
     const w = s.w = new World({ ally: !!save.flags?.kestrel, mode: o.mode || 'story', fit: save.fit, seed, coop, say, banner, obj, win, lose }); start(w); w.stat = o.id; if (w.king) s.boss = w.king;
   } });
-let seed = 77, coop = true, hostH = null;
+let seed = 77, coop = true, hostH = null; STORYLINES.heist = HEIST;
 const MISSIONS = [
   waste({ id: 'engine', name: 'The vault job', par: 120, place: 'The Glass Waste', goal: 'Leap onto a walking vault, pull the key from its reactor, and get off before it blows.' }, w => CHAPTERS.engine.start(w)),
   { id: 'roof', name: 'The last roof', place: 'Sector 9, night rain', goal: 'Meet the engineers on a roof in Sector 9 and hand over the wind key. It should be simple.', map: rooftops, par: 260, cam: roofCam, init(s, menu) { if (!menu) STORYLINES.roof.init(s, start('roof')); }, tick(s, dt) { STORYLINES.roof.tick(s, dt); } },
@@ -90,6 +91,7 @@ const MISSIONS = [
   waste({ id: 'king', name: 'The Salt King', place: 'The Glass Waste', goal: 'His palace walks on six legs behind a shield. Board it, cut the shield and end this.' }, w => CHAPTERS.king.start(w)),
   waste({ id: 'raid', mode: 'raid', name: 'Raid', place: 'The Glass Waste', goal: 'Walk your crawler to the ruins, fill the hold, fight off raiders and call the lift before the storm. What you bring home buys upgrades.' }, w => w.startRaid(hostH)),
   waste({ id: 'war', mode: 'war', name: 'Big battle', place: 'The Glass Waste', goal: 'Two armies with crawlers and soldiers fight over three rigs. First side to 100 wins.' }, w => w.startWar(hostH)),
+  { id: 'heist', name: 'Whiteout', place: 'The frozen pass', goal: 'Jump from a ship, hook onto the Salt King\'s vault train, blast your way in and steal the core.', map: () => HEIST.map(), par: 200, cam: [-3.1, 2.2, 47.5, 3.2, 3, 12], init(s, menu) { if (menu) HEIST.menu(s); else HEIST.init(s, start('heist')); }, tick(s, dt) { HEIST.tick(s, dt); } },
   { id: 'endless', name: 'Endless roof', place: 'Sector 9, night rain', goal: 'No end. See how many waves you last.', map: rooftops, par: 1, cam: roofCam,
     init(s) { s.w = 0; s.wait = 2; },
     tick(s, dt) {
@@ -109,7 +111,7 @@ const sty = (id, p, v) => { const k = id + p; if (hud[k] !== v) { hud[k] = v; $(
 Object.assign(X, { say, banner, obj: (...a) => obj(...a), win: t => win(t), lose: t => lose(t), inp: null, save, store, lock: () => lock(), checkpoint: (id, n) => { ckpt[id] = n; store(); }, wave });
 const ix = id => MISSIONS.findIndex(m => m.id === id), STORY = ['engine', 'roof', 'toll', 'train', 'mech', 'fort', 'sky', 'king'];
 const ckpt = save.ck && typeof save.ck === 'object' ? save.ck : save.ck = {}, seenIntro = {}, start = id => Math.max(0, Math.min(3, ckpt[id] | 0)); // checkpoints are kept in this browser
-const nextCh = () => STORY.find(id => !save.best[id]) || 'king', isOpen = id => { const i = STORY.indexOf(id); return i <= 0 || !!save.best[id] || !!save.best[STORY[i - 1]]; };
+const tale = id => id === 'heist' || STORY.includes(id), nextCh = () => STORY.find(id => !save.best[id]) || 'king', isOpen = id => { const i = STORY.indexOf(id); return i <= 0 || !!save.best[id] || !!save.best[STORY[i - 1]]; };
 function obj(a, b, c = '', k = 0) { set('oT', a); set('oS', b); set('oP', c); sty('oB', '--v', k.toFixed(3)); $('oB').hidden = !c; }
 function banner(a, b) { const e = $('banner'); e.innerHTML = `<h2>${a}</h2><p>${b}</p>`; e.className = ''; void e.offsetWidth; e.className = 'on'; }
 $('hp').innerHTML = '<i></i>'.repeat(10); const hpI = [...$('hp').children];
@@ -330,7 +332,7 @@ const boxed = (B, x, y, z, r, h) => B.some(b => x > b.min.x - r && x < b.max.x +
 function autoHop(P, dt, l, moved, fx, fz) {
   if (!helpOn() || l < .6 || !P.ground || P.bike || P.dash > 0 || P.seat || G.cine) { P.hopT = 0; return; } const c = P.on, was = G.map, p = c ? P.lp : P.pos; let dx = fx, dz = fz; const n = Math.hypot(dx, dz) || 1; dx /= n; dz /= n; if (c) { const k = Math.cos(c.yaw), s = Math.sin(c.yaw), x = dx; dx = k * x - s * dz; dz = s * x + k * dz; G.map = c.deck; }
   let up = 0; const at = d => groundAt(p.x + dx * d, p.z + dz * d, p.y + 1.75);
-  if (moved < 7 * dt * .45) { if ((P.hopT = (P.hopT || 0) + dt) > .1) { const h = Math.max(at(.75), at(1.05)) - p.y; if (h > .3 && h < 2.1) up = Math.sqrt(48 * (h + .45)); } } else { P.hopT = 0; if (!c && was.kill > -300 && at(.7) < p.y - 3) for (let d = 1.6; d < 5.4; d += .6) if (at(d) > p.y - 2.5) { up = 9.6; break; } }
+  if (moved < 7 * dt * .45) { if ((P.hopT = (P.hopT || 0) + dt) > .1) { const h = Math.max(at(.75), at(1.05)) - p.y; if (h > .3 && h < 2.1) up = Math.sqrt(48 * (h + .45)); } } else { P.hopT = 0; if (!c && was.kill > -300 && !was.hole && at(.7) < p.y - 3) for (let d = 1.6; d < 5.4; d += .6) if (at(d) > p.y - 2.5) { up = 9.6; break; } }
   G.map = was; if (up) { P.hopT = 0; P.vel.y = up; P.ground = false; P.coy = 0; P.jumps = 1; audio.play('jump'); }
 }
 function unstick(P, dt, l, moved) {
@@ -420,25 +422,26 @@ function drawPins() { // labels that float over the hologram
 
 function load(i, menu) {
   if (dep?.active) dep.close(); document.body.classList.remove('diving');
-  sel = loaded = i; clearStory(); clear(); document.body.classList.remove('story'); G.raid = null; G.shooter = null; const id = MISSIONS[i].id; G.root = new THREE.Group(); scene.add(G.root); G.map = MISSIONS[i].map(); G.root.add(G.map.root); Object.assign(G, { passive: menu, over: null, easy: !menu && STORY.includes(id), diff: STORY.includes(id) ? .42 : .65, slow: 1, slowT: 0, shake: 0, stats: { shots: 0, hits: 0, taken: 0, score: 0, time: 0 } });
+  sel = loaded = i; clearStory(); clear(); document.body.classList.remove('story'); G.raid = null; G.shooter = null; const id = MISSIONS[i].id; G.root = new THREE.Group(); scene.add(G.root); G.map = MISSIONS[i].map(); G.root.add(G.map.root); Object.assign(G, { passive: menu, over: null, easy: !menu && tale(id), diff: tale(id) ? .42 : .65, slow: 1, slowT: 0, shake: 0, stats: { shots: 0, hits: 0, taken: 0, score: 0, time: 0 } });
   hud = {}; inp.aim = inp.fire = false; inp.x = inp.y = 0; hurtT = 0; $('radio').className = $('banner').className = ''; say.t = 0; G.player = makePlayer(); ms = {}; MISSIONS[i].init(ms, menu); grade.uniforms.uHurt.value = grade.uniforms.uFocus.value = 0;
-  if (menu) { const P = G.player; P.face = P.yaw = ({ mech: Math.PI + .1, train: -.55 })[id] ?? (MISSIONS[i].wide ? Math.PI + .3 : .35); P.gun = ({ roof: 2, mech: 2, raid: 2, war: 3, endless: 1 })[id] ?? 0; P.guns.forEach((g, k) => g.visible = k === P.gun); if (id === 'mech') { P.pos.set(5.2, 0, 45.5); P.pos.y = groundAt(5.2, 45.5, 50); } if (MISSIONS[i].wide) { P.pos.set(9.5, 0, -118); P.pos.y = wasteH(9.5, -118); } if (G.map.fly) P.pos.set(-1, 25, 128); }
+  if (menu) { const P = G.player; P.face = P.yaw = ({ mech: Math.PI + .1, train: -.55, heist: -.35 })[id] ?? (MISSIONS[i].wide ? Math.PI + .3 : .35); P.gun = ({ roof: 2, mech: 2, raid: 2, war: 3, endless: 1 })[id] ?? 0; P.guns.forEach((g, k) => g.visible = k === P.gun); if (id === 'mech') { P.pos.set(5.2, 0, 45.5); P.pos.y = groundAt(5.2, 45.5, 50); } if (MISSIONS[i].wide) { P.pos.set(9.5, 0, -118); P.pos.y = wasteH(9.5, -118); } if (G.map.fly) P.pos.set(-1, 25, 128); }
   document.body.classList.toggle('fly', !!G.map.fly); document.body.classList.toggle('raid', !!G.raid); drawGuns();
 }
 const show = s => { state = s; document.body.dataset.s = s; if (s !== 'menu') camera.clearViewOffset(); };
 let warming = 0;
 const fade = f => { $('fade').className = 'on'; const slow = setTimeout(() => { $('fade').dataset.w = 'Loading...'; }, 900); setTimeout(async () => { f(); if (!TEST) { warming++; try { camera.updateMatrixWorld(); await warm(); } finally { warming--; } } clearTimeout(slow); requestAnimationFrame(() => requestAnimationFrame(() => { $('fade').className = ''; delete $('fade').dataset.w; })); }, 260); };
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const TABS = { story: 'Story', raid: 'Raid', war: 'Big battle', garage: 'Garage', endless: 'Endless roof' };
+const TABS = { story: 'Story', heist: 'Train heist', raid: 'Raid', war: 'Big battle', garage: 'Garage', endless: 'Endless roof' };
 const PRICE = { drover: 400, monolith: 1200, rack: 350, arc: 500, dome: 200, emp: 250 }, GEAR = { medgel: 'Medgel', dome: 'Barrier dome', emp: 'EMP pulse' }, up = n => 150 * (n + 1);
 let ask = '', code = '';
 function drawMenu() {
-  $('list').innerHTML = Object.entries(TABS).map(([k, n]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><span>${n}</span></button>`).join(''); const m = MISSIONS[sel]; let h = '';
+  $('list').innerHTML = Object.entries(TABS).map(([k, n]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><span>${n}</span>${k === 'heist' && !save.best.heist ? '<small>New</small>' : ''}</button>`).join(''); const m = MISSIONS[sel]; let h = '';
   if (tab === 'story') { const n = STORY.indexOf(m.id) + 1, mid = start(m.id) > 0, done = STORY.filter(id => save.best[id]).length; h = `<p class="cash">${done === STORY.length ? 'Story finished. Replay any chapter' : `Chapter ${n} of ${STORY.length}: ${m.name}`}</p><p>${m.goal}</p><div class="row"><button class="go" data-a="play">${mid ? 'Continue' : done && !save.best[m.id] ? 'Continue story' : save.best[m.id] ? 'Play again' : 'Start story'}</button>${mid ? '<button class="alt" data-a="fresh">Start over</button>' : ''}</div><div id="chap">${STORY.map((id, i) => `<button data-m="${ix(id)}" class="${ix(id) === sel ? 'on' : ''}" ${isOpen(id) ? '' : 'disabled'}>${i + 1}. ${isOpen(id) ? MISSIONS[ix(id)].name : 'Locked'}${save.best[id] ? `<small>${save.best[id]}</small>` : ''}</button>`).join('')}</div>`; }
   else if (tab === 'garage') {
     const f = save.fit, row = (n, v, a, lab, off) => `<div class="gr"><span>${n}<b>${v}</b></span><button class="alt" data-a="${a}" ${off ? 'disabled' : ''}>${lab}</button></div>`, pickRow = (n, k, names) => { const ks = Object.keys(names), next = ks[(ks.indexOf(f[k]) + 1) % ks.length]; return row(n, names[f[k]], 'next-' + k, save.own[next] ? names[next] : `${names[next]}, ${PRICE[next]}`, !save.own[next] && save.scrap < PRICE[next]); }, lv = (n, k, t) => row(n, `${t} ${f[k]} of 4`, 'up-' + k, f[k] > 3 ? 'Full' : `Upgrade, ${up(f[k])}`, f[k] > 3 || save.scrap < up(f[k]));
     h = `<p class="cash">${save.scrap} scrap</p><div id="looks">${LOOKS.map((l, i) => `<button data-a="look-${i}" class="${i === f.look ? 'on' : ''}" ${hasLook(i) || l.price && save.scrap >= l.price ? '' : 'disabled'} style="--a:#${(l.armor ?? 0x3b4046).toString(16).padStart(6, '0')};--c:#${l.cape.toString(16).padStart(6, '0')}"><i></i>${l.name}<small>${hasLook(i) ? i === f.look ? 'Wearing' : 'Wear' : l.price ? l.price + ' scrap' : `Finish chapter ${STORY.indexOf(l.after) + 1}`}</small></button>`).join('')}</div>` + pickRow('Crawler', 'kind', Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, v.name]))) + pickRow('Main gun', 'gun', Object.fromEntries(Object.entries(MAIN).map(([k, v]) => [k, v.name]))) + pickRow('Equipment', 'gear', GEAR) + lv('Armour', 'armor', 'Level') + lv('Engine', 'engine', 'Level') + lv('Hold', 'hold', 'Level') + row('Paint', ['Rust', 'Teal', 'Sand', 'Violet', 'Bone'][f.paint], 'paint', 'Change');
   }
+  else if (tab === 'heist') h = `<p>${m.goal}</p>${save.best.heist ? `<p>Best: ${save.best.heist}</p>` : ''}<div class="row"><button class="go" data-a="play">${start('heist') ? 'Continue' : 'Start the heist'}</button>${start('heist') ? '<button class="alt" data-a="fresh">Start over</button>' : ''}</div>`;
   else if (tab === 'endless') h = `<p>${m.goal}</p>${save.best.endless ? `<p>Best: wave ${save.best.endless}</p>` : ''}<button class="go" data-a="play">Play</button>`;
   else {
     const off = net.status !== 'ready'; h = `<p>${m.goal}</p><button class="go" data-a="play">Play alone</button><div class="row">${tab === 'raid' ? `<button class="alt" data-a="hostT" ${off ? 'disabled' : ''}>With friends</button><button class="alt" data-a="hostV" ${off ? 'disabled' : ''}>Against friends</button>` : `<button class="alt" data-a="hostT" ${off ? 'disabled' : ''}>With friends</button>`}</div>
@@ -472,7 +475,7 @@ const HELPR = { pc: [['Use', 'E: drive, board, loot, repair'], ['War table', 'M'
 function play(on) {
   if (on !== true) { net.leave(); hostH = null; coop = true; }
   audio.start(); audio.play('ui'); lock(); if (touch) try { document.documentElement.requestFullscreen?.()?.then(() => screen.orientation?.lock?.('landscape')).catch(() => { }); } catch (e) { }
-  fade(() => { load(sel, false); if (G.raid && G.raid.mode !== 'story') { openDeploy(true); } else show('play'); const id = MISSIONS[sel].id, line = STORYLINES[id], n = STORY.indexOf(id); document.body.classList.toggle('story', n >= 0); const title = () => { banner(n >= 0 ? MISSIONS[sel].name : MISSIONS[sel].name, n >= 0 ? `Chapter ${n + 1}` : MISSIONS[sel].place); }; if (line?.intro && !start(id) && !seenIntro[id]) { seenIntro[id] = 1; new Cine(line.intro(ms), title, { yaw: G.player.yaw, pitch: 0 }); } else if (n >= 0) title(); else banner(MISSIONS[sel].name, net.on ? `Code ${code}` : MISSIONS[sel].place); const w = !!G.raid, k = w ? 'seenRaid' : 'seen'; if (!save[k]) { $('help').innerHTML = (w ? HELPR : HELP)[touch ? 'tc' : 'pc'].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join(''); $('help').hidden = false; save[k] = 1; store(); setTimeout(() => $('help').hidden = true, 12000); } $('pcode').textContent = net.on ? `Game code: ${code}` : ''; invites(); });
+  fade(() => { load(sel, false); if (G.raid && G.raid.mode !== 'story') { openDeploy(true); } else show('play'); const id = MISSIONS[sel].id, line = STORYLINES[id], n = STORY.indexOf(id); document.body.classList.toggle('story', tale(id)); const title = () => { banner(n >= 0 ? MISSIONS[sel].name : MISSIONS[sel].name, n >= 0 ? `Chapter ${n + 1}` : MISSIONS[sel].place); }; if (line?.intro && !start(id) && !seenIntro[id]) { seenIntro[id] = 1; new Cine(line.intro(ms), title, { yaw: G.player.yaw, pitch: 0 }); } else if (n >= 0) title(); else banner(MISSIONS[sel].name, net.on ? `Code ${code}` : MISSIONS[sel].place); const w = !!G.raid, k = w ? 'seenRaid' : 'seen'; if (!save[k]) { $('help').innerHTML = (w ? HELPR : HELP)[touch ? 'tc' : 'pc'].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join(''); $('help').hidden = false; save[k] = 1; store(); setTimeout(() => $('help').hidden = true, 12000); } $('pcode').textContent = net.on ? `Game code: ${code}` : ''; invites(); });
 }
 function pause() { if (state !== 'play' || G.over) return; show('pause'); document.exitPointerLock?.(); }
 document.addEventListener('visibilitychange', () => { if (net.on && document.hidden) net.push({ h: null, b: Date.now() + 1e12 }); }); // hand the game over while this tab sleeps
@@ -484,7 +487,7 @@ function end(ok, text) {
   if (G.over) return; dispatchEvent(new CustomEvent('headwind-end', { detail: !!ok })); G.over = { ok, t: ok ? 1.4 : 1.8 }; const m = MISSIONS[sel], s = G.stats, endless = m.id === 'endless'; audio.play(ok ? 'win' : 'lose'); G.slow = .3; G.slowT = 1.2;
   const acc = s.shots ? Math.round(s.hits / s.shots * 100) : 0, pts = (s.time < m.par ? 2 : s.time < m.par * 1.6 ? 1 : 0) + (s.taken < 80 ? 2 : s.taken < 200 ? 1 : 0) + (acc > 55 ? 1 : 0), gr = ['C', 'B', 'B', 'A', 'A', 'S'][pts];
   const first = !save.best[m.id]; if (ok && (!save.best[m.id] || 'SABC'.indexOf(gr) < 'SABC'.indexOf(save.best[m.id]))) save.best[m.id] = gr;
-  const got = (s.scrap || 0) + (ok && STORY.includes(m.id) ? (first ? 200 : 40) : 0); save.scrap += Math.round(got);
+  const got = (s.scrap || 0) + (ok && tale(m.id) ? (first ? 200 : m.id === 'heist' ? 80 : 40) : 0); save.scrap += Math.round(got);
   if (endless) save.best.endless = Math.max(save.best.endless || 0, ms.w - 1); store();
   const gift = ok && first && LOOKS.find(l => l.after === m.id), can = !gift && ok && LOOKS.find((l, i) => l.price && !hasLook(i) && save.scrap >= l.price && save.scrap - got < l.price); $('rO').textContent = gift ? `New outfit: ${gift.name}. Put it on in the Garage.` : can ? `You can buy a new outfit now: ${can.name}. Look in the Garage.` : '';
   $('againB').textContent = !ok && start(m.id) ? 'Try again from the checkpoint' : 'Play again'; $('rT').textContent = ok ? (STORY.includes(m.id) ? 'Chapter complete' : 'Mission complete') : endless ? 'Run over' : 'Mission failed'; $('rS').textContent = text; $('rG').textContent = gr; $('rG').hidden = !ok; $('nextB').hidden = !ok || !STORY.includes(m.id) || m.id === 'king'; $('againB').hidden = net.on; if (ok && m.id === 'king') $('rT').textContent = 'The wind is free';
@@ -518,7 +521,7 @@ function drawStory() { // markers and the Use button outside the desert
 let padT = 0; const padOn = { over: false, bike: false, gear: false, hot: false, crw: false };
 function drawPad(dt) {
   if (!touch || (padT -= dt) > 0) return; padT = .1; const P = G.player, w = G.raid, live = w && w.mode !== 'story', on = { over: P.charge >= 1 || P.over > 0, bike: !!w && !P.on && !P.seat && !P.board && (live || w.runner && !w.runner.dead || P.bike), gear: !!w && !P.dead && !(w.gearT > 0) && (w.fit.gear === 'medgel' ? P.hp < 75 : live), crw: !!live || !!w && w.me && !w.me.dead && w.me.hp < w.me.max * .7, hot: false };
-  if (!G.map.fly && !P.seat) for (const f of G.foes) if (!f.dead && !f.ally && f.rig && f.team !== P.team && f.pos.distanceTo(P.pos) < (f.guard ? 7 : 3.6)) on.hot = true;
+  if (!G.map.fly && !P.seat) for (const f of G.foes) if (!f.dead && !f.ally && f.rig && !(f.team !== undefined && f.team === P.team) && f.pos.distanceTo(P.pos) < (f.guard ? 7 : 3.6)) on.hot = true;
   if (on.gear && !padOn.gear) document.querySelector('[data-b=gear] span').textContent = w.fit.gear === 'medgel' ? 'Heal' : 'Gear';
   for (const k in on) if (on[k] !== padOn[k]) { padOn[k] = on[k]; document.body.classList.toggle('p-' + k, on[k]); }
 }

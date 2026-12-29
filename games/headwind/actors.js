@@ -194,7 +194,7 @@ export class Fighter extends Foe {
       for (const f of G.foes) if (f !== this && f.pos && !f.dead) { const ax = this.pos.x - f.pos.x, az = this.pos.z - f.pos.z, d2 = ax * ax + az * az; if (d2 < 3 && d2 > .001) { fx += ax / d2; fz += az / d2; } }
       if (!this.on && this.ground && groundAt(this.pos.x + fx * 1.3, this.pos.z + fz * 1.3, this.pos.y + .3) < this.pos.y - 2.5) { fx = fz = 0; this.side *= -1; }
     }
-    const l = Math.hypot(fx, fz) || 1; this.vel.x = damp(this.vel.x, fx / l * sp, 7, dt); this.vel.z = damp(this.vel.z, fz / l * sp, 7, dt); this.vel.y -= 24 * dt; moveBody(this, dt);
+    const l = Math.hypot(fx, fz) || 1; this.vel.x = damp(this.vel.x, fx / l * sp, 7, dt); this.vel.z = damp(this.vel.z, fz / l * sp, 7, dt); { const gap = .95 * this.k; if (P === G.player && dist < gap && Math.abs(dy) < 1.6 && !P.dead) { const m = Math.min(gap - dist, 6 * dt), ux = dist > .05 ? dx : Math.sin(this.yaw), uz = dist > .05 ? dz : Math.cos(this.yaw); this.pos.x -= ux * m; this.pos.z -= uz * m; } } this.vel.y -= 24 * dt; moveBody(this, dt);
     if (this.landed) { this.landed = 0; ring(this.pos, 0xffa080, 2.5 * this.k, .35, true); puff(this.pos, 0x55505a, 4, .8, .8, 2, .4); }
     if (this.pos.y < G.map.kill - 6) { this.hp = 0; this.die(); this.gone = true; }
     if (this.wind > 0 && Math.random() < .5) { const m = (gunner ? this.gun : this.blade).localToWorld(t1.set(0, 0, type === 'heavy' ? -1.2 : -.6)); sparks.add(m.x, m.y, m.z, 0, 0, 0, 4, 1.2, .6, 1, .1, (.5 + this.wind) * this.k, .1); }
