@@ -32,7 +32,7 @@ function from(b, f, d = .12, v = .1) { if (!audio()) return; const o = ac.create
 
 // ---------- screens ----------
 let clean = null;
-function menu() { tick = null; if (clean) { clean(); clean = null; } $("play").hidden = $("card").hidden = true; $("menu").hidden = false; const b = +(localStorage.getItem("drex-arcade-compass") || 0); $("bh").textContent = b ? "Best " + b.toLocaleString("en") : ""; try { wake && wake.release(); wake = null; } catch (e) {} }
+function menu() { tick = null; if (clean) { clean(); clean = null; } $("play").hidden = $("card").hidden = true; $("menu").hidden = false; const b = +(localStorage.getItem("drex-arcade-compass") || 0); { const n = +(localStorage.getItem("drex-arcade-survive") || 0); $("sb").textContent = n ? "Best " + n + (n === 1 ? " night" : " nights") : ""; } $("bh").textContent = b ? "Best " + b.toLocaleString("en") : ""; try { wake && wake.release(); wake = null; } catch (e) {} }
 function open(title) { $("menu").hidden = $("card").hidden = true; $("play").hidden = false; $("ti").textContent = title; $("sc").textContent = $("say").innerHTML = $("act").innerHTML = ""; fit(); try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w => wake = w, () => {}); } catch (e) {} }
 function card(html, ...btns) { const c = $("card").firstElementChild; c.innerHTML = html; for (const [t, f, k] of btns) { const b = document.createElement("button"); b.className = k || "go"; b.textContent = t; b.onclick = () => { audio(); snd(620, .05); $("card").hidden = true; f(); }; c.append(b); } $("card").hidden = false; return c; }
 const say = (big, small = "") => { $("say").innerHTML = (big ? `<b>${big}</b>` : "") + small; };
@@ -154,5 +154,5 @@ function echo() {
     tick = () => { say(text); const x0 = 24, w = W - 48, y = H * .72, h = H * .5; ctx.strokeStyle = "#ffffff30"; ctx.fillStyle = "#a9b8ab"; ctx.font = '500 14px "Chakra Petch",system-ui'; ctx.textAlign = "center"; ctx.lineWidth = 1; for (let m = 0; m <= 5; m++) { const x = x0 + w * m / 5.500; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.stroke(); ctx.fillText(m + " m", x, y + 18); } if (sum) { const mx = Math.max(...sum.slice(8)); ctx.fillStyle = "#b9f26a"; for (let i = 0; i < 128; i++) { const v = Math.min(1, sum[i] / mx) * h; ctx.fillRect(x0 + w * i / 128, y - v, w / 128 - 1, v); } } };
   }], back);
 }
-const MODES = { hunt: solo, online, geo, duel, seek, echo };
+const MODES = { survive: () => { location.href = "survive.html"; }, hunt: solo, online, geo, duel, seek, echo };
 const code = new URLSearchParams(location.search).get("room"); menu(); if (code) online();

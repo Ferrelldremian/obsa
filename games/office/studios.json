@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T17:58",
+ "at": "2026-12-29T18:24",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -1170,6 +1170,26 @@
    "repo": "app"
   },
   {
+   "id": "survive",
+   "wing": "D",
+   "name": "Compass Survival",
+   "color": "#1f2a24",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-29T18:24",
+   "did": "New in the app (v180): co-op survival for up to 6. Loot Tamarind Square's real shops or any real streets by day, hold the beacon by night, as a flat map or in 3D.",
+   "next": "Try it on two real phones: the compass turning, speed in 3D, and the balance with friends.",
+   "you": "Play one night in the Tamarind garden and say if it's too easy or too hard.",
+   "url": "https://ferrelldremian.github.io/obsa/games/survive.html",
+   "pics": [
+    "../games/covers/survive.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Survive five nights with friends in a real place.",
+   "repo": "app"
+  },
+  {
    "id": "street",
    "wing": "D",
    "name": "My Street GP",
@@ -1291,6 +1311,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-29T18:24",
+   "survive",
+   "Compass Survival: survive five nights with friends in Tamarind Square or any real place"
+  ],
   [
    "2026-12-29T17:58",
    "street",

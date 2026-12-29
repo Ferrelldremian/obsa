@@ -1,0 +1,16 @@
+// Robots play Compass Survival, to see if it's fair: node tools/survive/play.mjs [players] [games]
+// They play Tamarind Square, Level 1. Skill: how quickly and how well they shoot
+import fs from "fs"; import vm from "vm";
+import * as C from "../../games/survive/core.js";
+globalThis.window = globalThis; for (const f of ["tamarind", "tamarind_nav", "route"]) vm.runInThisContext(fs.readFileSync(new URL(`../../games/${f}.js`, import.meta.url), "utf8")); globalThis.document = { querySelector: () => true };
+const { open_, HOME } = await import("../../games/survive/place.js"), crew = +process.argv[2] || 1, games = +process.argv[3] || 5;
+const lv = process.argv[4] ? +process.argv[4] : 0, W = await open_(HOME[lv]); console.log(W.title, HOME[lv].sub, "cells", W.g.reduce((a, b) => a + b, 0), "spots", W.spots.length, "named", W.spots.filter(s => s.n).length, "base", W.base.map(Math.round), "size of a cell", W.m);
+for (let q = 0; q < games; q++) { const S = C.newGame(W, 100 + q, crew), P = Array.from({ length: crew }, (_, i) => ({ id: "p" + i, x: W.base[0] + 1 + i, z: W.base[1] + 1, a: 0, cd: 0, D: null, t: 0, arm: 1 })), r = C.rng(q); let T = 0, big = 0; const log = [];
+  while (!S.over && T < 60 * 14) { C.step(S, W, P, .05); if (S.hold) { log.push("won"); C.act(S, W, "p0", ["on"]); } T += .05; big = Math.max(big, JSON.stringify(C.pack(S)).length);
+    for (const p of P) { const v = S.P[p.id]; if (!v || v.down) continue; if (v.food < 40) C.act(S, W, p.id, ["eat"]); if (v.hp < 45) C.act(S, W, p.id, ["heal"]); for (const i of [2, 3, 4]) C.act(S, W, p.id, ["arm", i]); if (S.arms > 7 && S.bag.scrap >= 16 && Math.hypot(p.x - W.base[0], p.z - W.base[1]) < 6) C.act(S, W, p.id, ["make", "turret", p.x, p.z]);
+      const e = S.E.filter(e => Math.hypot(e.x - p.x, e.z - p.z) < 18 && C.sees(W, p.x, p.z, e.x, e.z)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; p.cd -= .05; const d = e ? Math.hypot(e.x - p.x, e.z - p.z) : 99; p.arm = d < 2.4 ? 0 : S.arms & 4 && S.bag.ammo > 0 ? 2 : 1;
+      if (e && p.cd <= 0) { p.cd = C.ARMS[p.arm].cd + .12 + r() * .25; const a = C.bearing(p.x, p.z, e.x, e.z) + (r() - .5) * 26; C.act(S, W, p.id, ["shot", p.arm, C.targets(W, S.E, p.x, p.z, a, p.arm).map(q => q.i)]); }
+      // by day: the closest loot. by night: near the beacon
+      if ((p.t -= .05) <= 0 || !p.D) { p.t = 1.5; const l = S.loot.map((l, i) => ({ l, i })).filter(q => !S.taken.has(q.i)); let g = [[C.cell(W, W.base[0] + 3, W.base[1]), 0]]; const home = S.night || S.tl < 12; if (!home && l.length) g = l.map(q => [C.cell(W, q.l.x, q.l.z), 0]); p.D = C.flood(W, g, p.D && p.D.length ? p.D : null).slice(); }
+      const c = C.cell(W, p.x, p.z); let b = p.D[c], w = null; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = c + i + j * W.w; if (W.g[n] && p.D[n] < b) { b = p.D[n]; w = [i, j]; } } if (w && d > 3) C.slide(W, p, ((c % W.w + .5 + w[0]) * W.m - p.x) * 4 * .05 * 1.2, ((Math.floor(c / W.w) + .5 + w[1]) * W.m - p.z) * 4 * .05 * 1.2); } }
+  console.log(`game ${q}: day ${S.day}, ${S.over === 1 ? "all down" : S.over === 2 ? "beacon lost" : "still going"} after ${(T / 60).toFixed(1)} min, kills ${S.kills}, beacon ${Math.round(S.base.hp)}/${S.base.max}, bag ${JSON.stringify(S.bag)}, message ${big} bytes ${log.join()}`); }

@@ -1,0 +1,17 @@
+// The little pictures: drawn once, used on the flat map, in 3D and on the buttons. All fit in a box from -1 to 1
+export const COL = { food: "#c8562b", med: "#d8321f", ammo: "#3f6f4a", scrap: "#5d6b78", fuel: "#d09a1c", drop: "#1a1c18" };
+const TAU = Math.PI * 2, DRAW = {
+  food(c) { c.beginPath(); c.arc(0, .05, .62, 0, Math.PI); c.closePath(); c.fill(); c.fillRect(-.3, .6, .6, .16); c.lineWidth = .13; for (const x of [-.28, 0, .28]) { c.beginPath(); c.moveTo(x, -.16); c.quadraticCurveTo(x + .16, -.36, x, -.52); c.quadraticCurveTo(x - .14, -.66, x, -.8); c.stroke(); } },
+  med(c) { c.fillRect(-.22, -.7, .44, 1.4); c.fillRect(-.7, -.22, 1.4, .44); },
+  ammo(c) { for (const x of [-.52, 0, .52]) { c.beginPath(); c.moveTo(x - .19, .7); c.lineTo(x - .19, -.2); c.quadraticCurveTo(x - .16, -.6, x, -.74); c.quadraticCurveTo(x + .16, -.6, x + .19, -.2); c.lineTo(x + .19, .7); c.fill(); } },
+  scrap(c) { c.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + .1, r = i % 4 < 2 ? .78 : .56; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.arc(0, 0, .24, 0, TAU, true); c.fill("evenodd"); },
+  fuel(c) { c.beginPath(); c.moveTo(-.55, -.3); c.lineTo(-.2, -.62); c.lineTo(.55, -.62); c.lineTo(.55, .74); c.lineTo(-.55, .74); c.fill(); c.lineWidth = .16; c.beginPath(); c.moveTo(-.62, -.42); c.lineTo(-.32, -.78); c.stroke(); c.save(); c.globalCompositeOperation = "destination-out"; c.beginPath(); c.moveTo(0, -.24); c.quadraticCurveTo(.36, .18, 0, .42); c.quadraticCurveTo(-.36, .18, 0, -.24); c.fill(); c.restore(); },
+  drop(c) { c.beginPath(); c.arc(0, -.18, .7, Math.PI, 0); c.quadraticCurveTo(.46, -.36, .23, -.18); c.quadraticCurveTo(0, -.36, -.23, -.18); c.quadraticCurveTo(-.46, -.36, -.7, -.18); c.fill(); c.lineWidth = .07; c.beginPath(); for (const x of [-.68, -.23, .23, .68]) { c.moveTo(x, -.18); c.lineTo(x * .3, .4); } c.stroke(); c.fillRect(-.25, .38, .5, .4); },
+  turret(c) { c.fillRect(-.5, -.34, .8, .46); c.fillRect(.2, -.24, .6, .2); c.lineWidth = .16; c.beginPath(); c.moveTo(-.1, .1); c.lineTo(-.55, .76); c.moveTo(-.1, .1); c.lineTo(.35, .76); c.stroke(); },
+  wall(c) { for (const y of [-.55, -.08, .39]) c.fillRect(-.78, y, 1.56, .34); c.fillRect(-.52, -.74, .2, 1.52); c.fillRect(.32, -.74, .2, 1.52); },
+  beacon(c) { c.beginPath(); c.moveTo(0, -.82); c.lineTo(.27, 0); c.lineTo(-.27, 0); c.fill(); c.lineWidth = .1; c.beginPath(); c.moveTo(0, .82); c.lineTo(.27, 0); c.lineTo(-.27, 0); c.closePath(); c.stroke(); },
+};
+export function ico(c, k, x, y, s, col) { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = c.strokeStyle = col; c.lineCap = c.lineJoin = "round"; (DRAW[k] || DRAW.scrap)(c); c.restore(); }
+// a round badge with the picture on it
+const kept = {}; export function badge(k, S = 96) { const id = k + S; if (kept[id]) return kept[id]; const a = document.createElement("canvas"), b = document.createElement("canvas"); a.width = a.height = b.width = b.height = S; const c = a.getContext("2d"), q = b.getContext("2d"), r = S / 2; ico(q, k, r, r, r * .54, "#fffaf0"); c.fillStyle = "#fffaf0"; c.beginPath(); c.arc(r, r, r - 1, 0, TAU); c.fill(); c.fillStyle = COL[k] || "#1a1c18"; c.beginPath(); c.arc(r, r, r * .88, 0, TAU); c.fill(); c.drawImage(b, 0, 0); return kept[id] = a; }
+export const svg = (k, col = "currentColor") => { const c = document.createElement("canvas"); c.width = c.height = 64; ico(c.getContext("2d"), k, 32, 32, 28, col); return c.toDataURL(); };

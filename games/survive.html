@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Compass Survival</title>
+<meta name="description" content="Survive five nights with friends in real places. Loot by day, hold the beacon by night."><meta property="og:title" content="Compass Survival"><meta property="og:description" content="Survive five nights with friends in real places."><meta property="og:image" content="https://ferrelldremian.github.io/obsa/games/covers/survive.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap">
+<style>
+/* the family of Compass Arena: a hiking compass. Cream dial, dark green case, red needle */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--case:#1f2a24;--case2:#2b3a32;--dial:#f3ecd9;--ink:#1a1c18;--red:#d8321f;--glow:#b9f26a;--dim:#a9b8ab;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--f:"Chakra Petch",system-ui,sans-serif}
+html,body{height:100%;background:var(--case);color:var(--dial);font:500 16px/1.4 var(--f);overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}
+button,input{font:inherit;color:inherit;border:0;background:none}button{cursor:pointer;touch-action:manipulation}[hidden]{display:none!important}button:focus-visible,input:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#ui{touch-action:none}
+/* menus */
+#menu{position:fixed;inset:0;overflow:auto;touch-action:pan-y;background:var(--case);padding:calc(18px + var(--st)) 18px calc(26px + var(--sb));z-index:4}#menu>div{max-width:440px;margin:0 auto}
+h1{font:700 36px/1 var(--f)}h2{font:700 27px/1.08 var(--f)}.lead{color:var(--dim);margin:8px 0 18px}
+#dial{display:block;position:static;width:min(64vw,250px);height:auto;aspect-ratio:1;margin:0 auto 16px}
+.go{background:var(--red);color:#fff;font:700 20px/1.1 var(--f);min-height:58px;padding:0 22px;border-radius:14px;width:100%;display:block}.go:active{transform:translateY(2px)}.go:disabled{opacity:.5}
+.alt{background:var(--case2);font:700 17px/1.15 var(--f);min-height:50px;padding:8px 14px;border-radius:14px;width:100%;display:block}.row{display:flex;gap:9px;margin-top:9px}.row>*{flex:1}
+.pick{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 2px;border-top:1px solid #ffffff1f;border-bottom:1px solid #ffffff1f;margin-bottom:16px}.pick b{display:block;font:700 19px/1.15 var(--f)}.pick span{color:var(--dim);font-size:15px}.pick>div{flex:1}.pick em{font-style:normal;color:var(--glow);font-weight:700}
+.list button{display:block;width:100%;text-align:left;padding:11px 2px;border-top:1px solid #ffffff1f}.list b{display:block;font:700 18px/1.2 var(--f)}.list span{color:var(--dim);font-size:15px}.list h3{font:700 16px/1 var(--f);color:var(--glow);margin:20px 0 10px}
+.in{width:100%;min-height:52px;border-radius:12px;border:2px solid #ffffff30;padding:0 14px;background:#0003;font:700 19px/1 var(--f);user-select:text;-webkit-user-select:text;touch-action:auto}.in::placeholder{color:#a9b8ab99}
+.who{margin:12px 0 16px}.who div{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #ffffff1f}.who div:last-child{border-bottom:1px solid #ffffff1f}.who i{width:14px;height:14px;border-radius:50%}.who b{flex:1;font:700 18px/1.2 var(--f)}.who span{color:var(--dim);font-size:15px}
+#card{position:fixed;inset:0;background:#111812d9;display:grid;place-items:center;padding:18px;overflow:auto;z-index:6;touch-action:pan-y}#card>div{width:min(100%,400px);background:var(--dial);color:var(--ink);border-radius:18px;padding:22px 20px 20px}#card p{margin:8px 0 12px}#card .go,#card .alt{margin-top:9px}#card .alt{background:#1a1c1814}#card .who div{border-color:#1a1c1822}#card .who span{color:#5c5f52}
+/* in the game */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}#hud>*{position:absolute}#hud button{pointer-events:auto;touch-action:none}
+#day{left:14px;top:calc(60px + var(--st));font:700 18px/1.15 var(--f);background:#1f2a24d9;border-radius:12px;padding:6px 11px 7px}#day small{display:block;font:500 15px/1.2 var(--f);opacity:.92}
+#bag{left:14px;top:calc(118px + var(--st));display:grid;gap:3px;background:#1f2a24b8;border-radius:12px;padding:6px 10px 6px 7px;font:700 16px/1 var(--f);text-shadow:0 1px 3px #000c}#bag span{display:flex;align-items:center;gap:6px;height:24px}#bag img{width:22px;height:22px}
+#tr{right:12px;top:calc(56px + var(--st));display:flex;gap:8px}.sm{background:#1f2a24d9;border-radius:12px;min-width:46px;height:44px;font:700 16px/1 var(--f);padding:0 10px}#vw{padding:0;display:flex;overflow:hidden}#vw i{font-style:normal;padding:0 11px;height:44px;display:grid;place-items:center}#vw i.on{background:var(--dial);color:var(--ink)}
+#msg{left:16px;right:16px;top:30%;text-align:center;font:500 17px/1.25 var(--f);text-shadow:0 1px 5px #000,0 0 2px #000}#msg b{display:block;font:700 30px/1.08 var(--f)}
+#life{left:14px;bottom:calc(18px + var(--sb));width:132px;display:grid;gap:6px}#life div{height:17px;border-radius:6px;background:#0f1612cc;overflow:hidden;position:relative}#life i{position:absolute;inset:0;transform-origin:left;background:var(--red)}#life div+div i{background:#d09a1c}#life span{position:absolute;left:7px;top:0;font:700 13px/17px var(--f);color:#fff;text-shadow:0 1px 2px #0008}
+#fi{right:18px;bottom:calc(24px + var(--sb));width:98px;height:98px;border-radius:50%;background:var(--red);color:#fff;font:700 20px/1 var(--f);box-shadow:inset 0 0 0 5px #0002}#fi.on{transform:scale(.94)}#fi:disabled{opacity:.45}
+#ar{right:122px;bottom:calc(20px + var(--sb));width:76px;height:60px;border-radius:14px;background:#1f2a24e6;font:700 14px/1.15 var(--f)}#ar small{display:block;font:500 13px/1.2 var(--f);color:var(--dim)}
+#mk{right:18px;bottom:calc(136px + var(--sb));width:76px;height:48px;border-radius:14px;background:#1f2a24e6;font:700 15px/1 var(--f)}
+#ea,#he{right:102px;width:96px;height:48px;border-radius:14px;background:var(--dial);color:var(--ink);font:700 15px/1.1 var(--f)}#ea{bottom:calc(136px + var(--sb))}#he{bottom:calc(192px + var(--sb));right:18px;width:96px}
+#stk{width:112px;height:112px;margin:-56px;border-radius:50%;background:#f3ecd926;border:2px solid #f3ecd980}#stk i{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:#f3ecd9e6}
+#cred{left:0;right:0;bottom:calc(2px + var(--sb));text-align:center;font:500 10px/1.2 system-ui;color:#fffc;text-shadow:0 0 3px #000}
+#shop{position:fixed;left:0;right:0;bottom:0;background:var(--dial);color:var(--ink);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + var(--sb));z-index:5;max-width:520px;margin:0 auto}#shop .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}#shop .it{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 0;border-top:1px solid #1a1c1822;min-height:54px}#shop .it b{display:block;font:700 17px/1.15 var(--f)}#shop .it span{font-size:14px;line-height:1.25;color:#5c5f52}#shop .it>div{flex:1}#shop .it em{font:700 17px/1 var(--f);font-style:normal}#shop .it:disabled{opacity:.45}
+@media (max-height:560px){#msg{top:18%}#bag{grid-auto-flow:column;gap:12px;top:calc(98px + var(--st))}}
+</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script></head><body>
+<canvas id="c" hidden></canvas><canvas id="ui" hidden></canvas>
+<div id="hud" hidden><div id="day"></div><div id="bag"></div><div id="tr"><button class="sm" id="vw" aria-label="Flat map or 3D"><i data-v="2">2D</i><i data-v="3">3D</i></button><button class="sm" id="pz" aria-label="Pause">II</button></div><div id="msg"></div><div id="life"><div><i id="hp"></i><span>Health</span></div><div><i id="fo"></i><span>Food</span></div></div><button id="ea" hidden></button><button id="he" hidden></button><button id="mk">Make</button><button id="ar"></button><button id="fi">Fire</button><div id="stk" hidden><i></i></div><div id="cred"></div></div>
+<div id="shop" hidden></div><div id="menu"><div></div></div><div id="card" hidden><div></div></div>
+<script src="score.js"></script><script src="live.js"></script><script type="module" src="survive/main.js"></script></body></html>
