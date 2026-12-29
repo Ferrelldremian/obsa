@@ -8,7 +8,7 @@ import { shaded } from './fast.js';
 
 // deck: side profile as [position from tail 0 to nose 1, height]
 // cab: where the rear glass starts, the roof starts, the roof ends, the windscreen ends. H: roof height. box: how square the corners are.
-const SHAPE = {
+export const SHAPE = {
   kitsune: { deck: [[0, .72], [.05, .9], [.2, .93], [.62, .86], [.9, .74], [1, .58]], cab: [.1, .33, .55, .69], H: 1.31, box: .7, wing: 'lip', lights: 'square', two: 1 },
   tsubame: { deck: [[0, .66], [.05, .93], [.2, .95], [.62, .84], [.92, .68], [1, .5]], cab: [.19, .36, .53, .69], H: 1.27, box: .9, wing: 'gt', lights: 'slim', vents: 1 },
   hayate: { deck: [[0, .62], [.06, .9], [.2, .96], [.6, .8], [.88, .66], [1, .46]], cab: [.13, .37, .5, .65], H: 1.21, box: 1.25, wing: 'low', lights: 'pop', vents: 2 },

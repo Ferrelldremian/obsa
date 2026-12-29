@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T13:15",
+ "at": "2026-12-29T17:58",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -1176,10 +1176,10 @@
    "color": "#0a6b3c",
    "state": "public",
    "crew": "The app games chat",
-   "at": "2026-12-29T01:47",
-   "did": "New in the app (v172): pick any place in the world and race its real streets in 3D, with real buildings and hills.",
-   "next": "Test the steering, sound and speed on a real phone, and the place search.",
-   "you": "Pick a city you know and see if you recognise the streets.",
+   "at": "2026-12-29T17:58",
+   "did": "Big update (v179): race on Google's real 3D photo map with a free key, 27 cars with local ones for each part of the world, Real driving, better light and shadows, and live races with up to 6 friends.",
+   "next": "Try the Google map with a real key, and a race between two phones.",
+   "you": "Open Scenery and follow the 3 steps for the free key. Then tap Race friends.",
    "url": "https://ferrelldremian.github.io/obsa/games/street.html",
    "pics": [
     "../games/covers/street.webp"
@@ -1291,6 +1291,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-29T17:58",
+   "street",
+   "My Street GP: real Google 3D map, local cars, Real driving and live races with friends"
+  ],
   [
    "2026-12-29T13:15",
    "other",
