@@ -50,27 +50,31 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 def serve():
     s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); H.extensions_map[".js"] = "text/javascript"; threading.Thread(target=s.serve_forever, daemon=True).start(); return s.server_address[1]
+JOBS = int(os.environ.get("JOBS", min(3, os.cpu_count() or 1)))   # how many browsers draw at the same time
+async def draw(p, port, name, tl, times):   # the picture at each time, as jpegs, drawn by several browsers at once
+    out = [None] * len(times); todo = iter(enumerate(times))
+    async def one():
+        b = await p.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]); pg = await b.new_page(viewport=dict(width=720, height=1280)); pg.on("pageerror", lambda e: print("ERR", e)); pg.on("console", lambda m: print("CON", m.text[:300]) if m.type == "error" else None)
+        await pg.add_init_script("window.TIMELINE=" + json.dumps(tl) + ";window.EPISODE=" + json.dumps(name)); await pg.goto(f"http://127.0.0.1:{port}/tools/page.html"); await pg.wait_for_function("window.READY===true", timeout=90000)
+        for i, t in todo: out[i] = base64.b64decode((await pg.evaluate("t=>{renderAt(t);return frame()}", t)).split(",")[1])
+        await b.close()
+    await asyncio.gather(*[one() for _ in range(min(JOBS, len(times)))]); return out
 async def render(name, tl, d, stills):
     from playwright.async_api import async_playwright
     port = serve()
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]); pg = await b.new_page(viewport=dict(width=720, height=1280)); pg.on("pageerror", lambda e: print("ERR", e)); pg.on("console", lambda m: print("CON", m.text[:300]) if m.type == "error" else None)
-        await pg.add_init_script("window.TIMELINE=" + json.dumps(tl) + ";window.EPISODE=" + json.dumps(name)); await pg.goto(f"http://127.0.0.1:{port}/tools/page.html"); await pg.wait_for_function("window.READY===true", timeout=90000)
-        shot = lambda t: pg.evaluate("t=>{renderAt(t);return frame()}", t)
         if stills:
             from PIL import Image
             import io, time
-            ims = []; t0 = time.time()
-            for t in stills: ims.append(Image.open(io.BytesIO(base64.b64decode((await shot(t)).split(",")[1]))).resize((360, 640), Image.LANCZOS))
+            t0 = time.time(); ims = [Image.open(io.BytesIO(x)).resize((360, 640), Image.LANCZOS) for x in await draw(p, port, name, tl, stills)]
             print("per frame %.2fs" % ((time.time() - t0) / len(stills))); c = min(5, len(ims)); S = Image.new("RGB", (360 * c, 640 * -(-len(ims) // c)))
             for i, m in enumerate(ims): S.paste(m, (i % c * 360, i // c * 640))
             S.save(f"{d}/sheet.jpg", quality=88)
         else:
+            fr = await draw(p, port, name, tl, [i / FPS for i in range(int(tl["total"] * FPS))])
             ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg", "-i", "-", "-i", f"{d}/mix.wav", "-vf", "scale=1080:1920:flags=lanczos,unsharp=5:5:0.35,format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "22", "-maxrate", "9M", "-bufsize", "18M", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", f"{OUT}/{name}.mp4"], stdin=subprocess.PIPE)
-            n = int(tl["total"] * FPS)
-            for i in range(n): ff.stdin.write(base64.b64decode((await shot(i / FPS)).split(",")[1]))
+            for x in fr: ff.stdin.write(x)
             ff.stdin.close(); ff.wait()
-        await b.close()
 def main():
     name = sys.argv[1]; d = f"{OUT}/{name}"; os.makedirs(d, exist_ok=True); ep = json.load(open(f"{HERE}/episodes/{name}.json")); tl = voices(ep, d); print(name, "%.1fs" % tl["total"], [(l["id"], l["start"]) for l in tl["lines"]], "end", tl["end"])
     if len(sys.argv) > 2 and sys.argv[2] == "voice": return

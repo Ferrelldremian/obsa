@@ -1,0 +1,23 @@
+{
+ "title": "Never touch his staff",
+ "caption": "rule number three: never touch the Lich King's staff 🪄 he only waved it once. would you? 👇\n\n⚔️ Vaultbreakers – free on Roblox\n▶️ roblox.com/games/98578764390774\n🎁 Code RELEASE = 250 gold\n🔗 link in bio\n\n#roblox #robloxdev #robloxgames #robloxstudio #dungeoncrawler #robloxfyp",
+ "voice": "alex",
+ "mood": "comic",
+ "lines": [
+  {"id": "rule", "text": "Rule number three. Never touch the Lich King's staff.", "gap": 0.3, "fx": [[0, "boom", 0.4]]},
+  {"id": "wave", "text": "I only waved it once.", "gap": 0.55, "fx": [[0.9, "zap", 0.9], [0.95, "boom", 0.6]]},
+  {"id": "tiny", "text": "Now he's tiny.", "gap": 0.45, "fx": [[0.2, "shimmer", 0.6]]},
+  {"id": "down", "text": "I will destroy you!", "gap": 0.35, "who": "lich", "voice": "robert", "pitch": 1.55, "speed": 1.0, "fx": []},
+  {"id": "out", "text": "Then the magic ran out.", "gap": 0.45, "fx": [[0.9, "breath", 0.8]], "hush": 0.3, "hushfor": 1.2},
+  {"id": "grew", "text": "He grew back.", "gap": 0.35, "fx": [[0.1, "boom", 0.7], [0.6, "shimmer", 0.6]]},
+  {"id": "lot", "text": "A lot.", "gap": 0.5, "fx": [[0.05, "boom", 1.0], [0.3, "roar", 0.8]]},
+  {"id": "who", "text": "Who's tiny now?", "gap": 0.4, "who": "lich", "voice": "robert", "pitch": 0.66, "speed": 0.9, "fx": [[0.1, "sting", 0.6]]},
+  {"id": "me", "text": "Me.", "gap": 0.75, "fx": [[0.4, "zap", 1.0], [0.45, "shimmer", 0.7]], "hush": 0.05, "hushfor": 0.4},
+  {"id": "ago", "text": "That was three hours ago.", "gap": 0.2, "score": "chase", "early": 0.2, "fx": [[0, "steps", 0.6], [0.5, "thud", 0.8], [1.1, "thud", 0.8]]},
+  {"id": "still", "text": "He's still looking.", "gap": 0.35, "fx": [[0.2, "thud", 0.8], [0.8, "coins", 0.7]]},
+  {"id": "give", "text": "Give. It. Back!", "gap": 0.35, "who": "lich", "voice": "robert", "pitch": 0.66, "speed": 0.85, "fx": [[0.1, "boom", 0.6]]},
+  {"id": "no", "text": "Never.", "gap": 0.35, "fx": [[0.2, "shimmer", 0.8], [0.5, "thud", 0.5]]}
+ ],
+ "card": 1.6,
+ "root": 48
+}
