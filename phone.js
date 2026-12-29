@@ -1267,6 +1267,7 @@ const Phone = (() => {
   // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
+    { id: "livewire", name: "Live Wire", c: "#0a6f8f", d: "Pull glowing wires out of the air with your real hands, and play them", at: "2026-12-30", k: "phone camera hands music rhythm songs harp quick action hologram", s: b => b.toLocaleString("en") },
     { id: "crewofme", name: "Crew of Me", c: "#2340c8", d: "Rob a vault in 20 seconds, helped by copies of yourself", at: "2026-12-29", k: "quick puzzle brain heist time", s: b => b + " / 48 ★" },
     { id: "nightguard", name: "Night Guard", c: "#0f1a24", d: "3D! Alone in the mall at night. Spot what has changed before morning", at: "2026-12-29", k: "horror story tamarind mall puzzle", s: b => b + " / 40 FOUND" },
     { id: "other", name: "The Other You", c: "#3b4a47", d: "A mirror that slowly stops copying you. Creepy", at: "2026-12-29", nb: 1, k: "phone camera story horror" },
@@ -1369,7 +1370,7 @@ const Phone = (() => {
     ["Together", "camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
     ["Cars", "street touge getaway halfcar king rally carday gap runner", ""],
     ["Adventure", "nightguard headwind skyhook spell bosses planet magnet vaultbreakers", "solo"],
-    ["Camera and phone", "other bodyball window trick hands barcode go compass", ""],
+    ["Camera and phone", "livewire other bodyball window trick hands barcode go compass", ""],
     ["Quick", "crewofme zoom vault stack flappy blocks mines dig", ""],
     ["Make and listen", "code pads phonk capsule wrapped", ""],
     ["In one room", "guess line table screen dice radio xray placemap chat", "group"],
@@ -1552,7 +1553,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 182;
+  const APP_V = 183;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

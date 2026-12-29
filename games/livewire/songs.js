@@ -1,0 +1,32 @@
+// The songs. Melodies by people who died long ago (free for everyone), and one of our own: "Live Wire".
+// "E5:1.5" is note E5 for 1.5 units, no number is 1 unit, "-" is silence. u: beats in a unit. ch: chords, one for every cb beats, after pk beats of pick-up.
+import { midi } from "./core.js";
+const x2 = s => s + " " + s, up = (s, n) => s.replace(/([A-G]#?)(\d)/g, (_, a, o) => a + (+o + n));
+const star = "C5 C5 G5 G5 A5 A5 G5:2 F5 F5 E5 E5 D5 D5 C5:2 G5 G5 F5 F5 E5 E5 D5:2 G5 G5 F5 F5 E5 E5 D5:2 C5 C5 G5 G5 A5 A5 G5:2 F5 F5 E5 E5 D5 D5 C5:2";
+const odeA = "F#4 F#4 G4 A4 A4 G4 F#4 E4 D4 D4 E4 F#4 ", odeB = "E4 E4 F#4 D4 E4 F#4:.5 G4:.5 F#4 D4 E4 F#4:.5 G4:.5 F#4 E4 D4 E4 A3:2 ", ode1 = odeA + "F#4:1.5 E4:.5 E4:2 " + odeA + "E4:1.5 D4:.5 D4:2 ", ode2 = odeB + odeA + "E4:1.5 D4:.5 D4:2 ";
+const canon = "F#5:4 E5:4 D5:4 C#5:4 B4:4 A4:4 B4:4 C#5:4 D5:4 C#5:4 B4:4 A4:4 G4:4 F#4:4 G4:4 E4:4 D4 F#4 A4 G4 F#4 D4 F#4 E4 D4 B3 D4 A4 G4 B4 A4 G4 F#4 D4 E4 C#5 D5 F#5 A5 A4 B4 G4 A4 F#4 D4 D5:2 C#5 " +
+  "A5 F#5:.5 G5:.5 A5 F#5:.5 G5:.5 A5:.5 A4:.5 B4:.5 C#5:.5 D5:.5 E5:.5 F#5:.5 G5:.5 F#5 D5:.5 E5:.5 F#5 F#4:.5 G4:.5 A4:.5 B4:.5 A4:.5 G4:.5 A4:.5 F#4:.5 G4:.5 A4:.5 G4 B4:.5 A4:.5 G4 F#4:.5 E4:.5 F#4:.5 E4:.5 D4:.5 E4:.5 F#4:.5 G4:.5 A4:.5 B4:.5 G4 B4:.5 A4:.5 B4 C#5:.5 D5:.5 A4:.5 B4:.5 C#5:.5 D5:.5 E5:.5 F#5:.5 G5:.5 A5:.5 F#5:8";
+const swan = e => "F#5:4 B4 C#5 D5 E5 F#5:3 D5 F#5:3 D5 F#5:3 B4 D5 B4 G4 D5 " + e, swans = swan("B4:5 E5 D5 C#5 ") + swan("B4:8 ");
+const elA = "E5 D#5 E5 B4 D5 C5 A4:3 C4 E4 A4 B4:3 E4 G#4 B4 C5:3 E4 E5 D#5 ", elB = e => "E5 D#5 E5 B4 D5 C5 A4:3 C4 E4 A4 B4:3 E4 C5 B4 " + e, elC = "E5:3 G4 F5 E5 D5:3 F4 E5 D5 C5:3 E4 D5 C5 B4:2 E4 E5:3 E5 D#5 E5 D#5 E5 D#5 ", elise = e => elA + elB("A4:3 B4 C5 D5 ") + elC + elA + elB(e);
+const marA = "B4 A4 G#4 A4 C5:2 -:2 D5 C5 B4 C5 E5:2 -:2 F5 E5 D#5 E5 B5 A5 G#5 A5 B5 A5 G#5 A5 C6:4 A5:2 C6:2 B5:2 A5:2 G5:2 A5:2 B5:2 A5:2 G5:2 A5:2 B5:2 A5:2 G5:2 F#5:2 E5:4 ", marB = "E5:2 F5:2 G5:2 G5:2 A5 G5 F5 E5 D5:4 E5:2 F5:2 G5:2 G5:2 A5 G5 F5 E5 D5:4 C5:2 D5:2 E5:2 E5:2 F5 E5 D5 C5 B4:4 C5:2 D5:2 E5:2 E5:2 F5 E5 D5 C5 B4:4 ";
+const kingA = "B3 C#4 D4 E4 F#4 D4 F#4:2 F4 C#4 F4:2 E4 C4 E4:2 B3 C#4 D4 E4 F#4 D4 F#4 B4 A4 F#4 D4 F#4 A4:4 ", kingB = "F#4 G#4 A#4 B4 C#5 A#4 C#5:2 D5 A#4 D5:2 C#5 A#4 C#5:2 F#4 G#4 A#4 B4 C#5 A#4 C#5:2 D5 A#4 D5:2 C#5:4 ", king = kingA + kingB;
+const w1 = "F#5 F#5 A5 F#5 E5 F#5 C#5 E5 F#5 F#5 A5 F#5 B5 A5 F#5 E5 D5 D5 F#5 D5 C#5 D5 B4 D5 C#5 C#5 E5 G#5 F#5:4 ", w2 = "F#5:3 E5 C#5:2 A4:2 B4:3 C#5 E5:4 D5:3 C#5 A4:2 F#4:2 G#4:2 B4:2 C#5:4 ";
+export const SONGS = [
+  { id: "star", n: "Little Star", by: "Old French tune", bpm: 104, u: 1, m: x2(star), cb: 2, ch: "C C F C F C G C C F C G C F C G C C F C F C G C", drums: "soft", v: "glass", c: 0 },
+  { id: "ode", n: "Ode to Joy", by: "Beethoven", bpm: 122, u: 1, m: ode1 + ode2, cb: 4, ch: "D A D A D A D D A A A A D A D D", drums: "drive", v: "laser", c: 6 },
+  { id: "canon", n: "Canon in D", by: "Pachelbel", bpm: 80, u: .5, m: canon, cb: 2, ch: "D A Bm F#m G D G A", drums: "soft", v: "harp", c: 5 },
+  { id: "swan", n: "Swan Lake", by: "Tchaikovsky", bpm: 96, u: .5, m: swans + up(swans, -1) + swans, cb: 4, ch: "Bm Bm G Bm Bm Bm G Bm", drums: "drive", v: "glass", c: 4 },
+  { id: "elise", n: "Für Elise", by: "Beethoven", bpm: 144, u: .5, pk: 1, bar: 3, m: "E5 D#5 " + elise("A4:4 E5 D#5 ") + elise("A4:6 "), cb: 3, ch: "Am Am E Am Am Am E Am C G Am E E Am Am E Am Am Am E Am", drums: "waltz", v: "harp", c: 2 },
+  { id: "march", n: "Turkish March", by: "Mozart", bpm: 116, u: .25, pk: 1, bar: 2, m: x2(marA) + marB + marA, cb: 2, ch: "Am Am Am Am Em Em Em Em Am Am Am Am Em Em Em Em C G C G Am E Am E Am Am Am Am Em Em Em Em", drums: "drive", v: "laser", c: 1 },
+  { id: "king", n: "Mountain King", by: "Grieg", bpm: 112, up: .0036, u: .5, m: king + up(king, 1) + king + up(king, 1), cb: 4, ch: "B5 B5 B5 D5 F#5 F#5 F#5 F#5", drums: "phonk", v: "laser", c: 3 },
+  { id: "wire", n: "Live Wire", by: "DREX phonk", bpm: 130, u: .5, m: w2 + w1 + w1 + w2 + w1 + w1, cb: 4, ch: "F#m F#m D C#m", drums: "phonk", v: "bell", c: 5 },
+];
+// one song: melody [{t, d, m, w}] (w: how strong the beat is) and what plays behind it [{t, k, m, d, v}]
+export function load(s) {
+  let b = 0; const sec = x => { if (!s.up) return x * 60 / s.bpm; const k = s.up; return 60 / s.bpm * Math.log(1 + k * x) / k; }, pk = s.pk || 0, bar = s.bar || 4, mel = [];   // up: gets faster and faster
+  for (const q of s.m.trim().split(/\s+/)) { const [n, l] = q.split(":"), d = (l ? +l : 1) * s.u, at = b - pk; if (n !== "-") mel.push({ t: sec(b), d: sec(b + d) - sec(b), m: midi(n), w: Math.abs(at / bar - Math.round(at / bar)) < .001 ? 2 : Math.abs(at - Math.round(at)) < .001 ? 1 : 0 }); b += d; }
+  const back = [], ch = s.ch.split(" "), R = { C: 0, "C#": 1, D: 2, "D#": 3, E: 4, F: 5, "F#": 6, G: 7, "G#": 8, A: 9, "A#": 10, B: 11 }, add = (x, k, o = {}) => { if (x < b - .01) back.push({ t: sec(x), k, ...o }); };
+  for (let x = pk, i = 0; x < b - .01; x += s.cb, i++) { const [, r, q] = /^([A-G]#?)(m|5)?$/.exec(ch[i % ch.length]), root = R[r], bass = 28 + (root + 8) % 12, pad = q === "5" ? [0, 7, 12] : q === "m" ? [0, 3, 7] : [0, 4, 7], d = sec(x + s.cb) - sec(x); pad.forEach(p => add(x, "pad", { m: 52 + (root + 8) % 12 + p, d })); if (s.drums === "phonk") { add(x, "low", { m: bass, d: d * .45 }); add(x + s.cb * .625, "low", { m: bass, d: d * .3 }); } else if (s.drums === "drive") for (let j = 0; j < s.cb; j += .5) add(x + j, "bass", { m: bass + (j % 1 ? 12 : 0), d: .3 }); else for (let j = 0; j < s.cb; j += Math.min(2, s.cb)) add(x + j, "bass", { m: bass, d: .8 }); }
+  for (let x = pk, i = 0; x < b - .01; x += .5, i++) { const half = i % 2, q = (i / 2) % 4; if (s.drums === "soft") { if (x < b * .3) continue; if (!half && q === 0) add(x, "kick", { v: .8 }); if (!half && q === 2) add(x, "clap", { v: .35 }); add(x, "hat", { v: half ? .2 : .1 }); } else if (s.drums === "drive") { if (!half) add(x, "kick", { v: .9 }); if (!half && q % 2 === 1) add(x, "clap", { v: .5 }); if (half) add(x, "hat", { v: .4 }); } else if (s.drums === "waltz") { const k = i % 6; if (k === 0) add(x, "kick", { v: .8 }); if (k === 2 || k === 4) add(x, "hat", { v: .3 }); if (i % 12 === 6) add(x, "clap", { v: .35 }); } else { const k = i % 8; if (k === 0 || k === 3 || k === 6) add(x, "kick", { v: 1 }); if (k === 4) add(x, "clap", { v: .8 }); add(x, "hat", { v: .32 }); if (i % 16 > 12) add(x + .25, "hat", { v: .3 }); } }
+  back.sort((a, z) => a.t - z.t); return { mel, back, len: sec(b), beats: b };
+}

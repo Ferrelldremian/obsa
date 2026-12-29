@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T22:57",
+ "at": "2026-12-30T00:42",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -1210,6 +1210,26 @@
    "repo": "app"
   },
   {
+   "id": "livewire",
+   "wing": "D",
+   "name": "Live Wire",
+   "color": "#0a6f8f",
+   "state": "public",
+   "crew": "The Reel games chat",
+   "at": "2026-12-30T00:42",
+   "did": "New in the app (v183): pull wires of light out of the air with your real hands. Blackout, eight songs at three levels, and free play with a loop.",
+   "next": "Test pinching and flicking on a real phone.",
+   "you": "Play it with your hands and film a song. Say if pinches or flicks get missed.",
+   "url": "https://ferrelldremian.github.io/obsa/games/livewire.html",
+   "pics": [
+    "../games/covers/livewire.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "A harp of light that you pull out of the air.",
+   "repo": "app"
+  },
+  {
    "id": "crewofme",
    "wing": "D",
    "name": "Crew of Me",
@@ -1391,6 +1411,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-30T00:42",
+   "livewire",
+   "Live Wire: pull wires of light out of the air and play them"
+  ],
   [
    "2026-12-29T22:57",
    "camera9",
