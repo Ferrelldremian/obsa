@@ -141,7 +141,7 @@ const Phone = (() => {
     el.querySelector("#phFBack").onclick = () => { if (el.classList.contains("inapp")) back(); };
     el.querySelector("#phFSplit").onclick = splitThis;
     el.querySelector("#phHome").onclick = () => { if (el.classList.contains("inapp")) { beep(520, .05); home(); } };
-    el.querySelector("#phFind").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase();
+    el.querySelector("#phFind").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase(); if (q === "gravity") { e.target.value = ""; e.target.blur(); applyHome(""); gravity(); return; }
       applyHome(q); });
     el.classList.toggle("split-on", splitOn()); theme(opt("theme", 0)); skin(opt("skin", "tank")); gear(); applyHome(); if (!PANE) drawMine(); tick(); setInterval(tick, 15000); setInterval(() => { if (tick.boss !== boss()) tick(); }, 1000);
     if (navigator.getBattery) navigator.getBattery().then(b => { const up = () => { el.querySelector(".bat i").style.setProperty("--b", Math.round(b.level * 100) + "%"); }; up(); b.onlevelchange = up; }).catch(() => {});
@@ -163,6 +163,13 @@ const Phone = (() => {
     addEventListener("popstate", onPop);
     addEventListener("drex-online", () => { tick(); if (el.querySelector("#phScr.contacts")) contacts(true); if (el.querySelector("#phML") && messages.tab === 1) messages(true); });
   }
+  // ---------- Gravity Mode (gravity.js): shake hard and the icons fall down. Also in Settings, or type "gravity" in the search box ----------
+  let grav = null; async function gravity() {
+    if (grav || el.hidden || PANE || el.classList.contains("inapp")) return; grav = {}; const D = window.DeviceMotionEvent; if (D && D.requestPermission) try { await D.requestPermission(); } catch (e) {}
+    try { if (!window.DrexGravity) await new Promise((f, x) => { const s = document.createElement("script"); s.src = "gravity.js?v=" + APP_V; s.onload = f; s.onerror = x; document.head.append(s); }); } catch (e) { grav = null; return; } if (el.classList.contains("inapp")) { grav = null; return; }
+    beep(180, .3, "triangle"); if (navigator.vibrate) navigator.vibrate(80); grav = window.DrexGravity({ el, open: openApp, beep, vib: n => navigator.vibrate && navigator.vibrate(n), titan: typeof Titan !== "undefined" && Titan.allowed(), done: () => { grav = null; } }) || null;
+  }
+  const jolts = []; addEventListener("devicemotion", e => { const a = e.accelerationIncludingGravity; if (grav || !a || a.x == null || !el || el.hidden || el.classList.contains("inapp") || !opt("shake", true) || opt("calm", false) || document.querySelector(".ttcall, .phstreak")) return; if (Math.abs(Math.hypot(a.x, a.y, a.z) - 9.8) < 15) return; const n = performance.now(); while (jolts.length && n - jolts[0] > 1200) jolts.shift(); if (jolts.length && n - jolts[jolts.length - 1] < 110) return; jolts.push(n); if (jolts.length > 3) { jolts.length = 0; gravity(); } });
   // ---------- your own home screen: it starts empty and you pick the apps (saved on this device) ----------
   const HOME_KEY = "drex-home-apps";
   const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(HOME_KEY)); return Array.isArray(v) ? v.filter(id => id !== "split" && APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
@@ -1260,8 +1267,11 @@ const Phone = (() => {
   // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
+    { id: "other", name: "The Other You", c: "#3b4a47", d: "A mirror that slowly stops copying you. Creepy", at: "2026-12-29", nb: 1, k: "phone camera story horror" },
+    { id: "bodyball", name: "Body Pinball", c: "#0f5a4e", d: "Your real arms and head are the flippers", at: "2026-12-29", k: "phone camera quick action", s: b => b.toLocaleString("en") },
+    { id: "zoom", name: "Zoom Out", c: "#14549a", d: "From inside an atom to the edge of the universe, with one finger", at: "2026-12-29", k: "quick space science", s: b => b.toLocaleString("en") + " / 8,000" },
     { id: "window", name: "Magic Window", c: "#1f7f6c", d: "Your phone becomes a box you can look into. Move your head to see round the corners", at: "2026-12-29", k: "phone camera sensor hologram quick", s: b => b + (b === 1 ? " PICTURE" : " PICTURES") },
-    { id: "trick", name: "Trick Cam", c: "#e04a1e", d: "Melt, turn invisible, or fill a video with copies of you", at: "2026-12-29", nb: 1, k: "phone camera video friends" },
+    { id: "trick", name: "Trick Cam", c: "#e04a1e", d: "Melt, vanish, clone yourself, or open a black hole in your room", at: "2026-12-29", nb: 1, k: "phone camera video friends" },
     { id: "street", name: "My Street GP", c: "#0a6b3c", d: "3D! Pick any place in the world and race its real streets", at: "2026-12-29", k: "cars race map real world friends", s: b => b + (b === 1 ? " TRACK WON" : " TRACKS WON") },
     { id: "getaway", name: "Getaway", c: "#1d2f6f", d: "3D police chase. Bank the cash, or drive on and risk it all", at: "2026-12-28", k: "cars race action", s: b => "$" + b.toLocaleString("en") },
     { id: "bosses", name: "100 Bosses", c: "#8f2458", d: "Fast moves, hard mode and full boss fights where everything happens at once", at: "2026-12-28", k: "quick action", s: b => b + (b === 1 ? " BOSS" : " BOSSES") },
@@ -1514,7 +1524,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 177;
+  const APP_V = 178;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1540,6 +1550,8 @@ const Phone = (() => {
         <button class="row" id="phSplit" role="switch" aria-checked="${splitOn()}">Split button on games<span class="tog ${splitOn() ? "on" : ""}"></span></button>`}
         <div class="sec">Home screen</div>
         <button class="row" id="phApps">Add or remove apps<span class="val">${homeApps().filter(id => !hid(APPS.find(a => a.id === id))).length} of ${APPS.filter(a => a.id !== "split" && !hid(a)).length}</span></button>
+        <button class="row" id="phGrav">Drop all the icons</button>
+        <button class="row" id="phShake">Shake the phone to drop them<span class="tog ${opt("shake", true) ? "on" : ""}"></span></button>
         <button class="row" id="phAllApps">Put every app on the home screen</button>
         <div class="sec">Account</div>
         ${Cloud.user ? `<button class="row" id="phEdit">Edit profile</button>${PANE ? "" : `<button class="row" id="phPw">Change password</button>`}<button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
@@ -1559,6 +1571,7 @@ const Phone = (() => {
       on("#phVol", () => { setOpt("vol", (opt("vol", 1) + 1) % 3); draw(); beep(); });
       on("#phVib", () => { setOpt("vib", !opt("vib", false)); draw(); beep(); });
       on("#phH12", () => { setOpt("h12", !opt("h12", false)); tick(); draw(); beep(990, .04); });
+      on("#phGrav", () => { home(); gravity(); }); on("#phShake", () => { setOpt("shake", !opt("shake", true)); draw(); beep(); });
       on("#phCalm", () => { setOpt("calm", !opt("calm", false)); document.documentElement.classList.toggle("calm", opt("calm", false)); draw(); beep(990, .04); });
       on("#phTitan", () => { const y = s.scrollTop; Titan.over.set(!Titan.over.on()); beep(990, .04); draw(); s.scrollTop = y; });
       on("#phSplit", () => { const y = s.scrollTop; setSplit(!splitOn()); beep(990, .04); draw(); s.scrollTop = y; });

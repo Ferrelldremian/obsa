@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T12:05",
+ "at": "2026-12-29T13:15",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -1196,8 +1196,8 @@
    "color": "#1f7f6c",
    "state": "public",
    "crew": "The app games chat",
-   "at": "2026-12-29T12:05",
-   "did": "New in the app (v175): a 3D box behind the glass that follows your eyes, with a garage, a fish tank, a furry thing, a very deep hole and the Line It Up game.",
+   "at": "2026-12-29T13:15",
+   "did": "v178: a sixth box with shapes from the fourth dimension.",
    "next": "Try the eye following on a real phone, and how strong the depth should be.",
    "you": "Open the fish tank, press Follow my eyes, and look round the side.",
    "url": "https://ferrelldremian.github.io/obsa/games/window.html",
@@ -1216,8 +1216,8 @@
    "color": "#e04a1e",
    "state": "public",
    "crew": "The app games chat",
-   "at": "2026-12-29T12:05",
-   "did": "New in the app (v175): seven time tricks, a live invisible cloak, and videos with as many copies of you as you like.",
+   "at": "2026-12-29T13:15",
+   "did": "v178: a black hole and three portals that stay where you put them in the room.",
    "next": "Try it on a real phone: speed, and how clean the cloak and the copies look.",
    "you": "Lean the phone on something and film three of you.",
    "url": "https://ferrelldremian.github.io/obsa/games/trick.html",
@@ -1228,9 +1228,74 @@
    "kind": "DREX app",
    "about": "Camera tricks that happen live.",
    "repo": "app"
+  },
+  {
+   "id": "other",
+   "wing": "D",
+   "name": "The Other You",
+   "color": "#3b4a47",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-29T13:15",
+   "did": "New in the app (v178): a mirror story of a minute and a half, filmed so you can save it.",
+   "next": "Try it in a real, slightly dark room.",
+   "you": "Show it to somebody without telling them what it does.",
+   "url": "https://ferrelldremian.github.io/obsa/games/other.html",
+   "pics": [
+    "../games/covers/other.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "A mirror that stops copying you.",
+   "repo": "app"
+  },
+  {
+   "id": "bodyball",
+   "wing": "D",
+   "name": "Body Pinball",
+   "color": "#0f5a4e",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-29T13:15",
+   "did": "New in the app (v178): the camera cuts you out of your room and you play pinball with your body.",
+   "next": "Try it on a real phone: how far to stand, and how fast.",
+   "you": "Stand the phone up and play one game.",
+   "url": "https://ferrelldremian.github.io/obsa/games/bodyball.html",
+   "pics": [
+    "../games/covers/bodyball.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Pinball with your real body.",
+   "repo": "app"
+  },
+  {
+   "id": "zoom",
+   "wing": "D",
+   "name": "Zoom Out",
+   "color": "#14549a",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-29T13:15",
+   "did": "New in the app (v178): 32 stops from a proton to the whole universe, a 53 second trip and a size guessing game.",
+   "next": "Record the whole trip for a Reel.",
+   "you": "Take the whole trip once.",
+   "url": "https://ferrelldremian.github.io/obsa/games/zoom.html",
+   "pics": [
+    "../games/covers/zoom.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "One finger from an atom to the edge of the universe.",
+   "repo": "app"
   }
  ],
  "log": [
+  [
+   "2026-12-29T13:15",
+   "other",
+   "The Other You, Body Pinball, Zoom Out and Gravity Mode are in the app"
+  ],
   [
    "2026-12-29T12:05",
    "window",
