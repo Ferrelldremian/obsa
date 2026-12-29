@@ -1,0 +1,14 @@
+/* the bones shared by the teamwork games. Each game sets its own colours and font in :root */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--r:12px}
+html,body{height:100%;background:var(--bg);color:var(--fg);font:500 16px/1.4 var(--f);overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}
+button,input{font:inherit;color:inherit;border:0;background:none}button{cursor:pointer;touch-action:manipulation}[hidden]{display:none!important}button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+canvas{display:block}.full{position:fixed;inset:0;width:100%;height:100%}
+#menu{position:fixed;inset:0;overflow:auto;touch-action:pan-y;background:var(--bg);padding:calc(20px + var(--st)) 18px calc(28px + var(--sb));z-index:8}#menu>div{max-width:440px;margin:0 auto}
+h1{font:800 40px/1 var(--h,var(--f))}h2{font:800 28px/1.06 var(--h,var(--f))}.lead{opacity:.78;margin:8px 0 16px}
+.go{background:var(--ac);color:var(--on);font:800 20px/1.1 var(--h,var(--f));min-height:58px;padding:8px 20px;border-radius:var(--r);width:100%;display:block;margin-top:10px}.go:active,.alt:active{transform:translateY(2px)}.go:disabled{opacity:.45}
+.alt{background:var(--soft);font:700 17px/1.15 var(--f);min-height:50px;padding:8px 14px;border-radius:var(--r);width:100%;display:block;margin-top:10px}.row{display:flex;gap:9px}.row>*{flex:1}
+.in{width:100%;min-height:54px;border-radius:var(--r);border:2px solid var(--line);padding:0 14px;background:#0002;font:700 20px/1 var(--f);user-select:text;-webkit-user-select:text;touch-action:auto;margin-top:6px}.in::placeholder{color:inherit;opacity:.45}
+.who{margin:12px 0 14px}.who div{display:flex;align-items:baseline;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.who div:last-child{border-bottom:1px solid var(--line)}.who b{flex:1;font:700 18px/1.2 var(--f)}.who span{opacity:.78;font-size:15px}
+#card{position:fixed;inset:0;background:var(--veil);display:grid;place-items:center;padding:18px;overflow:auto;z-index:9;touch-action:pan-y}#card>div{width:min(100%,400px);background:var(--paper);color:var(--ink);border-radius:18px;padding:22px 20px 20px}#card p{margin:8px 0 10px}#card .alt{background:#00000014}#card .who div{border-color:#0002}
+#stk{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;background:#ffffff1f;border:2px solid #ffffff70;pointer-events:none;z-index:4}#stk i{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:#ffffffd9}

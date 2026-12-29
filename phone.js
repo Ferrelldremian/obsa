@@ -1267,6 +1267,8 @@ const Phone = (() => {
   // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
+    { id: "crewofme", name: "Crew of Me", c: "#2340c8", d: "Rob a vault in 20 seconds, helped by copies of yourself", at: "2026-12-29", k: "quick puzzle brain heist time", s: b => b + " / 48 ★" },
+    { id: "nightguard", name: "Night Guard", c: "#0f1a24", d: "3D! Alone in the mall at night. Spot what has changed before morning", at: "2026-12-29", k: "horror story tamarind mall puzzle", s: b => b + " / 40 FOUND" },
     { id: "other", name: "The Other You", c: "#3b4a47", d: "A mirror that slowly stops copying you. Creepy", at: "2026-12-29", nb: 1, k: "phone camera story horror" },
     { id: "bodyball", name: "Body Pinball", c: "#0f5a4e", d: "Your real arms and head are the flippers", at: "2026-12-29", k: "phone camera quick action", s: b => b.toLocaleString("en") },
     { id: "zoom", name: "Zoom Out", c: "#14549a", d: "From inside an atom to the edge of the universe, with one finger", at: "2026-12-29", k: "quick space science", s: b => b.toLocaleString("en") + " / 8,000" },
@@ -1306,6 +1308,8 @@ const Phone = (() => {
   ];
   // group games: rooms for up to 8, online or over Bluetooth in the DREX Nearby Android app
   const GROUP = [
+    { id: "camera9", name: "Camera 9", c: "#1b1430", d: "3D! One sneaks in, the other watches the cameras and opens the doors", tag: "2 PLAYERS", at: "2026-12-29", k: "coop teamwork heist online multiplayer two" },
+    { id: "halfcar", name: "Half a Car", c: "#f2542d", d: "3D! One steers, one has the pedals, and there's a bomb on board", tag: "2-4 PLAYERS", at: "2026-12-29", k: "cars coop teamwork online multiplayer two" },
     { id: "dare", name: "Photo Dare", c: "#e0482a", d: "Everyone gets the same dare. Send your photo to see the others", tag: "1-8 PLAYERS", at: "2026-12-28", k: "phone camera friends" },
     { id: "paper", name: "Paper Racers", c: "#1f3fa8", d: "Draw a car, its weapons and shots. Race it, wreck it, keep it in your garage", tag: "1-6 PLAYERS", at: "2026-12-28", k: "cars race draw" },
     { id: "torches", name: "Torches Out", c: "#4a2a63", d: "3D! Escape the dungeon, or be the hunter. Alone or with friends", tag: "1-5 PLAYERS", at: "2026-12-23", k: "dungeon horror story" },
@@ -1525,7 +1529,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 180;
+  const APP_V = 181;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

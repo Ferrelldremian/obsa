@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Half a Car</title>
+<meta name="description" content="One car, two to four phones. One steers, one has the pedals, and there's a bomb on the dashboard."><meta property="og:title" content="Half a Car"><meta property="og:description" content="One car, two to four phones, one bomb."><meta property="og:image" content="https://ferrelldremian.github.io/obsa/games/covers/halfcar.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Outfit:wght@500;700;800&display=swap"><link rel="stylesheet" href="duo.css">
+<style>
+:root{--bg:#f2542d;--fg:#fff6e5;--ac:#fff6e5;--on:#16302b;--soft:#16302b2e;--line:#fff6e54d;--veil:#16302bd9;--paper:#fff6e5;--ink:#16302b;--f:Outfit,system-ui,sans-serif;--h:"Dela Gothic One",Outfit,system-ui,sans-serif;--r:16px}
+#card .go{background:#f2542d;color:#fff6e5}.list{margin:14px 0 4px}.list button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 2px;border-top:1px solid var(--line);font:700 18px/1.2 var(--f)}.list button:last-child{border-bottom:1px solid var(--line)}.list b{flex:1}.list span{font:500 15px/1 var(--f)}.list .on b::after{content:" ◀"}.list button:disabled{opacity:.45}
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none}#hud button{pointer-events:auto}#pz{position:absolute;right:12px;top:calc(12px + var(--st));background:#16302bd9;border-radius:12px;height:44px;min-width:46px;font:700 15px/1 var(--f)}
+#say{position:absolute;left:14px;right:14px;top:21%;text-align:center;font:400 36px/1.02 var(--h);text-shadow:0 3px 0 #16302b;color:#fff6e5}#say small{display:block;font:700 17px/1.25 var(--f);margin-top:7px;text-shadow:0 1px 4px #000a}
+#desk{position:fixed;inset:0;z-index:2;background:#16302b;display:flex;flex-direction:column;padding:calc(12px + var(--st)) 12px calc(14px + var(--sb));gap:10px}#desk.over{background:none;pointer-events:none;justify-content:flex-end}#desk.over>*{pointer-events:auto}
+#map{flex:1;min-height:0;width:100%;border-radius:18px;background:#fff6e5}#dial{height:112px;width:100%}.over #map,.over #dial{display:none}
+#desk:not(.over){padding-top:calc(64px + var(--st))}#desk.nomap{justify-content:space-between}#desk.nomap #ped{height:52vh;max-height:none}#btn{display:flex;gap:8px}#btn button{flex:1;height:66px;border-radius:14px;background:#fff6e5;color:#16302b;font:800 16px/1.05 var(--f)}#btn button.on{background:#ffc93d}#btn button:active{transform:scale(.95)}#btn button.no{opacity:.5}.over #btn button{height:52px;background:#fff6e5e0}
+#ped{display:flex;gap:10px;height:30vh;max-height:230px}#ped button{flex:1;border-radius:18px;font:400 26px/1 var(--h);touch-action:none;color:#fff6e5}#gas{background:#2f9e6e;flex:1.35!important}#brk{background:#f2542d}#ped .on{filter:brightness(1.25);transform:translateY(4px)}.over #ped{height:118px;margin-left:46%}.over #ped button{font-size:17px}
+</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script></head><body>
+<canvas id="c" class="full" hidden></canvas><canvas id="ui" class="full" hidden></canvas>
+<div id="desk" hidden><canvas id="map"></canvas><canvas id="dial"></canvas><div id="btn"></div><div id="ped"><button id="brk">Brake</button><button id="gas">Gas</button></div></div>
+<div id="hud" hidden><button id="pz">II</button><div id="say"></div></div><div id="menu"><div></div></div><div id="card" hidden><div></div></div>
+<script src="score.js"></script><script src="live.js"></script><script type="module" src="halfcar/main.js"></script></body></html>

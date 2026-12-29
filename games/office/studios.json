@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T18:24",
+ "at": "2026-12-29T22:57",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -1170,6 +1170,86 @@
    "repo": "app"
   },
   {
+   "id": "camera9",
+   "wing": "D",
+   "name": "Camera 9",
+   "color": "#1b1430",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-29T22:57",
+   "did": "New in the app (v181): one sneaks through a 3D building, the other watches nine cameras and opens doors. Nine jobs.",
+   "next": "Try it on two real phones.",
+   "you": "Play the toy shop with a friend, then swap jobs.",
+   "url": "https://ferrelldremian.github.io/obsa/games/camera9.html",
+   "pics": [
+    "../games/covers/camera9.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "One sneaks, one watches the cameras.",
+   "repo": "app"
+  },
+  {
+   "id": "halfcar",
+   "wing": "D",
+   "name": "Half a Car",
+   "color": "#f2542d",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-29T22:57",
+   "did": "New in the app (v181): two to four phones share one car with a bomb on board. Six stages and one without an end.",
+   "next": "Try it on two real phones.",
+   "you": "Play the Farm road with a friend next to you.",
+   "url": "https://ferrelldremian.github.io/obsa/games/halfcar.html",
+   "pics": [
+    "../games/covers/halfcar.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "One car shared by two to four phones.",
+   "repo": "app"
+  },
+  {
+   "id": "crewofme",
+   "wing": "D",
+   "name": "Crew of Me",
+   "color": "#2340c8",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-29T22:57",
+   "did": "New in the app (v181): 16 vaults, 20 seconds each, helped by your earlier selves. Every vault is proven to be solvable.",
+   "next": "More vaults if he likes it.",
+   "you": "See how far you get. The last vault needs five of you.",
+   "url": "https://ferrelldremian.github.io/obsa/games/crewofme.html",
+   "pics": [
+    "../games/covers/crewofme.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Rob a vault with copies of yourself.",
+   "repo": "app"
+  },
+  {
+   "id": "nightguard",
+   "wing": "D",
+   "name": "Night Guard",
+   "color": "#0f1a24",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-29T22:57",
+   "did": "New in the app (v181): walk the 3D Tamarind mall at night and say if anything has changed. 40 strange things to find.",
+   "next": "Speed on a real phone.",
+   "you": "Play one shift. Too creepy, or not creepy enough?",
+   "url": "https://ferrelldremian.github.io/obsa/games/nightguard.html",
+   "pics": [
+    "../games/covers/nightguard.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Walk the mall at night and spot what has changed.",
+   "repo": "app"
+  },
+  {
    "id": "survive",
    "wing": "D",
    "name": "Compass Survival",
@@ -1311,6 +1391,26 @@
   }
  ],
  "log": [
+  [
+   "2026-12-29T22:57",
+   "camera9",
+   "Camera 9: one sneaks, one watches the cameras"
+  ],
+  [
+   "2026-12-29T22:57",
+   "halfcar",
+   "Half a Car: one steers, one has the pedals"
+  ],
+  [
+   "2026-12-29T22:57",
+   "crewofme",
+   "Crew of Me: rob vaults with copies of yourself"
+  ],
+  [
+   "2026-12-29T22:57",
+   "nightguard",
+   "Night Guard: spot what has changed in the mall at night"
+  ],
   [
    "2026-12-29T18:24",
    "survive",

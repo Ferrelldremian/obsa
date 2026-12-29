@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Crew of Me</title>
+<meta name="description" content="Rob the vault in 20 seconds. Every earlier try plays back beside you, so you work with yourself."><meta property="og:title" content="Crew of Me"><meta property="og:description" content="Rob the vault with ten copies of yourself."><meta property="og:image" content="https://ferrelldremian.github.io/obsa/games/covers/crewofme.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"><link rel="stylesheet" href="duo.css">
+<style>
+:root{--bg:#2340c8;--fg:#ffefe6;--ac:#ff5b45;--on:#fff;--soft:#ffffff1f;--line:#ffffff33;--veil:#101f6bd0;--paper:#ffefe6;--ink:#1b2f99;--f:Nunito,system-ui,sans-serif;--h:"Lilita One",Nunito,system-ui,sans-serif;--r:14px}
+body{font-weight:600}h1,h2,.go{font-weight:400}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}#grid button{aspect-ratio:.92;border-radius:12px;background:#ffefe6;color:#1b2f99;font:400 27px/1 var(--h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}#grid small{font:800 14px/1 var(--f);letter-spacing:1px;color:#ff5b45}#grid button:disabled{background:#ffffff1f;color:#ffffff70}#grid .on{outline:4px solid #ff5b45;outline-offset:-1px}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3;color:#1b2f99}#hud button{pointer-events:auto}#hud>*{position:absolute}
+#pz{right:12px;top:calc(12px + var(--st));background:#1b2f99;color:#ffefe6;border-radius:12px;height:44px;min-width:46px;font:800 15px/1 var(--f)}
+#tip{left:16px;right:16px;bottom:calc(86px + var(--sb));text-align:center;font:800 16px/1.3 var(--f)}
+#bar{left:12px;right:12px;bottom:calc(16px + var(--sb));display:flex;gap:9px;max-width:480px;margin:0 auto}#bar button{height:56px;border-radius:14px;font:400 18px/1.05 var(--h);background:#1b2f99;color:#ffefe6;flex:1}#bar .m{background:#ff5b45;color:#fff;flex:1.7}#bar button:disabled{opacity:.35}#bar button:active{transform:translateY(2px)}
+#stk{background:#1b2f9922;border-color:#1b2f9966}#stk i{background:#1b2f99cc}
+</style></head><body>
+<canvas id="c" class="full" hidden></canvas><div id="hud" hidden><button id="pz">II</button><div id="tip"></div><div id="bar"></div></div><div id="stk" hidden><i></i></div>
+<div id="menu"><div></div></div><div id="card" hidden><div></div></div>
+<script src="score.js"></script><script type="module" src="crewofme/main.js"></script></body></html>
