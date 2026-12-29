@@ -16,3 +16,9 @@ Since the 36-spell version: the test also checks that every spell has its opposi
 - Two tabs on one computer: `games/spell.html?test&net=local`, make a room, then open `games/spell.html?test&net=local&room=CODE`. Tested that way over WebRTC and, with WebRTC switched off, through the slow path: both sides ended with the same score.
 - One hand was tested with a pretend camera film of hand photos (HaGRID, not kept here): signs, the palm in between, and the shield staying up a moment after it.
 - Everything a friend's phone says is checked (`goodBook`, `goodLook`, `clean`): only real spells and plain names get in.
+
+## One phone, two people (29 December 2026)
+
+- `pair.js`: the left half of the camera picture is one player, the right half the other, one hand each. Same rules as the online duel, `me` is left and `foe` is right. It has its own screen (`#duo`), its own camera angle and its own drawing of what happens; `main.js` only asks `PR.on`.
+- A hand belongs to the half it is in and only changes sides when it is well across the middle. Both have to show a palm to start. With buttons there are nine for each player.
+- Tested with a pretend camera film of two hands making different signs at the same time (every sign went to the right player), whole duels with buttons, small and sideways screens, and the online duel and solo fights again afterwards.
