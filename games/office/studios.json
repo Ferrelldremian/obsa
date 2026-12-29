@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T02:30",
+ "at": "2026-12-29T12:05",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -1188,9 +1188,54 @@
    "kind": "DREX app",
    "about": "Race any real street in the world.",
    "repo": "app"
+  },
+  {
+   "id": "window",
+   "wing": "D",
+   "name": "Magic Window",
+   "color": "#1f7f6c",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-29T12:05",
+   "did": "New in the app (v175): a 3D box behind the glass that follows your eyes, with a garage, a fish tank, a furry thing, a very deep hole and the Line It Up game.",
+   "next": "Try the eye following on a real phone, and how strong the depth should be.",
+   "you": "Open the fish tank, press Follow my eyes, and look round the side.",
+   "url": "https://ferrelldremian.github.io/obsa/games/window.html",
+   "pics": [
+    "../games/covers/window.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Your phone becomes a box you can look into.",
+   "repo": "app"
+  },
+  {
+   "id": "trick",
+   "wing": "D",
+   "name": "Trick Cam",
+   "color": "#e04a1e",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-29T12:05",
+   "did": "New in the app (v175): seven time tricks, a live invisible cloak, and videos with as many copies of you as you like.",
+   "next": "Try it on a real phone: speed, and how clean the cloak and the copies look.",
+   "you": "Lean the phone on something and film three of you.",
+   "url": "https://ferrelldremian.github.io/obsa/games/trick.html",
+   "pics": [
+    "../games/covers/trick.webp"
+   ],
+   "dark": 1,
+   "kind": "DREX app",
+   "about": "Camera tricks that happen live.",
+   "repo": "app"
   }
  ],
  "log": [
+  [
+   "2026-12-29T12:05",
+   "window",
+   "Magic Window and Trick Cam are in the app"
+  ],
   [
    "2026-12-29T02:30",
    "bosses",

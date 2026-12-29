@@ -1260,6 +1260,8 @@ const Phone = (() => {
   // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
+    { id: "window", name: "Magic Window", c: "#1f7f6c", d: "Your phone becomes a box you can look into. Move your head to see round the corners", at: "2026-12-29", k: "phone camera sensor hologram quick", s: b => b + (b === 1 ? " PICTURE" : " PICTURES") },
+    { id: "trick", name: "Trick Cam", c: "#e04a1e", d: "Melt, turn invisible, or fill a video with copies of you", at: "2026-12-29", nb: 1, k: "phone camera video friends" },
     { id: "street", name: "My Street GP", c: "#0a6b3c", d: "3D! Pick any place in the world and race its real streets", at: "2026-12-29", k: "cars race map real world friends", s: b => b + (b === 1 ? " TRACK WON" : " TRACKS WON") },
     { id: "getaway", name: "Getaway", c: "#1d2f6f", d: "3D police chase. Bank the cash, or drive on and risk it all", at: "2026-12-28", k: "cars race action", s: b => "$" + b.toLocaleString("en") },
     { id: "bosses", name: "100 Bosses", c: "#8f2458", d: "Fast moves, hard mode and full boss fights where everything happens at once", at: "2026-12-28", k: "quick action", s: b => b + (b === 1 ? " BOSS" : " BOSSES") },
@@ -1512,7 +1514,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 174;
+  const APP_V = 175;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
