@@ -1268,9 +1268,11 @@ const Phone = (() => {
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
     { id: "five", name: "Five Worlds", c: "#e0672c", d: "3D! Jump through the golden door and the whole game changes: fighter, soldier, raider, knight, beast rider", at: "2026-12-30", k: "bounty below story action boxing shooting driving sword dinosaur quick", s: b => "$" + b.toLocaleString("en") },
+    { id: "echo", name: "Echo", c: "#05070c", d: "The world is black. Clap to see it, and something hears you clap", at: "2026-12-30", k: "sound dark horror stealth sneak maze puzzle clap microphone headphones scary", s: b => b + " ROOMS" },
+    { id: "replay", name: "Ghost Replay", c: "#6b8f3a", d: "Park the car. Then do it again while every drive you made is still driving", at: "2026-12-30", k: "cars parking driving ghosts yourself clones dodge town quick", s: b => b.toLocaleString("en") },
     { id: "flipcity", name: "Flip City", c: "#ff8d78", d: "3D! A city folded into a box. Turn your phone and the wall becomes the road", at: "2026-12-30", k: "cars driving runner gravity quick turn phone sensor", s: b => b.toLocaleString("en") },
     { id: "tower", name: "DREX Tower", c: "#f5b82e", d: "Every floor is a tiny game, and every floor is faster. Alone or against friends", at: "2026-12-30", k: "wario quick mini games race climb floor online multiplayer", s: b => "FLOOR " + b },
-    { id: "livewire", name: "Live Wire", c: "#0a6f8f", d: "Pull glowing wires out of the air with your real hands. New: X-ray, see your own bones", at: "2026-12-30", k: "xray x-ray skeleton skull bones heat ghost phone camera hands music rhythm songs harp quick action hologram", s: b => b.toLocaleString("en") },
+    { id: "livewire", name: "Live Wire", c: "#0a6f8f", d: "Pull glowing wires out of the air with your real hands. New: Bone Doctor, find the bone in your own X-ray", at: "2026-12-30", k: "bone doctor learn body names xray x-ray skeleton skull bones heat ghost phone camera hands music rhythm songs harp quick action hologram", s: b => b.toLocaleString("en") },
     { id: "crewofme", name: "Crew of Me", c: "#2340c8", d: "Rob a vault in 20 seconds, helped by copies of yourself", at: "2026-12-29", k: "quick puzzle brain heist time", s: b => b + " / 48 ★" },
     { id: "nightguard", name: "Night Guard", c: "#0f1a24", d: "3D! Alone in the mall at night. Spot what has changed before morning", at: "2026-12-29", k: "horror story tamarind mall puzzle", s: b => b + " / 40 FOUND" },
     { id: "other", name: "The Other You", c: "#3b4a47", d: "A mirror that slowly stops copying you. Creepy", at: "2026-12-29", nb: 1, k: "phone camera story horror" },
@@ -1313,6 +1315,9 @@ const Phone = (() => {
   // group games: rooms for up to 8, online or over Bluetooth in the DREX Nearby Android app
   const GROUP = [
     { id: "camera9", name: "Camera 9", c: "#1b1430", d: "3D! One sneaks in, the other watches the cameras and opens the doors", tag: "2 PLAYERS", at: "2026-12-29", k: "coop teamwork heist online multiplayer two" },
+    { id: "titantower", name: "Titan's Tower", c: "#f2542d", d: "Build a tower with a giant robot. One of you is secretly paid to make it fall", tag: "1-6 PLAYERS", at: "2026-12-30", k: "stack physics traitor impostor bluff secret robot crane balance party multiplayer", s: b => b + " M" },
+    { id: "heist", name: "Heist Call", c: "#24367a", d: "One of you is in the bank, the others have the plan. Talk fast, five minutes", tag: "1-5 PLAYERS", at: "2026-12-30", k: "coop teamwork talk rob vault safe lasers wires phone call plan puzzle multiplayer", s: b => b + " COINS" },
+    { id: "seat", name: "Last Seat", c: "#ff3d9a", d: "Musical chairs with cars. The music stops and there's one space too few", tag: "1-8 PLAYERS", at: "2026-12-30", k: "cars parking disco music party boost bump derby multiplayer", s: b => b + (b === 1 ? " WIN" : " WINS IN A ROW") },
     { id: "normal", name: "Act Normal", c: "#1b2146", d: "Hide in a night market by walking like the computer people. One of you is the guard, with tomatoes", tag: "1-8 PLAYERS", at: "2026-12-30", k: "hide seek party spy crowd pasar malam bluff online multiplayer", s: b => b + " CAUGHT" },
     { id: "side", name: "Side by Side", c: "#1f5b57", d: "Put your phones next to each other. One train drives across all of them", tag: "1-6 PLAYERS", at: "2026-12-30", k: "coop teamwork train track puzzle together table phones multiplayer", s: b => b + " STARS" },
     { id: "klu", name: "KL Underground", c: "#04553a", d: "3D! The real streets of KL at night. Jobs, races, police and your own garage, alone or with friends", tag: "1-6 PLAYERS", at: "2026-12-30", k: "gta open world kuala lumpur klcc bukit bintang cars police driving multiplayer online real map", s: b => "RM " + b.toLocaleString("en") },
@@ -1374,12 +1379,12 @@ const Phone = (() => {
   const recent = n => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-recent") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (n) { l = [n, ...l.filter(x => x !== n)].slice(0, 8); try { localStorage.setItem("drex-recent", JSON.stringify(l)); } catch (e) {} } return l; };
   // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
   const SHELVES = [
-    ["Best of DREX", "five klu nightguard normal camera9 street bosses survive headwind livewire side tower", "", 1],
-    ["Together", "normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
-    ["Cars", "klu flipcity street touge getaway halfcar king rally carday gap runner", ""],
-    ["Adventure", "five nightguard headwind skyhook spell bosses planet magnet vaultbreakers", "solo"],
+    ["Best of DREX", "titantower heist echo five klu nightguard normal camera9 street survive headwind livewire", "", 1],
+    ["Together", "titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
+    ["Cars", "klu seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
+    ["Adventure", "echo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
     ["Camera and phone", "livewire other bodyball window trick hands barcode go compass", ""],
-    ["Quick", "crewofme zoom vault stack flappy blocks mines dig", ""],
+    ["Quick", "replay crewofme zoom vault stack flappy blocks mines dig", ""],
     ["Make and listen", "code pads phonk capsule wrapped", ""],
     ["In one room", "guess line table screen dice radio xray placemap chat", "group"],
     ["2 players", "", "duos"], ["Cards", "wolfx duel flip", "cards"], ["Casino", "", "casino"], ["My own games", "roblox", ""], ["OG", "", "og"],
@@ -1584,7 +1589,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 186;
+  const APP_V = 187;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

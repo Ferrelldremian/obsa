@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T13:24",
+ "at": "2026-12-30T14:09",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -1216,10 +1216,10 @@
    "color": "#0a6f8f",
    "state": "public",
    "crew": "The Reel games chat",
-   "at": "2026-12-30T13:24",
-   "did": "New mode X-ray (v186): pull a frame open with both hands and see your skull and hand bones move with you. Heat, Night and Print looks, and a ghost hunt.",
+   "at": "2026-12-30T14:09",
+   "did": "New in X-ray (v187): Bone Doctor. It names a bone and you frame it with your hands.",
    "next": "Test it on a real phone.",
-   "you": "Try X-ray in Live Wire and film it.",
+   "you": "Try Bone Doctor in Live Wire's X-ray.",
    "url": "https://ferrelldremian.github.io/obsa/games/livewire.html",
    "pics": [
     "../games/covers/livewire.webp"
@@ -1286,6 +1286,103 @@
    ],
    "kind": "DREX app",
    "about": "One kid, five worlds, and the game changes in each one.",
+   "repo": "app"
+  },
+  {
+   "id": "titantower",
+   "wing": "D",
+   "name": "Titan's Tower",
+   "color": "#f2542d",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T16:00",
+   "did": "New in the app (v187): 12 kinds of things to stack with real weight. With three or more, one is secretly paid to make it fall, then everybody votes.",
+   "next": "More things to stack.",
+   "you": "Play it with three phones and say if 9 metres is fair.",
+   "url": "https://ferrelldremian.github.io/obsa/games/titantower.html",
+   "pics": [
+    "../games/covers/titantower.webp"
+   ],
+   "kind": "DREX app",
+   "about": "A robot, a tower, and one of you is paid to knock it down.",
+   "repo": "app"
+  },
+  {
+   "id": "heist",
+   "wing": "D",
+   "name": "Heist Call",
+   "color": "#24367a",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T16:00",
+   "did": "New in the app (v187): six kinds of locks and a vault, different in every bank. The robber can't see the plan, the helpers can't see the locks.",
+   "next": "More kinds of locks.",
+   "you": "Play it on a call with a friend.",
+   "url": "https://ferrelldremian.github.io/obsa/games/heist.html",
+   "pics": [
+    "../games/covers/heist.webp"
+   ],
+   "kind": "DREX app",
+   "about": "One of you robs the bank, the others read the plan out loud.",
+   "repo": "app",
+   "dark": 1
+  },
+  {
+   "id": "seat",
+   "wing": "D",
+   "name": "Last Seat",
+   "color": "#ff3d9a",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T16:00",
+   "did": "New in the app (v187): up to eight cars on a disco floor, robots drive the empty ones.",
+   "next": "Other floors: ice and a roof.",
+   "you": "Play a round with friends.",
+   "url": "https://ferrelldremian.github.io/obsa/games/seat.html",
+   "pics": [
+    "../games/covers/seat.webp"
+   ],
+   "kind": "DREX app",
+   "about": "Musical chairs with cars, and always one space too few.",
+   "repo": "app"
+  },
+  {
+   "id": "echo",
+   "wing": "D",
+   "name": "Echo",
+   "color": "#05070c",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T16:00",
+   "did": "New in the app (v187): 30 rooms. Your steps and claps draw the walls, and the beasts hear them too. Real clapping works with the microphone.",
+   "next": "More rooms.",
+   "you": "Play it in the dark with headphones.",
+   "url": "https://ferrelldremian.github.io/obsa/games/echo.html",
+   "pics": [
+    "../games/covers/echo.webp"
+   ],
+   "kind": "DREX app",
+   "about": "A black world that you can only see by making a sound.",
+   "repo": "app",
+   "dark": 1
+  },
+  {
+   "id": "replay",
+   "wing": "D",
+   "name": "Ghost Replay",
+   "color": "#6b8f3a",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T16:00",
+   "did": "New in the app (v187): park, then park again while all your old drives come back. Another car every time.",
+   "next": "A town that is the same for everybody each day.",
+   "you": "Say how many drives you get to.",
+   "url": "https://ferrelldremian.github.io/obsa/games/replay.html",
+   "pics": [
+    "../games/covers/replay.webp"
+   ],
+   "kind": "DREX app",
+   "about": "Every drive you made is still on the road.",
    "repo": "app"
   },
   {
@@ -1548,6 +1645,36 @@
   }
  ],
  "log": [
+  [
+   "2026-12-30T14:09",
+   "livewire",
+   "Bone Doctor is in Live Wire's X-ray (v187)."
+  ],
+  [
+   "2026-12-30T16:00",
+   "replay",
+   "Ghost Replay is in the app (v187)."
+  ],
+  [
+   "2026-12-30T16:00",
+   "echo",
+   "Echo is in the app (v187)."
+  ],
+  [
+   "2026-12-30T16:00",
+   "seat",
+   "Last Seat is in the app (v187)."
+  ],
+  [
+   "2026-12-30T16:00",
+   "heist",
+   "Heist Call is in the app (v187)."
+  ],
+  [
+   "2026-12-30T16:00",
+   "titantower",
+   "Titan's Tower is in the app (v187)."
+  ],
   [
    "2026-12-30T13:24",
    "five",
