@@ -1316,6 +1316,7 @@ const Phone = (() => {
   // group games: rooms for up to 8, online or over Bluetooth in the DREX Nearby Android app
   const GROUP = [
     { id: "camera9", name: "Camera 9", c: "#1b1430", d: "3D! One sneaks in, the other watches the cameras and opens the doors", tag: "2 PLAYERS", at: "2026-12-29", k: "coop teamwork heist online multiplayer two" },
+    { id: "poker", name: "Poker Face", c: "#7b1626", d: "One Joker. The others may not smile, and the camera sees it", tag: "1-6 PLAYERS", at: "2026-12-30", k: "laugh smile funny joker camera face party friends multiplayer filter jokes don't laugh", s: b => b + " SECONDS" },
     { id: "blink", name: "Don't Blink", c: "#141a26", d: "Statues that move when you really blink. Your camera watches your eyes", tag: "1-6 PLAYERS", at: "2026-12-30", k: "horror scary museum camera eyes wink coop teamwork phone multiplayer", s: b => "NIGHT " + b },
     { id: "mamak", name: "Mamak Rush", c: "#0f4c4a", d: "Run a stall at midnight. One of you sees the orders, the others flip roti and pull tea", tag: "1-4 PLAYERS", at: "2026-12-30", k: "cooking food kitchen restaurant teh tarik nasi lemak coop teamwork shout party multiplayer", s: b => "RM " + b },
     { id: "plane", name: "Paper Plane", c: "#e2573d", d: "3D! Fold it with your finger, then fly it over a paper city. A crooked fold pulls to one side", tag: "1-8 PLAYERS", at: "2026-12-30", k: "origami flying glide kl city race quick wind multiplayer", s: b => b.toLocaleString("en") + " M" },
@@ -1383,11 +1384,11 @@ const Phone = (() => {
   const recent = n => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-recent") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (n) { l = [n, ...l.filter(x => x !== n)].slice(0, 8); try { localStorage.setItem("drex-recent", JSON.stringify(l)); } catch (e) {} } return l; };
   // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
   const SHELVES = [
-    ["Best of DREX", "blink mamak plane titantower heist undo echo five klu livewire street headwind", "", 1],
-    ["Together", "mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
+    ["Best of DREX", "poker blink mamak plane titantower heist undo five klu livewire street headwind", "", 1],
+    ["Together", "poker mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
     ["Cars", "klu seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
     ["Adventure", "echo undo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
-    ["Camera and phone", "livewire blink other bodyball window trick hands barcode go compass", ""],
+    ["Camera and phone", "poker livewire blink other bodyball window trick hands barcode go compass", ""],
     ["Quick", "undo plane replay crewofme zoom vault stack flappy blocks mines dig", ""],
     ["Make and listen", "code pads phonk capsule wrapped", ""],
     ["In one room", "guess line table screen dice radio xray placemap chat", "group"],
@@ -1593,7 +1594,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 188;
+  const APP_V = 189;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

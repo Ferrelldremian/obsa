@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T17:27",
+ "at": "2026-12-30T19:27",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -996,10 +996,10 @@
    "color": "#3730a3",
    "state": "public",
    "crew": "The IGCSE chat",
-   "at": "2026-12-28T21:45",
-   "did": "New app (v169): notes, endless easy and hard questions with working, written questions and timed papers.",
-   "next": "Fix any question that looks wrong.",
-   "you": "Add your exam dates and practise 20 questions a day.",
+   "at": "2026-12-30T19:27",
+   "did": "Remember (v189): 1,315 must-know lines for all 70 topics. The app asks them, and brings each one back just before you'd forget it. Also Empty your head, Listen, covered notes and Won't stick.",
+   "next": "Let a teacher check the lists.",
+   "you": "Fill in your exam dates, then press Remember once a day.",
    "url": "https://ferrelldremian.github.io/obsa/games/igcse.html",
    "pics": [
     "../games/covers/igcse.webp"
@@ -1287,6 +1287,26 @@
    "kind": "DREX app",
    "about": "One kid, five worlds, and the game changes in each one.",
    "repo": "app"
+  },
+  {
+   "id": "poker",
+   "wing": "D",
+   "name": "Poker Face",
+   "color": "#7b1626",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T19:27",
+   "did": "New in the app (v189): the front camera catches who smiles first. The Joker bends your face on a playing card, reads out ideas and plays sounds. Alone against the phone, too.",
+   "next": "More tricks for the Joker.",
+   "you": "Play it with your family and film it.",
+   "url": "https://ferrelldremian.github.io/obsa/games/poker.html",
+   "pics": [
+    "../games/covers/poker.webp"
+   ],
+   "kind": "DREX app",
+   "about": "Don't smile. The camera sees it.",
+   "repo": "app",
+   "dark": 1
   },
   {
    "id": "blink",
@@ -1722,6 +1742,16 @@
   }
  ],
  "log": [
+  [
+   "2026-12-30T19:27",
+   "poker",
+   "Poker Face is new: whoever smiles loses."
+  ],
+  [
+   "2026-12-30T19:27",
+   "igcse",
+   "IGCSE now makes you remember everything important in every topic."
+  ],
   [
    "2026-12-30T17:27",
    "livewire",
