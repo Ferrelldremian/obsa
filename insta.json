@@ -1,5 +1,5 @@
 {
- "at": 1798555965934,
+ "at": 1798605448916,
  "accounts": [
   {
    "name": "vaultbreakersroblox",
@@ -280,7 +280,7 @@
      "hook": "never touch the Lich King's crown",
      "reel": true,
      "at": 1798193591000,
-     "views": 1742,
+     "views": 1743,
      "likes": 8,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhXiS74gIFb/"
@@ -415,8 +415,8 @@
      "hook": "never dig straight down, so I did",
      "reel": true,
      "at": 1798517555000,
-     "views": 571,
-     "likes": 1,
+     "views": 619,
+     "likes": 3,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhhMLjpFhOO/"
     },
@@ -424,8 +424,8 @@
      "hook": "7 weapons, pick one",
      "reel": true,
      "at": 1798530028000,
-     "views": 122,
-     "likes": 0,
+     "views": 123,
+     "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhhj_OzBvQ8/"
     },
@@ -433,13 +433,22 @@
      "hook": "which wave beats you",
      "reel": true,
      "at": 1798551642000,
-     "views": 114,
-     "likes": 0,
+     "views": 117,
+     "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhiNMeiB0HO/"
+    },
+    {
+     "hook": "can you find the Hunter",
+     "reel": true,
+     "at": 1798603955000,
+     "views": 0,
+     "likes": 0,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/Dhjw-YNPkih/"
     }
    ],
-   "media": 48,
+   "media": 49,
    "daily": [
     {
      "d": "2026-11-26",
@@ -605,6 +614,11 @@
      "d": "2026-12-28",
      "v": 781,
      "l": 8
+    },
+    {
+     "d": "2026-12-29",
+     "v": 518,
+     "l": 5
     }
    ]
   },
@@ -617,7 +631,7 @@
      "hook": "zero lifting",
      "reel": true,
      "at": 1797409987000,
-     "views": 387,
+     "views": 392,
      "likes": 5,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhALrqhMp4v/"
@@ -635,7 +649,7 @@
      "hook": "don't blink",
      "reel": true,
      "at": 1797673526000,
-     "views": 487,
+     "views": 488,
      "likes": 5,
      "comments": 1,
      "url": "https://www.instagram.com/reel/DhICVGozjpF/"
@@ -959,7 +973,7 @@
      "hook": "wait for the double gap",
      "reel": true,
      "at": 1798508805000,
-     "views": 1578,
+     "views": 1579,
      "likes": 6,
      "comments": 1,
      "url": "https://www.instagram.com/reel/Dhg7g_aiEs4/"
@@ -968,7 +982,7 @@
      "hook": "how did that fit",
      "reel": true,
      "at": 1798519609000,
-     "views": 1715,
+     "views": 1747,
      "likes": 4,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhhQGYesgr5/"
@@ -986,13 +1000,22 @@
      "hook": "290 through traffic",
      "reel": true,
      "at": 1798537654000,
-     "views": 1509,
+     "views": 1597,
      "likes": 2,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhhyhtQBYwB/"
+    },
+    {
+     "hook": "a civic should not do this",
+     "reel": true,
+     "at": 1798595172000,
+     "views": 143,
+     "likes": 0,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhjgObmpiV4/"
     }
    ],
-   "media": 48,
+   "media": 49,
    "daily": [
     {
      "d": "2026-11-26",
@@ -1112,7 +1135,7 @@
     {
      "d": "2026-12-19",
      "v": 939,
-     "l": 11
+     "l": 10
     },
     {
      "d": "2026-12-20",
@@ -1158,6 +1181,11 @@
      "d": "2026-12-28",
      "v": 3312,
      "l": 11
+    },
+    {
+     "d": "2026-12-29",
+     "v": 1773,
+     "l": 2
     }
    ]
   }
