@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T22:56",
+ "at": "2026-12-30T23:21",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -916,10 +916,10 @@
    "color": "#3d6b2f",
    "state": "public",
    "crew": "Its own chat",
-   "at": "2026-12-28T21:10",
-   "did": "Rebuilt and added to the DREX app (v159): real city directions, online duels, and a compass that no longer jumps about.",
-   "next": "Try the compass, the microphone games and an online duel on real phones.",
-   "you": "Stand up, open Bot Hunt and turn round. Say if the aim follows you.",
+   "at": "2026-12-30T23:21",
+   "did": "Bat ears is new (v191): it maps your room by echo, measures a wall as you move, and has a cave where you fly a bat with your arms.",
+   "next": "Tune it on real phones.",
+   "you": "Stand in a room with bare walls and map it.",
    "url": "https://ferrelldremian.github.io/obsa/games/compass.html",
    "pics": [
     "../games/covers/compass.webp"
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-30T23:21",
+   "compass",
+   "Bat ears can now draw a map of your room with sound."
+  ],
   [
    "2026-12-30T22:56",
    "codecity",
