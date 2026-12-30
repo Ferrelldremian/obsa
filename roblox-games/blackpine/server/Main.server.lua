@@ -172,6 +172,7 @@ local function hurt(plr, n, from)
 	local c = carOf(plr)
 	if c then dent(c, n * 1.5) n *= 0.35 end
 	p.hurtAt = clock()
+	if p.q and p.q.story and p.q.story == p.lostAt then n *= 0.86 ^ math.min(p.lost, 5) end -- lost this job before: they hit a little softer each time
 	h:TakeDamage(n * 0.9 ^ p.s.up.vest) tell(plr, "hurt", from)
 end
 function wreck(n, by) -- a car that lives as numbers
@@ -466,7 +467,7 @@ function step.fail(plr, why)
 	q.failed = true
 	step.stop(plr, q) p.q = nil
 	if q.run then N[q.run.id] = nil end
-	if q.story then p.retry = { i = q.story, cp = q.cp } end
+	if q.story then p.lost = p.lostAt == q.story and (p.lost or 0) + 1 or 1 p.lostAt = q.story p.retry = { i = q.story, cp = q.cp } end
 	p.lend = nil if p.gun > 0 and not p.s.guns[p.gun] then on.gun(plr, p, p.s.gun) end
 	tell(plr, "failed", q.m.n, why, q.story and q.cp and q.cp > 1) show(plr) push(plr)
 	if q.over then q.over(plr) end

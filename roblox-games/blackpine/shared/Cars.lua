@@ -163,6 +163,7 @@ function C.step(c, dt, gas, turn, hand, nitro, eng, tyre, cast)
 				if gas > 0 and look.Y > 0 and i > 2 then long += m * g * look.Y * 0.65 / 2 * gas end -- weak cars still climb the mountain
 				if fast > top then long -= math.sign(vf) * m * 6 end
 				if hand and i > 2 then long -= math.sign(vf) * m * 9 * math.min(1, math.abs(vf) / 6) end
+				if hand and gas == 0 and fast < 8 then long = -vf * m / 4 / dt * 0.42 end -- parked: it stays, also on a hill
 				long = math.clamp(long, -most, most)
 				local lat = -vs * m / 4 / dt * 0.42
 				local left = math.sqrt(math.max(0, most * most - long * long * 0.5))

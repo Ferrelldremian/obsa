@@ -16,7 +16,7 @@ An open-world crime game for Roblox: drive, shoot, rob, get chased, work your wa
 - `shared/Data.lua` map, guns, enemies, story, prices. Start here to change balance
 - `shared/Cars.lua` how cars look and drive, `shared/Make.lua` makes parts
 - `server/World.lua` builds the county when the server starts (nothing is stored in the place file), `server/Main.server.lua` rules, `server/Save.lua` saving
-- `client/` camera and controls, `Draw.lua` people, traffic, forest, sky, `Hud.lua` everything written on the screen
+- `client/` camera and controls, `Noise.lua` engines, guns, crashes, sirens, `Draw.lua` people, traffic, forest, sky, `Hud.lua` everything written on the screen
 - `python3 tools/build.py` writes the .rbxlx
 
 ## Tests (no Roblox needed)
@@ -25,8 +25,10 @@ An open-world crime game for Roblox: drive, shoot, rob, get chased, work your wa
 - `python3 tools/view.py <folder with node_modules/three> 844x390` draws the pictures that SHOT("name") saved
 - Done on 30 Dec: the story played to the end several times with different luck, all activities, saving, random button presses, every car round the loop at 25 and 60 frames a second
 
+- Later on 30 Dec: engine sound with gears, tyres, real shots, crashes and siren. Parked cars no longer roll downhill. Losing the same story job again makes enemies hit 14% softer each time (up to 5 times). Three robot players: two finished the story, one stayed stuck hiding from the police in the same place
+
 ## Still to do
 - Open in Studio, play, publish as a new private place, then add it to the "github" API key and a publish workflow
-- Real sounds: shots and sirens use Roblox's built-in sounds, cars have no engine sound yet
+- Listen to the sounds in Studio: they were chosen by title and length, nobody has heard them in the game yet. Sound numbers are at the top of `client/Noise.lua`, all from Roblox's own Reference Games and ProSoundEffects (free for every game). The old built-in sounds are the fallback
 - Real phone (frame rate with the forest), two real players, a real thumbstick in a car
 - Icon, thumbnail, genre, content questionnaire (it has guns and robberies)

@@ -11,7 +11,7 @@ do
 	local u = Instance.new("TextLabel") u.AnchorPoint, u.Position, u.Size, u.BackgroundTransparency, u.TextScaled, u.Font, u.TextColor3, u.Text, u.Parent = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.6), UDim2.fromScale(0.5, 0.045), 1, true, Enum.Font.GothamMedium, M.hex("9aa4ad"), "a DREX game  ·  one county, one road, no good reasons to stop", veil
 	curtain.Parent = me:WaitForChild("PlayerGui")
 end
-local D, C, X, H = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Cars")), require(Shared:WaitForChild("Draw")), require(Shared:WaitForChild("Hud"))
+local D, C, X, H, N = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Cars")), require(Shared:WaitForChild("Draw")), require(Shared:WaitForChild("Hud")), require(Shared:WaitForChild("Noise"))
 local world, net, flow = W:WaitForChild("World", 120), RS:WaitForChild("Net"), RS:WaitForChild("Flow")
 X.solid.FilterDescendantsInstances = { world, W.Terrain }
 pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false) end)
@@ -43,8 +43,8 @@ local function cast(from, dir) local h = W:Raycast(from, dir, X.solid) if h then
 local function sit(h) -- which car you are in, if any
 	local s = h and h.SeatPart
 	local m = s and s.Parent
-	if not m or not m:GetAttribute("Key") then if car then car = nil S.looked = 0 pcall(function() h:SetStateEnabled(Enum.HumanoidStateType.Jumping, true) end) end return end
-	if not car or car.model ~= m or car.seat ~= s then car = { model = m, seat = s, root = m.PrimaryPart or m:FindFirstChild("Root"), key = m:GetAttribute("Key"), drive = s.Name == "Drive", flat = 0 } car.sim = C.new(car.root, car.key) S.looked = 0 pcall(function() h:SetStateEnabled(Enum.HumanoidStateType.Jumping, false) end) end
+	if not m or not m:GetAttribute("Key") then if car then car = nil N.leave() S.looked = 0 pcall(function() h:SetStateEnabled(Enum.HumanoidStateType.Jumping, true) end) end return end
+	if not car or car.model ~= m or car.seat ~= s then car = { model = m, seat = s, root = m.PrimaryPart or m:FindFirstChild("Root"), key = m:GetAttribute("Key"), drive = s.Name == "Drive", flat = 0 } car.sim = C.new(car.root, car.key) N.enter(car.key) S.looked = 0 pcall(function() h:SetStateEnabled(Enum.HumanoidStateType.Jumping, false) end) end
 end
 local lastV = V(0, 0, 0)
 Run.PreSimulation:Connect(function(dt)
@@ -69,13 +69,13 @@ Run.PreSimulation:Connect(function(dt)
 			if a < 8.5 + g * 0.55 and b < 3.6 + g * 0.5 then
 				local out = b / 3.6 > a / 8.5 and f.RightVector * math.sign(d:Dot(f.RightVector)) or f.LookVector * math.sign(d:Dot(f.LookVector))
 				local close = (f.LookVector * n.v - v):Dot(out)
-				if close > -4 then r:ApplyImpulse(out * m * (math.max(0, close) * 1.05 + 5)) if close > 16 and clock() > (S.bump or 0) then S.bump = clock() + 0.45 X.snd("thud", 0.9, 0.7) X.shake = math.max(X.shake, math.min(0.7, close / 90)) send("crash", close * 0.22) if n.kind >= 3 then send("ram", n.id) end X.puff(p + V(0, 1, 0), "b8b0a0", 4) end end
+				if close > -4 then r:ApplyImpulse(out * m * (math.max(0, close) * 1.05 + 5)) if close > 16 and clock() > (S.bump or 0) then S.bump = clock() + 0.45 X.snd("thud", 0.9, 0.5) N.play("crash2", 1.5, math.min(0.4, close / 110)) X.shake = math.max(X.shake, math.min(0.7, close / 90)) send("crash", close * 0.22) if n.kind >= 3 then send("ram", n.id) end X.puff(p + V(0, 1, 0), "b8b0a0", 4) end end
 			end
 		end
 	end
 	-- a hard stop is a crash
 	local loss = lastV.Magnitude - v.Magnitude
-	if loss > 26 and lastV.Magnitude > 34 and clock() > (S.crash or 0) then S.crash = clock() + 0.5 send("crash", math.min(60, (loss - 18) * 0.7)) X.snd("thud", 0.7, 0.9) X.shake = math.min(1, X.shake + loss / 90) X.puff(p, "a8a298", 6) end
+	if loss > 26 and lastV.Magnitude > 34 and clock() > (S.crash or 0) then S.crash = clock() + 0.5 send("crash", math.min(60, (loss - 18) * 0.7)) X.snd("thud", 0.7, 0.6) N.play("crash", 1.2, math.min(0.6, loss / 90)) X.shake = math.min(1, X.shake + loss / 90) X.puff(p, "a8a298", 6) end
 	lastV = v
 	if r.CFrame.UpVector.Y < 0.35 then car.flat += dt if car.flat > 1.8 then car.flat = 0 send("flip") end else car.flat = 0 end
 end)
@@ -125,7 +125,7 @@ local function helped(o, d, range) -- thumbs get a little help: the nearest targ
 	for _, p in ipairs(Players:GetPlayers()) do if rival(p) then local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart") if r then try(r.Position) end end end
 	return best and (best - o).Unit or d
 end
-local function reload() local g = D.GUNS[S.gun] if g and S.loading == 0 and S.mag[S.gun] < g.mag then S.loading = clock() + g.reload X.snd("snap", 1.4, 0.3) task.delay(g.reload * 0.7, function() X.snd("click", 0.7, 0.6) end) end end
+local function reload() local g = D.GUNS[S.gun] if g and S.loading == 0 and S.mag[S.gun] < g.mag then S.loading = clock() + g.reload X.snd("snap", 1.4, 0.2) N.play("bolt", 1.15, 0.35) task.delay(g.reload * 0.7, function() X.snd("click", 0.7, 0.6) end) end end
 local function muzzle(r) local c = me.Character local g = c and c:FindFirstChild("Gun") local h = g and g:FindFirstChild("Handle") return h and not car and (h.CFrame * CFrame.new(0, 0.62, -D.GUNS[S.gun].len)).Position or r.Position + cam.CFrame.LookVector * 4 + V(0, 1.6, 0) end
 local function shoot()
 	local r, h = body()
@@ -151,7 +151,7 @@ local function shoot()
 	end
 	send("shoot", from, last, hits)
 	X.flash(from) X.scare(r.Position)
-	X.snd("thud", g.snd * rng:NextNumber(0.95, 1.05), 0.55) X.snd("snap", g.snd * 0.7, 0.35)
+	local real = N.shot(S.gun) X.snd("thud", g.snd * rng:NextNumber(0.95, 1.05), real and 0.28 or 0.55) if not real then X.snd("snap", g.snd * 0.7, 0.35) end
 	S.kick += g.kick * (S.aim and 0.8 or 1.2) S.yaw += rng:NextNumber(-0.3, 0.3) * g.kick
 	X.shake = math.max(X.shake, math.min(0.35, g.kick * 6))
 	if S.mag[S.gun] <= 0 then task.delay(0.25, reload) end
@@ -195,11 +195,11 @@ local aimLines = {}
 ---------------------------------------------------------------- news about the world
 flow.OnClientEvent:Connect(function(a, b) X.people(a) X.numbers(b) end)
 net.OnClientEvent:Connect(function(what, ...) if H.on[what] then H.on[what](...) end end)
-function H.on.boom(at, r) X.boom(at, r) end
+function H.on.boom(at, r) X.boom(at, r) N.play("boom", 0.9, 0.9, at) end
 function H.on.ko(id, at) X.fall(id, at) X.snd("snap", 0.6, 0.3, at) H.mark(true) end
 function H.on.hit() H.mark(false) X.snd("click", 2, 0.45) end
-function H.on.tr(user, to, k) local p = Players:GetPlayerByUserId(user) local r = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart") if r then X.tracer(r.Position + V(0, 1.4, 0), to) X.snd("thud", D.GUNS[k] and D.GUNS[k].snd or 1, 0.5, r.Position) end end
-function H.on.fshot(id, at, far) local f = X.foes[id] if f and f.h then f.h.kick = clock() + 0.25 local from = f.at + CFrame.Angles(0, f.a, 0) * V(0.4, 3.8, -3) X.tracer(from, at, far and 0.18 or 0.08) X.flash(from) X.snd("thud", far and 0.6 or 1.5, 0.45, f.at) X.puff(at, "a89c84", 1, 0.6) end end
+function H.on.tr(user, to, k) local p = Players:GetPlayerByUserId(user) local r = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart") if r then X.tracer(r.Position + V(0, 1.4, 0), to) X.snd("thud", D.GUNS[k] and D.GUNS[k].snd or 1, N.shot(k, r.Position, 0.9) and 0.25 or 0.5, r.Position) end end
+function H.on.fshot(id, at, far) local f = X.foes[id] if f and f.h then f.h.kick = clock() + 0.25 local from = f.at + CFrame.Angles(0, f.a, 0) * V(0.4, 3.8, -3) X.tracer(from, at, far and 0.18 or 0.08) X.flash(from) X.snd("thud", far and 0.6 or 1.5, N.shot(far and 5 or 1, f.at, 0.8) and 0.22 or 0.45, f.at) X.puff(at, "a89c84", 1, 0.6) end end
 function H.on.aim(id, user, t) local p = Players:GetPlayerByUserId(user) if p then table.insert(aimLines, { id = id, p = p, till = clock() + t, b = new("Part", X.folder, { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Color = hex("ff3a2a"), Transparency = 0.5, Size = V(0.06, 0.06, 1) }) }) if p == me then H.say("A spotter is aiming at you. Move!", 1.2) end end end
 function H.on.hurt(from) X.shake = math.min(1, X.shake + 0.22) X.snd("thud", 1.7, 0.4) local r = body() if r and from then local d = from - r.Position H.hurt(math.atan2(d.X, -d.Z) + S.yaw) else H.hurt() end end
 function H.on.spots(l) S.spots = l end
@@ -209,11 +209,13 @@ Run:BindToRenderStep("Blackpine", Enum.RenderPriority.Camera.Value + 1, function
 	local now = clock()
 	local r, h, c = body()
 	X.move(dt, now) X.walk(dt, now)
+	N.traffic(dt, car and car.model) if not car then N.step(dt, 0, 0, 0) end
 	cam.CameraType = Enum.CameraType.Scriptable
 	if not r then H.dash(nil) H.ammo(nil) H.cross(false, 0) H.scope(false) return end
 	sit(h)
 	if S.stick then look(S.stick.X * dt * 60, -S.stick.Y * dt * 60, 0.045) end
 	if not touch then UIS.MouseBehavior = H.shown and Enum.MouseBehavior.Default or Enum.MouseBehavior.LockCenter end
+	if car and car.root.Parent then N.step(dt, car.drive and car.sim.speed or car.root.AssemblyLinearVelocity.Magnitude, car.drive and (H.shown and 0 or S.pedal or car.seat.ThrottleFloat) or 0.3, car.drive and car.sim.down > 0 and car.sim.slide or 0, car.nitro) end
 	local g = D.GUNS[S.gun]
 	local aiming = S.aim and g ~= nil and not H.shown and not me:GetAttribute("Jailed") and not (car and g.scope)
 	if S.fire and g then shoot() end
@@ -326,7 +328,7 @@ task.spawn(function()
 			if n % 10 == 0 then H.where(at) X.sky() end
 			if n % 8 == 0 then -- sirens
 				local best for _, q in pairs(X.nums) do if q.kind == 2 and q.hp > 0 and not q.parked then local d = (q.at - at).Magnitude if d < (best or 420) then best = d end end end
-				if best then S.wail = not S.wail X.snd("ping", S.wail and 0.92 or 0.7, math.clamp(0.24 * (1 - best / 420), 0, 0.24)) end
+				if not N.siren(best) and best then S.wail = not S.wail X.snd("ping", S.wail and 0.92 or 0.7, math.clamp(0.24 * (1 - best / 420), 0, 0.24)) end
 				local dark = X.dark
 				for _, m2 in ipairs(W.Cars:GetChildren()) do local on = dark and m2:FindFirstChild("Drive") and m2.Drive.Occupant ~= nil if m2:GetAttribute("Lit") ~= on then m2:SetAttribute("Lit", on == true) for _, e in ipairs(m2:GetChildren()) do if e.Name == "head" then local b = e:FindFirstChild("Beam") if b then b.Enabled = on == true end end end end end
 			end
@@ -341,7 +343,7 @@ task.spawn(function()
 	s.Ended:Connect(function() task.wait(1) go() end) go()
 	while true do task.wait(0.2) s.Volume += ((car and 0.16 or 0) - s.Volume) * 0.25 end
 end)
-task.spawn(X.forest) task.spawn(X.town)
+task.spawn(X.forest) task.spawn(X.town) task.spawn(N.fetch)
 task.spawn(function() for _ = 1, 10 do send("hello") if H.me then break end task.wait(1) end end)
 task.spawn(function()
 	local e = clock() + 25
