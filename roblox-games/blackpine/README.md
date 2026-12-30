@@ -1,7 +1,7 @@
 # Blackpine (30 December 2026)
 An open-world crime game for Roblox: drive, shoot, rob, get chased, work your way up. Asked by Drex after a Reel by rwaf_rblx ("like this, like GTA 6 working up the missions and shooting, and like Jailbreak"). The place, names, story, cars and code are our own; nothing was copied from that game.
 
-**Not on Roblox yet.** `Blackpine.rbxlx` opens in Studio. It has never been opened in Studio or played by a person.
+**On Roblox as a PRIVATE game** (universe 10797359190, place 102463750555346). Played in Studio on 30 December: 60 pictures per second, no red errors. Not yet played on a phone or with two players.
 
 ## What is in it
 - **The county**: 2.5 km wide in studs, real Terrain, a loop road over a mountain pass, town, gas station, bank, prison, farm, trailer park, quarry, sawmill, lake cabin, lookout, radio tower, jewel shop, casino, airstrip, railway with a station and two tunnels, substation. A day lasts 20 minutes
@@ -13,6 +13,7 @@ An open-world crime game for Roblox: drive, shoot, rob, get chased, work your wa
 - **23 vehicles**: 18 that a player can own, with 2 motorbikes, a quad, a big rig, an armoured car and a helicopter that flies; the rest is traffic and police
 - **Police**: 1 to 5 stars. They go to where they last saw you, not to where you hide. A helicopter from 4 stars on. Smoke blocks their eyes. Arrest = prison: wait 45 seconds or break out
 - **Deputy side**: cruiser, calls to answer, arresting wanted players. Players can only hurt each other between deputy and wanted outlaw; that also goes for explosions
+- **Life**: townspeople who walk, talk, sit, get scared and jump aside; drivers, traffic lights, parked cars, honking; bar, cinema, motel, apartments; street lamps, lit windows, neon, headlights, sunrise; animals and birds
 - 12 colours, 5 upgrades, codes DREX, BLACKPINE and LUCKYPINE. No Robux items
 
 ## Files
@@ -21,6 +22,8 @@ An open-world crime game for Roblox: drive, shoot, rob, get chased, work your wa
 - `server/World.lua` builds the county when the server starts (nothing is stored in the place file), `server/Main.server.lua` rules, `server/Heists.lua` the robberies, `server/Save.lua` saving
 - `client/` camera and controls, `Noise.lua` engines, guns, crashes, sirens, `Draw.lua` people, traffic, forest, sky, `More.lua` train, plane, lasers, fire, smoke, pinecones, `Hud.lua` everything written on the screen
 - `python3 tools/build.py` writes the .rbxlx
+
+Roblox draws written ground 2 studs higher than the numbers: `low = 2` in `World.lua` makes up for it, the simulator does the same. Set the Workspace attribute `Hour` (0-24) in Studio to choose the time of day.
 
 ## Tests (no Roblox needed)
 - `node ../tools/luau_check.mjs <folder with node_modules/luau-web> .` checks that every script starts
