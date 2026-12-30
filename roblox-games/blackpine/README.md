@@ -36,7 +36,7 @@ Roblox draws written ground 2 studs higher than the numbers: `low = 2` in `World
 - Evening of 30 Dec, after the big update: a robot did every robbery with the real button, drove all 17 land vehicles round the loop, flew and landed the helicopter, used every gun and thrown thing, shot down the police helicopter, finished jobs 1-12, jobs 13-22 (once without a break, twice in parts) and all odd jobs; random buttons and nonsense messages gave no errors
 
 ## Still to do
-- Open in Studio, play, publish as a new private place, then add it to the "github" API key and a publish workflow
+- Add it to the "github" API key and a publish workflow
 - Listen to the sounds in Studio: they were chosen by title and length, nobody has heard them in the game yet. Sound numbers are at the top of `client/Noise.lua`, all from Roblox's own Reference Games and ProSoundEffects (free for every game). The old built-in sounds are the fallback
 - Real phone (frame rate with the forest), two real players, a real thumbstick in a car
 - Icon, thumbnail, genre, content questionnaire (it has guns and robberies)
