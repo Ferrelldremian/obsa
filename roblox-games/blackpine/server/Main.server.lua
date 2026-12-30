@@ -2,15 +2,17 @@
 local Players, RS, Run = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local Shared = RS:WaitForChild("Shared")
 local D, M, C = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Make")), require(Shared:WaitForChild("Cars"))
+local Guns = require(Shared:WaitForChild("Guns"))
 local G, Save = require(script.Parent:WaitForChild("World")), require(script.Parent:WaitForChild("Save"))
 local W, V, clock, rnd = workspace, Vector3.new, os.clock, Random.new()
 local net, flow = Instance.new("RemoteEvent"), Instance.new("RemoteEvent")
 net.Name, flow.Name = "Net", "Flow" net.Parent = RS flow.Parent = RS
-local wreck
+local wreck, foes, carOf
+local hooks, fires, smokes = {}, {}, {} -- what else happens when something explodes; burning ground; smoke
 local garage = Instance.new("Folder") garage.Name = "Cars" garage.Parent = W
 G.build()
 local P, F, N, cars, on, bank = {}, {}, {}, {}, {}, { st = "idle", till = 0, taken = {} }
-local ids, tills, step, start = 0, {}, {}, nil
+local ids, tills, step, start, K = 0, {}, {}, nil, {}
 local function flat(v) return V(v.X, 0, v.Z) end
 local function real(n) return type(n) == "number" and n == n and math.abs(n) < 1e6 end
 local function newId() ids = ids % 60000 + 1 return ids end
@@ -19,6 +21,10 @@ local function all(...) net:FireAllClients(...) end
 local function body(plr) local c = plr.Character local r, h = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid") if r and h and h.Health > 0 then return r, h, c end end
 local solid = RaycastParams.new() solid.IgnoreWater = true solid.FilterType = Enum.RaycastFilterType.Include solid.FilterDescendantsInstances = { G.folder, W.Terrain }
 local function clear(a, b) return W:Raycast(a, b - a, solid) == nil end
+local function sees(a, b) -- eyes, for the police: walls and smoke are in the way
+	for _, s in ipairs(smokes) do local d = b - a local k = math.clamp((s.at - a):Dot(d) / math.max(1, d:Dot(d)), 0, 1) if (a + d * k - s.at).Magnitude < s.r then return false end end
+	return clear(a, b)
+end
 local function floorAt(x, z, y) local h = W:Raycast(V(x, (y or G.H(x, z)) + 14, z), V(0, -60, 0), solid) return h and h.Position.Y or G.H(x, z) end
 local LOOP = D.line(D.ROADS[1])
 local function lane(i, side) -- a place on the big road: point number (may be a fraction), lane left or right
@@ -37,7 +43,7 @@ local function push(plr)
 		if not P[plr] then return end
 		local s = p.s
 		local guns = {} for i in ipairs(D.GUNS) do guns[i] = s.guns[i] == true or p.lend == i end
-		tell(plr, "me", { cash = s.cash, carry = s.carry, rep = s.rep, story = s.story, guns = guns, gun = p.gun, cars = s.cars, up = s.up, role = p.role, stars = p.stars, jail = p.jail and math.max(0, p.jail - clock()) or nil, best = s.best, jobs = s.jobs, seen = s.seen, busy = p.q ~= nil })
+		tell(plr, "me", { cash = s.cash, carry = s.carry, rep = s.rep, story = s.story, guns = guns, gun = p.gun, items = s.items, pines = s.pines, odd = s.odd, cars = s.cars, up = s.up, role = p.role, stars = p.stars, jail = p.jail and math.max(0, p.jail - clock()) or nil, best = s.best, jobs = s.jobs, seen = s.seen, busy = p.q ~= nil })
 		local _, name = D.rank(s.rep)
 		p.ls.Rank.Value, p.ls.Cash.Value = name, s.cash
 	end)
@@ -62,10 +68,15 @@ local function star(plr, n, add) -- at least n stars, or n more
 end
 local function calm(plr) local p = P[plr] if p and p.stars > 0 then p.stars = 0 plr:SetAttribute("Stars", 0) tell(plr, "stars", 0) push(plr) end end
 ---------------------------------------------------------------- real cars
-local function boom(at, r, dmg, by)
+local dent
+local function boom(at, r, dmg, by) -- by: whose explosion. It never hurts players who are not in a fight with him
 	all("boom", at, r)
-	for plr in pairs(P) do local b, h = body(plr) if b then local d = (b.Position - at).Magnitude if d < r then P[plr].hurtAt = clock() h:TakeDamage(dmg * (1 - d / r * 0.6)) tell(plr, "hurt", at) end end end
+	for plr in pairs(P) do if not by or plr == by or foes(by, plr) then local b, h = body(plr) if b then local d = (b.Position - at).Magnitude if d < r then P[plr].hurtAt = clock() h:TakeDamage(dmg * (1 - d / r * 0.6) * (plr == by and 0.5 or 1)) tell(plr, "hurt", at) end end end end
 	for _, f in pairs(F) do local d = (f.pos - at).Magnitude if d < r and not f.dead then step.hit(f, dmg * 2.2 * (1 - d / r * 0.5), by) end end
+	if not by then return end
+	for _, n in pairs(N) do local d = (n.pos - at).Magnitude if d < r + 7 and not n.dead then if n.hp then n.hp -= dmg * 2 * (1 - d / (r + 7) * 0.5) if n.kind == "cop" or n.kind == "air" then star(by, 2) end if n.hp <= 0 then wreck(n, by) end elseif n.kind == "traffic" then n.scared = clock() + 14 star(by, 1) end end end
+	for _, c in pairs(cars) do local d = (c.root.Position - at).Magnitude local o = c.own if d < r + 5 and (not o or o == by or foes(by, o)) then dent(c, dmg * 1.6 * (1 - d / (r + 5) * 0.5), by) end end
+	for _, f in ipairs(hooks) do f(at, r, by) end
 end
 local function scrap(c, bang)
 	if c.gone then return end
@@ -79,7 +90,7 @@ local function scrap(c, bang)
 	for plr, p in pairs(P) do if p.q and p.q.car == c then step.fail(plr, bang and "The car is wrecked" or "The car is gone") end end
 	task.delay(bang and 0.05 or 0, function() c.model:Destroy() end)
 end
-local function dent(c, n, by) if c.gone then return end c.hp -= n c.model:SetAttribute("HP", math.max(0, c.hp / c.max)) if by then c.by = by end if c.hp <= 0 then scrap(c, true) end end
+function dent(c, n, by) if c.gone then return end c.hp -= n c.model:SetAttribute("HP", math.max(0, c.hp / c.max)) if by then c.by = by end if c.hp <= 0 then scrap(c, true) end end
 local function driverOf(c) local s = c.model:FindFirstChild("Drive") local h = s and s.Occupant return h and Players:GetPlayerFromCharacter(h.Parent) end
 local function makeCar(key, paint, x, z, turn, kind, own, y)
 	local cf = CFrame.new(x, floorAt(x, z, y) + 2.4, z) * CFrame.Angles(0, turn, 0)
@@ -100,7 +111,7 @@ local function makeCar(key, paint, x, z, turn, kind, own, y)
 end
 local cast = function(from, dir) local h = W:Raycast(from, dir, solid) if h then return h.Position, h.Normal, h.Distance end end
 local function nearCar(at, r) for _, c in pairs(cars) do if (c.root.Position - at).Magnitude < r then return c end end end
-local function carOf(plr) local _, h = body(plr) local s = h and h.SeatPart if s and s.Parent then return cars[s.Parent:GetAttribute("Id") or 0], s.Name == "Drive" end end
+function carOf(plr) local _, h = body(plr) local s = h and h.SeatPart if s and s.Parent then return cars[s.Parent:GetAttribute("Id") or 0], s.Name == "Drive" end end
 function on.enter(plr, p, id)
 	local r, h = body(plr)
 	local c = cars[id]
@@ -113,7 +124,7 @@ function on.enter(plr, p, id)
 	if c.kind == "patrol" and p.role == "outlaw" and seat.Name == "Drive" then star(plr, 2) end
 end
 function on.exit(plr) local r, h = body(plr) local c = r and carOf(plr) if c then local cf = c.root.CFrame h.Sit = false task.delay(0.1, function() if r.Parent then local at = cf * CFrame.new(-7, 1.5, 0) r.CFrame = CFrame.new(at.Position) * CFrame.Angles(0, select(2, cf:ToEulerAnglesYXZ()), 0) end end) end end
-function on.crash(plr, p, n) local c, drive = carOf(plr) if c and drive and real(n) and clock() > (p.crashAt or 0) then p.crashAt = clock() + 0.3 dent(c, math.clamp(n, 0, 60)) end end
+function on.crash(plr, p, n) local c, drive = carOf(plr) if c and drive and real(n) and clock() > (p.crashAt or 0) then p.crashAt = clock() + 0.3 dent(c, math.clamp(n, 0, 60)) if C.LOOK[C.LIST[c.key].look].lean and n > 30 then local _, h = body(plr) on.exit(plr) if h then h:TakeDamage(12) end tell(plr, "say", "You fell off") end end end
 function on.ram(plr, p, id) -- driving into a car that runs
 	local n, c, d = N[id], carOf(plr)
 	if not n or not d or not n.hp or n.dead or (n.pos - c.root.Position).Magnitude > 26 or clock() < (p.ramAt or 0) then return end
@@ -156,15 +167,11 @@ local function arm(plr, c)
 	t.Name, t.CanBeDropped, t.RequiresHandle = "Gun", false, true
 	h.Name, h.Size, h.Color, h.Material, h.Massless, h.CanCollide, h.CanQuery, h.CanTouch = "Handle", V(0.35, 0.9, 0.45), M.hex("17181a"), Enum.Material.SmoothPlastic, true, false, false, false
 	h.Parent = t
-	local n, k = g.len, g.id
-	local list = { { 0, 0.55, -n * 0.22, 0.4, 0.5, n * 0.75, "1d1f22", "m" }, { 0, 0.62, -n * 0.72, 0.2, 0.2, n * 0.7, "101113", "m" } }
-	if k ~= "pistol" then table.insert(list, { 0, 0.05, -n * 0.32, 0.3, k == "shotgun" and 0.35 or 0.95, k == "shotgun" and 1 or 0.4, k == "shotgun" and "5b3d22" or "141517", k == "shotgun" and "l" or "s", -0.2 }) table.insert(list, { 0, 0.4, n * 0.28, 0.32, 0.6, n * 0.34, (k == "shotgun" or k == "sniper") and "5b3d22" or "1d1f22", (k == "shotgun" or k == "sniper") and "l" or "s" }) end
-	if g.scope then table.insert(list, { 0, 1.05, -n * 0.18, 0.32, 0.32, 1.5, "101113", "m" }) table.insert(list, { 0, 1.05, -n * 0.18 - 0.75, 0.4, 0.4, 0.2, "3a5a7a", "g" }) elseif k == "rifle" then table.insert(list, { 0, 0.98, -n * 0.15, 0.24, 0.3, 0.6, "101113", "m" }) end
-	for _, q in ipairs(list) do local e = M.part(nil, h.CFrame, V(q[4], q[5], q[6]), q[7], q[8], nil, false) e.Anchored, e.Massless = false, true local w = Instance.new("Weld") w.Part0, w.Part1, w.C0 = h, e, CFrame.new(q[1], q[2], q[3]) * CFrame.Angles(q[9] or 0, 0, 0) e.CFrame = h.CFrame * w.C0 w.Parent = e e.Parent = t end
+	Guns.dress(M, h, g.id, g.len, t)
 	t.Parent = c
 end
 function on.gun(plr, p, i) if i ~= 0 and (type(i) ~= "number" or not D.GUNS[i] or not (p.s.guns[i] or p.lend == i)) or p.jail then return end p.gun = i if i > 0 and p.s.guns[i] then p.s.gun = i end plr:SetAttribute("Gun", i) if plr.Character then arm(plr, plr.Character) end push(plr) end
-local function foes(a, b) local p, q = P[a], P[b] return p and q and a ~= b and p.role ~= q.role and (p.role == "deputy" and q.stars > 0 or q.role == "deputy" and p.stars > 0) and not p.jail and not q.jail end
+function foes(a, b) local p, q = P[a], P[b] return p and q and a ~= b and p.role ~= q.role and (p.role == "deputy" and q.stars > 0 or q.role == "deputy" and p.stars > 0) and not p.jail and not q.jail end
 local function hurt(plr, n, from)
 	local r, h = body(plr)
 	local p = P[plr]
@@ -179,7 +186,7 @@ function wreck(n, by) -- a car that lives as numbers
 	if n.dead then return end
 	n.dead, n.v = clock(), 0
 	all("boom", n.pos, 14)
-	if n.kind == "cop" then if by then star(by, 1, true) end n.goneAt = clock() + 6 elseif n.kind == "truck" then n.goneAt = clock() + 100 n.loot = 3 if by then star(by, 3) end all("say", "The cash truck has been stopped!") else n.goneAt = clock() + 90 end
+	if n.kind == "cop" or n.kind == "air" then if by then star(by, 1, true) if n.kind == "air" then gain(by, 400) end end n.goneAt = clock() + 6 elseif n.kind == "truck" then n.goneAt = clock() + 100 n.loot = 3 if by then star(by, 3) end all("say", "The cash truck has been stopped!") else n.goneAt = clock() + 90 end
 end
 function step.hit(f, n, plr)
 	if f.dead or f.safe then return end
@@ -203,8 +210,14 @@ function on.shoot(plr, p, from, to, hits, ammo) -- the screen says what it hit, 
 	from = r.Position + V(0, 1.6, 0)
 	if (to - from).Magnitude > g.range + 40 then to = from + (to - from).Unit * g.range end
 	for o in pairs(P) do if o ~= plr then tell(o, "tr", plr.UserId, to, p.gun) end end
-	p.loud = t
-	for _, n in pairs(N) do if n.kind == "cop" and (n.pos - from).Magnitude < 160 then star(plr, 1) end end
+	if g.boom then -- something that flies there and explodes
+		local w = W:Raycast(from, to - from, solid) if w then to = w.Position end
+		local s = math.clamp((to - from).Magnitude / g.fly, 0.05, 6)
+		all("rocket", from, to, s, g.id == "rocket")
+		if #hits >= 2 and hits[1] == 2 and N[hits[2]] then local n = N[hits[2]] task.delay(s, function() boom((n.pos - to).Magnitude < 60 and not n.dead and n.pos or to, g.boom, g.dmg, plr) end) else task.delay(s, function() boom(to, g.boom, g.dmg, plr) end) end
+		return
+	end
+	if not g.melee then for _, n in pairs(N) do if n.kind == "cop" and (n.pos - from).Magnitude < 160 then star(plr, 1) end end end
 	local ray = (to - from).Magnitude > 0.1 and (to - from).Unit or V(0, 0, -1)
 	local done, total = 0, 0
 	for i = 1, math.min(#hits, g.many * 2), 2 do
@@ -214,7 +227,7 @@ function on.shoot(plr, p, from, to, hits, ammo) -- the screen says what it hit, 
 		local at, size, hit
 		local dmg = g.dmg * (head and 1.8 or 1)
 		if kind == 1 and F[id] then local f = F[id] at, size = f.pos + V(0, 3, 0), 6 hit = function() step.hit(f, dmg, plr) end
-		elseif kind == 2 and N[id] then local n = N[id] at, size = n.pos, 13 hit = function() if n.hp and not n.dead then n.hp -= dmg n.by = plr if n.kind == "cop" then star(plr, 2) end if n.hp <= 0 then wreck(n, plr) end elseif n.kind == "traffic" then n.scared = t + 12 star(plr, 1) end end
+		elseif kind == 2 and N[id] then local n = N[id] at, size = n.pos, 13 hit = function() if n.hp and not n.dead then n.hp -= dmg n.by = plr if n.kind == "cop" or n.kind == "air" then star(plr, 2) end if n.hp <= 0 then wreck(n, plr) end elseif n.kind == "traffic" then n.scared = t + 12 star(plr, 1) end end
 		elseif kind == 3 then local o = Players:GetPlayerByUserId(id) if o and foes(plr, o) then local b = body(o) if b then at, size = b.Position, 9 hit = function() hurt(o, dmg * 0.6, from) P[o].by = plr end end end
 		elseif kind == 4 and cars[id] then local c = cars[id] local o = driverOf(c) if o ~= plr and (not c.own or o and foes(plr, o)) then at, size = c.root.Position, 13 hit = function() dent(c, dmg * 0.7, plr) end end end
 		if at then
@@ -224,6 +237,31 @@ function on.shoot(plr, p, from, to, hits, ammo) -- the screen says what it hit, 
 		end
 	end
 	if total > 0 then tell(plr, "hit", math.floor(total + 0.5)) end
+end
+function on.throw(plr, p, i, dir) -- a grenade, a firebottle or a smoke can
+	local r = body(plr)
+	local q, now = D.THROW[i], clock()
+	if not r or not q or p.jail or carOf(plr) or now < (p.threw or 0) or typeof(dir) ~= "Vector3" or not real(dir.X + dir.Y + dir.Z) or dir.Magnitude < 0.5 or (p.s.items[q.id] or 0) < 1 then return end
+	p.threw = now + 0.6 p.s.items[q.id] -= 1 push(plr)
+	local v = dir.Unit * 74 + V(0, 20, 0) + r.AssemblyLinearVelocity * 0.4
+	local from = r.Position + V(0, 2, 0) + dir.Unit * 1.5
+	local at, s = from, 0
+	while s < 4 do local w = v * 0.05 local h = W:Raycast(at, w, solid) if h then at = h.Position + h.Normal * 0.6 break end at += w v -= V(0, 5, 0) s += 0.05 end
+	all("toss", i, from, dir.Unit * 74 + V(0, 20, 0) + r.AssemblyLinearVelocity * 0.4, s, at)
+	task.delay(q.fuse and math.max(q.fuse, s) or s, function()
+		if q.boom then boom(at, q.boom, q.dmg, plr) return end
+		local o = { at = at + V(0, q.id == "smoke" and 5 or 0, 0), r = q.r, till = clock() + q.secs, by = plr }
+		table.insert(q.id == "fire" and fires or smokes, o) all(q.id == "fire" and "fire" or "smoke", at, q.r, q.secs)
+	end)
+end
+local function burn(dt, now)
+	for i = #smokes, 1, -1 do if now > smokes[i].till then table.remove(smokes, i) end end
+	for i = #fires, 1, -1 do local o = fires[i]
+		if now > o.till then table.remove(fires, i) else
+			for _, f in pairs(F) do if not f.dead and (f.pos - o.at).Magnitude < o.r then step.hit(f, 30 * dt, o.by) end end
+			for plr in pairs(P) do if plr == o.by or foes(o.by, plr) then local r, h = body(plr) if r and (r.Position - V(0, 3, 0) - o.at).Magnitude < o.r * 0.85 then P[plr].hurtAt = now h:TakeDamage(16 * dt) if now > (P[plr].singe or 0) then P[plr].singe = now + 0.6 tell(plr, "hurt", o.at) end end end end
+		end
+	end
 end
 ---------------------------------------------------------------- people drawn by the screens
 local function person(k, x, z, y)
@@ -259,7 +297,7 @@ local function think(f, dt, now)
 	local r, h = body(best)
 	local p = P[best]
 	local eye = f.pos + V(0, 4.4, 0)
-	local see = clear(eye, r.Position + V(0, 1, 0))
+	local see = sees(eye, r.Position + V(0, 1, 0))
 	local to = flat(r.Position - f.pos)
 	local dir = to.Magnitude > 0.1 and to.Unit or V(0, 0, 1)
 	f.a = math.atan2(-dir.X, -dir.Z)
@@ -309,7 +347,7 @@ local function numCar(kind, key, o) o.id, o.kind, o.key, o.v, o.paint = newId(),
 local function along(n, dt) -- follows its lane
 	n.i += n.v * n.dir * dt / 8
 	local p, look = lane(n.i, n.side * n.dir)
-	n.pos, n.look = p + V(0, 2.4, 0), look * n.dir
+	n.pos, n.look = p + V(0, 2.4 + (n.high or 0), 0), look * n.dir
 end
 local function blocked(n, d) local p = n.pos for _, c in pairs(cars) do local o = c.root.Position - p if o.Magnitude < d and o:Dot(n.look) > 0 and math.abs(o:Dot(n.look:Cross(Vector3.yAxis))) < 7 then return true end end for plr in pairs(P) do local r = body(plr) if r then local o = r.Position - p if o.Magnitude < d and o:Dot(n.look) > 0 and math.abs(o:Dot(n.look:Cross(Vector3.yAxis))) < 5 then return true end end end for _, q in pairs(N) do if q ~= n and q.kind == "traffic" and q.dir == n.dir then local o = q.pos - p if o.Magnitude < d and o:Dot(n.look) > 0 then return true end end end end
 local function traffic(n, dt, now)
@@ -329,7 +367,7 @@ local function chaser(n, dt, now)
 	n.goneAt = nil
 	local p = P[n.q]
 	local real_ = (r.Position - n.pos).Magnitude
-	if real_ < 150 and clear(n.pos + V(0, 5, 0), r.Position + V(0, 2, 0)) then p.seen, p.spot = now, r.Position end
+	if real_ < 150 and sees(n.pos + V(0, 5, 0), r.Position + V(0, 2, 0)) then p.seen, p.spot = now, r.Position end
 	local known = now - p.seen < 2.5 -- after that they only know where you were last
 	local goal = known and r.Position or p.spot or r.Position
 	local to = flat(goal - n.pos)
@@ -369,8 +407,32 @@ local function chaser(n, dt, now)
 	n.pos = V(q.X, floorAt(q.X, q.Z, n.pos.Y) + 2.4, q.Z)
 	if d < 14 and now > (n.ram or 0) then local c = carOf(n.q) if c and math.abs(n.v - target) > 14 then n.ram = now + 1.8 dent(c, 5 + math.abs(n.v - target) * 0.2) end end
 end
+local function falling(n, dt) if n.pos.Y > floorAt(n.pos.X, n.pos.Z, n.pos.Y) + 3 then n.fall = (n.fall or 0) + 60 * dt n.pos += V(0, -n.fall * dt, 0) + n.look * 20 * dt if n.pos.Y <= floorAt(n.pos.X, n.pos.Z, n.pos.Y) + 3 then all("boom", n.pos, 20) end end end
+local function flier(n, dt, now) -- the police helicopter: circles over you, tells the others where you are, shoots at four stars
+	local r = n.q.Parent and P[n.q] and P[n.q].stars > 1 and body(n.q)
+	if n.dead then falling(n, dt) return end
+	if not r then n.goneAt = n.goneAt or now + 5 n.pos += (n.look * 60 + V(0, 14, 0)) * dt return end
+	n.goneAt = nil
+	local p = P[n.q]
+	local seen = (r.Position - n.pos).Magnitude < 260 and sees(n.pos - V(0, 3, 0), r.Position + V(0, 2, 0))
+	if seen then p.seen, p.spot = now, r.Position end
+	local goal = (seen and r.Position + r.AssemblyLinearVelocity * V(0.6, 0, 0.6) or p.spot or r.Position)
+	n.a = (n.a or 0) + dt * 0.45
+	local want = goal + V(math.cos(n.a) * 46, 0, math.sin(n.a) * 46)
+	want = V(want.X, math.max(floorAt(want.X, want.Z, 700 - 14), goal.Y) + 50, want.Z)
+	local to = want - n.pos
+	n.vel = (n.vel or Vector3.zero):Lerp(to.Magnitude > 1 and to.Unit * math.min(112, to.Magnitude * 1.4) or Vector3.zero, math.min(1, dt * 1.6))
+	n.pos += n.vel * dt n.v = flat(n.vel).Magnitude
+	local face = flat(goal - n.pos) if face.Magnitude > 2 then n.look = n.look:Lerp(face.Unit, math.min(1, dt * 2)) n.look = n.look.Magnitude > 0.05 and n.look.Unit or face.Unit end
+	if p.stars >= 4 and seen and now > (n.fireAt or 0) and (r.Position - n.pos).Magnitude < 170 then
+		n.fireAt = now + 0.5
+		local good = rnd:NextNumber() < math.clamp(0.42 - r.AssemblyLinearVelocity.Magnitude * 0.004, 0.1, 0.42)
+		all("nshot", n.id, r.Position + (good and V(0, 0.5, 0) or V(rnd:NextNumber(-5, 5), -2, rnd:NextNumber(-5, 5))))
+		if good then hurt(n.q, 6, n.pos) end
+	end
+end
 local function runner(n, dt, now)
-	if n.dead then return end
+	if n.dead then if n.high then falling(n, dt) end return end
 	local r = n.q and body(n.q)
 	local d = r and (r.Position - n.pos).Magnitude or 999
 	local base = n.kind == "racer" and n.cruise * (1 + 0.12 * math.sin(now * 0.4 + n.id)) or n.cruise * (d > 420 and 0.55 or d < 70 and 1.12 or 0.9) * (0.6 + 0.4 * (n.hp or 1) / (n.max or 1))
@@ -400,6 +462,10 @@ local function police(now)
 				if best then local q = numCar("cop", p.stars >= 4 and rnd:NextNumber() < 0.5 and "county" or "cruiser", { q = plr, hp = 190, max = 190, pos = best + V(0, 2.4, 0), v = 40 }) q.look = flat(r.Position - best).Unit n += 1 end
 			end
 		end
+		if r and p.stars >= 3 and not p.jail and now > (p.nextAir or 0) and (p.stars >= 4 or (carOf(plr) or {}).key == "heli") then
+			local mine = false for _, q in pairs(N) do if q.kind == "air" and q.q == plr then mine = true end end
+			if not mine then p.nextAir = now + 40 local a = rnd:NextNumber() * 6.283 local q = numCar("air", "eagle", { q = plr, hp = 380, max = 380, pos = r.Position + V(math.cos(a) * 330, 90, math.sin(a) * 330), v = 60 }) q.look = -V(math.cos(a), 0, math.sin(a)) tell(plr, "say", "🚁 The police helicopter is up. Hide under something, or shoot it down") end
+		end
 		-- out of sight for long enough: one star less
 		if p.stars > 0 and now - p.seen > 7 + p.stars * 2.4 then p.seen = now - 3 p.stars -= 1 plr:SetAttribute("Stars", p.stars) if p.stars == 0 then p.copKills = 0 tell(plr, "stars", 0) end push(plr) end
 		if p.held and now - (p.heldAt or 0) > 0.6 then p.held = nil end
@@ -408,7 +474,7 @@ end
 ---------------------------------------------------------------- prison
 local function put(plr, cf) local r, h = body(plr) if r then if h.SeatPart then h.Sit = false task.wait(0.12) end if r.Parent then r.CFrame = cf r.AssemblyLinearVelocity = Vector3.zero end end end
 function step.home(plr) -- the police that were after this player go home
-	for id, n in pairs(N) do if n.kind == "cop" and n.q == plr then if n.out then away(n.out) end N[id] = nil end end
+	for id, n in pairs(N) do if (n.kind == "cop" or n.kind == "air") and n.q == plr then if n.out then away(n.out) end N[id] = nil end end
 end
 function step.bust(plr, by, story)
 	local p = P[plr]
@@ -454,6 +520,7 @@ local function next_(plr)
 		end
 		show(plr) push(plr) return
 	end
+	local was = q.m.steps[q.n - 1] if was and was.act == "dark" then K.dark(plr) end
 	if s.cp then q.cp = q.n end
 	q.t0, q.have, q.need, q.till, q.text, q.gates, q.mark = clock(), nil, nil, nil, nil, nil, nil
 	if s.say then tell(plr, "talk", s.say) end
@@ -491,24 +558,26 @@ function on.job(plr, p) -- the next story job, or the step where it went wrong
 	if back then
 		q.n, q.cp = back - 1, back -- start again close to where it happened
 		local s = m.steps[back]
-		if s.k ~= "hunt" and s.at then local a = where(s.at, q) if type(s.at) == "string" and s.k ~= "jail" then local b, t = beside(a) put(plr, CFrame.new(b + V(0, 4, 0))) if not carOf(plr) and s.k ~= "car" and s.k ~= "caught" then p.callAt = 0 end end end
-		if s.k == "race" then local b, look = lane(s.from * #LOOP - 3, 8) put(plr, CFrame.new(b + V(0, 4, 0))) if p.car then scrap(p.car) end local best = "dart" for _, k in ipairs(C.SHOP) do if p.s.cars[k] then best = k end end p.car = makeCar(best, C.PAINT[p.s.cars[best]], b.X, b.Z, math.atan2(-look.X, -look.Z), "own", plr, b.Y) local c = p.car task.delay(0.3, function() local _, h = body(plr) if h and not h.SeatPart and not c.gone then c.model.Drive:Sit(h) end end) end
+		if s.k ~= "hunt" and s.k ~= "waves" and s.at then local a = where(s.at, q) if type(s.at) == "string" and s.k ~= "jail" then local b, t = beside(a) put(plr, CFrame.new(b + V(0, 4, 0))) if not carOf(plr) and s.k ~= "car" and s.k ~= "caught" then p.callAt = 0 end end end
+		if s.k == "race" and not s.path then local b, look = lane(s.from * #LOOP - 3, 8) put(plr, CFrame.new(b + V(0, 4, 0))) if p.car then scrap(p.car) end local best = "dart" for _, k in ipairs(C.SHOP) do if p.s.cars[k] and not C.LIST[k].fly then best = k end end p.car = makeCar(best, C.PAINT[p.s.cars[best]], b.X, b.Z, math.atan2(-look.X, -look.Z), "own", plr, b.Y) local c = p.car task.delay(0.3, function() local _, h = body(plr) if h and not h.SeatPart and not c.gone then c.model.Drive:Sit(h) end end) end
 	else tell(plr, "talk", m.who .. ": " .. m.call) end
 	p.safeTill = clock() + 3
 	next_(plr) push(plr)
 end
 function on.quit(plr, p) if p.q and not p.jail then step.fail(plr, "You gave up") end end
 start = {
-	go = function(plr, p, q, s) q.mark = where(s.at, q) if s.ambush then q.am = clock() + 5 end end,
+	go = function(plr, p, q, s) q.mark = where(s.at, q) if s.time then q.till = clock() + s.time end if s.ambush then q.am = clock() + 5 end end,
 	car = function(plr, p, q, s) local x, z = s.at[1], s.at[2] if q.car then local old = q.car q.car = nil scrap(old) end local c = makeCar(s.car, s.color, x, z, s.turn or 0, "job", plr) q.wait = c q.mark = c.root.Position end,
-	camp = function(plr, p, q, s) q.men = crew(plr, s.foes, s.at, 8, D.PLACES[s.at][4] * 0.62) q.need, q.have = #q.men, 0 q.mark = D.at(s.at) end,
-	blow = function(plr, p, q, s) q.men = {} for _, t in ipairs(G.tanks) do local c = D.at(s.at) table.insert(q.men, person("tank", c.X + t[1], c.Z + t[2], c.Y)) end q.goals = table.clone(q.men) for _, f in ipairs(crew(plr, s.foes, s.at, 10, 50)) do table.insert(q.men, f) end q.need, q.have = #q.goals, 0 q.mark = D.at(s.at) end,
+	heist = function(plr, p, q, s) K.heists[s.id].reset() p.got[s.id] = 0 q.need, q.have = s.need, 0 local r = body(plr) q.mark, q.text = K.heists[s.id].mark(p, r and r.Position or Vector3.zero) end,
+	waves = function(plr, p, q, s) q.wave, q.need, q.have, q.mark = 0, #s.waves, 0, where(s.at, q) end,
+	camp = function(plr, p, q, s) q.men = crew(plr, s.foes, s.at, 8, math.min(60, math.max(30, D.PLACES[s.at][4] * 0.62))) q.need, q.have = #q.men, 0 q.mark = D.at(s.at) end,
+	blow = function(plr, p, q, s) q.men = {} local c = D.at(s.at) if s.at == "mill" then for _, t in ipairs(G.tanks) do table.insert(q.men, person("tank", c.X + t[1], c.Z + t[2], c.Y)) end else for _ = 1, s.n do local x, z, y = spread(s.at, 16, 48) table.insert(q.men, person("tank", x, z, y)) end end q.goals = table.clone(q.men) for _, f in ipairs(crew(plr, s.foes, s.at, 10, 50)) do table.insert(q.men, f) end q.need, q.have = #q.goals, 0 q.mark = D.at(s.at) end,
 	take = function(plr, p, q, s)
 		q.spots, q.need, q.have = {}, #s.spots, 0
 		for i, o in ipairs(s.spots) do
 			local at
-			if s.inside == "till" then at = G.till[s.at].Position elseif s.inside == "vault" then at = (G.vaultAt * CFrame.new(0, -3, 3.4)).Position if (at - G.pile[2].Position).Magnitude < (G.vaultAt.Position - G.pile[2].Position).Magnitude then at = (G.vaultAt * CFrame.new(0, -3, -3.4)).Position end elseif s.inside == "cash" then at = G.pile[i + 1].Position else local b = where(s.at, q) at = b + V(o[1], 0, o[2]) end
-			table.insert(q.spots, { id = "m" .. newId(), pos = at, r = 9, text = s.text, icon = s.icon or "✋", secs = s.secs, mine = true })
+			if s.inside == "power" then at = G.powerAt.Position elseif s.inside == "till" then at = G.till[s.at].Position elseif s.inside == "vault" then at = (G.vaultAt * CFrame.new(0, -3, 3.4)).Position if (at - G.pile[2].Position).Magnitude < (G.vaultAt.Position - G.pile[2].Position).Magnitude then at = (G.vaultAt * CFrame.new(0, -3, -3.4)).Position end elseif s.inside == "cash" then at = G.pile[i + 1].Position else local b = where(s.at, q) at = b + V(o[1], 0, o[2]) end
+			table.insert(q.spots, { id = "m" .. newId(), pos = at, r = 9, text = s.text, icon = s.icon or "✋", secs = s.secs, mine = true, crack = s.crack })
 		end
 		q.mark = q.spots[1].pos
 	end,
@@ -517,10 +586,11 @@ start = {
 	hunt = function(plr, p, q, s)
 		local r = body(plr)
 		local _, _, i = D.near(r and r.Position.X or 0, r and r.Position.Z or 560, 1)
-		q.run = numCar("runner", s.car, { i = i + 34, dir = 1, side = 8, cruise = s.speed, hp = s.hp, max = s.hp, v = s.speed * 0.6, q = plr })
-		q.mark = lane(i + 34, 0)
+		q.run = numCar("runner", s.car, { i = i + 34, dir = 1, side = 8, cruise = s.speed, hp = s.hp, max = s.hp, v = s.speed * 0.6, q = plr, high = s.high })
+		q.mark = lane(i + 34, 0) + V(0, s.high or 0, 0)
 	end,
 	race = function(plr, p, q, s)
+		if s.path then q.gates = {} for k, g in ipairs(s.path) do q.gates[k] = V(g[1], G.H(g[1], g[2]) + g[3], g[2]) end q.need, q.have, q.till, q.mark = #q.gates, 0, s.time and clock() + s.time or nil, q.gates[1] return end
 		q.gates = {} local n = #LOOP
 		for k = 1, s.gates do local i = (s.from + (s.to - s.from) * k / s.gates) * n q.gates[k] = lane(i, 0) end
 		q.need, q.have, q.till, q.mark = s.gates, 0, s.time and clock() + s.time + 3 or nil, q.gates[1]
@@ -537,7 +607,24 @@ local function last(plr, q, l, n) -- the marker shows where the last ones hide
 	for _, f in ipairs(l) do if not f.dead then q.mark = f.pos show(plr) return end end
 end
 local tick_ = {
+	heist = function(plr, p, q, s, r)
+		local n = math.min(q.need, p.got[s.id] or 0)
+		local h = K.heists[s.id] if (h.next or 0) > clock() + 25 and not h.on then q.shut = (q.shut or 0) + 0.09 if q.shut > 6 then q.shut = 0 h.reset() end end -- it closed too early: a job never waits for minutes
+		local m, text = K.heists[s.id].mark(p, r.Position)
+		if n ~= q.have or text ~= q.text or not q.mark or (m - q.mark).Magnitude > 2 then q.have, q.mark, q.text = n, m, text show(plr) end
+		return n >= q.need
+	end,
+	waves = function(plr, p, q, s, r)
+		if flat(r.Position - where(s.at, q)).Magnitude > s.r + 60 then if not q.far then q.far = clock() + 12 q.text = "Go back and defend the place!" show(plr) elseif clock() > q.far then step.fail(plr, "You left your post") end return end
+		if q.far then q.far, q.text = nil, nil show(plr) end
+		if q.men and left(q.men) > 0 then for _, f in ipairs(q.men) do if not f.dead then f.mad, f.home = plr, r.Position end end last(plr, q, q.men, #q.men - left(q.men)) return end
+		if q.wave >= #s.waves then return true end
+		if not q.nextWave then q.nextWave = clock() + (q.wave == 0 and 4 or 5) tell(plr, "timer", "The next group is here in", q.wave == 0 and 4 or 5) q.have = q.wave show(plr) return end
+		if clock() < q.nextWave then return end
+		q.nextWave = nil q.wave += 1 q.men = crew(plr, s.waves[q.wave], where(s.at, q), s.r * 0.55, s.r) tell(plr, "say", ("Group %d of %d"):format(q.wave, #s.waves))
+	end,
 	go = function(plr, p, q, s, r)
+		if s.time and q.till and clock() > q.till then step.fail(plr, "Too late") return end
 		if s.car then local c, d = carOf(plr) if not d or s.car == true and c ~= q.car then q.text = s.car == true and "Get back in the car" or s.text if s.car == true and q.car then q.mark = q.car.root.Position end if q.said ~= q.text then q.said = q.text show(plr) end return end if q.said then q.said, q.text, q.mark = nil, nil, where(s.at, q) show(plr) end end
 		if q.am and clock() > q.am then q.am = nil q.rivals = {} for k = 1, s.ambush do local _, _, i = D.near(r.Position.X, r.Position.Z, 1) table.insert(q.rivals, numCar("racer", k % 2 == 0 and "mule" or "brawler", { i = i - 12 - k * 4, stop = i + 400, dir = 1, side = k % 2 == 0 and -8 or 8, cruise = 96 + k * 6, q = plr, paint = 6 })) end end
 		return flat(r.Position - where(s.at, q)).Magnitude < s.r
@@ -548,10 +635,11 @@ local tick_ = {
 	take = function(plr, p, q) return q.have >= q.need end,
 	lose = function(plr, p, q) return p.stars == 0 and clock() > q.t0 + 1 end,
 	hold = function(plr, p, q, s, r, dt) if flat(r.Position - where(s.at, q)).Magnitude > s.r then if not q.out then q.out = true q.text = "Go back to the bank!" show(plr) end return end if q.out then q.out, q.text = nil, nil show(plr) end q.left -= dt local w = math.ceil(q.left / 5) if w ~= q.w then q.w = w q.till = clock() + q.left show(plr) end if q.left <= 0 then bank.st, bank.till = "open", clock() + 90 return true end end,
-	hunt = function(plr, p, q) local n = q.run if not n then return end if n.dead then q.hunted = n.pos + V(5, -2.4, 0) q.run = nil return true end q.mark = n.pos if clock() > (q.sent or 0) then q.sent = clock() + 0.5 q.need, q.have = 100, math.floor(100 - n.hp / n.max * 100) show(plr) end end,
+	hunt = function(plr, p, q) local n = q.run if not n then return end if n.dead then q.hunted = n.high and V(n.pos.X, floorAt(n.pos.X, n.pos.Z), n.pos.Z) or n.pos + V(5, -2.4, 0) q.run = nil return true end q.mark = n.pos if clock() > (q.sent or 0) then q.sent = clock() + 0.5 q.need, q.have = 100, math.floor(100 - n.hp / n.max * 100) show(plr) end end,
 	race = function(plr, p, q, s, r)
 		if q.till and clock() > q.till then step.fail(plr, "Too slow") return end
-		if flat(r.Position - q.gates[q.have + 1]).Magnitude < 34 then q.have += 1 tell(plr, "gate") if q.have >= q.need then return true end q.mark = q.gates[q.have + 1] show(plr) end
+		if s.car == "heli" and (carOf(plr) or {}).key ~= "heli" then if not q.lost then q.lost = clock() + 45 q.text = "Get back in the helicopter" if q.car and not q.car.gone then q.mark = q.car.root.Position end show(plr) elseif clock() > q.lost then step.fail(plr, "You lost the helicopter") return end elseif q.lost then q.lost, q.text = nil, nil q.mark = q.gates[q.have + 1] show(plr) end
+		if flat(r.Position - q.gates[q.have + 1]).Magnitude < (s.path and 40 or 34) and (not s.path or math.abs(r.Position.Y - q.gates[q.have + 1].Y) < 42) then q.have += 1 tell(plr, "gate") if q.have >= q.need then return true end q.mark = q.gates[q.have + 1] show(plr) end
 	end,
 	caught = function(plr, p, q) if clock() > q.t0 + 5 then step.bust(plr, nil, true) return true end end,
 	jail = function(plr, p, q) q.mark = p.cut and G.fence.Position or G.tool.Position if p.cut and not q.cutSeen then q.cutSeen = true q.text = "Cut the old fence in the east wall" show(plr) end return not p.jail end,
@@ -559,7 +647,8 @@ local tick_ = {
 ---------------------------------------------------------------- things to do with the button
 local function rob(plr, id, n, stars) tills[id] = clock() gain(plr, n) pay(plr, 0, 12) star(plr, stars) tell(plr, "big", "+$" .. n, "Now lose the police") end
 local SPOTS = {}
-local function spot(id, pos, text, icon, secs, ok, done, o) o = o or {} o.id, o.pos, o.r, o.text, o.icon, o.secs, o.ok, o.done = id, pos, o.r or 9, text, icon, secs, ok, done table.insert(SPOTS, o) end
+local byId = {}
+local function spot(id, pos, text, icon, secs, ok, done, o) o = o or {} byId[id] = o o.id, o.pos, o.r, o.text, o.icon, o.secs, o.ok, o.done = id, pos, o.r or 9, text, icon, secs, ok, done table.insert(SPOTS, o) end
 local out = function(p) return p.role == "outlaw" and not p.jail end
 for _, t in ipairs(D.TILLS) do spot("till_" .. t.id, G.till[t.id].Position, "Rob: " .. t.n, "💵", 4, function(p) return out(p) and not p.q and clock() > (tills[t.id] or -1e4) + t.wait end, function(plr) rob(plr, t.id, t.pay, 2) end) end
 for i, q in ipairs({ { "cabin", 0, 26 }, { "diner", 0, 30 }, { "mill", 0, 0 } }) do spot("stash" .. i, D.at(q[1], q[2], q[3]), "Stash your money", "🏠", 1, function(p) return out(p) and p.s.carry > 0 end, function(plr, p) if p.stars > 0 then tell(plr, "say", "Lose the police first") return end local n = p.s.carry p.s.carry = 0 pay(plr, n) tell(plr, "big", "$" .. n .. " IS SAFE", nil) end, { r = 20, car = true, far = true }) end
@@ -567,10 +656,11 @@ spot("guns", D.at("guns", 0, 9), "Buy guns", "🔫", 0.2, function(p) return not
 spot("cars", D.at("cars", 0, -9), "Buy cars", "🚗", 0.2, out, function(plr) tell(plr, "open", "cars") end, { r = 20 })
 spot("tune", D.at("garage", 0, 22), "Tess's workshop", "🔧", 0.2, out, function(plr) local c, d = carOf(plr) if c and d and c.kind == "stolen" then local n = math.floor(math.max(260, (C.LIST[c.key].price or 0) * 0.07)) scrap(c) gain(plr, n) pay(plr, 0, 10) tell(plr, "big", "CAR SOLD  +$" .. n, "Tess buys every stolen car") return end if c and d then c.hp = c.max c.model:SetAttribute("HP", 1) tell(plr, "say", "Your car is as good as new") end tell(plr, "open", "tune") end, { r = 22, car = true })
 spot("race", D.at("gas", 8, -58), "Street race: first $1,500", "🏁", 0.6, function(p) return out(p) and not p.q and p.s.story > 1 end, function(plr, p) step.race(plr, p) end, { r = 30, car = true })
-spot("drill", V(0, 0, 0), "Drill the vault", "🔩", 3, function(p) return out(p) and not p.q and bank.st == "idle" and clock() > bank.till end, function(plr, p) bank.st, bank.till, bank.by, bank.taken = "drill", clock() + D.BANK.drill, plr, {} star(plr, 4) all("say", "🏦 Somebody is robbing the First County Bank!") tell(plr, "timer", "Drilling", D.BANK.drill) end)
+spot("drill", V(0, 0, 0), "Drill the vault", "🔩", 3, function(p) return out(p) and not p.q and bank.st == "idle" and clock() > bank.till end, function(plr, p) bank.st, bank.till, bank.by, bank.taken = "drill", clock() + D.BANK.drill, plr, {} RS:SetAttribute("H_bank", -1) K.noise(plr, 4, G.vaultAt.Position, "First County Bank") all("say", "🏦 Somebody is robbing the First County Bank!") tell(plr, "timer", "Drilling", D.BANK.drill) end)
 SPOTS[#SPOTS].pos = (G.bankSpot or CFrame.new(D.at("bank"))).Position
-for i, q in ipairs(G.pile) do spot("pile" .. i, q.Position, "Grab the cash", "💰", 1, function(p) return out(p) and not p.q and bank.st == "open" and not bank.taken[i] end, function(plr) bank.taken[i] = true gain(plr, D.BANK.pile) pay(plr, 0, 8) star(plr, 4) end) end
+for i, q in ipairs(G.pile) do spot("pile" .. i, q.Position, "Grab the cash", "💰", 1, function(p) return out(p) and not p.q and bank.st == "open" and not bank.taken[i] end, function(plr) bank.taken[i] = true gain(plr, D.BANK.pile) pay(plr, 0, 8) K.noise(plr, 4, G.vaultAt.Position) end) end
 spot("tool", G.tool.Position, "Take the wire cutter", "✂️", 1.5, function(p) return p.jail and not p.cut end, function(plr, p) p.cut = true tell(plr, "say", "Now to the old fence in the east wall") end)
+spot("air", G.till.air.Position, "Buy aircraft", "🚁", 0.2, out, function(plr) tell(plr, "open", "cars") end, { r = 14 })
 spot("fence", G.fence.Position, "Cut the fence", "✂️", 3, function(p) return p.jail and p.cut end, function(plr, p) free(plr, G.out) star(plr, 2) tell(plr, "big", "YOU'RE OUT", "Now get away from here") local c = makeCar("cruiser", nil, G.out.X + 16, G.out.Z, 0, "stolen") tell(plr, "ping", c.root.Position) end)
 do -- the drill goes on the side of the vault door where the customers are
 	local a, b = (G.vaultAt * CFrame.new(0, 0, 3.4)).Position, (G.vaultAt * CFrame.new(0, 0, -3.4)).Position
@@ -582,11 +672,16 @@ function step.race(plr, p)
 	next_(plr) q.pack = table.clone(q.rivals)
 	push(plr)
 end
+local start_ = { P = P, F = F, G = G, on = on, step = step, tell = tell, all = all, gain = gain, pay = pay, star = star, body = body, spot = spot, crew = crew, person = person, away = away, spread = spread, floorAt = floorAt, hurt = hurt, boom = boom, hooks = hooks, out = out, rnd = rnd, byId = byId }
+for k, v in pairs(start_) do K[k] = v end
+require(script.Parent:WaitForChild("Heists"))(K)
+table.insert(hooks, function(at, r, by) if by and P[by] and P[by].role == "outlaw" and not P[by].q and bank.st == "idle" and clock() > bank.till and (G.vaultAt.Position - at).Magnitude < 10 then bank.st, bank.till, bank.by, bank.taken = "open", clock() + D.BANK.open, by, {} RS:SetAttribute("H_bank", -1) K.noise(by, 4, G.vaultAt.Position, "First County Bank") all("say", "🏦 Somebody blew the bank vault open!") end end)
 local function near(plr, p, s, r) local c = carOf(plr) return (s.car or not c) and (r.Position - s.pos).Magnitude < s.r + 4 end
 local function spotsOf(p) local l = {} for _, s in ipairs(SPOTS) do if s.ok(p) then table.insert(l, s) end end if p.q and p.q.spots then for _, s in ipairs(p.q.spots) do if not s.gone then table.insert(l, s) end end end
 	for _, n in pairs(N) do if n.kind == "truck" and n.dead and n.loot > 0 and out(p) then table.insert(l, { id = "bag" .. n.id, pos = n.pos + V(0, 0, 0), r = 14, text = "Take a bag of cash", icon = "💰", secs = 1.5, done = function(plr) if n.loot > 0 then n.loot -= 1 gain(plr, 700) pay(plr, 0, 12) star(plr, 3) end end }) end end
 	return l end
 function on.use(plr, p, id) if type(id) == "string" then p.use = { id = id, t = clock() } end end
+function on.slip(plr, p) local u, r = p.use, body(plr) if not u or not r then return end p.use = nil for _, s in ipairs(spotsOf(p)) do if s.id == u.id and s.slip and near(plr, p, s, r) then s.slip(plr, p) return end end end
 function on.used(plr, p, id)
 	local u = p.use p.use = nil
 	local r = body(plr)
@@ -602,7 +697,8 @@ function on.jack(plr, p, id) -- take a car out of traffic
 	c.model.Drive:Sit(h) star(plr, 1) tell(plr, "say", "Stolen. Tess pays for cars like this")
 end
 ---------------------------------------------------------------- the phone: buying, codes, sides
-function on.buyGun(plr, p, i) local g = type(i) == "number" and D.GUNS[i] if g and not p.s.guns[i] and p.s.cash >= g.price then p.s.cash -= g.price p.s.guns[i] = true tell(plr, "bought", g.n) on.gun(plr, p, i) push(plr) end end
+function on.buyGun(plr, p, i) local g = type(i) == "number" and D.GUNS[i] if g and not g.prize and not p.s.guns[i] and p.s.cash >= g.price then p.s.cash -= g.price p.s.guns[i] = true tell(plr, "bought", g.n) on.gun(plr, p, i) push(plr) end end
+function on.buyThrow(plr, p, i) local q = type(i) == "number" and D.THROW[i] if q and p.s.cash >= q.price and (p.s.items[q.id] or 0) < D.CARRY then p.s.cash -= q.price p.s.items[q.id] = (p.s.items[q.id] or 0) + 1 tell(plr, "bought", q.n) push(plr) end end
 function on.buyCar(plr, p, k) local q = type(k) == "string" and C.LIST[k] if q and q.price and not p.s.cars[k] and p.s.cash >= q.price and p.role == "outlaw" then p.s.cash -= q.price p.s.cars[k] = table.find(C.PAINT, q.c) or 1 tell(plr, "bought", q.n) push(plr) p.callAt = 0 on.call(plr, p, k) end end
 function on.paint(plr, p, k, i) if type(k) == "string" and p.s.cars[k] and type(i) == "number" and C.PAINT[i] and p.s.cash >= 100 then p.s.cash -= 100 p.s.cars[k] = i push(plr) p.callAt = 0 if not (p.car and driverOf(p.car)) then on.call(plr, p, k) end end end
 function on.tune(plr, p, id) for _, t in ipairs(D.TUNE) do if t.id == id then local l = p.s.up[id] local c = D.cost(t, l) if l < t.max and p.s.cash >= c then p.s.cash -= c p.s.up[id] = l + 1 plr:SetAttribute(id, l + 1) local _, h = body(plr) if h and id == "vest" then h.MaxHealth = 100 + 8 * (l + 1) end tell(plr, "bought", t.n) push(plr) end end end end
@@ -622,6 +718,28 @@ local function dispatch(plr, p, now) -- work for deputies, also when they are al
 	local hard = math.min(4, math.floor((p.calls or 0) / 2))
 	begin(plr, { n = "Dispatch", steps = { { k = "go", at = c[1], r = 110, text = c[2] }, { k = "camp", at = c[1], foes = { thug = 3 + hard, gunner = 1 + math.floor(hard / 2), heavy = hard >= 3 and 1 or nil }, text = "Stop them" } } }, { finish = function(o) p.calls = (p.calls or 0) + 1 p.nextCall = clock() + 9 pay(o, 500 + 120 * hard, 25) tell(o, "big", "CALL ANSWERED", "+$" .. 500 + 120 * hard) end, over = function() p.nextCall = clock() + 9 end })
 	tell(plr, "talk", "Dispatch: " .. c[2] .. ".") next_(plr)
+end
+-- jobs without end
+function on.odd(plr, p, id)
+	if p.q or p.jail or p.role ~= "outlaw" or type(id) ~= "string" then return end
+	local n = p.s.odd[id] or 0 local hard = math.min(5, math.floor(n / 2))
+	local m, sites = nil, { "park", "farm", "quarry", "mill", "look", "air", "cabin" }
+	local at = sites[rnd:NextInteger(1, #sites)]
+	local name = D.PLACES[at][5]
+	if id == "contract" then
+		local who = D.TARGETS[rnd:NextInteger(1, #D.TARGETS)]
+		m = { n = "Contract: " .. who, pay = 700 + 160 * hard, steps = { { k = "go", at = at, r = D.PLACES[at][4] + 45, text = who .. " is at " .. name }, { k = "camp", at = at, foes = { mark = 1, thug = 2 + hard, gunner = 1 + math.floor(hard / 2), heavy = hard >= 4 and 1 or nil }, text = "Take out " .. who .. " and his friends" } } }
+	elseif id == "rush" then
+		local ways = { { { 56, 571, -1.57 }, { -1016, -436 }, 52, "the sawmill" }, { { 660, 440, 0.8 }, { -646, 600 }, 42, "the Kessler farm" }, { { -166, 590, 1.57 }, { -20, -800 }, 58, "the lookout" }, { { 220, 548, -1.57 }, { -500, -210 }, 48, "the casino" }, { { 410, 440, 3.1 }, { 14, -960 }, 60, "the radio tower" } }
+		local w = ways[rnd:NextInteger(1, #ways)]
+		m = { n = "Hot Delivery", pay = 800 + 170 * hard, steps = { { k = "car", car = ({ "kaido", "rally", "brawler", "hornet", "sable" })[rnd:NextInteger(1, 5)], at = { w[1][1], w[1][2] }, turn = w[1][3], text = "Get in the delivery car" }, { k = "go", at = w[2], r = 60, car = true, time = w[3] - hard * 2, text = "Bring it to " .. w[4] } } }
+	elseif id == "getaway" then
+		m = { n = "Getaway Driver", pay = 750 + 150 * hard, steps = { { k = "go", at = ({ "gas", "store", "guns", "jewel" })[rnd:NextInteger(1, 4)], r = 60, car = "any", text = "Drive to the pick-up" }, { k = "lose", stars = math.min(5, 2 + math.ceil(hard / 2)), text = "They're in! Lose the police", say = "A man with a bag: Drive! DRIVE!" } } }
+	elseif id == "wreck" then
+		m = { n = "Demolition", pay = 800 + 160 * hard, steps = { { k = "go", at = at, r = D.PLACES[at][4] + 45, text = "Go to " .. name }, { k = "blow", at = at, n = 4, foes = { thug = 1 + hard, gunner = 1 + math.floor(hard / 2) }, text = "Blow up the fuel tanks" } } }
+	else return end
+	begin(plr, m, { finish = function(o) p.s.odd[id] = n + 1 pay(o, m.pay, 35 + 5 * hard) p.s.jobs += 1 tell(o, "done", m.n, m.pay, 35 + 5 * hard, "Next time it pays more. And it's harder.") end })
+	next_(plr) push(plr)
 end
 function on.seen(plr, p) p.s.seen = true end
 function on.hello(plr, p) if p.hello then return end p.hello = true push(plr) show(plr) if p.gift then tell(plr, "big", "DAILY CASH +$" .. p.gift, "Come back tomorrow for more") end end
@@ -652,7 +770,7 @@ local function join(plr)
 	if P[plr] then return end
 	local s, good = Save.load(plr)
 	if not plr.Parent or P[plr] then return end
-	local p = { s = s, safe = good, role = "outlaw", stars = 0, seen = 0, gun = s.gun, shot = 0, budget = 60, ls = {} }
+	local p = { s = s, got = {}, safe = good, role = "outlaw", stars = 0, seen = 0, gun = s.gun, shot = 0, budget = 60, ls = {} }
 	local ls = Instance.new("Folder") ls.Name = "leaderstats"
 	p.ls.Rank, p.ls.Cash = Instance.new("StringValue"), Instance.new("IntValue") p.ls.Rank.Name, p.ls.Cash.Name = "Rank", "Cash" p.ls.Rank.Parent, p.ls.Cash.Parent = ls, ls
 	P[plr] = p ls.Parent = plr
@@ -681,7 +799,7 @@ local function pack()
 	local c, m = {}, 0
 	for _, q in pairs(N) do m += 1 c[m] = q if m >= 45 then break end end
 	local cb = buffer.create(m * 17)
-	for i, q in ipairs(c) do local o = (i - 1) * 17 buffer.writeu16(cb, o, q.id) buffer.writeu8(cb, o + 2, KI[q.key]) buffer.writeu8(cb, o + 3, q.paint) buffer.writei16(cb, o + 4, math.round(q.pos.X * 10)) buffer.writei16(cb, o + 6, math.round(q.pos.Y * 10)) buffer.writei16(cb, o + 8, math.round(q.pos.Z * 10)) buffer.writei16(cb, o + 10, math.round(math.atan2(-q.look.X, -q.look.Z) * 1000)) buffer.writei16(cb, o + 12, math.round(q.v * 10)) buffer.writeu8(cb, o + 14, q.kind == "traffic" and 1 or q.kind == "cop" and 2 or q.kind == "truck" and 3 or q.kind == "runner" and 4 or 5) buffer.writeu8(cb, o + 15, q.dead and 0 or q.hp and math.clamp(math.ceil(q.hp / q.max * 100), 1, 100) or 100) buffer.writeu8(cb, o + 16, q.out and 1 or 0) end
+	for i, q in ipairs(c) do local o = (i - 1) * 17 buffer.writeu16(cb, o, q.id) buffer.writeu8(cb, o + 2, KI[q.key]) buffer.writeu8(cb, o + 3, q.paint) buffer.writei16(cb, o + 4, math.round(q.pos.X * 10)) buffer.writei16(cb, o + 6, math.round(q.pos.Y * 10)) buffer.writei16(cb, o + 8, math.round(q.pos.Z * 10)) buffer.writei16(cb, o + 10, math.round(math.atan2(-q.look.X, -q.look.Z) * 1000)) buffer.writei16(cb, o + 12, math.round(q.v * 10)) buffer.writeu8(cb, o + 14, q.kind == "traffic" and 1 or q.kind == "cop" and 2 or q.kind == "truck" and 3 or q.kind == "runner" and 4 or q.kind == "air" and 6 or 5) buffer.writeu8(cb, o + 15, q.dead and 0 or q.hp and math.clamp(math.ceil(q.hp / q.max * 100), 1, 100) or 100) buffer.writeu8(cb, o + 16, q.out and 1 or 0) end
 	return buf, cb
 end
 Run.Heartbeat:Connect(function(dt)
@@ -696,9 +814,11 @@ Run.Heartbeat:Connect(function(dt)
 	acc += dt
 	if acc < 0.09 then return end
 	local s = acc acc = 0
+	burn(s, now)
+	K.tickHeists(now, s)
 	for _, f in pairs(F) do think(f, s, now) end
 	for id, n in pairs(N) do
-		if n.kind == "traffic" then traffic(n, s, now) elseif n.dead then n.v = 0 elseif n.kind == "cop" then chaser(n, s, now) else runner(n, s, now) end
+		if n.kind == "traffic" then traffic(n, s, now) elseif n.kind == "air" then flier(n, s, now) elseif n.dead and not n.high then n.v = 0 elseif n.kind == "cop" then chaser(n, s, now) else runner(n, s, now) end
 		if n.goneAt and now >= n.goneAt then if n.out then away(n.out) end if n.kind == "truck" then truckAt = now + 240 end N[id] = nil end
 	end
 	for plr, p in pairs(P) do
@@ -717,7 +837,7 @@ Run.Heartbeat:Connect(function(dt)
 	if slow > 0.45 then
 		slow = 0
 		police(now) cityCars(now)
-		if bank.st == "drill" and now > bank.till then bank.st, bank.till = "open", now + D.BANK.open all("say", "The vault is open!") elseif bank.st == "open" and now > bank.till then bank.st, bank.till = "idle", now + D.BANK.wait end
+		if bank.st == "drill" and now > bank.till then bank.st, bank.till = "open", now + D.BANK.open all("say", "The vault is open!") elseif bank.st == "open" and now > bank.till then bank.st, bank.till = "idle", now + D.BANK.wait RS:SetAttribute("H_bank", W:GetServerTimeNow() + D.BANK.wait) end
 		G.vault.CFrame = bank.st == "open" and G.vaultAt * CFrame.new(-10.4, 0, 0) or G.vaultAt
 		for i, q in ipairs(G.pile) do q.Transparency = bank.taken[i] and 1 or 0 end
 		for plr, p in pairs(P) do
@@ -726,7 +846,7 @@ Run.Heartbeat:Connect(function(dt)
 			local l, t = spotsOf(p), {}
 			for i, q in ipairs(l) do t[i] = q.id end
 			local k = table.concat(t, ",")
-			if sig[plr] ~= k then sig[plr] = k local o = {} for i, q in ipairs(l) do o[i] = { q.id, q.text, q.icon, q.pos, q.r, q.secs, q.car == true, q.mine == true or q.far == true } end tell(plr, "spots", o) end
+			if sig[plr] ~= k then sig[plr] = k local o = {} for i, q in ipairs(l) do o[i] = { q.id, q.text, q.icon, q.pos, q.r, q.secs, q.car == true, q.mine == true or q.far == true, q.crack } end tell(plr, "spots", o) end
 		end
 		for _, c in pairs(cars) do
 			if c.model.Drive.Occupant then c.idle = now else local close = c.own ~= nil and c.kind ~= "own" for plr in pairs(P) do local r = body(plr) if r and (r.Position - c.root.Position).Magnitude < 160 then close = true end end if close then c.idle = math.max(c.idle, now - 60) elseif now - c.idle > 75 then scrap(c) end end

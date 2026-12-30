@@ -33,6 +33,7 @@ end
 function X.tracer(a, b, w) local l = (b - a).Magnitude if l > 2 then fx({ Color = hex("ffdf9a"), Size = V(w or 0.09, w or 0.09, l), CFrame = CFrame.lookAt(a, b) * CFrame.new(0, 0, -l / 2), Transparency = 0.35 }, 0.09, { Transparency = 1 }) end end
 function X.flash(at) fx({ Shape = Enum.PartType.Ball, Color = hex("ffd27a"), Size = V(1.1, 1.1, 1.1), Position = at }, 0.05) end
 function X.puff(at, c, n, s) for _ = 1, n or 3 do fx({ Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic, Color = hex(c), Size = V(0.5, 0.5, 0.5) * (s or 1), Position = at, Transparency = 0.35 }, 0.55, { Size = V(1.6, 1.6, 1.6) * (s or 1), Transparency = 1, Position = at + V(math.random() * 3 - 1.5, 1 + math.random() * 2, math.random() * 3 - 1.5) * (s or 1) }) end end
+function X.flame(at) local s = 1.4 + math.random() * 1.6 fx({ Shape = Enum.PartType.Ball, Color = hex(({ "ffce5a", "ff8a2a", "e85a1a" })[math.random(3)]), Size = V(s, s, s), Position = at, Transparency = 0.15 }, 0.5, { Size = V(0.3, 0.3, 0.3), Transparency = 0.8, Position = at + V(0, 4 + math.random() * 2, 0) }) end
 function X.boom(at, r)
 	local d = (camAt() - at).Magnitude
 	X.shake = math.max(X.shake, math.clamp(1.3 - d / 130, 0, 1))
@@ -75,7 +76,7 @@ local function pose(h, at, a, walk, aim, t)
 		h.a2.C0 = CFrame.new(1.35 * k, 3.85 * k, 0) * CFrame.Angles(s * 0.8, 0, 0) * CFrame.new(0, -0.85 * k, 0)
 	end
 end
-local GUNLEN = { thug = 1.3, gunner = 2.1, heavy = 3.2, spotter = 4.4, cop = 1.3, swat = 2.9, boss = 3, ray = 3.2 }
+local GUNLEN = { thug = 1.3, gunner = 2.1, heavy = 3.2, spotter = 4.4, cop = 1.3, swat = 2.9, boss = 3, ray = 3.2, guard = 2.1, biker = 3.2, marlow = 3.2, voss = 3.8, mark = 2.1 }
 local function drop(f) if f.h then f.h.m:Destroy() end if f.m then f.m:Destroy() end if f.bar then f.bar:Destroy() end end
 function X.people(buf)
 	local seen = {}
@@ -113,6 +114,8 @@ function X.fall(id, at) -- somebody goes down
 end
 ---------------------------------------------------------------- cars that live as numbers
 local KEYS
+function X.spins(m) local o = {} for _, p in ipairs(m:GetChildren()) do if p.Name == "Rotor" or p.Name == "Tail" then local w = p:FindFirstChildOfClass("Weld") if w then table.insert(o, { w, w.C0, p.Name == "Tail" }) end end end return #o > 0 and o or nil end
+function X.whirl(l, a) for _, q in ipairs(l) do q[1].C0 = q[2] * (q[3] and CFrame.Angles(a * 1.3, 0, 0) or CFrame.Angles(0, a, 0)) end end
 function X.numbers(buf)
 	if not KEYS then local s = RS:GetAttribute("Keys") if not s then return end KEYS = string.split(s, " ") end
 	local seen = {}
@@ -125,7 +128,7 @@ function X.numbers(buf)
 			if n then n.m:Destroy() end
 			n = { id = id, key = key, at = at, a = buffer.readi16(buf, o + 10) / 1000, spin = 0, up = V(0, 1, 0) }
 			n.m, n.root = C.build(key, C.PAINT[buffer.readu8(buf, o + 3)], CFrame.new(at), folder, false)
-			n.w = {} for i = 1, 4 do local p = n.m:FindFirstChild("Wheel" .. i) n.w[i] = p and p:FindFirstChildOfClass("Weld") end
+			n.o = C.shown(key) n.fly = C.LIST[key].fly n.spins = X.spins(n.m) n.lean = n.m:FindFirstChild("Lean") and n.m.Lean:FindFirstChildOfClass("Weld") n.w = {} for i = 1, 4 do local p = n.m:FindFirstChild("Wheel" .. i) n.w[i] = p and p:FindFirstChildOfClass("Weld") end
 			n.red, n.blue = n.m:FindFirstChild("red"), n.m:FindFirstChild("blue")
 			X.nums[id] = n
 		end
@@ -155,13 +158,20 @@ function X.move(dt, now)
 		if show ~= n.show then n.show = show n.m.Parent = show and folder or nil end
 		if show then
 			local look = CFrame.Angles(0, n.a, 0)
+			if n.fly then
+				n.turn = (n.turn or 0) + dt * (n.hp > 0 and 26 or 7) if n.spins then X.whirl(n.spins, n.turn) end
+				n.tilt = (n.tilt or 0) + (-math.min(0.22, n.v * 0.0022) - (n.tilt or 0)) * math.min(1, dt * 3)
+				n.root.CFrame = CFrame.new(n.at) * look * CFrame.Angles(n.tilt, n.hp == 0 and n.turn * 0.3 or 0, n.hp == 0 and 0.3 or 0)
+			else
 			local h = W:Raycast(n.at + look * V(0, 4, -5), V(0, -14, 0), solid) local j = W:Raycast(n.at + look * V(0, 4, 5), V(0, -14, 0), solid)
 			local tilt = h and j and math.atan2(h.Position.Y - j.Position.Y, 10) or 0
 			n.tilt = (n.tilt or 0) + (math.clamp(tilt, -0.5, 0.5) - (n.tilt or 0)) * math.min(1, dt * 8)
 			n.root.CFrame = CFrame.new(n.at) * look * CFrame.Angles(n.tilt, 0, 0)
-			n.spin -= n.v * dt / C.R
-			if n.v > 0.5 then for i, w in ipairs(n.w) do local o = C.wheels(n.key)[i] w.C0 = CFrame.new(o) * CFrame.Angles(n.spin, 0, 0) end end
-			if n.red then local on = n.kind == 2 and n.hp > 0 or n.kind == 4 local b = on and math.floor(now * 6) % 2 == 0 n.red.Material, n.blue.Material = (on and b) and Enum.Material.Neon or Enum.Material.SmoothPlastic, (on and not b) and Enum.Material.Neon or Enum.Material.SmoothPlastic end
+			n.spin -= n.v * dt / C.rad(n.key)
+			if n.lean then local tn = (n.ta - n.a + math.pi) % (2 * math.pi) - math.pi n.lean.C0 = CFrame.Angles(0, 0, math.clamp(tn * 3, -0.5, 0.5)) end
+			if n.v > 0.5 then for i, w in ipairs(n.w) do w.C0 = CFrame.new(n.o[i]) * CFrame.Angles(n.spin, 0, 0) end end
+			end
+			if n.red then local on = (n.kind == 2 or n.kind == 6) and n.hp > 0 or n.kind == 4 local b = on and math.floor(now * 6) % 2 == 0 n.red.Material, n.blue.Material = (on and b) and Enum.Material.Neon or Enum.Material.SmoothPlastic, (on and not b) and Enum.Material.Neon or Enum.Material.SmoothPlastic end
 			if puff and n.hp < 45 then local e = n.root.CFrame * V(0, 1.4, -6) X.puff(e, n.hp == 0 and "1d1c1c" or "5a5856", 1, n.hp == 0 and 3 or 2) if n.hp == 0 then X.puff(e, "ff8a2a", 1, 1.4) end end
 		end
 	end
@@ -250,10 +260,11 @@ function X.sky()
 	Light.OutdoorAmbient = hex(a[7]):Lerp(hex(b[7]), k) Light.Ambient = Light.OutdoorAmbient:Lerp(Color3.new(), 0.45)
 	local dark = h < 6.6 or h > 18.2
 	Light.ExposureCompensation = dark and 0.35 or 0.05
-	if dark ~= X.dark then
-		X.dark = dark
+	local lit = dark and not X.nopower
+	if dark ~= X.dark or lit ~= X.lit then
+		X.dark, X.lit = dark, lit
 		if not lamps then lamps = {} for _, p in ipairs(W.World:GetChildren()) do if p.Name == "Lamp" then table.insert(lamps, p) end end end
-		for _, p in ipairs(lamps) do local l = p:FindFirstChildOfClass("SpotLight") if l then l.Enabled = dark end p.Material = dark and Enum.Material.Neon or Enum.Material.SmoothPlastic end
+		for _, p in ipairs(lamps) do local l = p:FindFirstChildOfClass("SpotLight") if l then l.Enabled = lit end p.Material = lit and Enum.Material.Neon or Enum.Material.SmoothPlastic end
 	end
 end
 return X

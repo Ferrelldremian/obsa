@@ -57,9 +57,9 @@ function BOT.play(dt)
 	local k, mark = t.k, t.mark
 	local m = carOf()
 	local f, fd = near(r.Position)
-	if m and (k == "camp" or k == "blow" or k == "hold" or k == "hunt") then local _, st = carOf() st.ThrottleFloat = 0 net:FireServer("exit") return end
+	if m and (k == "camp" or k == "blow" or k == "hold" or k == "hunt" or k == "waves") then local _, st = carOf() st.ThrottleFloat = 0 net:FireServer("exit") return end
 	-- fight whoever is close
-	if f and k ~= "lose" and not ME:GetAttribute("Jailed") and k ~= "jail" and k ~= "race" and not (m and (k == "go" or k == "car")) then
+	if f and k ~= "lose" and not ME:GetAttribute("Jailed") and k ~= "jail" and k ~= "race" and (k ~= "heist" or not f.t.cop and fd < 70) and not (m and (k == "go" or k == "car")) then
 		local off = aim(f.at + V(0, 3 * (f.t.big or 1), 0) + V(math.sin(now * 3), math.sin(now * 2.3), math.cos(now * 2)) * (1 - BOT.skill) * 2)
 		fire(off < 0.12 and math.floor(now * 7) % 2 == 0)
 		local open = not workspace:Raycast(r.Position + V(0, 2, 0), f.at + V(0, 3, 0) - r.Position - V(0, 2, 0))
@@ -67,8 +67,28 @@ function BOT.play(dt)
 		if now > mover then mover = now + 1.4 if not open and not (f.k == 'tank') then h:MoveTo(f.at) return end local side = (r.Position - f.at) * V(1, 0, 1) if side.Magnitude > 1 then side = side.Unit h:MoveTo(r.Position + side:Cross(V(0, 1, 0)) * rng:NextNumber(-16, 16) + side * (fd < 30 and 12 or fd > 75 and -20 or 0)) end end
 		if k == "camp" or k == "blow" or fd < 70 then return end
 	else fire(false) end
+	if H.cracking then local c = H.cracking if math.abs((c.a - c.to + 180) % 360 - 180) < 9 and now > (BOT.tap or 0) then BOT.tap = now + 0.3 hold(false) hold(true) end return end
 	if not mark then if k == "lose" and now > (BOT.flee or 0) then BOT.flee = now + 9 if m then local _, h2 = me() net:FireServer("exit") end put(V(-950 + rng:NextNumber(0, 60), 120, 60)) BOT.fled = (BOT.fled or 0) + 1 end return end
 	local d = ((mark - r.Position) * V(1, 0, 1)).Magnitude
+	if k == "race" and m and m:GetAttribute("Key") == "heli" then -- flying: turn to the ring, lean forward, go up or down to its height
+		local _, st = carOf() local root = m.PrimaryPart local o = root.CFrame:PointToObjectSpace(mark) local a = math.atan2(o.X, -o.Z)
+		st.SteerFloat, st.ThrottleFloat = math.clamp(a * 1.6, -1, 1), math.abs(a) < 0.7 and math.clamp(d / 60, 0.35, 1) or 0
+		local up = mark.Y - root.Position.Y > 6 local dn = mark.Y - root.Position.Y < -6
+		if up ~= BOT.up then BOT.up = up local b = H.pads.gas if up then b.InputBegan:Fire(press) else b.InputEnded:Fire(press) end end
+		if dn ~= BOT.dn then BOT.dn = dn local b = H.pads.drift if dn then b.InputBegan:Fire(press) else b.InputEnded:Fire(press) end end
+		return
+	elseif BOT.up or BOT.dn then BOT.up, BOT.dn = nil, nil H.pads.gas.InputEnded:Fire(press) H.pads.drift.InputEnded:Fire(press) end
+	if k == "heist" then
+		if m then net:FireServer("exit") return end
+		if (mark - r.Position).Magnitude > 5.5 then hold(false) if now > (BOT.hop or 0) then BOT.hop = now + 1 h:MoveTo(mark + V(1.5, 0, 1)) put(mark + V(1.5, 3, 1)) end elseif now > lastUse then lastUse = now + 3.4 hold(false) hold(true) end
+		return
+	elseif k == "waves" then if d > 40 then put(mark + V(0, 6, 0)) end return end
+	if BOT.step ~= t.text then BOT.step, BOT.from = t.text, now end
+	if k == "go" and now - BOT.from > 50 then -- it isn't getting there by itself: help it
+		BOT.from = now if m then local root = m.PrimaryPart root.CFrame = CFrame.new(mark + V(0, 6, 0)) root.AssemblyLinearVelocity = V(0, 0, 0) root.AssemblyAngularVelocity = V(0, 0, 0) else put(mark + V(3, 5, 0)) end return
+	end
+	if k == "car" and m and (m.PrimaryPart.Position - mark).Magnitude > 14 then net:FireServer("exit") return end
+	if (k == "go" or k == "race") and not m and t.text:sub(1, 11) == "Get back in" then if now > lastUse then lastUse = now + 1.5 put(mark + V(9, 4, 0)) UIS.InputBegan:Fire({ UserInputType = Enum.UserInputType.Keyboard, KeyCode = Enum.KeyCode.F, Position = V(0, 0, 0) }, false) end return end
 	if k == "car" then if d > 14 then if d > 60 then put(mark + V(10, 6, 0)) else h:MoveTo(mark + V(7, 0, 0)) end end if d < 16 and now > lastUse then lastUse = now + 1 UIS.InputBegan:Fire({ UserInputType = Enum.UserInputType.Keyboard, KeyCode = Enum.KeyCode.F, Position = V(0, 0, 0) }, false) end
 	elseif k == "go" and not m and BOT.car then mine(now)
 	elseif k == "go" then

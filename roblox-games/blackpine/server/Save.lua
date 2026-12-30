@@ -10,7 +10,10 @@ function S.load(plr)
 	local data, good = nil, store == nil
 	for try = 1, 3 do if store then good = pcall(function() data = store:GetAsync("u" .. plr.UserId) end) end if good then break end task.wait(try) end
 	data = tab(data)
-	local s = { cash = data.cash and num(data.cash) or 250, carry = num(data.carry), rep = num(data.rep), story = math.clamp(num(data.story), 1, #D.STORY + 1), gun = 1, guns = { [1] = true }, cars = { dart = 1 }, up = {}, codes = {}, best = num(data.best, 1e6), busts = num(data.busts), day = num(data.day), jobs = num(data.jobs), seen = data.seen == true }
+	local s = { cash = data.cash and num(data.cash) or 250, carry = num(data.carry), rep = num(data.rep), story = math.clamp(num(data.story), 1, #D.STORY + 1), gun = 1, guns = { [1] = true }, cars = { dart = 1 }, up = {}, codes = {}, best = num(data.best, 1e6), busts = num(data.busts), day = num(data.day), jobs = num(data.jobs), seen = data.seen == true, items = {}, pines = {}, odd = {} }
+	for _, q in ipairs(D.THROW) do s.items[q.id] = data.items and num(tab(data.items)[q.id], D.CARRY) or 2 end -- two of each to start with
+	for i in ipairs(D.PINES) do s.pines[i] = tab(data.pines)[i] == true end
+	for _, q in ipairs(D.ODD) do s.odd[q.id] = num(tab(data.odd)[q.id], 999) end
 	for i in ipairs(D.GUNS) do s.guns[i] = i == 1 or tab(data.guns)[i] == true end
 	if s.guns[num(data.gun, 99)] then s.gun = data.gun end
 	for _, k in ipairs(C.SHOP) do local v = tab(data.cars)[k] if v then s.cars[k] = math.clamp(num(v), 1, #C.PAINT) end end

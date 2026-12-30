@@ -4,19 +4,22 @@ An open-world crime game for Roblox: drive, shoot, rob, get chased, work your wa
 **Not on Roblox yet.** `Blackpine.rbxlx` opens in Studio. It has never been opened in Studio or played by a person.
 
 ## What is in it
-- **The county**: 2.5 km wide in studs, real Terrain, a loop road over a mountain pass, town, gas station, bank, prison, farm, trailer park, quarry, sawmill, lake cabin, lookout, radio tower. A day lasts 20 minutes
-- **Story**: 12 jobs with checkpoints (Marlow, Tess, the Kessler Boys, Sheriff Harden), 8 ranks
-- **Any time**: 4 tills, the bank (drill, hold, bags), the cash truck, stealing cars for Tess, street race
-- **Police**: 1 to 5 stars. They go to where they last saw you, not to where you hide. Arrest = prison: wait 45 seconds or break out
-- **Deputy side**: cruiser, calls to answer, arresting wanted players. Players can only hurt each other between deputy and wanted outlaw
-- 8 cars to buy (plus cruiser and cash truck), 12 colours, 5 upgrades, 5 guns. Codes DREX and BLACKPINE. No Robux items
-- From the Reel's comments: only half of what you carry is lost and stashed money is safe, shots land at once, jumping makes you miss
+- **The county**: 2.5 km wide in studs, real Terrain, a loop road over a mountain pass, town, gas station, bank, prison, farm, trailer park, quarry, sawmill, lake cabin, lookout, radio tower, jewel shop, casino, airstrip, railway with a station and two tunnels, substation. A day lasts 20 minutes
+- **Story**: 22 jobs with checkpoints. 1-12: Marlow, Tess, the Kessler Boys, Sheriff Harden. 13-22: Birdie, Vivian Crane, Marlow again, Captain Voss. 10 ranks
+- **Robberies**: 4 tills, empty houses (quiet at night), 4 cash machines (lock game or a grenade), Goldie's Jewels (cases, shutter, back door), the smugglers' plane, the bank, the pay train (signal lever, wagon doors, bags), the casino (staff door, 5 lasers, vault), the cash truck, stealing cars for Tess
+- **The substation**: cut the power and no alarm works for 75 seconds; the lasers are off too. When it comes back, so do the stars
+- **Odd jobs** without end: Contract, Hot Delivery, Getaway Driver, Demolition. Each one done makes the next harder and better paid. Street race
+- **14 guns** (5 new kinds of firearm, a shotgun with a drum, grenade launcher, rocket launcher, a bat, a golden revolver for 20 hidden pinecones) and grenades, firebottles, smoke cans
+- **25 vehicles**: 18 that a player can own, with 2 motorbikes, a quad, a big rig, an armoured car and a helicopter that flies; the rest is traffic and police
+- **Police**: 1 to 5 stars. They go to where they last saw you, not to where you hide. A helicopter from 4 stars on. Smoke blocks their eyes. Arrest = prison: wait 45 seconds or break out
+- **Deputy side**: cruiser, calls to answer, arresting wanted players. Players can only hurt each other between deputy and wanted outlaw; that also goes for explosions
+- 12 colours, 5 upgrades, codes DREX, BLACKPINE and LUCKYPINE. No Robux items
 
 ## Files
 - `shared/Data.lua` map, guns, enemies, story, prices. Start here to change balance
-- `shared/Cars.lua` how cars look and drive, `shared/Make.lua` makes parts
-- `server/World.lua` builds the county when the server starts (nothing is stored in the place file), `server/Main.server.lua` rules, `server/Save.lua` saving
-- `client/` camera and controls, `Noise.lua` engines, guns, crashes, sirens, `Draw.lua` people, traffic, forest, sky, `Hud.lua` everything written on the screen
+- `shared/Cars.lua` how vehicles look, drive and fly, `shared/Guns.lua` how guns look, `shared/Make.lua` makes parts
+- `server/World.lua` builds the county when the server starts (nothing is stored in the place file), `server/Main.server.lua` rules, `server/Heists.lua` the robberies, `server/Save.lua` saving
+- `client/` camera and controls, `Noise.lua` engines, guns, crashes, sirens, `Draw.lua` people, traffic, forest, sky, `More.lua` train, plane, lasers, fire, smoke, pinecones, `Hud.lua` everything written on the screen
 - `python3 tools/build.py` writes the .rbxlx
 
 ## Tests (no Roblox needed)
@@ -26,6 +29,8 @@ An open-world crime game for Roblox: drive, shoot, rob, get chased, work your wa
 - Done on 30 Dec: the story played to the end several times with different luck, all activities, saving, random button presses, every car round the loop at 25 and 60 frames a second
 
 - Later on 30 Dec: engine sound with gears, tyres, real shots, crashes and siren. Parked cars no longer roll downhill. Losing the same story job again makes enemies hit 14% softer each time (up to 5 times). Three robot players: two finished the story, one stayed stuck hiding from the police in the same place
+
+- Evening of 30 Dec, after the big update: a robot did every robbery with the real button, drove all 17 land vehicles round the loop, flew and landed the helicopter, used every gun and thrown thing, shot down the police helicopter, finished jobs 1-12 and (three times) 13-22 and all odd jobs; random buttons and nonsense messages gave no errors
 
 ## Still to do
 - Open in Studio, play, publish as a new private place, then add it to the "github" API key and a publish workflow

@@ -8,12 +8,12 @@ local V, clamp = Vector3.new, math.clamp
 local N = { rpm = 0, gear = 1 }
 local id = function(n) return "rbxassetid://" .. n end
 local LOW, MID, HIGH = 5257533692, 5257534962, 5257536258
-N.ONE = { rifle = 9118174539, shotgun = 9112912936, bolt = 9116357355, boom = 9114086455, crash = 9116546593, crash2 = 9116546326, door = 9113204879, cough = 9125346576 }
-N.LOOP = { siren = 9112871933, skid = 9120399077 }
+N.ONE = { rifle = 9118174539, shotgun = 9112912936, bolt = 9116357355, boom = 9114086455, crash = 9116546593, crash2 = 9116546326, door = 9113204879, cough = 9125346576, glass = 9114615010, horn = 9120247429, bell = 9113087540, bat = 9125380872 }
+N.LOOP = { siren = 9112871933, skid = 9120399077, rails = 9117150374, fire = 9112780462 }
 -- how a car sounds: pitch, loudness
-N.VOICE = { sedan = { 1, 1 }, pickup = { 0.86, 1.05 }, suv = { 0.9, 1 }, van = { 0.76, 1 }, muscle = { 0.82, 1.25 }, coupe = { 1.14, 1.05 }, super = { 1.24, 1.2 } }
+N.VOICE = { sedan = { 1, 1 }, pickup = { 0.86, 1.05 }, suv = { 0.9, 1 }, van = { 0.76, 1 }, muscle = { 0.82, 1.25 }, coupe = { 1.14, 1.05 }, super = { 1.24, 1.2 }, hyper = { 1.34, 1.25 }, hatch = { 1.2, 1.1 }, classic = { 0.86, 1.1 }, lifted = { 0.78, 1.25 }, armour = { 0.74, 1.25 }, rig = { 0.58, 1.4 }, bus = { 0.62, 1.25 }, bike = { 1.55, 0.95 }, dirt = { 1.75, 0.9 }, quad = { 1.45, 0.9 }, heli = { 1.15, 1.5 } }
 -- a gun: which recording, how fast it is played, how loud
-N.GUN = { { "rifle", 1.6, 0.42 }, { "rifle", 1.85, 0.3 }, { "shotgun", 1, 0.6 }, { "rifle", 1.2, 0.42 }, { "rifle", 0.85, 0.65 } }
+N.GUN = { { "rifle", 1.6, 0.42 }, { "rifle", 1.85, 0.3 }, { "shotgun", 1, 0.6 }, { "rifle", 1.2, 0.42 }, { "rifle", 0.85, 0.65 }, { "rifle", 1.25, 0.55 }, { "rifle", 2.1, 0.26 }, { "rifle", 1.05, 0.52 }, { "shotgun", 1.15, 0.55 }, { "rifle", 1.1, 0.42 }, { "shotgun", 0.7, 0.5 }, { "shotgun", 0.5, 0.7 }, { "bat", 1.2, 0.05 }, { "rifle", 1.05, 0.6 } }
 local function camAt() return W.CurrentCamera.CFrame.Position end
 local function make(n, parent, loop, vol) local s = Instance.new("Sound") s.SoundId, s.Looped, s.Volume, s.Parent = id(n), loop == true, vol or 0, parent return s end
 ---------------------------------------------------------------- one-off sounds
@@ -57,6 +57,11 @@ function N.step(dt, speed, gas, slide, nitro) -- every frame while you sit in a 
 	end
 	local q = C.LIST[N.key] local v = N.VOICE[q.look] or N.VOICE.sedan
 	gas = clamp(math.abs(gas or 0), 0, 1) slide = clamp(slide or 0, 0, 1)
+	if q.fly then -- blades: the engine loop, chopped eleven times a second
+		N.blade = (N.blade or 0) + dt * 68 local k = (0.5 + 0.5 * math.sin(N.blade)) * (0.55 + 0.25 * gas)
+		for i, w in ipairs({ { 0.3, 0.9 }, { k * 1.2, 0.62 + gas * 0.08 }, { 0, 1 } }) do mine[i].Volume, mine[i].PlaybackSpeed = w[1], w[2] end mine.skid.Volume = 0
+		return
+	end
 	local want, gear = N.revs(math.abs(speed) / q.top, N.gear, gas)
 	if gear ~= N.gear then N.gear, N.shift = gear, 0.14 end
 	N.shift = math.max(0, (N.shift or 0) - dt)
@@ -98,6 +103,20 @@ function N.traffic(dt, own)
 		if not e and v.s.Volume < 0.02 and v.s.Playing then v.s:Stop() end
 	end
 end
+---------------------------------------------------------------- one thing each: the train, the plane, a fire
+local places = {}
+local function place(name, sound, reach) -- a sound that sits somewhere
+	local o = places[name]
+	if not o then o = { p = Instance.new("Part") } o.p.Anchored, o.p.CanCollide, o.p.CanQuery, o.p.CanTouch, o.p.Transparency, o.p.Size, o.p.Name, o.p.Parent = true, false, false, false, 1, V(1, 1, 1), "Voice", X.folder o.s = make(sound, o.p, true) o.s.RollOffMode, o.s.RollOffMinDistance, o.s.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 24, reach places[name] = o end
+	return o
+end
+local function at_(name, sound, reach, at, vol, speed)
+	if not at then local o = places[name] if o and o.s.Playing then o.s:Stop() end return end
+	local o = place(name, sound, reach) o.p.Position, o.s.Volume, o.s.PlaybackSpeed = at, vol, speed if vol > 0.02 and not o.s.Playing then o.s:Play() elseif vol <= 0.02 and o.s.Playing then o.s:Stop() end
+end
+function N.train(at, v) at_("train", N.LOOP.rails, 620, at, at and math.clamp(v / 50, 0, 1) * 0.9 or 0, 0.7 + (v or 0) / 160) end
+function N.plane(at, parked) at_("plane", MID, 700, at, parked and 0.25 or 0.8, parked and 0.6 or 0.95) end
+function N.fire(at, secs) at_("fire", N.LOOP.fire, 160, at, 0.8, 1.1) N.fireN = (N.fireN or 0) + 1 local n = N.fireN task.delay(secs, function() if n == N.fireN then at_("fire") end end) end
 ---------------------------------------------------------------- sirens
 local siren
 function N.siren(d) -- distance to the nearest police car that is after you, or nil. False when the recording has not arrived

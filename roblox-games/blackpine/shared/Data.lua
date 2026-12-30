@@ -11,8 +11,14 @@ D.ROADS = {
 	{ n = "Trailer Road", w = 26, p = { { 900, 160, 36 }, { 760, 190, 38 }, { 650, 150, 40 }, { 590, 135, 40 } } },
 	{ n = "Tower Road", w = 26, p = { { 40, -760, 204 }, { 80, -850, 220 }, { 30, -910, 234 }, { 20, -950, 240 } } },
 	{ n = "Farm Road", w = 26, p = { { -600, 480, 26 }, { -625, 540, 26 }, { -640, 596, 26 } } },
+	{ n = "Strip Road", w = 26, p = { { 430, 528, 25 }, { 418, 470, 28 }, { 404, 420, 31 }, { 400, 392, 32 } } },
+	{ n = "Casino Drive", w = 26, p = { { -627, -288, 86 }, { -578, -262, 89 }, { -534, -226, 93 }, { -512, -204, 95 } } },
+	{ n = "Station Road", w = 22, straight = true, p = { { 36, 702, 24 }, { 36, 816, 24 } } },
 	{ n = "Second Street", w = 30, straight = true, p = { { -262, 562, 24 }, { -262, 700, 24 }, { 262, 700, 24 }, { 262, 562, 24 } } },
 }
+-- the railway: comes out of a tunnel in the west and goes into one in the east
+D.RAIL = { n = "Railway", w = 20, p = { { -720, 915, 36 }, { -640, 880, 32 }, { -520, 860, 28 }, { -330, 850, 24 }, { 0, 850, 24 }, { 330, 850, 24 }, { 480, 878, 27 }, { 590, 945, 32 }, { 650, 1000, 35 } } }
+D.HALT = 0.567 -- where on the line the engine stops at a red signal
 local function spline(a, b, c, d, t) local q, r = t * t, t * t * t return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * q + (3 * b - a - 3 * c + d) * r) end
 function D.line(road) -- the middle of a road as points 8 studs apart
 	if road.pts then return road.pts end
@@ -39,6 +45,11 @@ function D.line(road) -- the middle of a road as points 8 studs apart
 	road.pts = out
 	return out
 end
+function D.along(s) -- a place on the railway, s studs from the start: point, direction
+	local l = D.line(D.RAIL) local i = math.clamp(s / 8 + 1, 1, #l - 0.01) local k = math.floor(i)
+	local a, b = l[k], l[k + 1]
+	return a:Lerp(b, i - k), (b - a).Unit
+end
 function D.near(x, z, only) -- the closest point of any road: distance, road, which point
 	local best, ro, ix = 1e9, nil, 1
 	for i, r in ipairs(D.ROADS) do if not only or only == i then for k, p in ipairs(D.line(r)) do local d = (p.X - x) ^ 2 + (p.Z - z) ^ 2 if d < best then best, ro, ix = d, r, k end end end end
@@ -51,6 +62,7 @@ D.PLACES = {
 	tower = { 14, -1000, 240, 62, "Radio Tower", "📡" }, look = { -20, -800, 204, 34, "Lookout", "🔭" }, farm = { -646, 652, 26, 66, "Kessler Farm", "🌾" },
 	diner = { -214, 512, 24, 0, "Marlow's Diner", "☕" }, guns = { -146, 512, 24, 0, "Dale's Outfitters", "🔫" }, bank = { -74, 506, 24, 0, "First County Bank", "🏦" }, police = { 84, 506, 24, 0, "Sheriff", "🚓" }, clinic = { 156, 512, 24, 0, "Clinic", "➕" }, garage = { 220, 512, 24, 0, "Tess's Garage", "🔧" },
 	cars = { -166, 622, 24, 0, "Ridge Motors", "🚗" }, store = { -84, 612, 24, 0, "General Store", "🛒" },
+	jewel = { -34, 616, 24, 0, "Goldie's Jewels", "💎" }, air = { 400, 300, 32, 112, "Dusty Strip", "🛩️" }, casino = { -470, -180, 96, 94, "Lucky Pine Casino", "🎰" }, power = { -304, 690, 24, 0, "Substation", "⚡" }, station = { 0, 826, 24, 0, "Old Station", "🚂" },
 }
 function D.at(k, dx, dz) local p = D.PLACES[k] return V(p[1] + (dx or 0), p[3], p[2] + (dz or 0)) end
 D.LAKE = { -400, 200, 160 }
@@ -61,7 +73,23 @@ D.GUNS = {
 	{ id = "shotgun", n = "Boomstick 12", d = "Up close, nothing hits harder", price = 3200, dmg = 13, rate = 1.3, mag = 6, reload = 2.4, range = 90, wide = 0.055, many = 9, kick = 0.05, zoom = 56, snd = 0.7, len = 3.2 },
 	{ id = "rifle", n = "Ranger AR", d = "Straight and steady at any distance", price = 7500, dmg = 25, rate = 8.5, mag = 30, reload = 2, range = 420, wide = 0.007, many = 1, auto = true, kick = 0.013, zoom = 38, snd = 1.15, len = 3.1 },
 	{ id = "sniper", n = "Longhorn .338", d = "One shot from a hill far away", price = 14000, dmg = 130, rate = 0.85, mag = 5, reload = 2.8, range = 1000, wide = 0.0006, hip = 0.05, many = 1, kick = 0.05, zoom = 13, scope = true, snd = 0.55, len = 4.4 },
+	{ id = "revolver", n = "Judge .44", d = "Six big shots. Make them count", price = 4200, dmg = 58, rate = 2.1, mag = 6, reload = 2.1, range = 320, wide = 0.006, many = 1, kick = 0.04, zoom = 46, snd = 0.9, len = 1.8 },
+	{ id = "wasp", n = "Wasp Auto", d = "A tiny pistol that doesn't know when to stop", price = 950, dmg = 10, rate = 17, mag = 24, reload = 1.4, range = 170, wide = 0.028, many = 1, auto = true, kick = 0.007, zoom = 54, snd = 2, len = 1.3 },
+	{ id = "dmr", n = "Marshal DMR", d = "One careful shot after another", price = 11000, dmg = 52, rate = 3.2, mag = 12, reload = 2.2, range = 650, wide = 0.0025, hip = 0.02, many = 1, kick = 0.028, zoom = 22, snd = 0.8, len = 3.7 },
+	{ id = "sweeper", n = "Street Sweeper", d = "A shotgun with a drum. Rude", price = 12500, dmg = 9, rate = 3.4, mag = 12, reload = 3, range = 80, wide = 0.06, many = 8, auto = true, kick = 0.03, zoom = 56, snd = 0.8, len = 2.7 },
+	{ id = "lmg", n = "Grinder LMG", d = "A hundred bullets before you have to think", price = 22000, dmg = 23, rate = 11, mag = 100, reload = 4.2, range = 380, wide = 0.017, many = 1, auto = true, kick = 0.011, zoom = 46, snd = 1, len = 3.8 },
+	{ id = "thumper", n = "Thumper", d = "Lobs grenades. Opens doors, too", price = 26000, dmg = 95, rate = 1.2, mag = 4, reload = 3, range = 320, wide = 0.004, many = 1, kick = 0.05, zoom = 52, snd = 0.5, len = 2.4, boom = 17, fly = 150 },
+	{ id = "rocket", n = "Hellbox", d = "For helicopters, trucks and bad moods", price = 48000, dmg = 240, rate = 0.6, mag = 1, reload = 3.2, range = 800, wide = 0.001, many = 1, kick = 0.09, zoom = 34, snd = 0.4, len = 4.2, boom = 26, fly = 210 },
+	{ id = "bat", n = "Slugger", d = "Quiet. Nobody calls the police about a bat", price = 150, dmg = 40, rate = 1.9, mag = 1, reload = 1, range = 10, wide = 0.001, many = 1, kick = 0.02, zoom = 60, snd = 1, len = 3.2, melee = true },
+	{ id = "gold", n = "The Pinecone", d = "Find all 20 golden pinecones and it is yours", price = 0, prize = true, dmg = 85, rate = 2.6, mag = 7, reload = 1.6, range = 420, wide = 0.004, many = 1, kick = 0.04, zoom = 40, snd = 0.8, len = 2 },
 }
+D.SHELF = { 13, 7, 1, 2, 3, 6, 4, 8, 9, 5, 10, 11, 12, 14 } -- the order in the shop and in your hand
+D.THROW = {
+	{ id = "nade", n = "Grenade", d = "Two seconds, then a big bang. Opens doors and cash machines", price = 150, icon = "💣", boom = 19, dmg = 125, fuse = 1.9 },
+	{ id = "fire", n = "Firebottle", d = "Burns for eight seconds. Keeps people out of a doorway", price = 120, icon = "🔥", secs = 8, r = 12 },
+	{ id = "smoke", n = "Smoke can", d = "The police can't see through it. Throw it and walk away", price = 90, icon = "💨", secs = 16, r = 17 },
+}
+D.CARRY = 12 -- most of each kind
 ---------------------------------------------------------------- people who shoot back
 D.FOES = {
 	thug = { hp = 60, run = 13, dmg = 7, rate = 1.1, reach = 95, good = 40, pay = 35, c = "3f4a3a", c2 = "2c3340", skin = "c99a78", hat = "5a2f2a" },
@@ -73,15 +101,21 @@ D.FOES = {
 	tank = { hp = 260, run = 0, still = true, pay = 80, thing = true },
 	boss = { hp = 1000, run = 13, dmg = 7, rate = 0.42, reach = 130, good = 36, pay = 1500, big = 1.15, c = "d8c79a", c2 = "3a2f22", skin = "d0a585", hat = "f0e6cc", vest = "7a1f1f", name = "SHERIFF HARDEN" },
 	ray = { hp = 700, run = 13, dmg = 16, rate = 0.9, reach = 70, good = 20, pay = 600, big = 1.12, c = "7a2a22", c2 = "26262c", skin = "c99a78", hat = "1c1c20", vest = "3a2a22", name = "RAY KESSLER" },
+	guard = { hp = 95, run = 14, dmg = 7, rate = 0.8, reach = 95, good = 34, pay = 60, c = "2f3a52", c2 = "23262e", skin = "c99a78", hat = "1c2230", vest = "22252c" },
+	biker = { hp = 85, run = 17, dmg = 12, rate = 1.15, reach = 45, good = 14, pay = 65, c = "1b1b1e", c2 = "2f3a4c", skin = "d0a585", hat = "a82a1c", vest = "4a2f1e" },
+	marlow = { hp = 650, run = 12, dmg = 18, rate = 0.95, reach = 90, good = 28, pay = 900, big = 1.1, c = "e4dccb", c2 = "3a3f4a", skin = "d8b090", vest = "8f2f2a", name = "MARLOW" },
+	voss = { hp = 1500, run = 14, dmg = 8, rate = 0.34, reach = 140, good = 38, pay = 4000, big = 1.2, c = "1d2026", c2 = "15171b", skin = "c99a78", hat = "15171b", vest = "4a5058", name = "CAPTAIN VOSS" },
+	mark = { hp = 260, run = 15, dmg = 9, rate = 0.6, reach = 100, good = 32, pay = 300, big = 1.05, c = "c9c2b0", c2 = "4a3b2a", skin = "a87858", hat = "8f1f1c", vest = "2a2a30", name = "THE TARGET" },
 }
-D.KIND = { "thug", "gunner", "heavy", "spotter", "cop", "swat", "tank", "boss", "ray" }
+D.KIND = { "thug", "gunner", "heavy", "spotter", "cop", "swat", "tank", "boss", "ray", "guard", "biker", "marlow", "voss", "mark" }
 ---------------------------------------------------------------- ranks: respect needed, name
-D.RANKS = { { 0, "Nobody" }, { 120, "Runner" }, { 350, "Wheelman" }, { 750, "Shooter" }, { 1400, "Enforcer" }, { 2400, "Lieutenant" }, { 4000, "Underboss" }, { 6500, "Kingpin" } }
+D.RANKS = { { 0, "Nobody" }, { 120, "Runner" }, { 350, "Wheelman" }, { 750, "Shooter" }, { 1400, "Enforcer" }, { 2400, "Lieutenant" }, { 4000, "Underboss" }, { 6500, "Kingpin" }, { 9500, "Legend" }, { 14000, "The County Itself" } }
 function D.rank(r) local k = 1 for i, q in ipairs(D.RANKS) do if r >= q[1] then k = i end end return k, D.RANKS[k][2], D.RANKS[k][1], D.RANKS[k + 1] and D.RANKS[k + 1][1] end
 D.TUNE = { { id = "engine", n = "Engine", d = "Faster, and quicker off the line", cost = 1200, grow = 1.9, max = 5 }, { id = "tyres", n = "Tyres", d = "More grip in the bends", cost = 900, grow = 1.8, max = 5 }, { id = "plate", n = "Armour plate", d = "Every car you drive takes more hits", cost = 1100, grow = 1.8, max = 5 }, { id = "vest", n = "Body armour", d = "You take more hits", cost = 800, grow = 1.7, max = 6 }, { id = "bag", n = "Bigger bag", d = "Every robbery pays more", cost = 1500, grow = 2, max = 5 } }
 function D.cost(t, l) return math.floor(t.cost * t.grow ^ l / 50 + 0.5) * 50 end
 ---------------------------------------------------------------- the story. Steps are done in order; after a loss you go on from the last step with cp
 -- go: get there · car: get in that car · camp: beat everybody · take: hold the button at n spots · lose: shake off the police
+-- heist: take that much from a real robbery · waves: hold a place against several groups · race with path: fly through the gates
 -- race: through the gates in time · hunt: stop the car that runs · hold: last this long · blow: blow these up · jail: get out of prison
 D.STORY = {
 	{ n = "Fresh Start", who = "Marlow", pay = 200, rep = 60, call = "So you're the new face in Blackpine. There's an old Dart at the bus stop, keys inside. Bring it to my diner and we'll talk.", steps = {
@@ -135,11 +169,74 @@ D.STORY = {
 		{ k = "hunt", cp = true, car = "cruiser", hp = 900, speed = 92, from = 0.02, text = "Stop Sheriff Harden's car", say = "Harden, on the radio: You should have stayed on that bus!" },
 		{ k = "go", cp = true, at = "tower", r = 85, text = "He got away on foot. Go to the radio tower" },
 		{ k = "camp", cp = true, at = "tower", foes = { boss = 1, swat = 2, cop = 2 }, text = "Beat Sheriff Harden", say = "Harden: I AM this county!" } }, done = "Tess: So. Kingpin of Blackpine. What are we stealing tomorrow?" },
+	---------------- part two: the people behind the sheriff
+	{ n = "Lights Out", who = "Tess", pay = 6000, rep = 300, call = "Goldie's sells diamonds to people who sleep well. The alarm hangs on the town's power, and the power hangs on one old substation.", steps = {
+		{ k = "go", at = "power", r = 40, text = "Go to the substation west of town" },
+		{ k = "take", cp = true, at = "power", inside = "power", spots = { { 0, 0 } }, secs = 2, crack = 2, act = "dark", text = "Cut the power", icon = "⚡", say = "Tess: Stop the needle in the green. Twice. Then run." },
+		{ k = "heist", id = "jewel", need = 5, text = "Smash the cases at Goldie's Jewels", icon = "💎", say = "Tess: Town's dark! You've got about a minute before it comes back." },
+		{ k = "lose", stars = 2, text = "Lose the police" } }, done = "Tess: These are real. Which means somebody important is missing them." },
+	{ n = "Birdie", who = "Birdie", pay = 5000, rep = 300, call = "Name's Birdie. I fly. Some smugglers parked their boots on my airstrip and their hands on my helicopter. Get her back and I'll owe you.", steps = {
+		{ k = "go", at = "air", r = 130, text = "Go to the Dusty Strip" },
+		{ k = "camp", cp = true, at = "air", foes = { thug = 4, gunner = 2, spotter = 1 }, text = "Clear the smugglers off the airstrip" },
+		{ k = "car", cp = true, car = "heli", at = { 448, 262 }, turn = 1.57, text = "Get in the helicopter", say = "Birdie: Up is up, down is down. Lean on the stick and she goes. Easy." },
+		{ k = "race", path = { { 330, 330, 60 }, { 180, 250, 70 }, { 0, 120, 80 }, { -180, 60, 80 }, { -330, 140, 60 }, { -400, 320, 45 }, { -300, 480, 50 }, { -120, 470, 50 }, { 120, 420, 60 }, { 300, 330, 50 } }, car = "heli", text = "Fly through the rings", say = "Birdie: Follow the rings. Don't fly into my trees." } }, done = "Birdie: Not bad for a car thief. She's for sale if you ever get rich." },
+	{ n = "Two Wheels", who = "Tess", pay = 6500, rep = 320, lend = 7, call = "A courier on a Hornet carries letters nobody is meant to read. There's a second Hornet behind my garage. You can guess the rest.", steps = {
+		{ k = "car", car = "hornet", at = { 252, 548 }, turn = -1.57, text = "Get on the motorbike" },
+		{ k = "hunt", cp = true, car = "hornet", hp = 280, speed = 106, text = "Catch the courier and stop him", say = "Tess: He's quick. You're quicker. Shoot low." },
+		{ k = "take", at = "hunted", spots = { { 0, 0 } }, secs = 1.5, text = "Take the letters", icon = "✉️" },
+		{ k = "lose", stars = 3, text = "Lose the police" } }, done = "Tess: They're from Vivian Crane. She owns the casino. She paid Harden. And look who carries her bags now: Marlow." },
+	{ n = "Iron Horse", who = "Birdie", pay = 9000, rep = 380, call = "The pay train goes through behind Second Street. It only stops for a red signal. The signal is one lever. You like levers?", steps = {
+		{ k = "go", at = "station", r = 60, text = "Go to the Old Station behind town" },
+		{ k = "heist", cp = true, id = "train", need = 5, text = "Stop the train and empty the wagons", icon = "🚂", say = "Birdie: Pull the lever before she comes through. Then blow the wagon doors." },
+		{ k = "lose", stars = 4, text = "Lose the police" } }, done = "Birdie: Three wagons, four guards and not one brain between them. What a world." },
+	{ n = "Old Friend", who = "Tess", pay = 7000, rep = 400, call = "Marlow is hiding at the cabin on the lake. He sold you for a sheriff's handshake. I'll let you decide what to say to him.", steps = {
+		{ k = "go", at = "cabin", r = 100, text = "Go to the cabin on the lake" },
+		{ k = "camp", cp = true, at = "cabin", foes = { marlow = 1, guard = 4, spotter = 1 }, text = "Beat Marlow and Crane's guards", say = "Marlow: Kid! It was only business. You'd have done the same!" },
+		{ k = "take", at = "cabin", spots = { { 6, 24 } }, secs = 1.5, text = "Take Marlow's old ledger", icon = "📒", say = "Marlow: All right... all right. Crane bought the new man. Voss. State police. He's worse than Harden." } }, done = "Tess: That ledger has every name in it. Now they'll come for us." },
+	{ n = "Siege", who = "Tess", pay = 8000, rep = 420, call = "They're coming here. All of them. To MY garage. Bring bullets. Bring everything.", steps = {
+		{ k = "go", at = { 220, 540 }, r = 34, text = "Get to Tess's garage" },
+		{ k = "waves", cp = true, at = { 220, 556 }, r = 90, waves = { { biker = 4 }, { biker = 3, gunner = 3 }, { guard = 4, heavy = 1, biker = 2 } }, text = "Defend Tess's garage", say = "Tess: Here they come! Mind the paint!" } }, done = "Tess: They broke two windows. TWO. This is personal now." },
+	{ n = "Eye in the Sky", who = "Birdie", pay = 9000, rep = 440, lend = 12, call = "Voss has a helicopter over the county road, counting your cars. Dale left you a tube. It's not for posters.", steps = {
+		{ k = "hunt", cp = true, car = "eagle", hp = 520, speed = 52, high = 46, text = "Shoot down Voss's helicopter", say = "Birdie: Aim a little in front of her. Rockets are slow." },
+		{ k = "lose", stars = 4, text = "Lose the police", say = "Voss, on every radio: Find them. I don't care how." } }, done = "Birdie: I hate to see a bird go down. That one I'll get over." },
+	{ n = "Valet Parking", who = "Tess", pay = 9000, rep = 460, call = "Vivian Crane parks a gold Vanta in front of her casino. The vault codes are in the glove box. Keep the codes. I keep the car.", steps = {
+		{ k = "go", at = "casino", r = 95, text = "Go to the Lucky Pine Casino" },
+		{ k = "camp", cp = true, at = "casino", foes = { guard = 5, spotter = 1 }, text = "Deal with the guards outside" },
+		{ k = "car", cp = true, car = "vanta", at = { -498, -214 }, turn = 2.6, color = "c98a12", text = "Take Crane's Vanta" },
+		{ k = "go", at = { 220, 540 }, r = 24, car = true, ambush = 4, text = "Bring it to Tess's garage", say = "Tess: Four cars behind you. Show them how it drives." } }, done = "Tess: Seat heating. Vault codes. Mints. This is the best car I've ever stolen." },
+	{ n = "The House Always Loses", who = "Tess", pay = 20000, rep = 600, lend = 9, call = "Everything Crane and Voss have is in one room behind five lasers. Cut the power first if you're clever. Go loud if you're not.", steps = {
+		{ k = "go", at = "casino", r = 95, text = "Go to the Lucky Pine Casino" },
+		{ k = "heist", cp = true, id = "casino", need = 6, text = "Empty the casino vault", icon = "🎰", say = "Tess: Staff door on the right. Then the lasers. Then the vault. Then us, rich." },
+		{ k = "lose", stars = 5, text = "Get away with it" } }, done = "Tess: I'm sitting on it. I'm literally sitting on money. Crane's gone to the airstrip!" },
+	{ n = "Wheels Up", who = "Tess", pay = 40000, rep = 1200, lend = 10, call = "Voss is driving to the Dusty Strip in an armoured truck. There's a plane waiting. If he gets on it he comes back with an army. So he doesn't get on it.", steps = {
+		{ k = "hunt", cp = true, car = "bastion", hp = 1700, speed = 84, from = 0.6, text = "Stop Voss's armoured car", say = "Voss: You're a car thief. I'm the law. Do the maths." },
+		{ k = "go", cp = true, at = "air", r = 130, text = "He ran for the airstrip. Go after him" },
+		{ k = "camp", cp = true, at = "air", foes = { voss = 1, swat = 3, guard = 2 }, text = "Beat Captain Voss", say = "Voss: No more sheriffs. No more deals. Just you and me." } }, done = "Tess: No sheriff, no Crane, no Voss. Just a county, a road and us. So... what's next, boss?" },
 }
 ---------------------------------------------------------------- what anybody can do at any time
 D.TILLS = { { id = "gas", n = "Pump and Go till", pay = 320, wait = 150 }, { id = "store", n = "General Store till", pay = 260, wait = 150 }, { id = "guns", n = "Outfitters till", pay = 420, wait = 240 }, { id = "mill", n = "Sawmill safe", pay = 520, wait = 240 } }
 D.BANK = { drill = 30, open = 60, pile = 420, wait = 420 }
-D.CALLS = { { "park", "Shots fired at the trailer park" }, { "farm", "Armed men at the Kessler farm" }, { "quarry", "Break-in at the quarry" }, { "mill", "Trouble at the sawmill" }, { "look", "Armed men at the lookout" }, { "gas", "Hold-up at the Pump and Go" } }
-D.CODES = { DREX = 1000, BLACKPINE = 1500 }
-D.HOW = "Do jobs for Marlow, buy better cars and guns, and take over the county. Money is only safe in a stash 🏠"
+-- the big robberies. Each has its own rules; the server keeps them in Heists.lua
+D.HEISTS = {
+	{ id = "house", n = "Empty houses", icon = "🏠", d = "Search the homes in town. At night nobody sees you. By day the neighbours call." },
+	{ id = "atm", n = "Cash machines", icon = "🏧", d = "Four of them. Crack the lock quietly, or use a grenade." },
+	{ id = "jewel", n = "Goldie's Jewels", icon = "💎", d = "Smash the cases and get out before the shutter falls." },
+	{ id = "plane", n = "Smugglers' plane", icon = "🛩️", d = "It lands at the Dusty Strip for a minute and a half. Guards, but no police." },
+	{ id = "bank", n = "First County Bank", icon = "🏦", d = "Drill the vault, fill the bags. Four stars." },
+	{ id = "train", n = "The pay train", icon = "🚂", d = "Pull the signal at the Old Station, open the wagons, empty them before it leaves." },
+	{ id = "casino", n = "Lucky Pine Casino", icon = "🎰", d = "Staff door, five lasers, the vault. The biggest one in the county." },
+}
+D.POWER = "Cut the power at the substation ⚡ first: for 75 seconds no alarm in the county works and the lasers are off"
+-- jobs without end: each time you finish one, the next pays more
+D.ODD = {
+	{ id = "contract", n = "Contract", icon = "🎯", d = "Somebody wants somebody gone. Find the target and his friends." },
+	{ id = "rush", n = "Hot Delivery", icon = "📦", d = "Take the car, be there in time, keep it in one piece." },
+	{ id = "getaway", n = "Getaway Driver", icon = "🚨", d = "The robbery is done. You only have to lose the police." },
+	{ id = "wreck", n = "Demolition", icon = "💥", d = "Blow up everything red, wherever it is." },
+}
+D.TARGETS = { "Slim Jimmy", "Two-Tone Tony", "Big Marge", "Eddie Teeth", "The Accountant", "Wild Bill Hanley", "Cousin Dwayne", "Lonnie the Lip", "Mister Pockets", "Old Vernon" }
+D.PINES = { { 60, 632 }, { -10, 664 }, { -196, 250 }, { 26, -30 }, { 150, -260 }, { -20, -836 }, { 52, -1010 }, { -668, 690 }, { 700, 540 }, { 566, 168 }, { -1050, -470 }, { 470, 372 }, { -430, -146 }, { -330, 716 }, { -58, 838 }, { 300, 40 }, { -560, 300 }, { 560, -420 }, { -480, -400 }, { 940, 640 } }
+D.CALLS = { { "air", "Smugglers at the Dusty Strip" }, { "casino", "Shots at the Lucky Pine Casino" }, { "cabin", "Break-in at the lake cabin" },  { "park", "Shots fired at the trailer park" }, { "farm", "Armed men at the Kessler farm" }, { "quarry", "Break-in at the quarry" }, { "mill", "Trouble at the sawmill" }, { "look", "Armed men at the lookout" }, { "gas", "Hold-up at the Pump and Go" } }
+D.CODES = { DREX = 1000, BLACKPINE = 1500, LUCKYPINE = 2000 }
+D.HOW = "Do jobs, rob everything that has a lock, and take over the county. Money is only safe in a stash 🏠"
 return D
