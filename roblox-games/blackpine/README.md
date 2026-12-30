@@ -10,7 +10,7 @@ An open-world crime game for Roblox: drive, shoot, rob, get chased, work your wa
 - **The substation**: cut the power and no alarm works for 75 seconds; the lasers are off too. When it comes back, so do the stars
 - **Odd jobs** without end: Contract, Hot Delivery, Getaway Driver, Demolition. Each one done makes the next harder and better paid. Street race
 - **14 guns** (5 new kinds of firearm, a shotgun with a drum, grenade launcher, rocket launcher, a bat, a golden revolver for 20 hidden pinecones) and grenades, firebottles, smoke cans
-- **25 vehicles**: 18 that a player can own, with 2 motorbikes, a quad, a big rig, an armoured car and a helicopter that flies; the rest is traffic and police
+- **23 vehicles**: 18 that a player can own, with 2 motorbikes, a quad, a big rig, an armoured car and a helicopter that flies; the rest is traffic and police
 - **Police**: 1 to 5 stars. They go to where they last saw you, not to where you hide. A helicopter from 4 stars on. Smoke blocks their eyes. Arrest = prison: wait 45 seconds or break out
 - **Deputy side**: cruiser, calls to answer, arresting wanted players. Players can only hurt each other between deputy and wanted outlaw; that also goes for explosions
 - 12 colours, 5 upgrades, codes DREX, BLACKPINE and LUCKYPINE. No Robux items
@@ -30,7 +30,7 @@ An open-world crime game for Roblox: drive, shoot, rob, get chased, work your wa
 
 - Later on 30 Dec: engine sound with gears, tyres, real shots, crashes and siren. Parked cars no longer roll downhill. Losing the same story job again makes enemies hit 14% softer each time (up to 5 times). Three robot players: two finished the story, one stayed stuck hiding from the police in the same place
 
-- Evening of 30 Dec, after the big update: a robot did every robbery with the real button, drove all 17 land vehicles round the loop, flew and landed the helicopter, used every gun and thrown thing, shot down the police helicopter, finished jobs 1-12 and (three times) 13-22 and all odd jobs; random buttons and nonsense messages gave no errors
+- Evening of 30 Dec, after the big update: a robot did every robbery with the real button, drove all 17 land vehicles round the loop, flew and landed the helicopter, used every gun and thrown thing, shot down the police helicopter, finished jobs 1-12, jobs 13-22 (once without a break, twice in parts) and all odd jobs; random buttons and nonsense messages gave no errors
 
 ## Still to do
 - Open in Studio, play, publish as a new private place, then add it to the "github" API key and a publish workflow
