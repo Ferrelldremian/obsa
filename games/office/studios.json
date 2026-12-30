@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T23:21",
+ "at": "2026-12-30T23:34",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -795,10 +795,10 @@
    "color": "#7c3aed",
    "state": "public",
    "crew": "Its own chat",
-   "at": "2026-12-28T01:52",
-   "did": "New in the DREX app (v149): scan a barcode at home and a beast hatches from it.",
-   "next": "Test the camera and the sound on a real phone.",
-   "you": "Scan something in your kitchen and see if it works.",
+   "at": "2026-12-30T23:34",
+   "did": "Big upgrade (v192): QR codes too, wild beasts to catch with a basket, 16 named Legendary and Mythic beasts, a beast book, and beasts that grow into something new at level 10 and 25.",
+   "next": "Fight friends live.",
+   "you": "Scan ten things at home and look for a named one.",
    "url": "https://ferrelldremian.github.io/obsa/games/barcode.html",
    "pics": [
     "../games/covers/barcode.webp"
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-30T23:34",
+   "barcode",
+   "Barcode Beasts: catch monsters from barcodes and QR codes. Only 16 have a name."
+  ],
   [
    "2026-12-30T23:21",
    "compass",

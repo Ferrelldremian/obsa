@@ -14,3 +14,9 @@ Scan any product barcode and a 3D beast hatches out of it. DREX > Games > Solo, 
 - A shared link ends in `#vs=NUMBER.LEVEL` and lets a friend fight that beast. It only carries numbers.
 - Camera pictures never leave the phone.
 - Cover: open `tools/barcode/cover.html` at 960x600 and save the picture as `games/covers/barcode.webp` (480x300).
+
+**Since v192** (30 December 2026): QR codes too, and catching.
+- A QR code's beast id is `Q` and 16 signs made from its text. The text is never kept, opened or sent. QR beasts have six bodies of their own, made of blocks. 20 new ones a day.
+- Common, Uncommon and Rare beasts are made up from the code, millions of them. **Legendary and Mythic codes always hold one of 16 named beasts** (`STAR` in core.js: 6 and 2 for barcodes, 6 and 2 for QR codes). `frozen2.json` guards them. Never add to `STAR`, that would move everybody's.
+- Catching: `chance` in core.js, the screen in `wild()` in main.js. The first beast is always caught, and so is a Common one with the last basket. One that got away hides for 10 minutes.
+- Beasts change name and look at level 10 and 25 (`title`, `stage`, `evolve`).

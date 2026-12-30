@@ -54,24 +54,61 @@ const BB = (() => {
   const BODIES = ["blob", "quad", "biped", "snake", "bird", "crab", "ghost", "carton"];
   const TOPS = ["none", "horns", "ears", "antenna", "mohawk", "crown", "sprout", "hat"], BACKS = ["none", "spikes", "wings", "shell", "bubbles"], TAILS = ["none", "stub", "curl", "club", "arrow"], PATS = ["plain", "spots", "bands", "barcode", "dip", "freckles"], MOUTHS = ["smile", "fangs", "open", "zigzag", "tongue", "tusks"], EYES = ["round", "sleepy", "angry", "wide", "star"];
 
+  // ---------- QR codes: beasts made of blocks. Their number is "Q" and 16 signs worked out from what the code says, so the text itself is never kept ----------
+  const qrId = t => { const h = s => hash(s).toString(16).toUpperCase().padStart(8, "0"); return "Q" + h("qr1:" + t) + h("qr2:" + t.length + ":" + t); }, isQr = d => /^Q[0-9A-F]{16}$/.test(d), known = d => isQr(d) || good(d);
+  const QA = ["Bit", "Glit", "Pix", "Nul", "Ram", "Blip", "Kilo", "Vex", "Dat", "Log", "Cub", "Zer", "Mod", "Lag", "Tek", "Vol", "Hex", "Byt", "Pox", "Dro", "Syn", "Wid", "Jol", "Kwa", "Nod", "Rix", "Spam", "Tab", "Uplo", "Wex", "Yot", "Zib", "Boxi", "Chi", "Dop", "Echo", "Fuz", "Grid", "Hak", "Inka"], QZ = ["bit", "tron", "ix", "oid", "node", "zor", "gram", "beep", "lag", "cube", "pix", "ware", "mox", "dot", "hash", "link", "box", "crash", "loop", "byte", "chip", "dex", "wire", "null", "spark", "ping", "bug", "core", "volt", "jam", "ty", "zap", "saur", "kong", "mite", "pede", "noid", "tile", "bolt", "ster"];
+  const QBODIES = ["bot", "cube", "worm", "spider", "golem", "jelly"], QPATS = ["plain", "pixels", "grid", "corner", "dip", "pixels"];
+  // ---------- the few that have a name: every Legendary and Mythic code holds one of these. c: body and trim colour, orb: what flies round them ----------
+  const STAR = [
+    { k: "frostmaw", n: "Frostmaw", say: "It sleeps at the back of every freezer, and it dreams of winter.", type: 1, body: "quad", top: "horns", back: "spikes", tail: "club", mouth: "fangs", eye: "angry", eyes: 2, pat: "dip", c: ["#2b7fc4", "#d9f4ff"], orb: "ice" },
+    { k: "pepperlord", n: "Pepperlord", say: "One look and your eyes water.", type: 0, body: "biped", top: "mohawk", back: "wings", tail: "arrow", mouth: "open", eye: "angry", eyes: 2, pat: "bands", c: ["#c21807", "#ff9a1f"], orb: "flame" },
+    { k: "grandmelon", n: "Grandmelon", say: "Older than the shop. Please don't tap it to see if it's ripe.", type: 2, body: "blob", top: "sprout", back: "shell", tail: "stub", mouth: "tusks", eye: "sleepy", eyes: 2, pat: "bands", c: ["#1f7a34", "#a6e05a"], orb: "leaf" },
+    { k: "colossoda", n: "Colossoda", say: "Never, ever shake it.", type: 3, body: "ghost", top: "crown", back: "bubbles", tail: "none", mouth: "open", eye: "wide", eyes: 3, pat: "spots", c: ["#7a2bd0", "#ff8ae2"], orb: "bubble" },
+    { k: "crunchadon", n: "Crunchadon", say: "It ate the box, too.", type: 4, body: "quad", top: "horns", back: "shell", tail: "club", mouth: "zigzag", eye: "wide", eyes: 2, pat: "freckles", c: ["#b8650a", "#ffd977"], orb: "crumb" },
+    { k: "foamtail", n: "Foamtail", say: "Everything it touches is clean for ever.", type: 5, body: "snake", top: "ears", back: "wings", tail: "curl", mouth: "tongue", eye: "star", eyes: 2, pat: "spots", c: ["#d63d8c", "#ffe3f3"], orb: "bubble" },
+    { k: "firstbeep", n: "First Beep", say: "The beast of the very first barcode ever scanned: a pack of chewing gum, in 1974.", type: 4, body: "bird", top: "crown", back: "wings", tail: "arrow", mouth: "smile", eye: "star", eyes: 2, pat: "barcode", c: ["#f7b500", "#fff6d0"], orb: "note", myth: 1 },
+    { k: "blackout", n: "Blackout", say: "When every light in the shop goes out, count the eyes.", type: 1, body: "crab", top: "horns", back: "spikes", tail: "club", mouth: "fangs", eye: "angry", eyes: 4, pat: "plain", c: ["#1a1624", "#ff1f46"], orb: "flame", myth: 1 },
+    { k: "cornerstone", n: "Cornerstone", say: "Three towers hold up every code. It built them.", type: 4, body: "golem", top: "none", back: "shell", tail: "none", mouth: "zigzag", eye: "angry", eyes: 1, pat: "corner", c: ["#6d5a45", "#ffcf4a"], orb: "corner", qr: 1 },
+    { k: "firewall", n: "Firewall", say: "Nothing gets past. Not even you.", type: 0, body: "bot", top: "mohawk", back: "spikes", tail: "none", mouth: "open", eye: "angry", eyes: 2, pat: "grid", c: ["#a51717", "#ffb12e"], orb: "flame", qr: 1 },
+    { k: "overcloud", n: "Overcloud", say: "It remembers every photo you ever deleted.", type: 1, body: "jelly", top: "antenna", back: "bubbles", tail: "none", mouth: "smile", eye: "sleepy", eyes: 3, pat: "dip", c: ["#dfefff", "#4c9dff"], orb: "ice", qr: 1 },
+    { k: "rootmother", n: "Rootmother", say: "Every link in the world leads back to her.", type: 2, body: "spider", top: "sprout", back: "shell", tail: "none", mouth: "fangs", eye: "round", eyes: 4, pat: "pixels", c: ["#2c6b3a", "#c6ff6b"], orb: "leaf", qr: 1 },
+    { k: "popupkin", n: "Popupkin", say: "Close it, and two more appear.", type: 5, body: "cube", top: "hat", back: "bubbles", tail: "none", mouth: "tongue", eye: "wide", eyes: 2, pat: "grid", c: ["#ff5fae", "#fff36b"], orb: "pixel", qr: 1 },
+    { k: "buffer", n: "Bufferoo", say: "Please wait. Please wait. Please wait.", type: 3, body: "worm", top: "ears", back: "spikes", tail: "none", mouth: "open", eye: "sleepy", eyes: 2, pat: "pixels", c: ["#6a35d9", "#53f0ff"], orb: "pixel", qr: 1 },
+    { k: "nullwyrm", n: "Nullwyrm", say: "It lives in the white squares, where nothing is written.", type: 3, body: "worm", top: "horns", back: "wings", tail: "none", mouth: "fangs", eye: "angry", eyes: 4, pat: "pixels", c: ["#101018", "#7cff5a"], orb: "corner", myth: 1, qr: 1 },
+    { k: "allcode", n: "Allcode", say: "It has read every code there is. It liked yours.", type: 5, body: "golem", top: "crown", back: "wings", tail: "none", mouth: "smile", eye: "star", eyes: 3, pat: "corner", c: ["#f4f4ff", "#ff4fd8"], orb: "note", myth: 1, qr: 1 },
+  ];
+  function crown(b, d) { const l = STAR.filter(s => !!s.qr === isQr(d) && !!s.myth === (b.rar === 4)), s = l[hash("star:" + d) % l.length]; return Object.assign(b, { star: s.k, say: s.say, name: s.n, type: s.type, body: s.body, top: s.top, back: s.back, tail: s.tail, mouth: s.mouth, eye: s.eye, eyes: s.eyes, pat: s.pat, col: s.c, orb: s.orb, hue: TYPES[s.type].hue, hue2: TYPES[s.type].hue + 150, dark: .5, w: 1.05, h: 1.05, head: 1.1, eyeS: 1.1, q: TYPES[s.type].q[0], b: TYPES[s.type].b[0] }); }
+  // little things a beast may wear, on top of everything else
+  const WEAR = ["none", "none", "cheeks", "whiskers", "bow", "gem", "glasses", "moustache", "patch", "none"];
+
   const memo = new Map();
   function make(id) {
     if (memo.has(id)) return memo.get(id);
     const [d, e] = id.split("+"); let b;
     if (e) b = mix(make(d), make(e), id);
     else {
-      const R = rng(hash("beast:" + d)), pick = l => l[Math.floor(R() * l.length)], r = R(), rar = ODDS.findIndex(x => r < x), type = Math.floor(R() * 6), T = TYPES[type];
-      b = { id, code: d, rar, type, body: pick(BODIES), top: pick(TOPS), back: pick(BACKS), tail: pick(TAILS), pat: pick(PATS), mouth: pick(MOUTHS), eye: pick(EYES), eyes: [1, 2, 2, 2, 2, 3, 3, 4][Math.floor(R() * 8)] };
+      const qr = isQr(d), R = rng(hash((qr ? "qbeast:" : "beast:") + d)), pick = l => l[Math.floor(R() * l.length)], r = R(), rar = ODDS.findIndex(x => r < x), type = Math.floor(R() * 6), T = TYPES[type];
+      b = { id, code: d, rar, type, body: pick(qr ? QBODIES : BODIES), top: pick(TOPS), back: pick(BACKS), tail: pick(TAILS), pat: pick(qr ? QPATS : PATS), mouth: pick(MOUTHS), eye: pick(EYES), eyes: [1, 2, 2, 2, 2, 3, 3, 4][Math.floor(R() * 8)] };
       b.hue = (T.hue + (R() - .5) * 56 + 360) % 360; b.hue2 = (b.hue + pick([32, 150, 180, 210, -34]) + 360) % 360; b.dark = R(); b.w = .86 + R() * .32; b.h = .84 + R() * .36; b.head = .85 + R() * .4; b.eyeS = .8 + R() * .5;
-      b.name = pick(A) + pick(Z); b.q = pick(T.q); b.b = pick(T.b);
-      const w = [0, 0, 0, 0].map(() => .7 + R() * .6), sum = w[0] + w[1] + w[2] + w[3]; b.st = w.map(x => Math.round(x / sum * RAR[rar].t));
+      b.name = pick(qr ? QA : A) + pick(qr ? QZ : Z); b.q = pick(T.q); b.b = pick(T.b);
+      const w = [0, 0, 0, 0].map(() => .7 + R() * .6), sum = w[0] + w[1] + w[2] + w[3]; b.st = w.map(x => Math.round(x / sum * RAR[rar].t)); if (qr) b.qr = true; if (rar > 2) crown(b, d);
     }
-    b.bars = bars(b.code); b.from = from(b.code); b.mixed = !!e; memo.set(id, b); return b;
+    b.bars = isQr(b.code) ? stripesOf(b.code) : bars(b.code); b.from = isQr(b.code) ? "a QR code" : from(b.code); b.mixed = !!e; memo.set(id, b); return b;
   }
+  // a QR beast's own stripes for the laser, and its little square: 11 by 11, with three corners
+  const stripesOf = d => { const R = rng(hash("bars:" + d)); let s = "101"; while (s.length < 92) s += (R() < .5 ? "0" : "1").repeat(1 + Math.floor(R() * 3)); return s.slice(0, 92) + "101"; };
+  const grid = d => { const R = rng(hash("grid:" + d)), g = []; for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) { const c = [[1, 1], [9, 1], [1, 9]].find(p => Math.abs(p[0] - x) < 3 && Math.abs(p[1] - y) < 3), r = c ? Math.max(Math.abs(c[0] - x), Math.abs(c[1] - y)) : 9; g.push(c ? r === 1 || r === 0 ? (r ? 1 : 1) : 0 : R() < .5 ? 1 : 0); } return g; };
+  const wear = id => { const b = make(id); return b.star ? "none" : WEAR[hash("wear:" + id) % WEAR.length]; };
+  // grown beasts get a grown name
+  const UP = [["or", "us", "ix", "oth", "ar", "en"], ["orax", "ustus", "ixor", "othar", "arion", "enzor"]];
+  const title = (id, lv) => { const b = make(id), s = stage(lv); if (!s || b.star) return (s ? ["", "Great ", "Elder "][s] : "") + b.name; const k = hash("up:" + id) % 6; return b.name.replace(/[aeiou]+$/, "") + UP[s - 1][k]; };
+  // ---------- catching: c is how well the basket was aimed (2 in the middle, 1 good, 0 on the edge, -1 missed), snack: it ate something, left: baskets still to come ----------
+  const CATCH = [.62, .5, .36, .17, .09], THROWS = 5;
+  const chance = (rar, c, snack) => c < 0 ? 0 : Math.min(.97, CATCH[rar] * [.75, 1.2, 1.7][c] * (snack ? 1.5 : 1));
   // Blender: the first beast gives the body and the stripes, the second the colours, its kind and what's on its head and back. A bit stronger than both
   function mix(a, z, id) {
     const R = rng(hash("mix:" + id)), rar = Math.min(4, Math.max(a.rar, z.rar) + (R() < .3 ? 1 : 0));
-    const b = { ...a, id, rar, type: z.type, hue: z.hue, hue2: a.hue, dark: z.dark, top: z.top !== "none" ? z.top : a.top, back: z.back !== "none" ? z.back : a.back, tail: R() < .5 ? a.tail : z.tail, eye: z.eye, eyes: Math.max(a.eyes, z.eyes), mouth: R() < .5 ? a.mouth : z.mouth, pat: z.pat !== "plain" ? z.pat : a.pat, q: a.q, b: z.b };
+    const b = { ...a, star: undefined, col: undefined, orb: undefined, say: undefined, id, rar, type: z.type, hue: z.hue, hue2: a.hue, dark: z.dark, top: z.top !== "none" ? z.top : a.top, back: z.back !== "none" ? z.back : a.back, tail: R() < .5 ? a.tail : z.tail, eye: z.eye, eyes: Math.max(a.eyes, z.eyes), mouth: R() < .5 ? a.mouth : z.mouth, pat: z.pat !== "plain" ? z.pat : a.pat, q: a.q, b: z.b };
     const cut = Math.max(3, a.name.length - 3); b.name = a.name.slice(0, Math.min(cut, 5)) + z.name.slice(-Math.min(5, z.name.length - 2)).toLowerCase();
     const s = a.st.map((v, i) => v * .5 + z.st[i] * .5), sum = s[0] + s[1] + s[2] + s[3], t = Math.max(RAR[rar].t, sum) * 1.08; b.st = s.map(v => Math.round(v / sum * t));
     b.code2 = z.code; return b;
@@ -100,21 +137,21 @@ const BB = (() => {
   function shopper(n) { // n counts from 1 and never ends
     const R = rng(hash("aisle:" + n)), f = FOES[(n - 1) % FOES.length], boss = n % 5 === 0, round = Math.floor((n - 1) / FOES.length), size = boss ? (n < 10 ? 2 : 3) : n < 3 ? 1 : n < 9 ? 2 : 3, lv = Math.max(1, Math.round(n * .85 + (boss ? 1 : 0))), team = [];
     const lo = boss ? Math.min(3, 1 + Math.floor(n / 10)) : 0, hi = Math.min(4, n < 3 ? 0 : 1 + Math.floor(n / 7) + (boss ? 1 : 0));
-    for (let g = 0; team.length < size && g < 4000; g++) { let d = "955" + String(Math.floor(R() * 1e9)).padStart(9, "0"); d += check(d); const b = make(d); if (b.rar >= (team.length ? 0 : lo) && b.rar <= hi && !team.some(t => make(t.id).type === b.type)) team.push({ id: d, lv: Math.max(1, lv - (team.length ? 1 : 0)) }); }
+    for (let g = 0; team.length < size && g < 4000; g++) { let d = "955" + String(Math.floor(R() * 1e9)).padStart(9, "0"); d += check(d); if (n > 5 && n % 3 === 0 && !team.length && !boss) d = "Q" + (hash("a" + d).toString(16) + hash("b" + d).toString(16)).toUpperCase().padStart(16, "0").slice(0, 16); const b2 = make(d); if (b2.rar >= (team.length ? 0 : lo) && b2.rar <= hi && !team.some(t => make(t.id).type === b2.type)) team.push({ id: d, lv: Math.max(1, lv - (team.length ? 1 : 0)) }); }
     return { n, name: f[0] + (round ? " " + "★".repeat(Math.min(5, round)) : ""), say: f[1], boss, team, stamps: boss ? 5 : 2, xp: 10 + n * 4 };
   }
 
   // ---------- the shopping list: three jobs a day, the same for everybody ----------
   const day = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   function list(dy) {
-    const R = rng(hash("list:" + dy)), end = Math.floor(R() * 10), t = Math.floor(R() * 6), k = Math.floor(R() * 4);
-    return [{ id: "end", t: `Scan a barcode that ends in ${end}`, ok: (ev, b) => ev === "scan" && b.code.endsWith(String(end)) },
-      [{ id: "type", t: `Hatch a ${TYPES[t].n} beast`, ok: (ev, b) => ev === "new" && b.type === t }, { id: "rare", t: "Hatch an Uncommon or better", ok: (ev, b) => ev === "new" && b.rar > 0 }, { id: "three", t: "Hatch 3 new beasts", n: 3, ok: ev => ev === "new" }, { id: "snack", t: "Scan 2 things you scanned before, to feed them", n: 2, ok: ev => ev === "fed" }][k],
+    const R = rng(hash("list:" + dy)), end = Math.floor(R() * 10), t = Math.floor(R() * 6), k = Math.floor(R() * 5);
+    return [{ id: "end", t: `Scan a barcode that ends in ${end}`, ok: (ev, b) => ev === "scan" && !b.qr && b.code.endsWith(String(end)) },
+      [{ id: "type", t: `Hatch a ${TYPES[t].n} beast`, ok: (ev, b) => ev === "new" && b.type === t }, { id: "rare", t: "Hatch an Uncommon or better", ok: (ev, b) => ev === "new" && b.rar > 0 }, { id: "three", t: "Hatch 3 new beasts", n: 3, ok: ev => ev === "new" }, { id: "qr", t: "Catch a beast from a QR code", ok: (ev, b) => ev === "new" && !!b.qr }, { id: "snack", t: "Scan 2 things you scanned before, to feed them", n: 2, ok: ev => ev === "fed" }][k],
       [{ id: "win", t: "Win a battle", ok: ev => ev === "win" }, { id: "perfect", t: "Hit the middle 5 times in battles", n: 5, ok: ev => ev === "perfect" }, { id: "block", t: "Block 5 hits", n: 5, ok: ev => ev === "block" }][Math.floor(R() * 3)]];
   }
   const worth = (id, lv) => RAR[make(id).rar].v * (id.includes("+") ? 1.5 : 1) + (lv - 1) * 3;
   const score = s => Math.round(Object.entries(s.b).reduce((n, [id, o]) => n + worth(id, o.lv), 0) + (s.aisle - 1) * 20);
 
-  return { hash, rng, check, good, clean, upce, bars, from, TYPES, RAR, ODDS, BODIES, TOPS, BACKS, TAILS, PATS, MOUTHS, EYES, A, Z, make, edge, need, feed, stats, stage, MAXL, fighter, hit, laser, AIM, BLOCK, shopper, day, list, worth, score, L, G, R_, PAR };
+  return { qrId, isQr, known, grid, wear, title, chance, THROWS, STAR, QBODIES, stage, hash, rng, check, good, clean, upce, bars, from, TYPES, RAR, ODDS, BODIES, TOPS, BACKS, TAILS, PATS, MOUTHS, EYES, A, Z, make, edge, need, feed, stats, stage, MAXL, fighter, hit, laser, AIM, BLOCK, shopper, day, list, worth, score, L, G, R_, PAR };
 })();
 if (typeof module !== "undefined") module.exports = BB;

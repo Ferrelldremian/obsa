@@ -1301,7 +1301,7 @@ const Phone = (() => {
     { id: "hands", name: "Titan Hands", c: "#0f5f96", d: "Grab a hologram with your bare hands and pull it apart", at: "2026-12-28", nb: 1, k: "phone camera hologram" },
     { id: "phonk", name: "House Phonk", c: "#8f2a4a", d: "Record noises at home and play them as a phonk track", at: "2026-12-28", k: "phone music sound" },
     { id: "codecity", name: "Code City", c: "#10194f", d: "3D! Scan any QR code. Its squares rise up into a city, and you go in", at: "2026-12-30", k: "phone camera qr code scan ar maze bugs keys jump", s: b => b + (b === 1 ? " CITY" : " CITIES") },
-    { id: "barcode", name: "Barcode Beasts", c: "#0b7a4b", d: "3D! Scan any barcode at home and hatch the beast inside", at: "2026-12-28", k: "phone camera" },
+    { id: "barcode", name: "Barcode Beasts", c: "#0b7a4b", d: "3D! Scan any barcode or QR code and catch the beast inside. Millions of them, only 16 with a name", at: "2026-12-28", k: "phone camera qr code monster catch collect pet battle evolve" },
     { id: "skyhook", name: "Skyhook", c: "#c2482f", d: "3D spy story. 8 missions, 7 bosses and a hook", at: "2026-12-23", k: "story shooter" },
     { id: "go", name: "DREX Go", c: "#4a35b8", d: "Walk around and catch Werewolf and game characters with your camera", at: "2026-12-23", k: "phone camera walk" },
     { id: "magnet", name: "Magnet for Robots", c: "#7a3fc8", d: "3D! Catch robots with a giant magnet, then mix two into one", at: "2026-12-22", k: "robots" },
@@ -1599,7 +1599,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 191;
+  const APP_V = 192;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

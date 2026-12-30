@@ -1,6 +1,6 @@
 // Barcode Beasts: the shop. One aisle with full shelves, a checkout belt down the middle where beasts hatch, pose and fight, and a freezer at the back.
 import * as THREE from "../../vendor/three.module.min.js";
-import { mass, stripes } from "./beasts.js";
+import { mass, stripes, square } from "./beasts.js";
 const V = THREE.Vector3, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 export function world(cv) {
   const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -30,9 +30,11 @@ export function world(cv) {
   // the cardboard box a beast comes in
   function parcel(b) {
     const g = new THREE.Group(), card = M("#c8955a", { roughness: .9 }), dark = M("#a87842", { roughness: .9 }), tape = M("#f1d9a6"); const body = put(mass(2, 1.7, 1.8, .06, 6), card, 0, .85, 0, g); body.castShadow = true; put(box(.34, .02, 1.82), tape, 0, 1.705, 0, g); put(box(.34, .5, .02), tape, 0, 1.46, .905, g);
-    const t = stripes(b.bars, "#ffffff", "#15161c", b.code), l = put(new THREE.PlaneGeometry(1.35, .79), new THREE.MeshStandardMaterial({ map: t, transparent: true }), 0, .74, .915, g); const flaps = [-1, 1].map(i => { const h = new THREE.Group(); h.position.set(i, 1.7, 0); const f = put(box(1, .05, 1.8), dark, -i * .5, 0, 0, h); f.castShadow = true; h.visible = false; g.add(h); return [h, i]; });
+    const t = b.qr ? square(b.code, "#ffffff", "#15161c") : stripes(b.bars, "#ffffff", "#15161c", b.code), l = put(new THREE.PlaneGeometry(b.qr ? 1.05 : 1.35, b.qr ? 1.05 : .79), new THREE.MeshStandardMaterial({ map: t, transparent: true }), 0, .74, .915, g); const flaps = [-1, 1].map(i => { const h = new THREE.Group(); h.position.set(i, 1.7, 0); const f = put(box(1, .05, 1.8), dark, -i * .5, 0, 0, h); f.castShadow = true; h.visible = false; g.add(h); return [h, i]; });
     return { g, open(u) { flaps.forEach(([h, i]) => { h.visible = u > 0; h.rotation.z = -i * u * 2.3; }); }, free() { g.removeFromParent(); t.dispose(); l.material.dispose(); } };
   }
+  // a shopping basket to catch them with
+  function basket() { const g = new THREE.Group(), red = M("#e3002b", { roughness: .5, side: THREE.DoubleSide }), st = M("#c9d3d8", { roughness: .3, metalness: .4 }), b = new THREE.Group(); g.add(b); put(box(1.5, .07, 1.05), red, 0, -.42, 0, b); for (const i of [-1, 1]) { const f = put(box(1.62, .86, .06), red, 0, 0, i * .56, b), s = put(box(.06, .86, 1.12), red, i * .8, 0, 0, b); f.rotation.x = i * .1; s.rotation.z = -i * .1; for (let k = -3; k < 4; k++) put(box(.07, .5, .02), M("#97001d"), k * .2, -.02, i * .6, b); } put(box(1.78, .1, 1.3), red, 0, .43, 0, b); put(box(1.5, .11, 1.04), M("#5c0011"), 0, .43, 0, b); const h = put(new THREE.TorusGeometry(.62, .045, 8, 24, Math.PI), st, 0, .44, 0, b); b.traverse(o => { o.castShadow = true; }); return { g, b, h, free() { g.removeFromParent(); } }; }
   // bits that fly: crumbs, sparks, stars
   const N = 130, bits = new THREE.InstancedMesh(box(.13, .13, .13), M("#fff", { roughness: .5 }), N), P = Array.from({ length: N }, () => ({ t: 0 })); bits.frustumCulled = false; s.add(bits); let next = 0; const q4 = new THREE.Quaternion(), eu = new THREE.Euler(), sc = new V(), po = new V();
   for (let i = 0; i < N; i++) { m4.makeScale(0, 0, 0); bits.setMatrixAt(i, m4); bits.setColorAt(i, COL[0]); }
@@ -47,7 +49,7 @@ export function world(cv) {
     let any = false; for (let i = 0; i < N; i++) { const p = P[i]; if (p.t <= 0) continue; any = true; p.t -= dt; p.vy -= 13 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < .06 && Math.abs(p.x) < 1.9 && p.vy < 0) { p.y = .06; p.vy *= -.4; p.vx *= .6; p.vz *= .6; } const z = p.t > 0 ? p.s * Math.min(1, p.t * 3) : 0; eu.set(p.r + p.t * 7, p.r * 2 + p.t * 5, 0); m4.compose(po.set(p.x, p.y, p.z), q4.setFromEuler(eu), sc.set(z, z, z)); bits.setMatrixAt(i, m4); } if (any) bits.instanceMatrix.needsUpdate = true;
   }
   const v = new V(), spot = (x, y, z) => { v.set(x, y, z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * Hh]; };
-  return { s, r, cam, look, tick, burst, parcel, label, spot, shake: n => { shake = n; }, belt: n => { run = calm ? 0 : n; }, draw: () => r.render(s, cam), get tall() { return Hh / W; }, sun };
+  return { s, r, cam, look, tick, burst, basket, parcel, label, spot, shake: n => { shake = n; }, belt: n => { run = calm ? 0 : n; }, draw: () => r.render(s, cam), get tall() { return Hh / W; }, sun };
 }
 // small pictures of beasts for the shelf, the team and the share picture: drawn by a second, small 3D view, a few per frame
 export function studio(build) {
