@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T19:27",
+ "at": "2026-12-30T22:56",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -1289,6 +1289,84 @@
    "repo": "app"
   },
   {
+   "id": "codecity",
+   "wing": "D",
+   "name": "Code City",
+   "color": "#10194f",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T22:56",
+   "did": "New in the app (v190): scan any QR code and its squares rise up on your camera. Six kinds of city, five levels, send a city to a friend.",
+   "next": "A boss in the biggest codes.",
+   "you": "Scan the codes in your kitchen, then film one rising up.",
+   "url": "https://ferrelldremian.github.io/obsa/games/lastscan.html",
+   "pics": [
+    "../games/covers/codecity.webp"
+   ],
+   "kind": "DREX app",
+   "about": "Every QR code is a city.",
+   "repo": "app",
+   "dark": 1
+  },
+  {
+   "id": "hotcode",
+   "wing": "D",
+   "name": "Hot Code",
+   "color": "#ff5a1f",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T22:56",
+   "did": "New in the app (v190): your screen is your tag. Bomb and zombie mode for 2 to 8 in one place.",
+   "next": "Try it with real phones and see how far they can scan.",
+   "you": "Play it with your friends in a big room.",
+   "url": "https://ferrelldremian.github.io/obsa/games/lastscan.html",
+   "pics": [
+    "../games/covers/hotcode.webp"
+   ],
+   "kind": "DREX app",
+   "about": "Tag with phones.",
+   "repo": "app"
+  },
+  {
+   "id": "scanhunt",
+   "wing": "D",
+   "name": "Scan Hunt",
+   "color": "#0b5d57",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T22:56",
+   "did": "New in the app (v190): bingo with the codes on real things, alone or with 8, and treasure hunts you send as a link.",
+   "next": "Ready-made hunts.",
+   "you": "Hide a treasure for your family.",
+   "url": "https://ferrelldremian.github.io/obsa/games/lastscan.html",
+   "pics": [
+    "../games/covers/scanhunt.webp"
+   ],
+   "kind": "DREX app",
+   "about": "Bingo and treasure hunts with real codes.",
+   "repo": "app",
+   "dark": 1
+  },
+  {
+   "id": "lastscan",
+   "wing": "D",
+   "name": "Last Scan",
+   "color": "#ffcf1f",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T22:56",
+   "did": "New in the app (v190): 2 to 6 on one phone, or alone for points. A real reader checks the code after every stamp of ink.",
+   "next": "More shapes of ink.",
+   "you": "Play it at the table, the dares are the best part.",
+   "url": "https://ferrelldremian.github.io/obsa/games/lastscan.html",
+   "pics": [
+    "../games/covers/lastscan.webp"
+   ],
+   "kind": "DREX app",
+   "about": "Ink on a QR code until it can't be read.",
+   "repo": "app"
+  },
+  {
    "id": "poker",
    "wing": "D",
    "name": "Poker Face",
@@ -1742,6 +1820,26 @@
   }
  ],
  "log": [
+  [
+   "2026-12-30T22:56",
+   "codecity",
+   "Code City is new: every QR code is a city you can go into."
+  ],
+  [
+   "2026-12-30T22:56",
+   "hotcode",
+   "Hot Code is new: tag with phones."
+  ],
+  [
+   "2026-12-30T22:56",
+   "scanhunt",
+   "Scan Hunt is new: bingo and treasure hunts with real codes."
+  ],
+  [
+   "2026-12-30T22:56",
+   "lastscan",
+   "Last Scan is new: spill ink on a QR code until it dies."
+  ],
   [
    "2026-12-30T19:27",
    "poker",

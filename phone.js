@@ -1300,6 +1300,7 @@ const Phone = (() => {
     { id: "planet", name: "The Echo Planet", c: "#7d8c12", d: "Zoom from space into its towns, then fly an airship to wake the wells", at: "2026-12-28", k: "story explore" },
     { id: "hands", name: "Titan Hands", c: "#0f5f96", d: "Grab a hologram with your bare hands and pull it apart", at: "2026-12-28", nb: 1, k: "phone camera hologram" },
     { id: "phonk", name: "House Phonk", c: "#8f2a4a", d: "Record noises at home and play them as a phonk track", at: "2026-12-28", k: "phone music sound" },
+    { id: "codecity", name: "Code City", c: "#10194f", d: "3D! Scan any QR code. Its squares rise up into a city, and you go in", at: "2026-12-30", k: "phone camera qr code scan ar maze bugs keys jump", s: b => b + (b === 1 ? " CITY" : " CITIES") },
     { id: "barcode", name: "Barcode Beasts", c: "#0b7a4b", d: "3D! Scan any barcode at home and hatch the beast inside", at: "2026-12-28", k: "phone camera" },
     { id: "skyhook", name: "Skyhook", c: "#c2482f", d: "3D spy story. 8 missions, 7 bosses and a hook", at: "2026-12-23", k: "story shooter" },
     { id: "go", name: "DREX Go", c: "#4a35b8", d: "Walk around and catch Werewolf and game characters with your camera", at: "2026-12-23", k: "phone camera walk" },
@@ -1316,6 +1317,9 @@ const Phone = (() => {
   // group games: rooms for up to 8, online or over Bluetooth in the DREX Nearby Android app
   const GROUP = [
     { id: "camera9", name: "Camera 9", c: "#1b1430", d: "3D! One sneaks in, the other watches the cameras and opens the doors", tag: "2 PLAYERS", at: "2026-12-29", k: "coop teamwork heist online multiplayer two" },
+    { id: "hotcode", name: "Hot Code", c: "#ff5a1f", d: "Tag with phones. Scan a friend's screen to give them the bomb, or bite them as a zombie", tag: "2-8 PLAYERS", at: "2026-12-30", k: "qr code scan camera phone bomb zombies tag chase party run multiplayer", s: b => b + (b === 1 ? " WIN" : " WINS") },
+    { id: "scanhunt", name: "Scan Hunt", c: "#0b5d57", d: "Bingo with the barcodes and QR codes in your house, or make a treasure hunt", tag: "1-8 PLAYERS", at: "2026-12-30", k: "qr code scan barcode camera phone bingo treasure riddle family multiplayer" },
+    { id: "lastscan", name: "Last Scan", c: "#d9a400", d: "Spill ink on a QR code. Whoever makes it unreadable loses", tag: "1-6 PLAYERS", at: "2026-12-30", k: "qr code scan party one phone pass dare jenga ink friends" },
     { id: "poker", name: "Poker Face", c: "#7b1626", d: "One Joker. The others may not smile, and the camera sees it", tag: "1-6 PLAYERS", at: "2026-12-30", k: "laugh smile funny joker camera face party friends multiplayer filter jokes don't laugh", s: b => b + " SECONDS" },
     { id: "blink", name: "Don't Blink", c: "#141a26", d: "Statues that move when you really blink. Your camera watches your eyes", tag: "1-6 PLAYERS", at: "2026-12-30", k: "horror scary museum camera eyes wink coop teamwork phone multiplayer", s: b => "NIGHT " + b },
     { id: "mamak", name: "Mamak Rush", c: "#0f4c4a", d: "Run a stall at midnight. One of you sees the orders, the others flip roti and pull tea", tag: "1-4 PLAYERS", at: "2026-12-30", k: "cooking food kitchen restaurant teh tarik nasi lemak coop teamwork shout party multiplayer", s: b => "RM " + b },
@@ -1384,11 +1388,12 @@ const Phone = (() => {
   const recent = n => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-recent") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (n) { l = [n, ...l.filter(x => x !== n)].slice(0, 8); try { localStorage.setItem("drex-recent", JSON.stringify(l)); } catch (e) {} } return l; };
   // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
   const SHELVES = [
-    ["Best of DREX", "poker blink mamak plane titantower heist undo five klu livewire street headwind", "", 1],
+    ["Best of DREX", "codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
     ["Together", "poker mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
     ["Cars", "klu seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
     ["Adventure", "echo undo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
-    ["Camera and phone", "poker livewire blink other bodyball window trick hands barcode go compass", ""],
+    ["Scan codes", "codecity hotcode scanhunt lastscan barcode", ""],
+    ["Camera and phone", "poker livewire blink other bodyball window trick hands go compass", ""],
     ["Quick", "undo plane replay crewofme zoom vault stack flappy blocks mines dig", ""],
     ["Make and listen", "code pads phonk capsule wrapped", ""],
     ["In one room", "guess line table screen dice radio xray placemap chat", "group"],
@@ -1594,7 +1599,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 189;
+  const APP_V = 190;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
