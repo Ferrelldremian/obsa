@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T14:09",
+ "at": "2026-12-30T17:27",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -1216,10 +1216,10 @@
    "color": "#0a6f8f",
    "state": "public",
    "crew": "The Reel games chat",
-   "at": "2026-12-30T14:09",
-   "did": "New in X-ray (v187): Bone Doctor. It names a bone and you frame it with your hands.",
+   "at": "2026-12-30T17:27",
+   "did": "New (v188): press every button in the air. Hold your finger on Menu in the corner, then point at a button and wait, or pinch. Works for modes, songs, looks, photo, film and pause.",
    "next": "Test it on a real phone.",
-   "you": "Try Bone Doctor in Live Wire's X-ray.",
+   "you": "Try Live Wire without touching the screen.",
    "url": "https://ferrelldremian.github.io/obsa/games/livewire.html",
    "pics": [
     "../games/covers/livewire.webp"
@@ -1286,6 +1286,83 @@
    ],
    "kind": "DREX app",
    "about": "One kid, five worlds, and the game changes in each one.",
+   "repo": "app"
+  },
+  {
+   "id": "blink",
+   "wing": "D",
+   "name": "Don't Blink",
+   "color": "#141a26",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T18:00",
+   "did": "New in the app (v188): the front camera sees when you really blink, and one open eye is enough. Doors to unlock, statues to stare to sleep, friends to free. A Blink button without a camera.",
+   "next": "Other places: a wax museum, a doll shop.",
+   "you": "Play it in the dark and film your face.",
+   "url": "https://ferrelldremian.github.io/obsa/games/blink.html",
+   "pics": [
+    "../games/covers/blink.webp"
+   ],
+   "kind": "DREX app",
+   "about": "Statues that only move when nobody sees them.",
+   "repo": "app",
+   "dark": 1
+  },
+  {
+   "id": "mamak",
+   "wing": "D",
+   "name": "Mamak Rush",
+   "color": "#0f4c4a",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T18:00",
+   "did": "New in the app (v188): tables, roti, noodles, drinks and rice. Only the one at the tables sees the orders, so everybody has to shout. A goal in ringgit every day.",
+   "next": "Satay and a rush after the football.",
+   "you": "Play a shift with four phones.",
+   "url": "https://ferrelldremian.github.io/obsa/games/mamak.html",
+   "pics": [
+    "../games/covers/mamak.webp"
+   ],
+   "kind": "DREX app",
+   "about": "A mamak stall at midnight, one station on each phone.",
+   "repo": "app"
+  },
+  {
+   "id": "plane",
+   "wing": "D",
+   "name": "Paper Plane",
+   "color": "#e2573d",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T18:00",
+   "did": "New in the app (v188): four real folds, then a flight over a paper KL. Warm air lifts, fans blow you on, rain makes you heavy. Rounds for distance and for speed.",
+   "next": "More papers and a second fold for the nose.",
+   "you": "Beat 2 km with a glider.",
+   "url": "https://ferrelldremian.github.io/obsa/games/plane.html",
+   "pics": [
+    "../games/covers/plane.webp"
+   ],
+   "kind": "DREX app",
+   "about": "Fold it yourself, and it flies the way you folded it.",
+   "repo": "app"
+  },
+  {
+   "id": "undo",
+   "wing": "D",
+   "name": "Undo",
+   "color": "#f4b942",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T18:00",
+   "did": "New in the app (v188): rooms where one key has to open three doors. Every room is checked by a solver, and there's a Show me how.",
+   "next": "More rooms with guards.",
+   "you": "Try to do the last room without help.",
+   "url": "https://ferrelldremian.github.io/obsa/games/undo.html",
+   "pics": [
+    "../games/covers/undo.webp"
+   ],
+   "kind": "DREX app",
+   "about": "Time goes back, but not for what you hold.",
    "repo": "app"
   },
   {
@@ -1645,6 +1722,31 @@
   }
  ],
  "log": [
+  [
+   "2026-12-30T17:27",
+   "livewire",
+   "Live Wire's buttons work in the air (v188)."
+  ],
+  [
+   "2026-12-30T18:00",
+   "undo",
+   "Undo is in the app (v188)."
+  ],
+  [
+   "2026-12-30T18:00",
+   "plane",
+   "Paper Plane is in the app (v188)."
+  ],
+  [
+   "2026-12-30T18:00",
+   "mamak",
+   "Mamak Rush is in the app (v188)."
+  ],
+  [
+   "2026-12-30T18:00",
+   "blink",
+   "Don't Blink is in the app (v188)."
+  ],
   [
    "2026-12-30T14:09",
    "livewire",

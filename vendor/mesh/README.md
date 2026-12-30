@@ -1,0 +1,1 @@
+MediaPipe Face Mesh 0.4.1633559619 by Google, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Unchanged files from npm @mediapipe/face_mesh, only the ones a phone with SIMD needs. Used by Don't Blink to see whether your eyes are open. Runs on the phone, no picture leaves it.
