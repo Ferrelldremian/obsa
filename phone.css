@@ -970,3 +970,24 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 #phone .arcinfo button { border:0; min-height:50px; border-radius:14px; font:700 17px system-ui, sans-serif; background:#ded4f5; color:#1c1140; width:100%; }
 #phone .arcinfo button.a { background:#5b2bd9; color:#fff; margin-bottom:9px; }
 #phone .arcinfo > div > div { display:flex; gap:9px; }
+/* My groups on the Games screen, 30 December 2026 */
+#phone .arcg.grp .ph { background:rgba(255,255,255,.12); }
+#phone .arcg.grp img, #phone .arcg.grp s { position:absolute; inset:auto; width:calc(50% - 9px); height:calc(50% - 9px); border-radius:9px; background:rgba(255,255,255,.1); }
+#phone .arcg.grp .ph > :nth-child(1) { left:6px; top:6px; } #phone .arcg.grp .ph > :nth-child(2) { right:6px; top:6px; }
+#phone .arcg.grp .ph > :nth-child(3) { left:6px; bottom:6px; } #phone .arcg.grp .ph > :nth-child(4) { right:6px; bottom:6px; }
+#phone .arcg.grp.new .ph { background:none; box-shadow:inset 0 0 0 2px rgba(255,255,255,.4); }
+#phone .arcg.grp.new u { position:absolute; left:50% !important; top:50% !important; width:34px; height:34px; margin:-17px; background:linear-gradient(#fff,#fff) center/34px 5px no-repeat, linear-gradient(#fff,#fff) center/5px 34px no-repeat; }
+#phone .arcg.gt.tick .ph { outline:4px solid #fbbf24; outline-offset:-1px; }
+#phone .arcg.gt.tick .ph::after { content:""; position:absolute; right:7px; bottom:7px; width:28px; height:28px; border-radius:50%; background:#fbbf24 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M8 14.5l4 4 8-9' fill='none' stroke='%232b1c00' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat; }
+#phone .arcg.gt.lift .ph { outline:4px solid #fff; transform:scale(.93); }
+#phone .arcgh h3 { margin:16px 14px 0; font-weight:400; font-size:27px; line-height:1.1; color:#fff; }
+#phone .arcgh .arctop { padding-bottom:16px; } #phone .arctop.three button:disabled { opacity:.45; }
+#phone .arcgh p { margin:0 14px 12px; color:#fff; font:600 16px system-ui, sans-serif; }
+#phone .arcgo { display:flex; flex-wrap:wrap; gap:8px; padding:24px 12px 6px; }
+#phone .arcgo button, #phone .arcgot button { border:0; min-height:44px; padding:0 15px; border-radius:22px; background:rgba(255,255,255,.13); color:#fff; font:600 15px system-ui, sans-serif; }
+#phone .arcpick { position:sticky; bottom:10px; z-index:4; margin:14px 12px 0; padding:8px 8px 8px 18px; display:flex; align-items:center; gap:12px; border-radius:18px; background:#fbbf24; color:#2b1c00; font:700 16px/1.2 system-ui, sans-serif; box-shadow:0 8px 24px rgba(5,2,20,.55); }
+#phone .arcpick[hidden] { display:none; } #phone .arcpick span { flex:1; } #phone .arcpick button { border:0; min-height:46px; padding:0 22px; border-radius:13px; background:#2b1c00; color:#fff; font:inherit; }
+#phone .arcgot { margin:14px 12px 0; padding:14px 16px 16px; border-radius:18px; background:#f4efff; color:#1c1140; font-family:system-ui, sans-serif; } #phone .arcgot b { font-size:20px; } #phone .arcgot p { margin:3px 0 12px; font-size:16px; } #phone .arcgot div { display:flex; gap:8px; } #phone .arcgot button { flex:1; background:#ded4f5; color:#1c1140; } #phone .arcgot button:first-child { background:#5b2bd9; color:#fff; }
+#phone .arcinfo .arcs { width:100%; margin:12px 0; box-shadow:inset 0 0 0 2px #cbbdf0; }
+#phone .arcinfo .arcs2 { flex-wrap:wrap; margin-bottom:14px; } #phone .arcinfo .arcs2 button { width:auto; min-height:42px; padding:0 14px; font-size:15px; font-weight:600; border-radius:21px; }
+#phone .arcinfo section { max-height:44vh; overflow:auto; margin:10px 0; } #phone .arcinfo .r { display:flex; align-items:center; justify-content:space-between; padding:0 15px; margin-bottom:7px; text-align:left; background:#e9e1fa; } #phone .arcinfo .r i { font:500 14px system-ui; opacity:.75; } #phone .arcinfo .r.on { background:#fbbf24; color:#2b1c00; } #phone .arcinfo section ~ .a { margin-top:9px; margin-bottom:0; } #phone .arcinfo p + .a + button { margin:0; }

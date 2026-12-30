@@ -12,7 +12,7 @@ export function follower(map, cb) {
       const all = list.map(p => { const h = read(p, r); h.pinch = Math.hypot((p[THUMB].x - p[TIP].x) * r, p[THUMB].y - p[TIP].y, ((p[THUMB].z || 0) - (p[TIP].z || 0)) * r * .5) / h.size; return { p, h }; }), pairs = []; for (const a of all) for (const k of live) pairs.push([Math.hypot((k.palm.x - a.h.palm.x) * r, k.palm.y - a.h.palm.y), a, k]); pairs.sort((a, b) => a[0] - b[0]); const seen = new Set(), got = new Map(); for (const [d, a, k] of pairs) if (d < .4 && !got.has(a) && !seen.has(k)) { got.set(a, k); seen.add(k); }
       for (const a of all) { let k = got.get(a); const { p, h } = a, dt = k ? Math.max(.008, t - k.t) : .03, pts = p.map(map), mid = { x: (pts[THUMB].x + pts[TIP].x) / 2, y: (pts[THUMB].y + pts[TIP].y) / 2 }, f = pts[TIP];
         if (!k) { k = { id: "h" + next++, n: 0, grab: false, x: mid.x, y: mid.y, f, from: f, quiet: t + .2, speed: 0, born: t }; k.no = live.some(q => q.no === 1) ? 2 : 1; live.push(k); cb.found(k); }
-        k.palm = h.palm; k.t = t; k.pts = pts; k.gap = h.pinch; k.size = h.size; k.open = h.open;
+        k.palm = h.palm; k.t = t; k.pts = pts; k.raw = p; k.gap = h.pinch; k.size = h.size; k.open = h.open;
         // (depth counts half in the gap, it is the shakiest number)
         // steady when still, quick when moving
         const v = Math.hypot(mid.x - k.x, mid.y - k.y) / dt, s = 1 - Math.exp(-dt * (9 + v * 40)); k.x += (mid.x - k.x) * s; k.y += (mid.y - k.y) * s;

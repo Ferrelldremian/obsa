@@ -1,0 +1,28 @@
+// Side by Side: the rules, without drawing. The board is 4 tiles wide for each phone and 7 high. Every edge leads back in on the other side
+export const COLS = 4, ROWS = 7, { floor, min, max, random } = Math, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+// tiles: 0 straight, 1 curve, 2 crossing, 3 two curves, 4 something in the way. Sides: 0 up, 1 right, 2 down, 3 left
+export const out = (t, s) => { const k = t >> 2, r = t & 3; if (k === 0) return (r & 1 ? [2, -1, 0, -1] : [-1, 3, -1, 1])[s]; if (k === 1) return s === r ? (r + 1) & 3 : s === ((r + 1) & 3) ? r : -1; if (k === 2) return (s + 2) & 3; if (k === 3) return (r & 1 ? [3, 2, 1, 0] : [1, 0, 3, 2])[s]; return -1; };
+export const enc = b => b.map(t => String.fromCharCode(48 + t)).join(""), dec = s => [...s].map(c => c.charCodeAt(0) - 48);
+const pick = () => { const r = random(); return (r < .3 ? 0 : r < .74 ? 1 : r < .86 ? 2 : 3) << 2 | floor(random() * 4); };
+export const speed = G => min(1.75, (.42 + G.got * .018 + G.lv * .035) * (G.W > 4 ? 1.12 : 1));
+export function start(n) { const W = n * COLS, b = Array.from({ length: W * ROWS }, pick), G = { W, n, b, d: 0, h: [], c0: 0, wag: 1, got: 0, lv: 1, life: 3, stop: 3.4, stars: [], over: 0, ev: [] }; const y = 3; b[y * W] = 0; b[y * W + 1] = 0; G.h.push([0, y, 3, 1]); for (let i = 0; i < n + 1; i++) star(G); rocks(G); return G; }
+// history: h[i] = [x, y, from side, to side] for tile number c0 + i that the engine has been on. d is how many tiles it has driven
+const busy = (G, x, y) => G.h.slice(-(ceil(G.wag * .62) + 2)).some(q => q[0] === x && q[1] === y), ceil = Math.ceil;
+function free(G, far) { const e = G.h[G.h.length - 1]; for (let i = 0; i < 90; i++) { const x = floor(random() * G.W), y = floor(random() * ROWS), k = y * G.W + x; if (G.b[k] >> 2 === 4 || busy(G, x, y) || G.stars.some(s => s[0] === x && s[1] === y)) continue; const a = Math.abs(x - e[0]), ds = min(a, G.W - a) + min(Math.abs(y - e[1]), ROWS - Math.abs(y - e[1])); if (ds < far && i < 60) continue; return [x, y]; } return null; }
+function star(G) { const p = free(G, 3); if (p) G.stars.push(p); }
+function rocks(G) { const want = min(G.n * 4, floor(G.n * (.6 + G.lv * .5))); let have = G.b.filter(t => t >> 2 === 4).length; while (have < want) { const p = free(G, 3); if (!p) break; G.b[p[1] * G.W + p[0]] = 16 + floor(random() * 4); have++; } }
+export const rot = t => (t >> 2) === 4 ? t : (t & ~3) | ((t + 1) & 3);
+export function turn(G, k) { const x = k % G.W, y = floor(k / G.W); if (G.over || !(k >= 0 && k < G.b.length) || busy(G, x, y) || G.b[k] >> 2 === 4) return false; G.b[k] = rot(G.b[k]); return true; }
+export const step = (G, e) => [(e[0] + DX[e[3]] + G.W) % G.W, (e[1] + DY[e[3]] + ROWS) % ROWS, (e[3] + 2) & 3];
+// the way ahead as it lies now: [[x, y, from, to]...] and whether it ends badly
+export function ahead(G, m = 30) { const l = []; let e = G.h[G.h.length - 1]; for (let i = 0; i < m; i++) { const [x, y, s] = step(G, e), o = out(G.b[y * G.W + x], s); if (o < 0) return { l, bad: [x, y] }; e = [x, y, s, o]; if (l.some(q => q[0] === x && q[1] === y && q[2] === s)) break; l.push(e); } return { l, bad: null }; }
+// host: true when this phone decides. The others only roll on between two messages
+export function tick(G, dt, host = true) { if (G.over) return; if (G.stop > 0) { G.stop -= dt; return; } G.d += speed(G) * dt; const top = G.c0 + G.h.length - 1; if (G.d < top + 1) return; const e = G.h[G.h.length - 1], [x, y, s] = step(G, e), k = y * G.W + x; let o = out(G.b[k], s);
+  if (o < 0) { if (!host) { G.d = top + .999; return; } G.life--; G.stop = 1.9; G.ev.push(["bump", x, y]); if (G.life <= 0) { G.d = top + .98; G.over = 1; G.ev.push(["over"]); return; } G.b[k] = G.b[k] >> 2 === 4 ? 0 | (s & 1 ? 0 : 1) : G.b[k]; if (out(G.b[k], s) < 0) { let i = 0; while (out(G.b[k], s) < 0 && i++ < 4) G.b[k] = rot(G.b[k]); } o = out(G.b[k], s); }
+  G.h.push([x, y, s, o]); if (!host) return; const keep = ceil(G.wag * .62) + 2; while (G.h.length > keep) { const q = G.h.shift(); G.c0++; if (!busy(G, q[0], q[1])) { const j = q[1] * G.W + q[0]; if (random() < .6) G.b[j] = pick(); } }
+  // no star for a long time: a tile further on turns by itself, so nobody can ride in a circle for ever
+  G.dry = (G.dry || 0) + 1; if (G.dry > 11 && G.dry % 3 === 0) { const a = ahead(G, 5).l.slice(1).filter(q => !busy(G, q[0], q[1])).pop(); if (a) { const j = a[1] * G.W + a[0], v = G.b[j]; G.b[j] = (v >> 2) > 1 ? pick() & 7 : rot(v); G.ev.push(["wind", a[0], a[1]]); } }
+  const i = G.stars.findIndex(q => q[0] === x && q[1] === y); if (i >= 0) { G.stars.splice(i, 1); G.got++; G.dry = 0; G.wag = min(3 + G.n * 2, 9, 1 + ceil(G.got / 2)); G.ev.push(["star", x, y]); if (G.got % 6 === 0) { G.lv++; if (G.lv % 3 === 0) G.life = min(4, G.life + 1); rocks(G); G.ev.push(["level", G.lv]); } star(G); } }
+// where a point of the train is: tile units, angle. d counts tiles
+export function place(G, d) { let i = floor(d) - G.c0; const f = d - floor(d); i = max(0, min(G.h.length - 1, i)); const [x, y, a, b] = G.h[i]; return on(x, y, a, b, f); }
+export function on(x, y, a, b, f) { const ax = .5 + DX[a] * .5, ay = .5 + DY[a] * .5, bx = .5 + DX[b] * .5, by = .5 + DY[b] * .5; if (((a + 2) & 3) === b) return { x: x + ax + (bx - ax) * f, y: y + ay + (by - ay) * f, a: Math.atan2(by - ay, bx - ax) }; const cx = ax + bx - .5, cy = ay + by - .5, t0 = Math.atan2(ay - cy, ax - cx); let t1 = Math.atan2(by - cy, bx - cx), dt = t1 - t0; if (dt > Math.PI) dt -= 2 * Math.PI; if (dt < -Math.PI) dt += 2 * Math.PI; const t = t0 + dt * f; return { x: x + cx + Math.cos(t) * .5, y: y + cy + Math.sin(t) * .5, a: t + (dt > 0 ? 1 : -1) * Math.PI / 2 }; }

@@ -9,3 +9,6 @@ From a Reel (30 December 2026): pinch with both hands, pull a glowing string out
 - A melody is only free to use when its maker died long ago. Don't add newer songs.
 
 Not checked: a real phone, a real pinch (there was no photo of one), how late a flick feels, sound by ear, filming on a phone.
+
+## X-ray (30 December 2026)
+From a second Reel: frames pulled open with two hands, with bones inside. Own look and code. `xray.js` frames, looks and bones, `face.js` turns six points of the face into where the skull is and which way it looks, `skull.py` makes `skull.bin` from formulas. `livewire.html?mode=xray` puts X-ray first (Trick Cam links to it). Tested with a film of a public test photo and made-up hands. Not tested: a real phone.

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T01:25",
+ "at": "2026-12-30T13:24",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -1216,10 +1216,10 @@
    "color": "#0a6f8f",
    "state": "public",
    "crew": "The Reel games chat",
-   "at": "2026-12-30T00:42",
-   "did": "New in the app (v183): pull wires of light out of the air with your real hands. Blackout, eight songs at three levels, and free play with a loop.",
-   "next": "Test pinching and flicking on a real phone.",
-   "you": "Play it with your hands and film a song. Say if pinches or flicks get missed.",
+   "at": "2026-12-30T13:24",
+   "did": "New mode X-ray (v186): pull a frame open with both hands and see your skull and hand bones move with you. Heat, Night and Print looks, and a ghost hunt.",
+   "next": "Test it on a real phone.",
+   "you": "Try X-ray in Live Wire and film it.",
    "url": "https://ferrelldremian.github.io/obsa/games/livewire.html",
    "pics": [
     "../games/covers/livewire.webp"
@@ -1268,6 +1268,84 @@
    "kind": "DREX app",
    "about": "Walk the mall at night and spot what has changed.",
    "repo": "app"
+  },
+  {
+   "id": "five",
+   "wing": "D",
+   "name": "Five Worlds",
+   "color": "#e0672c",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T13:24",
+   "did": "New in the app (v186): the Bounty Below trailer as a game. Fighter, soldier, raider, knight, beast rider, then the hunter, and round again faster.",
+   "next": "Kairo at the door between two worlds.",
+   "you": "Play a full round and say which world feels unfair.",
+   "url": "https://ferrelldremian.github.io/obsa/games/five.html",
+   "pics": [
+    "../games/covers/five.webp"
+   ],
+   "kind": "DREX app",
+   "about": "One kid, five worlds, and the game changes in each one.",
+   "repo": "app"
+  },
+  {
+   "id": "flipcity",
+   "wing": "D",
+   "name": "Flip City",
+   "color": "#ff8d78",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T13:24",
+   "did": "New in the app (v186): a city folded into a box. Drag up the walls, tap to fall across, or turn the phone. Five skies, six cars.",
+   "next": "A run that is the same for everybody each day.",
+   "you": "Try Turn the phone on a real phone.",
+   "url": "https://ferrelldremian.github.io/obsa/games/flipcity.html",
+   "pics": [
+    "../games/covers/flipcity.webp"
+   ],
+   "kind": "DREX app",
+   "about": "A city folded into a box, and any wall can be the road.",
+   "repo": "app"
+  },
+  {
+   "id": "normal",
+   "wing": "D",
+   "name": "Act Normal",
+   "color": "#1b2146",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T13:24",
+   "did": "New in the app (v186): hide in a night market of computer people while one player is the guard. Up to 8 players, or alone as the guard or the one who hides.",
+   "next": "More places to hide.",
+   "you": "Play it with three or more people.",
+   "url": "https://ferrelldremian.github.io/obsa/games/normal.html",
+   "pics": [
+    "../games/covers/normal.webp"
+   ],
+   "kind": "DREX app",
+   "about": "Hide in a crowd by walking like a computer.",
+   "repo": "app",
+   "dark": 1
+  },
+  {
+   "id": "side",
+   "wing": "D",
+   "name": "Side by Side",
+   "color": "#1f5b57",
+   "state": "public",
+   "crew": "The app games chat",
+   "at": "2026-12-30T13:24",
+   "did": "New in the app (v186): one toy train drives across up to 6 phones that lie next to each other. Everybody turns the tiles on their own phone.",
+   "next": "A second train.",
+   "you": "Play it on a table with two or more phones.",
+   "url": "https://ferrelldremian.github.io/obsa/games/side.html",
+   "pics": [
+    "../games/covers/side.webp"
+   ],
+   "kind": "DREX app",
+   "about": "Phones next to each other become one big train set.",
+   "repo": "app",
+   "dark": 1
   },
   {
    "id": "tower",
@@ -1470,6 +1548,31 @@
   }
  ],
  "log": [
+  [
+   "2026-12-30T13:24",
+   "five",
+   "Five Worlds: the Bounty Below trailer as a game"
+  ],
+  [
+   "2026-12-30T13:24",
+   "flipcity",
+   "Flip City: turn the phone and the wall is the road"
+  ],
+  [
+   "2026-12-30T13:24",
+   "normal",
+   "Act Normal: hide in the crowd at the night market"
+  ],
+  [
+   "2026-12-30T13:24",
+   "side",
+   "Side by Side: phones next to each other become one board"
+  ],
+  [
+   "2026-12-30T13:24",
+   "livewire",
+   "Live Wire: X-ray, see your own bones"
+  ],
   [
    "2026-12-30T01:25",
    "tower",
