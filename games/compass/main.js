@@ -124,7 +124,7 @@ async function duel() {
 }
 
 // ---------- Hot and cold: one phone sings at 18 kHz, the other listens ----------
-const mic = async () => { const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); return s; };
+const mic = async () => { const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }); return s; };
 const deaf = () => card(`<h2>No microphone</h2><p>This game listens for a sound, so the phone has to let DREX use the microphone. The pictures and sounds stay on your phone.</p>`, back);
 function seek() {
   open("Hot and cold"); card(`<h2>Hot and cold</h2><p>One phone hides and plays a sound that's too high for most people to hear. Turn its volume all the way up. The other phone gets warmer as it comes closer.</p>`, ["Hide this phone", hide], ["Search with this phone", search], back);

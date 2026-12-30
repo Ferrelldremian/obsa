@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T23:34",
+ "at": "2026-12-31T01:11",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -916,10 +916,10 @@
    "color": "#3d6b2f",
    "state": "public",
    "crew": "Its own chat",
-   "at": "2026-12-30T23:21",
-   "did": "Bat ears is new (v191): it maps your room by echo, measures a wall as you move, and has a cave where you fly a bat with your arms.",
-   "next": "Tune it on real phones.",
-   "you": "Stand in a room with bare walls and map it.",
+   "at": "2026-12-31T01:11",
+   "did": "Bat ears fixed (v193): the room map now works out all four walls the way sound really bounces, a phone check says if your phone can hear itself, and nothing buzzes while it listens.",
+   "next": "Tune it with numbers from real phones.",
+   "you": "Press Check my phone, then map a bathroom or a corridor first.",
    "url": "https://ferrelldremian.github.io/obsa/games/compass.html",
    "pics": [
     "../games/covers/compass.webp"
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-31T01:11",
+   "compass",
+   "Bat ears maps rooms much better, and can check your phone."
+  ],
   [
    "2026-12-30T23:34",
    "barcode",
