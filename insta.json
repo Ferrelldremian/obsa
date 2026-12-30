@@ -1,5 +1,5 @@
 {
- "at": 1798605448916,
+ "at": 1798642349805,
  "accounts": [
   {
    "name": "vaultbreakersroblox",
@@ -325,8 +325,8 @@
      "hook": "10 seconds left, all the gold or your best friend",
      "reel": true,
      "at": 1798284771000,
-     "views": 321,
-     "likes": 0,
+     "views": 322,
+     "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhaQLgeBmaq/"
     },
@@ -343,8 +343,8 @@
      "hook": "every third floor there's a campfire",
      "reel": true,
      "at": 1798345966000,
-     "views": 142,
-     "likes": 0,
+     "views": 143,
+     "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhcE5k-sc1Y/"
     },
@@ -406,7 +406,7 @@
      "hook": "the giant is waking up, bush or run",
      "reel": true,
      "at": 1798465210000,
-     "views": 135,
+     "views": 136,
      "likes": 2,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhfoW-TBBe_/"
@@ -424,7 +424,7 @@
      "hook": "7 weapons, pick one",
      "reel": true,
      "at": 1798530028000,
-     "views": 123,
+     "views": 124,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhhj_OzBvQ8/"
@@ -433,7 +433,7 @@
      "hook": "which wave beats you",
      "reel": true,
      "at": 1798551642000,
-     "views": 117,
+     "views": 118,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhiNMeiB0HO/"
@@ -442,13 +442,31 @@
      "hook": "can you find the Hunter",
      "reel": true,
      "at": 1798603955000,
-     "views": 0,
-     "likes": 0,
+     "views": 125,
+     "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhjw-YNPkih/"
+    },
+    {
+     "hook": "10 seconds left, one more chest or run",
+     "reel": true,
+     "at": 1798616452000,
+     "views": 136,
+     "likes": 2,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhkI1dLhdI-/"
+    },
+    {
+     "hook": "I rated the floors, do you agree",
+     "reel": true,
+     "at": 1798638042000,
+     "views": 107,
+     "likes": 3,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/Dhkx_pQithz/"
     }
    ],
-   "media": 49,
+   "media": 51,
    "daily": [
     {
      "d": "2026-11-26",
@@ -617,8 +635,8 @@
     },
     {
      "d": "2026-12-29",
-     "v": 518,
-     "l": 5
+     "v": 644,
+     "l": 6
     }
    ]
   },
@@ -964,7 +982,7 @@
      "hook": "evo or supra",
      "reel": true,
      "at": 1798451081000,
-     "views": 160,
+     "views": 162,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhfNY_7h7b1/"
@@ -973,8 +991,8 @@
      "hook": "wait for the double gap",
      "reel": true,
      "at": 1798508805000,
-     "views": 1579,
-     "likes": 6,
+     "views": 1584,
+     "likes": 7,
      "comments": 1,
      "url": "https://www.instagram.com/reel/Dhg7g_aiEs4/"
     },
@@ -982,7 +1000,7 @@
      "hook": "how did that fit",
      "reel": true,
      "at": 1798519609000,
-     "views": 1747,
+     "views": 1754,
      "likes": 4,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhhQGYesgr5/"
@@ -1000,7 +1018,7 @@
      "hook": "290 through traffic",
      "reel": true,
      "at": 1798537654000,
-     "views": 1597,
+     "views": 1613,
      "likes": 2,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhhyhtQBYwB/"
@@ -1009,13 +1027,31 @@
      "hook": "a civic should not do this",
      "reel": true,
      "at": 1798595172000,
-     "views": 143,
+     "views": 146,
      "likes": 0,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhjgObmpiV4/"
+    },
+    {
+     "hook": "black m4, zero patience",
+     "reel": true,
+     "at": 1798606000000,
+     "views": 1562,
+     "likes": 3,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/Dhj0394u8w3/"
+    },
+    {
+     "hook": "tunnel run from inside",
+     "reel": true,
+     "at": 1798623980000,
+     "views": 153,
+     "likes": 0,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhkXK7SoScF/"
     }
    ],
-   "media": 49,
+   "media": 51,
    "daily": [
     {
      "d": "2026-11-26",
@@ -1184,8 +1220,8 @@
     },
     {
      "d": "2026-12-29",
-     "v": 1773,
-     "l": 2
+     "v": 3226,
+     "l": 5
     }
    ]
   }
