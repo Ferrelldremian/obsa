@@ -213,7 +213,7 @@ local function lights(now, cam, h)
 	-- the nearest lamps really shine, the others only glow
 	if now > (last.lamp or 0) then last.lamp = now + 0.5
 		local l = {} for _, q in ipairs(lamps) do local d = (q[2] - cam).Magnitude q.d = d if d < (q[3] and 330 or 130) and not X.nopower and (not q[3] or dark) then table.insert(l, q) else if q.on then q.on = nil q[1].Enabled = false end end end
-		table.sort(l, function(a, b) return a.d < b.d end) for i, q in ipairs(l) do local on = i <= (H.touch and 18 or 40) if on ~= q.on then q.on = on q[1].Enabled = on end if on then q[1].Brightness = q.b * (q[3] and (night and 1.1 or 1) or night and 1.35 or 1) end end
+		table.sort(l, function(a, b) return a.d < b.d end) for i, q in ipairs(l) do local on = i <= (H.touch and 18 or 40) if on ~= q.on then q.on = on q[1].Enabled = on end if on then q[1].Brightness = q.b * (q[3] and (night and 0.85 or 1) or night and 1.35 or 1) end end
 		if last.dark ~= dark then last.dark = dark for _, q in ipairs(lamps) do if q[3] then q[4].Material = dark and NEON or PLAIN end end for _, o in ipairs(bulbs) do o.Material = dark and NEON or PLAIN end end
 		if last.power ~= X.nopower then last.power = X.nopower for _, q in ipairs(neon) do q[1].Material = X.nopower and PLAIN or NEON end for _, l2 in ipairs(chase) do for _, o in ipairs(l2) do o.Material = PLAIN end end end
 		if last.sign ~= dark then last.sign = dark for _, q in ipairs(signs) do if q[2] then q[2].LightInfluence, q[2].Brightness = dark and 0 or 1, dark and 2.2 or 1 end end end

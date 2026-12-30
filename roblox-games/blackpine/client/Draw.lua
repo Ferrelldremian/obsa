@@ -263,7 +263,7 @@ function X.sky()
 	X.dusk = h < 7.2 or h > 17.8 -- headlights on
 	Light.ExposureCompensation = 0.05 + 0.75 * math.clamp(math.max((7 - h) / 1.6, (h - 17.8) / 1.6), 0, 1)
 	local sun = math.max(0, 1 - math.abs(h - 6.9) / 1.5, 1 - math.abs(h - 17.6) / 1.4) -- low sun, morning and evening
-	if rays then rays.Intensity = 0.05 + sun * 0.2 end if bloom then bloom.Intensity = dark and 0.75 or 0.35 + sun * 0.25 bloom.Threshold = dark and 1.1 or 1.6 end
+	if rays then rays.Intensity = 0.05 + sun * 0.2 end if bloom then bloom.Intensity = dark and 0.45 or 0.35 + sun * 0.25 bloom.Threshold = dark and 2.1 or 1.8 end
 	tint.Saturation, tint.Contrast, tint.TintColor = -0.04 + sun * 0.14 + (dark and 0.08 or 0), 0.12, Color3.new(1, 1, 1):Lerp(hex("ffe6cc"), sun * 0.7)
 	X.dark = dark
 end
