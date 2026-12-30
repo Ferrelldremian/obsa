@@ -8,8 +8,8 @@ local V, clamp = Vector3.new, math.clamp
 local N = { rpm = 0, gear = 1 }
 local id = function(n) return "rbxassetid://" .. n end
 local LOW, MID, HIGH = 5257533692, 5257534962, 5257536258
-N.ONE = { rifle = 9118174539, shotgun = 9112912936, bolt = 9116357355, boom = 9114086455, crash = 9116546593, crash2 = 9116546326, door = 9113204879, cough = 9125346576, glass = 9114615010, horn = 9120247429, bell = 9113087540, bat = 9125380872 }
-N.LOOP = { siren = 9112871933, skid = 9120399077, rails = 9117150374, fire = 9112780462 }
+N.ONE = { rifle = 9118174539, shotgun = 9112912936, bolt = 9116357355, boom = 9114086455, crash = 9116546593, crash2 = 9116546326, door = 9113204879, cough = 9125346576, glass = 9114615010, horn = 9120247429, bell = 9113087540, bat = 9125380872, honk = 9114402205, honk2 = 9114402335 }
+N.LOOP = { siren = 9112871933, skid = 9120399077, rails = 9117150374, fire = 9112780462, birds = 9112831292, crickets = 9112764040, city = 9112758500, crowd = 9112766358, casino = 9112816246, farm = 9114370190 }
 -- how a car sounds: pitch, loudness
 N.VOICE = { sedan = { 1, 1 }, pickup = { 0.86, 1.05 }, suv = { 0.9, 1 }, van = { 0.76, 1 }, muscle = { 0.82, 1.25 }, coupe = { 1.14, 1.05 }, super = { 1.24, 1.2 }, hyper = { 1.34, 1.25 }, hatch = { 1.2, 1.1 }, classic = { 0.86, 1.1 }, lifted = { 0.78, 1.25 }, armour = { 0.74, 1.25 }, rig = { 0.58, 1.4 }, bus = { 0.62, 1.25 }, bike = { 1.55, 0.95 }, dirt = { 1.75, 0.9 }, quad = { 1.45, 0.9 }, heli = { 1.15, 1.5 } }
 -- a gun: which recording, how fast it is played, how loud
@@ -117,6 +117,15 @@ end
 function N.train(at, v) at_("train", N.LOOP.rails, 620, at, at and math.clamp(v / 50, 0, 1) * 0.9 or 0, 0.7 + (v or 0) / 160) end
 function N.plane(at, parked) at_("plane", MID, 700, at, parked and 0.25 or 0.8, parked and 0.6 or 0.95) end
 function N.fire(at, secs) at_("fire", N.LOOP.fire, 160, at, 0.8, 1.1) N.fireN = (N.fireN or 0) + 1 local n = N.fireN task.delay(secs, function() if n == N.fireN then at_("fire") end end) end
+---------------------------------------------------------------- what the place sounds like: birds in the morning, crickets at night, the town, the casino
+local air = {}
+function N.air(h, off, town, casino, farm, bar)
+	local day = h > 5 and h < 19 and 1 or 0
+	for name, v in pairs({ birds = (h > 5 and h < 9.5 and 0.34 or day * 0.12) * (1 - town * 0.5), crickets = (h > 19 or h < 5) and 0.26 * (1 - town * 0.6) or 0, city = town * (day == 1 and 0.3 or 0.16), crowd = math.max(town * (day == 1 and 0.05 or 0.02), bar < 40 and (1 - bar / 40) * 0.4 or 0), casino = casino < 90 and not off and (1 - casino / 90) * 0.5 or 0, farm = farm < 130 and day * (1 - farm / 130) * 0.4 or 0 }) do
+		local s = air[name] if not s then s = make(N.LOOP[name], Sounds, true) air[name] = s end
+		s.Volume += (v - s.Volume) * 0.25 if v > 0 and not s.Playing then s:Play() elseif v == 0 and s.Playing and s.Volume < 0.01 then s:Stop() end
+	end
+end
 ---------------------------------------------------------------- sirens
 local siren
 function N.siren(d) -- distance to the nearest police car that is after you, or nil. False when the recording has not arrived

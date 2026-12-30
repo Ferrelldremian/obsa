@@ -12,7 +12,7 @@ do
 	curtain.Parent = me:WaitForChild("PlayerGui")
 end
 local D, C, X, H, N = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Cars")), require(Shared:WaitForChild("Draw")), require(Shared:WaitForChild("Hud")), require(Shared:WaitForChild("Noise"))
-local Y = require(Shared:WaitForChild("More"))
+local Y, L = require(Shared:WaitForChild("More")), require(Shared:WaitForChild("Life")) X.few = H.touch
 local world, net, flow = W:WaitForChild("World", 120), RS:WaitForChild("Net"), RS:WaitForChild("Flow")
 X.solid.FilterDescendantsInstances = { world, W.Terrain, Y.solid }
 pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false) end)
@@ -95,8 +95,8 @@ local function enter()
 	if not r then return end
 	if car then send("exit") return end
 	local m, d = closest(r.Position, 17)
-	local n, nd for _, q in pairs(X.nums) do if q.kind == 1 then local e = (q.at - r.Position).Magnitude if e < (nd or 17) then n, nd = q, e end end end
-	if n and (not m or nd < d) then send("jack", n.id) elseif m then send("enter", m:GetAttribute("Id")) end
+	local n, nd for _, q in pairs(X.nums) do if (q.kind == 1 or q.kind == 7) and q.hp > 0 then local e = (q.at - r.Position).Magnitude if e < (nd or 17) then n, nd = q, e end end end
+	if n and (not m or nd < d) then send("jack", n.id) if n.kind == 1 then L.thrown(n.at + CFrame.Angles(0, n.a, 0) * V(-7, -2, 0)) end elseif m then send("enter", m:GetAttribute("Id")) end
 end
 ---------------------------------------------------------------- shooting
 local rng = Random.new()
@@ -129,7 +129,7 @@ local function helped(o, d, range) -- thumbs get a little help: the nearest targ
 	local best, bs
 	local function try(at) local v = at - o local l = v.Magnitude if l < range then local dotp = v.Unit:Dot(d) local lim = math.cos(math.clamp(0.055 + 1.6 / l, 0, 0.16)) if dotp > lim and dotp > (bs or 0) and not W:Raycast(o, v * 0.97, X.solid) then best, bs = at, dotp end end end
 	for _, f in pairs(X.foes) do try(f.at + V(0, f.k == "tank" and 3 or 3.4 * (f.t.big or 1), 0)) end
-	for _, n in pairs(X.nums) do if n.kind ~= 1 and n.kind ~= 5 and n.hp > 0 then try(n.at) end end
+	for _, n in pairs(X.nums) do if n.kind ~= 1 and n.kind ~= 5 and n.kind ~= 7 and n.hp > 0 then try(n.at) end end
 	for _, p in ipairs(Players:GetPlayers()) do if rival(p) then local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart") if r then try(r.Position) end end end
 	return best and (best - o).Unit or d
 end
@@ -167,7 +167,7 @@ local function shoot()
 		if i <= 5 and not g.boom then X.tracer(from, at, g.scope and 0.2 or 0.09) X.puff(at, kind == 1 and "8a3a30" or kind and "ffd27a" or "a89c84", kind and 2 or 1, 0.7) end
 	end
 	send("shoot", from, last, hits)
-	X.flash(from) X.scare(r.Position)
+	X.flash(from) L.scare(r.Position)
 	local real = N.shot(S.gun) X.snd("thud", g.snd * rng:NextNumber(0.95, 1.05), real and 0.28 or 0.55) if not real then X.snd("snap", g.snd * 0.7, 0.35) end
 	S.kick += g.kick * (S.aim and 0.8 or 1.2) S.yaw += rng:NextNumber(-0.3, 0.3) * g.kick
 	X.shake = math.max(X.shake, math.min(0.35, g.kick * 6))
@@ -235,7 +235,8 @@ local aimLines = {}
 ---------------------------------------------------------------- news about the world
 flow.OnClientEvent:Connect(function(a, b) X.people(a) X.numbers(b) end)
 net.OnClientEvent:Connect(function(what, ...) if H.on[what] then H.on[what](...) end end)
-function H.on.boom(at, r) X.boom(at, r) N.play("boom", 0.9, 0.9, at) end
+function H.on.honk(id) local n = X.nums[id] if n then N.play(id % 2 == 0 and "honk" or "honk2", 0.8 + (id % 5) * 0.09, 0.45, n.at) end end
+function H.on.boom(at, r) X.boom(at, r) L.scare(at, 190) N.play("boom", 0.9, 0.9, at) end
 function H.on.ko(id, at) X.fall(id, at) X.snd("snap", 0.6, 0.3, at) H.mark(true) end
 function H.on.hit() H.mark(false) X.snd("click", 2, 0.45) end
 function H.on.nshot(id, at) local n = X.nums[id] if n then X.tracer(n.at - V(0, 2, 0), at, 0.12) X.flash(n.at - V(0, 2, 0)) X.snd("thud", 1.3, N.shot(4, n.at, 0.8) and 0.2 or 0.4, n.at) X.puff(at, "a89c84", 1, 0.6) end end
@@ -254,7 +255,7 @@ function H.on.ping(at) S.ping = { at, clock() + 25 } end
 Run:BindToRenderStep("Blackpine", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local now = clock()
 	local r, h, c = body()
-	X.move(dt, now) X.walk(dt, now) Y.train(dt, now) Y.plane(dt, now) Y.things(dt, now) Y.lasers(now, r, function() send("laser") end) H.crackTick(dt)
+	X.move(dt, now) L.step(dt, now, r, car) Y.train(dt, now) Y.plane(dt, now) Y.things(dt, now) Y.lasers(now, r, function() send("laser") end) H.crackTick(dt)
 	N.traffic(dt, car and car.model) if not car then N.step(dt, 0, 0, 0) end
 	cam.CameraType = Enum.CameraType.Scriptable
 	if not r then H.dash(nil) H.ammo(nil) H.cross(false, 0) H.scope(false) return end
@@ -345,9 +346,9 @@ task.spawn(function()
 			if using and k >= 1 then send("used", using[1]) using = nil S.quiet = now + 0.4 end
 			H.act(S.near and now > (S.quiet or 0) and not H.shown and not H.cracking and (S.near[3] .. "  " .. S.near[2]) or nil, k)
 			local m = not car and not S.near and closest(at, 14) local jack = false
-			if not car and not m and not S.near then for _, q in pairs(X.nums) do if q.kind == 1 and (q.at - at).Magnitude < 15 then jack = true end end end
+			if not car and not m and not S.near then for _, q in pairs(X.nums) do if (q.kind == 1 or q.kind == 7) and q.hp > 0 and (q.at - at).Magnitude < 15 then jack = q.kind end end end
 			getB.Visible = (m or jack) and not H.shown and not me:GetAttribute("Jailed") or false
-			if getB.Visible then getB.Text = (touch and "" or "[F]  ") .. (jack and "STEAL THIS CAR" or "GET IN") end
+			if getB.Visible then getB.Text = (touch and "" or "[F]  ") .. (jack == 7 and "TAKE THIS CAR" or jack and "STEAL THIS CAR" or "GET IN") end
 			if touch then
 				local gun, jail = S.gun > 0, me:GetAttribute("Jailed")
 				local rv = false if me:GetAttribute("Role") == "deputy" then for _, p in ipairs(Players:GetPlayers()) do if rival(p) then local o = p.Character and p.Character:FindFirstChild("HumanoidRootPart") rv = rv or o and (o.Position - at).Magnitude < 12 end end end
@@ -381,7 +382,7 @@ task.spawn(function()
 			if n % 8 == 0 then -- sirens
 				local best for _, q in pairs(X.nums) do if q.kind == 2 and q.hp > 0 and not q.parked then local d = (q.at - at).Magnitude if d < (best or 420) then best = d end end end
 				if not N.siren(best) and best then S.wail = not S.wail X.snd("ping", S.wail and 0.92 or 0.7, math.clamp(0.24 * (1 - best / 420), 0, 0.24)) end
-				local dark = X.dark
+				local dark = X.dusk
 				for _, m2 in ipairs(W.Cars:GetChildren()) do local on = dark and m2:FindFirstChild("Drive") and m2.Drive.Occupant ~= nil if m2:GetAttribute("Lit") ~= on then m2:SetAttribute("Lit", on == true) for _, e in ipairs(m2:GetChildren()) do if e.Name == "head" then local b = e:FindFirstChild("Beam") if b then b.Enabled = on == true end end end end end
 			end
 		end
@@ -396,7 +397,7 @@ task.spawn(function()
 	while true do task.wait(0.2) s.Volume += ((car and 0.16 or 0) - s.Volume) * 0.25 end
 end)
 X.nopower = (RS:GetAttribute("Dark") or 0) > W:GetServerTimeNow()
-task.spawn(X.forest) task.spawn(X.town) task.spawn(N.fetch)
+task.spawn(X.forest) task.spawn(L.start) task.spawn(N.fetch)
 task.spawn(function() for _ = 1, 10 do send("hello") if H.me then break end task.wait(1) end end)
 task.spawn(function()
 	local e = clock() + 25

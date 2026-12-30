@@ -11,11 +11,11 @@ function meth.WriteVoxels(_, region, res, mats, occ)
 	local lo = region.args[1]
 	for i = 1, #mats do for k = 1, #mats[1][1] do
 		local top = -1e3
-		for y = #mats[i], 1, -1 do if occ[i][y][k] > 0 and mats[i][y][k].Name ~= "Water" then top = lo.Y + (y - 1 + occ[i][y][k]) * 4 break end end
+		for y = #mats[i], 1, -1 do if occ[i][y][k] > 0 and mats[i][y][k].Name ~= "Water" then top = lo.Y + (y - 1 + occ[i][y][k]) * 4 + 2 break end end
 		HF[((lo.X + i * 4 - 2) // 4) * 4096 + ((lo.Z + k * 4 - 2) // 4)] = { top, mats[i], k }
 	end end
 end
-function meth.SetMaterialColor() end
+function meth.SetMaterialColor() end function meth.ReplaceMaterial() end Region3 = { new = function(a, b) return { args = { a, b }, ExpandToGrid = function(s) return s end } end }
 local function ground(x, z) local fx, fz = (x - 2) / 4, (z - 2) / 4 local i, k = math.floor(fx), math.floor(fz) local u, v = fx - i, fz - k local function g(a, b) local q = HF[a * 4096 + b] return q and q[1] or -1e3 end return (g(i, k) * (1 - u) + g(i + 1, k) * u) * (1 - v) + (g(i, k + 1) * (1 - u) + g(i + 1, k + 1) * u) * v end
 GROUND = ground HEIGHTS = HF
 local CODE = { Grass = 0, LeafyGrass = 1, Ground = 2, Rock = 3, Snow = 4, Sand = 5 }

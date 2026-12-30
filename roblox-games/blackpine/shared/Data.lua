@@ -55,6 +55,45 @@ function D.near(x, z, only) -- the closest point of any road: distance, road, wh
 	for i, r in ipairs(D.ROADS) do if not only or only == i then for k, p in ipairs(D.line(r)) do local d = (p.X - x) ^ 2 + (p.Z - z) ^ 2 if d < best then best, ro, ix = d, r, k end end end end
 	return math.sqrt(best), ro, ix
 end
+---------------------------------------------------------------- where people drive: closed lines in the right-hand lane, with a speed for every bend
+D.CROSS = { { -262, 562 }, { 0, 560 }, { 262, 562 } } -- junctions with traffic lights on the main street
+function D.signal(j, t) -- main street, side road: g, y or r
+	local c = (t + j * 6) % 22
+	return c < 10 and "g" or c < 12 and "y" or "r", c >= 13 and c < 19 and "g" or c >= 19 and c < 21 and "y" or "r"
+end
+function D.hour(t) return workspace:GetAttribute("Hour") or (t / 50 + 15.5) % 24 end -- a day lasts 20 minutes
+function D.routes()
+	if D.ROUTES then return D.ROUTES end
+	local L = D.line(D.ROADS[1])
+	local by = {} for i, q in ipairs(D.ROADS) do by[q.n] = q end
+	local function turned(l) local o = {} for i = #l, 1, -1 do table.insert(o, l[i]) end return o end
+	local function detour(l, names) -- the big road, turning off into some side roads and coming back
+		local at = {}
+		for _, n in ipairs(names) do local s = D.line(by[n]) local best, bi = 1e9, 1 for i, p in ipairs(l) do local d = (p - s[1]).Magnitude if d < best then best, bi = d, i end end at[bi] = s end
+		local o = {}
+		for i, p in ipairs(l) do table.insert(o, p) if at[i] then local s = at[i] for k = 4, #s - 2 do table.insert(o, s[k]) end for k = #s - 2, 4, -1 do table.insert(o, s[k]) end end end
+		return o
+	end
+	local main = {} for _, p in ipairs(L) do if math.abs(p.X) < 250 and p.Z > 540 then table.insert(main, p) end end table.sort(main, function(a, b) return a.X < b.X end)
+	local second = D.line(by["Second Street"])
+	local block = table.clone(main) for i = #second - 1, 2, -1 do table.insert(block, second[i]) end
+	local function make(c, off)
+		local n, o = #c, {}
+		for i, p in ipairs(c) do local k = c[i % n + 1] - c[(i - 2) % n + 1] k = V(k.X, 0, k.Z) if k.Magnitude < 1 then k = p - c[(i - 2) % n + 1] k = V(k.X, 0, k.Z) end k = k.Magnitude > 0.1 and k.Unit or V(1, 0, 0) o[i] = p + V(-k.Z, 0, k.X) * off end
+		for _ = 1, 2 do local q = {} for i, p in ipairs(o) do local e = o[i % #o + 1] table.insert(q, p:Lerp(e, 0.25)) table.insert(q, p:Lerp(e, 0.75)) end o = q end
+		local out, last = { o[1] }, o[1]
+		for i = 2, #o do while (o[i] - last).Magnitude >= 8 do last = last + (o[i] - last).Unit * 8 table.insert(out, last) end end
+		local lim, stop, m = {}, {}, #out
+		for i, p in ipairs(out) do
+			local a, b = p - out[(i - 3) % m + 1], out[(i + 1) % m + 1] - p
+			lim[i] = math.clamp(66 - math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1)) * 62, 12, 66)
+			for j, q in ipairs(D.CROSS) do local d = math.sqrt((p.X - q[1]) ^ 2 + (p.Z - q[2]) ^ 2) local e = out[(i - 2) % m + 1] local f = math.sqrt((e.X - q[1]) ^ 2 + (e.Z - q[2]) ^ 2) if d < 30 and f >= 30 then local k = p - e stop[i] = { j, math.abs(k.X) > math.abs(k.Z) and 1 or 2 } end end
+		end
+		return { p = out, lim = lim, stop = stop }
+	end
+	D.ROUTES = { make(L, 8), make(turned(L), 8), make(detour(L, { "Strip Road", "Trailer Road", "Tower Road" }), 7.5), make(detour(turned(L), { "Casino Drive", "Farm Road", "Prison Road" }), 7.5), make(block, 7.5), make(turned(block), 7.5), make(detour(block, { "Quarry Road", "Station Road" }), 6.8) }
+	return D.ROUTES
+end
 ---------------------------------------------------------------- places: x, z, height, flat radius, name on the map, sign on the map
 D.PLACES = {
 	town = { 0, 640, 24, 330 }, gas = { 672, 494, 28, 62, "Pump and Go", "⛽" }, quarry = { 150, -215, 62, 84, "Quarry", "⛏️" }, cabin = { -170, 250, 28, 44, "The Cabin", "🏠" },

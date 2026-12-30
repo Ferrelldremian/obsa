@@ -4,7 +4,7 @@ const [,, dep, test] = process.argv, here = path.dirname(new URL(import.meta.url
 const { LuauState } = await import(pathToFileURL(path.join(path.resolve(dep), "node_modules/luau-web/src/index.js")).href);
 const mod = (n, f) => `${n} = function(script)\n${rd(path.join(R, f))}\nend`;
 const code = `KEY = "shot"\n` + rd(path.join(here, "../../tools/sim/mock.lua")) + "\ndo\n" + rd(path.join(here, "world.lua")) + `\nend\nlocal function serverMain(script)\n${rd(path.join(R, "server/Main.server.lua")).replace("local function pack()", "SF, SP, SN, SC, SB = F, P, N, cars, bank\nlocal function pack()")}\nend\nlocal function clientMain(script)\n${rd(path.join(R, "client/Client.client.lua"))}\nend
-MODULES = { ${mod("Data", "shared/Data.lua")}, ${mod("Make", "shared/Make.lua")}, ${mod("Guns", "shared/Guns.lua")}, ${mod("Cars", "shared/Cars.lua")}, ${mod("Draw", "client/Draw.lua")}, ${mod("Noise", "client/Noise.lua")}, ${mod("Hud", "client/Hud.lua")}, ${mod("More", "client/More.lua")} }
+MODULES = { ${mod("Data", "shared/Data.lua")}, ${mod("Make", "shared/Make.lua")}, ${mod("Guns", "shared/Guns.lua")}, ${mod("Cars", "shared/Cars.lua")}, ${mod("Draw", "client/Draw.lua")}, ${mod("Noise", "client/Noise.lua")}, ${mod("Hud", "client/Hud.lua")}, ${mod("More", "client/More.lua")}, ${mod("Life", "client/Life.lua")} }
 SERVER = { ${mod("World", "server/World.lua")}, ${mod("Save", "server/Save.lua")}, ${mod("Heists", "server/Heists.lua")} }
 MAIN, CLIENT = serverMain, clientMain
 function GO()

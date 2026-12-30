@@ -53,13 +53,15 @@ local function human(o)
 	add(0, 3, 0, 1.9, 1.9, 1, o.c, "f") add(0, 1.98, 0, 1.8, 0.35, 1.02, "1b1a18", "f") add(0, 4.1, 0, 0.6, 0.4, 0.6, o.skin)
 	add(0, 4.72, 0, 1.1, 1.15, 1.1, o.skin) add(0, 4.78, -0.56, 0.7, 0.16, 0.04, "1d1a18")
 	if o.hat then add(0, 5.22, 0, 1.25, 0.42, 1.25, o.hat, "f") add(0, 5.05, -0.5, 1.3, 0.12, o.brim or 1.3, o.hat, "f") else add(0, 5.28, 0.05, 1.18, 0.4, 1.18, o.hair or "2a1d14", "f") add(0, 4.95, 0.45, 1.16, 0.6, 0.3, o.hair or "2a1d14", "f") end
+	if o.long then add(0, 4.35, 0.5, 1.2, 1.5, 0.34, o.hair or "2a1d14", "f") end if o.skirt then add(0, 1.45, 0, 2, 1.1, 1.25, o.skirt, "f") end if o.pack then add(0, 3.1, 0.75, 1.3, 1.5, 0.6, o.pack, "f") end
 	if o.vest then add(0, 3.15, 0, 2.02, 1.4, 1.2, o.vest, "f") add(-0.5, 2.7, -0.68, 0.6, 0.6, 0.2, o.vest, "f") add(0.4, 2.7, -0.68, 0.7, 0.6, 0.2, o.vest, "f") end
 	h.l1, h.l2 = add(-0.48, 0.95, 0, 0.88, 1.9, 0.95, o.c2, "f"), add(0.48, 0.95, 0, 0.88, 1.9, 0.95, o.c2, "f")
-	h.a1, h.a2 = add(-1.35, 3.05, 0, 0.78, 1.85, 0.82, o.c, "f"), add(1.35, 3.05, 0, 0.78, 1.85, 0.82, o.c, "f")
+	h.a1, h.a2 = add(-1.35, 3.05, 0, 0.78, 1.85, 0.82, o.arm or o.c, "f"), add(1.35, 3.05, 0, 0.78, 1.85, 0.82, o.arm or o.c, "f")
 	if o.gun then h.g = add(0.5, 3.4, -1.9, 0.28, 0.45, o.gun, "17181a", "m") h.gl = o.gun end
 	m.Parent = folder
 	return h
 end
+X.human = human
 local function pose(h, at, a, walk, aim, t)
 	local k = h.k
 	h.root.CFrame = CFrame.new(at) * CFrame.Angles(0, a, 0)
@@ -116,6 +118,20 @@ end
 local KEYS
 function X.spins(m) local o = {} for _, p in ipairs(m:GetChildren()) do if p.Name == "Rotor" or p.Name == "Tail" then local w = p:FindFirstChildOfClass("Weld") if w then table.insert(o, { w, w.C0, p.Name == "Tail" }) end end end return #o > 0 and o or nil end
 function X.whirl(l, a) for _, q in ipairs(l) do q[1].C0 = q[2] * (q[3] and CFrame.Angles(a * 1.3, 0, 0) or CFrame.Angles(0, a, 0)) end end
+-- somebody behind the wheel. Shoulders and head show through the glass, on a motorbike all of him
+local SKIN, SHIRT, HAIR = { "c99a78", "8a5a3c", "e0b898", "a87858", "6b4630" }, { "7a3b34", "3f5a78", "8a8468", "4a6a4a", "c0b49a", "5a4a6a", "a8763a", "e0dcd0", "b85a6a" }, { "2a1d14", "6a4a2a", "17130f", "b88a4a", "8a8a88" }
+local function sitter(n, i, kind)
+	local at = C.seat(n.key, i) if not at then return end
+	local look = C.LOOK[C.LIST[n.key].look] local bike = look.lean or look.own == "quad"
+	local hold = n.m:FindFirstChild("Lean") or n.root
+	local r = n.id * 7 + i * 3 local cop = kind == 2 or kind == 6 or kind == 4 and C.LIST[n.key].police
+	local skin, c, hair = SKIN[r % 5 + 1], cop and "c2ac84" or SHIRT[r % 9 + 1], HAIR[r % 5 + 1]
+	local function add(x, y, z, w, h, d, col, rx) local p = M.part(n.m, hold.CFrame, V(w, h, d), col, "f", nil, false) p.Anchored, p.Massless, p.CastShadow, p.Name = false, true, false, "Driver" local q = Instance.new("Weld") q.Part0, q.Part1, q.C0 = hold, p, CFrame.new(at + V(x, y, z)) * CFrame.Angles(rx or 0, 0, 0) p.CFrame = hold.CFrame * q.C0 q.Parent = p table.insert(n.men, p) end
+	add(0, 1.15, 0.15, 1.5, 1.6, 0.85, c) add(0, 2.4, 0.05, 0.92, 0.95, 0.92, skin)
+	if bike then add(0, 2.55, 0.1, 1.2, 1.1, 1.25, SHIRT[r % 7 + 1]) add(0, 2.5, -0.5, 0.95, 0.4, 0.2, "17181b") for s = -1, 1, 2 do add(s * 0.6, 0.15, -0.7, 0.6, 0.7, 1.9, "2f3a4c", 0.35) add(s * 0.62, -0.9, -1.2, 0.5, 1.5, 0.6, "23262d") end
+	else if cop or r % 6 == 0 then add(0, 2.92, 0, 1.05, 0.3, 1.3, cop and "6b5638" or "8a6a42") else add(0, 2.85, 0.1, 1, 0.35, 1, hair) if r % 2 == 0 then add(0, 2.2, 0.5, 1, 1.1, 0.25, hair) end end end
+	for s = -1, 1, 2 do add(s * 0.75, 1.3, -0.65, 0.42, 0.42, 1.7, r % 3 == 0 and skin or c, i == 1 and 0.12 or -0.5) end
+end
 function X.numbers(buf)
 	if not KEYS then local s = RS:GetAttribute("Keys") if not s then return end KEYS = string.split(s, " ") end
 	local seen = {}
@@ -129,10 +145,13 @@ function X.numbers(buf)
 			n = { id = id, key = key, at = at, a = buffer.readi16(buf, o + 10) / 1000, spin = 0, up = V(0, 1, 0) }
 			n.m, n.root = C.build(key, C.PAINT[buffer.readu8(buf, o + 3)], CFrame.new(at), folder, false)
 			n.o = C.shown(key) n.fly = C.LIST[key].fly n.spins = X.spins(n.m) n.lean = n.m:FindFirstChild("Lean") and n.m.Lean:FindFirstChildOfClass("Weld") n.w = {} for i = 1, 4 do local p = n.m:FindFirstChild("Wheel" .. i) n.w[i] = p and p:FindFirstChildOfClass("Weld") end
+			n.men, n.beams, n.tails = {}, {}, {} for _, p in ipairs(n.m:GetChildren()) do if p.Name == "head" then local b = p:FindFirstChild("Beam") if b then table.insert(n.beams, b) end elseif p.Name == "tail" then table.insert(n.tails, p) end end
+			local kind = buffer.readu8(buf, o + 14) if kind ~= 7 and not (kind == 3 and false) then sitter(n, 1, kind) if kind == 2 or id % 3 == 0 then sitter(n, 2, kind) end end
 			n.red, n.blue = n.m:FindFirstChild("red"), n.m:FindFirstChild("blue")
 			X.nums[id] = n
 		end
 		n.to, n.ta, n.v, n.kind, n.hp, n.parked = at, buffer.readi16(buf, o + 10) / 1000, buffer.readi16(buf, o + 12) / 10, buffer.readu8(buf, o + 14), buffer.readu8(buf, o + 15), buffer.readu8(buf, o + 16) == 1
+		local gone = n.parked or n.hp == 0 if gone ~= n.gone then n.gone = gone for _, p in ipairs(n.men) do p.Transparency = gone and 1 or 0 end end -- its men are out
 	end
 	for id, n in pairs(X.nums) do if not seen[id] then n.m:Destroy() X.nums[id] = nil end end
 end
@@ -158,6 +177,8 @@ function X.move(dt, now)
 		if show ~= n.show then n.show = show n.m.Parent = show and folder or nil end
 		if show then
 			local look = CFrame.Angles(0, n.a, 0)
+			local lit = X.dusk and n.kind ~= 7 and n.hp > 0 and (n.at - cam).Magnitude < (X.few and 110 or 190) if lit ~= n.lit then n.lit = lit for _, b in ipairs(n.beams) do b.Enabled = lit end end
+			local slow = n.v < (n.v0 or 0) - 0.4 or n.v < 1 and n.kind == 1 n.v0 = (n.v0 or n.v) + (n.v - (n.v0 or n.v)) * math.min(1, dt * 6) if slow ~= n.slow then n.slow = slow for _, p in ipairs(n.tails) do p.Color = slow and hex("ff4a3a") or hex("8a1414") end end
 			if n.fly then
 				n.turn = (n.turn or 0) + dt * (n.hp > 0 and 26 or 7) if n.spins then X.whirl(n.spins, n.turn) end
 				n.tilt = (n.tilt or 0) + (-math.min(0.22, n.v * 0.0022) - (n.tilt or 0)) * math.min(1, dt * 3)
@@ -189,7 +210,7 @@ function X.forest()
 		local c = cells[key] if not c then c = { x = (math.floor(p.X / 110) + 0.5) * 110, z = (math.floor(p.Z / 110) + 0.5) * 110, t = {} } cells[key] = c end
 		table.insert(c.t, { p - V(0, 6 * k, 0), k, (p.X * 7 + p.Z * 3) % 6.28, math.floor(p.X * 3) % 4 + 1 })
 	end
-	local near, far = 230, 640
+	local near, far = 230, game:GetService("UserInputService").TouchEnabled and 640 or 1300
 	pcall(function() if UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value > 0 and UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value < 4 then near, far = 130, 420 end end)
 	while true do
 		local at, work = camAt(), {}
@@ -222,49 +243,28 @@ function X.forest()
 		task.wait(0.5)
 	end
 end
----------------------------------------------------------------- people of the town: only for looks, nobody can hurt them
-local walkers = {}
-function X.town()
-	local shirts, skins, hats = { "7a3b34", "3f5a78", "8a8468", "4a6a4a", "c0b49a", "5a4a6a", "a8763a" }, { "c99a78", "8a5a3c", "e0b898", "a87858" }, { false, "3a3f48", false, "8a6a42", false }
-	for i = 1, 14 do
-		local street = i % 2 == 0 and 532 or 588
-		walkers[i] = { h = human({ c = shirts[i % 7 + 1], c2 = i % 3 == 0 and "5a4c3a" or "2f3a4c", skin = skins[i % 4 + 1], hat = hats[i % 5 + 1] or nil, hair = ({ "2a1d14", "6a4a2a", "17130f" })[i % 3 + 1] }), x = -240 + i * 33, z = street + (i % 3) * 1.2, d = i % 4 < 2 and 1 or -1, s = 5 + i % 3, ph = i }
-	end
-end
-function X.scare(at) for _, w in ipairs(walkers) do if math.abs(w.x - at.X) < 130 and math.abs(w.z - at.Z) < 130 then w.run = clock() + 9 w.d = w.x > at.X and 1 or -1 end end end
-function X.walk(dt, now)
-	local cam = camAt()
-	if math.abs(cam.Z - 560) > 520 or math.abs(cam.X) > 760 then return end
-	for _, w in ipairs(walkers) do
-		local run = w.run and now < w.run
-		local idle = not run and (now + w.ph * 7) % 23 < 4
-		if not idle then w.x += w.d * (run and 19 or w.s) * dt if w.x > 252 then w.d = -1 elseif w.x < -252 then w.d = 1 end end
-		pose(w.h, V(w.x, 24.4, w.z), idle and w.ph or w.d > 0 and -math.pi / 2 or math.pi / 2, not idle, false, now * (run and 1.7 or 0.75) + w.ph)
-	end
-end
 ---------------------------------------------------------------- the sky: a day lasts 20 minutes, with fog in the morning
 local air = Light:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere", Light)
 local tint = Light:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect", Light)
 local KEYF = { -- hour, density, haze, sky, far, brightness, outside light
-	{ 0, 0.40, 1.6, "27334a", "141c2c", 0.9, "39455c" }, { 5.2, 0.44, 2.2, "4c5668", "3a3f4e", 1, "4a5468" }, { 6.8, 0.46, 2.6, "c9b9ae", "a89890", 1.8, "8a8894" }, { 9, 0.34, 1.7, "c4d2de", "8ba0b8", 2.6, "9aa4b0" }, { 13, 0.29, 1.2, "c2d6ea", "7f9ac0", 2.9, "a4aebb" }, { 17, 0.31, 1.5, "e0cdb2", "b08a70", 2.6, "a09a98" }, { 18.4, 0.36, 2.1, "e09a6a", "8a5a5a", 1.7, "7a6c78" }, { 19.6, 0.40, 1.8, "4a4a66", "2a2a44", 1, "464c66" }, { 24, 0.40, 1.6, "27334a", "141c2c", 0.9, "39455c" },
+	{ 0, 0.36, 1.6, "2c3a56", "18223a", 2.1, "6c7a9e" }, { 4.8, 0.38, 1.9, "3a4664", "2e3650", 2.0, "707da0" }, { 5.8, 0.44, 2.4, "b0707a", "6a4a64", 1.8, "857e94" }, { 6.6, 0.42, 2.8, "ffb07a", "d8785a", 1.9, "a08c8c" }, { 7.8, 0.38, 2.2, "ffdcae", "c8a078", 2.5, "a89e98" }, { 9.4, 0.34, 1.7, "c4d2de", "8ba0b8", 2.6, "9aa4b0" }, { 13, 0.29, 1.2, "c2d6ea", "7f9ac0", 2.9, "a4aebb" }, { 16.6, 0.31, 1.5, "ecd4a8", "b88e68", 2.7, "a49c94" }, { 18, 0.36, 2.3, "ff9a5a", "b85a4a", 1.9, "8a7274" }, { 18.9, 0.37, 2.1, "a8607a", "54345a", 1.9, "7c7494" }, { 19.8, 0.36, 1.8, "4a4a66", "2a2a44", 2, "707a9e" }, { 24, 0.36, 1.6, "2c3a56", "18223a", 2.1, "6c7a9e" },
 }
-local lamps
+local rays, bloom = Light:FindFirstChildOfClass("SunRaysEffect"), Light:FindFirstChildOfClass("BloomEffect")
 function X.sky()
-	local h = (W:GetServerTimeNow() / 50 + 15.5) % 24
+	local h = D.hour(W:GetServerTimeNow())
 	local a, b = KEYF[1], KEYF[2]
 	for i = 1, #KEYF - 1 do if h >= KEYF[i][1] and h <= KEYF[i + 1][1] then a, b = KEYF[i], KEYF[i + 1] break end end
 	local k = (h - a[1]) / (b[1] - a[1])
 	local function mix(i) return a[i] + (b[i] - a[i]) * k end
 	Light.ClockTime, Light.Brightness = h, mix(6)
 	air.Density, air.Haze, air.Color, air.Decay = mix(2), mix(3), hex(a[4]):Lerp(hex(b[4]), k), hex(a[5]):Lerp(hex(b[5]), k)
-	Light.OutdoorAmbient = hex(a[7]):Lerp(hex(b[7]), k) Light.Ambient = Light.OutdoorAmbient:Lerp(Color3.new(), 0.45)
+	Light.OutdoorAmbient = hex(a[7]):Lerp(hex(b[7]), k) Light.Ambient = Light.OutdoorAmbient:Lerp(Color3.new(), 0.3)
 	local dark = h < 6.6 or h > 18.2
-	Light.ExposureCompensation = dark and 0.35 or 0.05
-	local lit = dark and not X.nopower
-	if dark ~= X.dark or lit ~= X.lit then
-		X.dark, X.lit = dark, lit
-		if not lamps then lamps = {} for _, p in ipairs(W.World:GetChildren()) do if p.Name == "Lamp" then table.insert(lamps, p) end end end
-		for _, p in ipairs(lamps) do local l = p:FindFirstChildOfClass("SpotLight") if l then l.Enabled = lit end p.Material = lit and Enum.Material.Neon or Enum.Material.SmoothPlastic end
-	end
+	X.dusk = h < 7.2 or h > 17.8 -- headlights on
+	Light.ExposureCompensation = 0.05 + 0.75 * math.clamp(math.max((7 - h) / 1.6, (h - 17.8) / 1.6), 0, 1)
+	local sun = math.max(0, 1 - math.abs(h - 6.9) / 1.5, 1 - math.abs(h - 17.6) / 1.4) -- low sun, morning and evening
+	if rays then rays.Intensity = 0.05 + sun * 0.2 end if bloom then bloom.Intensity = dark and 0.75 or 0.35 + sun * 0.25 bloom.Threshold = dark and 1.1 or 1.6 end
+	tint.Saturation, tint.Contrast, tint.TintColor = -0.04 + sun * 0.14 + (dark and 0.08 or 0), 0.12, Color3.new(1, 1, 1):Lerp(hex("ffe6cc"), sun * 0.7)
+	X.dark = dark
 end
 return X

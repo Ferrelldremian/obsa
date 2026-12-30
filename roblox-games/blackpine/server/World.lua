@@ -5,7 +5,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local D, M = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Make"))
 local V, W, T = Vector3.new, workspace, workspace.Terrain
 local noise, floor, sqrt, clamp = math.noise, math.floor, math.sqrt, math.clamp
-local G = { homes = {}, atms = {}, gems = {}, keep = {} }
+local G = { homes = {}, atms = {}, gems = {}, keep = {}, parks = {} }
 local LINES = table.clone(D.ROADS) table.insert(LINES, D.RAIL) -- everything the land has to be flat for
 local HALF, N = D.HALF, D.HALF * 2 / 4 -- one column every 4 studs
 local ground, roadD = table.create(N * N, 0), table.create(N * N, 1e6)
@@ -98,7 +98,7 @@ local function sculpt() -- into Roblox terrain, in blocks of 64 studs
 			local lake = sqrt((x0 + 32 - lx) ^ 2 + (z0 + 32 - lz) ^ 2) < lr + 110
 			if lake then hi = math.max(hi, D.WATER) end
 			local base = floor((lo - 14) / 4) * 4
-			local tall = math.ceil((hi + 4 - base) / 4)
+			local tall = math.ceil((hi + 4 - base) / 4) local low = 2 -- Roblox draws the ground 2 studs above the numbers written, so they are written 2 lower (water is not)
 			local mats, occ = table.create(16), table.create(16)
 			for i = 1, 16 do
 				local ma, oc = table.create(tall), table.create(tall)
@@ -113,7 +113,7 @@ local function sculpt() -- into Roblox terrain, in blocks of 64 studs
 					local top = steep > 0.85 and rock or h > 232 + n * 26 and snow or lake and h < D.WATER + 3 and sand or (d < 27 or steep > 0.6 or n > 0.42) and dirt or n < -0.12 and leafy or grass
 					for y = 1, tall do
 						local b = base + (y - 1) * 4
-						local q = clamp((h - b) / 4, 0, 1)
+						local q = clamp((h - low - b) / 4, 0, 1)
 						if q > 0 then oc[y][k] = q ma[y][k] = h - b > 9 and rock or top
 						elseif lake and b < D.WATER then oc[y][k] = clamp((D.WATER - b) / 4, 0, 1) ma[y][k] = water end
 						if lake and q > 0 and q < 1 and b + 4 <= D.WATER + 0.1 then oc[y][k] = 1 end
@@ -149,7 +149,7 @@ local function pave()
 				local bend = (c - b).Magnitude > 1 and math.acos(clamp((b - a).Unit:Dot((c - b).Unit), -1, 1)) or 0
 				local over = math.min(9, r.w * math.tan(bend / 2)) + 0.6
 				local up = lift + (floor(i / by) % 2) * 0.02
-				M.part(f, cf * CFrame.new(0, up - 1, 0), V(r.w, 2, l + over), "3a3b3f", "a").Name = "Road"
+				M.part(f, cf * CFrame.new(0, up - 1, 0), V(r.w, 2, l + over), "6e6e71", "a").Name = "Road"
 				local town = b.Z > 540 and math.abs(b.X) < 270
 				local j = r.loop and (i + 1) % n + 1 or math.min(n, i + by)
 				if ri == 1 then if i % 2 == 1 then for s = -1, 1, 2 do paint(i, j, s * 0.55, 0.42, "c79a2e") paint(i, j, s * (r.w / 2 - 3), 0.42, "cfcdc4") end end
@@ -232,7 +232,7 @@ local function shop(cf, o)
 		local side = (w - door) / 2 -- front: low wall, window, high wall
 		local x = s * (door / 2 + side / 2)
 		if o.blind then b(x, h / 2, -d / 2 + t / 2, side, h, t, c, mat) else
-			b(x, 1.6, -d / 2 + t / 2, side, 3.2, t, c, mat) b(x, (h + 8.6) / 2, -d / 2 + t / 2, side, h - 8.6, t, c, mat) b(x, 5.9, -d / 2 + t / 2, side, 5.4, 0.25, GLASS, "g")
+			b(x, 1.6, -d / 2 + t / 2, side, 3.2, t, c, mat) b(x, (h + 8.6) / 2, -d / 2 + t / 2, side, h - 8.6, t, c, mat) b(x, 5.9, -d / 2 + t / 2, side, 5.4, 0.25, GLASS, "g").Name = o.home and "Win" or "Glass"
 			for k = 0, 2 do b(x - side / 2 + side * k / 2, 5.9, -d / 2 + t / 2, 0.35, 5.4, 0.6, trim, "m") end
 		end
 	end
@@ -244,7 +244,8 @@ local function shop(cf, o)
 		b(0, h + 0.3, 0, w, 0.7, d, "4a4a4c", "c") for s = -1, 1, 2 do b(s * (w / 2 - 0.3), h + 1.1, 0, 0.8, 1.4, d + 0.4, trim, "c") b(0, h + 1.1, s * (d / 2 - 0.2), w, 1.4, 0.8, trim, "c") end
 		b(w * 0.25, h + 1.8, d * 0.2, 4, 2.4, 4, "80858a", "m")
 	end
-	if o.sign then local p = b(0, h - (o.gable and 1.6 or 0.6), -d / 2 - 0.35, math.min(w - 2, #o.sign * 1.75 + 3), 3, 0.5, o.back or "1d2126", "s", 0, 0, 0, nil, false) M.words(p, Enum.NormalId.Front, o.sign, o.signc or "f2e9d2") end
+	if o.sign then local p = b(0, h - (o.gable and 1.6 or 0.6), -d / 2 - 0.35, math.min(w - 2, #o.sign * 1.75 + 3), 3, 0.5, o.back or "1d2126", "s", 0, 0, 0, nil, false) M.words(p, Enum.NormalId.Front, o.sign, o.signc or "f2e9d2") p.Name = "Sign" end
+	if o.home then for s = -1, 1, 2 do for k = -1, 1, 2 do b(s * (w / 2 + 0.05), 5.9, k * d * 0.25, 0.2, 4.4, 4.6, GLASS, "s", 0, 0, 0, nil, false).Name = "Win" b(s * (w / 2 + 0.1), 3.5, k * d * 0.25, 0.4, 0.4, 5.4, trim, "s", 0, 0, 0, nil, false) end end b(w * 0.2, 5.9, d / 2 + 0.05, 5, 4.4, 0.2, GLASS, "s", 0, 0, 0, nil, false).Name = "Win" end
 	b(0, h - 0.5, 0, w * 0.5, 0.2, 1, "fff1d8", "n", 0, 0, 0, nil, false)
 	M.light(world, (cf * CFrame.new(0, h - 2, 0)).Position, "ffdfb0", math.max(w, d) * 0.9, 0.9)
 	return b
@@ -261,7 +262,7 @@ local function town()
 	local b = shop(face("diner"), { w = 46, d = 30, h = 12, wall = "c9c2b0", mat = "m", trim = "8f2f2a", sign = "MARLOW'S DINER", signc = "ffce6b", back = "6e1f1c", floor = "b9b2a4", fm = "s" })
 	b(0, 2, 5, 30, 3.4, 2, "8f2f2a", "s") b(0, 3.8, 5, 31, 0.3, 3, "d8d3c8", "o") for i = -3, 3 do b(i * 4, 1.4, 1.6, 1.5, 2.4, 1.5, "8f2f2a", "f", 0, 0, 0, "Post") end
 	for i = -1, 1, 2 do b(i * 17, 1.6, -8, 6, 0.3, 4, "d8d3c8", "s") b(i * 17, 1.2, -11.5, 6, 2.4, 1.6, "8f2f2a", "f") b(i * 17, 1.2, -4.6, 6, 2.4, 1.6, "8f2f2a", "f") end
-	b(0, 14.3, -15.4, 46, 0.35, 0.35, "ff6a4a", "n", 0, 0, 0, nil, false)
+	b(0, 14.3, -15.4, 46, 0.35, 0.35, "ff6a4a", "n", 0, 0, 0, nil, false).Name = "Neon" b(0, 0.9, -15.3, 46, 0.25, 0.25, "5ad0ff", "n", 0, 0, 0, nil, false).Name = "Neon"
 	-- the gun shop
 	b = shop(face("guns"), { w = 40, d = 30, h = 13, wall = "6d5138", mat = "w", trim = "3a2b1e", sign = "DALE'S OUTFITTERS", signc = "f0d9a8", back = "2c2118", gable = "3a3530", floor = "5b4630", fm = "w" })
 	b(0, 1.8, 6, 24, 3.4, 2.4, "4a3624", "w") b(0, 3.6, 6, 25, 0.25, 3, GLASS, "g") for i = -4, 4 do b(i * 3.6, 7.6, 14, 0.35, 0.5, 4, "1c1d20", "m", 0, 1.571) b(i * 3.6, 6, 14, 0.5, 1.6, 0.6, "5b3d22", "l") end b(0, 7, 14.4, 36, 7, 0.4, "4a3624", "w")
@@ -289,7 +290,7 @@ local function town()
 	-- homes
 	local r = Random.new(9)
 	local walls = { "b7a98c", "7f8c86", "a3785a", "8d8f98", "c4b9a4", "6f7f6a", "9c6b5a" }
-	local function home(cf, i) local w = r:NextNumber(30, 36) local h = shop(cf, { w = w, d = 26, h = 11, wall = walls[i % 7 + 1], mat = "w", trim = "e8e2d4", gable = ({ "3d3a38", "5a3a30", "3a4248" })[i % 3 + 1], rise = 7, floor = "6b5a44", fm = "w", door = 5 }) h(0, 0.3, -16, w * 0.7, 0.6, 7, "7a6850", "w") for s = -1, 1, 2 do h(s * w * 0.33, 4.6, -19, 0.6, 9, 0.6, "e8e2d4", "w") end h(0, 9.4, -16, w * 0.74, 0.5, 7.6, "3d3a38", "r") h(w * 0.3, 17, 5, 3, 9, 3, "7a4a3a", "b") h(6, 1.2, 7, 7, 2.4, 3.4, "6a4a5a", "f") h(-w * 0.34, 1.8, 9.6, 3, 3.4, 2, "5b442a", "w") h(-w * 0.34, 4.2, 9.8, 2.6, 1.6, 0.3, "20242a", "s") table.insert(G.homes, cf * CFrame.new(-w * 0.34 + 1.5, 0.4, 6)) h(-w / 2 - 4, 0.9, -22, 0.4, 3.4, 0.4, "5b442a", "w") h(-w / 2 - 4, 2.9, -22, 1, 0.9, 1.7, "8f2f2a", "m") end
+	local function home(cf, i) local w = r:NextNumber(30, 36) local h = shop(cf, { w = w, d = 26, h = 11, wall = walls[i % 7 + 1], mat = "w", trim = "e8e2d4", gable = ({ "3d3a38", "5a3a30", "3a4248" })[i % 3 + 1], rise = 7, floor = "6b5a44", fm = "w", door = 5, home = true }) h(0, 0.3, -16, w * 0.7, 0.6, 7, "7a6850", "w") for s = -1, 1, 2 do h(s * w * 0.33, 4.6, -19, 0.6, 9, 0.6, "e8e2d4", "w") end h(0, 9.4, -16, w * 0.74, 0.5, 7.6, "3d3a38", "r") h(w * 0.3, 17, 5, 3, 9, 3, "7a4a3a", "b") h(6, 1.2, 7, 7, 2.4, 3.4, "6a4a5a", "f") h(-w * 0.34, 1.8, 9.6, 3, 3.4, 2, "5b442a", "w") h(-w * 0.34, 4.2, 9.8, 2.6, 1.6, 0.3, "20242a", "s") table.insert(G.homes, cf * CFrame.new(-w * 0.34 + 1.5, 0.4, 6)) h(-w / 2 - 4, 0.9, -22, 0.4, 3.4, 0.4, "5b442a", "w") h(-w / 2 - 4, 2.9, -22, 1, 0.9, 1.7, "8f2f2a", "m") end
 	local sp = Instance.new("SpawnLocation") sp.Anchored, sp.CanCollide, sp.Transparency, sp.Neutral, sp.Duration, sp.Size, sp.CFrame, sp.Parent = true, false, 1, true, 0, V(14, 1, 8), CFrame.new(60, 24.4, 594), world
 	for i = 0, 6 do home(CFrame.lookAt(V(-216 + i * 72, 24, 744), V(-216 + i * 72, 24, 700)), i) end
 	for i = 0, 3 do home(CFrame.lookAt(V(8 + i * 62, 24, 616), V(8 + i * 62, 24, 560)), i + 8) end
@@ -411,7 +412,7 @@ local function targets()
 	-- Lucky Pine Casino
 	local cc = CFrame.lookAt(D.at("casino", 6, 10), D.at("casino", -34, -20)) G.casinoCf = cc
 	b = shop(cc, { w = 74, d = 44, h = 17, wall = "4a2230", mat = "c", trim = "d8a52a", sign = "LUCKY PINE CASINO", signc = "ffe08a", back = "24101a", floor = "5a1f2a", fm = "f", door = 12 })
-	for i = -4, 4 do b(i * 8.4, 17.8, -22.4, 0.9, 0.9, 0.9, i % 2 == 0 and "ffce6b" or "ff5a7a", "n", 0, 0, 0, "Ball", false) end b(0, 26, -20, 10, 15, 2, "24101a", "s") b(0, 26, -21.2, 6, 11, 0.4, "3fae5a", "n", 0, 0, 0, nil, false) b(0, 34.6, -21.2, 3, 3, 0.4, "ffe08a", "n", 0.78, 0, 0.78, nil, false)
+	for i = -9, 9 do b(i * 3.9, 17.8, -22.4, 0.8, 0.8, 0.8, i % 2 == 0 and "ffce6b" or "ff5a7a", "n", 0, 0, 0, "Ball", false).Name = i % 2 == 0 and "ChaseA" or "ChaseB" end for s = -1, 1, 2 do for i = 0, 6 do b(s * 5.6, 19.6 + i * 2.2, -21.2, 0.7, 0.7, 0.7, i % 2 == 0 and "ffce6b" or "ff5a7a", "n", 0, 0, 0, "Ball", false).Name = i % 2 == 0 and "ChaseA" or "ChaseB" end end b(0, 26, -20, 10, 15, 2, "24101a", "s") b(0, 26, -21.2, 6, 11, 0.4, "3fae5a", "n", 0, 0, 0, nil, false) b(0, 34.6, -21.2, 3, 3, 0.4, "ffe08a", "n", 0.78, 0, 0.78, nil, false)
 	for i = 0, 7 do local x, z = (i % 4 - 1.5) * 15, i < 4 and -4 or 10 if i % 3 == 0 then b(x, 1.7, z, 9, 3, 5, "3a2418", "w") b(x, 3.3, z, 9.4, 0.3, 5.4, "2f7a4a", "f") for k = -1, 1 do b(x + k * 2.2, 3.7, z, 0.7, 0.5, 0.7, ({ "e8483a", "e8e4d8", "3a6ae8" })[k + 2], "s", 0, 0, 0, "Post", false) end else for k = -1, 1 do b(x + k * 3, 3.2, z, 2.4, 6, 2.2, "c9a227", "m") b(x + k * 3, 4.2, z - 1.15, 1.9, 1.8, 0.1, ({ "ff5a7a", "5ad0ff", "ffe08a" })[(i + k) % 3 + 1], "n", 0, 0, 0, nil, false) end end end
 	b(-26, 2, 17, 18, 3.8, 3, "3a2418", "w") b(-26, 6, 20.6, 18, 6, 0.8, "24101a", "w") for i = 0, 6 do b(-33 + i * 2.3, 5.4, 19.8, 0.7, 1.7, 0.7, ({ "3f7a5a", "8f2f2a", "c98a12" })[i % 3 + 1], "g", 0, 0, 0, "Post") end
 	b(0, 0.1, -30, 60, 0.4, 16, "5a1f2a", "f") for s = -1, 1, 2 do for k = 0, 2 do b(s * 10, 2, -26 - k * 6, 0.6, 3.6, 0.6, "d8a52a", "m", 0, 0, 0, "Post") end b(s * 24, 1.2, -34, 8, 2, 8, "8f8b84", "c") b(s * 24, 4, -34, 6, 4.6, 6, "35542f", "o", 0, 0, 0, "Ball") end
@@ -457,9 +458,9 @@ local function details()
 	for ri = 2, #D.ROADS do local ro = D.ROADS[ri] if not ro.straight then local l = D.line(ro) local a, e = l[4] or l[1], l[5] or l[2] local k = (e - a).Unit local p = a + k:Cross(Vector3.yAxis) * (ro.w / 2 + 6) local y = G.H(p.X, p.Z) if math.abs(y - a.Y) < 6 and D.near(p.X, p.Z, 1) > 24 then local b = M.at(f, CFrame.lookAt(V(p.X, y, p.Z), V(p.X - k.X * 9, y, p.Z - k.Z * 9))) b(0, 3.6, 0, 0.4, 7.4, 0.4, "8d9296", "m") local w = b(0, 7.4, 0, 9, 2.2, 0.2, "2f6a4a", "s") M.words(w, Enum.NormalId.Front, ro.n:upper(), "ffffff") M.words(w, Enum.NormalId.Back, ro.n:upper(), "ffffff") end end end
 	-- town: hydrants, bins, flower boxes, parked cars, wires with lights
 	for i = 0, 7 do local x = -235 + i * 66 local b = M.at(f, CFrame.new(x, 24.3, 537)) b(0, 1.1, 0, 1.1, 2.2, 1.1, "c4452f", "m", 0, 0, 0, "Post") b(0, 2.3, 0, 1.4, 0.3, 1.4, "c4452f", "m", 0, 0, 0, "Post") b = M.at(f, CFrame.new(x + 20, 24.3, 584)) b(0, 1.6, 0, 1.8, 3, 1.8, "3a5a44", "m", 0, 0, 0, "Post") b(0, 3.2, 0, 2, 0.3, 2, "2a3a30", "m", 0, 0, 0, "Post") end
-	for _, x in ipairs({ -120, -48, 110, 182 }) do local b = M.at(f, CFrame.new(x, 24.3, 535)) b(0, 0.8, 0, 6, 1.4, 2, "7a5a3a", "w") for k = -2, 2 do b(k * 1.2, 1.9, (k % 2) * 0.5, 1, 1, 1, ({ "e85a7a", "ffd24a", "f2f2f2" })[k % 3 + 1], "s", 0, 0, 0, "Ball", false) end end
-	for i = -3, 3 do if i ~= 0 then for k = 0, 9 do local x = i * 78 local s = (k - 4.5) / 4.5 M.part(f, CFrame.new(x, 40 - (1 - s * s) * 4, 560 + s * 25), V(0.5, 0.5, 0.5), ({ "ffce6b", "ff7a5a", "8fd0e8" })[k % 3 + 1], "n", "Ball", false) end end end
-	for _, q in ipairs({ { -188, 602, "8f2f2a" }, { -150, 602, "35506b" }, { 150, 588.5, "5c5f66" } }) do local b = M.at(f, CFrame.new(q[1], 24.3, q[2])) b(0, 1.8, 0, 7, 1.6, 17, q[3], "s") b(0, 3.5, 0.6, 6.2, 2, 8.6, GLASS, "g") b(0, 4.6, 0.6, 6, 0.3, 7, q[3], "s") for s = -1, 1, 2 do for e = -1, 1, 2 do b(s * 3.2, 1.2, e * 5, 1, 2.6, 2.6, "17181a", "s", 0, 0, 0, "Cyl") end b(s * 2.4, 2, -8.5, 1.4, 0.5, 0.2, "e8e4d8", "s") b(s * 2.4, 2, 8.5, 1.4, 0.4, 0.2, "8a1818", "s") end end
+	for _, x in ipairs({ -120, -48, 110, 182 }) do local b = M.at(f, CFrame.new(x, 24.3, 538.4)) b(0, 0.8, 0, 6, 1.4, 2, "7a5a3a", "w") for k = -2, 2 do b(k * 1.2, 1.9, (k % 2) * 0.5, 1, 1, 1, ({ "e85a7a", "ffd24a", "f2f2f2" })[k % 3 + 1], "s", 0, 0, 0, "Ball", false) end end
+	for i = -3, 3 do if i ~= 0 then for k = 0, 9 do local x = i * 78 local s = (k - 4.5) / 4.5 M.part(f, CFrame.new(x, 40 - (1 - s * s) * 4, 560 + s * 25), V(0.5, 0.5, 0.5), ({ "ffce6b", "ff7a5a", "8fd0e8" })[k % 3 + 1], "n", "Ball", false).Name = "Bulb" end end end
+	for _, q in ipairs({ { -188, 602, "8f2f2a" }, { -150, 602, "35506b" }, { 148, 603, "5c5f66" } }) do local b = M.at(f, CFrame.new(q[1], 24.3, q[2])) b(0, 1.8, 0, 7, 1.6, 17, q[3], "s") b(0, 3.5, 0.6, 6.2, 2, 8.6, GLASS, "g") b(0, 4.6, 0.6, 6, 0.3, 7, q[3], "s") for s = -1, 1, 2 do for e = -1, 1, 2 do b(s * 3.2, 1.2, e * 5, 1, 2.6, 2.6, "17181a", "s", 0, 0, 0, "Cyl") end b(s * 2.4, 2, -8.5, 1.4, 0.5, 0.2, "e8e4d8", "s") b(s * 2.4, 2, 8.5, 1.4, 0.4, 0.2, "8a1818", "s") end end
 	-- hay, logs, mushrooms, camp fires in the woods
 	local made, tries = 0, 0
 	while made < 64 and tries < 900 do tries += 1
@@ -473,6 +474,69 @@ local function details()
 			else b(0, 1.6, 0, 6, 3.2, 5, "6b6864", "r", 0.4, 0.2, 0.3) b(4, 0.8, 2, 3, 2, 3, "7a756e", "r", 0.9, 0.5, 0) end
 		end
 	end
+end
+---------------------------------------------------------------- a bigger town: blocks with lit windows, lamps along the roads, traffic lights, parked cars
+local function block(cf, w, d, floors, o)
+	local b, h = M.at(world, cf), floors * 10 + 2
+	b(0, h / 2, 0, w, h, d, o.wall, o.mat or "b") b(0, 1.2, 0, w + 0.6, 2.4, d + 0.6, o.trim, "c") b(0, h + 0.4, 0, w + 1.6, 1.4, d + 1.6, o.trim, "c")
+	local n = floor(w / 8.4)
+	for f = 0, floors - 1 do
+		b(0, f * 10 + 11.4, 0, w + 0.4, 0.5, d + 0.4, o.trim, "c")
+		for i = 0, n - 1 do local x = (i - (n - 1) / 2) * 8.4
+			for s = -1, 1, 2 do if not (s < 0 and f == 0 and o.shopfront) and not (s < 0 and f == 0 and i == floor(n / 2)) then b(x, f * 10 + 6.8, s * (d / 2 + 0.06), 4, 5, 0.2, GLASS, "s", 0, 0, 0, nil, false).Name = "Win" b(x, f * 10 + 4, s * (d / 2 + 0.2), 4.8, 0.4, 0.5, o.trim, "s", 0, 0, 0, nil, false) end end
+		end
+		for s = -1, 1, 2 do b(s * (w / 2 + 0.06), f * 10 + 6.8, 0, 0.2, 5, 4, GLASS, "s", 0, 0, 0, nil, false).Name = "Win" end
+	end
+	local x = (floor(n / 2) - (n - 1) / 2) * 8.4 b(x, 5, -d / 2 - 0.1, 5.4, 9, 0.3, "4a3a2a", "w") b(x, 10.4, -d / 2 - 2, 8, 0.5, 4, o.trim, "m")
+	b(w * 0.3, h + 2.4, d * 0.15, 5, 3, 5, "80858a", "m") b(-w * 0.3, h + 3.4, 0, 3, 5, 3, "6d7276", "m", 0, 0, 0, "Post")
+	return b, h
+end
+local function morelife()
+	local z = function(k) return V(0, 0, k) end
+	-- the Rusty Spur, a bar
+	local at = V(-32, 24, 512)
+	local b = shop(CFrame.lookAt(at, at + z(1)), { w = 24, d = 28, h = 12, wall = "4a3020", mat = "w", trim = "2a1c12", sign = "RUSTY SPUR", signc = "ff7a4a", back = "1a120c", floor = "5b442a", fm = "w", door = 6 })
+	b(0, 2, 7, 18, 3.8, 2, "5b3d22", "w") b(0, 6.4, 13, 18, 6, 0.8, "2a1c12", "w") for i = 0, 7 do b(-8 + i * 2.3, 6.6, 12.4, 0.7, 1.7, 0.7, ({ "3f7a5a", "8f2f2a", "c98a12" })[i % 3 + 1], "g", 0, 0, 0, "Post") end for i = -2, 2 do b(i * 3.6, 1.3, 4.4, 1.4, 2.4, 1.4, "3a2418", "f", 0, 0, 0, "Post") end
+	b(-9, 8.6, -14.6, 0.4, 5, 0.3, "ff4a8a", "n", 0, 0, 0.4, nil, false).Name = "Neon" b(9, 8.6, -14.6, 0.4, 5, 0.3, "5ad0ff", "n", 0, 0, -0.4, nil, false).Name = "Neon" b(8, 3, -4, 3, 6, 2.4, "8f2f2a", "s") b(8, 4.4, -5.3, 2.4, 2, 0.1, "ffce6b", "n", 0, 0, 0, nil, false)
+	-- the Roxy, a cinema
+	at = V(40, 24, 512)
+	b = shop(CFrame.lookAt(at, at + z(1)), { w = 30, d = 30, h = 20, wall = "7a4a3a", mat = "b", trim = "e8dcc0", floor = "6e1f1c", fm = "f", door = 10, back = "1d2126" })
+	b(0, 13, -19, 26, 3.4, 8, "e8dcc0", "s") local m1 = b(0, 13, -23.1, 24, 2.8, 0.2, "f5efe0", "s", 0, 0, 0, nil, false) m1.Name = "Sign" M.words(m1, Enum.NormalId.Front, "TONIGHT: CARS THAT EXPLODE 4", "8f1f1c") for i = -8, 8 do b(i * 1.5, 11.1, -23, 0.5, 0.5, 0.5, "ffe08a", "n", 0, 0, 0, "Ball", false).Name = i % 2 == 0 and "ChaseA" or "ChaseB" end
+	local m2 = b(0, 24, -16, 4, 18, 3, "8f1f1c", "s") m2.Name = "Sign" M.words(m2, Enum.NormalId.Front, "R\nO\nX\nY", "ffe08a") for s = -1, 1, 2 do for i = 0, 7 do b(s * 2.3, 16 + i * 2.2, -17.6, 0.5, 0.5, 0.5, "ffce6b", "n", 0, 0, 0, "Ball", false).Name = i % 2 == 0 and "ChaseA" or "ChaseB" end end
+	b(0, 2, 4, 14, 3.6, 2.4, "8f1f1c", "s") b(0, 4.4, 14, 20, 7, 0.4, "17181a", "s") for i = -1, 1, 2 do b(i * 10, 5, -15.4, 5, 7, 0.2, i < 0 and "3a5a8a" or "8a6a3a", "s", 0, 0, 0, nil, false).Name = "Neon" end
+	-- the Pine Motel and a block of flats on Second Street
+	local mb, mh = block(CFrame.new(-150, 24, 651) * CFrame.Angles(0, math.pi, 0), 84, 20, 2, { wall = "c9a98a", mat = "c", trim = "3f7a72" })
+	mb(0, 11.4, -13, 84, 0.6, 6, "8f8b84", "c") for i = -5, 5 do mb(i * 8.2, 6, -15.6, 0.5, 11, 0.5, "3f7a72", "m") mb(i * 8.2, 13.4, -15.6, 0.3, 3.4, 0.3, "3f7a72", "m") end mb(0, 15, -15.6, 84, 0.3, 0.3, "3f7a72", "m") for i = -4, 4 do if i ~= 0 then mb(i * 9.2 + 3, 5, -10.2, 3.4, 8, 0.3, "8f2f2a", "w") mb(i * 9.2 + 3, 15.4, -10.2, 3.4, 8, 0.3, "8f2f2a", "w") end end
+	b = M.at(world, CFrame.new(-198, 24, 680) * CFrame.Angles(0, math.pi, 0)) b(0, 10, 0, 1, 20, 1, "33363a", "m") local s1 = b(0, 21, 0, 14, 6, 1.2, "1d3a36", "s") s1.Name = "Sign" M.words(s1, Enum.NormalId.Front, "PINE MOTEL", "ff9ac0") M.words(s1, Enum.NormalId.Back, "PINE MOTEL", "ff9ac0") local s2 = b(0, 16.4, 0, 10, 2.4, 1, "1d2126", "s") s2.Name = "Sign" M.words(s2, Enum.NormalId.Front, "VACANCY", "6fffb0") M.words(s2, Enum.NormalId.Back, "VACANCY", "6fffb0") for s = -1, 1, 2 do b(0, 21 + s * 3.4, 0, 14.6, 0.3, 0.3, "ff5a9a", "n", 0, 0, 0, nil, false).Name = "Neon" end
+	block(CFrame.new(130, 24, 656) * CFrame.Angles(0, math.pi, 0), 68, 22, 3, { wall = "8a5a48", trim = "d8cfba" })
+	block(CFrame.new(-60, 24, 652) * CFrame.Angles(0, math.pi, 0), 34, 20, 3, { wall = "6f7f8a", mat = "c", trim = "c9ced2" })
+	-- lamps: Second Street, the big road, the side roads
+	for x = -230, 230, 46 do lamp(V(x, 24, 683), math.pi) lamp(V(x + 22, 24, 717), 0) end for _, x in ipairs({ -281, 281 }) do for k = 0, 2 do lamp(V(x, 24, 592 + k * 38), x < 0 and -math.pi / 2 or math.pi / 2) end end
+	lamp(V(52, 24, 760), math.pi / 2) lamp(V(52, 24, 806), math.pi / 2)
+	local L = D.line(D.ROADS[1]) local w2 = D.ROADS[1].w / 2
+	for i = 8, #L - 8, 17 do local a, e = L[i], L[i + 1] local k = (e - a).Unit local p = a + k:Cross(Vector3.yAxis) * (w2 + 4)
+		if not (math.abs(a.X) < 275 and a.Z > 540) then local ok = true for j = 2, #D.ROADS do if D.near(p.X, p.Z, j) < D.ROADS[j].w / 2 + 5 then ok = false end end local y = G.H(p.X, p.Z) if ok and math.abs(y - a.Y) < 5 then lamp(V(p.X, y - 0.5, p.Z), math.atan2(-(a.X - p.X), -(a.Z - p.Z))) end end end
+	for ri = 2, #D.ROADS do local ro = D.ROADS[ri] if not ro.straight then local l = D.line(ro) for i = 9, #l - 2, 15 do local a, e = l[i], l[i + 1] local k = (e - a).Unit local p = a + k:Cross(Vector3.yAxis) * (ro.w / 2 + 3.4) local y = G.H(p.X, p.Z) if math.abs(y - a.Y) < 5 and D.near(p.X, p.Z, 1) > w2 + 4 then lamp(V(p.X, y - 0.5, p.Z), math.atan2(-(a.X - p.X), -(a.Z - p.Z))) end end end end
+	for _, q in ipairs({ { "casino", -40, -34 }, { "casino", -66, 6 }, { "air", -14, 8 }, { "air", 78, 8 }, { "air", -84, 0 }, { "mill", 10, -46 }, { "farm", 12, -46 }, { "park", 40, -36 }, { "park", -16, -44 }, { "prison", 20, -104 }, { "prison", -20, -104 }, { "look", 10, 14 }, { "cabin", 24, -20 } }) do local p = D.at(q[1], q[2], q[3]) lamp(V(p.X, G.H(p.X, p.Z), p.Z), math.atan2(-(D.at(q[1]).X - p.X), -(D.at(q[1]).Z - p.Z))) end
+	-- traffic lights
+	for j, c in ipairs(D.CROSS) do
+		local function head(p, look, axis, arm) local h = M.at(world, CFrame.lookAt(p, p + look)) h(0, 0, 0, 1.6, 4.6, 1.2, "15171b", "s") for i, q in ipairs({ { "r", 1.4 }, { "y", 0 }, { "g", -1.4 } }) do h(0, q[2], -0.7, 1.1, 1.1, 0.3, "2a2c30", "s", 0, 0, 0, nil, false).Name = "TL" .. j .. axis .. q[1] end end
+		for s = -1, 1, 2 do -- for the main street, both ways
+			local p = V(c[1] + s * 19, 24, 560 + s * 23) M.part(world, CFrame.new(p + V(0, 8.6, 0)), V(0.7, 17.2, 0.7), "33363a", "m", "Post") M.part(world, CFrame.new(p + V(0, 16.8, -s * 8)), V(0.5, 0.5, 17), "33363a", "m", nil, false) head(p + V(0, 14.8, -s * 14), V(-s, 0, 0), 1)
+		end
+		local n = c[1] == 0 and 1 or -1 -- which side the side road comes from
+		local p = V(c[1] - n * 15, 24, 560 + n * 23.6) M.part(world, CFrame.new(p + V(0, 7.6, 0)), V(0.7, 15.2, 0.7), "33363a", "m", "Post") M.part(world, CFrame.new(p + V(n * 5, 14.8, 0)), V(10, 0.5, 0.5), "33363a", "m", nil, false) head(p + V(n * 9, 13, 0), V(0, 0, -n), 2)
+		for s = -1, 1, 2 do for i = -3, 3 do M.part(world, CFrame.new(c[1] + s * 23, 24.16, 560 + i * 5), V(4.6, 0.1, 2.4), "d8d6cc", "s", nil, false) end end -- zebra
+	end
+	-- cars that stand somewhere: x, z, direction, which ones
+	local function park(x, zz, a, ...) table.insert(G.parks, { x, zz, a, { ... } }) end
+	local E, WW, N0 = -math.pi / 2, math.pi / 2, 0
+	for _, q in ipairs({ { -168, 544, WW }, { -112, 576, E }, { -78, 576, E }, { -100, 544, WW }, { 130, 544, WW }, { 176, 576, E }, { 206, 576, E } }) do park(q[1], q[2], q[3], "county", "mule", "dart", "kaido", "duchess", "brawler", "taxi", "hornet") end
+	park(66, 544, WW, "cruiser") park(102, 544, WW, "cruiser")
+	for _, x in ipairs({ -180, -108, -36, 108, 180 }) do park(x, 738, N0, "mule", "county", "dart", "duchess", "quad") end for i = 0, 3 do park(-184 + i * 22, 675.6, N0 + math.pi, "dart", "county", "goat", "van") end
+	local cc = G.casinoCf for _, x in ipairs({ -46, -35, 38, 49 }) do local p = cc * V(x, 0, -48) park(p.X, p.Z, -2.214, "sable", "vanta", "duchess", "kaido", "bastion", "phantom") end
+	local gs = facing("gas") for _, q in ipairs({ { 30, 14 }, { -11 + 7, -6 } }) do local p = gs * V(q[1], 0, q[2]) park(p.X, p.Z, select(2, gs:ToEulerAnglesYXZ()) + (q[1] == 30 and 0 or 0), "ridge", "van", "mule", "rally") end
+	park(D.at("park", 22, -14).X, D.at("park", 22, -14).Z, 0.8, "ridge", "dart", "mule") park(D.at("air", -46, -12).X, D.at("air", -46, -12).Z, 0.3, "mule", "county") park(60, 796, N0, "taxi", "county") park(D.at("mill", -20, -58).X, D.at("mill", -20, -58).Z, 1, "rig") park(D.at("look", 24, 12).X, D.at("look", 24, 12).Z, 0.6, "hornet", "rally") park(D.at("farm", 24, -40).X, D.at("farm", 24, -40).Z, 2, "mule", "quad")
 end
 local function prison()
 	local c = D.at("prison")
@@ -502,17 +566,37 @@ local function prison()
 	G.out = cf * CFrame.new(X + 14, 3, -20)
 	G.spawnCop = CFrame.new(D.at("police", 0, 34))
 end
+local function tidy() -- no grass growing through floors and sidewalks
+	local E, n = Enum.Material, 0
+	for _, p in ipairs(world:GetDescendants()) do
+		if p:IsA("BasePart") and p.CanCollide and p.Name ~= "Road" and p.Size.Magnitude < 110 then
+			local s, c = p.Size, p.CFrame
+			local r, u, l = c.RightVector, c.UpVector, c.LookVector
+			local function half(k) return (math.abs(r[k]) * s.X + math.abs(u[k]) * s.Y + math.abs(l[k]) * s.Z) / 2 end
+			local hx, hy, hz = half("X"), half("Y"), half("Z")
+			if hx > 3 and hz > 3 and hy < 2 then
+				local at = p.Position local land = G.H(at.X, at.Z)
+				if at.Y - hy < land + 2.5 and at.Y + hy > land - 1 then
+					local area = Region3.new(at - V(hx + 1.5, hy + 6, hz + 1.5), at + V(hx + 1.5, hy + 2, hz + 1.5)):ExpandToGrid(4)
+					T:ReplaceMaterial(area, 4, E.Grass, E.Ground) T:ReplaceMaterial(area, 4, E.LeafyGrass, E.Ground)
+					n += 1 if n % 120 == 0 then task.wait() end
+				end
+			end
+		end
+	end
+end
 function G.build()
 	shape()
 	pave()
 	town() task.wait()
 	places() task.wait()
-	prison() targets() task.wait()
+	prison() targets() morelife() task.wait()
 	details()
 	forest()
 	world.Parent = W trees.Parent = W
 	local c = Instance.new("Clouds") c.Cover, c.Density, c.Parent = 0.56, 0.6, T
 	sculpt()
+	tidy()
 	W:SetAttribute("Ready", true)
 end
 return G

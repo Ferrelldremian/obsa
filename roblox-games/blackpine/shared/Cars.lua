@@ -161,6 +161,11 @@ function C.pieces(key, paint)
 	return o, k
 end
 function C.size(key) local k = C.LOOK[C.LIST[key].look] return V(k.W - 0.3, 2, k.L - 0.8), k end
+function C.seat(key, i) -- where somebody sits
+	local k = C.LOOK[C.LIST[key].look]
+	if k.seats then local p = k.seats[i] return p and V(p[1], p[2], p[3]) end
+	return V(i == 1 and -1.65 or 1.65, -0.55 + (k.up or 0) - (k.low or 0), -k.L / 2 + 1.5 + k.hood + k.wl)
+end
 function C.rad(key) return C.LOOK[C.LIST[key].look].R or C.R end
 function C.shown(key) local k = C.LOOK[C.LIST[key].look] if k.lean then return { V(0, -0.95, -k.axle), V(0, -0.95, k.axle) } elseif k.own == "heli" then return {} end return C.wheels(key) end -- the wheels that are drawn
 function C.wheels(key) local k = C.LOOK[C.LIST[key].look] local x, a, b = k.W / 2 - (k.lean and 0.3 or 0.45), k.axle and -k.axle or -k.L / 2 + 3.35, k.axle or k.L / 2 - 3.45 return { V(-x, -0.95, a), V(x, -0.95, a), V(-x, -0.95, b), V(x, -0.95, b) } end
@@ -183,7 +188,7 @@ function C.build(key, paint, cf, parent, real)
 	local function stick(p, off, name) p.Name, p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = name or "P", false, false, false, false, true p.CFrame = cf * off local w = Instance.new("Weld") w.Part0, w.Part1, w.C0 = hold, p, off w.Parent = p p.Parent = m return w end
 	for _, e in ipairs(list) do
 		local p = M.part(nil, cf, V(e[5], e[6], e[7]), e[8], e[9], e[1], false)
-		if e[9] == "g" then p.Transparency = 0.25 elseif e[8] == (paint or q.c) and e[9] == "s" and not q.rust then p.Reflectance = 0.06 end
+		if e[9] == "g" then p.Transparency = 0.5 elseif e[8] == (paint or q.c) and e[9] == "s" and not q.rust then p.Reflectance = 0.06 end
 		if e[13] == "head" then local l = Instance.new("SpotLight") l.Name, l.Face, l.Range, l.Angle, l.Brightness, l.Color, l.Enabled, l.Parent = "Beam", Enum.NormalId.Front, 60, 70, 2.4, hex("fff0d0"), false, p end
 		stick(p, CFrame.new(e[2], e[3], e[4]) * CFrame.Angles(0, e[10] or 0, 0) * CFrame.Angles(e[11] or 0, 0, e[12] or 0), e[13])
 	end

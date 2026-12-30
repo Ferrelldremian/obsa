@@ -217,6 +217,7 @@ function on.shoot(plr, p, from, to, hits, ammo) -- the screen says what it hit, 
 		if #hits >= 2 and hits[1] == 2 and N[hits[2]] then local n = N[hits[2]] task.delay(s, function() boom((n.pos - to).Magnitude < 60 and not n.dead and n.pos or to, g.boom, g.dmg, plr) end) else task.delay(s, function() boom(to, g.boom, g.dmg, plr) end) end
 		return
 	end
+	if not g.melee and p.role == "outlaw" and not p.q and p.stars == 0 and not p.told and math.abs(from.X) < 300 and from.Z > 480 and from.Z < 780 then p.told = true task.delay(3.5, function() p.told = nil if P[plr] and not p.q and not p.jail and p.stars == 0 then star(plr, 1) tell(plr, "say", "Somebody in town called the sheriff") end end) end
 	if not g.melee then for _, n in pairs(N) do if n.kind == "cop" and (n.pos - from).Magnitude < 160 then star(plr, 1) end end end
 	local ray = (to - from).Magnitude > 0.1 and (to - from).Unit or V(0, 0, -1)
 	local done, total = 0, 0
@@ -227,7 +228,7 @@ function on.shoot(plr, p, from, to, hits, ammo) -- the screen says what it hit, 
 		local at, size, hit
 		local dmg = g.dmg * (head and 1.8 or 1)
 		if kind == 1 and F[id] then local f = F[id] at, size = f.pos + V(0, 3, 0), 6 hit = function() step.hit(f, dmg, plr) end
-		elseif kind == 2 and N[id] then local n = N[id] at, size = n.pos, 13 hit = function() if n.hp and not n.dead then n.hp -= dmg n.by = plr if n.kind == "cop" or n.kind == "air" then star(plr, 2) end if n.hp <= 0 then wreck(n, plr) end elseif n.kind == "traffic" then n.scared = t + 12 star(plr, 1) end end
+		elseif kind == 2 and N[id] then local n = N[id] at, size = n.pos, 13 hit = function() if n.hp and not n.dead then n.hp -= dmg n.by = plr if n.kind == "parked" then star(plr, 1) end if n.kind == "cop" or n.kind == "air" then star(plr, 2) end if n.hp <= 0 then wreck(n, plr) end elseif n.kind == "traffic" then n.scared = t + 12 star(plr, 1) end end
 		elseif kind == 3 then local o = Players:GetPlayerByUserId(id) if o and foes(plr, o) then local b = body(o) if b then at, size = b.Position, 9 hit = function() hurt(o, dmg * 0.6, from) P[o].by = plr end end end
 		elseif kind == 4 and cars[id] then local c = cars[id] local o = driverOf(c) if o ~= plr and (not c.own or o and foes(plr, o)) then at, size = c.root.Position, 13 hit = function() dent(c, dmg * 0.7, plr) end end end
 		if at then
@@ -349,16 +350,37 @@ local function along(n, dt) -- follows its lane
 	local p, look = lane(n.i, n.side * n.dir)
 	n.pos, n.look = p + V(0, 2.4 + (n.high or 0), 0), look * n.dir
 end
-local function blocked(n, d) local p = n.pos for _, c in pairs(cars) do local o = c.root.Position - p if o.Magnitude < d and o:Dot(n.look) > 0 and math.abs(o:Dot(n.look:Cross(Vector3.yAxis))) < 7 then return true end end for plr in pairs(P) do local r = body(plr) if r then local o = r.Position - p if o.Magnitude < d and o:Dot(n.look) > 0 and math.abs(o:Dot(n.look:Cross(Vector3.yAxis))) < 5 then return true end end end for _, q in pairs(N) do if q ~= n and q.kind == "traffic" and q.dir == n.dir then local o = q.pos - p if o.Magnitude < d and o:Dot(n.look) > 0 then return true end end end end
+local ROUTES = D.routes()
+local function ride(n, dt) -- traffic follows its route
+	local R = ROUTES[n.route] local m = #R.p
+	n.s = (n.s - 1 + n.v * dt / 8) % m + 1
+	local i = math.floor(n.s) local a, b = R.p[i], R.p[i % m + 1]
+	local k = (b - a).Magnitude > 0.05 and (b - a).Unit or n.look
+	n.pos = a:Lerp(b, n.s - i) + k:Cross(Vector3.yAxis) * (n.off or 0) + V(0, 2.4, 0)
+	local l = n.look:Lerp(k, math.min(1, dt * 7)) n.look = l.Magnitude > 0.05 and l.Unit or k
+end
+local function blocked(n, d) -- what is in the way: 1 another driver, 2 a player or his car
+	local p, right = n.pos, n.look:Cross(Vector3.yAxis)
+	local function ahead(at, w, r) local o = at - p return o.Magnitude < r and o:Dot(n.look) > 0 and math.abs(o:Dot(right)) < w and math.abs(o.Y) < 14 end
+	for _, c in pairs(cars) do if ahead(c.root.Position, 7, d) then return 2 end end
+	for plr in pairs(P) do local r = body(plr) if r and ahead(r.Position, 5, d) then return 2 end end
+	for _, q in pairs(N) do if q ~= n and q.kind == "traffic" and n.look:Dot(q.look) > -0.4 and ahead(q.pos, 5.5, d) then return 1 end end
+end
 local function traffic(n, dt, now)
-	local stop = blocked(n, 34)
-	n.stuck = stop and n.v < 3 and (n.stuck or 0) + dt or 0
-	if n.stuck > 2.5 then n.stuck, n.round = 0, now + 3.5 end -- waited long enough: drive round it over the shoulder
+	local R = ROUTES[n.route] local m, i = #R.p, math.floor(n.s)
+	local stop = blocked(n, 16 + n.v * 0.45)
+	local lim = n.cruise for k = 0, 3 do lim = math.min(lim, R.lim[(i + k - 1) % m + 1]) end
+	local scared = n.scared and now < n.scared
+	local red = false
+	if not scared then for k = 1, 2 do local q = R.stop[(i + k - 1) % m + 1] if q and select(q[2], D.signal(q[1], W:GetServerTimeNow())) ~= "g" then red = true end end end
+	n.stuck = stop and not red and n.v < 3 and (n.stuck or 0) + dt or 0
+	if stop == 2 and n.stuck > 0.8 and now > (n.honk or 0) then n.honk = now + 2.6 + rnd:NextNumber() * 2 all("honk", n.id) end
+	if n.stuck > 3.2 then n.stuck, n.round = 0, now + 3.5 end -- waited long enough: drive round it over the shoulder
 	local round = n.round and now < n.round
-	n.side += ((round and 19 or 8) - n.side) * math.min(1, dt * 2)
-	local want = round and 16 or stop and not (n.scared and now < n.scared) and 0 or n.scared and now < n.scared and 88 or n.cruise
-	n.v += math.clamp(want - n.v, -70 * dt, 22 * dt)
-	along(n, dt)
+	n.off = (n.off or 0) + ((round and 11 or 0) - (n.off or 0)) * math.min(1, dt * 2)
+	local want = red and 0 or round and 16 or stop and not scared and 0 or scared and 84 or lim
+	n.v += math.clamp(want - n.v, -70 * dt, 20 * dt)
+	ride(n, dt)
 end
 local function onFoot(plr) local k = 0 for _, f in pairs(F) do if f.t.cop and (f.q == plr or f.m == plr) then k += 1 end end return k end
 local function chaser(n, dt, now)
@@ -444,7 +466,27 @@ local truckAt = clock() + 40
 local function cityCars(now)
 	local n, truck = 0, false
 	for _, q in pairs(N) do if q.kind == "traffic" then n += 1 elseif q.kind == "truck" then truck = true end end
-	if n < 11 then local k = C.TRAFFIC[rnd:NextInteger(1, #C.TRAFFIC)] local i = rnd:NextNumber(1, #LOOP) local ok = true for plr in pairs(P) do local r = body(plr) if r and (r.Position - lane(i, 0)).Magnitude < 260 then ok = false end end if ok then numCar("traffic", k, { i = i, dir = rnd:NextNumber() < 0.5 and 1 or -1, side = 8, cruise = rnd:NextNumber(38, 54), v = 40, paint = rnd:NextInteger(1, #C.PAINT) }) end end
+	-- people drive where players are: new cars come from out of sight, the ones far from everybody are taken away
+	local players = {} for plr in pairs(P) do local r = body(plr) if r then table.insert(players, r.Position) end end
+	if #players == 0 then return end
+	local h = D.hour(W:GetServerTimeNow()) local busy = (h < 5 or h > 23) and 0.55 or (h > 6.5 and h < 9.5 or h > 16 and h < 19.5) and 1.2 or 1
+	for id, q in pairs(N) do if q.kind == "traffic" then local d = 1e9 for _, p in ipairs(players) do d = math.min(d, (p - q.pos).Magnitude) end if d > 820 then N[id] = nil n -= 1 end end end
+	for _ = 1, 3 do if n < math.min(38, (14 + 8 * #players) * busy) then
+		local who = players[rnd:NextInteger(1, #players)]
+		local ri = rnd:NextInteger(1, #ROUTES) if math.abs(who.X) < 420 and who.Z > 420 and rnd:NextNumber() < 0.45 then ri = rnd:NextInteger(5, 7) end
+		local R = ROUTES[ri] local s = rnd:NextInteger(1, #R.p) local at, ok = R.p[s], false
+		for try = 1, 14 do local d = (at - who).Magnitude if d > 230 and d < 620 then ok = true break end s = rnd:NextInteger(1, #R.p) at = R.p[s] end
+		if ok then for _, p in ipairs(players) do if (p - at).Magnitude < 220 then ok = false end end for _, q in pairs(N) do if (q.pos - at).Magnitude < 34 then ok = false end end end
+		if ok then n += 1 local town = ri >= 5 local q = numCar("traffic", C.TRAFFIC[rnd:NextInteger(1, #C.TRAFFIC)], { route = ri, s = s, cruise = town and rnd:NextNumber(26, 34) or rnd:NextNumber(40, 58), v = 24, paint = rnd:NextInteger(1, #C.PAINT) }) if C.LIST[q.key].taxi or q.key == "bus" then q.paint = 0 end ride(q, 0.01) q.look = (R.p[s % #R.p + 1] - at).Unit end
+	end end
+	-- cars that stand by the road
+	for i, k in ipairs(G.parks) do
+		local q = k.car
+		if q and not N[q.id] and not k.again then k.car, k.again = nil, now + 80 elseif not q and now > (k.again or 0) then
+			local free = nearCar(V(k[1], 26, k[2]), 16) == nil if k.again then for _, p in ipairs(players) do if (p - V(k[1], p.Y, k[2])).Magnitude < 140 then free = false end end end
+			if free then k.again = nil k.car = numCar("parked", k[4][rnd:NextInteger(1, #k[4])], { hp = 240, max = 240, paint = rnd:NextInteger(1, #C.PAINT), pos = V(k[1], floorAt(k[1], k[2]) + 2.4, k[2]) }) k.car.look = V(-math.sin(k[3]), 0, -math.cos(k[3])) if C.LIST[k.car.key].taxi or C.LIST[k.car.key].police then k.car.paint = 0 end end
+		end
+	end
 	if not truck and now > truckAt and next(P) then numCar("truck", "vault", { i = rnd:NextNumber(1, #LOOP), dir = 1, side = 8, cruise = 50, hp = 700, max = 700 }) all("say", "🚚 A cash truck is on County Road 9") end
 end
 local function police(now)
@@ -594,7 +636,7 @@ start = {
 		q.gates = {} local n = #LOOP
 		for k = 1, s.gates do local i = (s.from + (s.to - s.from) * k / s.gates) * n q.gates[k] = lane(i, 0) end
 		q.need, q.have, q.till, q.mark = s.gates, 0, s.time and clock() + s.time + 3 or nil, q.gates[1]
-		for id, o in pairs(N) do if o.kind == "traffic" and o.i % n > s.from * n - 8 and o.i % n < s.to * n + 8 then N[id] = nil end end -- a free road
+		for id, o in pairs(N) do if o.kind == "traffic" then local d, _, i = D.near(o.pos.X, o.pos.Z, 1) if d < 30 and i > s.from * n - 8 and i < s.to * n + 8 then N[id] = nil end end end -- a free road
 		tell(plr, "count") p.go = clock() + 3
 		if s.rivals then q.rivals = {} for k = 1, s.rivals do table.insert(q.rivals, numCar("racer", ({ "brawler", "kaido", "sable" })[k], { i = s.from * n - k * 1.6, stop = s.to * n, dir = 1, side = k % 2 == 0 and -8 or 8, cruise = s.speed + k * 5, q = plr, paint = k * 3 })) end end
 	end,
@@ -691,10 +733,10 @@ end
 function on.jack(plr, p, id) -- take a car out of traffic
 	local r, h = body(plr)
 	local n = N[id]
-	if not r or not n or n.kind ~= "traffic" or p.jail or p.role ~= "outlaw" or h.SeatPart or (n.pos - r.Position).Magnitude > 22 then return end
+	if not r or not n or n.dead or n.kind ~= "traffic" and n.kind ~= "parked" or p.jail or p.role ~= "outlaw" or h.SeatPart or (n.pos - r.Position).Magnitude > 22 then return end
 	N[id] = nil
 	local c = makeCar(n.key, C.PAINT[n.paint], n.pos.X, n.pos.Z, math.atan2(-n.look.X, -n.look.Z), "stolen", nil, n.pos.Y)
-	c.model.Drive:Sit(h) star(plr, 1) tell(plr, "say", "Stolen. Tess pays for cars like this")
+	c.model.Drive:Sit(h) if n.kind == "traffic" or n.key == "cruiser" then star(plr, 1) elseif rnd:NextNumber() < 0.35 then task.delay(4, function() if P[plr] then star(plr, 1) tell(plr, "say", "Somebody saw you take it") end end) end tell(plr, "say", "Stolen. Tess pays for cars like this")
 end
 ---------------------------------------------------------------- the phone: buying, codes, sides
 function on.buyGun(plr, p, i) local g = type(i) == "number" and D.GUNS[i] if g and not g.prize and not p.s.guns[i] and p.s.cash >= g.price then p.s.cash -= g.price p.s.guns[i] = true tell(plr, "bought", g.n) on.gun(plr, p, i) push(plr) end end
@@ -797,9 +839,9 @@ local function pack()
 	local buf = buffer.create(n * 13)
 	for i, f in ipairs(b) do local o = (i - 1) * 13 buffer.writeu16(buf, o, f.id) buffer.writeu8(buf, o + 2, table.find(D.KIND, f.k)) buffer.writei16(buf, o + 3, math.round(f.pos.X * 10)) buffer.writei16(buf, o + 5, math.round(f.pos.Y * 10)) buffer.writei16(buf, o + 7, math.round(f.pos.Z * 10)) buffer.writei16(buf, o + 9, math.round((f.a % 6.2832) * 1000)) buffer.writeu8(buf, o + 11, math.clamp(math.ceil(f.hp / f.max * 100), 0, 100)) buffer.writeu8(buf, o + 12, f.go and 1 or 0) end
 	local c, m = {}, 0
-	for _, q in pairs(N) do m += 1 c[m] = q if m >= 45 then break end end
+	for _, q in pairs(N) do m += 1 c[m] = q if m >= 90 then break end end
 	local cb = buffer.create(m * 17)
-	for i, q in ipairs(c) do local o = (i - 1) * 17 buffer.writeu16(cb, o, q.id) buffer.writeu8(cb, o + 2, KI[q.key]) buffer.writeu8(cb, o + 3, q.paint) buffer.writei16(cb, o + 4, math.round(q.pos.X * 10)) buffer.writei16(cb, o + 6, math.round(q.pos.Y * 10)) buffer.writei16(cb, o + 8, math.round(q.pos.Z * 10)) buffer.writei16(cb, o + 10, math.round(math.atan2(-q.look.X, -q.look.Z) * 1000)) buffer.writei16(cb, o + 12, math.round(q.v * 10)) buffer.writeu8(cb, o + 14, q.kind == "traffic" and 1 or q.kind == "cop" and 2 or q.kind == "truck" and 3 or q.kind == "runner" and 4 or q.kind == "air" and 6 or 5) buffer.writeu8(cb, o + 15, q.dead and 0 or q.hp and math.clamp(math.ceil(q.hp / q.max * 100), 1, 100) or 100) buffer.writeu8(cb, o + 16, q.out and 1 or 0) end
+	for i, q in ipairs(c) do local o = (i - 1) * 17 buffer.writeu16(cb, o, q.id) buffer.writeu8(cb, o + 2, KI[q.key]) buffer.writeu8(cb, o + 3, q.paint) buffer.writei16(cb, o + 4, math.round(q.pos.X * 10)) buffer.writei16(cb, o + 6, math.round(q.pos.Y * 10)) buffer.writei16(cb, o + 8, math.round(q.pos.Z * 10)) buffer.writei16(cb, o + 10, math.round(math.atan2(-q.look.X, -q.look.Z) * 1000)) buffer.writei16(cb, o + 12, math.round(q.v * 10)) buffer.writeu8(cb, o + 14, q.kind == "traffic" and 1 or q.kind == "cop" and 2 or q.kind == "truck" and 3 or q.kind == "runner" and 4 or q.kind == "air" and 6 or q.kind == "parked" and 7 or 5) buffer.writeu8(cb, o + 15, q.dead and 0 or q.hp and math.clamp(math.ceil(q.hp / q.max * 100), 1, 100) or 100) buffer.writeu8(cb, o + 16, q.out and 1 or 0) end
 	return buf, cb
 end
 Run.Heartbeat:Connect(function(dt)
@@ -818,7 +860,7 @@ Run.Heartbeat:Connect(function(dt)
 	K.tickHeists(now, s)
 	for _, f in pairs(F) do think(f, s, now) end
 	for id, n in pairs(N) do
-		if n.kind == "traffic" then traffic(n, s, now) elseif n.kind == "air" then flier(n, s, now) elseif n.dead and not n.high then n.v = 0 elseif n.kind == "cop" then chaser(n, s, now) else runner(n, s, now) end
+		if n.kind == "traffic" then traffic(n, s, now) elseif n.kind == "parked" then n.v = 0 elseif n.kind == "air" then flier(n, s, now) elseif n.dead and not n.high then n.v = 0 elseif n.kind == "cop" then chaser(n, s, now) else runner(n, s, now) end
 		if n.goneAt and now >= n.goneAt then if n.out then away(n.out) end if n.kind == "truck" then truckAt = now + 240 end N[id] = nil end
 	end
 	for plr, p in pairs(P) do

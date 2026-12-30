@@ -30,7 +30,7 @@ function M.words(part, face, text, c, font)
 	return t
 end
 function M.light(parent, at, c, range, bright)
-	local p = M.part(parent, CFrame.new(at), Vector3.new(0.4, 0.4, 0.4), c, "s", nil, false) p.Transparency = 1
+	local p = M.part(parent, CFrame.new(at), Vector3.new(0.4, 0.4, 0.4), c, "s", nil, false) p.Transparency, p.Name = 1, "Glow"
 	local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness, l.Parent = M.hex(c), range, bright, p
 	return l
 end

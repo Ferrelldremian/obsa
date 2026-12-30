@@ -32,7 +32,7 @@ return function(K)
 	spot("power", G.powerAt.Position, "Cut the power", "⚡", 2, function(p) return K.out(p) and not p.q and clock() > powerAt end, function(plr) K.dark(plr) end, { r = 10, crack = 2, slip = function(plr) star(plr, 1) end })
 	---------------------------------------------------------------- empty houses
 	local houses = {}
-	local function hour() return (W:GetServerTimeNow() / 50 + 15.5) % 24 end
+	local function hour() return D.hour(W:GetServerTimeNow()) end
 	for i, cf in ipairs(G.homes) do
 		spot("house" .. i, cf.Position + V(0, 2, 0), "Search the house", "🏠", 2.6, function(p) return K.out(p) and not p.q and clock() > (houses[i] or 0) end, function(plr)
 			houses[i] = clock() + 260
