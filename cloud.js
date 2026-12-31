@@ -54,10 +54,16 @@ const Cloud = {
       }
       this.listen();
     }
-    this.renderAuthUI();
+    this.renderAuthUI(); this.countFollows();
     await this.loadFeed(true);
     renderMe(); buildStories(); refresh(); renderInbox();
     if ((typeof Live !== "undefined")) Live.sync(); if (typeof CC !== "undefined") CC.reset().then(() => typeof Flex !== "undefined" && Flex.scan());
+  },
+
+  // real follower numbers for your own profile
+  async countFollows() {
+    this.follows = [0, 0]; if (!this.user) return; const uid = this.user.id, n = k => this.sb.from("follows").select("*", { count: "exact", head: true }).eq(k, uid).eq("status", "accepted");
+    try { const [a, b] = await Promise.all([n("followee"), n("follower")]); if (this.user && this.user.id === uid) { this.follows = [a.count || 0, b.count || 0]; refresh(); } } catch (e) {}
   },
 
   // ---------- media URLs (private bucket → short-lived signed links) ----------
@@ -396,13 +402,14 @@ const Cloud = {
     const { data: posts } = await this.sb.from("posts").select("id, media_path, media_type, caption, created_at, hidden, user_id, author:profiles!posts_user_id_fkey(id, username, name, avatar_path, is_admin), likes(count), comments(count)")
       .eq("user_id", uid).order("created_at", { ascending: false }).limit(60);
     const canSee = !prof.is_private || fs.out === "accepted" || (this.me && this.me.is_admin);
+    if (prof.is_admin) dxUser = { id: uid, username: prof.username, name: prof.name || "", pic };
     let v = $("#uprof");
     if (!v) { v = document.createElement("section"); v.id = "uprof"; v.className = "view"; $("#botprof").after(v); }
     const btn = fs.out === "accepted" ? ["Following", ""] : fs.out === "pending" ? ["Requested", ""] : [fs.inn === "accepted" ? "Follow back" : "Follow", "primary"];
     v.innerHTML = `<div class="chathd plain"><button class="backbtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>${prof.is_private ? '<svg class="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' : ""}<b class="ttl">${esc(prof.username)}</b>${prof.is_admin ? VERIFIED : ""}<button class="right" id="upDots" aria-label="More">⋯</button></div>
       <div class="phead"><div class="ptop"><div class="pav">${userAv({ pic, username: prof.username, name: prof.name })}</div><div class="pright"><b class="pname">${esc(prof.name || prof.username)}</b>
-      <div class="stats"><div><b>${(posts || []).length}</b>posts</div><div><b>${followers || 0}</b>followers</div><div><b>${following || 0}</b>following</div></div></div></div>
-      <div class="bio">${esc(prof.bio || "").replace(/\n/g, "<br>")}</div>
+      <div class="stats"><div><b>${(posts || []).length + (prof.is_admin ? REELS.length + PHOTOS.length + YT.length : 0)}</b>posts</div><div><b>${followers || 0}</b>followers</div><div><b>${following || 0}</b>following</div></div></div></div>
+      <div class="bio">${esc(prof.bio || "").replace(/\n/g, "<br>")}${prof.is_admin ? dxLinks() : ""}</div>
       <div class="pbtns"><button class="${btn[1]}" id="upFollow">${btn[0]}</button><button id="upMsg">Message</button></div></div>
       <div class="tabs"><button class="on" aria-label="Posts"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button></div>
       ${canSee ? `<div class="grid" id="upGrid"></div>` : `<div class="private"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>This account is private</b><span>Follow this account to see their photos and videos.</span></div>`}`;
@@ -424,7 +431,7 @@ const Cloud = {
       const objs = posts.map(p => this.toPost(p, urls, new Set()));
       objs.forEach(o => { if (!POSTS.has(o.id)) POSTS.set(o.id, o); });
       // the owner's profile also holds the DREX videos that used to be on the home feed
-      const extra = prof.is_admin ? [...REELS, ...YT] : [];
+      const extra = prof.is_admin ? [...REELS, ...PHOTOS, ...YT] : [];
       $("#upGrid").innerHTML = objs.map(o => `<button class="tile" data-id="${o.id}">${o.video ? `<video src="${o.src}#t=0.5" muted preload="metadata"></video><span class="kind">${I.reel}</span>` : `<img src="${o.src}" alt="" loading="lazy">`}</button>`).join("")
         + extra.map(r => `<button class="tile" data-id="${r.id}"><img src="${thumbOf(r)}" alt="" loading="lazy">${r.kind === "reel" ? `<span class="kind">${I.reel}</span>` : ""}</button>`).join("")
         || `<p class="none" style="grid-column:1/-1"><b>No posts yet</b></p>`;
