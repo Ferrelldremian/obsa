@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01T01:35",
+ "at": "2027-01-01T01:39",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -976,7 +976,7 @@
    "color": "#c9302a",
    "state": "public",
    "crew": "The DREX Code chat",
-   "at": "2027-01-01T01:35",
+   "at": "2027-01-01T01:39",
    "did": "New games: Ghost Signal, Safe Cracker, Knock Knock. Word Thief pages for friends, five blueprints",
    "next": "Hear from Drex how far Ghost Signal reaches on real phones",
    "you": "Open Ghost Signal and press Test this phone",
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2027-01-01T01:39",
+   "code",
+   "Safe Cracker: the dial no longer sits under the text"
+  ],
   [
    "2027-01-01T01:35",
    "code",
