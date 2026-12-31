@@ -1,5 +1,5 @@
 {
- "at": 1798642349805,
+ "at": 1798691849822,
  "accounts": [
   {
    "name": "vaultbreakersroblox",
@@ -451,22 +451,31 @@
      "hook": "10 seconds left, one more chest or run",
      "reel": true,
      "at": 1798616452000,
-     "views": 136,
+     "views": 145,
      "likes": 2,
-     "comments": 0,
+     "comments": 1,
      "url": "https://www.instagram.com/reel/DhkI1dLhdI-/"
     },
     {
      "hook": "I rated the floors, do you agree",
      "reel": true,
      "at": 1798638042000,
-     "views": 107,
+     "views": 117,
      "likes": 3,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhkx_pQithz/"
+    },
+    {
+     "hook": "our wizard only knows one spell",
+     "reel": true,
+     "at": 1798690356000,
+     "views": 0,
+     "likes": 0,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhmVxalh_pz/"
     }
    ],
-   "media": 51,
+   "media": 52,
    "daily": [
     {
      "d": "2026-11-26",
@@ -636,6 +645,11 @@
     {
      "d": "2026-12-29",
      "v": 644,
+     "l": 6
+    },
+    {
+     "d": "2026-12-30",
+     "v": 260,
      "l": 6
     }
    ]
@@ -1000,7 +1014,7 @@
      "hook": "how did that fit",
      "reel": true,
      "at": 1798519609000,
-     "views": 1754,
+     "views": 1760,
      "likes": 4,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhhQGYesgr5/"
@@ -1018,7 +1032,7 @@
      "hook": "290 through traffic",
      "reel": true,
      "at": 1798537654000,
-     "views": 1613,
+     "views": 1615,
      "likes": 2,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhhyhtQBYwB/"
@@ -1036,7 +1050,7 @@
      "hook": "black m4, zero patience",
      "reel": true,
      "at": 1798606000000,
-     "views": 1562,
+     "views": 1574,
      "likes": 3,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhj0394u8w3/"
@@ -1045,10 +1059,19 @@
      "hook": "tunnel run from inside",
      "reel": true,
      "at": 1798623980000,
-     "views": 153,
+     "views": 154,
      "likes": 0,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhkXK7SoScF/"
+    },
+    {
+     "hook": "count the cars I pass",
+     "reel": true,
+     "at": 1798681485000,
+     "views": 817,
+     "likes": 3,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhmE2lrttZy/"
     }
    ],
    "media": 51,
@@ -1222,6 +1245,11 @@
      "d": "2026-12-29",
      "v": 3226,
      "l": 5
+    },
+    {
+     "d": "2026-12-30",
+     "v": 941,
+     "l": 4
     }
    ]
   }
