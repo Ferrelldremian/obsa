@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T17:54",
+ "at": "2026-12-31T17:58",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -996,7 +996,7 @@
    "color": "#3730a3",
    "state": "public",
    "crew": "The IGCSE chat",
-   "at": "2026-12-31T17:54",
+   "at": "2026-12-31T17:58",
    "did": "The ExamForge classes for Physics, Math and Add Math are inside the IGCSE app now",
    "next": "Hear from Drex which topics are hard to read",
    "you": "Open IGCSE and look at the bottom of the first page",
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-31T17:58",
+   "igcse",
+   "Today has a second weather source for when the first one refuses"
+  ],
   [
    "2026-12-31T17:54",
    "igcse",
