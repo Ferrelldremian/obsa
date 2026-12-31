@@ -5,4 +5,4 @@ Gadgets to build, drawn as blueprints. An app of its own on the DREX phone (`blu
 - `sheet.js`: the drawing engine (three.js): lines that overshoot, dashed hidden edges, four views, hologram, thumbnails. `main.js`: the pages.
 - `code/*.py`: the real programs. **Run `python3 tools/blueprints/test.py` after every change**: it plays them on pretend hardware. Nothing was tried on real parts yet, and the app says so.
 - A new project needs: an entry in `B`, a model with the same id, and its pins must match the code.
-- Limits on purpose: the multitool reads a tag's number but can't copy or fake tags, and there's no jamming, no Wi-Fi attacks. Keep it that way. Own designs only, no copied product or logo.
+- Limits on purpose: the multitool reads a tag number but cannot copy or fake tags. The Wi-Fi and Bluetooth gadgets only listen. No jamming, no attacks. Keep it that way. Own designs only, no copied product or logo (the label "Like a Flipper Zero" is only a comparison).

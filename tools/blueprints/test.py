@@ -5,10 +5,11 @@ HERE = os.path.dirname(os.path.abspath(__file__)); CODE = os.path.join(HERE, "..
 class Stop(Exception): pass
 class W: pass          # the pretend world
 def world():
-    w = W(); w.us = 0; w.end = 60_000_000; w.pins = {}; w.out = []; w.screens = []; w.ir = None; w.sent = []; w.dist = lambda t: 50; w.pots = {}; w.tag = b"\x04\xa2\x19\x7f"; w.typed = []; w.spi = []; w.net = True; w.pixels = []; w.press = []; return w
+    w = W(); w.us = 0; w.end = 60_000_000; w.pins = {}; w.out = []; w.screens = []; w.ir = None; w.sent = []; w.dist = lambda t: 50; w.pots = {}; w.tag = b"\x04\xa2\x19\x7f"; w.typed = []; w.spi = []; w.net = True; w.pixels = []; w.press = []; w.radio = None; w.nets = None; w.adverts = []; w.ask = []; w.replies = []; w.gyro = lambda i: (0, 0, 0); return w
 w = world()
 def tick(us):
     w.us += us
+    while w.adverts and w.adverts[0][0] <= w.us and getattr(w, "hear", None): w.hear(5, w.adverts.pop(0)[1])
     if w.us > w.end: raise Stop
 def fakes():
     m = types.ModuleType("machine")
@@ -16,7 +17,10 @@ def fakes():
         IN, OUT, PULL_UP = 0, 1, 2
         def __init__(s, n, mode=0, pull=None, value=None): s.n = n; s.v = value or 0; s.pull = pull; s.mode = mode
         def value(s, v=None):
-            if v is not None: s.v = v; w.out.append((w.us, "pin", s.n, v)); return
+            if v is not None:
+                s.v = v; w.out.append((w.us, "pin", s.n, v))
+                if w.radio and s.n == 5: w.radio.first = True
+                return
             tick(4)
             if w.ir and s.n == w.ir[0]:
                 t = w.us - w.ir[1]
@@ -30,7 +34,7 @@ def fakes():
         def on(s): s.value(1)
         def off(s): s.value(0)
     class PWM:
-        def __init__(s, pin, freq=None): s.n = pin.n
+        def __init__(s, pin, freq=None, duty_u16=0): s.n = pin.n
         def freq(s, f): assert 7 < f < 40_000_000; w.out.append((w.us, "freq", s.n, f))
         def duty_u16(s, d): assert 0 <= d <= 65535 and isinstance(d, int), d; w.out.append((w.us, "duty", s.n, d))
         def duty_ns(s, d): assert 500_000 <= d <= 2_500_000 and isinstance(d, int), d; w.out.append((w.us, "ns", s.n, d))
@@ -54,7 +58,10 @@ def fakes():
             return (s.q.pop(0) + b"\0" * 40)[:n]
     class SPI:
         def __init__(s, *a, **k): pass
-        def write(s, b): w.spi.append(bytes(b))
+        def write(s, b):
+            w.spi.append(bytes(b))
+            if w.radio: w.radio.write(bytes(b))
+        def read(s, n): return w.radio.read(n)
     def pulse(pin, level, limit):
         d = w.dist(w.us, pin.n); tick(int(min(d * 58, limit))); return int(d * 58) if d * 58 < limit else -1
     m.Pin, m.PWM, m.ADC, m.I2C, m.SPI, m.time_pulse_us = Pin, PWM, ADC, I2C, SPI, pulse
@@ -75,13 +82,17 @@ def fakes():
         def vline(s, *v): s._i(*v)
         def show(s): tick(3000); w.screens.append((w.us, list(s.lines), s.dots))
     fb.FrameBuffer = FB; o = types.ModuleType("ssd1306"); o.SSD1306_I2C = lambda W, H, i: FB(None, W, H)
-    n = types.ModuleType("network"); n.STA_IF = 0
+    n = types.ModuleType("network"); n.STA_IF = 0; n.AP_IF = 1
     class WLAN:
         def __init__(s, i): s.c = False
         def active(s, v): pass
         def isconnected(s): return s.c
         def connect(s, a, b): s.c = w.net
-        def scan(s): tick(2_000_000); return [(b"Home", b"", 6, -48, 3, 0), (b"", b"", 11, -80, 3, 1), (b"Neighbour with a long name", b"", 1, -66, 3, 0)]
+        def config(s, **k): assert len(k["key"]) >= 8 and k["security"] == 3
+        def scan(s):
+            tick(2_000_000)
+            if w.nets: return w.nets(w.us)
+            return [(b"Home", b"", 6, -48, 3, 0), (b"", b"", 11, -80, 3, 1), (b"Neighbour with a long name", b"", 1, -66, 3, 0)]
     n.WLAN = WLAN
     e = types.ModuleType("esp32")
     class RMT:
@@ -114,13 +125,56 @@ def fakes():
             if s.i > 18: raise Stop
             e = Ev(); e.key_number = (s.i - 1) // 2; e.pressed = s.i % 2 == 1; return e
     k.Keys = Keys; mods = {"machine": m, "time": t, "framebuf": fb, "ssd1306": o, "network": n, "esp32": e, "neopixel": np, "requests": r, "board": b, "keypad": k, "usb_hid": u}
+    bt = types.ModuleType("bluetooth")
+    class BLE:
+        def active(s, v): pass
+        def irq(s, f): s.f = f; w.hear = f
+        def gap_scan(s, a, b, c): assert c <= b
+    bt.BLE = BLE; cr = types.ModuleType("cryptolib")
+    class aes:
+        def __init__(s, key, mode, iv):
+            from cryptography.hazmat.primitives.ciphers import Cipher, algorithms as A, modes as M
+            assert mode == 2 and len(key) == 16 and len(iv) == 16; s.c = Cipher(A.AES(key), M.CBC(iv))
+        def encrypt(s, d): assert len(d) % 16 == 0; return s.c.encryptor().update(d)
+        def decrypt(s, d): return s.c.decryptor().update(d)
+    cr.aes = aes; so = types.ModuleType("socket"); so.SOL_SOCKET = so.SO_REUSEADDR = 1
+    class Sock:
+        def __init__(s, q=None): s.q = q
+        def setsockopt(s, *a): pass
+        def bind(s, a): pass
+        def listen(s, n): pass
+        def settimeout(s, t): pass
+        def accept(s):
+            tick(50_000)
+            if w.ask: return Sock(list(w.ask.pop(0))), None
+            raise OSError(110)
+        def recv(s, n): return s.q.pop(0) if s.q else b""
+        def sendall(s, b): w.replies.append(b)
+        def close(s): pass
+    so.socket = Sock
+    dio = types.ModuleType("digitalio"); dio.Pull = types.SimpleNamespace(UP=1)
+    class DIO:
+        def __init__(s, pin): s.p = Pin(pin, 0, 2)
+        def switch_to_input(s, pull): assert pull == 1
+        value = property(lambda s: bool(s.p.value()))
+    dio.DigitalInOut = DIO; bio = types.ModuleType("busio"); bio.I2C = lambda scl, sda: (scl, sda); mpu = types.ModuleType("adafruit_mpu6050")
+    class MPU:
+        def __init__(s, i): assert i == (5, 4)
+        gyro = property(lambda s: w.gyro(w.us))
+    mpu.MPU6050 = MPU
+    class Mouse:
+        LEFT_BUTTON, RIGHT_BUTTON = 1, 2
+        def __init__(s, d): pass
+        def move(s, x, y): assert isinstance(x, int) and abs(x) < 128 and abs(y) < 128; w.typed.append(("move", x, y))
+        def press(s, b): w.typed.append(("press", b))
+        def release(s, b): w.typed.append(("release", b))
+    mods.update({"bluetooth": bt, "cryptolib": cr, "socket": so, "digitalio": dio, "busio": bio, "adafruit_mpu6050": mpu})
     class KC: CONTROL, ALT, C, V, Z, S, F, TAB = "ctrl alt c v z s f tab".split()
-    for name, attr, val in (("adafruit_hid", None, None), ("adafruit_hid.keyboard", "Keyboard", lambda d: types.SimpleNamespace(send=lambda *a: w.typed.append(a))), ("adafruit_hid.keyboard_layout_us", "KeyboardLayoutUS", lambda kb: types.SimpleNamespace(write=w.typed.append)), ("adafruit_hid.keycode", "Keycode", KC)):
+    for name, attr, val in (("adafruit_hid", None, None), ("adafruit_hid.keyboard", "Keyboard", lambda d: types.SimpleNamespace(send=lambda *a: w.typed.append(a))), ("adafruit_hid.keyboard_layout_us", "KeyboardLayoutUS", lambda kb: types.SimpleNamespace(write=w.typed.append)), ("adafruit_hid.keycode", "Keycode", KC), ("adafruit_hid.mouse", "Mouse", Mouse)):
         x = types.ModuleType(name); attr and setattr(x, attr, val); mods[name] = x
     return mods
 def run(name, setup):
-    global w; w = world(); setup(w); mods = fakes(); old = {k: sys.modules.get(k) for k in mods}; sys.modules.update(mods); here = os.getcwd(); os.chdir(tempfile.mkdtemp())
-    if setup.__name__ == "again": json.dump([[9000, 4500] * 8, None, None, None], open("remote.json", "w"))
+    global w; w = world(); here = os.getcwd(); os.chdir(tempfile.mkdtemp()); setup(w); mods = fakes(); old = {k: sys.modules.get(k) for k in mods}; sys.modules.update(mods)
     try: exec(compile(open(CODE + name + ".py").read(), name, "exec"), {"__name__": "__main__"})
     except Stop: pass
     finally:
@@ -137,7 +191,7 @@ seen = lambda w, s: any(s in l for _, ls, _ in w.screens for l in ls)
 NEC = [9000, 4500] + [560, 560, 560, 1690] * 16 + [560]
 def learn(w): w.press = presses([OK, OK, DOWN, OK]); w.ir = (4, 4_000_000, NEC); w.end = 9_000_000
 r = run("pocket", learn); check("multitool learns a remote", seen(r, "Learned") and seen(r, "Slot 1 ready"))
-def again(w): w.press = presses([OK, OK, OK]); w.end = 6_000_000
+def again(w): open("remote.json", "w").write(json.dumps([[9000, 4500] * 8, None, None, None])); w.press = presses([OK, OK, OK]); w.end = 6_000_000
 r = run("pocket", again); check("multitool sends it again", len(r.sent) == 1 and r.sent[0][0] == 9000)
 def tag(w): w.press = presses([DOWN, OK]); w.end = 5_000_000
 r = run("pocket", tag); check("multitool reads a tag number", seen(r, "04 A2 19 7F"), r.screens[-1])
@@ -161,4 +215,40 @@ r = run("synth", air); f = [v for t, k, p, v in r.out if k == "freq"]; check("sy
 r = run("counter", lambda w: setattr(w, "end", 200_000_000)); check("counter writes to the blocks", len(r.spi) > 1000 and all(len(x) == 2 and x[0] < 16 for x in r.spi))
 def off(w): w.net = False; w.end = 90_000_000
 r = run("counter", off); check("counter survives without Wi-Fi", len(r.spi) > 100)
+HOME = lambda t: [(b"Home", b"\1\2", 6, -48, 3, 0), (b"Cafe", b"\7\7", 1, -60, 3, 0)] + ([(b"Home", b"\6\6", 6, -30, 0, 0)] if 20e6 < t < 30e6 else [(b"Home", b"\5\5", 6, -30, 3, 0)] if t > 40e6 else [])
+def dog(w): w.nets = HOME; w.press = [(26, 1_500_000, 2_500_000)]; w.end = 60_000_000
+r = run("watchdog", dog); first = lambda s: next((t for t, l, _ in r.screens if l and l[0] == s), 0); check("Wi-Fi detector learns, then catches the copy", first("Learned") and first("ALL GOOD") < 20e6 < first("!! FAKE") < 32e6 and first("!! new box") > 40e6 and any(k == "duty" and v for _, k, _, v in r.out), (first("ALL GOOD"), first("!! FAKE"), first("!! new box")))
+def tags(w): w.adverts = [(i * 200_000 + 5, (0, b"AAAAAA", 0, -90 + min(50, i), b"\x1e\xff\x4c\x00\x12\x19" + b"\0" * 25)) for i in range(120)] + [(i * 200_000 + 9, (0, b"BBBBBB", 0, -60, b"\2\1\6\4\x09abc")) for i in range(120)]; w.adverts.sort(key=lambda a: a[0]); w.end = 70_000_000
+r = run("tracker", tags); near = [int(l[1].split()[0]) for _, l, _ in r.screens if l[0].startswith("Apple tag")]; check("tracker finder: tag comes closer, then is gone", near and near[0] < -80 and near[-1] > -50 and r.screens[-1][1][0] == "NO TAGS", (near[:1], near[-1:], r.screens[-1]))
+class Radio:                                               # a pretend SX1278
+    def __init__(s): s.r = {0x42: 0x12, 0x12: 0, 0x13: 0, 0x10: 0, 1: 9}; s.fifo = b""; s.first = True; s.sent = []; s.at = 0; s.inbox = []
+    def write(s, b):
+        assert s.first; s.first = False; s.at = b[0] & 127
+        if b[0] & 128:
+            if s.at == 0: s.fifo = b[1:]
+            else:
+                for i, v in enumerate(b[1:]): s.set(s.at + i, v)
+    def set(s, r, v):
+        if r == 0x12: s.r[r] &= ~v
+        else: s.r[r] = v
+        if r == 1 and v == 0x8b: assert s.r[0x22] == len(s.fifo) <= 255; s.sent.append(s.fifo); s.r[0x12] |= 8
+        if r == 1: assert v & 0x88 == 0x88
+    def read(s, n):
+        if s.at == 0x12 and s.r[1] == 0x8d and s.inbox and not s.r[0x12]: m = s.inbox.pop(0); s.fifo = m; s.r[0x13] = len(m); s.r[0x12] = 0x50
+        return s.fifo[:n] if s.at == 0 else bytes(s.r.get(s.at + i, 0) for i in range(n))
+post = lambda t: [b"POST /send HTTP/1.1\r\nContent-Length: %d\r\n\r\n" % len(t.encode()), t.encode()[:3], t.encode()[3:]]
+def chat(w): w.radio = Radio(); w.ask = [[b"GET / HTTP/1.1\r\n\r\n"], post("Hello <b>there</b>"), post("\U0001f600" * 150), [b"GET /log HTTP/1.1\r\n\r\n"]]; w.end = 6_000_000
+r = run("messenger", chat); air = r.radio.sent; f = 433_500_000; frf = (r.radio.r[6] << 16 | r.radio.r[7] << 8 | r.radio.r[8]) * 32e6 / 2 ** 19
+check("messenger: page, sending, long emoji", len(air) == 2 and b"Hello" not in air[0] and max(map(len, air)) <= 255 and abs(frf - f) < 100 and b"<!DOCTYPE" in r.replies[0] and json.loads(r.replies[-1].split(b"\r\n\r\n")[1])[1] == "Alpha: Hello <b>there</b>", ([len(a) for a in air], frf))
+def hear(w): w.radio = Radio(); w.radio.inbox = [air[0], air[0][:-1] + b"x", b"noise", air[0][:40]]; w.end = 6_000_000
+r = run("messenger", hear); check("messenger: the other one reads it, and refuses a changed one", seen(r, "Hello <b>there</") and sum(l[0] == "Alpha" for _, l, _ in r.screens) == 1)
+def dead(w): w.radio = Radio(); w.radio.r[0x42] = 0; w.end = 1_000_000
+r = run("messenger", dead); check("messenger says when the radio is missing", seen(r, "not found"))
+def wave(w): w.gyro = lambda t: (.05, .3, .02) if t < 2_000_000 else (.05, .3, 1.02) if t < 4_000_000 else (.05, .3, .02); w.press = [(12, 1_900_000, 9_000_000), (10, 5_000_000, 5_200_000)]; w.end = 8_000_000
+r = run("mouse", wave); mv = [x for x in r.typed if x[0] == "move"]; check("air mouse moves, clicks and doesn't drift", 1500 < -sum(m[1] for m in mv) < 3500 and abs(sum(m[2] for m in mv)) <= 1 and r.typed[-2:] == [("press", 1), ("release", 1)], (sum(m[1] for m in mv), sum(m[2] for m in mv), r.typed[-2:]))
+def box(w): w.press = [(26, 0, 3_000_000)]; w.end = 12_000_000
+r = run("lock", box); pos = [v for _, k, _, v in r.out if k == "ns"]; check("box learns a tag, then shuts and opens with it", pos[:3] == [1_550_000, 700_000, 1_550_000], pos)
+def thief(w): w.end = 60_000_000; w.tag = b"\1\2\3\4"
+def locked(w): thief(w); open("tags.json", "w").write('["04a2197f"]')
+r = run("lock", locked); pos = [v for _, k, _, v in r.out if k == "ns"]; check("box stays shut for a strange tag", pos == [700_000], pos)
 print(fails, "fails"); sys.exit(bool(fails))

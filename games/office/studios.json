@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T17:16",
+ "at": "2026-12-31T17:30",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -976,10 +976,10 @@
    "color": "#c9302a",
    "state": "public",
    "crew": "The DREX Code chat",
-   "at": "2026-12-31T17:16",
-   "did": "Blueprints is a new app with ten real gadgets to build, their code included",
+   "at": "2026-12-31T17:30",
+   "did": "Blueprints has 16 gadgets now, six of them new hacker ones",
    "next": "Hear from Drex which gadget he wants to build first",
-   "you": "Open Blueprints and pull one apart",
+   "you": "Open Blueprints, the Flipper-style multitool is the first card",
    "url": "https://ferrelldremian.github.io/obsa/games/code.html",
    "pics": [
     "../games/covers/code.webp"
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-31T17:30",
+   "code",
+   "Blueprints: the Flipper-style multitool is on top, and six new hacker gadgets"
+  ],
   [
    "2026-12-31T17:16",
    "code",
