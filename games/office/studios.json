@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T01:11",
+ "at": "2026-12-31T16:56",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -996,10 +996,10 @@
    "color": "#3730a3",
    "state": "public",
    "crew": "The IGCSE chat",
-   "at": "2026-12-30T19:27",
-   "did": "Remember (v189): 1,315 must-know lines for all 70 topics. The app asks them, and brings each one back just before you'd forget it. Also Empty your head, Listen, covered notes and Won't stick.",
-   "next": "Let a teacher check the lists.",
-   "you": "Fill in your exam dates, then press Remember once a day.",
+   "at": "2026-12-31T16:56",
+   "did": "DrexNet has all 70 topics as pages to read, with a button that opens the topic here",
+   "next": "Hear from Drex which topics are hard to read",
+   "you": "Read one topic in DrexNet and press Test me",
    "url": "https://ferrelldremian.github.io/obsa/games/igcse.html",
    "pics": [
     "../games/covers/igcse.webp"
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-31T16:56",
+   "igcse",
+   "DrexNet is now for reading: 12 tech articles and all IGCSE notes, no more repeated games"
+  ],
   [
    "2026-12-31T01:11",
    "compass",

@@ -878,25 +878,12 @@ function buildMosaic() {
   const out = [...CLOUD.filter(x => !x.hidden), ...UPLOADS].sort((a, b) => b.t - a.t).map((p, i) => [p, p.video && i % 5 === 0]);   // people's posts, newest first
   $("#mosaic").innerHTML = out.map(([p, t]) => tileHTML(p, t)).join("");
   Cloud.exploreSig = CLOUD.length + UPLOADS.length;
-  buildGames();
   $$("#mosaic .tile").forEach(t => t.addEventListener("click", () => openPostAnywhere(postById(t.dataset.id))));
-}
-// games and DrexNet, pinned at the top of Explore
-const GAMES = [
-  { t:"Pure Deception", s:"Werewolf · vs the characters", img:"cards/werewolf-6.webp", go:() => openWerewolf(), k:() => { const s = load("ww-stats", null); return s && s.played ? `${s.won}/${s.played} won` : "New"; } },
-  { t:"Gap Runner", s:"Weave through traffic", img:"icons/gap.svg", go:() => openGame(), k:() => { const b = +(localStorage.getItem("gap-best") || 0); return b ? `Best ${short(b)}` : "Play"; } },
-  { t:"DrexNet", s:"News and sites from Cove City", img:"icons/icon-192.png", go:() => location.href = "web/", k:() => "Browse" },
-];
-function buildGames() {
-  let row = $("#games");
-  if (!row) { $("#explore .sbar").insertAdjacentHTML("afterend", `<div class="games" id="games"></div>`); row = $("#games"); }
-  row.innerHTML = GAMES.map((g, i) => `<button class="game" data-i="${i}"><span class="gimg" style="background-image:url(${g.img})"></span><span class="gtx"><b>${esc(g.t)}</b><small>${esc(g.s)}</small></span><span class="gk">${esc(g.k())}</span></button>`).join("");
-  $$("#games .game").forEach(b => b.addEventListener("click", () => GAMES[+b.dataset.i].go()));
 }
 function search(q) {
   q = q.trim().toLowerCase();
   const box = $("#xresults");
-  $("#mosaic").hidden = !!q; const gr = $("#games"); if (gr) gr.hidden = !!q;
+  $("#mosaic").hidden = !!q;
   if (!q) { box.innerHTML = ""; return; }
   const accts = [{ h:state.me.handle, n:state.me.name, sub:"You", me:true }, ...IG_BOTS.map(b => ({ h:b.h, n:b.n, sub:`${b.roleName} · bot` }))]
     .filter(a => (a.h + " " + a.n + " " + a.sub).toLowerCase().includes(q));
@@ -963,9 +950,6 @@ $("#menuBtn").addEventListener("click", () => openMenu([
   ["Saved", "", () => { tab = "saved"; $$("#profile .tabs button[data-tab]").forEach(x => x.classList.toggle("on", x.dataset.tab === "saved")); buildGrid(); }],
   ["Your activity", "", () => show("activity")],
   ["Messages", "", () => show("inbox")],
-  ["DrexNet (the DREX web)", "", () => location.href = "web/"],
-  ["Play Gap Runner 🏁", "", openGame],
-  ["Play Werewolf", "", openWerewolf],
   ["Share DREX on WhatsApp", "", () => shareWA()],
   ...(installed() ? [] : [["Install the app", "", () => $("#installBtn").click()]]),
   ...(Cloud.user ? [...(Cloud.me && Cloud.me.is_admin ? [["Admin: reports", "", () => Cloud.openReports()]] : []), ["Log out @" + (Cloud.me ? Cloud.me.username : ""), "red", () => Cloud.logout()]]
@@ -1181,7 +1165,7 @@ function show(view) {
   if (view === "activity") buildActivity();
   if (view === "inbox") { chatWith = null; renderInbox(); if (Cloud.user) Cloud.loadThreads().then(() => { renderInbox(); }); }
   if (view === "home") Cloud.loadFeed && Cloud.sb && Cloud.loadFeed();
-  if (view === "explore" && (!$("#games") || Cloud.exploreSig !== CLOUD.length + UPLOADS.length)) buildMosaic();
+  if (view === "explore" && (Cloud.exploreSig !== CLOUD.length + UPLOADS.length)) buildMosaic();
   if (view !== "chat") chatWith = null;
   closeComments(); if (isOpen("pv")) closePostView(); resume();
 }

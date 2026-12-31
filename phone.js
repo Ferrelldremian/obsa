@@ -329,7 +329,7 @@ const Phone = (() => {
   }
   // Werewolf M: everything for the Werewolf cards in one app. Forge on the left, Werewolf X and Customize in the middle, Black Market on the right.
   function wolfM(start = "wolfx.html") {
-    const tabs = [["web/forge.html", "Forge", "🔨"], ["games/cases.html", "Cases", "📦"], ["games/custom.html", "Customize", "🎨"], ["wolfx.html", "Werewolf X", "🐺"], ["werewolf.html", "Classic", "🌕"], ["https://obsa.wuaze.com/werewolf/", "Online", "🌐"], ["web/black-market.html", "Black Market", "🕶️"]];
+    const tabs = [["web/forge.html", "Forge", "🔨"], ["games/cases.html", "Cases", "📦"], ["games/custom.html", "Customize", "🎨"], ["wolfx.html", "Werewolf X", "🐺"], ["werewolf.html", "Classic", "🌕"], ["https://obsa.wuaze.com/werewolf/", "Online", "🌐"], ["web/black-market.html", "Black Market", "🕶️"], ["web/pelt-market.html", "Market", "🏷️"], ["web/trade-post.html", "Trade", "🤝"], ["games/flip.html", "Card Flip", "🃏"]];
     const s = screen("Werewolf", `<div class="wmbar">${tabs.map(([src, n, e]) => `<button data-src="${src}" class="${src === start ? "on" : ""}"><i>${e}</i>${n}</button>`).join("")}</div><iframe src="${start}" title="Werewolf" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame wm");
     s.querySelectorAll(".wmbar button").forEach(b => b.onclick = () => {
       if (b.classList.contains("on")) return; beep && beep(520);
@@ -1599,7 +1599,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 194;
+  const APP_V = 195;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1769,7 +1769,7 @@ const Phone = (() => {
       return APPS.filter(a => !no.includes(a.id)).map(a => ({ g: "Apps", n: a.name, c: a.c, src: own[a.id] || "./?pane=" + a.id }))
         .concat(APPS.filter(a => ["physics", "math", "addmath"].includes(a.id)).map(a => ({ g: "School", n: a.name, c: a.c, src: { physics: "https://examforge.uk/join/7CC0AC8C", math: "https://examforge.uk/join/21CC748D", addmath: "https://examforge.uk/join/D611821C" }[a.id] })))
         .concat(g(GAMES, "Solo games"), [{ g: "Solo games", n: "Gap Runner", c: "#ffa53a", src: "game.html" }], g(CARDS, "Card games"), g(GROUP.filter(x => x.id !== "placemap").concat(DUOS), "With friends"), g(CASINO, "Casino, pretend CC"), g(OG, "OG games"),
-          [["Black Market", "web/black-market.html"], ["Forge", "web/forge.html"], ["Cases", "games/cases.html"], ["Customize", "games/custom.html"]].map(x => ({ g: "Werewolf cards", n: x[0], c: "#ef4444", src: x[1] })));
+          [["Black Market", "web/black-market.html"], ["Forge", "web/forge.html"], ["Pelt Market", "web/pelt-market.html"], ["Trade Post", "web/trade-post.html"], ["Cases", "games/cases.html"], ["Customize", "games/custom.html"]].map(x => ({ g: "Werewolf cards", n: x[0], c: "#ef4444", src: x[1] })));
     },
   });
   // inside a Split Screen window: go straight to the one app this window is for
