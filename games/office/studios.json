@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01T02:12",
+ "at": "2027-01-01T02:44",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -976,10 +976,10 @@
    "color": "#c9302a",
    "state": "public",
    "crew": "The DREX Code chat",
-   "at": "2027-01-01T02:12",
-   "did": "New games: Two Phones One Monster, Lie Detector, Magnet Hunt",
-   "next": "Hear from Drex if his phone sees a heartbeat and smells a magnet",
-   "you": "Open Lie Detector and put a finger on the camera",
+   "at": "2027-01-01T02:44",
+   "did": "New game: Table Moles, the phone hears where you knock",
+   "next": "Hear from Drex how many of 16 knocks it gets right on his table",
+   "you": "Open Table Moles and teach it your table",
    "url": "https://ferrelldremian.github.io/obsa/games/code.html",
    "pics": [
     "../games/covers/code.webp"
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2027-01-01T02:44",
+   "code",
+   "Table Moles: your phone learns the table and hears where you knock. Dead buttons fixed in Knock Knock and the monster practice"
+  ],
   [
    "2027-01-01T02:12",
    "code",

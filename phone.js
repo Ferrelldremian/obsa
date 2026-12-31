@@ -1264,6 +1264,7 @@ const Phone = (() => {
   // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
+    { id: "tablemoles", name: "Table Moles", c: "#3fcf92", d: "Your phone learns your table and hears where you knock. Hit the moles, not the hedgehog, or sneak up on a cat", at: "2027-01-01", k: "knock table distance close far perfect hot cold treasure hidden sensor microphone party", s: b => b + (b === 1 ? " MOLE" : " MOLES") },
     { id: "lie", name: "Lie Detector", c: "#c99a00", d: "Put a finger on the camera. It sees your heartbeat, and your friends ask the questions", at: "2027-01-01", k: "heart pulse beat camera finger truth questions party hot seat calm scare hidden sensor", s: b => b + "% CALM" },
     { id: "maghunt", name: "Magnet Hunt", c: "#e5343b", d: "Your phone can feel magnets. Hide one and hunt it, or do a trick with three cups", at: "2027-01-01", k: "compass metal detector magic trick cups hide seek party hidden sensor", s: b => b + " IN A ROW" },
     { id: "safe", name: "Safe Cracker", c: "#1d5c4a", d: "Your whole phone is the dial. Turn it, feel for the deep click, and don't let the guard hear you", at: "2027-01-01", k: "vibration vibrate sensor turn gyroscope heist lock dial thief feel hidden", s: b => "SAFE " + b },
@@ -1402,16 +1403,16 @@ const Phone = (() => {
   const recent = n => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-recent") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (n) { l = [n, ...l.filter(x => x !== n)].slice(0, 8); try { localStorage.setItem("drex-recent", JSON.stringify(l)); } catch (e) {} } return l; };
   // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
   const SHELVES = [
-    ["Best of DREX", "twomonster lie signal maghunt safe knock wordthief nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
+    ["Best of DREX", "tablemoles twomonster lie signal maghunt safe knock wordthief nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
     ["Party", "panic letgo spill brain oddword doodle", ""],
     ["Together", "twomonster lie signal poker mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
     ["Cars", "klu toytitan seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
     ["Adventure", "wordthief nightbus knock oneshot hates echo undo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
     ["Scan codes", "codecity hotcode scanhunt lastscan barcode", ""],
-    ["Camera and phone", "lie maghunt twomonster signal safe knock hates poker livewire blink other bodyball window trick hands go compass", ""],
+    ["Camera and phone", "tablemoles lie maghunt twomonster signal safe knock hates poker livewire blink other bodyball window trick hands go compass", ""],
     ["Quick", "wordthief toytitan oneshot undo plane replay crewofme zoom vault stack flappy blocks mines dig", ""],
     ["Make and listen", "code pads phonk capsule wrapped", ""],
-    ["In one room", "twomonster lie signal maghunt guess line table screen dice radio xray placemap chat", "group"],
+    ["In one room", "tablemoles twomonster lie signal maghunt guess line table screen dice radio xray placemap chat", "group"],
     ["2 players", "", "duos"], ["Cards", "", "cards"], ["Casino", "", "casino"], ["OG", "", "og"],
   ].map(([n, ids, def, best]) => ({ n, ids: ids.split(" ").filter(Boolean), def, best }));
   const pins = id => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-pins") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (id) { l = l.includes(id) ? l.filter(x => x !== id) : [id, ...l].slice(0, 9); try { localStorage.setItem("drex-pins", JSON.stringify(l)); } catch (e) {} } return l; };
@@ -1616,7 +1617,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 207;
+  const APP_V = 208;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
