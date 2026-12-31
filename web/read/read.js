@@ -61,9 +61,14 @@ function home() {
   news();
 }
 let N = null;
+const pull = async u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 7000); try { const r = await fetch(u, { signal: c.signal, credentials: "omit" }); if (!r.ok) throw Error(r.status); return await r.json(); } finally { clearTimeout(t); } };
+// two addresses of the same free service: the second one is asked only when the first can't be reached
+const viaSearch = async () => (await pull("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=20")).hits.sort((a, b) => b.points - a.points), HN = "https://hacker-news.firebaseio.com/v0/";
+const viaHN = async () => (await Promise.all((await pull(HN + 'topstories.json?orderBy="$key"&limitToFirst=14')).map(i => pull(HN + "item/" + i + ".json").catch(() => null)))).filter(Boolean);
 async function news() {
-  try { if (!N) { const c = new AbortController(); setTimeout(() => c.abort(), 8000); const r = await fetch("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=20", { signal: c.signal }); if (!r.ok) return; N = (await r.json()).hits.filter(h => /^https:\/\//.test(h.url || "")).sort((a, b) => b.points - a.points).slice(0, 8); } if (!N.length || !$("nl")) return;
-    $("nl").innerHTML = N.map(h => `<a class="nw" href="${esc(h.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(h.title)}</b><small>${esc(new URL(h.url).hostname.replace(/^www\./, ""))}</small></a>`).join(""); $("news").hidden = false; } catch (e) {}
+  if (!N) for (const f of [viaSearch, viaHN]) { try { const l = (await f()).filter(h => /^https:\/\//.test(h.url || "")).slice(0, 8); if (l.length) { N = l; break; } } catch (e) {} }
+  if (!$("nl")) return; $("news").hidden = false;
+  $("nl").innerHTML = N ? N.map(h => `<a class="nw" href="${esc(h.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(h.title)}</b><small>${esc(new URL(h.url).hostname.replace(/^www\./, ""))}</small></a>`).join("") : `<a class="nw" href="https://news.ycombinator.com/" target="_blank" rel="noopener noreferrer"><b>The list couldn't load here</b><small>Open Hacker News instead</small></a>`;
 }
 let grp = "All";
 function pub(p) {
