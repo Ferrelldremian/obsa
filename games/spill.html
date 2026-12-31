@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Don't Spill</title>
+<meta name="description" content="Your phone is a bowl of hot soup. Move with the music and don't spill it."><meta property="og:title" content="Don't Spill"><meta property="og:description" content="A party game for 2 to 11 people in one room, one phone each."><meta property="og:image" content="https://ferrelldremian.github.io/obsa/games/covers/spill.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@600;800;900&display=swap"><link rel="stylesheet" href="duo.css"><link rel="stylesheet" href="crowd/crowd.css">
+<style>:root{--bg:#ffd76b;--fg:#17324d;--ac:#17324d;--on:#fff;--soft:#17324d1c;--line:#17324d30;--veil:#17324db8;--paper:#fff;--ink:#17324d;--f:Nunito,system-ui,sans-serif;--h:"Titan One",Nunito,sans-serif;--r:18px}
+h1,h2{font-weight:400}h1{font-size:50px}body{transition:background .35s}body[data-m="0"]{background:#8fd9d1}body[data-m="1"]{background:#ffd76b}body[data-m="2"]{background:#ff8f6b}
+.low{justify-content:flex-end;padding-top:46vh}.mood{text-align:center}.mood b{display:block;font:400 62px/1 var(--h)}.mood span{font:800 19px/1.2 var(--f)}
+[data-ph=play]>.p0{flex:none!important}[data-ph=play]>.p1{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding-top:46vh}.job{text-align:center;font:400 27px/1.12 var(--h);padding:8px 0 12px}
+.bowls{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}.bowls>div{position:relative;overflow:hidden;min-width:74px;max-width:130px;padding:7px 10px;border-radius:10px;background:#ffffff8c;text-align:center}.bowls i{position:absolute;left:0;bottom:0;height:5px;width:var(--h);background:var(--d);transition:width .3s}.bowls b{position:relative;font:800 14px/1.2 var(--f);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style></head><body>
+<canvas id="c" class="full" hidden></canvas><div id="top" hidden><div id="tl"><i id="tb"></i></div><button id="lv">Menu</button></div><div id="stage" hidden></div><div id="menu"><div></div></div><div id="card" hidden><div></div></div>
+<script src="score.js"></script><script src="live.js"></script><script type="module" src="crowd/spill.js"></script></body></html>

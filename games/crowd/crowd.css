@@ -1,0 +1,13 @@
+/* the bones of the party games. Each game sets its colours and font in :root and adds its own look */
+[hidden]{display:none!important}
+#top{position:fixed;left:0;right:0;top:0;z-index:6;padding:calc(8px + var(--st)) 12px 0;display:flex;align-items:center;gap:12px;height:calc(56px + var(--st))}
+#tl{flex:1;height:10px;border-radius:9px;background:var(--soft);overflow:hidden}#tb{display:block;height:100%;width:100%;border-radius:9px;background:var(--ac);transform-origin:0 50%}#tb.hot{background:var(--hot,#ff3b30)}
+#lv{width:48px;height:44px;border-radius:12px;background:var(--soft);font:800 15px/1 var(--f)}
+#stage{position:fixed;inset:calc(56px + var(--st)) 0 0;z-index:3;padding:6px 16px calc(16px + var(--sb));display:flex;flex-direction:column;overflow-y:auto;touch-action:pan-y;max-width:560px;margin:0 auto}
+#stage>.p0{flex:1 0 auto;display:flex;flex-direction:column}.mid{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:12px 0}
+.big{font-size:44px;line-height:1.02;overflow-wrap:anywhere}.wait{text-align:center;font-weight:700;padding:12px 0 6px;opacity:.85}.kick{font:700 17px/1.25 var(--f);opacity:.8}
+.dots{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;padding-bottom:6px}.dot{display:inline-block;width:17px;height:17px;border-radius:50%;background:var(--d);flex:none}.dot.no{background:none;box-shadow:inset 0 0 0 3px var(--d);opacity:.8}
+.rank{list-style:none;margin:22px auto 8px;width:100%;max-width:420px;text-align:left}.rank li{display:flex;align-items:center;gap:12px;padding:10px 2px;border-top:2px solid var(--line);font:700 19px/1.2 var(--f)}.rank b{flex:1;overflow-wrap:anywhere}.rank span{font:800 22px/1 var(--h,var(--f));font-variant-numeric:tabular-nums}
+.art{margin:0 0 16px}.art svg{display:block;width:100%;height:auto;max-height:230px;border-radius:var(--r)}.how{margin:20px 0 0 22px;display:grid;gap:8px}.how li{padding-left:4px}.how li::marker{font-weight:800}.cnt{margin-top:16px;font-size:15px;opacity:.8}
+@media (min-height:760px){#menu .art svg{max-height:270px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}

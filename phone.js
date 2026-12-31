@@ -137,7 +137,7 @@ const Phone = (() => {
       <div class="stat"><span id="phClock"></span><span class="sp"></span><svg class="wifi" viewBox="0 0 24 18"><path d="M2 6a15 15 0 0 1 20 0M5.5 9.5a10 10 0 0 1 13 0M9 13a5 5 0 0 1 6 0"/><circle cx="12" cy="16" r="1.6"/></svg><span class="bat"><i></i></span></div>
       <div class="screen">
         <div class="ttl"><button class="tback" id="phTBack" aria-label="Back">‹</button><span class="t" id="phTitle">DREX</span><span class="tclock" id="phTClock"></span></div>
-        <div class="home"><div class="lock"><b id="phBig"></b><span id="phDay"></span></div>
+        <div class="home"><div class="lock"><b id="phBig"></b><span id="phDay"></span></div><button class="guestbar" id="phGuest" hidden><span></span><b>Sign up</b></button>
           <div class="grid">${APPS.map((a, i) => appBtn(a, i)).join("")}<button class="app addapp" id="phAdd" aria-label="Add apps"><span class="tile" style="--c:#ffffff">${ICONS.plus}</span><span class="lb">Add apps</span></button><div class="emptyhome" id="phEmpty">Your home screen is empty.<br>Tap <b>Add apps</b> to choose your apps.</div></div>
           <label class="srch"><input id="phFind" placeholder="SEARCH" autocomplete="off"></label>
           <div class="dock">${DOCK.map(id => { const i = APPS.findIndex(a => a.id === id); return appBtn(APPS[i], i, true); }).join("")}</div></div>
@@ -146,6 +146,7 @@ const Phone = (() => {
       <div class="nav"><button id="phBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M17 4L6 12l11 8z"/></svg></button><button id="phHome" aria-label="Home"><i></i></button></div>
     </div></div>`;
     document.body.appendChild(el);
+    el.querySelector("#phGuest").onclick = () => { beep(820, .05); Gate.join("signup"); };
     el.querySelector("#phAdd").onclick = () => { beep(820, .05); appStore(); };
     el.querySelectorAll(".app:not(.addapp)").forEach(b => {
       b.addEventListener("pointerdown", () => highlight(+b.dataset.i));
@@ -158,7 +159,7 @@ const Phone = (() => {
     el.querySelector("#phHome").onclick = () => { if (el.classList.contains("inapp")) { beep(520, .05); home(); } };
     el.querySelector("#phFind").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase(); if (q === "gravity") { e.target.value = ""; e.target.blur(); applyHome(""); gravity(); return; }
       applyHome(q); });
-    el.classList.toggle("split-on", splitOn()); theme(opt("theme", 0)); skin(opt("skin", "tank")); gear(); applyHome(); if (!PANE) drawMine(); tick(); setInterval(tick, 15000); setInterval(() => { if (tick.boss !== boss()) tick(); }, 1000);
+    el.classList.toggle("split-on", splitOn()); theme(opt("theme", 0)); skin(opt("skin", "tank")); gear(); applyHome(); if (!PANE) drawMine(); tick(); setInterval(tick, 15000); setInterval(() => { if (tick.boss !== boss()) tick(); if (tick.guest !== guest()) { tick.guest = guest(); applyHome(); } }, 1000);
     if (navigator.getBattery) navigator.getBattery().then(b => { const up = () => { el.querySelector(".bat i").style.setProperty("--b", Math.round(b.level * 100) + "%"); }; up(); b.onlevelchange = up; }).catch(() => {});
     addEventListener("keydown", e => {
       if (el.hidden || el.classList.contains("inapp")) return;
@@ -187,18 +188,21 @@ const Phone = (() => {
   const jolts = []; addEventListener("devicemotion", e => { const a = e.accelerationIncludingGravity; if (grav || !a || a.x == null || !el || el.hidden || el.classList.contains("inapp") || !opt("shake", true) || opt("calm", false) || document.querySelector(".ttcall, .phstreak")) return; if (Math.abs(Math.hypot(a.x, a.y, a.z) - 9.8) < 15) return; const n = performance.now(); while (jolts.length && n - jolts[0] > 1200) jolts.shift(); if (jolts.length && n - jolts[jolts.length - 1] < 110) return; jolts.push(n); if (jolts.length > 3) { jolts.length = 0; gravity(); } });
   // ---------- your own home screen: it starts empty and you pick the apps (saved on this device) ----------
   const HOME_KEY = "drex-home-apps", MOVED = { physics: "igcse", math: "igcse", addmath: "igcse", vault: "contacts" };   // apps that went into another one (31 Dec 2026: nothing may be there twice)
-  const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(HOME_KEY)); return Array.isArray(v) ? [...new Set(v.map(id => MOVED[id] || id))].filter(id => id !== "split" && APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
+  const homeKey = () => guest() ? "drex-home-guest" : HOME_KEY, GUESTHOME = ["arcade", "wolfx", "tools", "igcse", "web", "blue", "roblox", "gear"];
+  const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(homeKey())); if (v === null && guest()) return GUESTHOME; return Array.isArray(v) ? [...new Set(v.map(id => MOVED[id] || id))].filter(id => id !== "split" && APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
   // Dashboard and Admin are only for the owner's account: nobody else sees them anywhere. Titan is for everyone, behind his password (titan.js)
   const MINE = ["dash", "office", "mod"];
-  const boss = () => !!(typeof Cloud !== "undefined" && Cloud.isOwner()), hid = a => MINE.includes(a.id) && !boss();
+  // guests have no account (gate.js): apps that live on other people's accounts aren't there for them, and they have a home screen of their own
+  const NOGUEST = ["drex", "msg", "contacts", "out", "goal", "titan", "maps", "radio"], guest = () => { try { return !(typeof Cloud !== "undefined" && Cloud.user) && localStorage.getItem("drex-guest") || ""; } catch (e) { return ""; } };
+  const boss = () => !!(typeof Cloud !== "undefined" && Cloud.isOwner()), hid = a => MINE.includes(a.id) && !boss() || NOGUEST.includes(a.id) && !!guest();
   // Split Screen isn't an app: it's opened from Settings. The switch there adds a split button to open games.
   const splitOn = () => opt("split", false) === true;
   function setSplit(on) { setOpt("split", on); el.classList.toggle("split-on", on); }
-  const setHome = ids => { try { localStorage.setItem(HOME_KEY, JSON.stringify(ids)); } catch (e) {} applyHome(); };
+  const setHome = ids => { try { localStorage.setItem(homeKey(), JSON.stringify(ids)); } catch (e) {} applyHome(); };
   function applyHome(q) {
     if (!el) return;
     q = (q ?? (el.querySelector("#phFind") || {}).value ?? "").trim().toLowerCase();
-    const mine = homeApps();
+    const mine = homeApps(), gn = guest(), gb = el.querySelector("#phGuest"); el.classList.toggle("guest", !!gn); gb.hidden = !gn || !!q; if (gn) gb.firstElementChild.textContent = `Hi ${gn}. You're playing as a guest.`;
     el.querySelectorAll(".home .grid .app:not(.addapp)").forEach(b => {
       const a = APPS[+b.dataset.i], k = mine.indexOf(a.id);
       // searching shows every app that matches, even ones not on your home screen
@@ -345,7 +349,7 @@ const Phone = (() => {
   }
   // Werewolf M: everything for the Werewolf cards in one app. Forge on the left, Werewolf X and Customize in the middle, Black Market on the right.
   function wolfM(start = "wolfx.html") {
-    const tabs = [["web/forge.html", "Forge", "🔨"], ["games/cases.html", "Cases", "📦"], ["games/custom.html", "Customize", "🎨"], ["wolfx.html", "Werewolf X", "🐺"], ["werewolf.html", "Classic", "🌕"], ["https://obsa.wuaze.com/werewolf/", "Online", "🌐"], ["web/black-market.html", "Black Market", "🕶️"], ["web/pelt-market.html", "Market", "🏷️"], ["web/trade-post.html", "Trade", "🤝"], ["games/flip.html", "Card Flip", "🃏"], ["games/duel.html", "Skin Duel", "⚔️"]];
+    const tabs = guest() ? [["wolfx.html", "Werewolf X", "🐺"], ["werewolf.html", "Classic", "🌕"]] : [["web/forge.html", "Forge", "🔨"], ["games/cases.html", "Cases", "📦"], ["games/custom.html", "Customize", "🎨"], ["wolfx.html", "Werewolf X", "🐺"], ["werewolf.html", "Classic", "🌕"], ["https://obsa.wuaze.com/werewolf/", "Online", "🌐"], ["web/black-market.html", "Black Market", "🕶️"], ["web/pelt-market.html", "Market", "🏷️"], ["web/trade-post.html", "Trade", "🤝"], ["games/flip.html", "Card Flip", "🃏"], ["games/duel.html", "Skin Duel", "⚔️"]];
     const s = screen("Werewolf", `<div class="wmbar">${tabs.map(([src, n, e]) => `<button data-src="${src}" class="${src === start ? "on" : ""}"><i>${e}</i>${n}</button>`).join("")}</div><iframe src="${start}" title="Werewolf" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame wm");
     s.querySelectorAll(".wmbar button").forEach(b => b.onclick = () => {
       if (b.classList.contains("on")) return; beep && beep(520);
@@ -1316,6 +1320,12 @@ const Phone = (() => {
   ];
   // group games: rooms for up to 8, online or over Bluetooth in the DREX Nearby Android app
   const GROUP = [
+    { id: "panic", name: "Titan Panic", c: "#e23d28", d: "Titan is falling apart. Your orders are for buttons on somebody else's phone. Shout!", tag: "2-8 PLAYERS", at: "2027-01-01", k: "party coop teamwork shout loud robot buttons panel space together one room multiplayer guest", s: b => "LEVEL " + b },
+    { id: "letgo", name: "Let Go", c: "#ffb300", d: "Everybody holds a thumb on the screen while the fuse burns. Let go in time, or get nothing", tag: "2-11 PLAYERS", at: "2027-01-01", k: "party thumb hold bomb firecracker nerves quick bluff together multiplayer guest", s: b => b + (b === 1 ? " WIN" : " WINS") },
+    { id: "spill", name: "Don't Spill", c: "#1c9fb5", d: "Your phone is a bowl of hot soup. Move with the music, and make the others spill theirs", tag: "2-11 PLAYERS", at: "2027-01-01", k: "party soup music move motion sensor statues balance phone one room multiplayer guest", s: b => b + (b === 1 ? " WIN" : " WINS") },
+    { id: "brain", name: "Same Brain", c: "#8fd6ff", d: "One question, secret answers. Score when the others wrote the same as you", tag: "2-11 PLAYERS", at: "2027-01-01", k: "party quiz words think family question answer together multiplayer guest", s: b => b + (b === 1 ? " WIN" : " WINS") },
+    { id: "oddword", name: "Odd Word", c: "#1b7a4b", d: "Everybody knows the secret word, except one of you. Find out who's bluffing", tag: "3-11 PLAYERS", at: "2027-01-01", k: "party impostor imposter bluff spy word vote liar secret multiplayer guest", s: b => b + (b === 1 ? " WIN" : " WINS") },
+    { id: "doodle", name: "Doodle Chain", c: "#ffd9e6", d: "Write it, draw it, guess it, draw it again. Then see what became of your sentence", tag: "3-8 PLAYERS", at: "2027-01-01", k: "party draw drawing telephone funny guess pictures multiplayer guest", s: b => b + (b === 1 ? " WIN" : " WINS") },
     { id: "signal", name: "Ghost Signal", c: "#4b2fe0", d: "Phones talk with sound nobody can hear. Hide a ghost, find the spy, send secret messages. No internet", tag: "2-8 PLAYERS", at: "2027-01-01", k: "ultrasound sound microphone hide and seek spy secret message offline room party multiplayer hot cold hidden" },
     { id: "camera9", name: "Camera 9", c: "#1b1430", d: "3D! One sneaks in, the other watches the cameras and opens the doors", tag: "2 PLAYERS", at: "2026-12-29", k: "coop teamwork heist online multiplayer two" },
     { id: "hotcode", name: "Hot Code", c: "#ff5a1f", d: "Tag with phones. Scan a friend's screen to give them the bomb, or bite them as a zombie", tag: "2-8 PLAYERS", at: "2026-12-30", k: "qr code scan camera phone bomb zombies tag chase party run multiplayer", s: b => b + (b === 1 ? " WIN" : " WINS") },
@@ -1390,6 +1400,7 @@ const Phone = (() => {
   // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
   const SHELVES = [
     ["Best of DREX", "signal safe knock wordthief nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
+    ["Party", "panic letgo spill brain oddword doodle", ""],
     ["Together", "signal poker mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
     ["Cars", "klu toytitan seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
     ["Adventure", "wordthief nightbus knock oneshot hates echo undo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
@@ -1408,7 +1419,9 @@ const Phone = (() => {
   function arcade(same) { if (!same) { arcP = 0; arcO = null; }
     const best = id => { try { return +(localStorage.getItem("drex-arcade-" + id) || 0); } catch (e) { return 0; } }, note = g => { const b = best(g.id); return b && !g.nb ? (g.s ? g.s(b) : "BEST " + b.toLocaleString("en")) : isNew(g) ? "NEW" : "SOLO"; };
     const go = (g, f) => () => { recent(g.name); frame(g.name, f || src(g)); }, mk = (l, k, tag, f) => l.map(g => ({ ...g, k: k + " " + (g.k || ""), tag: isNew(g) && f !== 1 ? "NEW · " + tag(g) : tag(g), open: go(g) }));
-    const L = { cards: mk(CARDS, "card friends online", () => "ONLINE"), group: mk(GROUP.filter(g => g.id !== "placemap"), "friends", g => g.tag), solo: mk(GAMES, "solo", note, 1).concat({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic", tag: "DREX", k: "cars race quick friends online", open: go({ name: "Gap Runner" }, "game.html") }), casino: mk(CASINO, "casino", () => "CC"), duos: mk(DUOS, "friends 2 players quick", g => g.tag), og: OG.map(g => mk([g], g.nb ? "og old classic friends 2 players quick" : "og old classic quick", g.nb ? g => g.tag : g => best(g.id) ? note(g) : "OG", 1)[0]) };
+    const L = { cards: mk(CARDS, "card friends online", () => "ONLINE"), group: mk(GROUP.filter(g => g.id !== "placemap" && !(guest() && /^(radio|xray)$/.test(g.id))), "friends", g => g.tag), solo: mk(GAMES, "solo", note, 1).concat({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic", tag: "DREX", k: "cars race quick friends online", open: go({ name: "Gap Runner" }, "game.html") }), casino: guest() ? [] : mk(CASINO, "casino", () => "CC"), duos: mk(DUOS, "friends 2 players quick", g => g.tag), og: OG.map(g => mk([g], g.nb ? "og old classic friends 2 players quick" : "og old classic quick", g.nb ? g => g.tag : g => best(g.id) ? note(g) : "OG", 1)[0]) };
+    // how many people can play it, from what stands on the card ("2-8 PLAYERS")
+    const CARD = { faces: [3, 3], eights: [2, 6] }, room = g => { if (L.cards.includes(g)) return CARD[g.id] || [3, 6]; if (L.duos.includes(g) || g.k.startsWith("og") && g.nb) return [2, 2]; const m = /(\d+)(?:-(\d+))? (?:PLAYERS?|PEOPLE|PHONES)/.exec(g.tag || ""); return m ? [+m[1], +(m[2] || m[1])] : [1, 1]; }, fits = n => ALL.filter(g => { const [a, b] = room(g); return n >= a && n <= b; }).sort((a, b) => room(b)[0] - room(a)[0] || (b.at || "").localeCompare(a.at || ""));
     const ALL = [...L.solo, ...L.group, ...L.cards, ...L.duos, ...L.casino, ...L.og], low = t => String(t).toLowerCase(), byId = id => ALL.find(g => g.id === id);
     // each game on its shelf. A game may be named on two (Half a Car is a car game too), the rest go where their list belongs
     const named = new Set(SHELVES.flatMap(q => q.best ? [] : q.ids)), shelf = q => q.ids.map(byId).filter(Boolean).concat((L[q.def] || []).filter(g => !named.has(g.id)).sort((a, b) => (b.at || "").localeCompare(a.at || "")));
@@ -1419,13 +1432,14 @@ const Phone = (() => {
     const tile = q => { const l = q.g.map(byId).filter(Boolean); return `<button class="arcg gt grp" data-g="${q.i}"><span class="ph">${[0, 1, 2, 3].map(i => l[i] ? `<img src="${pic(l[i])}" alt="" loading="lazy">` : "<s></s>").join("")}</span><b>${esc(q.n)}</b><small>${num(l.length)}</small></button>`; };
     const card = g => `<button class="arcg gt${arcP && inG(g.id) ? " tick" : ""}${arcO && arcO.id === g.id ? " lift" : ""}" data-n="${esc(g.name)}" style="--g:${g.c}"><span class="ph"><img src="${g.img || `games/covers/${g.id}.webp`}" alt="" loading="lazy" width="480" height="300">${g.at && Date.now() - Date.parse(g.at) < 3 * 864e5 ? '<i class="new">New</i>' : ""}</span><b>${esc(g.name)}</b><small>${esc(sub(g))}</small></button>`;
     const sec = (t, l, all) => l.length ? `<div class="arch2"><h3>${t}</h3>${all ? `<button data-f="${t}">All ${all}</button>` : ""}</div><div class="arcgrid three">${l.map(card).join("")}</div>` : "";
-    const s = screen("Games", `<div class="arcwrap"><div class="arcbar"><input class="arcs" id="arcS" type="search" placeholder="Search ${ALL.length} games" aria-label="Search games" autocomplete="off" value="${esc(arcS)}"><div class="lbchips arcf">${["All", "New", ...SHELVES.map(q => q.n)].map(n => `<button data-f="${n}">${n}</button>`).join("")}</div></div><div class="arctop three"><button id="arcR">Surprise me</button><button id="arcLb">Best scores</button><button id="arcQ">Missions</button></div><div id="arcB"></div><div class="arcpick" hidden><span></span><button data-gp="done">Done</button></div></div>`, "arcade", same, () => arcade(true));
+    const s = screen("Games", `<div class="arcwrap"><div class="arcbar"><input class="arcs" id="arcS" type="search" placeholder="Search ${ALL.length} games" aria-label="Search games" autocomplete="off" value="${esc(arcS)}"><div class="lbchips arcf">${["All", "New", ...SHELVES.filter(q => q.n !== "Casino" || !guest()).map(q => q.n)].map(n => `<button data-f="${n}">${n}</button>`).join("")}</div></div><div class="arctop howmany"><button id="arcN">How many of you are there?</button></div><div class="arctop three"${guest() ? ' style="grid-template-columns:1fr"' : ""}><button id="arcR">Surprise me</button><button id="arcLb" ${guest() ? "hidden" : ""}>Best scores</button><button id="arcQ" ${guest() ? "hidden" : ""}>Missions</button></div><div id="arcB"></div><div class="arcpick" hidden><span></span><button data-gp="done">Done</button></div></div>`, "arcade", same, () => arcade(true));
     const box = s.querySelector("#arcB"), wrap = s, draw = () => {
       const G = arcF[1] === ":" ? grp(arcF.slice(2)) : null, mine = gameSets(), chips = s.querySelector(".arcf"), pk = s.querySelector(".arcpick"), pg = arcP && grp(arcP); chips.querySelectorAll("[data-m]").forEach(b => b.remove()); chips.children[1].insertAdjacentHTML("afterend", mine.map(q => `<button data-m data-f="g:${q.i}">${esc(q.n)}</button>`).join("")); if (!pg) arcP = 0; pk.hidden = !pg; if (pg) pk.firstElementChild.textContent = `${num(pg.g.length)} in ${pg.n}`;
-      if (arcF !== "All" && arcF !== "New" && !G && !SHELVES.some(q => q.n === arcF)) arcF = "All"; s.querySelectorAll(".arcf button").forEach(b => b.classList.toggle("on", !arcS && b.dataset.f === arcF)); s.querySelector(".arctop").hidden = !!arcS || arcF !== "All" || !!arcP;
+      const NP = /^p:(\d+)$/.exec(arcF); if (arcF !== "All" && arcF !== "New" && !G && !NP && !SHELVES.some(q => q.n === arcF)) arcF = "All"; s.querySelectorAll(".arcf button").forEach(b => b.classList.toggle("on", !arcS && b.dataset.f === arcF)); s.querySelectorAll(".arcbar ~ .arctop").forEach(e => e.hidden = !!arcS || arcF !== "All" && !(NP && e.classList.contains("howmany")) || !!arcP); s.querySelector("#arcN").textContent = NP ? `${NP[1]} of you. Change` : "How many of you are there?";
       if (arcS) { const q = low(arcS).split(/\s+/).filter(Boolean), rate = g => q.reduce((n, w) => n + (low(g.name).startsWith(w) ? 4 : 0) + (new RegExp("\\b" + w.replace(/\W/g, "") + "s?\\b").test(low(g.name + " " + g.d + " " + g.k)) ? 5 : 0) + (low(g.name).includes(w) ? 2 : 0), 0), hit = ALL.filter(g => q.every(w => low(g.name + " " + g.d + " " + g.k).includes(w))).sort((x, y) => rate(y) - rate(x));
         box.innerHTML = sec(hit.length + (hit.length === 1 ? " game" : " games"), hit) || `<div class="note big">No game called that. Try a shorter word, like "car".</div>`; }
       else if (G) { const l = G.g.map(byId).filter(Boolean); box.innerHTML = `<div class="arcgh"><h3>${esc(G.n)}</h3><div class="arctop three"><button data-gp="any" ${l.length ? "" : "disabled"}>Surprise me</button><button data-gp="add">Add games</button><button data-gp="share" ${l.length ? "" : "disabled"}>Share</button></div>${arcO ? `<p>${arcO.id ? "Now tap where it should go." : "Tap the game you want to move."}</p>` : ""}</div>${l.length ? `<div class="arcgrid three">${l.map(card).join("")}</div>` : `<div class="note big">No games in here yet.</div>`}<div class="arcgo">${l.length > 1 ? `<button data-gp="order">${arcO ? "Done moving" : "Change the order"}</button>` : ""}<button data-gp="name">Rename</button><button data-gp="del">Delete group</button></div>`; }
+      else if (NP) { const l = fits(+NP[1]); box.innerHTML = sec(`${num(l.length)} for ${NP[1]}`, l); }
       else if (arcF !== "All") box.innerHTML = sec(arcF, arcF === "New" ? fresh : shelf(SHELVES.find(q => q.n === arcF)));
       else { const p = pins().map(byId).filter(Boolean), r = recent().map(n => ALL.find(g => g.name === n)).filter(g => g && !p.includes(g)).slice(0, 3); const got = sentGroup && sentGroup.g.map(byId).filter(Boolean); box.innerHTML = (arcP ? "" : (got && got.length ? `<div class="arcgot"><b>${esc(sentGroup.n)}</b><p>Somebody sent you this group: ${num(got.length)}.</p><div><button data-gp="yes">Add to my groups</button><button data-gp="no">No thanks</button></div></div>` : "") + `<div class="arch2"><h3>My groups</h3></div><div class="arcgrid three">${mine.map(tile).join("")}<button class="arcg gt grp new" data-gp="new"><span class="ph"><u></u></span><b>New group</b><small>Pick the games</small></button></div>`) + sec("Pinned", p) + sec("Keep playing", r) + sec("New", fresh.slice(0, 6), fresh.length > 6 ? fresh.length : 0) + SHELVES.map(q => { const l = shelf(q); return sec(q.n, l.slice(0, 6), l.length > 6 ? l.length : 0); }).join("") + `<p class="arcnote">Hold a game to pin it, put it in a group or see what it is.</p>`; }
     }, only = f => { beep(700, .03); arcS = s.querySelector("#arcS").value = ""; arcF = f; arcO = null; draw(); wrap.scrollTop = 0; const on = s.querySelector(".arcf .on"); if (on) on.scrollIntoView({ inline: "center", block: "nearest" }); }; draw();
@@ -1451,6 +1465,7 @@ const Phone = (() => {
       g.open(); }; s.querySelector(".arcpick").onclick = e => { if (e.target.closest("[data-gp]")) act("done"); };
     s.querySelector("#arcS").oninput = e => { arcS = e.target.value.trim(); draw(); };
     s.querySelector(".arcf").onclick = e => { const b = e.target.closest("[data-f]"); if (b) only(b.dataset.f); };
+    s.querySelector("#arcN").onclick = () => sheet(`<h3>How many of you are there?</h3><p>You get every game that works for that many. Friends without an account can join as guests.</p><div class="nums">${[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(n => `<button data-a="${n}">${n}</button>`).join("")}</div>`, a => only("p:" + a));
     s.querySelector("#arcQ").onclick = () => { beep(820, .05); frame("Missions", "games/missions.html"); };
     s.querySelector("#arcLb").onclick = () => { beep(820, .05); leaderboard(BOARD[0].id); };
     // any game you haven't opened lately
@@ -1598,7 +1613,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 204;
+  const APP_V = 205;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1609,7 +1624,7 @@ const Phone = (() => {
         <div class="sec">DREX app look</div><div class="skins two">${[["match", "Match phone", "DREX follows the phone style"], ["normal", "Normal Instagram", "The classic DREX look"]].map(([k, n, d]) => `<button class="skinb s-dx-${k} ${k === opt("dxlook", "match") ? "on" : ""}" data-dx="${k}"><span class="pvw"><i></i><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join("")}</div>
         <div class="sec">${sk === "gta6" ? "Wallpaper" : sk === "gta5" ? "Colour" : "Home screen"}</div><div class="swatches">${THEMES.map((t, i) => `<button data-t="${i}" class="${i === th ? "on" : ""}" style="--c:${t[1]}" aria-label="${t[0]}"></button>`).join("")}</div>
         <div class="sec">Phone</div>
-        <button class="row" id="phNtf">Notifications for messages and calls<span class="tog ${Notify.on() ? "on" : ""}"></span></button>
+        <button class="row" id="phNtf" ${guest() ? "hidden" : ""}>Notifications for messages and calls<span class="tog ${Notify.on() ? "on" : ""}"></span></button>
         ${Cloud.user ? `<button class="row" id="phDoing">Show people what I'm playing<span class="tog ${opt("showdoing", true) ? "on" : ""}"></span></button>` : ""}
         <button class="row" id="phSnd">Phone sounds<span class="tog ${opt("sound", true) ? "on" : ""}"></span></button>
         ${opt("sound", true) ? `<button class="row" id="phVol">Sound volume<span class="val">${["Quiet", "Normal", "Loud"][opt("vol", 1)] || "Normal"}</span></button>` : ""}
@@ -1618,7 +1633,7 @@ const Phone = (() => {
         <button class="row" id="phCalm">Less animation<span class="tog ${opt("calm", false) ? "on" : ""}"></span></button>
         ${PANE || typeof Titan === "undefined" || !Titan.allowed() ? "" : `<div class="sec">Titan</div>
         <button class="row" id="phTitan" role="switch" aria-checked="${Titan.over.on()}">Titan button on every app<span class="tog ${Titan.over.on() ? "on" : ""}"></span></button>`}
-        ${PANE ? "" : `<div class="sec">Split Screen with Claude</div>
+        ${PANE || guest() ? "" : `<div class="sec">Split Screen with Claude</div>
         <button class="row" id="phClaude">Open Claude next to DREX</button>
         <button class="row" id="phSplitGo">My Claude projects and windows</button>
         <button class="row" id="phSplit" role="switch" aria-checked="${splitOn()}">Split button on games<span class="tog ${splitOn() ? "on" : ""}"></span></button>`}
@@ -1630,7 +1645,7 @@ const Phone = (() => {
         <div class="sec">Private</div>
         <button class="row" id="phVault">Private vault<span class="val">with a passcode</span></button>
         <div class="sec">Account</div>
-        ${Cloud.user ? `<button class="row" id="phEdit">Edit profile</button>${PANE ? "" : `<button class="row" id="phPw">Change password</button>`}<button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
+        ${Cloud.user ? `<button class="row" id="phEdit">Edit profile</button>${PANE ? "" : `<button class="row" id="phPw">Change password</button>`}<button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : guest() ? `<button class="row" id="phNick">Your name<span class="val">${esc(guest())}</span></button><button class="row" id="phIn">Make an account or log in</button><button class="row" id="phBye">Stop being a guest</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
         ${typeof installed === "function" && !installed() ? `<button class="row" id="phInst">Install the DREX app</button>` : ""}
         <div class="sec">App</div>
         <button class="row" id="phFresh">Get the latest version<span class="val">v${APP_V}</span></button>
@@ -1659,7 +1674,9 @@ const Phone = (() => {
       on("#phFresh", () => { toast("Getting the latest version…"); Versions.latest(); });   // keeps Titan's voice
       on("#phOld", () => { beep(820, .05); olderApp(); });
       const o = s.querySelector("#phOut"); if (s.querySelector("#phPw")) s.querySelector("#phPw").onclick = () => Gate.change(); if (o) o.onclick = async () => { if (!confirm("Log out? You'll need your password to get back in.")) return; await Cloud.logout(); draw(); };
-      const li = s.querySelector("#phIn"); if (li) li.onclick = () => toDrex(null, () => Cloud.openAuth("login"));
+      const li = s.querySelector("#phIn"); if (li) li.onclick = () => guest() ? Gate.join("signup") : toDrex(null, () => Cloud.openAuth("login"));
+      on("#phNick", () => { const n = prompt("Your name in the games", guest()); if (n && n.trim()) { Gate.rename(n); draw(); applyHome(); } });
+      on("#phBye", () => { if (confirm("Leave guest mode? Your scores stay on this phone.")) { home(); Gate.leave(); } });
       const ins = s.querySelector("#phInst"); if (ins) ins.onclick = () => toDrex("home", () => { const b = document.getElementById("installBtn"); b && b.click(); });
     };
     draw();
@@ -1787,7 +1804,7 @@ const Phone = (() => {
     b.onclick = e => { const k = e.target.dataset && e.target.dataset.r; if (!k) return; b.remove(); if (k === "10") put(x => { const d = new Date(Date.now() + 6e5), z = v => String(v).padStart(2, "0"); x.rung = 0; x.d = ymd(d); x.tm = z(d.getHours()) + ":" + z(d.getMinutes()); }); if (k === "ok") put((x, Q) => { x.done = Date.now(); if (x.rep) { const [y, m, d] = x.d.split("-").map(Number), q = new Date(y, m - 1, d + (x.rep === "d" ? 1 : 7)); Q.tasks.push({ ...x, i: Date.now().toString(36) + "r", d: ymd(q), done: 0, rung: 0 }); } }); el.querySelectorAll("#phScr iframe").forEach(f => { try { f.contentWindow.dispatchEvent(new StorageEvent("storage", { key: "drex-plan" })); } catch (e) {} }); };
   }
   setInterval(dayRing, 10000); setTimeout(dayRing, 4000);
-  return { day, pane, people, quickMsg, open, close, openApp: launch, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };
+  return { guestIn: () => { tick.guest = guest(); home(); applyHome(); }, day, pane, people, quickMsg, open, close, openApp: launch, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };
 })();
 window.Phone = Phone;   // lets the map message people
 

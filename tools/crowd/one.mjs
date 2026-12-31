@@ -1,0 +1,10 @@
+import * as L from "./lib.mjs"; const { b, c } = await L.ctx();
+const p = await c.newPage(); for (const g of ["letgo","spill","brain","panic","oddword","doodle"]) { await p.goto("http://localhost:8123/games/"+g+".html?net=local"); await L.wait(500); await L.shot(p, "home-"+g); }
+const P = await L.phones(c, "letgo", 11); await L.shot(P[0], "lobby"); await L.shot(P[10], "lobby-b"); await L.start(P);
+const press = (p, on) => p.evaluate(on => { const e = document.querySelector("#pad"); if (on) e && e.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 1 })); else dispatchEvent(new PointerEvent("pointerup", { pointerId: 1 })); }, on);
+await L.shot(P[1], "letgo-ready"); let over = false, r = 0; const log = [];
+while (!over && r < 7) { await L.phase(P[0], "ready"); await L.wait(300); await Promise.all(P.map(p => press(p, true))); await L.phase(P[0], "burn"); const t0 = Date.now(); await Promise.all(P.map(async (p, i) => { await L.wait(1500 + i * 500); if (i === 4 && r < 1) await L.shot(p, "letgo-burn"); await press(p, false); })); await L.phase(P[0], "boom"); await L.wait(150); if (r < 2) await L.shot(P[1], "letgo-boom" + r); const s = await L.S(P[0]); log.push([s.r, s.T, s.p.map(q => q.b)]); const s2 = await L.S(P[10]); if (JSON.stringify(s2.p.map(q => q.b)) !== JSON.stringify(s.p.map(q => q.b))) { await L.wait(500); console.log("differs", (await L.S(P[10])).p.map(q => q.b).join()); } r++; if (r < 7) await L.phase(P[0], "ready", 12000); else { await L.phase(P[0], "over", 12000); over = true; } }
+for (const l of log) console.log(JSON.stringify(l)); await L.wait(500); await L.shot(P[3], "letgo-over"); console.log((await L.S(P[0])).p.map(q => q.n + ":" + q.s).join(" "));
+await P[0].click("[data-a=_again]"); await L.wait(1500); console.log("again", (await L.S(P[5])).ph, (await L.S(P[5])).r);
+await P[0].close(); await L.wait(17000); console.log("after host left:", (await P[4].textContent("body")).replace(/\s+/g, " ").slice(0, 160));
+console.log(L.errs.slice(0, 8)); await b.close(); L.srv.close();

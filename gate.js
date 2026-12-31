@@ -13,6 +13,9 @@ const Gate = (function () {
   // the phone's own keys (Enter opens apps, Backspace goes back) must not act behind the sign-in screen
   addEventListener("keydown", e => { if (g.hidden) return; e.stopImmediatePropagation(); if (e.key === "Enter" && e.target.matches && e.target.matches("#gF input:not([type=checkbox])")) { e.preventDefault(); const b = g.querySelector(".gbtn"); if (b && !b.disabled) g.querySelector("#gF").requestSubmit(); } }, true);
   const LAST = "drex-last-email", TOP = window.top === window, link = window.DREX_LINK || "", back = location.href.split(/[?#]/)[0];
+  // a guest has no account: only a name, kept on this phone. Guests get the games and the tools; everything with other people's accounts stays shut
+  const GUEST = "drex-guest", guest = v => { try { if (v === undefined) return localStorage.getItem(GUEST) || ""; if (v) { localStorage.setItem(GUEST, v); localStorage.setItem("drex-party-name", v); } else localStorage.removeItem(GUEST); } catch (e) {} return ""; };
+  let asked = false;   // a guest opened this screen himself, so he can go back
   let mode = "login", shown = false, other = false, out = false, retry = 0;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const last = v => { try { if (v === undefined) return localStorage.getItem(LAST) || ""; v ? localStorage.setItem(LAST, v) : localStorage.removeItem(LAST); } catch (e) {} return ""; };
@@ -26,34 +29,39 @@ const Gate = (function () {
       : /session.*missing|expired|reauth/i.test(s) ? "That link has run out. Ask for a new one." : /fetch|network|load failed/i.test(s) ? "Can't reach DREX. Check your connection." : s; };
 
   function draw(note, good) {
-    const L = mode === "login", S = mode === "signup", F = mode === "forgot", R = mode === "reset", em = L || F ? last() : "", known = L && em && !other;
+    const L = mode === "login", S = mode === "signup", F = mode === "forgot", R = mode === "reset", N = mode === "guest", em = L || F ? last() : "", known = L && em && !other;
     g.innerHTML = `<div class="gcard">
       <img class="glogo" src="icons/icon-192.png" alt="">
-      <h1>${L ? "Welcome back" : S ? "Join DREX" : F ? "Reset password" : "New password"}</h1>
-      <p class="gsub">${known ? `Log in as <b>${esc(em)}</b>` : L ? "Log in once and you'll stay logged in on this device." : S ? "Make a free account to use DREX." : F ? "We'll email you a link to set a new password." : "Pick a new password for your account."}</p>
+      <h1>${N ? "Play as a guest" : L ? "Welcome back" : S ? "Join DREX" : F ? "Reset password" : "New password"}</h1>
+      <p class="gsub">${N ? "Pick a name for the games. No email and no password." : known ? `Log in as <b>${esc(em)}</b>` : L ? "Log in once and you'll stay logged in on this device." : S ? "Make a free account to use DREX." : F ? "We'll email you a link to set a new password." : "Pick a new password for your account."}</p>
       <form id="gF" method="post" action="#" novalidate>
+        ${N ? `<input id="gNick" name="nickname" placeholder="Your name" aria-label="Your name" maxlength="14" autocomplete="off" value="${esc(nick())}">` : ""}
         ${S ? `<input id="gName" name="name" placeholder="Name" aria-label="Name" maxlength="40" autocomplete="name" required>` : ""}
-        <input id="gEmail" name="username" type="email" placeholder="Email" aria-label="Email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required inputmode="email" value="${esc(R ? (Cloud.user && Cloud.user.email) || last() : em)}" ${known || R ? `class="gkeep" tabindex="-1" aria-hidden="true" readonly` : ""}>
-        ${F ? "" : `<div class="gpw"><input id="gPass" name="password" type="password" placeholder="${R ? "New password" : "Password"}${S || R ? " (8+ characters)" : ""}" aria-label="Password" minlength="8" autocomplete="${L ? "current-password" : "new-password"}" required><button type="button" id="gEye" aria-label="Show password" aria-pressed="false">Show</button></div>`}
+        ${N ? "" : `<input id="gEmail" name="username" type="email" placeholder="Email" aria-label="Email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required inputmode="email" value="${esc(R ? (Cloud.user && Cloud.user.email) || last() : em)}" ${known || R ? `class="gkeep" tabindex="-1" aria-hidden="true" readonly` : ""}>`}
+        ${F || N ? "" : `<div class="gpw"><input id="gPass" name="password" type="password" placeholder="${R ? "New password" : "Password"}${S || R ? " (8+ characters)" : ""}" aria-label="Password" minlength="8" autocomplete="${L ? "current-password" : "new-password"}" required><button type="button" id="gEye" aria-label="Show password" aria-pressed="false">Show</button></div>`}
         ${S ? `<label class="gchk"><input type="checkbox" id="gOk" required> I'll be kind, and I won't post other people's photos without asking them.</label>` : ""}
-        <button class="gbtn" type="submit">${L ? "Log in" : S ? "Sign up" : F ? "Send reset link" : "Save new password"}</button>
+        <button class="gbtn" type="submit">${N ? "Start playing" : L ? "Log in" : S ? "Sign up" : F ? "Send reset link" : "Save new password"}</button>
         <p class="gerr ${good ? "ok" : ""}" id="gErr" role="status">${note ? esc(note) : ""}</p>
       </form>
+      ${N ? `<p class="gsub gnote">You get all the party games and tools. Messages, posts and leaderboards need an account, and you can make one any time.</p>` : ""}
       ${L ? `<button class="glink" data-m="forgot">Forgot password?</button>` : ""}
       ${known ? `<button class="glink" id="gOther">Use another account</button>` : ""}
-      <div class="gfoot">${L ? `New here? <button class="glink" data-m="signup">Create an account</button>` : S ? `Have an account? <button class="glink" data-m="login">Log in</button>` : F ? `<button class="glink" data-m="login">Back to log in</button>` : `<button class="glink" id="gSkip">Not now</button>`}</div>
+      ${(L || S) && !link ? `<div class="gor"><span>or</span></div><button class="gbtn gguest" id="gGuest" type="button">${asked ? "Keep playing as a guest" : "Play as a guest"}</button>${asked ? "" : `<p class="gsub gsmall">No email needed</p>`}` : ""}
+      <div class="gfoot">${N ? `<button class="glink" data-m="login">Log in instead</button>` : L ? `New here? <button class="glink" data-m="signup">Create an account</button>` : S ? `Have an account? <button class="glink" data-m="login">Log in</button>` : F ? `<button class="glink" data-m="login">Back to log in</button>` : `<button class="glink" id="gSkip">Not now</button>`}</div>
     </div>`;
     g.querySelectorAll(".glink[data-m]").forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
     const q = s => g.querySelector(s), eye = q("#gEye"), p = q("#gPass");
     if (eye) eye.onclick = () => { const on = p.type === "password"; p.type = on ? "text" : "password"; eye.textContent = on ? "Hide" : "Show"; eye.setAttribute("aria-label", on ? "Hide password" : "Show password"); eye.setAttribute("aria-pressed", on); };
     if (q("#gOther")) q("#gOther").onclick = () => { other = true; draw(); q("#gEmail").value = ""; q("#gEmail").focus(); };
+    if (q("#gGuest")) q("#gGuest").onclick = () => { if (asked) return close(); mode = "guest"; draw(); };
     if (q("#gSkip")) q("#gSkip").onclick = close;
     q("#gF").onsubmit = submit;
-    setTimeout(() => { const f = g.querySelector(S ? "#gName" : known || R ? "#gPass" : "#gEmail"); if (f && innerWidth > 700) f.focus(); }, 50);
+    setTimeout(() => { const f = g.querySelector(N ? "#gNick" : S ? "#gName" : known || R ? "#gPass" : "#gEmail"); if (f && innerWidth > 700) f.focus(); }, 50);
   }
 
   async function submit(e) {
     e.preventDefault();
+    if (mode === "guest") return enter(g.querySelector("#gNick").value);
     const err = g.querySelector("#gErr"), btn = g.querySelector(".gbtn"), was = mode;
     const email = g.querySelector("#gEmail").value.trim(), passEl = g.querySelector("#gPass"), pass = passEl ? passEl.value : "", nm = g.querySelector("#gName");
     const say = (t, ok) => { err.classList.toggle("ok", !!ok); err.textContent = t; };
@@ -86,9 +94,13 @@ const Gate = (function () {
       if (was === "login" && passEl) { passEl.select(); }
     } finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = label; } }
   }
+  const nick = () => { try { return localStorage.getItem("drex-party-name") || ""; } catch (e) { return ""; } };
+  function enter(n) { n = String(n).replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 14) || "Guest " + (100 + Math.floor(Math.random() * 900)); guest(n); mode = "login"; asked = false; lock(false); typeof Phone !== "undefined" && Phone.guestIn && Phone.guestIn(n); }
+  // a guest wants an account, or tapped something that needs one
+  function join(m) { mode = m === "login" ? "login" : "signup"; other = asked = true; clearTimeout(retry); retry = 0; lock(true); draw(); }
   const done = () => location.replace(back);   // a clean start, without the link's code in the address
 
-  const close = () => { if (link) return done(); mode = "login"; lock(false); };
+  const close = () => { if (link) return done(); mode = "login"; asked = false; lock(false); };
 
   // one tap (or no tap at all) with the password your phone or browser saved
   async function saved() {
@@ -126,11 +138,15 @@ const Gate = (function () {
       if (/error_code=|error=/.test(link)) { try { history.replaceState(null, "", back); } catch (e) {} if (!session) { show("That link has run out or was already used."); mode = "forgot"; return draw("That link has run out or was already used. Send a new one."); } }
       else if (/access_token=/.test(link) && session) { hide(); return setTimeout(done, 300); }
     }
-    if (session) { out = false; if (session.user && session.user.email) last(session.user.email); if (retry && !Cloud.user) Cloud.setSession(session); hide(); } else if (ev !== "SIGNED_OUT" && kept()) waiting(); else show();
+    if (session) { guest(null); asked = false; out = false; if (session.user && session.user.email) last(session.user.email); if (retry && !Cloud.user) Cloud.setSession(session); hide(); } else if (ev !== "SIGNED_OUT" && kept()) waiting(); else if (guest()) { if (!asked) hide(); } else { show(); if (invited) { invited = false; mode = "guest"; draw(); } }
   }
+  // a link that goes straight to the guest screen: .../obsa/?guest
+  let invited = new URLSearchParams(location.search).has("guest"); if (invited) try { history.replaceState(history.state, "", location.pathname + location.hash); } catch (e) {}
   (function wait() {
     if (typeof Cloud === "undefined" || !Cloud.sb) { if (++tries > 80) return offline(); return setTimeout(wait, 100); }
     Cloud.sb.auth.onAuthStateChange((ev, session) => setTimeout(() => state(ev, session), 0));   // it also says how things are now, straight away
   })();
-  return { change: reset };
+  // the older sign-in page inside DREX: guests get this one, with a way back
+  if (typeof Cloud !== "undefined") { const old = Cloud.openAuth; Cloud.openAuth = function (m) { return guest() && !Cloud.user ? join(m) : old.call(Cloud, m); }; }
+  return { change: reset, join, rename: n => { n = n.replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 14); if (n) guest(n); }, leave: () => { guest(null); show(); } };
 })();

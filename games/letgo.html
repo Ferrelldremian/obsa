@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Let Go</title>
+<meta name="description" content="Hold your thumb on the screen while the firecracker burns. Let go in time and the number is yours."><meta property="og:title" content="Let Go"><meta property="og:description" content="A party game for 2 to 11 people, one phone each."><meta property="og:image" content="https://ferrelldremian.github.io/obsa/games/covers/letgo.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Rubik:wght@500;700;800&display=swap"><link rel="stylesheet" href="duo.css"><link rel="stylesheet" href="crowd/crowd.css">
+<style>:root{--bg:#ffb300;--fg:#2a0f08;--ac:#d3122e;--on:#fff;--soft:#2a0f081c;--line:#2a0f0830;--veil:#2a0f08b0;--paper:#fff;--ink:#2a0f08;--f:Rubik,system-ui,sans-serif;--h:"Bowlby One",Rubik,sans-serif;--r:16px;--heat:0}
+h1,h2{font-weight:400}h1{font-size:52px}body{background:color-mix(in oklab,#ffb300,#d3122e calc(var(--heat)*82%))}
+.hd{text-align:center;min-height:52px}.hd b{display:block;font:400 25px/1.1 var(--h)}.hd span{font:700 16px/1.25 var(--f)}
+#stage>.p0{flex:none}#stage>.p1{flex:1;position:relative;min-height:230px}.num{position:absolute;inset:20% 0 0;display:grid;place-items:center;text-align:center;font:400 78px/1 var(--h);font-variant-numeric:tabular-nums;color:#fff;-webkit-text-stroke:3px #2a0f08;paint-order:stroke fill}.num.bang{position:static;display:block;font-size:104px;padding-top:24px}.c{text-align:center}
+[data-ph=boom]>.p1{flex:none!important;min-height:0!important}
+.pad{height:min(32vh,240px);min-height:150px;border-radius:34px;background:#fff;border:5px solid #2a0f08;display:grid;place-items:center;text-align:center;font:400 27px/1.1 var(--h);padding:14px;touch-action:none}.pad.held{background:#2a0f08;color:#fff;box-shadow:inset 0 0 0 9px #ffd23c}.pad.safe{background:#28c76f;color:#fff}.rank small{font:600 15px/1 var(--f);opacity:.75}</style></head><body>
+<canvas id="c" class="full" hidden></canvas><div id="top" hidden><div id="tl"><i id="tb"></i></div><button id="lv">Menu</button></div><div id="stage" hidden></div><div id="menu"><div></div></div><div id="card" hidden><div></div></div>
+<script src="score.js"></script><script src="live.js"></script><script type="module" src="crowd/letgo.js"></script></body></html>

@@ -997,3 +997,12 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 .phring > div { width:100%; max-width:440px; background:#dfe7ff; color:#16205a; border-radius:22px; padding:20px; font:16px/1.35 system-ui,sans-serif; }
 .phring small { font-weight:700; color:#4c568c; } .phring b { display:block; font-size:25px; line-height:1.15; letter-spacing:-.02em; margin-top:3px; overflow-wrap:anywhere; } .phring p { margin:6px 0 14px; color:#4c568c; }
 .phring button { display:block; width:100%; min-height:50px; margin-top:8px; border:0; border-radius:14px; background:#16205a1c; color:#16205a; font:700 16px system-ui,sans-serif; cursor:pointer; } .phring button[data-r=ok] { background:#e8431f; color:#fff; }
+
+/* guests: people without an account */
+#gate .gor { display:flex; align-items:center; gap:12px; margin:14px 0 6px; font:600 15px system-ui, sans-serif; letter-spacing:0; opacity:.85; } #gate .gor::before, #gate .gor::after { content:""; flex:1; height:1px; background:currentColor; opacity:.35; }
+#gate .gguest { width:100%; background:#fff !important; color:#17324d !important; } #gate .gsub.gsmall { margin:6px 0 0; font-size:14px; } #gate .gsub.gnote { margin:16px 0 0; }
+#phone .guestbar { display:flex; align-items:center; gap:10px; width:calc(100% - 24px); margin:0 12px 10px; padding:8px 8px 8px 14px; border:0; border-radius:16px; background:rgba(0,0,0,.28); color:#fff; font:600 15px/1.25 system-ui, sans-serif; letter-spacing:0; text-align:left; }
+#phone .guestbar[hidden] { display:none; } #phone .guestbar span { flex:1; min-width:0; } #phone .guestbar b { flex:none; min-height:40px; display:grid; place-items:center; padding:0 14px; border-radius:12px; background:#fff; color:#17324d; font-weight:800; }
+#phone .arctop.howmany { padding-top:9px; } #phone .howmany > button { width:100%; border:0; min-height:46px; border-radius:14px; background:#fff; color:#17202c; font:inherit; font-size:16px; } #phone .howmany { display:block; } #phone .howmany[hidden] { display:none; }
+#phone .arcinfo .nums { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin:12px 0 4px; } #phone .arcinfo .nums button { min-height:54px; margin:0; padding:0; font-size:22px; text-align:center; }
+#phone.guest .dock { display:none !important; }
