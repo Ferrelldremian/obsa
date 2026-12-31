@@ -1,5 +1,5 @@
 {
- "at": 1798691849822,
+ "at": 1798728748127,
  "accounts": [
   {
    "name": "vaultbreakersroblox",
@@ -298,7 +298,7 @@
      "hook": "would you jump",
      "reel": true,
      "at": 1798173539000,
-     "views": 1590,
+     "views": 1591,
      "likes": 9,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhW7_gZg672/"
@@ -460,7 +460,7 @@
      "hook": "I rated the floors, do you agree",
      "reel": true,
      "at": 1798638042000,
-     "views": 117,
+     "views": 121,
      "likes": 3,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhkx_pQithz/"
@@ -469,13 +469,31 @@
      "hook": "our wizard only knows one spell",
      "reel": true,
      "at": 1798690356000,
-     "views": 0,
-     "likes": 0,
+     "views": 175,
+     "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhmVxalh_pz/"
+    },
+    {
+     "hook": "6 bosses, who beats you",
+     "reel": true,
+     "at": 1798724454000,
+     "views": 90,
+     "likes": 0,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhnWz9KpA9F/"
+    },
+    {
+     "hook": "which mode would you win",
+     "reel": true,
+     "at": 1798702836000,
+     "views": 114,
+     "likes": 2,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/Dhmtl08pDP8/"
     }
    ],
-   "media": 52,
+   "media": 54,
    "daily": [
     {
      "d": "2026-11-26",
@@ -649,8 +667,8 @@
     },
     {
      "d": "2026-12-30",
-     "v": 260,
-     "l": 6
+     "v": 434,
+     "l": 7
     }
    ]
   },
@@ -699,7 +717,7 @@
      "hook": "inches away",
      "reel": true,
      "at": 1797759882000,
-     "views": 1168,
+     "views": 1170,
      "likes": 5,
      "comments": 2,
      "url": "https://www.instagram.com/reel/DhKnCq-P3Ni/"
@@ -1005,7 +1023,7 @@
      "hook": "wait for the double gap",
      "reel": true,
      "at": 1798508805000,
-     "views": 1584,
+     "views": 1585,
      "likes": 7,
      "comments": 1,
      "url": "https://www.instagram.com/reel/Dhg7g_aiEs4/"
@@ -1059,7 +1077,7 @@
      "hook": "tunnel run from inside",
      "reel": true,
      "at": 1798623980000,
-     "views": 154,
+     "views": 155,
      "likes": 0,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhkXK7SoScF/"
@@ -1068,13 +1086,31 @@
      "hook": "count the cars I pass",
      "reel": true,
      "at": 1798681485000,
-     "views": 817,
-     "likes": 3,
+     "views": 1380,
+     "likes": 5,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhmE2lrttZy/"
+    },
+    {
+     "hook": "one wrong move ends the run",
+     "reel": true,
+     "at": 1798710420000,
+     "views": 2443,
+     "likes": 3,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/Dhm8DbWvVts/"
+    },
+    {
+     "hook": "tokyo at night feels like this",
+     "reel": true,
+     "at": 1798692373000,
+     "views": 1787,
+     "likes": 5,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhmZo1WNm1o/"
     }
    ],
-   "media": 51,
+   "media": 53,
    "daily": [
     {
      "d": "2026-11-26",
@@ -1248,8 +1284,8 @@
     },
     {
      "d": "2026-12-30",
-     "v": 941,
-     "l": 4
+     "v": 2834,
+     "l": 8
     }
    ]
   }
