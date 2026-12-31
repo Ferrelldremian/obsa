@@ -1323,6 +1323,13 @@ const Phone = (() => {
   ];
   // group games: rooms for up to 8, online or over Bluetooth in the DREX Nearby Android app
   const GROUP = [
+    { id: "discduel", name: "Disc Duel", c: "#c8552b", d: "Made for exactly two. Throw, curve and catch the disc. No luck, only better thumbs", tag: "2 PLAYERS", at: "2027-01-01", k: "exact skill fair esports competitive no luck practise robots multiplayer guest disc frisbee duel throw catch curve", s: b => "ROBOT LEVEL " + b },
+    { id: "triangle", name: "Triangle", c: "#12868a", d: "Made for exactly three. You hunt one, and the other one hunts you", tag: "3 PLAYERS", at: "2027-01-01", k: "exact skill fair esports competitive no luck practise robots multiplayer guest tag chase run catch hunt", s: b => "ROBOT LEVEL " + b },
+    { id: "partners", name: "Three Partners", c: "#2f9e4f", d: "Made for exactly four. Two against two, and everybody is your partner once", tag: "4 PLAYERS", at: "2027-01-01", k: "exact skill fair esports competitive no luck practise robots multiplayer guest football soccer ball goal pass team", s: b => "ROBOT LEVEL " + b },
+    { id: "pentagon", name: "Pentagon", c: "#1d36a8", d: "Made for exactly five. Five walls, five balls, and nobody straight in front of you", tag: "5 PLAYERS", at: "2027-01-01", k: "exact skill fair esports competitive no luck practise robots multiplayer guest pong paddle ball smash wall", s: b => "ROBOT LEVEL " + b },
+    { id: "threegoals", name: "Three Goals", c: "#3d6a8f", d: "Made for exactly six. Three teams of two, three goals, five matches, five partners", tag: "6 PLAYERS", at: "2027-01-01", k: "exact skill fair esports competitive no luck practise robots multiplayer guest hockey ice puck goal team pass", s: b => "ROBOT LEVEL " + b },
+    { id: "eightup", name: "Eight Up", c: "#a33d1c", d: "Made for exactly eight. Four duels at once, and every place from 1st to 8th is played for", tag: "8 PLAYERS", at: "2027-01-01", k: "exact skill fair esports competitive no luck practise robots multiplayer guest tournament cup disc duel bracket", s: b => "ROBOT LEVEL " + b },
+    { id: "nines", name: "Nine Meet Nine", c: "#0b6a6e", d: "Made for exactly nine. Three hunts at once, and everybody meets everybody exactly once", tag: "9 PLAYERS", at: "2027-01-01", k: "exact skill fair esports competitive no luck practise robots multiplayer guest tournament tag chase hunt", s: b => "ROBOT LEVEL " + b },
     { id: "twomonster", name: "Two Phones, One Monster", c: "#ff7fa8", d: "Lay two phones side by side. A hungry monster walks from one screen to the other. Throw him food across the gap", tag: "1-2 PLAYERS", at: "2027-01-01", k: "coop teamwork two screens pet feed bump knock table multiplayer cute", s: b => b + " EATEN" },
     { id: "panic", name: "Titan Panic", c: "#e23d28", d: "Titan is falling apart. Your orders are for buttons on somebody else's phone. Shout!", tag: "2-8 PLAYERS", at: "2027-01-01", k: "party coop teamwork shout loud robot buttons panel space together one room multiplayer guest", s: b => "LEVEL " + b },
     { id: "letgo", name: "Let Go", c: "#ffb300", d: "Everybody holds a thumb on the screen while the fuse burns. Let go in time, or get nothing", tag: "2-11 PLAYERS", at: "2027-01-01", k: "party thumb hold bomb firecracker nerves quick bluff together multiplayer guest", s: b => b + (b === 1 ? " WIN" : " WINS") },
@@ -1404,6 +1411,7 @@ const Phone = (() => {
   // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
   const SHELVES = [
     ["Best of DREX", "tablemoles twomonster lie signal maghunt safe knock wordthief nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
+    ["Made for your number", "discduel triangle partners pentagon threegoals eightup nines", ""],
     ["Party", "panic letgo spill brain oddword doodle", ""],
     ["Together", "twomonster lie signal poker mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
     ["Cars", "klu toytitan seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
@@ -1617,7 +1625,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 208;
+  const APP_V = 209;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

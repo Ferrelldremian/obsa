@@ -1,0 +1,4 @@
+// Who plays whom. Eight: three rounds, four courts, winners meet winners, and every place from 1 to 8 is played for. Nine: four rounds at three tables, and everybody meets everybody exactly once
+export const nine = [[[0, 1, 2], [3, 4, 5], [6, 7, 8]], [[0, 3, 6], [1, 4, 7], [2, 5, 8]], [[0, 4, 8], [1, 5, 6], [2, 3, 7]], [[0, 5, 7], [1, 3, 8], [2, 4, 6]]];
+// l: for every player the results so far, "W" and "L". Players with the same results meet
+export const eight = l => { const g = new Map(); l.forEach((r, i) => g.set(r, [...(g.get(r) || []), i])); const out = []; for (const r of [...g.keys()].sort().reverse()) { const a = g.get(r); for (let i = 0; i < a.length; i += 2) out.push([a[i], a[i + 1]]); } return out; }, place = r => 1 + [...r].reduce((s, c, i) => s + (c === "L" ? 4 >> i : 0), 0);
