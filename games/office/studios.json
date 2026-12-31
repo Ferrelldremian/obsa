@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T19:01",
+ "at": "2026-12-31T21:25",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -976,10 +976,10 @@
    "color": "#c9302a",
    "state": "public",
    "crew": "The DREX Code chat",
-   "at": "2026-12-31T19:01",
-   "did": "Three new games: Toy to Titan, One Shot and The Game That Hates You",
-   "next": "Hear from Drex which one is the most fun",
-   "you": "Play Toy to Titan and see how big you get",
+   "at": "2026-12-31T21:25",
+   "did": "New game: Night Bus",
+   "next": "Hear from Drex if the signs are easy enough to see",
+   "you": "Play the first two nights of Night Bus",
    "url": "https://ferrelldremian.github.io/obsa/games/code.html",
    "pics": [
     "../games/covers/code.webp"
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-31T21:25",
+   "code",
+   "Night Bus: drive the last bus and find out which passenger isn't human"
+  ],
   [
    "2026-12-31T19:01",
    "code",

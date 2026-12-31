@@ -1260,6 +1260,7 @@ const Phone = (() => {
   // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
+    { id: "nightbus", name: "Night Bus", c: "#123044", d: "3D! You drive the last bus. One passenger isn't human. Watch the mirror and find out who. A little scary", at: "2026-12-31", k: "bus drive horror scary detective mirror night monster spooky", s: b => "NIGHT " + b },
     { id: "toytitan", name: "Toy to Titan", c: "#f0a21c", d: "3D! Start as a toy car under the sofa. Smash, grow, and end up bigger than the city", at: "2026-12-31", k: "cars grow smash destroy city robot katamari quick hole", s: b => b < 100 ? b + " CM" : b < 1e5 ? Math.round(b / 100).toLocaleString("en") + " M" : (b / 1e5).toFixed(2) + " KM" },
     { id: "oneshot", name: "One Shot", c: "#1f6b73", d: "3D! You have one arrow. Slow down time and steer it through the whole hall", at: "2026-12-31", k: "bow arrow slow motion aim statues skill replay quick", s: b => "HALL " + b },
     { id: "hates", name: "The Game That Hates You", c: "#ff4b8b", d: "18 rooms, and it cheats in every one. You'll need your whole phone", at: "2026-12-31", k: "puzzle funny troll trick brain phone sensor microphone", s: b => b.toLocaleString("en") },
@@ -1384,10 +1385,10 @@ const Phone = (() => {
   const recent = n => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-recent") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (n) { l = [n, ...l.filter(x => x !== n)].slice(0, 8); try { localStorage.setItem("drex-recent", JSON.stringify(l)); } catch (e) {} } return l; };
   // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
   const SHELVES = [
-    ["Best of DREX", "toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
+    ["Best of DREX", "nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
     ["Together", "poker mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
     ["Cars", "klu toytitan seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
-    ["Adventure", "oneshot hates echo undo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
+    ["Adventure", "nightbus oneshot hates echo undo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
     ["Scan codes", "codecity hotcode scanhunt lastscan barcode", ""],
     ["Camera and phone", "hates poker livewire blink other bodyball window trick hands go compass", ""],
     ["Quick", "toytitan oneshot undo plane replay crewofme zoom vault stack flappy blocks mines dig", ""],
@@ -1593,7 +1594,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 200;
+  const APP_V = 201;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
