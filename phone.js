@@ -14,6 +14,7 @@ const Phone = (() => {
     maps: svg('<path d="M2.500 15.500l9.500-4.500 9.500 4.500-9.500 6z" opacity=".55"/><path d="M12 1.500a5.500 5.500 0 0 0-5.500 5.500c0 4 5.500 9.500 5.500 9.500s5.500-5.500 5.500-9.500A5.500 5.500 0 0 0 12 1.500z"/><circle cx="12" cy="7" r="2" class="hole"/>'),
     arcade: svg('<path d="M7.5 7h9a5 5 0 0 1 4.9 6l-.8 3.9a2.6 2.6 0 0 1-4.6 1L14.5 16h-5L8 17.9a2.6 2.6 0 0 1-4.6-1L2.6 13A5 5 0 0 1 7.5 7z"/><path fill="#000" fill-opacity=".45" d="M7 9.5h1.6v1.6h1.6v1.6H8.6v1.6H7v-1.6H5.4v-1.6H7zM16.2 10a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm2 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>'),
     math: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3.5v6M4 6.5h6M14 6.5h6M4.5 15.5l5 5M9.5 15.5l-5 5M14 16h6M14 20h6"/>'),
+    blue: svg('<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 2.200l8.500 4.900v9.800L12 21.800l-8.500-4.900V7.100zM3.500 7.100L12 12l8.500-4.900M12 12v9.800"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.6 1.6" d="M12 2.200V12M3.500 16.900L12 12l8.500 4.900"/>'),
     igcse: svg('<path d="M12 3L1 8.500l11 5.500 11-5.500z"/><path d="M5.500 12.300v5.200c1.600 1.900 3.800 2.800 6.500 2.800s4.900-.9 6.500-2.800v-5.200L12 15.600z"/><path d="M20.700 10v7.500h1.800V9.200z"/>'),
     addmath: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M18 5H6l6.5 7L6 19h12"/>'),
     physics: svg('<circle cx="12" cy="12" r="2.1"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-60 12 12)"/>'),
@@ -46,6 +47,7 @@ const Phone = (() => {
     { id: "wolfx", name: "Werewolf", c: "#d91f2c", sc: ["#c81e2a", "#6d1018"], ic: "#fff", go: () => wolfM() },   // every Werewolf game, the cards, cases, forge and market in one app
     { id: "split", name: "Split Screen", c: "#5f7a1c", sc: ["#14161b", "#0b0c0f"], ic: "#fff", go: () => Split.open() },   // several apps at once (split.js)
     { id: "web", name: "DrexNet", c: "#1763e6", sc: ["#1a5fd6", "#0c2f7a"], ic: "#fff", go: () => frame("DrexNet", "web/") },
+    { id: "blue", name: "Blueprints", c: "#134a9e", sc: ["#1a5cc0", "#0a2c66"], ic: "#fff", go: () => frame("Blueprints", "games/blueprints.html") },   // gadgets to build, with 3D drawings, wiring and code (games/blueprints/)
     { id: "titan", name: "Titan", c: "#0e141d", sc: ["#0a1420", "#04070c"], ic: "#4cc3ff", go: () => Titan.open() },   // the talking assistant (titan.js)
     { id: "dash", name: "Dashboard", c: "#7d1538", sc: ["#4a1026", "#140d17"], ic: "#fff", go: () => Dash.open() },   // games and Instagram numbers (dash.js)
     { id: "office", name: "Game Office", c: "#123f2c", sc: ["#17573d", "#07150f"], ic: "#fff", go: () => frame("Game Office", "games/office.html") },   // a 3D office with a studio for every game (games/office/). Only the owner sees it
@@ -250,7 +252,7 @@ const Phone = (() => {
     questBadge();
     const isAdm = boss(); el.querySelectorAll(".home .grid .app:not(.addapp)").forEach(b => { const id = (APPS[+b.dataset.i] || {}).id; if (MINE.includes(id)) b.classList.toggle("adm-off", !isAdm); });
     if (tick.boss !== isAdm) { tick.boss = isAdm;
-      if (isAdm && !PANE) for (const id of ["dash", "office", "igcse"]) if (!opt(id + "-added", false)) { setOpt(id + "-added", true); if (homeApps().length && !homeApps().includes(id)) setHome([...homeApps(), id]); }   // they put themselves on the owner's home screen once
+      if (isAdm && !PANE) for (const id of ["dash", "office", "igcse", "blue"]) if (!opt(id + "-added", false)) { setOpt(id + "-added", true); if (homeApps().length && !homeApps().includes(id)) setHome([...homeApps(), id]); }   // they put themselves on the owner's home screen once
       applyHome(); }
     streak();
   }
@@ -1599,7 +1601,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 195;
+  const APP_V = 196;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1752,7 +1754,7 @@ const Phone = (() => {
     // locations people sent you in a chat (the database only gives you your own messages)
     async shared(u) { try { let q = Cloud.sb.from("messages").select("sender, body, created_at").eq("recipient", Cloud.user.id).ilike("body", "%maps.google.com/?q=%"); if (u) q = q.eq("sender", u.id); const { data } = await q.order("created_at", { ascending: false }).limit(u ? 3 : 60); return (data || []).map(m => ({ from: m.sender, body: m.body, at: Date.parse(m.created_at) })); } catch (e) { return []; } },
     things() {
-      const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], office: ["the office", "my office", "game studio", "my studios"], dash: ["my dashboard", "stats", "my stats", "my numbers"], maps: ["map"], igcse: ["revision", "study", "my revision", "quiz me on school", "biology", "chemistry"], radio: ["walkie talkie", "cb radio", "road radio", "voice chat"] };
+      const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web", "drex net", "articles"], blue: ["blueprint", "gadgets", "build something"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], office: ["the office", "my office", "game studio", "my studios"], dash: ["my dashboard", "stats", "my stats", "my numbers"], maps: ["map"], igcse: ["revision", "study", "my revision", "quiz me on school", "biology", "chemistry"], radio: ["walkie talkie", "cb radio", "road radio", "voice chat"] };
       const tabs = ["physics", "math", "addmath"], admin = !!(Cloud.me && Cloud.me.is_admin);
       return APPS.filter(a => a.id !== "titan" && (!MINE.includes(a.id) || admin)).map(a => ({ name: a.name, also: also[a.id], out: tabs.includes(a.id) ? "a new tab" : "", go: tabs.includes(a.id) ? a.go : () => launchApp(a.id) }))
         .concat(CARDS.concat(GAMES, GROUP, DUOS, OG).map(g => ({ name: g.name, go: gameFrame(g) })), CASINO.map(g => ({ name: g.name, go: gameFrame(g, g.f) })), [{ name: "Gap Runner", go: gameFrame({ name: "Gap Runner" }, "game.html") }, { name: "Skin Duel", go: gameFrame({ name: "Skin Duel" }, "games/duel.html") }, { name: "Card Flip", go: gameFrame({ name: "Card Flip" }, "games/flip.html") }],
@@ -1765,7 +1767,7 @@ const Phone = (() => {
     // turn the app that's open now into a split screen, keeping it running
     adopt() { leave(); const s = el.querySelector("#phScr"); s.className = "scr frame split"; stack[stack.length - 1] = () => Split.open(true); title("Split Screen"); status("In Split Screen"); return s; },
     things() {
-      const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1", radio: "games/radio.html", igcse: "games/igcse.html" }, no = ["split", "titan", "dash", "office", "mod", "physics", "math", "addmath", "vault"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
+      const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1", radio: "games/radio.html", igcse: "games/igcse.html", blue: "games/blueprints.html" }, no = ["split", "titan", "dash", "office", "mod", "physics", "math", "addmath", "vault"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
       return APPS.filter(a => !no.includes(a.id)).map(a => ({ g: "Apps", n: a.name, c: a.c, src: own[a.id] || "./?pane=" + a.id }))
         .concat(APPS.filter(a => ["physics", "math", "addmath"].includes(a.id)).map(a => ({ g: "School", n: a.name, c: a.c, src: { physics: "https://examforge.uk/join/7CC0AC8C", math: "https://examforge.uk/join/21CC748D", addmath: "https://examforge.uk/join/D611821C" }[a.id] })))
         .concat(g(GAMES, "Solo games"), [{ g: "Solo games", n: "Gap Runner", c: "#ffa53a", src: "game.html" }], g(CARDS, "Card games"), g(GROUP.filter(x => x.id !== "placemap").concat(DUOS), "With friends"), g(CASINO, "Casino, pretend CC"), g(OG, "OG games"),
