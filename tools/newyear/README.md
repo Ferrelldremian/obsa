@@ -8,3 +8,6 @@
 - `games/safe/`: `core.js` is the lock (`level`, `turn`), `main.js` reads the turning sensor. The dial on the screen stands still in the room while the phone turns. A finger on the dial works too.
 - `games/knock/`: `core.js` finds knocks in the motion sensor (`feeler`), compares rhythms (`same`) and has the story. iPhones can't vibrate from a web page, so nothing depends on vibration alone.
 - Word Thief pages from friends: `#` + pocket, things, `-`, words, one letter each (`enc`, `dec` in `games/wordthief/main.js`). They give no stars, or anybody could make easy ones for the leaderboard.
+- `games/lie/`: `core.js` finds the heart rate in the colour of a fingertip (slides the last 6 seconds over themselves, `pulse`), `main.js` switches the camera light on. Test with `__W.fake = t => [r, g, b]`. Always say that a fast heart isn't a lie.
+- `games/maghunt/`: `core.js` compares compass and gyroscope (`nose`). Only a magnet makes them disagree. Android: `deviceorientationabsolute` against `deviceorientation`, iPhone: `webkitCompassHeading` against `alpha`.
+- `games/twomonster/`: `core.js` is the room for both phones. Every moving thing is a way with a starting time, so both phones draw the same without waiting. The clocks are compared through the room (`clock`, `apart`). Test: `games/twomonster.html?net=local` in two frames next to each other.

@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01T01:39",
+ "at": "2027-01-01T02:12",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -976,10 +976,10 @@
    "color": "#c9302a",
    "state": "public",
    "crew": "The DREX Code chat",
-   "at": "2027-01-01T01:39",
-   "did": "New games: Ghost Signal, Safe Cracker, Knock Knock. Word Thief pages for friends, five blueprints",
-   "next": "Hear from Drex how far Ghost Signal reaches on real phones",
-   "you": "Open Ghost Signal and press Test this phone",
+   "at": "2027-01-01T02:12",
+   "did": "New games: Two Phones One Monster, Lie Detector, Magnet Hunt",
+   "next": "Hear from Drex if his phone sees a heartbeat and smells a magnet",
+   "you": "Open Lie Detector and put a finger on the camera",
    "url": "https://ferrelldremian.github.io/obsa/games/code.html",
    "pics": [
     "../games/covers/code.webp"
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2027-01-01T02:12",
+   "code",
+   "Three more games with hidden phone parts: a monster that walks from phone to phone, a heartbeat seen by the camera, and a nose for magnets"
+  ],
   [
    "2027-01-01T01:39",
    "code",

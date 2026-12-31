@@ -1264,6 +1264,8 @@ const Phone = (() => {
   // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
+    { id: "lie", name: "Lie Detector", c: "#c99a00", d: "Put a finger on the camera. It sees your heartbeat, and your friends ask the questions", at: "2027-01-01", k: "heart pulse beat camera finger truth questions party hot seat calm scare hidden sensor", s: b => b + "% CALM" },
+    { id: "maghunt", name: "Magnet Hunt", c: "#e5343b", d: "Your phone can feel magnets. Hide one and hunt it, or do a trick with three cups", at: "2027-01-01", k: "compass metal detector magic trick cups hide seek party hidden sensor", s: b => b + " IN A ROW" },
     { id: "safe", name: "Safe Cracker", c: "#1d5c4a", d: "Your whole phone is the dial. Turn it, feel for the deep click, and don't let the guard hear you", at: "2027-01-01", k: "vibration vibrate sensor turn gyroscope heist lock dial thief feel hidden", s: b => "SAFE " + b },
     { id: "knock", name: "Knock Knock", c: "#8f4a1c", d: "Put your phone on a table. Somebody lives in the wood. Knock on it, and he knocks back. A little scary", at: "2027-01-01", k: "ghost table knock sensor vibration rhythm story horror scary spooky feel hidden", s: b => b + (b === 1 ? " RHYTHM" : " RHYTHMS") },
     { id: "wordthief", name: "Word Thief", c: "#2589b8", d: "Steal a word out of the story and put it somewhere else. The locked door opens, and now the wolf is locked", at: "2026-12-31", k: "puzzle words story book brain logic daily reading english", s: b => b + (b === 1 ? " STAR" : " STARS") },
@@ -1320,12 +1322,16 @@ const Phone = (() => {
   ];
   // group games: rooms for up to 8, online or over Bluetooth in the DREX Nearby Android app
   const GROUP = [
+<<<<<<< Updated upstream
     { id: "panic", name: "Titan Panic", c: "#e23d28", d: "Titan is falling apart. Your orders are for buttons on somebody else's phone. Shout!", tag: "2-8 PLAYERS", at: "2027-01-01", k: "party coop teamwork shout loud robot buttons panel space together one room multiplayer guest", s: b => "LEVEL " + b },
     { id: "letgo", name: "Let Go", c: "#ffb300", d: "Everybody holds a thumb on the screen while the fuse burns. Let go in time, or get nothing", tag: "2-11 PLAYERS", at: "2027-01-01", k: "party thumb hold bomb firecracker nerves quick bluff together multiplayer guest", s: b => b + (b === 1 ? " WIN" : " WINS") },
     { id: "spill", name: "Don't Spill", c: "#1c9fb5", d: "Your phone is a bowl of hot soup. Move with the music, and make the others spill theirs", tag: "2-11 PLAYERS", at: "2027-01-01", k: "party soup music move motion sensor statues balance phone one room multiplayer guest", s: b => b + (b === 1 ? " WIN" : " WINS") },
     { id: "brain", name: "Same Brain", c: "#8fd6ff", d: "One question, secret answers. Score when the others wrote the same as you", tag: "2-11 PLAYERS", at: "2027-01-01", k: "party quiz words think family question answer together multiplayer guest", s: b => b + (b === 1 ? " WIN" : " WINS") },
     { id: "oddword", name: "Odd Word", c: "#1b7a4b", d: "Everybody knows the secret word, except one of you. Find out who's bluffing", tag: "3-11 PLAYERS", at: "2027-01-01", k: "party impostor imposter bluff spy word vote liar secret multiplayer guest", s: b => b + (b === 1 ? " WIN" : " WINS") },
     { id: "doodle", name: "Doodle Chain", c: "#ffd9e6", d: "Write it, draw it, guess it, draw it again. Then see what became of your sentence", tag: "3-8 PLAYERS", at: "2027-01-01", k: "party draw drawing telephone funny guess pictures multiplayer guest", s: b => b + (b === 1 ? " WIN" : " WINS") },
+=======
+    { id: "twomonster", name: "Two Phones, One Monster", c: "#ff7fa8", d: "Lay two phones side by side. A hungry monster walks from one screen to the other. Throw him food across the gap", tag: "1-2 PLAYERS", at: "2027-01-01", k: "coop teamwork two screens pet feed bump knock table multiplayer cute", s: b => b + " EATEN" },
+>>>>>>> Stashed changes
     { id: "signal", name: "Ghost Signal", c: "#4b2fe0", d: "Phones talk with sound nobody can hear. Hide a ghost, find the spy, send secret messages. No internet", tag: "2-8 PLAYERS", at: "2027-01-01", k: "ultrasound sound microphone hide and seek spy secret message offline room party multiplayer hot cold hidden" },
     { id: "camera9", name: "Camera 9", c: "#1b1430", d: "3D! One sneaks in, the other watches the cameras and opens the doors", tag: "2 PLAYERS", at: "2026-12-29", k: "coop teamwork heist online multiplayer two" },
     { id: "hotcode", name: "Hot Code", c: "#ff5a1f", d: "Tag with phones. Scan a friend's screen to give them the bomb, or bite them as a zombie", tag: "2-8 PLAYERS", at: "2026-12-30", k: "qr code scan camera phone bomb zombies tag chase party run multiplayer", s: b => b + (b === 1 ? " WIN" : " WINS") },
@@ -1399,16 +1405,21 @@ const Phone = (() => {
   const recent = n => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-recent") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (n) { l = [n, ...l.filter(x => x !== n)].slice(0, 8); try { localStorage.setItem("drex-recent", JSON.stringify(l)); } catch (e) {} } return l; };
   // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
   const SHELVES = [
+<<<<<<< Updated upstream
     ["Best of DREX", "signal safe knock wordthief nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
     ["Party", "panic letgo spill brain oddword doodle", ""],
     ["Together", "signal poker mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
+=======
+    ["Best of DREX", "twomonster lie signal maghunt safe knock wordthief nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
+    ["Together", "twomonster lie signal poker mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
+>>>>>>> Stashed changes
     ["Cars", "klu toytitan seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
     ["Adventure", "wordthief nightbus knock oneshot hates echo undo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
     ["Scan codes", "codecity hotcode scanhunt lastscan barcode", ""],
-    ["Camera and phone", "signal safe knock hates poker livewire blink other bodyball window trick hands go compass", ""],
+    ["Camera and phone", "lie maghunt twomonster signal safe knock hates poker livewire blink other bodyball window trick hands go compass", ""],
     ["Quick", "wordthief toytitan oneshot undo plane replay crewofme zoom vault stack flappy blocks mines dig", ""],
     ["Make and listen", "code pads phonk capsule wrapped", ""],
-    ["In one room", "signal guess line table screen dice radio xray placemap chat", "group"],
+    ["In one room", "twomonster lie signal maghunt guess line table screen dice radio xray placemap chat", "group"],
     ["2 players", "", "duos"], ["Cards", "", "cards"], ["Casino", "", "casino"], ["OG", "", "og"],
   ].map(([n, ids, def, best]) => ({ n, ids: ids.split(" ").filter(Boolean), def, best }));
   const pins = id => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-pins") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (id) { l = l.includes(id) ? l.filter(x => x !== id) : [id, ...l].slice(0, 9); try { localStorage.setItem("drex-pins", JSON.stringify(l)); } catch (e) {} } return l; };
@@ -1613,7 +1624,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 205;
+  const APP_V = 206;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
