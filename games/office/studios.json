@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T21:25",
+ "at": "2026-12-31T23:23",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -976,10 +976,10 @@
    "color": "#c9302a",
    "state": "public",
    "crew": "The DREX Code chat",
-   "at": "2026-12-31T21:25",
-   "did": "New game: Night Bus",
-   "next": "Hear from Drex if the signs are easy enough to see",
-   "you": "Play the first two nights of Night Bus",
+   "at": "2026-12-31T23:23",
+   "did": "New game: Word Thief",
+   "next": "Hear from Drex which page is too hard",
+   "you": "Play the first five pages of Word Thief",
    "url": "https://ferrelldremian.github.io/obsa/games/code.html",
    "pics": [
     "../games/covers/code.webp"
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-31T23:23",
+   "code",
+   "Word Thief: steal a word out of the story and the world changes. 30 pages, and a new one every day"
+  ],
   [
    "2026-12-31T21:25",
    "code",

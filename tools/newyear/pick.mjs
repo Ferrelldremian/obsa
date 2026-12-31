@@ -1,0 +1,8 @@
+import * as K from "../../games/wordthief/core.js"; import fs from "fs";
+const hand=[{t:["door"],w:["","locked"],p:1},{t:["bridge","wolf"],w:["","frozen",""],p:1},{t:["wall","river"],w:["","giant",""],p:1}];
+const out=hand.map(L=>{const s=K.solve(L);if(K.wins(L.t.map((q,i)=>[q,L.w[i+1]]),L.w[0]))throw 1;return {...L,min:s.min,f:s.finals}});
+const tiers=[[3,{n:2,k:2,min:2,max:4,finals:4}],[5,{n:3,k:3,min:3,max:4,finals:3}],[6,{n:3,k:3,min:4,max:6,finals:2}],[6,{n:4,k:4,min:4,max:6,finals:3}],[4,{n:4,k:4,min:5,max:7,finals:1}],[3,{n:5,k:5,min:6,max:9,finals:3,p:2}]];
+const use={},wu={};let seed=1;
+for(const [c,o] of tiers)for(let i=0;i<c;i++){let best=null,bs=-1e9;for(let j=0;j<(o.n>4?5:26);j++){const L=K.make(seed++*313+7,o);if(!L)continue;const sol=K.solve(L).sol[0],me=sol.w[0];let v=0;L.t.forEach(t=>v-=(use[t]||0));L.w.filter(Boolean).forEach(w=>v-=(wu[w]||0)*.8);if(me)v+=2.2;if(L.t.some((t,q)=>sol.w[q+1]&&sol.w[q+1]!==L.w[q+1]))v+=2;v-=L.f*.6;if(v>bs){bs=v;best=L}}best.t.forEach(t=>use[t]=(use[t]||0)+1);best.w.filter(Boolean).forEach(w=>wu[w]=(wu[w]||0)+1);out.push(best)}
+fs.writeFileSync(new URL("../../games/wordthief/pages.js", import.meta.url),"// The pages of the book, picked by a script and proven by the solver: t = things, w = words (the first is on the thief), p = room in the pocket, m = fewest moves\nexport const PAGES = [\n"+out.map(L=>`  { t: ${JSON.stringify(L.t)}, w: ${JSON.stringify(L.w)}, p: ${L.p}, m: ${L.min} },`).join("\n")+"\n];\n");
+out.forEach((L,i)=>{const s=K.solve(L).sol[0];console.log(i+1,L.min+"m",L.f+"f",(L.w[0]||"-")+" thief |",L.t.map((k,q)=>(L.w[q+1]||"-")+" "+k).join(", "),"=>",(s.w[0]||"-")+" |",L.t.map((k,q)=>s.w[q+1]||"-").join(", "))});console.log(use,wu)
