@@ -15,6 +15,11 @@ const Phone = (() => {
     arcade: svg('<path d="M7.5 7h9a5 5 0 0 1 4.9 6l-.8 3.9a2.6 2.6 0 0 1-4.6 1L14.5 16h-5L8 17.9a2.6 2.6 0 0 1-4.6-1L2.6 13A5 5 0 0 1 7.5 7z"/><path fill="#000" fill-opacity=".45" d="M7 9.5h1.6v1.6h1.6v1.6H8.6v1.6H7v-1.6H5.4v-1.6H7zM16.2 10a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm2 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>'),
     math: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3.5v6M4 6.5h6M14 6.5h6M4.5 15.5l5 5M9.5 15.5l-5 5M14 16h6M14 20h6"/>'),
     blue: svg('<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 2.200l8.500 4.900v9.800L12 21.800l-8.500-4.900V7.100zM3.500 7.100L12 12l8.500-4.900M12 12v9.800"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.6 1.6" d="M12 2.200V12M3.500 16.900L12 12l8.500 4.900"/>'),
+    today: svg('<circle cx="12" cy="12" r="5"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M12 1.800v2.600M12 19.600v2.600M1.8 12h2.600M19.6 12h2.600M4.8 4.800l1.8 1.800M17.4 17.400l1.8 1.800M4.8 19.200l1.8-1.800M17.4 6.600l1.8-1.8"/>'),
+    plan: svg('<path d="M4 4.500h16a1.5 1.5 0 0 1 1.5 1.500v14a1.5 1.5 0 0 1-1.5 1.500H4A1.5 1.5 0 0 1 2.5 20V6A1.5 1.5 0 0 1 4 4.500z"/><path d="M7 1.500v5M17 1.500v5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="hole" d="M7.2 14.200l3 3 6.6-6.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="fill:none"/>'),
+    money: svg('<path d="M2 6.500h20v11H2z"/><circle cx="12" cy="12" r="3.2" class="hole"/><path d="M4 3.500h16v1.500H4zM4 19h16v1.500H4z" opacity=".65"/>'),
+    lists: svg('<path d="M9 4.500h12.500v3H9zM9 10.500h12.500v3H9zM9 16.500h12.500v3H9z"/><circle cx="4.5" cy="6" r="2"/><circle cx="4.5" cy="12" r="2"/><circle cx="4.5" cy="18" r="2"/>'),
+    scan: svg('<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M2.5 7.500v-5h5M16.5 2.500h5v5M21.5 16.500v5h-5M7.5 21.500h-5v-5"/><path d="M6.5 5.500h11v13h-11z" opacity=".55"/><path d="M3 11h18v2H3z"/>'),
     igcse: svg('<path d="M12 3L1 8.500l11 5.500 11-5.500z"/><path d="M5.500 12.300v5.200c1.600 1.900 3.800 2.800 6.500 2.800s4.900-.9 6.500-2.800v-5.200L12 15.600z"/><path d="M20.700 10v7.500h1.800V9.200z"/>'),
     addmath: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M18 5H6l6.5 7L6 19h12"/>'),
     physics: svg('<circle cx="12" cy="12" r="2.1"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-60 12 12)"/>'),
@@ -43,6 +48,12 @@ const Phone = (() => {
     gear: svg('<path d="M10.3 1.5h3.4l.6 2.9 2.2 1 2.5-1.6 2.4 2.4-1.6 2.5.9 2.2 2.9.6v3.4l-2.9.6-.9 2.2 1.6 2.5-2.4 2.4-2.5-1.6-2.2.9-.6 2.9h-3.4l-.6-2.9-2.2-.9-2.5 1.6-2.4-2.4 1.6-2.5-.9-2.2-2.9-.6v-3.4l2.9-.6.9-2.2-1.6-2.5 2.4-2.4 2.5 1.6 2.2-1z"/><circle cx="12" cy="12" r="3.6" class="hole"/>'),
   };
   const APPS = [
+    // the everyday apps (games/day/): everything stays on the phone, only shared lists are in the database
+    { id: "today", name: "Today", c: "#5db8f5", sc: ["#4aa3e0", "#1d5b8c"], ic: "#0b2540", lt: 1, go: () => frame("Today", "games/today.html") },
+    { id: "plan", name: "Planner", c: "#dfe7ff", sc: ["#5a6fd0", "#16205a"], ic: "#e8431f", lt: 1, go: () => frame("Planner", "games/plan.html") },
+    { id: "money", name: "Money", c: "#0d3b2c", sc: ["#16513d", "#07231a"], ic: "#c8f560", go: () => frame("Money", "games/money.html") },
+    { id: "lists", name: "Lists", c: "#ffb3cd", sc: ["#d6447f", "#5a0f33"], ic: "#7a0f3c", lt: 1, go: () => frame("Lists", "games/lists.html") },
+    { id: "scan", name: "Scanner", c: "#0f5560", sc: ["#17707d", "#0a2c33"], ic: "#7ff5e2", go: () => frame("Scanner", "games/scan.html") },
     { id: "drex", name: "DREX", c: "#ff5fc4", sc: ["#e0559f", "#9c2a66"], go: () => toDrex("home") },
     { id: "wolfx", name: "Werewolf", c: "#d91f2c", sc: ["#c81e2a", "#6d1018"], ic: "#fff", go: () => wolfM() },   // every Werewolf game, the cards, cases, forge and market in one app
     { id: "split", name: "Split Screen", c: "#5f7a1c", sc: ["#14161b", "#0b0c0f"], ic: "#fff", go: () => Split.open() },   // several apps at once (split.js)
@@ -59,11 +70,7 @@ const Phone = (() => {
     { id: "arcade", name: "Games", c: "#ffd21f", sc: ["#e0a800", "#7a5600"], lt: 1, go: () => arcade() },
     { id: "maps", name: "Maps", c: "#12c7bd", sc: ["#0f9f97", "#064a47"], go: () => frame("Maps", "games/placemap.html?world=1") },
     { id: "radio", name: "Radio", c: "#d98516", sc: ["#a35f12", "#3d2205"], ic: "#fff", go: () => frame("Radio", "games/radio.html") },
-    { id: "physics", name: "Physics", c: "#7c3aed", sc: ["#6d31d6", "#34147a"], ic: "#fff", go: () => window.open("https://examforge.uk/join/7CC0AC8C", "_blank", "noopener") },
-    { id: "math", name: "Math", c: "#8edcff", sc: ["#2f94c4", "#0e4a6b"], ic: "#0b4666", lt: 1, go: () => window.open("https://examforge.uk/join/21CC748D", "_blank", "noopener") },
-    { id: "addmath", name: "Add Math", c: "#8a4a24", sc: ["#8a4a24", "#40200d"], ic: "#fff", go: () => window.open("https://examforge.uk/join/D611821C", "_blank", "noopener") },
     { id: "igcse", name: "IGCSE", c: "#3730a3", sc: ["#3d38b8", "#17144f"], ic: "#ffe45c", go: () => frame("IGCSE", "games/igcse.html") },   // endless practice for four subjects (games/igcse/)
-    { id: "vault", name: "People", c: "#f8c9a8", sc: ["#c07a50", "#5e3218"], ic: "#6a3413", lt: 1, go: () => peopleApp() },
     { id: "roblox", name: "My Games", c: "#cdb4ff", sc: ["#8f6fe0", "#40287f"], ic: "#3f2487", lt: 1, go: () => robloxApp() },
     { id: "gear", name: "Settings", c: "#a7b1bf", sc: ["#6f7b8b", "#363f4b"], ic: "#222b36", lt: 1, go: () => settings() },
   ];
@@ -173,8 +180,8 @@ const Phone = (() => {
   }
   const jolts = []; addEventListener("devicemotion", e => { const a = e.accelerationIncludingGravity; if (grav || !a || a.x == null || !el || el.hidden || el.classList.contains("inapp") || !opt("shake", true) || opt("calm", false) || document.querySelector(".ttcall, .phstreak")) return; if (Math.abs(Math.hypot(a.x, a.y, a.z) - 9.8) < 15) return; const n = performance.now(); while (jolts.length && n - jolts[0] > 1200) jolts.shift(); if (jolts.length && n - jolts[jolts.length - 1] < 110) return; jolts.push(n); if (jolts.length > 3) { jolts.length = 0; gravity(); } });
   // ---------- your own home screen: it starts empty and you pick the apps (saved on this device) ----------
-  const HOME_KEY = "drex-home-apps";
-  const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(HOME_KEY)); return Array.isArray(v) ? v.filter(id => id !== "split" && APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
+  const HOME_KEY = "drex-home-apps", MOVED = { physics: "igcse", math: "igcse", addmath: "igcse", vault: "contacts" };   // apps that went into another one (31 Dec 2026: nothing may be there twice)
+  const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(HOME_KEY)); return Array.isArray(v) ? [...new Set(v.map(id => MOVED[id] || id))].filter(id => id !== "split" && APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
   // Dashboard and Admin are only for the owner's account: nobody else sees them anywhere. Titan is for everyone, behind his password (titan.js)
   const MINE = ["dash", "office", "mod"];
   const boss = () => !!(typeof Cloud !== "undefined" && Cloud.isOwner()), hid = a => MINE.includes(a.id) && !boss();
@@ -216,12 +223,13 @@ const Phone = (() => {
     });
     applyHome();
   }
+  const STORE = [["Every day", ["today", "plan", "money", "lists", "scan"]], ["Friends", ["drex", "msg", "contacts", "cam", "maps", "radio"]], ["Learn and build", ["igcse", "web", "blue"]], ["Play", ["arcade", "wolfx", "roblox", "goal"]], ["Your phone", ["titan", "gear", "dash", "office", "mod"]]];
   function appStore(same) {
     const mine = homeApps();
     const row = a => `<button class="storeapp ${mine.includes(a.id) ? "on" : ""}" data-id="${a.id}"><span class="tile" style="${tint(a)}">${ICONS[a.id]}</span><b>${esc(a.name)}</b><i>${mine.includes(a.id) ? "On home ✓" : "Add"}</i></button>`;
     const s = screen("Add apps", `<p class="storenote">Tap an app to put it on your home screen, or tap again to take it off. New apps go at the end.</p>
       <div class="storebtns"><button class="pill" id="stAll">ADD ALL</button><button class="pill sec" id="stNone">CLEAR</button></div>
-      <div class="storelist">${APPS.filter(a => a.id !== "split" && !hid(a)).map(row).join("")}</div>${Mine.on ? `<h3 class="storeh">On this phone</h3><div class="storelist" id="stMine"></div>` : Mine.get ? `<h3 class="storeh">On this phone</h3><p class="storenote">To add apps you've already downloaded, use DREX's Android app.</p><div class="storebtns"><a class="pill" href="${APK}">GET THE ANDROID APP</a></div>` : ""}`, "store", same, () => appStore(true));
+      ${STORE.map(([n, ids]) => { const l = ids.map(id => APPS.find(a => a.id === id)).filter(a => a && !hid(a)); return l.length ? `<h3 class="storeh">${n}</h3><div class="storelist">${l.map(row).join("")}</div>` : ""; }).join("")}${Mine.on ? `<h3 class="storeh">On this phone</h3><div class="storelist" id="stMine"></div>` : Mine.get ? `<h3 class="storeh">On this phone</h3><p class="storenote">To add apps you've already downloaded, use DREX's Android app.</p><div class="storebtns"><a class="pill" href="${APK}">GET THE ANDROID APP</a></div>` : ""}`, "store", same, () => appStore(true));
     if (Mine.on) { const all = Mine.list(), box = s.querySelector("#stMine");
       box.innerHTML = all.map((a, i) => { const on = Mine.home().includes(a.p); return `<button class="storeapp mineapp ${on ? "on" : ""}" data-k="${i}"><span class="tile"><img src="${esc(a.i)}" alt="" loading="lazy"></span><b>${esc(a.n)}</b><i>${on ? "On home ✓" : "Add"}</i></button>`; }).join("") || `<p class="storenote">Couldn't read this phone's apps. Close DREX and open it again.</p>`;
       box.querySelectorAll(".mineapp").forEach(b => b.onclick = () => { const p = all[+b.dataset.k].p, list = Mine.home(), k = list.indexOf(p); if (k < 0) list.push(p); else list.splice(k, 1);
@@ -252,7 +260,7 @@ const Phone = (() => {
     questBadge();
     const isAdm = boss(); el.querySelectorAll(".home .grid .app:not(.addapp)").forEach(b => { const id = (APPS[+b.dataset.i] || {}).id; if (MINE.includes(id)) b.classList.toggle("adm-off", !isAdm); });
     if (tick.boss !== isAdm) { tick.boss = isAdm;
-      if (isAdm && !PANE) for (const id of ["dash", "office", "igcse", "blue"]) if (!opt(id + "-added", false)) { setOpt(id + "-added", true); if (homeApps().length && !homeApps().includes(id)) setHome([...homeApps(), id]); }   // they put themselves on the owner's home screen once
+      if (isAdm && !PANE) for (const id of ["dash", "office", "igcse", "blue", "today", "plan", "money", "lists", "scan"]) if (!opt(id + "-added", false)) { setOpt(id + "-added", true); if (homeApps().length && !homeApps().includes(id)) setHome([...homeApps(), id]); }   // they put themselves on the owner's home screen once
       applyHome(); }
     streak();
   }
@@ -331,7 +339,7 @@ const Phone = (() => {
   }
   // Werewolf M: everything for the Werewolf cards in one app. Forge on the left, Werewolf X and Customize in the middle, Black Market on the right.
   function wolfM(start = "wolfx.html") {
-    const tabs = [["web/forge.html", "Forge", "🔨"], ["games/cases.html", "Cases", "📦"], ["games/custom.html", "Customize", "🎨"], ["wolfx.html", "Werewolf X", "🐺"], ["werewolf.html", "Classic", "🌕"], ["https://obsa.wuaze.com/werewolf/", "Online", "🌐"], ["web/black-market.html", "Black Market", "🕶️"], ["web/pelt-market.html", "Market", "🏷️"], ["web/trade-post.html", "Trade", "🤝"], ["games/flip.html", "Card Flip", "🃏"]];
+    const tabs = [["web/forge.html", "Forge", "🔨"], ["games/cases.html", "Cases", "📦"], ["games/custom.html", "Customize", "🎨"], ["wolfx.html", "Werewolf X", "🐺"], ["werewolf.html", "Classic", "🌕"], ["https://obsa.wuaze.com/werewolf/", "Online", "🌐"], ["web/black-market.html", "Black Market", "🕶️"], ["web/pelt-market.html", "Market", "🏷️"], ["web/trade-post.html", "Trade", "🤝"], ["games/flip.html", "Card Flip", "🃏"], ["games/duel.html", "Skin Duel", "⚔️"]];
     const s = screen("Werewolf", `<div class="wmbar">${tabs.map(([src, n, e]) => `<button data-src="${src}" class="${src === start ? "on" : ""}"><i>${e}</i>${n}</button>`).join("")}</div><iframe src="${start}" title="Werewolf" allow="autoplay; fullscreen; camera; microphone"></iframe>`, "frame wm");
     s.querySelectorAll(".wmbar button").forEach(b => b.onclick = () => {
       if (b.classList.contains("on")) return; beep && beep(520);
@@ -354,32 +362,31 @@ const Phone = (() => {
     if (!Cloud.user) return out;
     try {
       // everyone on DREX is a contact: you can text or call anyone
-      const { data } = await Cloud.sb.from("profiles").select("id, username, name, avatar_path").neq("id", Cloud.user.id).order("username").limit(300);
+      const ask = c => Cloud.sb.from("profiles").select("id, username, name, avatar_path" + c).neq("id", Cloud.user.id).order("username").limit(300); let { data, error } = await ask(", status, last_seen"); if (error) ({ data } = await ask(""));   // before the 013 update there's no status
       const rows = (data || []).filter(Boolean);
       const urls = await Cloud.urlsFor(rows.map(r => r.avatar_path));
-      rows.forEach(r => out.set(r.id, Object.assign({}, out.get(r.id) || {}, { id: r.id, username: r.username, name: r.name, pic: urls[r.avatar_path] || (out.get(r.id) || {}).pic || "" })));
+      rows.forEach(r => out.set(r.id, Object.assign({}, out.get(r.id) || {}, { id: r.id, username: r.username, name: r.name, status: r.status, last_seen: r.last_seen, pic: urls[r.avatar_path] || (out.get(r.id) || {}).pic || "" })));
     } catch (e) {}
     (Cloud.threads || []).forEach(t => { if (!out.has(t.user.id)) out.set(t.user.id, t.user); });
     return out;
   }
   const isOn = id => typeof Live !== "undefined" && Live.isOnline(id);
 
-  const CT_TABS = ["Everyone", "Online", "Characters"];
+  const CT_TABS = ["Everyone", "Online"], seenAgo = t => { if (!t) return "OFFLINE"; const m = (Date.now() - new Date(t)) / 6e4; return m < 60 ? Math.max(1, Math.round(m)) + "M AGO" : m < 2880 ? Math.round(m / 60) + "H AGO" : Math.round(m / 1440) + "D AGO"; };
   async function contacts(same, tab) {
     tab = tab ?? contacts.tab ?? 0; contacts.tab = tab;
     const s = screen("Contacts", `${tabsHTML(CT_TABS[tab])}<div class="tiles" id="phTiles"><div class="note">Loading…</div></div><label class="srch"><input id="phCtQ" placeholder="SEARCH" autocomplete="off"></label>`, "contacts tt", same, () => contacts(true));
     s.querySelectorAll(".tabs .arr").forEach(b => b.onclick = () => { beep(900, .03); contacts(true, (tab + +b.dataset.d + CT_TABS.length) % CT_TABS.length); });
     const box = s.querySelector("#phTiles");
     let list = [];
-    if (tab === 2) list = BOTS.map(b => ({ bot: b, n: b.n, username: b.h, pic: `avatars/${b.h}.jpg` }));
-    else if (!Cloud.user) { box.innerHTML = `<div class="note big">Log in to see who's online, call them and send messages.</div><button class="pill" id="phLogin">LOG IN</button>`; box.querySelector("#phLogin").onclick = () => toDrex(null, () => Cloud.openAuth("login")); return; }
-    else { const all = [...(await people()).values()]; list = (tab === 1 ? all.filter(u => isOn(u.id)) : all).sort((a, b) => isOn(b.id) - isOn(a.id) || (a.username || "").localeCompare(b.username || "")); }
+    if (!Cloud.user) { box.innerHTML = `<div class="note big">Log in to see who's online, call them and send messages.</div><button class="pill" id="phLogin">LOG IN</button>`; box.querySelector("#phLogin").onclick = () => toDrex(null, () => Cloud.openAuth("login")); return; }
+    else { const all = [...(await people()).values()]; list = (tab === 1 ? all.filter(u => isOn(u.id)) : all).sort((a, b) => isOn(b.id) - isOn(a.id) || (b.last_seen || "").localeCompare(a.last_seen || "") || (a.username || "").localeCompare(b.username || "")); }
     if (!el.querySelector("#phTiles")) return;
     contacts.list = list;
     const draw = q => {
       const shown = list.filter(u => !q || ((u.name || u.n || "") + " " + (u.username || "")).toLowerCase().includes(q));
       box.innerHTML = shown.length ? shown.map((u, i) => { const on = u.bot ? false : isOn(u.id);
-        return `<button class="ctile ${u.bot ? "bot" : on ? "on" : "off"}" data-k="${list.indexOf(u)}">${avTile(u)}<b>${esc(u.name || u.n || u.username)}</b>${u.bot ? '<em class="tag">BOT</em>' : on ? '<em class="tag live">ONLINE</em>' : LOCK}</button>`; }).join("")
+        return `<button class="ctile ${u.bot ? "bot" : on ? "on" : "off"}" data-k="${list.indexOf(u)}">${avTile(u)}<b>${esc(u.name || u.n || u.username)}</b>${u.bot ? '<em class="tag">BOT</em>' : `<em class="tag ${on ? "live" : ""}">${on ? esc((u.status || "ONLINE").toUpperCase()) : seenAgo(u.last_seen)}</em>`}</button>`; }).join("")
         : `<div class="note big">${tab === 1 ? "Nobody's online right now. Message them anyway, they'll see it later." : q ? "No one by that name." : "Nobody else has joined DREX yet."}</div>${tab !== 2 && !q ? `<button class="pill" id="phFindP">FIND PEOPLE</button>` : ""}`;
       box.querySelectorAll(".ctile").forEach(t => t.onclick = () => { beep(700, .04); const u = list[+t.dataset.k]; contactCard(u.bot ? { bot: u.bot } : { user: u }); });
       const fp = box.querySelector("#phFindP"); if (fp) fp.onclick = () => toDrex("explore", () => { const q = document.getElementById("q"); q && q.focus(); });
@@ -1119,28 +1126,6 @@ const Phone = (() => {
     return `<div class="vfake" aria-hidden="true">${names.map((n, i) => `<div class="vf"><i style="background:${cols[i]}"></i><div><b>${n}</b><span style="width:${40 + (i * 37) % 50}%"></span></div><em>${(9 + i) % 12 + 1}:${String((i * 17) % 60).padStart(2, "0")}</em></div>`).join("")}</div>`;
   }
   // ---------- People (was Hashtag): everyone on DREX, what they're doing, and their profile ----------
-  async function peopleApp(same) {
-    const s = screen("People", `<div class="tiles" id="ppL"><div class="note">Loading…</div></div><button class="pill" id="ppVault">PRIVATE VAULT</button><label class="srch"><input id="ppQ" placeholder="SEARCH PEOPLE" autocomplete="off"></label>`, "contacts tt", same, () => peopleApp(true));
-    s.querySelector("#ppVault").onclick = () => vault();
-    const box = s.querySelector("#ppL"), q = s.querySelector("#ppQ");
-    if (!Cloud.sb || !Cloud.user) { box.innerHTML = `<div class="note big">Log in to see everyone on DREX.</div>`; return; }
-    const ago = t => { if (!t) return ""; const m = (Date.now() - new Date(t)) / 6e4; return m < 60 ? Math.max(1, Math.round(m)) + "m ago" : m < 2880 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago"; };
-    const load = async () => {
-      let r = Cloud.sb.from("profiles").select("id, username, name, avatar_path, status, last_seen").order("last_seen", { ascending: false, nullsFirst: false }).limit(80);
-      if (q.value.trim()) r = r.ilike("username", "%" + q.value.trim() + "%");
-      let { data, error } = await r; if (!box.isConnected) return;
-      // before the 013 update there's no status column: load the basic list instead
-      if (error) ({ data, error } = await Cloud.sb.from("profiles").select("id, username, name, avatar_path").ilike("username", "%" + q.value.trim() + "%").limit(80));
-      if (error || !data) { box.innerHTML = `<div class="note">Couldn't load people.</div>`; return; }
-      const urls = await Cloud.urlsFor(data.map(u => u.avatar_path));
-      const on = u => (typeof Live !== "undefined" && Live.isOnline(u.id)) || (u.last_seen && Date.now() - new Date(u.last_seen) < 150000);
-      const list = data.filter(u => u.id !== Cloud.user.id).sort((a, b) => on(b) - on(a));
-      box.innerHTML = list.map(u => `<button class="ctile ${on(u) ? "on" : "off"}" data-id="${u.id}">${avTile({ username: u.username, pic: urls[u.avatar_path] || "" })}<b>${esc(u.name || u.username)}</b><em class="tag ${on(u) ? "live" : ""}">${on(u) ? esc((u.status || "ONLINE").toUpperCase()) : u.last_seen ? ago(u.last_seen).toUpperCase() : "OFFLINE"}</em></button>`).join("") || `<div class="note big">No one found.</div>`;
-      box.querySelectorAll(".ctile").forEach(r => r.onclick = () => { beep(820, .04); toDrex(null, () => Cloud.openProfile(r.dataset.id)); });
-    };
-    let t; q.oninput = () => { clearTimeout(t); t = setTimeout(load, 300); };
-    load();
-  }
   function vault() {
     if (vstate.key) return vaultOpen();
     const m = vmeta(), setup = !m;
@@ -1399,7 +1384,7 @@ const Phone = (() => {
     ["Quick", "undo plane replay crewofme zoom vault stack flappy blocks mines dig", ""],
     ["Make and listen", "code pads phonk capsule wrapped", ""],
     ["In one room", "guess line table screen dice radio xray placemap chat", "group"],
-    ["2 players", "", "duos"], ["Cards", "wolfx duel flip", "cards"], ["Casino", "", "casino"], ["My own games", "roblox", ""], ["OG", "", "og"],
+    ["2 players", "", "duos"], ["Cards", "", "cards"], ["Casino", "", "casino"], ["OG", "", "og"],
   ].map(([n, ids, def, best]) => ({ n, ids: ids.split(" ").filter(Boolean), def, best }));
   const pins = id => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-pins") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (id) { l = l.includes(id) ? l.filter(x => x !== id) : [id, ...l].slice(0, 9); try { localStorage.setItem("drex-pins", JSON.stringify(l)); } catch (e) {} } return l; };
   // your own groups of games: [{ i: number, n: name, g: [game ids in your order] }]. A group can travel in a link: ?group=Name~id.id.id
@@ -1409,10 +1394,8 @@ const Phone = (() => {
   function arcade(same) { if (!same) { arcP = 0; arcO = null; }
     const best = id => { try { return +(localStorage.getItem("drex-arcade-" + id) || 0); } catch (e) { return 0; } }, note = g => { const b = best(g.id); return b && !g.nb ? (g.s ? g.s(b) : "BEST " + b.toLocaleString("en")) : isNew(g) ? "NEW" : "SOLO"; };
     const go = (g, f) => () => { recent(g.name); frame(g.name, f || src(g)); }, mk = (l, k, tag, f) => l.map(g => ({ ...g, k: k + " " + (g.k || ""), tag: isNew(g) && f !== 1 ? "NEW · " + tag(g) : tag(g), open: go(g) }));
-    const X = [{ id: "wolfx", name: "Werewolf X", c: "#ef4444", d: "Online card game with your skins. Wins pay CC.", tag: "ONLINE", k: "card friends online", open: () => { recent("Werewolf X"); wolfM(); } }, { id: "duel", name: "Skin Duel", c: "#dc2626", d: "1v1: put up a skin, best of 3, winner takes both.", tag: "1V1", k: "card friends", open: go({ name: "Skin Duel" }, "games/duel.html") }, { id: "flip", name: "Card Flip", c: "#a855f7", d: "Flip skins into new ones and find wild cards.", tag: "SKINS", k: "card", open: go({ name: "Card Flip" }, "games/flip.html") }];
-    const own = { id: "roblox", img: "pics/games/vb-key.webp", name: "Roblox and Unreal", c: "#4338ca", d: "All of DREX's own games, with characters and codes.", tag: RBX.length + 1 + " GAMES", k: "roblox unreal " + RBX.map(g => g.name).join(" "), open: () => { appColors(APPS.find(a => a.id === "roblox")); robloxApp(); } };
-    const L = { cards: mk(CARDS, "card friends online", () => "ONLINE"), group: mk(GROUP, "friends", g => g.tag), solo: mk(GAMES, "solo", note, 1).concat({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic", tag: "DREX", k: "cars race quick friends online", open: go({ name: "Gap Runner" }, "game.html") }), casino: mk(CASINO, "casino", () => "CC"), duos: mk(DUOS, "friends 2 players quick", g => g.tag), og: OG.map(g => mk([g], g.nb ? "og old classic friends 2 players quick" : "og old classic quick", g.nb ? g => g.tag : g => best(g.id) ? note(g) : "OG", 1)[0]) };
-    const ALL = [...X, own, ...L.solo, ...L.group, ...L.cards, ...L.duos, ...L.casino, ...L.og], low = t => String(t).toLowerCase(), byId = id => ALL.find(g => g.id === id);
+    const L = { cards: mk(CARDS, "card friends online", () => "ONLINE"), group: mk(GROUP.filter(g => g.id !== "placemap"), "friends", g => g.tag), solo: mk(GAMES, "solo", note, 1).concat({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic", tag: "DREX", k: "cars race quick friends online", open: go({ name: "Gap Runner" }, "game.html") }), casino: mk(CASINO, "casino", () => "CC"), duos: mk(DUOS, "friends 2 players quick", g => g.tag), og: OG.map(g => mk([g], g.nb ? "og old classic friends 2 players quick" : "og old classic quick", g.nb ? g => g.tag : g => best(g.id) ? note(g) : "OG", 1)[0]) };
+    const ALL = [...L.solo, ...L.group, ...L.cards, ...L.duos, ...L.casino, ...L.og], low = t => String(t).toLowerCase(), byId = id => ALL.find(g => g.id === id);
     // each game on its shelf. A game may be named on two (Half a Car is a car game too), the rest go where their list belongs
     const named = new Set(SHELVES.flatMap(q => q.best ? [] : q.ids)), shelf = q => q.ids.map(byId).filter(Boolean).concat((L[q.def] || []).filter(g => !named.has(g.id)).sort((a, b) => (b.at || "").localeCompare(a.at || "")));
     const fresh = ALL.filter(g => isNew(g)).sort((a, b) => b.at.localeCompare(a.at));
@@ -1601,7 +1584,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 197;
+  const APP_V = 198;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1630,11 +1613,12 @@ const Phone = (() => {
         <button class="row" id="phGrav">Drop all the icons</button>
         <button class="row" id="phShake">Shake the phone to drop them<span class="tog ${opt("shake", true) ? "on" : ""}"></span></button>
         <button class="row" id="phAllApps">Put every app on the home screen</button>
+        <div class="sec">Private</div>
+        <button class="row" id="phVault">Private vault<span class="val">with a passcode</span></button>
         <div class="sec">Account</div>
         ${Cloud.user ? `<button class="row" id="phEdit">Edit profile</button>${PANE ? "" : `<button class="row" id="phPw">Change password</button>`}<button class="row" id="phOut">Log out @${esc(Cloud.me ? Cloud.me.username : "")}</button>` : `<button class="row" id="phIn">Log in or sign up</button>`}
         ${typeof installed === "function" && !installed() ? `<button class="row" id="phInst">Install the DREX app</button>` : ""}
         <div class="sec">App</div>
-        <button class="row" id="phRbx">My Roblox and Unreal games</button>
         <button class="row" id="phFresh">Get the latest version<span class="val">v${APP_V}</span></button>
         ${Versions.ok && !PANE ? `<button class="row" id="phOld">See every version, back to the start</button>` : ""}
         <div class="note">DREX phone · Calls are direct voice calls between phones. Some networks block them; messages always work.</div>`;
@@ -1657,7 +1641,7 @@ const Phone = (() => {
       on("#phApps", () => { beep(820, .05); appStore(); });
       on("#phAllApps", () => { setHome(APPS.filter(a => a.id !== "split").map(a => a.id)); beep(1100, .05); toast("Every app is on your home screen"); draw(); });
       on("#phEdit", () => toDrex("profile", () => { const b = document.getElementById("editProf"); b && b.click(); }));
-      on("#phRbx", () => { beep(820, .05); appColors(APPS.find(a => a.id === "roblox")); robloxApp(); });
+      on("#phVault", () => { beep(820, .05); vault(); });
       on("#phFresh", () => { toast("Getting the latest version…"); Versions.latest(); });   // keeps Titan's voice
       on("#phOld", () => { beep(820, .05); olderApp(); });
       const o = s.querySelector("#phOut"); if (s.querySelector("#phPw")) s.querySelector("#phPw").onclick = () => Gate.change(); if (o) o.onclick = async () => { if (!confirm("Log out? You'll need your password to get back in.")) return; await Cloud.logout(); draw(); };
@@ -1754,8 +1738,8 @@ const Phone = (() => {
     // locations people sent you in a chat (the database only gives you your own messages)
     async shared(u) { try { let q = Cloud.sb.from("messages").select("sender, body, created_at").eq("recipient", Cloud.user.id).ilike("body", "%maps.google.com/?q=%"); if (u) q = q.eq("sender", u.id); const { data } = await q.order("created_at", { ascending: false }).limit(u ? 3 : 60); return (data || []).map(m => ({ from: m.sender, body: m.body, at: Date.parse(m.created_at) })); } catch (e) { return []; } },
     things() {
-      const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web", "drex net", "articles"], blue: ["blueprint", "gadgets", "build something"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], office: ["the office", "my office", "game studio", "my studios"], dash: ["my dashboard", "stats", "my stats", "my numbers"], maps: ["map"], igcse: ["revision", "study", "my revision", "quiz me on school", "biology", "chemistry"], radio: ["walkie talkie", "cb radio", "road radio", "voice chat"] };
-      const tabs = ["physics", "math", "addmath"], admin = !!(Cloud.me && Cloud.me.is_admin);
+      const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web", "drex net", "articles"], blue: ["blueprint", "gadgets", "build something"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], office: ["the office", "my office", "game studio", "my studios"], dash: ["my dashboard", "stats", "my stats", "my numbers"], maps: ["map"], igcse: ["physics", "math", "maths", "add math", "add maths", "revision", "study", "my revision", "quiz me on school", "biology", "chemistry"], today: ["my day"], plan: ["homework", "timetable", "calendar", "countdown", "my homework"], money: ["budget", "spending", "split the bill", "split a bill", "savings"], lists: ["shopping list", "my lists", "notes app"], scan: ["scan", "scan a page", "document scanner"], contacts: ["people"], radio: ["walkie talkie", "cb radio", "road radio", "voice chat"] };
+      const tabs = [], admin = !!(Cloud.me && Cloud.me.is_admin);
       return APPS.filter(a => a.id !== "titan" && (!MINE.includes(a.id) || admin)).map(a => ({ name: a.name, also: also[a.id], out: tabs.includes(a.id) ? "a new tab" : "", go: tabs.includes(a.id) ? a.go : () => launchApp(a.id) }))
         .concat(CARDS.concat(GAMES, GROUP, DUOS, OG).map(g => ({ name: g.name, go: gameFrame(g) })), CASINO.map(g => ({ name: g.name, go: gameFrame(g, g.f) })), [{ name: "Gap Runner", go: gameFrame({ name: "Gap Runner" }, "game.html") }, { name: "Skin Duel", go: gameFrame({ name: "Skin Duel" }, "games/duel.html") }, { name: "Card Flip", go: gameFrame({ name: "Card Flip" }, "games/flip.html") }],
           RBX.filter(g => g.place).map(g => ({ name: g.name, out: "Roblox", go: () => window.open("https://www.roblox.com/games/" + g.place, "_blank", "noopener") })));
@@ -1767,16 +1751,29 @@ const Phone = (() => {
     // turn the app that's open now into a split screen, keeping it running
     adopt() { leave(); const s = el.querySelector("#phScr"); s.className = "scr frame split"; stack[stack.length - 1] = () => Split.open(true); title("Split Screen"); status("In Split Screen"); return s; },
     things() {
-      const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1", radio: "games/radio.html", igcse: "games/igcse.html", blue: "games/blueprints.html" }, no = ["split", "titan", "dash", "office", "mod", "physics", "math", "addmath", "vault"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
+      const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1", radio: "games/radio.html", igcse: "games/igcse.html", blue: "games/blueprints.html", today: "games/today.html", plan: "games/plan.html", money: "games/money.html", lists: "games/lists.html", scan: "games/scan.html" }, no = ["split", "titan", "dash", "office", "mod"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
       return APPS.filter(a => !no.includes(a.id)).map(a => ({ g: "Apps", n: a.name, c: a.c, src: own[a.id] || "./?pane=" + a.id }))
-        .concat(APPS.filter(a => ["physics", "math", "addmath"].includes(a.id)).map(a => ({ g: "School", n: a.name, c: a.c, src: { physics: "https://examforge.uk/join/7CC0AC8C", math: "https://examforge.uk/join/21CC748D", addmath: "https://examforge.uk/join/D611821C" }[a.id] })))
+        .concat([["ExamForge Physics", "#7c3aed", "7CC0AC8C"], ["ExamForge Math", "#2f94c4", "21CC748D"], ["ExamForge Add Math", "#8a4a24", "D611821C"]].map(x => ({ g: "School", n: x[0], c: x[1], src: "https://examforge.uk/join/" + x[2] })))
         .concat(g(GAMES, "Solo games"), [{ g: "Solo games", n: "Gap Runner", c: "#ffa53a", src: "game.html" }], g(CARDS, "Card games"), g(GROUP.filter(x => x.id !== "placemap").concat(DUOS), "With friends"), g(CASINO, "Casino, pretend CC"), g(OG, "OG games"),
           [["Black Market", "web/black-market.html"], ["Forge", "web/forge.html"], ["Pelt Market", "web/pelt-market.html"], ["Trade Post", "web/trade-post.html"], ["Cases", "games/cases.html"], ["Customize", "games/custom.html"]].map(x => ({ g: "Werewolf cards", n: x[0], c: "#ef4444", src: x[1] })));
     },
   });
   // inside a Split Screen window: go straight to the one app this window is for
   function pane(id) { open(true); el.classList.remove("down"); const a = APPS.find(x => x.id === id && x.id !== "split"); if (a && !hid(a)) { appColors(a); a.go(); } }
-  return { pane, people, quickMsg, open, close, openApp: launch, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };
+  const day = { sb: () => Cloud.sb, user: () => Cloud.user, me: () => Cloud.me, unread: () => Cloud.unread || 0, people, msg: quickMsg };
+  // the planner's reminders: they ring while DREX is open, up to 12 hours late if it was closed
+  function dayRing() {
+    if (PANE || document.querySelector(".ttcall, .phring")) return; let P; try { P = JSON.parse(localStorage.getItem("drex-plan") || "null"); } catch (e) {} if (!P || !Array.isArray(P.tasks)) return;
+    // something that comes every day or week and wasn't ticked rings again on its next day
+    const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, T0 = ymd(new Date()); let moved = 0; P.tasks.forEach(t => { if (!t.rep || t.done || !t.d || !t.rung || t.d >= T0) return; const [y, m, d] = t.d.split("-").map(Number); let q = new Date(y, m - 1, d); while (ymd(q) < T0) q.setDate(q.getDate() + (t.rep === "d" ? 1 : 7)); t.d = ymd(q); t.rung = 0; moved = 1; }); if (moved) try { localStorage.setItem("drex-plan", JSON.stringify(P)); } catch (e) {}
+    const now = Date.now(), at = t => { const [y, m, d] = t.d.split("-").map(Number), [h, q] = t.tm.split(":").map(Number); return +new Date(y, m - 1, d, h, q); }, t = P.tasks.find(t => t.r && t.d && t.tm && !t.done && !t.rung && at(t) <= now && at(t) > now - 432e5); if (!t) return;
+    const put = f => { try { const Q = JSON.parse(localStorage.getItem("drex-plan")), x = Q.tasks.find(q => q.i === t.i); if (x) { f(x, Q); localStorage.setItem("drex-plan", JSON.stringify(Q)); dispatchEvent(new StorageEvent("storage", { key: "drex-plan" })); } } catch (e) {} }; put(x => { x.rung = 1; });
+    const b = document.createElement("div"); b.className = "phring"; b.setAttribute("role", "alertdialog"); b.innerHTML = `<div><small>Planner</small><b>${esc(t.t)}</b><p>${now - at(t) > 9e4 ? "This was for " : ""}${esc(t.tm)}</p><button data-r="ok">Done</button><button data-r="10">In 10 minutes</button><button data-r="x">OK</button></div>`; document.body.append(b); let n = 0; const ring = () => { if (!b.isConnected || n++ > 5) return; beep(880, .16); setTimeout(() => beep(1175, .22), 190); if (navigator.vibrate) navigator.vibrate([220, 90, 220]); setTimeout(ring, 1600); }; ring();
+    try { if (document.hidden && Notification.permission === "granted") navigator.serviceWorker.ready.then(r => r.showNotification(t.t, { body: "From your planner", icon: "icons/icon-192.png" })); } catch (e) {}
+    b.onclick = e => { const k = e.target.dataset && e.target.dataset.r; if (!k) return; b.remove(); if (k === "10") put(x => { const d = new Date(Date.now() + 6e5), z = v => String(v).padStart(2, "0"); x.rung = 0; x.d = ymd(d); x.tm = z(d.getHours()) + ":" + z(d.getMinutes()); }); if (k === "ok") put((x, Q) => { x.done = Date.now(); if (x.rep) { const [y, m, d] = x.d.split("-").map(Number), q = new Date(y, m - 1, d + (x.rep === "d" ? 1 : 7)); Q.tasks.push({ ...x, i: Date.now().toString(36) + "r", d: ymd(q), done: 0, rung: 0 }); } }); el.querySelectorAll("#phScr iframe").forEach(f => { try { f.contentWindow.dispatchEvent(new StorageEvent("storage", { key: "drex-plan" })); } catch (e) {} }); };
+  }
+  setInterval(dayRing, 10000); setTimeout(dayRing, 4000);
+  return { day, pane, people, quickMsg, open, close, openApp: launch, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };
 })();
 window.Phone = Phone;   // lets the map message people
 

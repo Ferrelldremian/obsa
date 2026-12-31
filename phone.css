@@ -991,3 +991,9 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration:.01ms 
 #phone .arcinfo .arcs { width:100%; margin:12px 0; box-shadow:inset 0 0 0 2px #cbbdf0; }
 #phone .arcinfo .arcs2 { flex-wrap:wrap; margin-bottom:14px; } #phone .arcinfo .arcs2 button { width:auto; min-height:42px; padding:0 14px; font-size:15px; font-weight:600; border-radius:21px; }
 #phone .arcinfo section { max-height:44vh; overflow:auto; margin:10px 0; } #phone .arcinfo .r { display:flex; align-items:center; justify-content:space-between; padding:0 15px; margin-bottom:7px; text-align:left; background:#e9e1fa; } #phone .arcinfo .r i { font:500 14px system-ui; opacity:.75; } #phone .arcinfo .r.on { background:#fbbf24; color:#2b1c00; } #phone .arcinfo section ~ .a { margin-top:9px; margin-bottom:0; } #phone .arcinfo p + .a + button { margin:0; }
+
+/* a reminder from the planner */
+.phring { position:fixed; inset:0; z-index:2147483000; background:#000a; display:grid; place-items:end center; padding:16px 16px calc(24px + env(safe-area-inset-bottom)); }
+.phring > div { width:100%; max-width:440px; background:#dfe7ff; color:#16205a; border-radius:22px; padding:20px; font:16px/1.35 system-ui,sans-serif; }
+.phring small { font-weight:700; color:#4c568c; } .phring b { display:block; font-size:25px; line-height:1.15; letter-spacing:-.02em; margin-top:3px; overflow-wrap:anywhere; } .phring p { margin:6px 0 14px; color:#4c568c; }
+.phring button { display:block; width:100%; min-height:50px; margin-top:8px; border:0; border-radius:14px; background:#16205a1c; color:#16205a; font:700 16px system-ui,sans-serif; cursor:pointer; } .phring button[data-r=ok] { background:#e8431f; color:#fff; }

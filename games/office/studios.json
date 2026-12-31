@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T17:30",
+ "at": "2026-12-31T17:54",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -996,10 +996,10 @@
    "color": "#3730a3",
    "state": "public",
    "crew": "The IGCSE chat",
-   "at": "2026-12-31T16:56",
-   "did": "DrexNet has all 70 topics as pages to read, with a button that opens the topic here",
+   "at": "2026-12-31T17:54",
+   "did": "The ExamForge classes for Physics, Math and Add Math are inside the IGCSE app now",
    "next": "Hear from Drex which topics are hard to read",
-   "you": "Read one topic in DrexNet and press Test me",
+   "you": "Open IGCSE and look at the bottom of the first page",
    "url": "https://ferrelldremian.github.io/obsa/games/igcse.html",
    "pics": [
     "../games/covers/igcse.webp"
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-31T17:54",
+   "igcse",
+   "Five everyday apps: Today, Planner, Money, Lists, Scanner. Repeated apps like People are gone"
+  ],
   [
    "2026-12-31T17:30",
    "code",
