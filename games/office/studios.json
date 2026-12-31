@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T23:23",
+ "at": "2027-01-01T01:35",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -976,10 +976,10 @@
    "color": "#c9302a",
    "state": "public",
    "crew": "The DREX Code chat",
-   "at": "2026-12-31T23:23",
-   "did": "New game: Word Thief",
-   "next": "Hear from Drex which page is too hard",
-   "you": "Play the first five pages of Word Thief",
+   "at": "2027-01-01T01:35",
+   "did": "New games: Ghost Signal, Safe Cracker, Knock Knock. Word Thief pages for friends, five blueprints",
+   "next": "Hear from Drex how far Ghost Signal reaches on real phones",
+   "you": "Open Ghost Signal and press Test this phone",
    "url": "https://ferrelldremian.github.io/obsa/games/code.html",
    "pics": [
     "../games/covers/code.webp"
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2027-01-01T01:35",
+   "code",
+   "Three games with hidden phone parts: sound nobody hears, the turning sensor, and knocks through the table. Five new blueprints, one makes things float"
+  ],
   [
    "2026-12-31T23:23",
    "code",

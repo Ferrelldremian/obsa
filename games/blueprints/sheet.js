@@ -14,7 +14,7 @@ const FV = `varying vec3 N; void main(){ N=normalize(mat3(modelMatrix)*normal); 
 const quad = new T.BufferGeometry(); quad.setAttribute("position", new T.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3)); quad.setIndex([0, 1, 2, 0, 2, 3]);
 // ---------- one shape: its faces (triangles) and its edges ----------
 function shape(q, F, E) {
-  const m = new T.Matrix4().makeTranslation(q.x, q.y, q.z); if (q.lean) m.multiply(new T.Matrix4().makeRotationX(q.lean)); let geo;
+  const m = new T.Matrix4().makeTranslation(q.x, q.y, q.z); if (q.ry) m.multiply(new T.Matrix4().makeRotationY(q.ry)); if (q.lean) m.multiply(new T.Matrix4().makeRotationX(q.lean)); let geo;
   const ed = (a, b, n1, n2) => { const A = new T.Vector3(...a).applyMatrix4(m), B = new T.Vector3(...b).applyMatrix4(m), r = n => n ? new T.Vector3(...n).transformDirection(m).toArray() : [0, 0, 0]; E.push([A.toArray(), B.toArray(), r(n1), r(n2)]); };
   if (q.k === "b") { const X = q.w / 2, Y = q.h / 2, Z = q.d / 2; geo = new T.BoxGeometry(q.w, q.h, q.d); for (const s of [-1, 1]) for (const u of [-1, 1]) { ed([-X, s * Y, u * Z], [X, s * Y, u * Z]); ed([s * X, -Y, u * Z], [s * X, Y, u * Z]); ed([s * X, u * Y, -Z], [s * X, u * Y, Z]); } }
   else if (q.k === "c") { const N = q.r > 12 ? 32 : q.r > 3 ? 20 : 10, H = q.h / 2, v = (i, y) => { const t = i / N * 2 * PI, s = [q.r * sin(t), y, q.r * cos(t)]; return q.a === "y" ? s : q.a === "x" ? [y, s[0], s[2]] : [s[0], s[2], y]; }, n = i => { const t = (i + .5) / N * 2 * PI, s = [sin(t), 0, cos(t)]; return q.a === "y" ? s : q.a === "x" ? [0, s[0], s[2]] : [s[0], s[2], 0]; };

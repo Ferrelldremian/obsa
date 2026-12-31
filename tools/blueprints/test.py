@@ -35,7 +35,7 @@ def fakes():
         def on(s): s.value(1)
         def off(s): s.value(0)
     class PWM:
-        def __init__(s, pin, freq=None, duty_u16=0): s.n = pin.n; w.duty = getattr(w, "duty", {})
+        def __init__(s, pin, freq=None, duty_u16=0, invert=False): s.n = pin.n; w.duty = getattr(w, "duty", {}); w.inv = getattr(w, "inv", {}); w.inv[pin.n] = invert
         def freq(s, f): assert 7 < f < 40_000_000; w.out.append((w.us, "freq", s.n, f))
         def duty_u16(s, d): assert 0 <= d <= 65535 and isinstance(d, int), d; w.duty[s.n] = d; w.out.append((w.us, "duty", s.n, d))
         def duty_ns(s, d): assert 500_000 <= d <= 2_500_000 and isinstance(d, int), d; w.out.append((w.us, "ns", s.n, d))
@@ -73,7 +73,13 @@ def fakes():
         def read(s, n): return w.radio.read(n)
     def pulse(pin, level, limit):
         d = w.dist(w.us, pin.n); tick(int(min(d * 58, limit))); return int(d * 58) if d * 58 < limit else -1
-    m.Pin, m.PWM, m.ADC, m.I2C, m.SPI, m.time_pulse_us = Pin, PWM, ADC, I2C, SPI, pulse
+    class TouchPad:
+        def __init__(s, pin): assert pin.n in (0, 2, 4, 12, 13, 14, 15, 27, 32, 33); s.n = pin.n
+        def read(s):
+            tick(500)
+            if random.random() < .02: raise ValueError
+            return w.leaf(w.us, s.n)
+    m.TouchPad = TouchPad; m.Pin, m.PWM, m.ADC, m.I2C, m.SPI, m.time_pulse_us = Pin, PWM, ADC, I2C, SPI, pulse
     t = types.ModuleType("time"); t.sleep = lambda s: tick(int(s * 1e6)); t.sleep_ms = lambda s: tick(s * 1000); t.sleep_us = lambda s: tick(s); t.time = lambda: 830_000_000 + w.us // 1_000_000; t.localtime = T.gmtime
     def tms(): tick(3); return w.us // 1000
     t.ticks_ms = tms; t.ticks_diff = lambda a, b: a - b
@@ -102,6 +108,7 @@ def fakes():
         def active(s, v): pass
         def isconnected(s): return s.c
         def connect(s, a, b): s.c = w.net
+        def status(s, q): assert q == "rssi" and s.c; return w.rssi(w.us)
         def config(s, **k): assert len(k["key"]) >= 8 and k["security"] == 3
         def scan(s):
             tick(2_000_000)
@@ -294,4 +301,20 @@ r = run("lightalk", catch(900)); got = [l[1] for _, l, _ in r.screens if l[0] ==
 r = run("lightalk", catch(900, (1_500_000, 1_620_000))); got = [l[1] for _, l, _ in r.screens if l[0] == "GOT"]; check("light messenger never shows a broken message", "Hello Aaron!" not in got and all(g in ("ok", "Mistake. Send i") or g.startswith("Mistake") for g in got) and got[-1:] == ["ok"], got)
 def door(w): w.beam = True; w.block = lambda t: t < 2e6 or 8e6 < t < 8.4e6 or 12e6 < t < 12.3e6 or 15e6 < t < 15.012e6; w.press = [(26, 10_000_000, 10_200_000)]; w.end = 18_000_000
 r = run("beam", door); loud = [t for t, k, p, v in r.out if k == "duty" and p == 27 and v and t > 7e6]; check("tripwire: helps to aim, counts two, ignores a flicker, can be quiet", seen(r, "Turn it a bit") and r.screens[-1][1][1:] == ["2 times", "Sound off"] and len(loud) == 2, (r.screens[-1], len(loud)))
+def lev(w): w.press = [(17, 1_000_000, 1_200_000), (17, 2_000_000, 2_200_000), (17, 3_000_000, 4_500_000)]; w.end = 6_000_000
+r = run("levitate", lev); last = {p: v for t, k, p, v in r.out if k == "duty"}; mid = [(p, v) for t, k, p, v in r.out if k == "duty" and t < 3_000_000]; fr = {p: v for t, k, p, v in r.out if k == "freq"}
+check("levitator: two opposite signals, next note, long press is silence", r.inv == {14: False, 15: True} and mid[-2:] == [(14, 32768), (15, 32768)] and fr == {14: 40200, 15: 40200} and last == {14: 0, 15: 65535}, (r.inv, fr, last))
+def walk(w): w.rssi = lambda t: int(-55 + random.gauss(0, .5) + (random.gauss(0, 4) if 60e6 < t < 66e6 or 90e6 < t < 95e6 else 0)); w.end = 120_000_000
+random.seed(4); r = run("sixth", walk); some = [t for t, l, _ in r.screens if l[0] == "SOMEBODY"]; check("sixth sense: feels two visits, quiet in the empty room", r.screens[-1][1] == ["empty", "2"] and all(60e6 < t < 74e6 or 90e6 < t < 103e6 for t in some), (r.screens[-1], [t // 1000000 for t in some[:1] + some[-1:]]))
+def calmroom(w): w.rssi = lambda t: int(-60 + random.gauss(0, 1)); w.end = 600_000_000
+r = run("sixth", calmroom); check("sixth sense: at most two mistakes in ten empty minutes", int(r.screens[-1][1][1]) <= 2, r.screens[-1][1])
+def leaves(w): w.leaf = lambda t, n: int(600 - t / 1e6 * 3 + random.randint(-12, 12) - (200 if n == 14 and 3e6 < t < 4e6 or n == 33 and 6e6 < t < 7e6 else 0)); w.end = 30_000_000
+r = run("plant", leaves); on = [(t, v) for t, k, p, v in r.out if k == "duty" and v and t > 1.5e6]; nt = [v for t, k, p, v in r.out if k == "freq" and t > 1.5e6]; check("plants: two leaves, two notes, silent when they dry", {n for n in nt if n in (523, 587, 659, 784, 880)} == {659, 880} and all(3e6 < t < 4.1e6 or 6e6 < t < 7.1e6 for t, _ in on), (sorted(set(nt)), len(on)))
+def ground(w):
+    w.end = 90_000_000
+    def mpu(t):
+        a = 40 * __import__("math").sin(t / 1e6 * 25) if 40e6 < t < 52e6 else 300 if 70e6 < t < 70.05e6 else 0
+        return ((random.gauss(0, 2) + a) / 1000, random.gauss(0, 2) / 1000, 1 + random.gauss(0, 3) / 1000), (0, 0, 0)
+    w.mpu = mpu
+r = run("quake", ground); bp = [t for t, k, p, v in r.out if k == "duty" and v]; shk = [t for t, l, _ in r.screens if l[0] == "SHAKING"]; check("earthquake: catches 12 s of shaking, beeps after 3 s, not for a slammed door", shk and 40e6 < shk[0] < 41.5e6 and bp and 43e6 < min(bp) < 45e6 and max(bp) < 56e6 and r.screens[-1][1][1] in "12", (r.screens[-1][1], [t // 1000000 for t in shk[:1] + bp[:1] + bp[-1:]]))
 print(fails, "fails"); sys.exit(bool(fails))
