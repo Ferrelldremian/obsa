@@ -15,6 +15,9 @@ const Phone = (() => {
     arcade: svg('<path d="M7.5 7h9a5 5 0 0 1 4.9 6l-.8 3.9a2.6 2.6 0 0 1-4.6 1L14.5 16h-5L8 17.9a2.6 2.6 0 0 1-4.6-1L2.6 13A5 5 0 0 1 7.5 7z"/><path fill="#000" fill-opacity=".45" d="M7 9.5h1.6v1.6h1.6v1.6H8.6v1.6H7v-1.6H5.4v-1.6H7zM16.2 10a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm2 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>'),
     math: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3.5v6M4 6.5h6M14 6.5h6M4.5 15.5l5 5M9.5 15.5l-5 5M14 16h6M14 20h6"/>'),
     blue: svg('<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 2.200l8.500 4.900v9.800L12 21.800l-8.500-4.900V7.100zM3.500 7.100L12 12l8.500-4.900M12 12v9.800"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.6 1.6" d="M12 2.200V12M3.500 16.900L12 12l8.500 4.900"/>'),
+    habits: svg('<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M20.5 12a8.5 8.5 0 1 1-4-7.2"/><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M8.5 11.5l3.3 3.3L21 5.5"/>'),
+    tools: svg('<path d="M14.8 3.2a5.3 5.3 0 0 0-5 7L3.3 16.7a2.5 2.5 0 0 0 0 3.5l.5.5a2.5 2.5 0 0 0 3.5 0l6.5-6.5a5.3 5.3 0 0 0 6.8-6.6l-3.3 3.3-2.9-.8-.8-2.9 3.3-3.3a5.3 5.3 0 0 0-2.1-.7z"/>'),
+    out: svg('<path d="M12 2a7.3 7.3 0 0 0-7.3 7.3C4.7 14.7 12 22 12 22s7.3-7.3 7.3-12.7A7.3 7.3 0 0 0 12 2z"/><path fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M8.8 9.4l2.3 2.3 4.2-4.3"/>'),
     today: svg('<circle cx="12" cy="12" r="5"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M12 1.800v2.600M12 19.600v2.600M1.8 12h2.600M19.6 12h2.600M4.8 4.800l1.8 1.800M17.4 17.400l1.8 1.800M4.8 19.200l1.8-1.800M17.4 6.600l1.8-1.8"/>'),
     plan: svg('<path d="M4 4.500h16a1.5 1.5 0 0 1 1.5 1.500v14a1.5 1.5 0 0 1-1.5 1.500H4A1.5 1.5 0 0 1 2.5 20V6A1.5 1.5 0 0 1 4 4.500z"/><path d="M7 1.500v5M17 1.500v5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="hole" d="M7.2 14.200l3 3 6.6-6.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="fill:none"/>'),
     money: svg('<path d="M2 6.500h20v11H2z"/><circle cx="12" cy="12" r="3.2" class="hole"/><path d="M4 3.500h16v1.500H4zM4 19h16v1.500H4z" opacity=".65"/>'),
@@ -53,6 +56,9 @@ const Phone = (() => {
     { id: "plan", name: "Planner", c: "#dfe7ff", sc: ["#5a6fd0", "#16205a"], ic: "#e8431f", lt: 1, go: () => frame("Planner", "games/plan.html") },
     { id: "money", name: "Money", c: "#0d3b2c", sc: ["#16513d", "#07231a"], ic: "#c8f560", go: () => frame("Money", "games/money.html") },
     { id: "lists", name: "Lists", c: "#ffb3cd", sc: ["#d6447f", "#5a0f33"], ic: "#7a0f3c", lt: 1, go: () => frame("Lists", "games/lists.html") },
+    { id: "habits", name: "Habits", c: "#ff8cc3", sc: ["#d94a94", "#5c1040"], ic: "#4a0f36", lt: 1, go: () => frame("Habits", "games/habits.html") },
+    { id: "out", name: "Going Out", c: "#ff6a3d", sc: ["#e8552a", "#6b1f12"], ic: "#2b0d3f", lt: 1, go: () => frame("Going Out", "games/out.html") },   // friends vote on where and when (a shared list with its own look)
+    { id: "tools", name: "Toolbox", c: "#ffc400", sc: ["#d9a400", "#5c4300"], ic: "#17191c", lt: 1, go: () => frame("Toolbox", "games/tools.html") },
     { id: "scan", name: "Scanner", c: "#0f5560", sc: ["#17707d", "#0a2c33"], ic: "#7ff5e2", go: () => frame("Scanner", "games/scan.html") },
     { id: "drex", name: "DREX", c: "#ff5fc4", sc: ["#e0559f", "#9c2a66"], go: () => toDrex("home") },
     { id: "wolfx", name: "Werewolf", c: "#d91f2c", sc: ["#c81e2a", "#6d1018"], ic: "#fff", go: () => wolfM() },   // every Werewolf game, the cards, cases, forge and market in one app
@@ -223,7 +229,7 @@ const Phone = (() => {
     });
     applyHome();
   }
-  const STORE = [["Every day", ["today", "plan", "money", "lists", "scan"]], ["Friends", ["drex", "msg", "contacts", "cam", "maps", "radio"]], ["Learn and build", ["igcse", "web", "blue"]], ["Play", ["arcade", "wolfx", "roblox", "goal"]], ["Your phone", ["titan", "gear", "dash", "office", "mod"]]];
+  const STORE = [["Every day", ["today", "plan", "money", "lists", "habits", "scan", "tools"]], ["Friends", ["drex", "msg", "contacts", "out", "cam", "maps", "radio"]], ["Learn and build", ["igcse", "web", "blue"]], ["Play", ["arcade", "wolfx", "roblox", "goal"]], ["Your phone", ["titan", "gear", "dash", "office", "mod"]]];
   function appStore(same) {
     const mine = homeApps();
     const row = a => `<button class="storeapp ${mine.includes(a.id) ? "on" : ""}" data-id="${a.id}"><span class="tile" style="${tint(a)}">${ICONS[a.id]}</span><b>${esc(a.name)}</b><i>${mine.includes(a.id) ? "On home ✓" : "Add"}</i></button>`;
@@ -260,7 +266,7 @@ const Phone = (() => {
     questBadge();
     const isAdm = boss(); el.querySelectorAll(".home .grid .app:not(.addapp)").forEach(b => { const id = (APPS[+b.dataset.i] || {}).id; if (MINE.includes(id)) b.classList.toggle("adm-off", !isAdm); });
     if (tick.boss !== isAdm) { tick.boss = isAdm;
-      if (isAdm && !PANE) for (const id of ["dash", "office", "igcse", "blue", "today", "plan", "money", "lists", "scan"]) if (!opt(id + "-added", false)) { setOpt(id + "-added", true); if (homeApps().length && !homeApps().includes(id)) setHome([...homeApps(), id]); }   // they put themselves on the owner's home screen once
+      if (isAdm && !PANE) for (const id of ["dash", "office", "igcse", "blue", "today", "plan", "money", "lists", "scan", "habits", "out", "tools"]) if (!opt(id + "-added", false)) { setOpt(id + "-added", true); if (homeApps().length && !homeApps().includes(id)) setHome([...homeApps(), id]); }   // they put themselves on the owner's home screen once
       applyHome(); }
     streak();
   }
@@ -1254,6 +1260,9 @@ const Phone = (() => {
   // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
+    { id: "toytitan", name: "Toy to Titan", c: "#f0a21c", d: "3D! Start as a toy car under the sofa. Smash, grow, and end up bigger than the city", at: "2026-12-31", k: "cars grow smash destroy city robot katamari quick hole", s: b => b < 100 ? b + " CM" : b < 1e5 ? Math.round(b / 100).toLocaleString("en") + " M" : (b / 1e5).toFixed(2) + " KM" },
+    { id: "oneshot", name: "One Shot", c: "#1f6b73", d: "3D! You have one arrow. Slow down time and steer it through the whole hall", at: "2026-12-31", k: "bow arrow slow motion aim statues skill replay quick", s: b => "HALL " + b },
+    { id: "hates", name: "The Game That Hates You", c: "#ff4b8b", d: "18 rooms, and it cheats in every one. You'll need your whole phone", at: "2026-12-31", k: "puzzle funny troll trick brain phone sensor microphone", s: b => b.toLocaleString("en") },
     { id: "five", name: "Five Worlds", c: "#e0672c", d: "3D! Jump through the golden door and the whole game changes: fighter, soldier, raider, knight, beast rider", at: "2026-12-30", k: "bounty below story action boxing shooting driving sword dinosaur quick", s: b => "$" + b.toLocaleString("en") },
     { id: "undo", name: "Undo", c: "#f4b942", d: "Take back your last ten steps. Only what you're holding stays in your hand", at: "2026-12-30", k: "puzzle time rewind rooms key doors think brain quick", s: b => b + " ROOMS" },
     { id: "echo", name: "Echo", c: "#05070c", d: "The world is black. Clap to see it, and something hears you clap", at: "2026-12-30", k: "sound dark horror stealth sneak maze puzzle clap microphone headphones scary", s: b => b + " ROOMS" },
@@ -1375,13 +1384,13 @@ const Phone = (() => {
   const recent = n => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-recent") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (n) { l = [n, ...l.filter(x => x !== n)].slice(0, 8); try { localStorage.setItem("drex-recent", JSON.stringify(l)); } catch (e) {} } return l; };
   // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
   const SHELVES = [
-    ["Best of DREX", "codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
+    ["Best of DREX", "toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
     ["Together", "poker mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
-    ["Cars", "klu seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
-    ["Adventure", "echo undo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
+    ["Cars", "klu toytitan seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
+    ["Adventure", "oneshot hates echo undo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
     ["Scan codes", "codecity hotcode scanhunt lastscan barcode", ""],
-    ["Camera and phone", "poker livewire blink other bodyball window trick hands go compass", ""],
-    ["Quick", "undo plane replay crewofme zoom vault stack flappy blocks mines dig", ""],
+    ["Camera and phone", "hates poker livewire blink other bodyball window trick hands go compass", ""],
+    ["Quick", "toytitan oneshot undo plane replay crewofme zoom vault stack flappy blocks mines dig", ""],
     ["Make and listen", "code pads phonk capsule wrapped", ""],
     ["In one room", "guess line table screen dice radio xray placemap chat", "group"],
     ["2 players", "", "duos"], ["Cards", "", "cards"], ["Casino", "", "casino"], ["OG", "", "og"],
@@ -1584,7 +1593,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 199;
+  const APP_V = 200;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1738,7 +1747,7 @@ const Phone = (() => {
     // locations people sent you in a chat (the database only gives you your own messages)
     async shared(u) { try { let q = Cloud.sb.from("messages").select("sender, body, created_at").eq("recipient", Cloud.user.id).ilike("body", "%maps.google.com/?q=%"); if (u) q = q.eq("sender", u.id); const { data } = await q.order("created_at", { ascending: false }).limit(u ? 3 : 60); return (data || []).map(m => ({ from: m.sender, body: m.body, at: Date.parse(m.created_at) })); } catch (e) { return []; } },
     things() {
-      const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web", "drex net", "articles"], blue: ["blueprint", "gadgets", "build something"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], office: ["the office", "my office", "game studio", "my studios"], dash: ["my dashboard", "stats", "my stats", "my numbers"], maps: ["map"], igcse: ["physics", "math", "maths", "add math", "add maths", "revision", "study", "my revision", "quiz me on school", "biology", "chemistry"], today: ["my day"], plan: ["homework", "timetable", "calendar", "countdown", "my homework"], money: ["budget", "spending", "split the bill", "split a bill", "savings"], lists: ["shopping list", "my lists", "notes app"], scan: ["scan", "scan a page", "document scanner"], contacts: ["people"], radio: ["walkie talkie", "cb radio", "road radio", "voice chat"] };
+      const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web", "drex net", "articles"], blue: ["blueprint", "gadgets", "build something"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], office: ["the office", "my office", "game studio", "my studios"], dash: ["my dashboard", "stats", "my stats", "my numbers"], maps: ["map"], igcse: ["physics", "math", "maths", "add math", "add maths", "revision", "study", "my revision", "quiz me on school", "biology", "chemistry"], today: ["my day"], plan: ["homework", "timetable", "calendar", "countdown", "my homework"], money: ["budget", "spending", "split the bill", "split a bill", "savings"], lists: ["shopping list", "my lists", "notes app"], scan: ["scan", "scan a page", "document scanner"], habits: ["my habits", "habit tracker"], out: ["going out", "hang out", "vote where to go"], tools: ["tools", "tuner", "guitar tuner", "ruler", "converter", "stopwatch", "magnifier", "spirit level", "sound meter"], contacts: ["people"], radio: ["walkie talkie", "cb radio", "road radio", "voice chat"] };
       const tabs = [], admin = !!(Cloud.me && Cloud.me.is_admin);
       return APPS.filter(a => a.id !== "titan" && (!MINE.includes(a.id) || admin)).map(a => ({ name: a.name, also: also[a.id], out: tabs.includes(a.id) ? "a new tab" : "", go: tabs.includes(a.id) ? a.go : () => launchApp(a.id) }))
         .concat(CARDS.concat(GAMES, GROUP, DUOS, OG).map(g => ({ name: g.name, go: gameFrame(g) })), CASINO.map(g => ({ name: g.name, go: gameFrame(g, g.f) })), [{ name: "Gap Runner", go: gameFrame({ name: "Gap Runner" }, "game.html") }, { name: "Skin Duel", go: gameFrame({ name: "Skin Duel" }, "games/duel.html") }, { name: "Card Flip", go: gameFrame({ name: "Card Flip" }, "games/flip.html") }],
@@ -1751,7 +1760,7 @@ const Phone = (() => {
     // turn the app that's open now into a split screen, keeping it running
     adopt() { leave(); const s = el.querySelector("#phScr"); s.className = "scr frame split"; stack[stack.length - 1] = () => Split.open(true); title("Split Screen"); status("In Split Screen"); return s; },
     things() {
-      const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1", radio: "games/radio.html", igcse: "games/igcse.html", blue: "games/blueprints.html", today: "games/today.html", plan: "games/plan.html", money: "games/money.html", lists: "games/lists.html", scan: "games/scan.html" }, no = ["split", "titan", "dash", "office", "mod"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
+      const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1", radio: "games/radio.html", igcse: "games/igcse.html", blue: "games/blueprints.html", today: "games/today.html", plan: "games/plan.html", money: "games/money.html", lists: "games/lists.html", scan: "games/scan.html", habits: "games/habits.html", out: "games/out.html", tools: "games/tools.html" }, no = ["split", "titan", "dash", "office", "mod"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
       return APPS.filter(a => !no.includes(a.id)).map(a => ({ g: "Apps", n: a.name, c: a.c, src: own[a.id] || "./?pane=" + a.id }))
         .concat([["ExamForge Physics", "#7c3aed", "7CC0AC8C"], ["ExamForge Math", "#2f94c4", "21CC748D"], ["ExamForge Add Math", "#8a4a24", "D611821C"]].map(x => ({ g: "School", n: x[0], c: x[1], src: "https://examforge.uk/join/" + x[2] })))
         .concat(g(GAMES, "Solo games"), [{ g: "Solo games", n: "Gap Runner", c: "#ffa53a", src: "game.html" }], g(CARDS, "Card games"), g(GROUP.filter(x => x.id !== "placemap").concat(DUOS), "With friends"), g(CASINO, "Casino, pretend CC"), g(OG, "OG games"),

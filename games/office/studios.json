@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T17:58",
+ "at": "2026-12-31T19:01",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -976,10 +976,10 @@
    "color": "#c9302a",
    "state": "public",
    "crew": "The DREX Code chat",
-   "at": "2026-12-31T17:30",
-   "did": "Blueprints has 16 gadgets now, six of them new hacker ones",
-   "next": "Hear from Drex which gadget he wants to build first",
-   "you": "Open Blueprints, the Flipper-style multitool is the first card",
+   "at": "2026-12-31T19:01",
+   "did": "Three new games: Toy to Titan, One Shot and The Game That Hates You",
+   "next": "Hear from Drex which one is the most fun",
+   "you": "Play Toy to Titan and see how big you get",
    "url": "https://ferrelldremian.github.io/obsa/games/code.html",
    "pics": [
     "../games/covers/code.webp"
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2026-12-31T19:01",
+   "code",
+   "Three games, three everyday apps, six blueprints, and lists you can share live"
+  ],
   [
    "2026-12-31T17:58",
    "igcse",

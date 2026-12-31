@@ -5,7 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); CODE = os.path.join(HERE, "..
 class Stop(Exception): pass
 class W: pass          # the pretend world
 def world():
-    w = W(); w.us = 0; w.end = 60_000_000; w.pins = {}; w.out = []; w.screens = []; w.ir = None; w.sent = []; w.dist = lambda t: 50; w.pots = {}; w.tag = b"\x04\xa2\x19\x7f"; w.typed = []; w.spi = []; w.net = True; w.pixels = []; w.press = []; w.radio = None; w.nets = None; w.adverts = []; w.ask = []; w.replies = []; w.gyro = lambda i: (0, 0, 0); return w
+    w = W(); w.us = 0; w.end = 60_000_000; w.pins = {}; w.out = []; w.screens = []; w.ir = None; w.sent = []; w.dist = lambda t: 50; w.pots = {}; w.tag = b"\x04\xa2\x19\x7f"; w.typed = []; w.spi = []; w.net = True; w.pixels = []; w.press = []; w.radio = None; w.nets = None; w.adverts = []; w.ask = []; w.replies = []; w.gyro = lambda i: (0, 0, 0); w.mpu = lambda t: ((0, 0, 0), (0, 0, 0)); w.light = None; w.typing = []; w.strips = []; w.beam = False; w.block = lambda t: False; return w
 w = world()
 def tick(us):
     w.us += us
@@ -29,21 +29,30 @@ def fakes():
                     if t < d: return i & 1
                     t -= d
                 return 1
+            if w.beam and s.n == 4: return 0 if w.duty.get(5) and not w.block(w.us) else 1
             if s.pull == 2: return 0 if any(n == s.n and a <= w.us < b for n, a, b in w.press) else 1
             return s.v
         def on(s): s.value(1)
         def off(s): s.value(0)
     class PWM:
-        def __init__(s, pin, freq=None, duty_u16=0): s.n = pin.n
+        def __init__(s, pin, freq=None, duty_u16=0): s.n = pin.n; w.duty = getattr(w, "duty", {})
         def freq(s, f): assert 7 < f < 40_000_000; w.out.append((w.us, "freq", s.n, f))
-        def duty_u16(s, d): assert 0 <= d <= 65535 and isinstance(d, int), d; w.out.append((w.us, "duty", s.n, d))
+        def duty_u16(s, d): assert 0 <= d <= 65535 and isinstance(d, int), d; w.duty[s.n] = d; w.out.append((w.us, "duty", s.n, d))
         def duty_ns(s, d): assert 500_000 <= d <= 2_500_000 and isinstance(d, int), d; w.out.append((w.us, "ns", s.n, d))
     class ADC:
         ATTN_11DB = 3
         def __init__(s, pin, atten=0): s.n = pin.n
-        def read_u16(s): return int(w.pots.get(s.n, 32768) + random.randint(-200, 200))
+        def read_u16(s):
+            tick(20)
+            if w.light: return w.light(w.us)
+            return int(w.pots.get(s.n, 32768) + random.randint(-200, 200))
     class I2C:                                             # with a pretend PN532 at 0x24
         def __init__(s, *a, **k): s.q = []; s.asleep = True
+        def writeto_mem(s, addr, reg, b): assert addr == 0x68 and isinstance(b, bytes) and len(b) == 1; w.regs = getattr(w, "regs", {}); w.regs[reg] = b[0]
+        def readfrom_mem(s, addr, reg, n):
+            assert addr == 0x68 and w.regs[0x6B] == 0; tick(200); acc, gyro = w.mpu(w.us)
+            raw = [int(a * {0: 16384, 0x18: 2048}[w.regs.get(0x1C, 0)]) for a in acc] + [0] + [int(g * {0: 131, 0x18: 16.4}[w.regs.get(0x1B, 0)]) for g in gyro]
+            return b"".join((max(-32768, min(32767, v)) & 65535).to_bytes(2, "big") for v in raw)[reg - 0x3B:][:n]
         def writeto(s, addr, b):
             assert addr == 0x24
             if s.asleep: s.asleep = False; raise OSError(19)
@@ -65,7 +74,9 @@ def fakes():
     def pulse(pin, level, limit):
         d = w.dist(w.us, pin.n); tick(int(min(d * 58, limit))); return int(d * 58) if d * 58 < limit else -1
     m.Pin, m.PWM, m.ADC, m.I2C, m.SPI, m.time_pulse_us = Pin, PWM, ADC, I2C, SPI, pulse
-    t = types.ModuleType("time"); t.sleep = lambda s: tick(int(s * 1e6)); t.sleep_ms = lambda s: tick(s * 1000); t.sleep_us = lambda s: tick(s); t.ticks_ms = lambda: w.us // 1000; t.ticks_diff = lambda a, b: a - b
+    t = types.ModuleType("time"); t.sleep = lambda s: tick(int(s * 1e6)); t.sleep_ms = lambda s: tick(s * 1000); t.sleep_us = lambda s: tick(s); t.time = lambda: 830_000_000 + w.us // 1_000_000; t.localtime = T.gmtime
+    def tms(): tick(3); return w.us // 1000
+    t.ticks_ms = tms; t.ticks_diff = lambda a, b: a - b
     def tus(): tick(2); return w.us
     t.ticks_us = tus
     fb = types.ModuleType("framebuf"); fb.MONO_HLSB = 0
@@ -75,7 +86,10 @@ def fakes():
         def text(s, x, a, b, c=1): assert isinstance(x, str); s.lines.append(x)
         def _i(s, *v):
             assert all(isinstance(q, int) for q in v), v; s.dots += 1
-        def pixel(s, x, y, c): s._i(x, y)
+        def pixel(s, x, y, c=None):
+            if c is None: return 1 if s.lines and (x * 3 + y) % 4 == 0 else 0
+            s._i(x, y)
+        def write_cmd(s, c): assert 0 <= c < 256
         def line(s, *v): s._i(*v)
         def fill_rect(s, *v): s._i(*v)
         rect = fill_rect
@@ -102,7 +116,7 @@ def fakes():
     np = types.ModuleType("neopixel")
     class NeoPixel(list):
         def __init__(s, pin, k): super().__init__([(0, 0, 0)] * k)
-        def write(s): w.pixels.append((w.us, sum(1 for x in s if any(x))))
+        def write(s): w.pixels.append((w.us, sum(1 for x in s if any(x)))); w.strips.append((w.us, [any(x) for x in s]))
     np.NeoPixel = NeoPixel
     r = types.ModuleType("requests")
     class R:
@@ -168,6 +182,14 @@ def fakes():
         def move(s, x, y): assert isinstance(x, int) and abs(x) < 128 and abs(y) < 128; w.typed.append(("move", x, y))
         def press(s, b): w.typed.append(("press", b))
         def release(s, b): w.typed.append(("release", b))
+    nt = types.ModuleType("ntptime")
+    def settime():
+        if not w.net: raise OSError(110)
+    nt.settime = settime; se = types.ModuleType("select"); se.POLLIN = 1
+    class Poll:
+        def register(s, f, k): pass
+        def poll(s, ms): return [1] if w.typing and w.typing[0][0] <= w.us else []
+    se.poll = Poll; sy = types.ModuleType("sys"); sy.__dict__.update(sys.__dict__); sy.stdin = types.SimpleNamespace(readline=lambda: w.typing.pop(0)[1] + "\n"); mods.update({"ntptime": nt, "select": se, "sys": sy})
     mods.update({"bluetooth": bt, "cryptolib": cr, "socket": so, "digitalio": dio, "busio": bio, "adafruit_mpu6050": mpu})
     class KC: CONTROL, ALT, C, V, Z, S, F, TAB = "ctrl alt c v z s f tab".split()
     for name, attr, val in (("adafruit_hid", None, None), ("adafruit_hid.keyboard", "Keyboard", lambda d: types.SimpleNamespace(send=lambda *a: w.typed.append(a))), ("adafruit_hid.keyboard_layout_us", "KeyboardLayoutUS", lambda kb: types.SimpleNamespace(write=w.typed.append)), ("adafruit_hid.keycode", "Keycode", KC), ("adafruit_hid.mouse", "Mouse", Mouse)):
@@ -251,4 +273,25 @@ r = run("lock", box); pos = [v for _, k, _, v in r.out if k == "ns"]; check("box
 def thief(w): w.end = 60_000_000; w.tag = b"\1\2\3\4"
 def locked(w): thief(w); open("tags.json", "w").write('["04a2197f"]')
 r = run("lock", locked); pos = [v for _, k, _, v in r.out if k == "ns"]; check("box stays shut for a strange tag", pos == [700_000], pos)
+swing = lambda t, at, axis, v: tuple(v if k == axis and at < t < at + 120_000 else 3 for k in range(3))
+def teach(w): w.press = [(26, 500_000, 3_000_000)]; w.ir = (4, 1_500_000, NEC); w.mpu = lambda t: ((0, 0, 1), swing(t, 4_000_000, 2, 500) if t < 6_000_000 else swing(t, 8_000_000, 2, -500) if t < 9_000_000 else swing(t, 10_000_000, 2, 600)); w.end = 12_000_000
+r = run("wand", teach); check("wand learns a key, ignores another flick, sends it on the right one", len(r.sent) == 1 and abs(r.sent[0][0] - 9000) < 60, [len(r.sent)] + [x[0] for x in r.sent])
+def look(w): w.press = [(26, 14_000_000, 15_000_000), (26, 16_000_000, 16_100_000), (26, 19_000_000, 19_100_000), (26, 21_000_000, 22_000_000), (26, 23_000_000, 23_100_000)]; w.end = 26_000_000
+r = run("glasses", look); ls = [l for _, l, _ in r.screens]; sw = [l[1] for l in ls if l[0] == "stopwatch"]; check("glasses: clock, stopwatch stops at 3 s, notes", any(":" in l[0] for l in ls) and sw[-1].startswith("0:03") and ["Physics: F = m", "x a"] in ls and ls[-1] == ["Buy milk"], (sw[-1:], ls[-1]))
+def nonet(w): w.net = False; w.end = 30_000_000
+r = run("glasses", nonet); check("glasses work without Wi-Fi", seen(r, "no time"))
+def hand(w): w.dist = lambda t, n: 8 if 5e6 < t < 6e6 else 300 if t < 60e6 else 30; w.end = 70_000_000
+random.seed(2); r = run("pet", hand); z = [t for t, l, _ in r.screens if l == ["z"]]; ns = [v for _, k, _, v in r.out if k == "ns"]; check("pet moves, sleeps when nobody is there, wakes up", z and 10e6 < z[0] < 59e6 and z[-1] < 60.5e6 and r.screens[-1][0] > 69e6 and 1_000_000 <= min(ns) and max(ns) <= 2_200_000, (z[:1], z[-1:], min(ns), max(ns)))
+def shake(w): w.mpu = lambda t: ((3 if t // 150_000 % 2 else -3, 0, 0), (0, 0, 0)); w.press = [(26, 3_000_000, 3_100_000)]; w.end = 5_000_000
+r = run("airwriter", shake); lit = [q for q in r.strips if any(q[1])]; gaps = [b[0] - a[0] for a, b in zip(r.strips, r.strips[1:]) if b[0] - a[0] < 20_000]; check("air writer fits the word into each wave", len(lit) > 300 and 2_000 < sorted(gaps)[len(gaps) // 2] < 4_200, (len(lit), sorted(gaps)[len(gaps) // 2]))
+def talk(w): w.typing = [(300_000, "Hello Aaron!"), (9_000_000, "ok")]; w.light = lambda t: 9000; w.end = 20_000_000
+r = run("lightalk", talk); flashes = [(t, v) for t, k, p, v in r.out if k == "pin" and p == 15]; import bisect; FT = [t for t, _ in flashes]
+def lampnow(t): i = bisect.bisect_right(FT, t); return flashes[i - 1][1] if i else 0
+def catch(noise, eat=None):
+    def f(w): w.light = lambda t: int(8000 + 3000 * (t / 2e7) + random.randint(-noise, noise) + (22000 if lampnow(t - 4000) and not (eat and eat[0] < t < eat[1]) else 0)); w.end = 20_000_000
+    return f
+r = run("lightalk", catch(900)); got = [l[1] for _, l, _ in r.screens if l[0] == "GOT"]; check("light messenger: the other box reads both messages", got == ["Hello Aaron!", "ok"], got)
+r = run("lightalk", catch(900, (1_500_000, 1_620_000))); got = [l[1] for _, l, _ in r.screens if l[0] == "GOT"]; check("light messenger never shows a broken message", "Hello Aaron!" not in got and all(g in ("ok", "Mistake. Send i") or g.startswith("Mistake") for g in got) and got[-1:] == ["ok"], got)
+def door(w): w.beam = True; w.block = lambda t: t < 2e6 or 8e6 < t < 8.4e6 or 12e6 < t < 12.3e6 or 15e6 < t < 15.012e6; w.press = [(26, 10_000_000, 10_200_000)]; w.end = 18_000_000
+r = run("beam", door); loud = [t for t, k, p, v in r.out if k == "duty" and p == 27 and v and t > 7e6]; check("tripwire: helps to aim, counts two, ignores a flicker, can be quiet", seen(r, "Turn it a bit") and r.screens[-1][1][1:] == ["2 times", "Sound off"] and len(loud) == 2, (r.screens[-1], len(loud)))
 print(fails, "fails"); sys.exit(bool(fails))
