@@ -1264,6 +1264,7 @@ const Phone = (() => {
   // at: the day it came to DREX (the card says NEW for two weeks). f: where it lives, if that isn't games/<id>.html. s: how to write its score. nb: no leaderboard. k: extra words for the filters and the search
   const lapTime = v => { const t = 3600000 - v; return Math.floor(t / 60000) + ":" + (t % 60000 / 1000).toFixed(2).padStart(5, "0"); };
   const GAMES = [
+    { id: "tabledrums", name: "Table Drums", c: "#ff7a2f", d: "Every place on your table is another drum. Knock a beat, add layers and send it to a friend", at: "2027-01-01", k: "knock music beat loop rhythm drum machine hidden sensor microphone make song" },
     { id: "tablemoles", name: "Table Moles", c: "#3fcf92", d: "Your phone learns your table and hears where you knock. Hit the moles, not the hedgehog, or sneak up on a cat", at: "2027-01-01", k: "knock table distance close far perfect hot cold treasure hidden sensor microphone party", s: b => b + (b === 1 ? " MOLE" : " MOLES") },
     { id: "lie", name: "Lie Detector", c: "#c99a00", d: "Put a finger on the camera. It sees your heartbeat, and your friends ask the questions", at: "2027-01-01", k: "heart pulse beat camera finger truth questions party hot seat calm scare hidden sensor", s: b => b + "% CALM" },
     { id: "maghunt", name: "Magnet Hunt", c: "#e5343b", d: "Your phone can feel magnets. Hide one and hunt it, or do a trick with three cups", at: "2027-01-01", k: "compass metal detector magic trick cups hide seek party hidden sensor", s: b => b + " IN A ROW" },
@@ -1330,6 +1331,7 @@ const Phone = (() => {
     { id: "threegoals", name: "Three Goals", c: "#3d6a8f", d: "Made for exactly six. Three teams of two, three goals, five matches, five partners", tag: "6 PLAYERS", at: "2027-01-01", k: "exact skill fair esports competitive no luck practise robots multiplayer guest hockey ice puck goal team pass", s: b => "ROBOT LEVEL " + b },
     { id: "eightup", name: "Eight Up", c: "#a33d1c", d: "Made for exactly eight. Four duels at once, and every place from 1st to 8th is played for", tag: "8 PLAYERS", at: "2027-01-01", k: "exact skill fair esports competitive no luck practise robots multiplayer guest tournament cup disc duel bracket", s: b => "ROBOT LEVEL " + b },
     { id: "nines", name: "Nine Meet Nine", c: "#0b6a6e", d: "Made for exactly nine. Three hunts at once, and everybody meets everybody exactly once", tag: "9 PLAYERS", at: "2027-01-01", k: "exact skill fair esports competitive no luck practise robots multiplayer guest tournament tag chase hunt", s: b => "ROBOT LEVEL " + b },
+    { id: "radar", name: "Two-Phone Radar", c: "#16aee6", d: "Two phones listen to your table together and find the square you knocked on. Three in a row, a minefield and a rush", tag: "2 PLAYERS", at: "2027-01-01", k: "knock table mines minesweeper tic tac toe coop teamwork hidden sensor microphone multiplayer", s: b => b + " HITS" },
     { id: "twomonster", name: "Two Phones, One Monster", c: "#ff7fa8", d: "Lay two phones side by side. A hungry monster walks from one screen to the other. Throw him food across the gap", tag: "1-2 PLAYERS", at: "2027-01-01", k: "coop teamwork two screens pet feed bump knock table multiplayer cute", s: b => b + " EATEN" },
     { id: "panic", name: "Titan Panic", c: "#e23d28", d: "Titan is falling apart. Your orders are for buttons on somebody else's phone. Shout!", tag: "2-8 PLAYERS", at: "2027-01-01", k: "party coop teamwork shout loud robot buttons panel space together one room multiplayer guest", s: b => "LEVEL " + b },
     { id: "letgo", name: "Let Go", c: "#ffb300", d: "Everybody holds a thumb on the screen while the fuse burns. Let go in time, or get nothing", tag: "2-11 PLAYERS", at: "2027-01-01", k: "party thumb hold bomb firecracker nerves quick bluff together multiplayer guest", s: b => b + (b === 1 ? " WIN" : " WINS") },
@@ -1410,17 +1412,17 @@ const Phone = (() => {
   const recent = n => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-recent") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (n) { l = [n, ...l.filter(x => x !== n)].slice(0, 8); try { localStorage.setItem("drex-recent", JSON.stringify(l)); } catch (e) {} } return l; };
   // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
   const SHELVES = [
-    ["Best of DREX", "tablemoles twomonster lie signal maghunt safe knock wordthief nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
+    ["Best of DREX", "radar tabledrums tablemoles twomonster lie signal maghunt safe knock wordthief nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
     ["Made for your number", "discduel triangle partners pentagon threegoals eightup nines", ""],
     ["Party", "panic letgo spill brain oddword doodle", ""],
     ["Together", "twomonster lie signal poker mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
     ["Cars", "klu toytitan seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
     ["Adventure", "wordthief nightbus knock oneshot hates echo undo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
     ["Scan codes", "codecity hotcode scanhunt lastscan barcode", ""],
-    ["Camera and phone", "tablemoles lie maghunt twomonster signal safe knock hates poker livewire blink other bodyball window trick hands go compass", ""],
+    ["Camera and phone", "radar tabledrums tablemoles lie maghunt twomonster signal safe knock hates poker livewire blink other bodyball window trick hands go compass", ""],
     ["Quick", "wordthief toytitan oneshot undo plane replay crewofme zoom vault stack flappy blocks mines dig", ""],
     ["Make and listen", "code pads phonk capsule wrapped", ""],
-    ["In one room", "tablemoles twomonster lie signal maghunt guess line table screen dice radio xray placemap chat", "group"],
+    ["In one room", "radar tabledrums tablemoles twomonster lie signal maghunt guess line table screen dice radio xray placemap chat", "group"],
     ["2 players", "", "duos"], ["Cards", "", "cards"], ["Casino", "", "casino"], ["OG", "", "og"],
   ].map(([n, ids, def, best]) => ({ n, ids: ids.split(" ").filter(Boolean), def, best }));
   const pins = id => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-pins") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (id) { l = l.includes(id) ? l.filter(x => x !== id) : [id, ...l].slice(0, 9); try { localStorage.setItem("drex-pins", JSON.stringify(l)); } catch (e) {} } return l; };
@@ -1625,7 +1627,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 209;
+  const APP_V = 210;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

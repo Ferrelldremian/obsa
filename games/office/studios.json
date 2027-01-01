@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01T02:44",
+ "at": "2027-01-01T13:52",
  "posters": [
   [
    "../games/office/pics/headwind-1.webp",
@@ -976,10 +976,10 @@
    "color": "#c9302a",
    "state": "public",
    "crew": "The DREX Code chat",
-   "at": "2027-01-01T02:44",
-   "did": "New game: Table Moles, the phone hears where you knock",
-   "next": "Hear from Drex how many of 16 knocks it gets right on his table",
-   "you": "Open Table Moles and teach it your table",
+   "at": "2027-01-01T13:52",
+   "did": "New games: Two-Phone Radar and Table Drums",
+   "next": "Hear from Drex how many of 27 knocks the radar gets right on his table",
+   "you": "Open Table Drums and knock a beat",
    "url": "https://ferrelldremian.github.io/obsa/games/code.html",
    "pics": [
     "../games/covers/code.webp"
@@ -1820,6 +1820,11 @@
   }
  ],
  "log": [
+  [
+   "2027-01-01T13:52",
+   "code",
+   "Two phones find the square you knocked on, and your table becomes a drum kit"
+  ],
   [
    "2027-01-01T02:44",
    "code",
