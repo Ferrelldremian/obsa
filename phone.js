@@ -1291,7 +1291,7 @@ const Phone = (() => {
     { id: "capsule", name: "Time Capsule", c: "#6b3f27", d: "Bury a message, a photo and three guesses. Dig it up on the day", at: "2026-12-28", nb: 1, k: "phone camera story" },
     { id: "wrapped", name: "DREX Wrapped", c: "#1d2bff", d: "Your year in DREX, page by page, with a card to post", at: "2026-12-28", nb: 1, k: "quick year" },
     { id: "spell", name: "Spellfists", c: "#b5482f", d: "50 spells you cast with real hand signs. Beat 16 wizards, or duel a friend 1v1, on two phones or side by side on one", at: "2026-12-28", k: "phone camera fighting magic action friends online 1v1 duel story" },
-    { id: "headwind", name: "Headwind", c: "#a8501c", d: "3D! New: dive onto a train in the snow and rob its vault. 8 story chapters, raids with friends", at: "2026-12-28", nb: 1, k: "story shooter friends online" },
+    { id: "headwind", name: "Headwind", c: "#a8501c", d: "3D! New: dive onto a flying plane, rob it and jump out. Also a train heist, 8 story chapters, raids with friends", at: "2027-01-01", nb: 1, k: "story shooter friends online" },
     { id: "touge", name: "DREX Touge", c: "#1c4f9c", d: "3D! Drift down four Japanese mountains. 8 rivals, races with friends, replays you can save as video", at: "2026-12-28", k: "cars drift race friends online rivals" },
     { id: "rally", name: "DREX Snow Rally", c: "#20616b", d: "3D snow rally with jumps and a frozen lake. Wheels work too", at: "2026-12-28", s: lapTime, k: "cars race" },
     { id: "survive", name: "Compass Survival", c: "#1f2a24", d: "3D! Survive five nights with friends in Tamarind Square or any real place", at: "2026-12-29", k: "compass coop online multiplayer friends real world map mall loot zombies bots 2d", s: b => b + (b === 1 ? " NIGHT" : " NIGHTS") },
@@ -1620,7 +1620,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 213;
+  const APP_V = 214;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
