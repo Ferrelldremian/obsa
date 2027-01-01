@@ -61,7 +61,13 @@ function D.signal(j, t) -- main street, side road: g, y or r
 	local c = (t + j * 6) % 22
 	return c < 10 and "g" or c < 12 and "y" or "r", c >= 13 and c < 19 and "g" or c >= 19 and c < 21 and "y" or "r"
 end
-function D.hour(t) return workspace:GetAttribute("Hour") or (t / 50 + 15.5) % 24 end -- a day lasts 20 minutes
+local DAY = { { 0, 15 }, { 0.16, 17.2 }, { 0.5, 19.3 }, { 0.58, 21 }, { 0.74, 28.5 }, { 0.84, 31 }, { 1, 39 } } -- a day lasts 20 minutes, and a third of it is evening
+function D.hour(t)
+	local fixed = workspace:GetAttribute("Hour") if fixed then return fixed end
+	local x = t / 1200 % 1
+	for i = 2, #DAY do local a, b = DAY[i - 1], DAY[i] if x <= b[1] then return (a[2] + (b[2] - a[2]) * (x - a[1]) / (b[1] - a[1])) % 24 end end
+	return 15
+end
 function D.routes()
 	if D.ROUTES then return D.ROUTES end
 	local L = D.line(D.ROADS[1])

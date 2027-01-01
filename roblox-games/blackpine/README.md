@@ -35,6 +35,8 @@ Roblox draws written ground 2 studs higher than the numbers: `low = 2` in `World
 
 - Evening of 30 Dec, after the big update: a robot did every robbery with the real button, drove all 17 land vehicles round the loop, flew and landed the helicopter, used every gun and thrown thing, shot down the police helicopter, finished jobs 1-12, jobs 13-22 (once without a break, twice in parts) and all odd jobs; random buttons and nonsense messages gave no errors
 
+- 1 January 2027, the new look (asked with a second Reel by rwaf_rblx): blue evening light most of the time, dark layered pines up to the road, dark asphalt with gravel, people with elbows and knees who hold a gun in both hands and walk without sliding, and `client/Eyes.lua`: first person in the car (V or the eye button changes it), leaning out of the window with a red dot (right mouse or AIM), shells, fire that lights the car, red edges when hit, smaller HUD. Random buttons for 200 s, every robbery, all cars: 0 errors. **Not yet seen in Studio**: `Eyes.grips` (IKControl for the arms of real players) and the feel of the head movement must be looked at there
+
 ## Still to do
 - Add it to the "github" API key and a publish workflow
 - Listen to the sounds in Studio: they were chosen by title and length, nobody has heard them in the game yet. Sound numbers are at the top of `client/Noise.lua`, all from Roblox's own Reference Games and ProSoundEffects (free for every game). The old built-in sounds are the fallback

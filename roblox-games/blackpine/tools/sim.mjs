@@ -4,7 +4,7 @@ const [,, dep, test] = process.argv, here = path.dirname(new URL(import.meta.url
 const { LuauState } = await import(pathToFileURL(path.join(path.resolve(dep), "node_modules/luau-web/src/index.js")).href);
 const mod = (n, f) => `${n} = function(script)\n${rd(path.join(R, f))}\nend`;
 const code = `KEY = "shot"\n` + rd(path.join(here, "../../tools/sim/mock.lua")) + "\ndo\n" + rd(path.join(here, "world.lua")) + `\nend\nlocal function serverMain(script)\n${rd(path.join(R, "server/Main.server.lua")).replace("local function pack()", "SF, SP, SN, SC, SB = F, P, N, cars, bank\nlocal function pack()")}\nend\nlocal function clientMain(script)\n${rd(path.join(R, "client/Client.client.lua"))}\nend
-MODULES = { ${mod("Data", "shared/Data.lua")}, ${mod("Make", "shared/Make.lua")}, ${mod("Guns", "shared/Guns.lua")}, ${mod("Cars", "shared/Cars.lua")}, ${mod("Draw", "client/Draw.lua")}, ${mod("Noise", "client/Noise.lua")}, ${mod("Hud", "client/Hud.lua")}, ${mod("More", "client/More.lua")}, ${mod("Life", "client/Life.lua")} }
+MODULES = { ${mod("Data", "shared/Data.lua")}, ${mod("Make", "shared/Make.lua")}, ${mod("Guns", "shared/Guns.lua")}, ${mod("Cars", "shared/Cars.lua")}, ${mod("Draw", "client/Draw.lua")}, ${mod("Noise", "client/Noise.lua")}, ${mod("Hud", "client/Hud.lua")}, ${mod("More", "client/More.lua")}, ${mod("Life", "client/Life.lua")}, ${mod("Eyes", "client/Eyes.lua")} }
 SERVER = { ${mod("World", "server/World.lua")}, ${mod("Save", "server/Save.lua")}, ${mod("Heists", "server/Heists.lua")} }
 MAIN, CLIENT = serverMain, clientMain
 function GO()
@@ -23,7 +23,7 @@ function JOIN()
 	local cs = module(ME, "Client", nil, "LocalScript") task.spawn(CLIENT, cs)
 	PS.PlayerAdded:Fire(ME)
 end
-do\n${rd(path.join(here, "../../tools/sim/shots.lua")).split("local UI = require")[0].replace("function SHOT(name)", "function SHOT(name) WELDS()").replace('type(kind) == "table" and kind.Name', 'kind and kind.Name').replace("< 420", "< (FAR or 420)").replace('and "Cor" or s', 'and "Cor" or o.class == "WedgePart" and "Wed" or s').replace('"boards":[],"gui"', '"boards":[],"land":%s,"gui"').replace('table.concat(P, ","), table.concat(L', 'table.concat(P, ","), LAND(at), table.concat(L').replace("local me = HOLD().ME", "local me = setmetatable({}, { __index = function(_, k) return ME[k] end })")}\nend
+do\n${rd(path.join(here, "../../tools/sim/shots.lua")).split("local UI = require")[0].replace("function SHOT(name)", "function SHOT(name) WELDS()").replace('type(kind) == "table" and kind.Name', 'kind and kind.Name').replace("< 420", "< (FAR or 420)").replace("o.Transparency < 1 and", "o.Transparency < 1 and (o.LocalTransparencyModifier or 0) < 1 and").replace('and "Cor" or s', 'and "Cor" or o.class == "WedgePart" and "Wed" or s').replace('"boards":[],"gui"', '"boards":[],"land":%s,"gui"').replace('table.concat(P, ","), table.concat(L', 'table.concat(P, ","), LAND(at), table.concat(L').replace("local me = HOLD().ME", "local me = setmetatable({}, { __index = function(_, k) return ME[k] end })")}\nend
 function BOTS()\n${rd(path.join(here, 'bot.lua'))}\nend\ndo\n${rd(test)}\nend\nreturn REPORT()`;
 fs.writeFileSync(`/tmp/bp-${process.pid}.luau`, code);
 const t0 = Date.now();

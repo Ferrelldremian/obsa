@@ -86,7 +86,7 @@ local function shape()
 end
 local function sculpt() -- into Roblox terrain, in blocks of 64 studs
 	local E = Enum.Material
-	for m, c in pairs({ Grass = { 92, 104, 58 }, LeafyGrass = { 74, 90, 50 }, Ground = { 104, 88, 66 }, Rock = { 104, 101, 98 }, Snow = { 232, 238, 246 }, Mud = { 88, 74, 58 }, Sand = { 140, 126, 98 }, Slate = { 92, 92, 96 } }) do T:SetMaterialColor(E[m], Color3.fromRGB(c[1], c[2], c[3])) end
+	for m, c in pairs({ Grass = { 106, 110, 50 }, LeafyGrass = { 66, 80, 42 }, Ground = { 92, 78, 58 }, Rock = { 92, 95, 102 }, Snow = { 232, 238, 246 }, Mud = { 88, 74, 58 }, Sand = { 140, 126, 98 }, Slate = { 92, 92, 96 } }) do T:SetMaterialColor(E[m], Color3.fromRGB(c[1], c[2], c[3])) end
 	T.WaterColor, T.WaterTransparency, T.WaterReflectance, T.WaterWaveSize = Color3.fromRGB(38, 66, 74), 0.35, 0.7, 0.12
 	local air, grass, leafy, dirt, rock, snow, sand, water = E.Air, E.Grass, E.LeafyGrass, E.Ground, E.Rock, E.Snow, E.Sand, E.Water
 	local lx, lz, lr = D.LAKE[1], D.LAKE[2], D.LAKE[3]
@@ -149,10 +149,11 @@ local function pave()
 				local bend = (c - b).Magnitude > 1 and math.acos(clamp((b - a).Unit:Dot((c - b).Unit), -1, 1)) or 0
 				local over = math.min(9, r.w * math.tan(bend / 2)) + 0.6
 				local up = lift + (floor(i / by) % 2) * 0.02
-				M.part(f, cf * CFrame.new(0, up - 1, 0), V(r.w, 2, l + over), "6e6e71", "a").Name = "Road"
+				M.part(f, cf * CFrame.new(0, up - 1, 0), V(r.w, 2, l + over), i % 7 == 0 and "3d4148" or "41454c", "a").Name = "Road"
+				if ri == 1 then for s = -1, 1, 2 do M.part(f, cf * CFrame.new(s * (r.w / 2 + 1.7), up - 1.12, 0), V(3.6, 2, l + 0.8), "5d584e", "p").Name = "Road" end end -- gravel beside it
 				local town = b.Z > 540 and math.abs(b.X) < 270
 				local j = r.loop and (i + 1) % n + 1 or math.min(n, i + by)
-				if ri == 1 then if i % 2 == 1 then for s = -1, 1, 2 do paint(i, j, s * 0.55, 0.42, "c79a2e") paint(i, j, s * (r.w / 2 - 3), 0.42, "cfcdc4") end end
+				if ri == 1 then if i % 2 == 1 then for s = -1, 1, 2 do paint(i, j, s * 0.5, 0.34, "d09a24") paint(i, j, s * (r.w / 2 - 2.4), 0.4, "d2d2cc") end end
 				elseif floor(i / 2) % 2 == 0 then paint(i, j, 0, 0.42, "c79a2e") end
 				-- a rail where the land falls away
 				if not town and r.w >= 26 then
@@ -190,20 +191,21 @@ end
 local function forest()
 	local r = Random.new(41)
 	local n, tries = 0, 0
-	while n < 2100 and tries < 16000 do
+	while n < 3300 and tries < 30000 do
 		tries += 1
 		local x, z = r:NextNumber(-1190, 1190), r:NextNumber(-1190, 1190)
 		local at = idx(floor((x + HALF) / 4) + 1, floor((z + HALF) / 4) + 1)
 		local h, d = ground[at], roadD[at]
 		local thick = noise(x / 130, z / 130, 8.8) + 0.25 + (z < -150 and 0.2 or 0)
-		if d > 34 and h < 330 and h > D.WATER + 4 and r:NextNumber() < thick * 1.5 then
+		local edge = d > 33 and d < 62 -- the road runs through the trees
+		if d > 33 and h < 330 and h > D.WATER + 4 and r:NextNumber() < (edge and math.max(0.55, thick * 1.7) or thick * 1.5) then
 			local ok = true
 			for _, p in pairs(D.PLACES) do if p[4] > 0 and (x - p[1]) ^ 2 + (z - p[2]) ^ 2 < (p[4] + 8) ^ 2 then ok = false break end end if ok then for _, q in ipairs(G.keep) do if (x - q.X) ^ 2 + (z - q.Z) ^ 2 < 200 then ok = false break end end end
 			local s = G.H(x + 3, z) - G.H(x - 3, z) local t = G.H(x, z + 3) - G.H(x, z - 3)
 			if ok and s * s + t * t < 45 then
 				n += 1
-				local k = r:NextNumber(0.75, 1.55)
-				M.part(trees, CFrame.new(x, h + 6 * k, z), V(1.5 * k, 15 * k, 1.5 * k), "4a3728", "l", "Post").Name = "Tree"
+				local k = r:NextNumber(0.8, 1.75)
+				M.part(trees, CFrame.new(x, h + 6 * k, z), V(1.5 * k, 15 * k, 1.5 * k), "382b22", "l", "Post").Name = "Tree"
 			end
 		end
 	end
@@ -594,7 +596,7 @@ function G.build()
 	details()
 	forest()
 	world.Parent = W trees.Parent = W
-	local c = Instance.new("Clouds") c.Cover, c.Density, c.Parent = 0.56, 0.6, T
+	local c = Instance.new("Clouds") c.Cover, c.Density, c.Color, c.Parent = 0.74, 0.72, M.hex("c8ced8"), T
 	sculpt()
 	tidy()
 	W:SetAttribute("Ready", true)

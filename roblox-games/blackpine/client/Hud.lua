@@ -44,8 +44,8 @@ local function btn(parent, text, c, props, f)
 	return b
 end
 ---------------------------------------------------------------- the small map
-local mapBox = scaled(new("Frame", gui, { Position = px(12, 6), Size = px(176, 210), BackgroundTransparency = 1 }))
-local map = edge(round(new("TextButton", mapBox, { Size = px(176, 150), BackgroundColor3 = hex("2b3530"), BackgroundTransparency = 0.12, ClipsDescendants = true, AutoButtonColor = false }), 10), WHITE, 0.7, 2)
+local mapBox = scaled(new("Frame", gui, { Position = px(12, 6), Size = px(176, 210), BackgroundTransparency = 1 }), 0.82)
+local map = edge(round(new("TextButton", mapBox, { Size = px(176, 150), BackgroundColor3 = hex("20282a"), BackgroundTransparency = 0.3, ClipsDescendants = true, AutoButtonColor = false }), 8), WHITE, 0.9, 1)
 local sheet = new("Frame", map, { Size = px(0, 0), BackgroundTransparency = 1 })
 local function drawMap(parent, k, dot) -- roads as rows of dots, so nothing has to be turned
 	local l = D.LAKE round(new("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = px(l[1] * k, l[2] * k), Size = px(l[3] * 2.3 * k, l[3] * 2.3 * k), BackgroundColor3 = hex("33566a") }), 400)
@@ -61,23 +61,23 @@ local function dot(i, x, y, c, s, clampIt, text)
 	if clampIt then x, y = math.clamp(x, 9, 167), math.clamp(y, 9, 141) end
 	d.Visible, d.Position, d.Size, d.BackgroundColor3, d.BackgroundTransparency, d.Text = true, px(x, y), px(s, s), c, text and 1 or 0, text or "" d.TextColor3 = c
 end
-local place = shade(new("TextLabel", mapBox, { Position = px(2, 172), Size = px(174, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = HEAD, TextSize = 16, TextColor3 = hex("e4e0d4") }))
-local hpBack = round(new("Frame", mapBox, { Position = px(0, 157), Size = px(176, 11), BackgroundTransparency = 0.35 }), 4)
+local place = shade(new("TextLabel", mapBox, { Position = px(2, 166), Size = px(174, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = HEAD, TextSize = 16, TextColor3 = hex("e4e0d4") }))
+local hpBack = round(new("Frame", mapBox, { Position = px(0, 156), Size = px(176, 5), BackgroundTransparency = 0.5 }), 3)
 local hpFill = round(new("Frame", hpBack, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = GREEN }), 4)
 ---------------------------------------------------------------- money, stars, rank
 local right = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 6), Size = px(230, 150), BackgroundTransparency = 1 }))
 local function rl(y, h, s, c, f) return shade(new("TextLabel", right, { Position = px(0, y), Size = px(230, h), TextXAlignment = Enum.TextXAlignment.Right, TextSize = s, TextColor3 = c, Font = f or HEAD })) end
-local cashL, carryL, starL, rankL = rl(0, 34, 32, hex("8fdc8f")), rl(33, 20, 17, GOLD), rl(54, 26, 26, hex("ffffff"), Enum.Font.GothamBold), rl(82, 18, 15, hex("d8d4c8"))
+local cashL, carryL, starL, rankL = rl(0, 30, 26, hex("8fdc8f")), rl(29, 20, 16, GOLD), rl(50, 24, 22, hex("ffffff"), Enum.Font.GothamBold), rl(82, 18, 15, hex("d8d4c8"))
 local rankB = round(new("Frame", right, { AnchorPoint = Vector2.new(1, 0), Position = px(230, 103), Size = px(120, 5), BackgroundTransparency = 0.4 }), 3)
 local rankF = round(new("Frame", rankB, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD }), 3)
-local phoneB = btn(right, "📱 PHONE", CARD, { AnchorPoint = Vector2.new(1, 0), Position = px(230, 116), Size = px(112, 38), BackgroundTransparency = 0.1, TextSize = 18 }, function() H.open(not H.shown and (H.tab or 1) or nil) end)
+local phoneB = btn(right, "📱 PHONE", CARD, { AnchorPoint = Vector2.new(1, 0), Position = px(230, 116), Size = px(100, 32), BackgroundTransparency = 0.45, TextSize = 15 }, function() H.open(not H.shown and (H.tab or 1) or nil) end)
 edge(phoneB, WHITE, 0.75, 1)
 ---------------------------------------------------------------- the task
 local card = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = px(400, 62), BackgroundTransparency = 0.25, Visible = false }), 10), GOLD, 0.65, 1))
 local taskN = new("TextLabel", card, { Position = px(14, 6), Size = px(300, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = HEAD, TextSize = 16, TextColor3 = GOLD })
 local taskT = new("TextLabel", card, { Position = px(14, 25), Size = px(372, 30), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, Font = TEXT }) new("UITextSizeConstraint", taskT, { MaxTextSize = 18 })
 local taskR = new("TextLabel", card, { AnchorPoint = Vector2.new(1, 0), Position = px(388, 5), Size = px(110, 20), TextXAlignment = Enum.TextXAlignment.Right, Font = HEAD, TextSize = 19 })
-local jobB = scaled(edge(btn(gui, "", hex("8a5a12"), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = px(330, 48), Visible = false, TextSize = 22 }, function() H.send("job") end), GOLD, 0.2, 2))
+local jobB = scaled(edge(btn(gui, "", hex("14181b"), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = px(290, 38), BackgroundTransparency = 0.35, Visible = false, TextSize = 18, TextColor3 = GOLD }, function() H.send("job") end), GOLD, 0.55, 1))
 ---------------------------------------------------------------- words
 local talk = scaled(round(new("TextLabel", full, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -30), Size = px(620, 56), BackgroundTransparency = 0.35, TextWrapped = true, TextSize = 18, Visible = false, ZIndex = 12 }), 8)) new("UIPadding", talk, { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) })
 local bigL = scaled(shade(new("TextLabel", full, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.33), Size = px(800, 74), Font = HEAD, TextSize = 64, Visible = false, ZIndex = 14 }), 3))
@@ -94,11 +94,17 @@ round(new("Frame", cross, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim
 local mark = new("TextLabel", cross, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = px(40, 40), Text = "✕", TextSize = 26, TextTransparency = 1, ZIndex = 7 })
 function H.cross(show, gap, hot) cross.Visible = show if show then for i, l in ipairs(lines) do local a = (i - 1) * math.pi / 2 l.Position = UDim2.new(0.5, math.sin(a) * (gap + 6), 0.5, -math.cos(a) * (gap + 6)) l.BackgroundColor3 = hot and RED or WHITE end end end
 function H.mark(kill) mark.TextColor3 = kill and RED or WHITE mark.TextTransparency = 0 TS:Create(mark, TweenInfo.new(0.3), { TextTransparency = 1 }):Play() end
-local red = new("Frame", full, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex("a01010"), BackgroundTransparency = 1, ZIndex = 1 })
+local red = {} -- red at the edges when you are hit, and a little all the time when you are nearly down
+for i, q in ipairs({ { 0, 0, 0.3, 1, 0 }, { 0.7, 0, 0.3, 1, 180 }, { 0, 0, 1, 0.34, 90 }, { 0, 0.66, 1, 0.34, 270 } }) do
+	local f = new("Frame", full, { Position = UDim2.fromScale(q[1], q[2]), Size = UDim2.fromScale(q[3], q[4]), BackgroundColor3 = hex("8e0d0d"), BackgroundTransparency = 1, ZIndex = 1 })
+	new("UIGradient", f, { Rotation = q[5], Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.72), NumberSequenceKeypoint.new(1, 1) }) }) red[i] = f
+end
+H.low = 1
+local function glow(a, secs) for _, f in ipairs(red) do f.BackgroundTransparency = a TS:Create(f, TweenInfo.new(secs), { BackgroundTransparency = H.low }):Play() end end
 local hitDir = new("Frame", full, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = px(240, 240), BackgroundTransparency = 1, Visible = false, ZIndex = 6 })
 round(new("Frame", hitDir, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = px(70, 6), BackgroundColor3 = RED }), 3)
 local hn = 0
-function H.hurt(angle) red.BackgroundTransparency = 0.72 TS:Create(red, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play() if angle then hn += 1 local n = hn hitDir.Visible, hitDir.Rotation = true, math.deg(angle) task.delay(0.9, function() if n == hn then hitDir.Visible = false end end) end end
+function H.hurt(angle) glow(0.15, 0.9) if angle then hn += 1 local n = hn hitDir.Visible, hitDir.Rotation = true, math.deg(angle) task.delay(0.9, function() if n == hn then hitDir.Visible = false end end) end end
 -- the view through the long scope
 local scope = new("Frame", full, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 5 })
 do
@@ -110,13 +116,13 @@ do
 end
 function H.scope(v) scope.Visible = v end
 ---------------------------------------------------------------- speed and bullets
-local dash = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = px(210, 84), BackgroundTransparency = 1, Visible = false }))
+local dash = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = px(210, 84), BackgroundTransparency = 1, Visible = false }), 0.8)
 local speedL = shade(new("TextLabel", dash, { Position = px(0, 0), Size = px(210, 50), Font = HEAD, TextSize = 50 }))
 local carL = shade(new("TextLabel", dash, { Position = px(0, 48), Size = px(210, 16), TextSize = 13, TextColor3 = hex("d8d4c8") }))
 local function bar(y, c) local b = round(new("Frame", dash, { Position = px(35, y), Size = px(140, 5), BackgroundTransparency = 0.4 }), 3) return round(new("Frame", b, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = c }), 3) end
 local carF, nitF = bar(68, GREEN), bar(76, hex("5ab4ff"))
 function H.dash(speed, name, hp, nitro) dash.Visible = speed ~= nil if speed then speedL.Text, carL.Text = tostring(math.floor(math.abs(speed) + 0.5)), "KM/H  ·  " .. name carF.Size, nitF.Size = UDim2.fromScale(hp, 1), UDim2.fromScale(nitro, 1) carF.BackgroundColor3 = hp < 0.35 and RED or GREEN end end
-local ammo = scaled(shade(new("TextLabel", gui, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -12), Size = px(260, 40), TextXAlignment = Enum.TextXAlignment.Right, Font = HEAD, TextSize = 30, Visible = false })))
+local ammo = scaled(shade(new("TextLabel", gui, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -12), Size = px(260, 30), TextXAlignment = Enum.TextXAlignment.Right, Font = HEAD, TextSize = 22, Visible = false })))
 function H.ammo(t, low) ammo.Visible = t ~= nil if t then ammo.Text, ammo.TextColor3 = t, low and RED or WHITE end end
 ---------------------------------------------------------------- the button for whatever is near
 local act = scaled(edge(round(new("TextButton", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -112), Size = px(300, 54), BackgroundTransparency = 0.12, Visible = false, AutoButtonColor = false }), 12), GOLD, 0.3, 2))
@@ -126,7 +132,7 @@ function H.act(text, k) act.Visible = text ~= nil if text then actL.Text = (touc
 H.actB = act
 ---------------------------------------------------------------- thumb buttons
 H.pads = {}
-function H.pad(id, text, c, d) local b = scaled(edge(round(new("TextButton", gui, { AnchorPoint = Vector2.new(1, 1), Size = px(d, d), BackgroundColor3 = hex(c), BackgroundTransparency = 0.3, Text = text, Font = HEAD, TextSize = d > 90 and 25 or 17, Visible = false, AutoButtonColor = false }), d), WHITE, 0.5, 2)) H.pads[id] = b return b end
+function H.pad(id, text, c, d) local b = scaled(edge(round(new("TextButton", gui, { AnchorPoint = Vector2.new(1, 1), Size = px(d, d), BackgroundColor3 = hex(c), BackgroundTransparency = 0.5, Text = text, Font = HEAD, TextSize = d > 90 and 25 or 17, Visible = false, AutoButtonColor = false }), d), WHITE, 0.72, 1)) H.pads[id] = b return b end
 function H.place() -- around Roblox's own jump button
 	local v = W.CurrentCamera.ViewportSize local k = size()
 	local small = math.min(v.X, v.Y) <= 500
@@ -135,7 +141,7 @@ function H.place() -- around Roblox's own jump button
 	put("fire", 14, J + 4) put("aim", 14 + 112 * k + 10, J + 26) put("load", J + 14, 22) put("swap", J + 14 + 72 * k, 22)
 	put("gas", 14, 22) put("out", 14, 22 + 122 * k) put("drift", 14 + 122 * k, 22) put("nitro", 14 + 122 * k, 22 + 86 * k) put("shoot", 14 + 122 * k + 84 * k, 22)
 	put("throw", 14 + 112 * k + 10 + 78 * k + 8, J + 26)
-	put("cuff", 14 + 112 * k + 10, J + 120 * k)
+	put("cuff", 14 + 112 * k + 10, J + 120 * k) put("lean", 14 + 122 * k + 84 * k, 22 + 84 * k) put("eye", 14, J + 126 * k + 46)
 	if touch then ammo.Position = UDim2.new(1, -14, 1, -(J + 112 * k + 12)) act.Position = UDim2.new(0.5, 0, 1, -(small and 96 or 112)) dash.Position = UDim2.new(0.5, 0, 1, -8) end
 end
 ---------------------------------------------------------------- what is in your bag: a row of everything you can hold
@@ -304,6 +310,7 @@ function H.tick(at, yaw, hp, others)
 	local ox, oy = 88 - at.X * K, 75 - at.Z * K
 	sheet.Position = px(ox, oy) arrow.Rotation = -math.deg(yaw)
 	hpFill.Size = UDim2.fromScale(hp, 1) hpFill.BackgroundColor3 = hp < 0.35 and RED or GREEN
+	local low = hp < 0.4 and 0.4 + hp or 1 if math.abs(low - H.low) > 0.03 then H.low = low glow(red[1].BackgroundTransparency, 0.5) end
 	local n = 0
 	local t = H.task
 	if t and t.mark then n += 1 dot(n, ox + t.mark.X * K, oy + t.mark.Z * K, GOLD, 13, true) end

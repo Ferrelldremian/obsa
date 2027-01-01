@@ -5,6 +5,7 @@ DEF.VehicleSeat = { ThrottleFloat = 0, SteerFloat = 0, Occupant = false, HeadsUp
 DEF.Humanoid.SeatPart = false DEF.Terrain = { WaterColor = c3() } DEF.Weld = { C0 = CFrame.new(), C1 = CFrame.new() } DEF.BillboardGui.StudsOffsetWorldSpace = v3() DEF.BasePart.CanTouch = true
 DEF.Lighting = { Technology = 0 } DEF.BillboardGui.Adornee = false DEF.SpotLight = { Enabled = false, Brightness = 1, Range = 8, Color = c3() }
 local cl = game:GetService("ReplicatedStorage")
+CFrame.fromMatrix = function(p, x, y, z) z = z or x:Cross(y) return cf(p, { x.X, y.X, z.X, x.Y, y.Y, z.Y, x.Z, y.Z, z.Z }) end
 ---------------- ground: read back from the voxels the game writes
 local HF, cell = {}, 4
 function meth.WriteVoxels(_, region, res, mats, occ)
@@ -22,8 +23,11 @@ local CODE = { Grass = 0, LeafyGrass = 1, Ground = 2, Rock = 3, Snow = 4, Sand =
 function LAND(at) -- the ground around the camera, for the pictures
 	local R, o, m = 170, {}, {} local ci, ck = at.X // 4, at.Z // 4
 	for i = -R, R, 1 do for k = -R, R, 1 do local q = HF[(ci + i) * 4096 + ck + k] table.insert(o, q and math.floor(q[1] * 4) / 4 or -50) local c = 0 if q then for y = #q[2], 1, -1 do local n = q[2][y][q[3]].Name if n ~= "Air" and n ~= "Water" then c = CODE[n] or 0 break end end end table.insert(m, c) end end
-	return '{"n":' .. (R * 2 + 1) .. ',"x":' .. ((ci - R) * 4 + 2) .. ',"z":' .. ((ck - R) * 4 + 2) .. ',"h":[' .. table.concat(o, ",") .. '],"m":[' .. table.concat(m, ",") .. "]}"
+	return '{"n":' .. (R * 2 + 1) .. ',"x":' .. ((ci - R) * 4 + 2) .. ',"z":' .. ((ck - R) * 4 + 2) .. ',"h":[' .. table.concat(o, ",") .. '],"m":[' .. table.concat(m, ",") .. "]}" .. SKYNOW()
 end
+function SKYNOW() local L = game:GetService("Lighting") local a, t = L:FindFirstChildOfClass("Atmosphere"), L:FindFirstChildOfClass("ColorCorrectionEffect") if not a or not a.p.Color then return "" end
+	local function c(q) return ("[%.3f,%.3f,%.3f]"):format(q.R, q.G, q.B) end
+	return (',"sky":{"h":%.2f,"c":%s,"d":%s,"o":%s,"b":%.2f,"den":%.2f,"ex":%.2f}'):format(L.ClockTime or 14, c(a.Color), c(a.Decay), c(L.OutdoorAmbient), L.Brightness or 2, a.Density or 0.3, L.ExposureCompensation or 0) end
 ---------------- walls: parts of the folder World, sorted into squares
 local grid, big, made = {}, {}, false
 local function index() made = true local w = workspace:FindFirstChild("World") if not w then made = false return end
@@ -123,5 +127,5 @@ function STEP(secs, each)
 end
 
 function WELDS() -- before a picture: put every welded piece where it belongs
-	for pass = 1, 2 do for _, o in ipairs(workspace:GetDescendants()) do if o.class == "Weld" and o.p.Part0 and o.p.Part1 then o.p.Part1.p.CFrame = o.p.Part0.CFrame * (o.p.C0 or CFrame.new()) end end end
+	for pass = 1, 3 do for _, o in ipairs(workspace:GetDescendants()) do if o.class == "Weld" and o.p.Part0 and o.p.Part1 then o.p.Part1.p.CFrame = o.p.Part0.CFrame * (o.p.C0 or CFrame.new()) end end end
 end

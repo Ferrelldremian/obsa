@@ -36,23 +36,22 @@ local function outfit(seed, role) -- the same number always gives the same perso
 end
 ---------------------------------------------------------------- poses. t: time, everything turns around shoulders and hips
 local PI = math.pi
-local function arm(h, s, pitch, roll, bend) local k = h.k h[s < 0 and "a1" or "a2"].C0 = CFrame.new(1.35 * k * s, 3.85 * k, 0) * CFrame.Angles(pitch, 0, (roll or 0) * s) * CFrame.new(0, -0.85 * k, bend or 0) end
-local function leg(h, s, pitch) local k = h.k h[s < 0 and "l1" or "l2"].C0 = CFrame.new(0.48 * k * s, 1.9 * k, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.new(0, -0.95 * k, 0) end
+local arm, leg = X.arm, X.leg
 local MODE = {}
-function MODE.walk(h, t) local s = sin(t * 6.4) * 0.62 leg(h, -1, s) leg(h, 1, -s) arm(h, -1, -s * 0.8) arm(h, 1, s * 0.8) end
-function MODE.run(h, t) local s = sin(t * 13) leg(h, -1, s) leg(h, 1, -s) arm(h, -1, -s * 1.1 + 0.4) arm(h, 1, s * 1.1 + 0.4) end
-function MODE.panic(h, t) local s = sin(t * 14) leg(h, -1, s) leg(h, 1, -s) arm(h, -1, 2.7 + sin(t * 17) * 0.2, 0.25) arm(h, 1, 2.7 - sin(t * 15) * 0.2, 0.25) end
-function MODE.idle(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, -1, sin(t * 1.3) * 0.05) arm(h, 1, -sin(t * 1.3) * 0.05) end
+function MODE.walk(h, t, p) h.sink = X.gait(h, h.p or t * 6, 0.46, false) end
+function MODE.run(h, t) h.sink = X.gait(h, h.p or t * 11, 0.85, true) end
+function MODE.panic(h, t) h.sink = X.gait(h, h.p or t * 11, 0.9, true, 0, false) arm(h, -1, 2.6 + sin(t * 15) * 0.2, 0.25, 0.5) arm(h, 1, 2.6 - sin(t * 14) * 0.2, 0.25, 0.5) end
+function MODE.idle(h, t) local w = sin(t * 0.5) * 0.05 leg(h, -1, 0.03 + w, 0.1 + math.max(0, w) * 2) leg(h, 1, 0.03 - w, 0.1 + math.max(0, -w) * 2) arm(h, -1, sin(t * 1.3) * 0.04, 0, 0.25) arm(h, 1, -sin(t * 1.2) * 0.04, 0, 0.3) end
 function MODE.talk(h, t) leg(h, -1, 0) leg(h, 1, 0) local on = sin(t * 0.7) > -0.2 arm(h, -1, on and 0.7 + sin(t * 4.1) * 0.35 or 0.05, 0.15) arm(h, 1, on and 0.8 + sin(t * 3.3 + 1) * 0.4 or 0.05, 0.1) end
-function MODE.phone(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, 1, 1.25 + sin(t * 2) * 0.03, -0.35) arm(h, -1, 0.03) end
-function MODE.sit(h, t) leg(h, -1, 1.45) leg(h, 1, 1.45) arm(h, -1, 0.75 + sin(t * 0.9) * 0.06, -0.1) arm(h, 1, 0.75 - sin(t * 0.8) * 0.06, -0.1) end
-function MODE.eat(h, t) leg(h, -1, 1.45) leg(h, 1, 1.45) arm(h, -1, 0.95, -0.1) arm(h, 1, 1.1 + math.max(0, sin(t * 1.4)) * 1, -0.3) end
+function MODE.phone(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, 1, 1.5 + sin(t * 2) * 0.03, -0.3, 1.9) arm(h, -1, 0.03) end
+function MODE.sit(h, t) leg(h, -1, 1.45, 1.4) leg(h, 1, 1.42, 1.3) arm(h, -1, 0.75 + sin(t * 0.9) * 0.06, -0.1) arm(h, 1, 0.75 - sin(t * 0.8) * 0.06, -0.1) end
+function MODE.eat(h, t) leg(h, -1, 1.45, 1.4) leg(h, 1, 1.42, 1.3) arm(h, -1, 0.95, -0.1) arm(h, 1, 1.1 + math.max(0, sin(t * 1.4)) * 1, -0.3) end
 function MODE.play(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, -1, 0.4) arm(h, 1, 1.5 - math.max(0, sin(t * 2.2)) * 0.7) end
 function MODE.work(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, -1, 1.1 + sin(t * 3) * 0.2, -0.15) arm(h, 1, 1.1 - sin(t * 3) * 0.25, -0.15) end
 function MODE.hands(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, -1, 2.9 + sin(t * 9) * 0.04, 0.2) arm(h, 1, 2.9 - sin(t * 9) * 0.04, 0.2) end
 function MODE.dance(h, t) local s = sin(t * 7) leg(h, -1, s * 0.3) leg(h, 1, -s * 0.3) arm(h, -1, 2 + s * 0.8, 0.3) arm(h, 1, 2 - s * 0.8, 0.3) end
 function MODE.wave(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, -1, 0.05) arm(h, 1, 2.8, 0.2 + sin(t * 9) * 0.3) end
-function MODE.fold(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, -1, 1.15, -0.75) arm(h, 1, 1.15, -0.75) end
+function MODE.fold(h, t) leg(h, -1, 0) leg(h, 1, 0) X.reach(h, -1, V(0.55, 3.05, -0.72), V(-0.6, -1, -0.2)) X.reach(h, 1, V(-0.5, 3.2, -0.8), V(0.6, -1, -0.2)) end
 function MODE.lie(h, t) leg(h, -1, 0.15) leg(h, 1, -0.1) arm(h, -1, 0.3, 0.5) arm(h, 1, 0.3, 0.5) end
 ---------------------------------------------------------------- what they say
 local SAY = {
@@ -312,8 +311,10 @@ function L.step(dt, now, root, car)
 			if p.dist < 110 or (flip + i) % 3 == 0 then
 				if p.walk and (flip + i) % 12 == 0 or not p.gy then p.gy = p.walk and groundAt(V(at.X, p.pts[1].Y, at.Z)) or p.free and at.Y or p.y0 or at.Y end
 				local y = p.free and at.Y or p.gy
-				p.h.root.CFrame = CFrame.new(at.X, y + yy + (at.Y - p.at.Y) + tilt * 0.5, at.Z) * CFrame.Angles(0, p.a, 0) * CFrame.Angles(-tilt * 1.5, 0, 0)
-				MODE[mode](p.h, now + p.ph)
+				local o = p.h.was p.h.was = at local gone = o and V(at.X - o.X, 0, at.Z - o.Z).Magnitude or 0
+				if mode == "walk" or mode == "run" or mode == "panic" then p.h.p = (p.h.p or p.ph) + math.min(gone, 3) / p.h.k * X.stride(mode == "walk" and 0.46 or 0.87) end
+				p.h.sink = 0 MODE[mode](p.h, now + p.ph) local sink = p.h.sink
+				p.h.root.CFrame = CFrame.new(at.X, y + sink + yy + (at.Y - p.at.Y) + tilt * 0.5, at.Z) * CFrame.Angles(0, p.a, 0) * CFrame.Angles(-tilt * 1.5 - (mode == "walk" and 0.04 or (mode == "run" or mode == "panic") and 0.16 or 0), 0, 0)
 			end
 			if p.pet then local b = CFrame.new(at.X, p.gy or at.Y, at.Z) * CFrame.Angles(0, p.a, 0) trot(p.pet, b * CFrame.new(2.4, 0, -2.6), now, mode == "walk" or mode == "panic") end
 			-- a word when you come close

@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000002"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties><Item class="Terrain" referent="RBX00000001"><Properties><string name="Name">Terrain</string><bool name="Decoration">true</bool></Properties></Item></Item><Item class="Lighting" referent="RBX00000007"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">15:30:00</string><float name="Brightness">2.7</float><float name="EnvironmentDiffuseScale">1</float><float name="EnvironmentSpecularScale">1</float><float name="ShadowSoftness">0.18</float><Color3 name="Ambient"><R>0.3373</R><G>0.3569</G><B>0.3922</B></Color3><Color3 name="OutdoorAmbient"><R>0.6039</R><G>0.6353</G><B>0.6784</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000003"><Properties><string name="Name">Atmosphere</string><float name="Density">0.31</float><float name="Offset">0.1</float><float name="Haze">1.5</float><float name="Glare">0.25</float><Color3 name="Color"><R>0.7843</R><G>0.8314</G><B>0.8784</B></Color3><Color3 name="Decay"><R>0.5412</R><G>0.6039</G><B>0.7059</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000004"><Properties><string name="Name">Colour</string><float name="Saturation">-0.04</float><float name="Contrast">0.12</float></Properties></Item><Item class="BloomEffect" referent="RBX00000005"><Properties><string name="Name">Bloom</string><float name="Intensity">0.35</float><float name="Size">22</float><float name="Threshold">1.6</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000006"><Properties><string name="Name">Rays</string><float name="Intensity">0.07</float><float name="Spread">0.7</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000012"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000011"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Blackpine: everything that is a number, a place or a line of text. Used by the server and by every screen
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000002"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties><Item class="Terrain" referent="RBX00000001"><Properties><string name="Name">Terrain</string><bool name="Decoration">true</bool><float name="GrassLength">0.75</float></Properties></Item></Item><Item class="Lighting" referent="RBX00000007"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">15:30:00</string><float name="Brightness">2.7</float><float name="EnvironmentDiffuseScale">1</float><float name="EnvironmentSpecularScale">1</float><float name="ShadowSoftness">0.18</float><Color3 name="Ambient"><R>0.3373</R><G>0.3569</G><B>0.3922</B></Color3><Color3 name="OutdoorAmbient"><R>0.6039</R><G>0.6353</G><B>0.6784</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000003"><Properties><string name="Name">Atmosphere</string><float name="Density">0.31</float><float name="Offset">0.1</float><float name="Haze">1.5</float><float name="Glare">0.25</float><Color3 name="Color"><R>0.7843</R><G>0.8314</G><B>0.8784</B></Color3><Color3 name="Decay"><R>0.5412</R><G>0.6039</G><B>0.7059</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000004"><Properties><string name="Name">Colour</string><float name="Saturation">-0.04</float><float name="Contrast">0.12</float></Properties></Item><Item class="BloomEffect" referent="RBX00000005"><Properties><string name="Name">Bloom</string><float name="Intensity">0.35</float><float name="Size">22</float><float name="Threshold">1.6</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000006"><Properties><string name="Name">Rays</string><float name="Intensity">0.07</float><float name="Spread">0.7</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000013"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000012"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Blackpine: everything that is a number, a place or a line of text. Used by the server and by every screen
 local V = Vector3.new
 local D = { HALF = 1280, WATER = 21 }
 ---------------------------------------------------------------- roads: x, z, height. North is -z
@@ -61,7 +61,13 @@ function D.signal(j, t) -- main street, side road: g, y or r
 	local c = (t + j * 6) % 22
 	return c < 10 and "g" or c < 12 and "y" or "r", c >= 13 and c < 19 and "g" or c >= 19 and c < 21 and "y" or "r"
 end
-function D.hour(t) return workspace:GetAttribute("Hour") or (t / 50 + 15.5) % 24 end -- a day lasts 20 minutes
+local DAY = { { 0, 15 }, { 0.16, 17.2 }, { 0.5, 19.3 }, { 0.58, 21 }, { 0.74, 28.5 }, { 0.84, 31 }, { 1, 39 } } -- a day lasts 20 minutes, and a third of it is evening
+function D.hour(t)
+	local fixed = workspace:GetAttribute("Hour") if fixed then return fixed end
+	local x = t / 1200 % 1
+	for i = 2, #DAY do local a, b = DAY[i - 1], DAY[i] if x <= b[1] then return (a[2] + (b[2] - a[2]) * (x - a[1]) / (b[1] - a[1])) % 24 end end
+	return 15
+end
 function D.routes()
 	if D.ROUTES then return D.ROUTES end
 	local L = D.line(D.ROADS[1])
@@ -671,6 +677,7 @@ return C
 local Players, RS, TS, Light, Sounds = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("TweenService"), game:GetService("Lighting"), game:GetService("SoundService")
 local Shared = RS:WaitForChild("Shared")
 local D, M, C = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Make")), require(Shared:WaitForChild("Cars"))
+local Guns = require(Shared:WaitForChild("Guns"))
 local V, W, clock, hex = Vector3.new, workspace, os.clock, M.hex
 local X = { foes = {}, nums = {}, shake = 0 }
 local folder = Instance.new("Folder") folder.Name = "Drawn" folder.Parent = W
@@ -700,7 +707,29 @@ local function fx(props, life, goal, style)
 	return p
 end
 function X.tracer(a, b, w) local l = (b - a).Magnitude if l > 2 then fx({ Color = hex("ffdf9a"), Size = V(w or 0.09, w or 0.09, l), CFrame = CFrame.lookAt(a, b) * CFrame.new(0, 0, -l / 2), Transparency = 0.35 }, 0.09, { Transparency = 1 }) end end
-function X.flash(at) fx({ Shape = Enum.PartType.Ball, Color = hex("ffd27a"), Size = V(1.1, 1.1, 1.1), Position = at }, 0.05) end
+function X.flash(at, dir, big)
+	local k = big or 1
+	local p = fx({ Shape = Enum.PartType.Ball, Color = hex("fff0c0"), Size = V(0.7, 0.7, 0.7) * k, Position = at }, 0.05)
+	local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness, l.Shadows = hex("ffa040"), 20, 4.5, false l.Parent = p
+	if dir then
+		local cf = CFrame.lookAt(at, at + dir) * CFrame.Angles(0, 0, math.random() * 3)
+		for i = 0, 2 do fx({ Color = hex(i == 0 and "ffd070" or "ff9230"), Size = V(0.3, 0.3, i == 0 and 2.4 or 1.1) * k, CFrame = cf * CFrame.new(0, 0, i == 0 and -1.1 * k or -0.3 * k) * CFrame.Angles(0, 0, i * 1.6) * CFrame.Angles(i == 0 and 0 or 0.9, 0, 0), Transparency = 0.15 }, 0.05) end
+		fx({ Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic, Color = hex("b8b4ae"), Size = V(0.4, 0.4, 0.4) * k, Position = at + dir * 0.8, Transparency = 0.55 }, 0.7, { Size = V(2.2, 2.2, 2.2) * k, Transparency = 1, Position = at + dir * 3 + V(0, 1.4, 0) })
+	end
+end
+function X.smoke(at, dir, v) for i = 1, 2 do fx({ Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic, Color = hex("c4c0b8"), Size = V(0.25, 0.25, 0.25), Position = at + dir * i * 0.5, Transparency = 0.72 }, 0.5, { Size = V(1.3, 1.3, 1.3), Transparency = 1, Position = at + dir * (2 + i) + v * 0.42 + V(0, 0.7, 0) }) end end
+local shells = {}
+function X.shell(cf, v, big) -- a hot piece of brass that really flies
+	if #shells > 26 then return end
+	local p = Instance.new("Part") p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Material, p.Shape, p.Color, p.Reflectance = true, false, false, false, Enum.Material.Metal, Enum.PartType.Cylinder, hex("d8a23c"), 0.15
+	p.Size, p.CFrame, p.Parent = V(0.3, 0.11, 0.11) * (big or 1), cf, folder
+	table.insert(shells, { p = p, at = cf.Position, r = cf.Rotation, v = v, t = clock(), s = V(math.random() * 16 - 8, math.random() * 20, math.random() * 16 - 8) })
+end
+local function fly(dt)
+	for i = #shells, 1, -1 do local s = shells[i]
+		if clock() - s.t > 1.1 then s.p:Destroy() table.remove(shells, i) else s.v -= V(0, 62 * dt, 0) s.at += s.v * dt s.r *= CFrame.Angles(s.s.X * dt, s.s.Y * dt, s.s.Z * dt) s.p.CFrame = CFrame.new(s.at) * s.r end
+	end
+end
 function X.puff(at, c, n, s) for _ = 1, n or 3 do fx({ Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic, Color = hex(c), Size = V(0.5, 0.5, 0.5) * (s or 1), Position = at, Transparency = 0.35 }, 0.55, { Size = V(1.6, 1.6, 1.6) * (s or 1), Transparency = 1, Position = at + V(math.random() * 3 - 1.5, 1 + math.random() * 2, math.random() * 3 - 1.5) * (s or 1) }) end end
 function X.flame(at) local s = 1.4 + math.random() * 1.6 fx({ Shape = Enum.PartType.Ball, Color = hex(({ "ffce5a", "ff8a2a", "e85a1a" })[math.random(3)]), Size = V(s, s, s), Position = at, Transparency = 0.15 }, 0.5, { Size = V(0.3, 0.3, 0.3), Transparency = 0.8, Position = at + V(0, 4 + math.random() * 2, 0) }) end
 function X.boom(at, r)
@@ -712,42 +741,104 @@ function X.boom(at, r)
 	for _ = 1, 10 do local a = math.random() * 6.283 fx({ Material = Enum.Material.Metal, Color = hex("2b2c2f"), Size = V(0.7, 0.3, 1), CFrame = CFrame.new(at) }, 0.9, { CFrame = CFrame.new(at + V(math.cos(a) * r * 1.3, 1 + math.random() * 7, math.sin(a) * r * 1.3)) * CFrame.Angles(a * 3, a * 5, a), Transparency = 1 }) end
 	local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness = hex("ff9a4a"), 60, 5 l.Parent = fx({ Transparency = 1, Size = V(1, 1, 1), Position = at + V(0, 4, 0) }, 0.35)
 end
----------------------------------------------------------------- people. One still root; arms and legs are welded to it and turn
+---------------------------------------------------------------- people. One still root; upper arms, lower arms, thighs and shins are welded to it and bend at elbow and knee
+local SHO, HIP, sin, cos = V(1.2, 3.8, 0), V(0.48, 1.92, 0), math.sin, math.cos
+local function between(p, q) -- a piece that reaches from p down to q
+	local up = (p - q).Unit
+	local r = math.abs(up.X) > 0.97 and V(0, 0, 1) or V(1, 0, 0)
+	r = (r - up * up:Dot(r)).Unit
+	return CFrame.fromMatrix((p + q) / 2, r, up)
+end
 local function human(o)
 	local m, root = Instance.new("Model"), nil
 	root = M.part(m, CFrame.new(0, -500, 0), V(1, 1, 1), "000000", "s", nil, false) root.Transparency = 1 m.PrimaryPart = root
 	local h = { m = m, root = root, k = o.big or 1 }
 	local k = h.k
-	local function add(x, y, z, w, hh, d, c, mat, kind) local p = M.part(m, root.CFrame, V(w, hh, d) * k, c, mat or "s", kind, false) p.Anchored, p.Massless = false, true local q = Instance.new("Weld") q.Part0, q.Part1, q.C0 = root, p, CFrame.new(x * k, y * k, z * k) if kind == "Post" then q.C0 *= CFrame.Angles(0, 0, math.pi / 2) end q.Parent = p return q, p end
-	add(0, 3, 0, 1.9, 1.9, 1, o.c, "f") add(0, 1.98, 0, 1.8, 0.35, 1.02, "1b1a18", "f") add(0, 4.1, 0, 0.6, 0.4, 0.6, o.skin)
-	add(0, 4.72, 0, 1.1, 1.15, 1.1, o.skin) add(0, 4.78, -0.56, 0.7, 0.16, 0.04, "1d1a18")
-	if o.hat then add(0, 5.22, 0, 1.25, 0.42, 1.25, o.hat, "f") add(0, 5.05, -0.5, 1.3, 0.12, o.brim or 1.3, o.hat, "f") else add(0, 5.28, 0.05, 1.18, 0.4, 1.18, o.hair or "2a1d14", "f") add(0, 4.95, 0.45, 1.16, 0.6, 0.3, o.hair or "2a1d14", "f") end
-	if o.long then add(0, 4.35, 0.5, 1.2, 1.5, 0.34, o.hair or "2a1d14", "f") end if o.skirt then add(0, 1.45, 0, 2, 1.1, 1.25, o.skirt, "f") end if o.pack then add(0, 3.1, 0.75, 1.3, 1.5, 0.6, o.pack, "f") end
-	if o.vest then add(0, 3.15, 0, 2.02, 1.4, 1.2, o.vest, "f") add(-0.5, 2.7, -0.68, 0.6, 0.6, 0.2, o.vest, "f") add(0.4, 2.7, -0.68, 0.7, 0.6, 0.2, o.vest, "f") end
-	h.l1, h.l2 = add(-0.48, 0.95, 0, 0.88, 1.9, 0.95, o.c2, "f"), add(0.48, 0.95, 0, 0.88, 1.9, 0.95, o.c2, "f")
-	h.a1, h.a2 = add(-1.35, 3.05, 0, 0.78, 1.85, 0.82, o.arm or o.c, "f"), add(1.35, 3.05, 0, 0.78, 1.85, 0.82, o.arm or o.c, "f")
-	if o.gun then h.g = add(0.5, 3.4, -1.9, 0.28, 0.45, o.gun, "17181a", "m") h.gl = o.gun end
+	local function add(x, y, z, w, hh, d, c, mat, kind, base) local p = M.part(m, root.CFrame, V(w, hh, d) * k, c, mat or "s", kind, false) p.Anchored, p.Massless = false, true local q = Instance.new("Weld") q.Part0, q.Part1, q.C0 = base or root, p, CFrame.new(x * k, y * k, z * k) if kind == "Post" then q.C0 *= CFrame.Angles(0, 0, math.pi / 2) end q.Parent = p return q, p end
+	add(0, 3.05, 0, 1.8, 1.8, 0.96, o.c, "f") add(0, 1.98, 0, 1.7, 0.4, 0.98, "1b1a18", "f") add(0, 4.05, 0, 0.56, 0.4, 0.56, o.skin)
+	local head h.hd, head = add(0, 4.7, 0, 1.02, 1.1, 1.04, o.skin) -- everything on the head turns with it
+	local function top(x, y, z, ...) local q = { ... } return add(x, y - 4.7, z, q[1], q[2], q[3], q[4], q[5], nil, head) end
+	top(0, 4.76, -0.53, 0.66, 0.15, 0.04, "1d1a18")
+	if o.mask then top(0, 4.62, -0.02, 1.08, 0.7, 1.1, o.mask, "f") end
+	if o.helmet then top(0, 4.95, 0.03, 1.2, 0.86, 1.24, o.helmet, "s") top(0, 4.86, -0.56, 0.96, 0.34, 0.14, "1a2a3c", "g") top(0, 4.3, -0.42, 0.9, 0.3, 0.3, o.helmet, "s")
+	elseif o.hat then top(0, 5.18, 0, 1.16, 0.42, 1.18, o.hat, "f") top(0, 5.02, -0.46, 1.2, 0.12, o.brim or 1.26, o.hat, "f") else top(0, 5.22, 0.05, 1.1, 0.4, 1.12, o.hair or "2a1d14", "f") top(0, 4.9, 0.42, 1.1, 0.64, 0.3, o.hair or "2a1d14", "f") end
+	if o.long then top(0, 4.3, 0.47, 1.12, 1.4, 0.34, o.hair or "2a1d14", "f") end if o.skirt then add(0, 1.55, 0, 1.9, 1, 1.25, o.skirt, "f") end if o.pack then add(0, 3.1, 0.75, 1.3, 1.5, 0.6, o.pack, "f") end
+	if o.vest then add(0, 3.15, 0, 1.92, 1.4, 1.16, o.vest, "f") add(-0.5, 2.7, -0.66, 0.6, 0.6, 0.2, o.vest, "f") add(0.4, 2.7, -0.66, 0.7, 0.6, 0.2, o.vest, "f") end
+	local sleeve, glove = o.arm or o.c, o.gun and "1c1d20" or o.skin
+	for i, s in ipairs({ "1", "2" }) do local part
+		h["l" .. s] = add(0, 1.4, 0, 0.8, 1.12, 0.88, o.c2, "f") h["k" .. s], part = add(0, 0.55, 0, 0.7, 1.02, 0.76, o.skirt and o.skin or o.c2, "f") add(0, -0.46, -0.14, 0.74, 0.26, 1.12, "201c1a", "s", nil, part)
+		h["a" .. s] = add(0, 3.3, 0, 0.7, 1.1, 0.74, o.c, "f") h["e" .. s], part = add(0, 2.5, 0, 0.58, 0.9, 0.62, sleeve, "f") add(0, -0.56, 0, 0.5, 0.4, 0.5, glove, "s", nil, part)
+	end
+	if o.gun then local base h.g, base = add(0.5, 3.4, -1.2, 0.2, 0.55, 0.28, "141517", "s") local g = D.GUNS[o.gun] h.gl, h.long = g.len, g.len > 1.9 Guns.dress(M, base, g.id, g.len, m, 0.82 * k) end
+	X.limbs(h, 0, 0, 0, 0)
 	m.Parent = folder
 	return h
 end
 X.human = human
-local function pose(h, at, a, walk, aim, t)
-	local k = h.k
-	h.root.CFrame = CFrame.new(at) * CFrame.Angles(0, a, 0)
-	local s = walk and math.sin(t * 10) * 0.75 or 0
-	h.l1.C0 = CFrame.new(-0.48 * k, 1.9 * k, 0) * CFrame.Angles(s, 0, 0) * CFrame.new(0, -0.95 * k, 0)
-	h.l2.C0 = CFrame.new(0.48 * k, 1.9 * k, 0) * CFrame.Angles(-s, 0, 0) * CFrame.new(0, -0.95 * k, 0)
-	if aim then
-		local kick = h.kick and math.max(0, h.kick - clock()) * 3 or 0
-		h.a2.C0 = CFrame.new(1.2 * k, 3.75 * k, -0.1) * CFrame.Angles(1.5 + kick * 0.3, 0, -0.35) * CFrame.new(0, -0.85 * k, 0)
-		h.a1.C0 = CFrame.new(-1.15 * k, 3.75 * k, -0.1) * CFrame.Angles(1.45 + kick * 0.3, 0, 0.75) * CFrame.new(0, -0.9 * k, 0)
-		if h.g then h.g.C0 = CFrame.new(0.45 * k, 3.85 * k, (-1.5 - h.gl / 2 + kick * 0.6) * k) end
-	else
-		h.a1.C0 = CFrame.new(-1.35 * k, 3.85 * k, 0) * CFrame.Angles(-s * 0.8, 0, 0) * CFrame.new(0, -0.85 * k, 0)
-		h.a2.C0 = CFrame.new(1.35 * k, 3.85 * k, 0) * CFrame.Angles(s * 0.8, 0, 0) * CFrame.new(0, -0.85 * k, 0)
-	end
+-- one arm from the shoulder: how far it swings up, sideways, and how much the elbow bends (by itself a little, more when it is lifted)
+function X.arm(h, s, pitch, roll, bend)
+	local k = h.k local e = bend or 0.22 + math.clamp(pitch, 0, 1.6) * 0.42
+	local up = CFrame.new(SHO.X * k * s, SHO.Y * k, 0) * CFrame.Angles(pitch - e * 0.5, 0, (roll or 0) * s + 0.06 * s)
+	h[s < 0 and "a1" or "a2"].C0 = up * CFrame.new(0, -0.44 * k, 0)
+	h[s < 0 and "e1" or "e2"].C0 = up * CFrame.new(0, -0.9 * k, 0) * CFrame.Angles(e, 0, 0) * CFrame.new(0, -0.42 * k, 0)
 end
-local GUNLEN = { thug = 1.3, gunner = 2.1, heavy = 3.2, spotter = 4.4, cop = 1.3, swat = 2.9, boss = 3, ray = 3.2, guard = 2.1, biker = 3.2, marlow = 3.2, voss = 3.8, mark = 2.1 }
+function X.leg(h, s, pitch, knee, turn)
+	local k = h.k
+	local up = CFrame.Angles(0, turn or 0, 0) * CFrame.new(HIP.X * k * s, HIP.Y * k, 0) * CFrame.Angles(pitch, 0, 0)
+	h[s < 0 and "l1" or "l2"].C0 = up * CFrame.new(0, -0.48 * k, 0)
+	h[s < 0 and "k1" or "k2"].C0 = up * CFrame.new(0, -0.95 * k, 0) * CFrame.Angles(-(knee or 0.06), 0, 0) * CFrame.new(0, -0.42 * k, 0)
+end
+function X.limbs(h, a, b, c, d) X.arm(h, -1, a) X.arm(h, 1, b) X.leg(h, -1, c) X.leg(h, 1, d) end
+-- the hand goes exactly there (in the space of the body); the elbow finds its own place
+function X.reach(h, s, at, pole)
+	local k, a, b = h.k, 0.95, 1
+	local S = V(SHO.X * s, SHO.Y, 0) local d = at - S local l = math.clamp(d.Magnitude, 0.35, a + b - 0.02) local u = d.Unit
+	local x = (a * a - b * b + l * l) / (2 * l) local y = math.sqrt(math.max(0, a * a - x * x))
+	local p = pole - u * u:Dot(pole) p = p.Magnitude > 0.05 and p.Unit or V(0, -1, 0)
+	local E, T = S + u * x + p * y, S + u * l
+	local i = s < 0 and "1" or "2"
+	h["a" .. i].C0, h["e" .. i].C0 = between(S * k, (E + (E - S).Unit * 0.06) * k), between(E * k, (T - (T - E).Unit * 0.12) * k)
+end
+-- one moment of walking or running. p goes round once every two steps; gives back how far the body sinks
+function X.gait(h, p, big, run, turn, arms)
+	for s = -1, 1, 2 do
+		local q = p + (s < 0 and 0 or math.pi)
+		local lift = math.max(0, cos(q + 0.35))
+		X.leg(h, s, big * sin(q) + (run and 0.22 or 0.1), 0.14 + (run and 1.5 or 0.95) * lift ^ 1.3, turn)
+		if arms ~= false then X.arm(h, s, -big * (run and 0.95 or 0.7) * sin(q) + (run and 0.35 or 0.05), 0, run and 1.45 or 0.34 + 0.18 * math.max(0, -sin(q))) end
+	end
+	return -1.85 * h.k * (1 - cos(big * sin(p) * 0.92)) - (run and 0.06 or 0.02)
+end
+function X.stride(big) return 2 * math.pi / (7.4 * sin(big)) end -- how fast p turns for every stud, so that feet don't slide
+local BLADE = 0.8
+local function pose(h, at, a, go, dt, t) -- somebody with a gun, always ready to shoot. They stand sideways behind it, like people who learned it
+	local k = h.k
+	local moved = h.last and V(at.X - h.last.X, 0, at.Z - h.last.Z) or V(0, 0, 0) h.last = at
+	local v = dt > 0 and moved.Magnitude / dt or 0 h.v = (h.v or 0) + (math.min(v, 24) - (h.v or 0)) * math.min(1, dt * 8)
+	local w = math.clamp(h.v / 5, 0, 1)
+	local b = BLADE * (h.long and 1 or 0.55)
+	local sink
+	if w > 0.15 then
+		if v > 1 then local d = math.atan2(-moved.X, -moved.Z) - (a - b) d = (d + math.pi) % (2 * math.pi) - math.pi h.back = math.abs(d) > 1.75 and -1 or 1 if h.back < 0 then d += d > 0 and -math.pi or math.pi end h.turn = (h.turn or 0) + (d - (h.turn or 0)) * math.min(1, dt * 9) end
+		local run = h.v > 11 local big = (run and 0.82 or 0.5) * w
+		h.p = (h.p or t) + h.v / k * X.stride(run and 0.82 or 0.5) * dt * (h.back or 1)
+		sink = X.gait(h, h.p, big, run, h.turn or 0, false)
+	else h.turn = 0 local breathe = sin(t * 1.5) * 0.02 X.leg(h, -1, 0.42, 0.42, 0.25) X.leg(h, 1, -0.2 + breathe, 0.34, -0.3) sink = -0.2 * k end
+	h.root.CFrame = CFrame.new(at + V(0, sink, 0)) * CFrame.Angles(0, a - b, 0) * CFrame.Angles(-0.05 - 0.05 * w, 0, 0)
+	h.hd.C0 = CFrame.new(0, 4.7 * k, 0) * CFrame.Angles(0, b, 0) * CFrame.Angles(-0.06, 0, h.long and -0.14 or 0)
+	local kick = h.kick and math.max(0, h.kick - clock()) * 4 or 0
+	local u = V(-sin(b), 0, -cos(b))
+	local G = h.long and V(0.92, 3.42, -0.4) + u * (0.92 - kick * 0.18) or V(0.1, 3.55, 0) + u * (1.62 - kick * 0.1)
+	G += V(0, sin(t * 1.7) * 0.02 + w * 0.05 * sin((h.p or 0) * 2), 0)
+	h.g.C0 = CFrame.lookAt(G * k, (G + u) * k) * CFrame.Angles(kick * (h.long and 0.05 or 0.16), 0, 0)
+	X.reach(h, 1, G + V(0, -0.02, 0), V(0.9, -0.7, 0.3))
+	local S, f = V(-SHO.X, SHO.Y, 0), h.long and math.min(1.5, h.gl * 0.48) or 0.06
+	while h.long and f > 0.4 and (G + u * f + V(0, 0.3, 0) - S).Magnitude > 1.94 do f -= 0.08 end
+	X.reach(h, -1, G + u * f + (h.long and V(0, 0.28, 0) or V(-0.16, -0.08, 0)), V(-0.35, -1, 0))
+end
+X.pose = pose
+local GUNOF = { thug = 1, gunner = 2, heavy = 10, spotter = 5, cop = 1, swat = 4, boss = 6, ray = 4, guard = 2, biker = 3, marlow = 3, voss = 8, mark = 2 }
+local MASK = { gunner = "23262d", heavy = "3a2a22", thug = false }
 local function drop(f) if f.h then f.h.m:Destroy() end if f.m then f.m:Destroy() end if f.bar then f.bar:Destroy() end end
 function X.people(buf)
 	local seen = {}
@@ -761,7 +852,7 @@ function X.people(buf)
 			local t = D.FOES[k]
 			f = { id = id, k = k, t = t, at = at, a = 0, hp = 100, ph = id * 0.7 }
 			if k == "tank" then f.m = Instance.new("Model") for i, q in ipairs({ { 0, 3, 0, 9, 6, 6, "a82a1c", "m", "Cyl" }, { 0, 3, 0, 1.2, 6.2, 6.2, "e4ddcc", "s", "Cyl" }, { -3, 0.8, 0, 1, 2, 5, "3a3d41", "m" }, { 3, 0.8, 0, 1, 2, 5, "3a3d41", "m" }, { 0, 6.4, 0, 1.4, 1, 1.4, "3a3d41", "m" } }) do M.part(f.m, CFrame.new(at + V(q[1], q[2], q[3])), V(q[4], q[5], q[6]), q[7], q[8], q[9], i == 1) end f.m.Parent = folder
-			else f.h = human({ c = t.c, c2 = t.c2, skin = t.skin, hat = t.hat, vest = t.vest, big = t.big, gun = GUNLEN[k], brim = (k == "cop" or k == "boss") and 1.9 or nil }) end
+			else f.h = human({ c = t.c, c2 = t.c2, skin = t.skin, hat = t.hat, vest = t.vest, big = t.big, gun = GUNOF[k] or 1, mask = MASK[k] or nil, helmet = (k == "swat" or k == "guard") and "1e2a42" or nil, brim = (k == "cop" or k == "boss") and 1.9 or nil }) end
 			X.foes[id] = f
 		end
 		f.to, f.ta, f.go = at, buffer.readi16(buf, o + 9) / 1000, buffer.readu8(buf, o + 12) == 1
@@ -827,13 +918,14 @@ end
 local function turnTo(a, b, k) return a + ((b - a + math.pi) % (2 * math.pi) - math.pi) * k end
 local smokeAt = 0
 function X.move(dt, now)
+	fly(dt)
 	local cam = camAt()
 	local k = math.min(1, dt * 11)
 	for _, f in pairs(X.foes) do
 		if f.h then
 			f.at = (f.to - f.at).Magnitude > 30 and f.to or f.at:Lerp(f.to, k)
 			f.a = turnTo(f.a, f.ta, k)
-			if (f.at - cam).Magnitude < 700 then pose(f.h, f.at, f.a, f.go, true, now + f.ph) end
+			if (f.at - cam).Magnitude < 700 then pose(f.h, f.at, f.a, f.go, dt, now + f.ph) end
 			if f.bar then f.bar.Enabled = now < f.hurt end
 		else f.at = f.to end
 	end
@@ -868,8 +960,9 @@ function X.move(dt, now)
 end
 ---------------------------------------------------------------- the forest. Near trees have three tiers, far ones a single one
 local cells, live, spare = {}, {}, {}
-local GREEN = { "2c4a2c", "35542f", "27432b", "3b5a36" }
+local GREEN = { "1f3a2c", "27442f", "1b3229", "2d4b33" }
 local function needle() local p = table.remove(spare) if p then return p end p = Instance.new("CornerWedgePart") p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Material = true, false, false, false, Enum.Material.LeafyGrass return p end
+local TIERS = { { { 11, 8.6, 25 } }, { { 7.5, 10, 14 }, { 17, 6.2, 15 } }, { { 4.4, 10.8, 7.5 }, { 8.6, 9.2, 7.8 }, { 12.8, 7.4, 7.6 }, { 16.8, 5.6, 7.4 }, { 20.8, 3.5, 7.6 } } } -- height of the middle, width, height
 function X.forest()
 	local f = W:WaitForChild("Trees", 60)
 	if not f then return end
@@ -879,14 +972,14 @@ function X.forest()
 		local c = cells[key] if not c then c = { x = (math.floor(p.X / 110) + 0.5) * 110, z = (math.floor(p.Z / 110) + 0.5) * 110, t = {} } cells[key] = c end
 		table.insert(c.t, { p - V(0, 6 * k, 0), k, (p.X * 7 + p.Z * 3) % 6.28, math.floor(p.X * 3) % 4 + 1 })
 	end
-	local near, far = 230, game:GetService("UserInputService").TouchEnabled and 640 or 1300
-	pcall(function() if UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value > 0 and UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value < 4 then near, far = 130, 420 end end)
+	local near, mid, far = 210, 430, game:GetService("UserInputService").TouchEnabled and 640 or 1300
+	pcall(function() if UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value > 0 and UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value < 4 then near, mid, far = 110, 200, 420 end end)
 	while true do
 		local at, work = camAt(), {}
 		for key, c in pairs(cells) do
 			local d = math.sqrt((c.x - at.X) ^ 2 + (c.z - at.Z) ^ 2)
-			local want = d < near and 2 or d < far and 1 or 0
-			if want == 1 and live[key] and live[key].n == 2 and d < near + 60 then want = 2 end
+			local want = d < near and 3 or d < mid and 2 or d < far and 1 or 0
+			if live[key] and live[key].n == want + 1 and d < (want == 2 and near or mid) + 50 and want > 0 then want += 1 end
 			if (live[key] and live[key].n or 0) ~= want then table.insert(work, { d, key, c, want }) end
 		end
 		table.sort(work, function(a, b) return a[1] < b[1] end)
@@ -898,11 +991,11 @@ function X.forest()
 			if want > 0 then
 				local l = { n = want } live[key] = l
 				for _, t in ipairs(c.t) do
-					local tiers = want == 2 and { { 5.5, 9.5, 11 }, { 11, 7.6, 10 }, { 16.5, 5.2, 9.5 } } or { { 10.5, 8.4, 22 } }
+					local tiers = TIERS[want]
 					for i, q in ipairs(tiers) do for s = 0, 3 do
 						local p = needle()
-						p.Size, p.Color, p.CastShadow = V(q[2] / 2, q[3], q[2] / 2) * t[2], hex(GREEN[(t[4] + i) % 4 + 1]), want == 2
-						p.CFrame = CFrame.new(t[1] + V(0, q[1] * t[2] + (want == 2 and 0 or 4) * t[2], 0)) * CFrame.Angles(0, t[3] + i * 0.4 + s * math.pi / 2, 0) * CFrame.new(-q[2] / 4 * t[2], 0, q[2] / 4 * t[2])
+						p.Size, p.Color, p.CastShadow = V(q[2] / 2, q[3], q[2] / 2) * t[2], hex(GREEN[(t[4] + i) % 4 + 1]), want == 3
+						p.CFrame = CFrame.new(t[1] + V(0, (q[1] + 1.6) * t[2], 0)) * CFrame.Angles(0, t[3] + i * 0.4 + s * math.pi / 2, 0) * CFrame.new(-q[2] / 4 * t[2], 0, q[2] / 4 * t[2])
 						p.Parent = folder table.insert(l, p) n += 1
 					end end
 				end
@@ -915,9 +1008,12 @@ end
 ---------------------------------------------------------------- the sky: a day lasts 20 minutes, with fog in the morning
 local air = Light:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere", Light)
 local tint = Light:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect", Light)
-local KEYF = { -- hour, density, haze, sky, far, brightness, outside light
-	{ 0, 0.36, 1.6, "2c3a56", "18223a", 2.1, "6c7a9e" }, { 4.8, 0.38, 1.9, "3a4664", "2e3650", 2.0, "707da0" }, { 5.8, 0.44, 2.4, "b0707a", "6a4a64", 1.8, "857e94" }, { 6.6, 0.42, 2.8, "ffb07a", "d8785a", 1.9, "a08c8c" }, { 7.8, 0.38, 2.2, "ffdcae", "c8a078", 2.5, "a89e98" }, { 9.4, 0.34, 1.7, "c4d2de", "8ba0b8", 2.6, "9aa4b0" }, { 13, 0.29, 1.2, "c2d6ea", "7f9ac0", 2.9, "a4aebb" }, { 16.6, 0.31, 1.5, "ecd4a8", "b88e68", 2.7, "a49c94" }, { 18, 0.36, 2.3, "ff9a5a", "b85a4a", 1.9, "8a7274" }, { 18.9, 0.37, 2.1, "a8607a", "54345a", 1.9, "7c7494" }, { 19.8, 0.36, 1.8, "4a4a66", "2a2a44", 2, "707a9e" }, { 24, 0.36, 1.6, "2c3a56", "18223a", 2.1, "6c7a9e" },
+local KEYF = { -- hour, density, haze, sky, far, brightness, outside light, clouds
+	{ 0, 0.4, 2, "2a3a58", "18233c", 1.9, "64749c", "3a4458" }, { 4.8, 0.42, 2.2, "39486a", "2c3650", 1.8, "6a7aa0", "4a5468" }, { 5.8, 0.46, 2.6, "a8788a", "5c4a68", 1.7, "7e7c96", "a88a98" }, { 6.8, 0.44, 2.8, "e8ae88", "b8766a", 1.8, "98908f", "d8b8a8" }, { 8, 0.42, 2.5, "c8cdd4", "8f9aac", 2, "949ca8", "d0d4dc" },
+	{ 10, 0.4, 2.2, "b0bfd0", "7488a4", 2.1, "8f9aaa", "c8d0da" }, { 14, 0.38, 2, "a8bace", "6c83a4", 2.3, "949eae", "ccd4de" }, { 16.6, 0.41, 2.3, "a4b2c8", "70809c", 2, "8c94a6", "bcc2d0" }, { 17.6, 0.43, 2.6, "aab2c2", "6a7490", 1.9, "8a92a4", "c4b4b0" }, { 18.4, 0.44, 2.7, "8790a8", "525c7c", 1.8, "7a849c", "a08c98" },
+	{ 19.2, 0.44, 2.5, "5c6a8c", "3a4462", 1.7, "6c7898", "626c84" }, { 20.5, 0.42, 2.2, "34466a", "1f2b48", 1.9, "66769e", "424e66" }, { 24, 0.4, 2, "2a3a58", "18233c", 1.9, "64749c", "3a4458" },
 }
+local clouds
 local rays, bloom = Light:FindFirstChildOfClass("SunRaysEffect"), Light:FindFirstChildOfClass("BloomEffect")
 function X.sky()
 	local h = D.hour(W:GetServerTimeNow())
@@ -928,12 +1024,13 @@ function X.sky()
 	Light.ClockTime, Light.Brightness = h, mix(6)
 	air.Density, air.Haze, air.Color, air.Decay = mix(2), mix(3), hex(a[4]):Lerp(hex(b[4]), k), hex(a[5]):Lerp(hex(b[5]), k)
 	Light.OutdoorAmbient = hex(a[7]):Lerp(hex(b[7]), k) Light.Ambient = Light.OutdoorAmbient:Lerp(Color3.new(), 0.3)
+	clouds = clouds or W.Terrain:FindFirstChildOfClass("Clouds") if clouds then clouds.Color = hex(a[8]):Lerp(hex(b[8]), k) end
 	local dark = h < 6.6 or h > 18.2
 	X.dusk = h < 7.2 or h > 17.8 -- headlights on
-	Light.ExposureCompensation = 0.05 + 0.75 * math.clamp(math.max((7 - h) / 1.6, (h - 17.8) / 1.6), 0, 1)
+	Light.ExposureCompensation = 0.12 + 0.7 * math.clamp(math.max((7 - h) / 1.6, (h - 17.8) / 1.6), 0, 1)
 	local sun = math.max(0, 1 - math.abs(h - 6.9) / 1.5, 1 - math.abs(h - 17.6) / 1.4) -- low sun, morning and evening
 	if rays then rays.Intensity = 0.05 + sun * 0.2 end if bloom then bloom.Intensity = dark and 0.45 or 0.35 + sun * 0.25 bloom.Threshold = dark and 2.1 or 1.8 end
-	tint.Saturation, tint.Contrast, tint.TintColor = -0.04 + sun * 0.14 + (dark and 0.08 or 0), 0.12, Color3.new(1, 1, 1):Lerp(hex("ffe6cc"), sun * 0.7)
+	tint.Saturation, tint.Contrast, tint.TintColor = -0.08 + sun * 0.1 + (dark and 0.06 or 0), 0.2, hex("f2f6ff"):Lerp(hex("ffe9d6"), sun * 0.6)
 	X.dark = dark
 end
 return X
@@ -1127,8 +1224,8 @@ local function btn(parent, text, c, props, f)
 	return b
 end
 ---------------------------------------------------------------- the small map
-local mapBox = scaled(new("Frame", gui, { Position = px(12, 6), Size = px(176, 210), BackgroundTransparency = 1 }))
-local map = edge(round(new("TextButton", mapBox, { Size = px(176, 150), BackgroundColor3 = hex("2b3530"), BackgroundTransparency = 0.12, ClipsDescendants = true, AutoButtonColor = false }), 10), WHITE, 0.7, 2)
+local mapBox = scaled(new("Frame", gui, { Position = px(12, 6), Size = px(176, 210), BackgroundTransparency = 1 }), 0.82)
+local map = edge(round(new("TextButton", mapBox, { Size = px(176, 150), BackgroundColor3 = hex("20282a"), BackgroundTransparency = 0.3, ClipsDescendants = true, AutoButtonColor = false }), 8), WHITE, 0.9, 1)
 local sheet = new("Frame", map, { Size = px(0, 0), BackgroundTransparency = 1 })
 local function drawMap(parent, k, dot) -- roads as rows of dots, so nothing has to be turned
 	local l = D.LAKE round(new("Frame", parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = px(l[1] * k, l[2] * k), Size = px(l[3] * 2.3 * k, l[3] * 2.3 * k), BackgroundColor3 = hex("33566a") }), 400)
@@ -1144,23 +1241,23 @@ local function dot(i, x, y, c, s, clampIt, text)
 	if clampIt then x, y = math.clamp(x, 9, 167), math.clamp(y, 9, 141) end
 	d.Visible, d.Position, d.Size, d.BackgroundColor3, d.BackgroundTransparency, d.Text = true, px(x, y), px(s, s), c, text and 1 or 0, text or "" d.TextColor3 = c
 end
-local place = shade(new("TextLabel", mapBox, { Position = px(2, 172), Size = px(174, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = HEAD, TextSize = 16, TextColor3 = hex("e4e0d4") }))
-local hpBack = round(new("Frame", mapBox, { Position = px(0, 157), Size = px(176, 11), BackgroundTransparency = 0.35 }), 4)
+local place = shade(new("TextLabel", mapBox, { Position = px(2, 166), Size = px(174, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = HEAD, TextSize = 16, TextColor3 = hex("e4e0d4") }))
+local hpBack = round(new("Frame", mapBox, { Position = px(0, 156), Size = px(176, 5), BackgroundTransparency = 0.5 }), 3)
 local hpFill = round(new("Frame", hpBack, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = GREEN }), 4)
 ---------------------------------------------------------------- money, stars, rank
 local right = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 6), Size = px(230, 150), BackgroundTransparency = 1 }))
 local function rl(y, h, s, c, f) return shade(new("TextLabel", right, { Position = px(0, y), Size = px(230, h), TextXAlignment = Enum.TextXAlignment.Right, TextSize = s, TextColor3 = c, Font = f or HEAD })) end
-local cashL, carryL, starL, rankL = rl(0, 34, 32, hex("8fdc8f")), rl(33, 20, 17, GOLD), rl(54, 26, 26, hex("ffffff"), Enum.Font.GothamBold), rl(82, 18, 15, hex("d8d4c8"))
+local cashL, carryL, starL, rankL = rl(0, 30, 26, hex("8fdc8f")), rl(29, 20, 16, GOLD), rl(50, 24, 22, hex("ffffff"), Enum.Font.GothamBold), rl(82, 18, 15, hex("d8d4c8"))
 local rankB = round(new("Frame", right, { AnchorPoint = Vector2.new(1, 0), Position = px(230, 103), Size = px(120, 5), BackgroundTransparency = 0.4 }), 3)
 local rankF = round(new("Frame", rankB, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD }), 3)
-local phoneB = btn(right, "📱 PHONE", CARD, { AnchorPoint = Vector2.new(1, 0), Position = px(230, 116), Size = px(112, 38), BackgroundTransparency = 0.1, TextSize = 18 }, function() H.open(not H.shown and (H.tab or 1) or nil) end)
+local phoneB = btn(right, "📱 PHONE", CARD, { AnchorPoint = Vector2.new(1, 0), Position = px(230, 116), Size = px(100, 32), BackgroundTransparency = 0.45, TextSize = 15 }, function() H.open(not H.shown and (H.tab or 1) or nil) end)
 edge(phoneB, WHITE, 0.75, 1)
 ---------------------------------------------------------------- the task
 local card = scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = px(400, 62), BackgroundTransparency = 0.25, Visible = false }), 10), GOLD, 0.65, 1))
 local taskN = new("TextLabel", card, { Position = px(14, 6), Size = px(300, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = HEAD, TextSize = 16, TextColor3 = GOLD })
 local taskT = new("TextLabel", card, { Position = px(14, 25), Size = px(372, 30), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, Font = TEXT }) new("UITextSizeConstraint", taskT, { MaxTextSize = 18 })
 local taskR = new("TextLabel", card, { AnchorPoint = Vector2.new(1, 0), Position = px(388, 5), Size = px(110, 20), TextXAlignment = Enum.TextXAlignment.Right, Font = HEAD, TextSize = 19 })
-local jobB = scaled(edge(btn(gui, "", hex("8a5a12"), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = px(330, 48), Visible = false, TextSize = 22 }, function() H.send("job") end), GOLD, 0.2, 2))
+local jobB = scaled(edge(btn(gui, "", hex("14181b"), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = px(290, 38), BackgroundTransparency = 0.35, Visible = false, TextSize = 18, TextColor3 = GOLD }, function() H.send("job") end), GOLD, 0.55, 1))
 ---------------------------------------------------------------- words
 local talk = scaled(round(new("TextLabel", full, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -30), Size = px(620, 56), BackgroundTransparency = 0.35, TextWrapped = true, TextSize = 18, Visible = false, ZIndex = 12 }), 8)) new("UIPadding", talk, { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) })
 local bigL = scaled(shade(new("TextLabel", full, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.33), Size = px(800, 74), Font = HEAD, TextSize = 64, Visible = false, ZIndex = 14 }), 3))
@@ -1177,11 +1274,17 @@ round(new("Frame", cross, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim
 local mark = new("TextLabel", cross, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = px(40, 40), Text = "✕", TextSize = 26, TextTransparency = 1, ZIndex = 7 })
 function H.cross(show, gap, hot) cross.Visible = show if show then for i, l in ipairs(lines) do local a = (i - 1) * math.pi / 2 l.Position = UDim2.new(0.5, math.sin(a) * (gap + 6), 0.5, -math.cos(a) * (gap + 6)) l.BackgroundColor3 = hot and RED or WHITE end end end
 function H.mark(kill) mark.TextColor3 = kill and RED or WHITE mark.TextTransparency = 0 TS:Create(mark, TweenInfo.new(0.3), { TextTransparency = 1 }):Play() end
-local red = new("Frame", full, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex("a01010"), BackgroundTransparency = 1, ZIndex = 1 })
+local red = {} -- red at the edges when you are hit, and a little all the time when you are nearly down
+for i, q in ipairs({ { 0, 0, 0.3, 1, 0 }, { 0.7, 0, 0.3, 1, 180 }, { 0, 0, 1, 0.34, 90 }, { 0, 0.66, 1, 0.34, 270 } }) do
+	local f = new("Frame", full, { Position = UDim2.fromScale(q[1], q[2]), Size = UDim2.fromScale(q[3], q[4]), BackgroundColor3 = hex("8e0d0d"), BackgroundTransparency = 1, ZIndex = 1 })
+	new("UIGradient", f, { Rotation = q[5], Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.72), NumberSequenceKeypoint.new(1, 1) }) }) red[i] = f
+end
+H.low = 1
+local function glow(a, secs) for _, f in ipairs(red) do f.BackgroundTransparency = a TS:Create(f, TweenInfo.new(secs), { BackgroundTransparency = H.low }):Play() end end
 local hitDir = new("Frame", full, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = px(240, 240), BackgroundTransparency = 1, Visible = false, ZIndex = 6 })
 round(new("Frame", hitDir, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = px(70, 6), BackgroundColor3 = RED }), 3)
 local hn = 0
-function H.hurt(angle) red.BackgroundTransparency = 0.72 TS:Create(red, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play() if angle then hn += 1 local n = hn hitDir.Visible, hitDir.Rotation = true, math.deg(angle) task.delay(0.9, function() if n == hn then hitDir.Visible = false end end) end end
+function H.hurt(angle) glow(0.15, 0.9) if angle then hn += 1 local n = hn hitDir.Visible, hitDir.Rotation = true, math.deg(angle) task.delay(0.9, function() if n == hn then hitDir.Visible = false end end) end end
 -- the view through the long scope
 local scope = new("Frame", full, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 5 })
 do
@@ -1193,13 +1296,13 @@ do
 end
 function H.scope(v) scope.Visible = v end
 ---------------------------------------------------------------- speed and bullets
-local dash = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = px(210, 84), BackgroundTransparency = 1, Visible = false }))
+local dash = scaled(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = px(210, 84), BackgroundTransparency = 1, Visible = false }), 0.8)
 local speedL = shade(new("TextLabel", dash, { Position = px(0, 0), Size = px(210, 50), Font = HEAD, TextSize = 50 }))
 local carL = shade(new("TextLabel", dash, { Position = px(0, 48), Size = px(210, 16), TextSize = 13, TextColor3 = hex("d8d4c8") }))
 local function bar(y, c) local b = round(new("Frame", dash, { Position = px(35, y), Size = px(140, 5), BackgroundTransparency = 0.4 }), 3) return round(new("Frame", b, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = c }), 3) end
 local carF, nitF = bar(68, GREEN), bar(76, hex("5ab4ff"))
 function H.dash(speed, name, hp, nitro) dash.Visible = speed ~= nil if speed then speedL.Text, carL.Text = tostring(math.floor(math.abs(speed) + 0.5)), "KM/H  ·  " .. name carF.Size, nitF.Size = UDim2.fromScale(hp, 1), UDim2.fromScale(nitro, 1) carF.BackgroundColor3 = hp < 0.35 and RED or GREEN end end
-local ammo = scaled(shade(new("TextLabel", gui, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -12), Size = px(260, 40), TextXAlignment = Enum.TextXAlignment.Right, Font = HEAD, TextSize = 30, Visible = false })))
+local ammo = scaled(shade(new("TextLabel", gui, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -12), Size = px(260, 30), TextXAlignment = Enum.TextXAlignment.Right, Font = HEAD, TextSize = 22, Visible = false })))
 function H.ammo(t, low) ammo.Visible = t ~= nil if t then ammo.Text, ammo.TextColor3 = t, low and RED or WHITE end end
 ---------------------------------------------------------------- the button for whatever is near
 local act = scaled(edge(round(new("TextButton", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -112), Size = px(300, 54), BackgroundTransparency = 0.12, Visible = false, AutoButtonColor = false }), 12), GOLD, 0.3, 2))
@@ -1209,7 +1312,7 @@ function H.act(text, k) act.Visible = text ~= nil if text then actL.Text = (touc
 H.actB = act
 ---------------------------------------------------------------- thumb buttons
 H.pads = {}
-function H.pad(id, text, c, d) local b = scaled(edge(round(new("TextButton", gui, { AnchorPoint = Vector2.new(1, 1), Size = px(d, d), BackgroundColor3 = hex(c), BackgroundTransparency = 0.3, Text = text, Font = HEAD, TextSize = d > 90 and 25 or 17, Visible = false, AutoButtonColor = false }), d), WHITE, 0.5, 2)) H.pads[id] = b return b end
+function H.pad(id, text, c, d) local b = scaled(edge(round(new("TextButton", gui, { AnchorPoint = Vector2.new(1, 1), Size = px(d, d), BackgroundColor3 = hex(c), BackgroundTransparency = 0.5, Text = text, Font = HEAD, TextSize = d > 90 and 25 or 17, Visible = false, AutoButtonColor = false }), d), WHITE, 0.72, 1)) H.pads[id] = b return b end
 function H.place() -- around Roblox's own jump button
 	local v = W.CurrentCamera.ViewportSize local k = size()
 	local small = math.min(v.X, v.Y) <= 500
@@ -1218,7 +1321,7 @@ function H.place() -- around Roblox's own jump button
 	put("fire", 14, J + 4) put("aim", 14 + 112 * k + 10, J + 26) put("load", J + 14, 22) put("swap", J + 14 + 72 * k, 22)
 	put("gas", 14, 22) put("out", 14, 22 + 122 * k) put("drift", 14 + 122 * k, 22) put("nitro", 14 + 122 * k, 22 + 86 * k) put("shoot", 14 + 122 * k + 84 * k, 22)
 	put("throw", 14 + 112 * k + 10 + 78 * k + 8, J + 26)
-	put("cuff", 14 + 112 * k + 10, J + 120 * k)
+	put("cuff", 14 + 112 * k + 10, J + 120 * k) put("lean", 14 + 122 * k + 84 * k, 22 + 84 * k) put("eye", 14, J + 126 * k + 46)
 	if touch then ammo.Position = UDim2.new(1, -14, 1, -(J + 112 * k + 12)) act.Position = UDim2.new(0.5, 0, 1, -(small and 96 or 112)) dash.Position = UDim2.new(0.5, 0, 1, -8) end
 end
 ---------------------------------------------------------------- what is in your bag: a row of everything you can hold
@@ -1387,6 +1490,7 @@ function H.tick(at, yaw, hp, others)
 	local ox, oy = 88 - at.X * K, 75 - at.Z * K
 	sheet.Position = px(ox, oy) arrow.Rotation = -math.deg(yaw)
 	hpFill.Size = UDim2.fromScale(hp, 1) hpFill.BackgroundColor3 = hp < 0.35 and RED or GREEN
+	local low = hp < 0.4 and 0.4 + hp or 1 if math.abs(low - H.low) > 0.03 then H.low = low glow(red[1].BackgroundTransparency, 0.5) end
 	local n = 0
 	local t = H.task
 	if t and t.mark then n += 1 dot(n, ox + t.mark.X * K, oy + t.mark.Z * K, GOLD, 13, true) end
@@ -1571,23 +1675,22 @@ local function outfit(seed, role) -- the same number always gives the same perso
 end
 ---------------------------------------------------------------- poses. t: time, everything turns around shoulders and hips
 local PI = math.pi
-local function arm(h, s, pitch, roll, bend) local k = h.k h[s < 0 and "a1" or "a2"].C0 = CFrame.new(1.35 * k * s, 3.85 * k, 0) * CFrame.Angles(pitch, 0, (roll or 0) * s) * CFrame.new(0, -0.85 * k, bend or 0) end
-local function leg(h, s, pitch) local k = h.k h[s < 0 and "l1" or "l2"].C0 = CFrame.new(0.48 * k * s, 1.9 * k, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.new(0, -0.95 * k, 0) end
+local arm, leg = X.arm, X.leg
 local MODE = {}
-function MODE.walk(h, t) local s = sin(t * 6.4) * 0.62 leg(h, -1, s) leg(h, 1, -s) arm(h, -1, -s * 0.8) arm(h, 1, s * 0.8) end
-function MODE.run(h, t) local s = sin(t * 13) leg(h, -1, s) leg(h, 1, -s) arm(h, -1, -s * 1.1 + 0.4) arm(h, 1, s * 1.1 + 0.4) end
-function MODE.panic(h, t) local s = sin(t * 14) leg(h, -1, s) leg(h, 1, -s) arm(h, -1, 2.7 + sin(t * 17) * 0.2, 0.25) arm(h, 1, 2.7 - sin(t * 15) * 0.2, 0.25) end
-function MODE.idle(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, -1, sin(t * 1.3) * 0.05) arm(h, 1, -sin(t * 1.3) * 0.05) end
+function MODE.walk(h, t, p) h.sink = X.gait(h, h.p or t * 6, 0.46, false) end
+function MODE.run(h, t) h.sink = X.gait(h, h.p or t * 11, 0.85, true) end
+function MODE.panic(h, t) h.sink = X.gait(h, h.p or t * 11, 0.9, true, 0, false) arm(h, -1, 2.6 + sin(t * 15) * 0.2, 0.25, 0.5) arm(h, 1, 2.6 - sin(t * 14) * 0.2, 0.25, 0.5) end
+function MODE.idle(h, t) local w = sin(t * 0.5) * 0.05 leg(h, -1, 0.03 + w, 0.1 + math.max(0, w) * 2) leg(h, 1, 0.03 - w, 0.1 + math.max(0, -w) * 2) arm(h, -1, sin(t * 1.3) * 0.04, 0, 0.25) arm(h, 1, -sin(t * 1.2) * 0.04, 0, 0.3) end
 function MODE.talk(h, t) leg(h, -1, 0) leg(h, 1, 0) local on = sin(t * 0.7) > -0.2 arm(h, -1, on and 0.7 + sin(t * 4.1) * 0.35 or 0.05, 0.15) arm(h, 1, on and 0.8 + sin(t * 3.3 + 1) * 0.4 or 0.05, 0.1) end
-function MODE.phone(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, 1, 1.25 + sin(t * 2) * 0.03, -0.35) arm(h, -1, 0.03) end
-function MODE.sit(h, t) leg(h, -1, 1.45) leg(h, 1, 1.45) arm(h, -1, 0.75 + sin(t * 0.9) * 0.06, -0.1) arm(h, 1, 0.75 - sin(t * 0.8) * 0.06, -0.1) end
-function MODE.eat(h, t) leg(h, -1, 1.45) leg(h, 1, 1.45) arm(h, -1, 0.95, -0.1) arm(h, 1, 1.1 + math.max(0, sin(t * 1.4)) * 1, -0.3) end
+function MODE.phone(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, 1, 1.5 + sin(t * 2) * 0.03, -0.3, 1.9) arm(h, -1, 0.03) end
+function MODE.sit(h, t) leg(h, -1, 1.45, 1.4) leg(h, 1, 1.42, 1.3) arm(h, -1, 0.75 + sin(t * 0.9) * 0.06, -0.1) arm(h, 1, 0.75 - sin(t * 0.8) * 0.06, -0.1) end
+function MODE.eat(h, t) leg(h, -1, 1.45, 1.4) leg(h, 1, 1.42, 1.3) arm(h, -1, 0.95, -0.1) arm(h, 1, 1.1 + math.max(0, sin(t * 1.4)) * 1, -0.3) end
 function MODE.play(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, -1, 0.4) arm(h, 1, 1.5 - math.max(0, sin(t * 2.2)) * 0.7) end
 function MODE.work(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, -1, 1.1 + sin(t * 3) * 0.2, -0.15) arm(h, 1, 1.1 - sin(t * 3) * 0.25, -0.15) end
 function MODE.hands(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, -1, 2.9 + sin(t * 9) * 0.04, 0.2) arm(h, 1, 2.9 - sin(t * 9) * 0.04, 0.2) end
 function MODE.dance(h, t) local s = sin(t * 7) leg(h, -1, s * 0.3) leg(h, 1, -s * 0.3) arm(h, -1, 2 + s * 0.8, 0.3) arm(h, 1, 2 - s * 0.8, 0.3) end
 function MODE.wave(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, -1, 0.05) arm(h, 1, 2.8, 0.2 + sin(t * 9) * 0.3) end
-function MODE.fold(h, t) leg(h, -1, 0) leg(h, 1, 0) arm(h, -1, 1.15, -0.75) arm(h, 1, 1.15, -0.75) end
+function MODE.fold(h, t) leg(h, -1, 0) leg(h, 1, 0) X.reach(h, -1, V(0.55, 3.05, -0.72), V(-0.6, -1, -0.2)) X.reach(h, 1, V(-0.5, 3.2, -0.8), V(0.6, -1, -0.2)) end
 function MODE.lie(h, t) leg(h, -1, 0.15) leg(h, 1, -0.1) arm(h, -1, 0.3, 0.5) arm(h, 1, 0.3, 0.5) end
 ---------------------------------------------------------------- what they say
 local SAY = {
@@ -1847,8 +1950,10 @@ function L.step(dt, now, root, car)
 			if p.dist < 110 or (flip + i) % 3 == 0 then
 				if p.walk and (flip + i) % 12 == 0 or not p.gy then p.gy = p.walk and groundAt(V(at.X, p.pts[1].Y, at.Z)) or p.free and at.Y or p.y0 or at.Y end
 				local y = p.free and at.Y or p.gy
-				p.h.root.CFrame = CFrame.new(at.X, y + yy + (at.Y - p.at.Y) + tilt * 0.5, at.Z) * CFrame.Angles(0, p.a, 0) * CFrame.Angles(-tilt * 1.5, 0, 0)
-				MODE[mode](p.h, now + p.ph)
+				local o = p.h.was p.h.was = at local gone = o and V(at.X - o.X, 0, at.Z - o.Z).Magnitude or 0
+				if mode == "walk" or mode == "run" or mode == "panic" then p.h.p = (p.h.p or p.ph) + math.min(gone, 3) / p.h.k * X.stride(mode == "walk" and 0.46 or 0.87) end
+				p.h.sink = 0 MODE[mode](p.h, now + p.ph) local sink = p.h.sink
+				p.h.root.CFrame = CFrame.new(at.X, y + sink + yy + (at.Y - p.at.Y) + tilt * 0.5, at.Z) * CFrame.Angles(0, p.a, 0) * CFrame.Angles(-tilt * 1.5 - (mode == "walk" and 0.04 or (mode == "run" or mode == "panic") and 0.16 or 0), 0, 0)
 			end
 			if p.pet then local b = CFrame.new(at.X, p.gy or at.Y, at.Z) * CFrame.Angles(0, p.a, 0) trot(p.pet, b * CFrame.new(2.4, 0, -2.6), now, mode == "walk" or mode == "panic") end
 			-- a word when you come close
@@ -1874,7 +1979,221 @@ function L.step(dt, now, root, car)
 	end
 end
 return L
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000018"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000017"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX00000013"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[--!native
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000011"><Properties><string name="Name">Eyes</string><ProtectedString name="Source"><![CDATA[-- Seeing with your own eyes: inside the car with your hands on the wheel, out of the window behind a red dot, and how everybody holds a gun
+local RS, W, Players = game:GetService("ReplicatedStorage"), workspace, game:GetService("Players")
+local Shared = RS:WaitForChild("Shared")
+local D, M, C, X, Guns = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Make")), require(Shared:WaitForChild("Cars")), require(Shared:WaitForChild("Draw")), require(Shared:WaitForChild("Guns"))
+local V, clock, hex, sin = Vector3.new, os.clock, M.hex, math.sin
+local A = CFrame.Angles
+local E = { lean = 0, rec = 0, lag = { 0, 0 }, on = false }
+local box = Instance.new("Folder") box.Name = "Eyes" box.Parent = X.folder
+local function piece(size, c, mat, kind) local p = M.part(box, CFrame.new(0, -600, 0), size, c, mat or "s", kind, false) p.CastShadow = false return p end
+local AWAY = CFrame.new(0, -600, 0)
+---------------------------------------------------------------- arms: sleeve, sleeve, glove
+local function limb(w) return { piece(V(w, 1, w), "4a5546", "f"), piece(V(w * 0.86, 1, w * 0.86), "4a5546", "f"), piece(V(w * 0.82, 0.34, w * 0.9), "54402f", "f"), w = w } end
+local function bar(p, a, b, w) -- a block from a to b
+	local d = b - a local l = d.Magnitude if l < 0.02 then return end
+	p.Size = V(w, l, w) p.CFrame = CFrame.lookAt((a + b) / 2, b) * A(math.pi / 2, 0, 0)
+end
+local function armTo(q, s, t, pole, len) -- shoulder, hand, which way the elbow goes
+	local d = t - s local l = math.clamp(d.Magnitude, 0.3, len * 2 - 0.02) local u = d.Unit
+	local y = math.sqrt(math.max(0, len * len - l * l / 4))
+	local p = pole - u * u:Dot(pole) p = p.Magnitude > 0.02 and p.Unit or V(0, -1, 0)
+	local e = s + u * (l / 2) + p * y local h = s + u * l
+	bar(q[1], s, e, q.w) bar(q[2], e, h, q.w * 0.86)
+	q[3].CFrame = CFrame.lookAt(h, h + (h - e).Unit) * A(math.pi / 2, 0, 0)
+end
+local function hide(q) if q.gone then return end q.gone = true for i = 1, 3 do q[i].CFrame = AWAY end end
+local R, L = limb(0.34), limb(0.34)
+---------------------------------------------------------------- the gun in your hands, with a red dot on top
+local SIGHT = { pistol = 1.16, wasp = 1.2, revolver = 1.2, gold = 1.24, rocket = 1.85, thumper = 1.6, lmg = 1.5, sniper = 1.6, dmr = 1.5 }
+local K = 0.6
+local gun -- { base, id, len, y }
+local dotP = piece(V(0.03, 0.03, 0.03), "ff2a1e", "n", "Ball") dotP.CFrame = AWAY
+local function take(i)
+	if gun and gun.i == i then return gun end
+	if gun then gun.m:Destroy() gun = nil end
+	local g = D.GUNS[i] if not g then return end
+	local m = Instance.new("Model") m.Parent = box
+	local base = M.part(m, AWAY, V(0.3, 0.9, 0.4) * K, "17181a", "s", nil, false)
+	Guns.dress(M, base, g.id, g.len, m, K)
+	local y = SIGHT[g.id] or 1.42
+	if not g.melee and not g.scope then
+		local z = g.len > 1.9 and -g.len * 0.14 or -g.len * 0.25
+		for _, q in ipairs({ { 0, y - 0.29, z, 0.2, 0.12, 0.4 }, { -0.25, y, z, 0.035, 0.5, 0.2 }, { 0.25, y, z, 0.035, 0.5, 0.2 }, { 0, y + 0.25, z, 0.53, 0.035, 0.2 }, { 0, y - 0.24, z, 0.53, 0.035, 0.2 }, { 0, y, z + 0.02, 0.47, 0.48, 0.02, "9fd0e8", "g" } }) do
+			local p = M.part(m, AWAY, V(q[4], q[5], q[6]) * K, q[7] or "101113", q[8] or "s", nil, false) p.Anchored, p.Massless = false, true if q[8] then p.Transparency = 0.86 p.Reflectance = 0 end
+			local w = Instance.new("Weld") w.Part0, w.Part1, w.C0 = base, p, CFrame.new(q[1] * K, q[2] * K, q[3] * K) w.Parent = p
+		end
+	end
+	for _, p in ipairs(m:GetChildren()) do p.CastShadow = false end
+	gun = { m = m, base = base, i = i, len = g.len, y = y * K, g = g, long = g.len > 1.9 and not g.melee }
+	return gun
+end
+-- the fire at the end of the barrel moves with the gun, so it is drawn here and not in the world
+local fire = { piece(V(0.34, 0.34, 0.34), "fff3cc", "n", "Ball"), piece(V(0.13, 0.13, 1.5), "ffd070", "n"), piece(V(0.11, 0.8, 0.16), "ff9a34", "n"), piece(V(0.8, 0.11, 0.16), "ff8a2a", "n") }
+local fireL = Instance.new("PointLight") fireL.Color, fireL.Range, fireL.Brightness, fireL.Enabled = hex("ff9c3c"), 22, 5, false fireL.Parent = fire[1]
+for _, p in ipairs(fire) do p.CFrame = AWAY end
+function E.shot() E.rec = 1 if E.on then E.fire = clock() + 0.045 end end
+local function burn(cf) fireL.Enabled = cf ~= nil for i, p in ipairs(fire) do p.CFrame = cf and cf * CFrame.new(0, 0, i == 2 and -0.7 or -0.1) * A(0, 0, i > 2 and E.turn or 0) or AWAY end end
+function E.muzzle() return E.on and gun and E.gunAt and (E.gunAt * CFrame.new(0, 0.62 * K, -gun.len * K)).Position or nil end
+function E.brass(vel, big) -- the empty shell jumps out to the right
+	if not (E.on and E.gunAt) then return end
+	local a = E.gunAt
+	X.shell(a * CFrame.new(0.12, 0.6 * K, -0.1), a.RightVector * (7 + math.random() * 4) + a.UpVector * (7 + math.random() * 4) - a.LookVector * 2 + (vel or V(0, 0, 0)), big)
+end
+local function hands(view, now, dt, aim, v, S)
+	local q = take(S.gun)
+	if not q then hide(R) hide(L) dotP.CFrame = AWAY E.gunAt = nil return end
+	R.gone, L.gone = nil, nil
+	E.ads = (E.ads or 0) + ((aim and not q.g.melee and 1 or 0) - (E.ads or 0)) * math.min(1, dt * 13)
+	local k = E.ads
+	local step = math.min(1, v / 14) * (1 - k * 0.8)
+	local b = now * (v > 17 and 11 or 8.5)
+	local load = S.loading > 0 and math.clamp(1 - math.abs((S.loading - now) / q.g.reload - 0.5) * 2, 0, 1) ^ 0.5 or 0
+	local hip, up = CFrame.new(0.58, q.long and -0.98 or -0.92, q.long and -1.15 or -1.5) * A(0.02, 0.05, 0), CFrame.new(0, -q.y, q.long and -1.12 or -1.55)
+	local cf = hip:Lerp(up, k)
+	cf = CFrame.new(E.lag[1] * (1 - k * 0.7) + sin(b) * 0.035 * step, E.lag[2] * (1 - k * 0.7) - math.abs(math.cos(b)) * 0.045 * step + sin(now * 1.6) * 0.008 - load * 0.22, E.rec * (q.long and 0.13 or 0.1)) * cf
+		* A(E.rec * (q.long and 0.03 or 0.12) * (1 - k * 0.5) + load * 0.5, E.lag[1] * 0.25 + load * 0.35, load * 0.5)
+	if q.g.melee then local s = S.swing and math.clamp((now - S.swing) / 0.32, 0, 1) or 1 cf = CFrame.new(0.7, -0.9, -1.3) * A(1.1 - sin(s * math.pi) * 1.9, 0.3 + sin(s * math.pi) * 0.9, 0) end
+	local at = view * cf
+	q.base.CFrame, E.gunAt = at, at
+	if E.fire and now < E.fire then E.turn = E.turn or math.random() * 3 burn(at * CFrame.new(0, 0.62 * K, -q.len * K)) elseif E.fire then E.fire, E.turn = nil, nil burn(nil) end
+	local grip = at * V(0, -0.06, 0.04)
+	armTo(R, view * V(1, -1.75, 0.45), grip, view:VectorToWorldSpace(V(0.8, -1, 0)), 1.2)
+	local f = q.long and at * V(0, 0.2, -math.min(q.len * 0.5, 1.9) * K) or at * V(-0.1, -0.1, 0.02)
+	if load > 0 then f = f:Lerp(at * V(-0.05, -0.55 - load * 0.3, -0.5), load) end
+	armTo(L, view * V(-0.95, -1.75, 0.15), f, view:VectorToWorldSpace(V(-0.7, -1, 0)), 1.25)
+	dotP.CFrame = k > 0.75 and not q.g.melee and not q.g.scope and view * CFrame.new(0, 0, -5) or AWAY
+end
+---------------------------------------------------------------- the inside of a car
+local cab -- { model, parts = { part, place }, glass, wheel }
+local function strip() if not cab then return end for _, q in ipairs(cab.parts) do q[1]:Destroy() end for _, p in ipairs(cab.ring or {}) do p[1]:Destroy() end for _, p in ipairs(cab.glass) do p.LocalTransparencyModifier = 0 end cab = nil hide(R) hide(L) end
+local function cabin(car)
+	if cab and cab.model == car.model then return cab end
+	strip()
+	local key = car.key local look = C.LOOK[C.LIST[key].look]
+	local seat = car.root.CFrame:PointToObjectSpace(car.seat.Position)
+	local o = { model = car.model, parts = {}, glass = {}, seat = seat, look = look, W = look.W }
+	local function add(x, y, z, w, h, d, c, mat, rx, ry, rz, kind) table.insert(o.parts, { piece(V(w, h, d), c, mat, kind), CFrame.new(x, y, z) * A(0, ry or 0, 0) * A(rx or 0, 0, rz or 0) }) end
+	for _, p in ipairs(car.model:GetChildren()) do if p:IsA("BasePart") and p.Material == Enum.Material.Glass then table.insert(o.glass, p) end end
+	o.bike = look.own == "bike" or look.own == "quad"
+	o.shut = not look.own and not look.open -- a normal car with a roof
+	if not look.own then
+		local up = look.up or 0 local hy = 0.8 + up
+		local z0 = -look.L / 2 + 0.5 + look.hood local z1 = z0 + look.wl local w = look.W - 0.8
+		local top = hy + look.ch - 0.12
+		add(0, hy + 0.18, z1 - look.wl * 0.35, w, 0.5, look.wl * 0.9, "2a2c31") add(0, hy + 0.44, z1 - look.wl * 0.42, w * 0.98, 0.08, look.wl * 0.62, "34373d", "f") add(0, hy - 0.05, z1 + 0.16, w, 0.55, 0.16, "212327")
+		add(seat.X, hy + 0.5, z1 - 0.06, 1.5, 0.34, 0.5, "121315") add(seat.X - 0.34, hy + 0.5, z1 + 0.2, 0.44, 0.24, 0.03, "ff9a3a", "n") add(seat.X + 0.34, hy + 0.5, z1 + 0.2, 0.44, 0.24, 0.03, "cfe8ff", "n") add(0, hy + 0.16, z1 + 0.25, 0.9, 0.4, 0.06, "3a6a8a", "n")
+		for _, x in ipairs({ -0.38, 0.38 }) do add(x * w, hy + 0.14, z1 + 0.25, 0.8, 0.22, 0.05, "0c0d0e") end
+		add(0, hy - 0.5, seat.Z - 0.6, 0.9, 0.5, 2.6, "1b1c1f") add(0.1, hy - 0.05, seat.Z - 1.1, 0.14, 0.6, 0.14, "8d9299", "m") add(0.1, hy + 0.28, seat.Z - 1.1, 0.26, 0.26, 0.26, "101113", "s", 0, 0, 0, "Ball")
+		for s = -1, 1, 2 do
+			add(s * (w / 2 - 0.02), hy + 0.02, seat.Z + 0.2, 0.3, 0.5, 5, "33363c") add(s * (w / 2 - 0.2), hy - 0.35, seat.Z - 0.2, 0.2, 0.4, 2.2, "3a2c22", "f")
+			if o.shut then local a, b = V(s * (w / 2 - 0.05), hy + 0.1, z0 + 0.25), V(s * (w / 2 - 0.25), top, z1 + 0.05) local c = CFrame.lookAt((a + b) / 2, b) table.insert(o.parts, { piece(V(0.2, 0.26, (b - a).Magnitude), "16171a"), c }) end
+		end
+		if o.shut then
+			add(0, top + 0.02, z1 + 0.1, w - 0.3, 0.16, 0.34, "16171a") add(0, top - 0.3, z1 + 0.22, 1.35, 0.36, 0.1, "17181b") add(0, top - 0.3, z1 + 0.275, 1.22, 0.26, 0.02, "7f90a8", "m")
+			for s = -1, 1, 2 do add(s * 1.65, top - 0.06, z1 + 0.55, 1.5, 0.06, 0.8, "24262a", "f", -0.1) end
+		end
+		add(-seat.X, hy - 0.2, seat.Z + 0.9, 1.9, 2.4, 0.6, "3a302b", "f", 0.12) add(-seat.X, hy - 1, seat.Z - 0.2, 1.9, 0.5, 2, "3a302b", "f")
+	end
+	if not o.bike and not (look.own == "heli") then -- the steering wheel: twelve short pieces in a ring
+		o.hub = car.drive and CFrame.new(seat.X, seat.Y + 1.58, seat.Z - 1.62) * A(-0.42, 0, 0) or CFrame.new(-math.abs(seat.X), seat.Y + 1.58, seat.Z - 1.62) * A(-0.42, 0, 0) o.ring = {}
+		for i = 0, 11 do local a = i / 12 * 2 * math.pi table.insert(o.ring, { piece(V(0.13, 0.4, 0.13), "141517", "f"), CFrame.new(math.cos(a) * 0.72, sin(a) * 0.72, 0) * A(0, 0, a) }) end
+		for _, q in ipairs({ { 0.36, 0, 0.62, 0.12 }, { -0.36, 0, 0.62, 0.12 }, { 0, -0.34, 0.12, 0.6 } }) do table.insert(o.ring, { piece(V(q[3], q[4], 0.08), "2a2c30", "m"), CFrame.new(q[1], q[2], -0.03) }) end
+		table.insert(o.ring, { piece(V(0.42, 0.34, 0.14), "1b1c1f"), CFrame.new(0, 0, 0.02) })
+	end
+	cab = o
+	return o
+end
+---------------------------------------------------------------- your own body is not drawn while you look out of it
+local function unseen(c, v) for _, p in ipairs(c:GetDescendants()) do if p:IsA("BasePart") then p.LocalTransparencyModifier = v end end end
+function E.leave(c) if E.on then E.on = false strip() hide(R) hide(L) if gun then gun.base.CFrame = AWAY end dotP.CFrame = AWAY burn(nil) E.fire = nil E.gunAt = nil E.lean = 0 unseen(c, 0) end end
+---------------------------------------------------------------- one frame. Gives back where the eyes are and how wide they look
+function E.step(dt, now, r, h, c, car, S, aiming, up)
+	E.on = true unseen(c, 1)
+	E.rec *= math.max(0, 1 - dt * 11)
+	local dy, dp = (S.yaw - (E.y0 or S.yaw) + math.pi) % (2 * math.pi) - math.pi, S.pitch - (E.p0 or S.pitch) E.y0, E.p0 = S.yaw, S.pitch
+	local f = math.min(1, dt * 9)
+	E.lag[1] += (math.clamp(dy * 1.6, -0.16, 0.16) - E.lag[1]) * f E.lag[2] += (math.clamp(-dp * 1.4, -0.12, 0.12) - E.lag[2]) * f
+	local turn = A(0, S.yaw, 0) * A(math.clamp(S.pitch + S.kick, -1.3, 1.25), 0, 0)
+	if not car then
+		strip()
+		local v = V(r.AssemblyLinearVelocity.X, 0, r.AssemblyLinearVelocity.Z).Magnitude
+		local b = now * (v > 17 and 11 or 8.5) local w = math.min(1, v / 14) * (aiming and 0.3 or 1)
+		local view = CFrame.new(r.Position + V(0, 1.75 - math.abs(math.cos(b)) * 0.1 * w, 0)) * turn * CFrame.new(sin(b) * 0.05 * w, 0, 0)
+		hands(view, now, dt, aiming, v, S)
+		return view
+	end
+	local o = cabin(car)
+	local cf, k, s = car.root.CFrame, o.look, o.seat
+	local out = up and S.gun > 0 and not o.bike
+	E.lean += ((out and 1 or 0) - E.lean) * math.min(1, dt * 7)
+	local L_ = cf.LookVector local cy = math.atan2(-L_.X, -L_.Z)
+	local rel = (S.yaw - cy + math.pi) % (2 * math.pi) - math.pi
+	local side = s.X > 0.2 and 1 or -1
+	local eye = V(s.X, s.Y + 2.66, s.Z - (o.bike and 0.9 or 0.35))
+	local e = E.lean e = e * e * (3 - 2 * e)
+	if e > 0.001 then
+		local own = rel * -side local over = math.clamp((-own - 0.12) / 0.5, 0, 1) if own < -2.5 then over = math.clamp((own + math.pi) / 0.6, 0, 1) end over = over * over * (3 - 2 * over)
+		local top = k.own and s.Y + 4.6 or 0.8 + (k.up or 0) + k.ch + 1.15
+		local a, b = V(side * (k.W / 2 + 0.85), eye.Y + 0.5, s.Z - 0.5), V(side * (k.W / 2 - 0.9), top, s.Z - 0.2)
+		local to = eye:Lerp(a:Lerp(b, over), e) local p0 = cf * eye local way = cf * to - p0
+		local wall = way.Magnitude > 0.1 and W:Raycast(p0, way * 1.25, X.solid) -- never with your head in a wall
+		eye = wall and eye:Lerp(to, math.clamp((wall.Distance - 0.4) / way.Magnitude, 0, 1)) or to
+	end
+	-- the head leans with the car, and a little against the bend
+	local v = car.root.AssemblyLinearVelocity
+	local acc = (v - (E.v0 or v)) / math.max(dt, 1 / 120) E.v0 = v E.acc = (E.acc or V(0, 0, 0)):Lerp(acc.Magnitude < 260 and acc or V(0, 0, 0), math.min(1, dt * 5))
+	local push = cf:VectorToObjectSpace(E.acc)
+	eye += V(math.clamp(-push.X * 0.0022, -0.16, 0.16), math.clamp(-push.Y * 0.0008, -0.06, 0.06), math.clamp(-push.Z * 0.002, -0.14, 0.14))
+	local tilt, roll = math.asin(math.clamp(L_.Y, -1, 1)), math.asin(math.clamp(cf.RightVector.Y, -1, 1))
+	local view = CFrame.new(cf * eye) * A(0, S.yaw, 0) * A(math.clamp(S.pitch + S.kick + (tilt * math.cos(rel) + roll * sin(rel) * -1) * 0.9, -1.35, 1.3), 0, (roll * math.cos(rel) + tilt * sin(rel)) * 0.8)
+	for _, p in ipairs(o.glass) do p.LocalTransparencyModifier = 1 end
+	for _, q in ipairs(o.parts) do q[1].CFrame = cf * q[2] end
+	local steer = car.drive and car.sim.steer or 0 E.st = (E.st or 0) + (steer - (E.st or 0)) * math.min(1, dt * 10)
+	local hub = o.hub and cf * o.hub * A(0, 0, -E.st * 2.6)
+	if hub then for _, q in ipairs(o.ring) do q[1].CFrame = hub * q[2] end end
+	if E.lean > 0.35 then hands(view, now, dt, aiming, 0, S) return view end
+	if gun then gun.base.CFrame = AWAY end dotP.CFrame = AWAY E.gunAt = nil
+	local a, b
+	if o.bike then a, b = cf * V(s.X - 0.95, 1.62 + (k.dirt and 0.4 or 0) + (k.own == "quad" and 0.4 or 0), -1.8), cf * V(s.X + 0.95, 1.62 + (k.dirt and 0.4 or 0) + (k.own == "quad" and 0.4 or 0), -1.8)
+	elseif hub and car.drive then a, b = hub * V(-0.66, 0.3, 0.06), hub * V(0.66, 0.3, 0.06)
+	else a, b = cf * V(s.X - 0.5, s.Y + 0.7, s.Z - 0.9), cf * V(s.X + 0.5, s.Y + 0.7, s.Z - 0.9) end
+	R.gone, L.gone = nil, nil
+	local pole = cf:VectorToWorldSpace(V(0, -1, 0.1))
+	armTo(L, cf * V(s.X - 0.8, s.Y + 1.15, s.Z + 0.1), a, pole + cf.RightVector * -0.5, 1.12) armTo(R, cf * V(s.X + 0.8, s.Y + 1.15, s.Z + 0.1), b, pole + cf.RightVector * 0.5, 1.12)
+	return view
+end
+---------------------------------------------------------------- other people, and you from behind: both hands on the gun, the eyes along it
+local held = {}
+local function grip(c)
+	local h, g = c:FindFirstChildOfClass("Humanoid"), c:FindFirstChild("Gun")
+	local handle, chest = g and g:FindFirstChild("Handle"), c:FindFirstChild("UpperTorso")
+	local lh, lu, rh, ru = c:FindFirstChild("LeftHand"), c:FindFirstChild("LeftUpperArm"), c:FindFirstChild("RightHand"), c:FindFirstChild("RightUpperArm")
+	local q = held[c]
+	if not (h and handle and chest and lh and lu and rh and ru) then if q then for _, o in ipairs(q.all) do o:Destroy() end held[c] = nil end return end
+	if q and q.handle == handle then return q end
+	if q then for _, o in ipairs(q.all) do o:Destroy() end end
+	local p = Players:GetPlayerFromCharacter(c) local d = D.GUNS[p and p:GetAttribute("Gun") or 1] or D.GUNS[1]
+	if d.melee then held[c] = { handle = handle, all = {} } return held[c] end
+	local long = d.len > 1.9
+	local fore, want = Instance.new("Attachment"), Instance.new("Attachment")
+	fore.Position = long and V(0, 0.2, -math.min(1.5, d.len * 0.45)) or V(-0.15, -0.15, 0.05) fore.Parent = handle want.Parent = chest
+	local function ik(hand, root, target, kind, weight) local k = Instance.new("IKControl") k.Type, k.ChainRoot, k.EndEffector, k.Target, k.Weight, k.SmoothTime = kind, root, hand, target, weight, 0.05 k.Parent = h return k end
+	local a = ik(rh, ru, want, Enum.IKControlType.Transform, 1) local b = ik(lh, lu, fore, Enum.IKControlType.Position, 1) a.Priority, b.Priority = 1, 2
+	held[c] = { handle = handle, want = want, a = a, b = b, long = long, all = { fore, want, a, b } }
+	return held[c]
+end
+function E.grips(pitch, me) -- a few times a second would do; the arms follow smoothly by themselves
+	for _, p in ipairs(Players:GetPlayers()) do local c = p.Character
+		if c then local ok, q = pcall(grip, c)
+			if ok and q and q.want then q.want.CFrame = CFrame.new(q.long and 0.55 or 0.3, 0.42 + (p == me and pitch or 0) * 0.7, q.long and -0.95 or -1.5) * A(math.pi / 2 + (p == me and pitch or 0), 0, 0) local sits = c:FindFirstChildOfClass("Humanoid") sits = sits and sits.SeatPart ~= nil q.a.Enabled, q.b.Enabled = not sits, not sits end
+		end
+	end
+	for c, q in pairs(held) do if not c.Parent then for _, o in ipairs(q.all) do pcall(function() o:Destroy() end) end held[c] = nil end end
+end
+return E
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000019"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000018"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX00000014"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[--!native
 --!optimize 2
 -- Builds Blackpine: the ground, the roads, the forest and every building
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -1962,7 +2281,7 @@ local function shape()
 end
 local function sculpt() -- into Roblox terrain, in blocks of 64 studs
 	local E = Enum.Material
-	for m, c in pairs({ Grass = { 92, 104, 58 }, LeafyGrass = { 74, 90, 50 }, Ground = { 104, 88, 66 }, Rock = { 104, 101, 98 }, Snow = { 232, 238, 246 }, Mud = { 88, 74, 58 }, Sand = { 140, 126, 98 }, Slate = { 92, 92, 96 } }) do T:SetMaterialColor(E[m], Color3.fromRGB(c[1], c[2], c[3])) end
+	for m, c in pairs({ Grass = { 106, 110, 50 }, LeafyGrass = { 66, 80, 42 }, Ground = { 92, 78, 58 }, Rock = { 92, 95, 102 }, Snow = { 232, 238, 246 }, Mud = { 88, 74, 58 }, Sand = { 140, 126, 98 }, Slate = { 92, 92, 96 } }) do T:SetMaterialColor(E[m], Color3.fromRGB(c[1], c[2], c[3])) end
 	T.WaterColor, T.WaterTransparency, T.WaterReflectance, T.WaterWaveSize = Color3.fromRGB(38, 66, 74), 0.35, 0.7, 0.12
 	local air, grass, leafy, dirt, rock, snow, sand, water = E.Air, E.Grass, E.LeafyGrass, E.Ground, E.Rock, E.Snow, E.Sand, E.Water
 	local lx, lz, lr = D.LAKE[1], D.LAKE[2], D.LAKE[3]
@@ -2025,10 +2344,11 @@ local function pave()
 				local bend = (c - b).Magnitude > 1 and math.acos(clamp((b - a).Unit:Dot((c - b).Unit), -1, 1)) or 0
 				local over = math.min(9, r.w * math.tan(bend / 2)) + 0.6
 				local up = lift + (floor(i / by) % 2) * 0.02
-				M.part(f, cf * CFrame.new(0, up - 1, 0), V(r.w, 2, l + over), "6e6e71", "a").Name = "Road"
+				M.part(f, cf * CFrame.new(0, up - 1, 0), V(r.w, 2, l + over), i % 7 == 0 and "3d4148" or "41454c", "a").Name = "Road"
+				if ri == 1 then for s = -1, 1, 2 do M.part(f, cf * CFrame.new(s * (r.w / 2 + 1.7), up - 1.12, 0), V(3.6, 2, l + 0.8), "5d584e", "p").Name = "Road" end end -- gravel beside it
 				local town = b.Z > 540 and math.abs(b.X) < 270
 				local j = r.loop and (i + 1) % n + 1 or math.min(n, i + by)
-				if ri == 1 then if i % 2 == 1 then for s = -1, 1, 2 do paint(i, j, s * 0.55, 0.42, "c79a2e") paint(i, j, s * (r.w / 2 - 3), 0.42, "cfcdc4") end end
+				if ri == 1 then if i % 2 == 1 then for s = -1, 1, 2 do paint(i, j, s * 0.5, 0.34, "d09a24") paint(i, j, s * (r.w / 2 - 2.4), 0.4, "d2d2cc") end end
 				elseif floor(i / 2) % 2 == 0 then paint(i, j, 0, 0.42, "c79a2e") end
 				-- a rail where the land falls away
 				if not town and r.w >= 26 then
@@ -2066,20 +2386,21 @@ end
 local function forest()
 	local r = Random.new(41)
 	local n, tries = 0, 0
-	while n < 2100 and tries < 16000 do
+	while n < 3300 and tries < 30000 do
 		tries += 1
 		local x, z = r:NextNumber(-1190, 1190), r:NextNumber(-1190, 1190)
 		local at = idx(floor((x + HALF) / 4) + 1, floor((z + HALF) / 4) + 1)
 		local h, d = ground[at], roadD[at]
 		local thick = noise(x / 130, z / 130, 8.8) + 0.25 + (z < -150 and 0.2 or 0)
-		if d > 34 and h < 330 and h > D.WATER + 4 and r:NextNumber() < thick * 1.5 then
+		local edge = d > 33 and d < 62 -- the road runs through the trees
+		if d > 33 and h < 330 and h > D.WATER + 4 and r:NextNumber() < (edge and math.max(0.55, thick * 1.7) or thick * 1.5) then
 			local ok = true
 			for _, p in pairs(D.PLACES) do if p[4] > 0 and (x - p[1]) ^ 2 + (z - p[2]) ^ 2 < (p[4] + 8) ^ 2 then ok = false break end end if ok then for _, q in ipairs(G.keep) do if (x - q.X) ^ 2 + (z - q.Z) ^ 2 < 200 then ok = false break end end end
 			local s = G.H(x + 3, z) - G.H(x - 3, z) local t = G.H(x, z + 3) - G.H(x, z - 3)
 			if ok and s * s + t * t < 45 then
 				n += 1
-				local k = r:NextNumber(0.75, 1.55)
-				M.part(trees, CFrame.new(x, h + 6 * k, z), V(1.5 * k, 15 * k, 1.5 * k), "4a3728", "l", "Post").Name = "Tree"
+				local k = r:NextNumber(0.8, 1.75)
+				M.part(trees, CFrame.new(x, h + 6 * k, z), V(1.5 * k, 15 * k, 1.5 * k), "382b22", "l", "Post").Name = "Tree"
 			end
 		end
 	end
@@ -2470,13 +2791,13 @@ function G.build()
 	details()
 	forest()
 	world.Parent = W trees.Parent = W
-	local c = Instance.new("Clouds") c.Cover, c.Density, c.Parent = 0.56, 0.6, T
+	local c = Instance.new("Clouds") c.Cover, c.Density, c.Color, c.Parent = 0.74, 0.72, M.hex("c8ced8"), T
 	sculpt()
 	tidy()
 	W:SetAttribute("Ready", true)
 end
 return G
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000014"><Properties><string name="Name">Save</string><ProtectedString name="Source"><![CDATA[-- Keeps what a player owns. If loading failed nothing is ever written over the old save
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000015"><Properties><string name="Name">Save</string><ProtectedString name="Source"><![CDATA[-- Keeps what a player owns. If loading failed nothing is ever written over the old save
 local Players, DSS = game:GetService("Players"), game:GetService("DataStoreService")
 local D, C = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Data")), require(game:GetService("ReplicatedStorage").Shared:WaitForChild("Cars"))
 local S = {}
@@ -2505,7 +2826,7 @@ function S.write(plr, p)
 	for try = 1, 3 do if pcall(function() store:SetAsync("u" .. plr.UserId, p.s) end) then return true end task.wait(try) end
 end
 return S
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000015"><Properties><string name="Name">Heists</string><ProtectedString name="Source"><![CDATA[-- The robberies besides the bank and the tills: houses, cash machines, Goldie's, the smugglers' plane, the pay train, the casino,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000016"><Properties><string name="Name">Heists</string><ProtectedString name="Source"><![CDATA[-- The robberies besides the bank and the tills: houses, cash machines, Goldie's, the smugglers' plane, the pay train, the casino,
 -- and the substation that switches every alarm off. Main hands over its tools in K; the screens read what is going on from attributes
 local RS, W = game:GetService("ReplicatedStorage"), workspace
 local Shared = RS:WaitForChild("Shared")
@@ -2688,7 +3009,7 @@ return function(K)
 		lastDark = q
 	end
 end
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX00000016"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Blackpine, the server: it decides every hit, every coin and every arrest. Screens only ask
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX00000017"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Blackpine, the server: it decides every hit, every coin and every arrest. Screens only ask
 local Players, RS, Run = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local Shared = RS:WaitForChild("Shared")
 local D, M, C = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Make")), require(Shared:WaitForChild("Cars"))
@@ -3586,7 +3907,7 @@ Run.Heartbeat:Connect(function(dt)
 	end
 end)
 Players.PlayerRemoving:Connect(function(plr) sig[plr] = nil end)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX00000019"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool><float name="RespawnTime">3</float></Properties></Item><Item class="StarterPlayer" referent="RBX0000001C"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX0000001B"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000001A"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Blackpine, the screen: camera, walking and aiming, driving, shooting
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX0000001A"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool><float name="RespawnTime">3</float></Properties></Item><Item class="StarterPlayer" referent="RBX0000001D"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX0000001C"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000001B"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Blackpine, the screen: camera, walking and aiming, driving, shooting
 local Players, RS, Run, UIS, GS = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("UserInputService"), game:GetService("GuiService")
 local Shared = RS:WaitForChild("Shared")
 local me, W, V, clock = Players.LocalPlayer, workspace, Vector3.new, os.clock
@@ -3601,6 +3922,7 @@ do
 end
 local D, C, X, H, N = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Cars")), require(Shared:WaitForChild("Draw")), require(Shared:WaitForChild("Hud")), require(Shared:WaitForChild("Noise"))
 local Y, L = require(Shared:WaitForChild("More")), require(Shared:WaitForChild("Life")) X.few = H.touch
+local Eyes = require(Shared:WaitForChild("Eyes"))
 local world, net, flow = W:WaitForChild("World", 120), RS:WaitForChild("Net"), RS:WaitForChild("Flow")
 X.solid.FilterDescendantsInstances = { world, W.Terrain, Y.solid }
 pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false) end)
@@ -3608,7 +3930,7 @@ local touch, send, hex, new = H.touch, H.send, M.hex, H.new
 local function body() local c = me.Character local r, h = c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid") if r and h and h.Health > 0 then return r, h, c end end
 local cam = W.CurrentCamera
 W:GetPropertyChangedSignal("CurrentCamera"):Connect(function() cam = W.CurrentCamera end)
-local S = { yaw = 0, pitch = -0.12, dist = 11, off = V(0, 0, 0), fov = 70, looked = 0, kick = 0, gun = me:GetAttribute("Gun") or 1, mag = {}, aim = false, fire = false, shotAt = 0, loading = 0, nitro = 1, spots = {}, shake = 0, gas = 0, foot = V(0, 0, 0) }
+local S = { own = true, yaw = 0, pitch = -0.12, dist = 11, off = V(0, 0, 0), fov = 70, looked = 0, kick = 0, gun = me:GetAttribute("Gun") or 1, mag = {}, aim = false, fire = false, shotAt = 0, loading = 0, nitro = 1, spots = {}, shake = 0, gas = 0, foot = V(0, 0, 0) }
 for i, g in ipairs(D.GUNS) do S.mag[i] = g.mag end S.throw = 1
 me:GetAttributeChangedSignal("Gun"):Connect(function() S.gun = me:GetAttribute("Gun") or 1 S.loading = 0 end)
 ---------------------------------------------------------------- looking around
@@ -3722,7 +4044,7 @@ local function helped(o, d, range) -- thumbs get a little help: the nearest targ
 	return best and (best - o).Unit or d
 end
 local function reload() local g = D.GUNS[S.gun] if g and not g.melee and S.loading == 0 and S.mag[S.gun] < g.mag then S.loading = clock() + g.reload X.snd("snap", 1.4, 0.2) N.play("bolt", 1.15, 0.35) task.delay(g.reload * 0.7, function() X.snd("click", 0.7, 0.6) end) end end
-local function muzzle(r) local c = me.Character local g = c and c:FindFirstChild("Gun") local h = g and g:FindFirstChild("Handle") return h and not car and (h.CFrame * CFrame.new(0, 0.62, -D.GUNS[S.gun].len)).Position or r.Position + cam.CFrame.LookVector * 4 + V(0, 1.6, 0) end
+local function muzzle(r) local m = Eyes.muzzle() if m then return m end local c = me.Character local g = c and c:FindFirstChild("Gun") local h = g and g:FindFirstChild("Handle") return h and not car and (h.CFrame * CFrame.new(0, 0.62, -D.GUNS[S.gun].len)).Position or r.Position + cam.CFrame.LookVector * 4 + V(0, 1.6, 0) end
 local function shoot()
 	local r, h = body()
 	local g, now = D.GUNS[S.gun], clock()
@@ -3752,13 +4074,13 @@ local function shoot()
 		local at, kind, id = trace(o, e, g.range)
 		if kind then table.insert(hits, kind) table.insert(hits, id) end
 		last = at
-		if i <= 5 and not g.boom then X.tracer(from, at, g.scope and 0.2 or 0.09) X.puff(at, kind == 1 and "8a3a30" or kind and "ffd27a" or "a89c84", kind and 2 or 1, 0.7) end
+		if i <= 5 and not g.boom then X.tracer(S.seen and from + e * math.min(9, (at - from).Magnitude * 0.5) or from, at, g.scope and 0.2 or S.seen and 0.05 or 0.09) X.puff(at, kind == 1 and "8a3a30" or kind and "ffd27a" or "a89c84", kind and 2 or 1, 0.7) end
 	end
 	send("shoot", from, last, hits)
-	X.flash(from) L.scare(r.Position)
+	if S.seen then X.smoke(from, d, r.AssemblyLinearVelocity) else X.flash(from, d) end L.scare(r.Position) Eyes.shot() if g.id ~= "rocket" and g.id ~= "thumper" and g.id ~= "revolver" then if S.seen then Eyes.brass(r.AssemblyLinearVelocity, g.many > 1 and 0.9 or 0.55) else X.shell(CFrame.new(from - d * 2.4), cam.CFrame.RightVector * 9 + V(0, 9, 0) + r.AssemblyLinearVelocity, g.many > 1 and 1.8 or 1.3) end end
 	local real = N.shot(S.gun) X.snd("thud", g.snd * rng:NextNumber(0.95, 1.05), real and 0.28 or 0.55) if not real then X.snd("snap", g.snd * 0.7, 0.35) end
 	S.kick += g.kick * (S.aim and 0.8 or 1.2) S.yaw += rng:NextNumber(-0.3, 0.3) * g.kick
-	X.shake = math.max(X.shake, math.min(0.35, g.kick * 6))
+	X.shake = math.max(X.shake, math.min(0.35, g.kick * (S.seen and 4 or 6)))
 	if S.mag[S.gun] <= 0 then task.delay(0.25, reload) end
 	if not g.auto then S.fire = S.fire and g.rate < 2 and true or false end
 end
@@ -3793,7 +4115,7 @@ H.actB.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.T
 H.actB.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then useStop() end end)
 local function cuff() local r = body() if not r or me:GetAttribute("Role") ~= "deputy" then return end for _, p in ipairs(Players:GetPlayers()) do if rival(p) then local o = p.Character and p.Character:FindFirstChild("HumanoidRootPart") if o and (o.Position - r.Position).Magnitude < 12 then send("cuff", p.UserId) return true end end end end
 local E = Enum.KeyCode
-local KEY = { [E.F] = enter, [E.ButtonY] = enter, [E.R] = reload, [E.ButtonX] = reload, [E.M] = function() H.open(not H.shown and (H.tab or 1) or nil) end, [E.DPadUp] = function() H.open(not H.shown and (H.tab or 1) or nil) end, [E.H] = function() if car then send("flip") end end, [E.Q] = function() swap() end, [E.ButtonR1] = function() swap() end, [E.G] = toss, [E.DPadRight] = toss, [E.T] = other, [E.DPadLeft] = other, [E.Tab] = function() bar() end, [E.Zero] = function() swap(0) end, [E.C] = cuff }
+local KEY = { [E.F] = enter, [E.ButtonY] = enter, [E.R] = reload, [E.ButtonX] = reload, [E.M] = function() H.open(not H.shown and (H.tab or 1) or nil) end, [E.DPadUp] = function() H.open(not H.shown and (H.tab or 1) or nil) end, [E.H] = function() if car then send("flip") end end, [E.Q] = function() swap() end, [E.ButtonR1] = function() swap() end, [E.G] = toss, [E.DPadRight] = toss, [E.T] = other, [E.DPadLeft] = other, [E.Tab] = function() bar() end, [E.Zero] = function() swap(0) end, [E.C] = cuff, [E.V] = function() if car then S.own = not S.own else S.feet = not S.feet end end, [E.ButtonR3] = function() if car then S.own = not S.own else S.feet = not S.feet end end }
 for i, k in ipairs({ E.One, E.Two, E.Three, E.Four, E.Five, E.Six, E.Seven, E.Eight, E.Nine }) do KEY[k] = function() swap(i) end end
 UIS.InputBegan:Connect(function(i, busy)
 	local k, t = i.KeyCode, i.UserInputType
@@ -3806,9 +4128,9 @@ UIS.InputEnded:Connect(function(i)
 	if k == E.Space or k == E.ButtonB then S.hand = false elseif k == E.LeftShift or k == E.ButtonA then S.boost = false elseif t == Enum.UserInputType.MouseButton1 or k == E.ButtonR2 then S.fire = false elseif t == Enum.UserInputType.MouseButton2 or k == E.ButtonL2 then S.aim = false elseif k == E.E or k == E.ButtonL1 then useStop() end
 end)
 if touch then
-	for _, q in ipairs({ { "fire", "FIRE", "b8382c", 112 }, { "aim", "AIM", "2a3138", 78 }, { "load", "LOAD", "2a3138", 64 }, { "swap", "GUN", "2a3138", 64 }, { "gas", "GAS", "3f8a4a", 112 }, { "out", "EXIT", "2a3138", 68 }, { "drift", "DRIFT", "8a5a12", 78 }, { "nitro", "NITRO", "2f5a8f", 74 }, { "shoot", "FIRE", "b8382c", 74 }, { "cuff", "ARREST", "2f5a8f", 84 }, { "throw", "💣", "4a5a2f", 64 } }) do H.pad(q[1], q[2], q[3], q[4]) end
+	for _, q in ipairs({ { "fire", "FIRE", "b8382c", 112 }, { "aim", "AIM", "2a3138", 78 }, { "load", "LOAD", "2a3138", 64 }, { "swap", "GUN", "2a3138", 64 }, { "gas", "GAS", "3f8a4a", 112 }, { "out", "EXIT", "2a3138", 68 }, { "drift", "DRIFT", "8a5a12", 78 }, { "nitro", "NITRO", "2f5a8f", 74 }, { "shoot", "FIRE", "b8382c", 74 }, { "cuff", "ARREST", "2f5a8f", 84 }, { "throw", "💣", "4a5a2f", 64 }, { "lean", "AIM", "2a3138", 66 }, { "eye", "👁", "2a3138", 52 } }) do H.pad(q[1], q[2], q[3], q[4]) end
 	thumb("fire", function() S.fire = true end, function() S.fire = false end) thumb("shoot", function() S.fire = true end, function() S.fire = false end)
-	thumb("aim", function() S.aim = not S.aim end) thumb("load", reload) thumb("swap", function() bar() end) thumb("throw", toss) thumb("cuff", cuff)
+	thumb("aim", function() S.aim = not S.aim end) thumb("load", reload) thumb("swap", function() bar() end) thumb("throw", toss) thumb("cuff", cuff) thumb("lean", function() S.aim = not S.aim end) thumb("eye", function() if car then S.own = not S.own else S.feet = not S.feet end end)
 	thumb("gas", function() S.pedal = 1 end, function() S.pedal = nil end) thumb("drift", function() S.hand = true end, function() S.hand = false end) thumb("nitro", function() S.boost = true S.pedal = 1 end, function() S.boost = false S.pedal = nil end) thumb("out", enter)
 	H.place()
 end
@@ -3834,7 +4156,7 @@ function H.on.alarm(at, name) for i = 0, 5 do task.delay(i * 0.5, function() X.s
 function H.on.horn() N.play("horn", 1, 0.5) end
 function H.on.power(on) X.nopower = not on X.sky() X.snd("thud", on and 1.4 or 0.4, 0.8) if on then H.say("⚡ The power is back") end end
 function H.on.tr(user, to, k) local p = Players:GetPlayerByUserId(user) local r = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart") if r then if D.GUNS[k] and D.GUNS[k].melee then X.snd("whoosh", 1.1, 0.4, r.Position) return end X.tracer(r.Position + V(0, 1.4, 0), to) X.snd("thud", D.GUNS[k] and D.GUNS[k].snd or 1, N.shot(k, r.Position, 0.9) and 0.25 or 0.5, r.Position) end end
-function H.on.fshot(id, at, far) local f = X.foes[id] if f and f.h then f.h.kick = clock() + 0.25 local from = f.at + CFrame.Angles(0, f.a, 0) * V(0.4, 3.8, -3) X.tracer(from, at, far and 0.18 or 0.08) X.flash(from) X.snd("thud", far and 0.6 or 1.5, N.shot(far and 5 or 1, f.at, 0.8) and 0.22 or 0.45, f.at) X.puff(at, "a89c84", 1, 0.6) end end
+function H.on.fshot(id, at, far) local f = X.foes[id] if f and f.h then f.h.kick = clock() + 0.25 local from = f.at + CFrame.Angles(0, f.a, 0) * V(0.4, 3.8, -3) X.tracer(from, at, far and 0.18 or 0.08) X.flash(from, (at - from).Unit, 0.8) X.snd("thud", far and 0.6 or 1.5, N.shot(far and 5 or 1, f.at, 0.8) and 0.22 or 0.45, f.at) X.puff(at, "a89c84", 1, 0.6) end end
 function H.on.aim(id, user, t) local p = Players:GetPlayerByUserId(user) if p then table.insert(aimLines, { id = id, p = p, till = clock() + t, b = new("Part", X.folder, { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Color = hex("ff3a2a"), Transparency = 0.5, Size = V(0.06, 0.06, 1) }) }) if p == me then H.say("A spotter is aiming at you. Move!", 1.2) end end end
 function H.on.hurt(from) X.shake = math.min(1, X.shake + 0.22) X.snd("thud", 1.7, 0.4) local r = body() if r and from then local d = from - r.Position H.hurt(math.atan2(d.X, -d.Z) + S.yaw) else H.hurt() end end
 function H.on.spots(l) S.spots = l end
@@ -3859,6 +4181,7 @@ Run:BindToRenderStep("Blackpine", Enum.RenderPriority.Camera.Value + 1, function
 	local scope = aiming and g.scope and not car
 	S.kick *= math.max(0, 1 - dt * 7)
 	local want, dist, off, focus = 70, 11, V(2.2, 1.1, 0), r.Position + V(0, 1.6, 0)
+	local own = (car and S.own or not car and S.feet) and not scope and not me:GetAttribute("Jailed") -- through your own eyes
 	if car and car.root.Parent then
 		local cf, v = car.root.CFrame, car.root.AssemblyLinearVelocity
 		local speed = v.Magnitude
@@ -3867,13 +4190,20 @@ Run:BindToRenderStep("Blackpine", Enum.RenderPriority.Camera.Value + 1, function
 		if now - S.looked > 1.1 and not S.fire and not aiming then -- the camera swings back behind the car
 			local d = speed > 12 and v:Dot(cf.LookVector) > -6 and (cf.LookVector * 0.55 + v.Unit * 0.45) or cf.LookVector
 			local a = math.atan2(-d.X, -d.Z)
-			S.yaw += ((a - S.yaw + math.pi) % (2 * math.pi) - math.pi) * math.min(1, dt * 4.5)
-			S.pitch += (-0.16 - S.pitch) * math.min(1, dt * 2.5)
+			if own then a = math.atan2(-cf.LookVector.X, -cf.LookVector.Z) end
+			S.yaw += ((a - S.yaw + math.pi) % (2 * math.pi) - math.pi) * math.min(1, dt * (own and 9 or 4.5))
+			S.pitch += ((own and -0.07 or -0.16) - S.pitch) * math.min(1, dt * 2.5)
 		end
+		if own then -- your head turns with the car
+			local a = math.atan2(-cf.LookVector.X, -cf.LookVector.Z)
+			if S.carYaw then S.yaw += (a - S.carYaw + math.pi) % (2 * math.pi) - math.pi end S.carYaw = a
+			want = aiming and math.min(g.zoom, 46) + 4 or 76 + math.min(16, speed * 0.1) + (car.nitro and 6 or 0)
+		else S.carYaw = nil end
 	else
 		if aiming then dist, off, want = 5.6, V(1.9, 0.9, 0), g.zoom elseif up then dist, off = 8.5, V(2.2, 1, 0) end
-		h.AutoRotate = not up
-		if up then local a = CFrame.Angles(0, S.yaw, 0) r.CFrame = r.CFrame:Lerp(CFrame.new(r.Position) * a, math.min(1, dt * 18)) end
+		h.AutoRotate = not up and not own
+		S.carYaw = nil if own then want = aiming and math.min(g.zoom, 48) or 78 end
+		if up or own then local a = CFrame.Angles(0, S.yaw, 0) r.CFrame = r.CFrame:Lerp(CFrame.new(r.Position) * a, math.min(1, dt * 18)) end
 		h.WalkSpeed = me:GetAttribute("Jailed") and 15 or aiming and 9 or up and 14 or 20
 	end
 	S.fov += (want - S.fov) * math.min(1, dt * (scope and 16 or 9))
@@ -3882,7 +4212,9 @@ Run:BindToRenderStep("Blackpine", Enum.RenderPriority.Camera.Value + 1, function
 	S.at = S.at and (S.at - focus).Magnitude < 40 and S.at:Lerp(focus, math.min(1, dt * (car and 26 or 20))) or focus
 	local turn = CFrame.Angles(0, S.yaw, 0) * CFrame.Angles(math.clamp(S.pitch + S.kick, -1.3, 1.25), 0, 0)
 	local at
-	if scope then at = CFrame.new(r.Position + V(0, 1.9, 0)) * turn * CFrame.new(0, 0, -1.2)
+	if own then at = Eyes.step(dt, now, r, h, c, car and car.root.Parent and car or nil, S, aiming, up) elseif S.seen then Eyes.leave(c) end S.seen = own
+	if own then
+	elseif scope then at = CFrame.new(r.Position + V(0, 1.9, 0)) * turn * CFrame.new(0, 0, -1.2)
 	else
 		at = CFrame.new(S.at) * turn * CFrame.new(S.off.X, S.off.Y, S.dist)
 		local d = at.Position - S.at
@@ -3894,7 +4226,8 @@ Run:BindToRenderStep("Blackpine", Enum.RenderPriority.Camera.Value + 1, function
 	if s > 0 then at *= CFrame.new((math.random() - 0.5) * s * 2, (math.random() - 0.5) * s * 2, 0) * CFrame.Angles((math.random() - 0.5) * s * 0.06, (math.random() - 0.5) * s * 0.06, (math.random() - 0.5) * s * 0.05) end
 	cam.CFrame, cam.FieldOfView = at, S.fov
 	if scope ~= S.was then S.was = scope H.scope(scope == true) for _, p in ipairs(c:GetDescendants()) do if p:IsA("BasePart") then p.LocalTransparencyModifier = scope and 1 or 0 end end end
-	H.cross(g ~= nil and not scope and not me:GetAttribute("Jailed") and (not car or up), (S.aim and 3 or 8) + X.shake * 20 + (h.FloorMaterial == Enum.Material.Air and not car and 22 or 0), false)
+	if now > (S.grip or 0) then S.grip = now + 0.05 Eyes.grips(up and math.clamp(S.pitch, -0.9, 0.9) or -0.1, me) end
+	H.cross(g ~= nil and not scope and not (own and aiming and not g.melee) and not me:GetAttribute("Jailed") and (not car or up), (S.aim and 3 or 8) + X.shake * 20 + (h.FloorMaterial == Enum.Material.Air and not car and 22 or 0), false)
 	H.ammo(g and not me:GetAttribute("Jailed") and (not car or up) and (g.melee and g.n or S.loading > 0 and "RELOADING" or ("%s   %d"):format(g.n, S.mag[S.gun])) or nil, g and not g.melee and S.mag[S.gun] <= g.mag * 0.25)
 	if car and car.root.Parent then H.dash(car.sim.speed and car.drive and car.sim.speed or car.root.AssemblyLinearVelocity.Magnitude, C.LIST[car.key].n .. (car.sim.q.fly and ("  ·  %d M UP"):format(math.max(0, (car.root.Position.Y - 24) * 0.28)) or ""), car.model:GetAttribute("HP") or 1, S.nitro) if car.drive and (car.sim.slide or 0) > 0.35 and math.abs(car.sim.speed or 0) > 14 and car.sim.down > 0 and now > (S.dust or 0) then S.dust = now + 0.05 for i = 3, 4 do X.puff((car.root.CFrame * CFrame.new(car.sim.w[i])).Position - V(0, 1, 0), "c9c6bd", 1, 2.2) end if now > (S.squeal or 0) then S.squeal = now + 0.22 X.snd("whoosh", 0.55, 0.12) end end else H.dash(nil) end
 	for i = #aimLines, 1, -1 do local l = aimLines[i] local f, o = X.foes[l.id], l.p.Character and l.p.Character:FindFirstChild("HumanoidRootPart") if now > l.till or not f or not o then l.b:Destroy() table.remove(aimLines, i) else local a, b = f.at + V(0, 3.9, 0), o.Position + V(0, 0.6, 0) l.b.Size, l.b.CFrame = V(0.06, 0.06, (b - a).Magnitude), CFrame.lookAt(a, b) * CFrame.new(0, 0, -(b - a).Magnitude / 2) end end
@@ -3940,9 +4273,9 @@ task.spawn(function()
 			if touch then
 				local gun, jail = S.gun > 0, me:GetAttribute("Jailed")
 				local rv = false if me:GetAttribute("Role") == "deputy" then for _, p in ipairs(Players:GetPlayers()) do if rival(p) then local o = p.Character and p.Character:FindFirstChild("HumanoidRootPart") rv = rv or o and (o.Position - at).Magnitude < 12 end end end
-				for id, b in pairs(H.pads) do local show if id == "cuff" then show = rv == true elseif id == "nitro" then show = car and car.drive and not car.sim.q.fly elseif id == "gas" or id == "drift" then show = car and car.drive elseif id == "throw" then show = not car and not jail elseif id == "out" then show = car ~= nil elseif id == "shoot" then show = car ~= nil and gun elseif id == "swap" then show = not car and not jail else show = not car and gun and not jail end b.Visible = show and not H.shown or false end
+				for id, b in pairs(H.pads) do local show if id == "cuff" then show = rv == true elseif id == "nitro" then show = car and car.drive and not car.sim.q.fly elseif id == "gas" or id == "drift" then show = car and car.drive elseif id == "throw" then show = not car and not jail elseif id == "out" then show = car ~= nil elseif id == "shoot" or id == "lean" then show = car ~= nil and gun elseif id == "eye" then show = not jail elseif id == "swap" then show = not car and not jail else show = not car and gun and not jail end b.Visible = show and not H.shown or false end
 				H.pads.gas.Text, H.pads.drift.Text = car and car.sim.q.fly and "UP" or "GAS", car and car.sim.q.fly and "DOWN" or "DRIFT" H.pads.throw.Text = D.THROW[S.throw].icon .. (sm and sm.items[D.THROW[S.throw].id] or 0)
-				H.pads.aim.BackgroundColor3 = S.aim and hex("8a5a12") or hex("2a3138")
+				H.pads.aim.BackgroundColor3 = S.aim and hex("8a5a12") or hex("2a3138") H.pads.lean.BackgroundColor3 = H.pads.aim.BackgroundColor3
 				pcall(function() me.PlayerGui.TouchGui.TouchControlFrame.JumpButton.Visible = car == nil end)
 			end
 			-- dots on the map
