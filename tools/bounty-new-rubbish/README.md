@@ -1,6 +1,6 @@
 # Bounty Below: "New Rubbish" (1 January 2027)
 
-The missing scene between "Ten Slow Seconds" and "One Bowl of Soup" (Book 1, chapter 9): Ten finds Fuse in a scrap skip. 2:12, calm pace. An animated draft made without the PC: Blender draws it on the processor, Kokoro speaks.
+A short draft of Part 6 of the film (Book 1, chapter 9): Ten finds Fuse in a scrap skip. Rook is not in it yet. 2:12, calm pace. An animated draft made without the PC: Blender draws it on the processor, Kokoro speaks.
 
 - `lines.py`: every shot, who says what, and the pause before each line. Change the timing here only.
 - `say.py`: records the voices into `voice/` (Ten `am_liam`, Fuse `bm_fable` made higher, in tin).
