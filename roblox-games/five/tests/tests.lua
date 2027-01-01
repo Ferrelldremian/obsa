@@ -54,7 +54,7 @@ end
 -- put the scripts where the place file puts them
 M.free = true
 local WS, shared = get("Workspace"), M.make("Folder", get("ReplicatedStorage"), "Shared")
-for _, n in ipairs({ "Data", "Kit", "UI", "Pets", "Arena" }) do M.make("ModuleScript", shared, n) end
+for _, n in ipairs({ "Data", "Kit", "UI", "Pets", "Games", "Arena" }) do M.make("ModuleScript", shared, n) end
 local server = M.make("Folder", get("ServerScriptService"), "Server")
 M.make("ModuleScript", server, "Base")
 local main, client = M.make("Script", server, "Main"), M.make("LocalScript", raw[M.me].kids[2], "Client")

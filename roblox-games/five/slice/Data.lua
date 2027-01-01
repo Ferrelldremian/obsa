@@ -26,7 +26,7 @@ D.CFG = {
 		{ n = "Plain topping", c = "e8d8b8", price = 0, d = "Just you" }, { n = "Pepperoni hat", c = "e04a32", c2 = "ff8f7a", price = 200, d = "A classic on every pizza" }, { n = "Mushroom cap", c = "f2e6d0", c2 = "b08a5a", price = 500, d = "A fun guy" }, { n = "Olive helmet", c = "2f3a2a", c2 = "6b8a4a", price = 1000, d = "Rolls well" },
 		{ n = "Pineapple crown", c = "ffd23f", c2 = "3f9f45", price = 2500, d = "Yes, on pizza" }, { n = "Chilli horns", c = "e0201f", c2 = "3f9f45", price = 6000, d = "Too hot to touch" }, { n = "Chef's hat", c = "ffffff", c2 = "e0483f", price = 14000, d = "You made this pizza" }, { n = "Golden slice", c = "ffc21f", c2 = "ffffff", price = 40000, d = "The last one, for ever" },
 	},
-	quests = { { "round", 5, "Play 5 rounds", 100 }, { "win", 1, "Win a round", 150 }, { "ko", 8, "Shove 8 toppings off", 160 }, { "power", 6, "Grab 6 power-ups", 120 }, { "top3", 3, "Finish in the top 3 three times", 160 }, { "win", 3, "Win 3 rounds", 320 }, { "ko", 20, "Shove 20 toppings off", 300 } },
+	quests = { { "round", 5, "Play 5 rounds", 100 }, { "win", 1, "Win a round", 150 }, { "ko", 8, "Shove 8 toppings off", 160 }, { "power", 6, "Grab 6 power-ups", 120 }, { "top3", 3, "Finish 3 times in the top 3", 160 }, { "win", 3, "Win 3 rounds", 320 }, { "ko", 20, "Shove 20 toppings off", 300 } },
 }
 -- hats, in studs above the head's middle
 D.HAT = {

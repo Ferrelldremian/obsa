@@ -68,3 +68,12 @@ Added later the same day, on Roblox as private games (making them public was ref
 - Played in Studio by a script: missions 1, 2, 4 and 5 were won, mission 3 was watched up to wave 2. Seen on a simulated Galaxy A16. Not played by real people, with two players or on a real phone
 - The eight party games, Sky Fishing, Cart Crash and Giant Garden were opened and played in Studio: no errors
 - `common/UI.lua`: on small phones held sideways, whatever a game shows at the top now stands beside the corner buttons and not over them
+
+## 1 January 2027: one shared update for every small game (branch `roblox-games-tab`, NOT published until it is merged to main)
+- **GAMES tab** and a 🎮 button: 20 public games, one tap (and a second one to be sure) and you are there. The list is `common/Games.lua`; add a game when it goes public. Somebody who comes from another game gets welcome coins, once for each game
+- **Weekly goal**: ten times a daily quest, pays eight times as much, new every Monday (UTC). **Seven days of gifts** are drawn in QUESTS
+- **Weekend party**: 50% more coins on Saturday and Sunday (UTC), by itself
+- **INVITE** button in GIFTS: coins for a brand new player who joins from an invite, and for the friend who sent it
+- Two new pets (Panda, Unicorn), code HAPPY2027, and one question about favourites after eight minutes, once in a lifetime
+- Saves: only new fields (`wk`, `wq`, `from`, `fav`), old saves load as before
+- `node ../tools/sim/shared_test.mjs cake,hole` checks all of this, with an old save too. Teleports, invites and the favourite window can only be seen in the real Roblox app, not in Studio

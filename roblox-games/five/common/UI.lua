@@ -2,7 +2,7 @@
 local Players, RS, TS, UIS, Sounds = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("TweenService"), game:GetService("UserInputService"), game:GetService("SoundService")
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local hex = Kit.hex
-local PETS = require(script.Parent:WaitForChild("Pets"))
+local PETS, GAMES = require(script.Parent:WaitForChild("Pets")), require(script.Parent:WaitForChild("Games"))
 local me = Players.LocalPlayer
 local UI = { on = {}, me = nil, hex = hex }
 local remote
@@ -95,7 +95,7 @@ function UI.big(t, s, c, secs)
 end
 function UI.tip(t) tipL.Visible = t ~= nil and t ~= "" if t then tipL.Text = t end end
 function UI.cost(u, l) return math.floor(u.cost * u.grow ^ l / 5 + 0.5) * 5 end
-local TABS = { { "UPGRADES", "ffb52e" }, { "LOOKS", "ff7aa8" }, { "QUESTS", "3fcf74" }, { "BEST", "4b8dff" }, { "PETS", "ff8a4b" }, { "TROPHIES", "d9a21f" }, { "GIFTS", "a05cff" } }
+local TABS = { { "UPGRADES", "ffb52e" }, { "LOOKS", "ff7aa8" }, { "QUESTS", "3fcf74" }, { "BEST", "4b8dff" }, { "PETS", "ff8a4b" }, { "TROPHIES", "d9a21f" }, { "GIFTS", "a05cff" }, { "GAMES", "19b5c9" } }
 local function row(i, h, c) return edge(round(new("Frame", body, { LayoutOrder = i, Size = UDim2.new(1, -14, 0, h or 66), BackgroundColor3 = c or CARD }), 12)) end
 local function txt(p, t, x, y, w, h, c, props) props = props or {} props.Position, props.Size, props.Text, props.TextColor3, props.TextXAlignment = pos(x, y), pos(w, h), t, c or WHITE, props.TextXAlignment or Enum.TextXAlignment.Left return new("TextLabel", p, props) end
 local bodyF = Enum.Font.GothamBold
@@ -130,9 +130,26 @@ function UI.draw()
 			UI.btn(f, s.look == i and "WEARING" or own and "WEAR" or "💰 " .. UI.nice(q.price), s.look == i and hex("7d5cff") or (own or s.coins >= q.price) and GREEN or hex("5a5070"), { Position = pos(558, 11), Size = pos(134, 44) }, function() UI.send("look", i) end)
 		end
 	elseif tab == 3 then
-		txt(row(0, 40, INK), ("Day %d in a row. Come back tomorrow for a bigger gift!"):format(s.days), 12, 9, 690, 22, hex("ffe45c"))
+		local d = row(0, 98, INK) -- the seven days of gifts
+		txt(d, s.days >= 7 and ("Day %d in a row! Every day is the biggest gift now."):format(s.days) or ("Day %d in a row. Come back tomorrow for a bigger gift!"):format(s.days), 12, 8, 680, 22, hex("ffe45c"))
+		for i = 1, 7 do
+			local got, now = i < s.days or s.days > 7, i == math.min(7, s.days)
+			local b = edge(round(new("Frame", d, { Position = pos(12 + (i - 1) * 98, 38), Size = pos(90, 50), BackgroundColor3 = now and GREEN or got and hex("3a6a4f") or CARD }), 10), WHITE, now and 0.2 or 0.85, 2)
+			txt(b, "DAY " .. i .. (i == 7 and "+" or ""), 4, 5, 82, 17, nil, { TextXAlignment = Enum.TextXAlignment.Center })
+			txt(b, (now or got) and "✔" or "💰" .. cfg.gift * i, 4, 25, 82, 20, hex("ffe45c"), { TextXAlignment = Enum.TextXAlignment.Center })
+		end
+		if s.week then -- the big one
+			local q = s.week
+			local f = row(1, 78, hex("5a3f9a"))
+			txt(f, "WEEKLY GOAL", 14, 7, 300, 18, hex("ffe45c"))
+			txt(f, q[1], 14, 27, 480, 24)
+			local b = round(new("Frame", f, { Position = pos(14, 58), Size = pos(400, 12), BackgroundColor3 = INK }), 6)
+			round(new("Frame", b, { Size = UDim2.fromScale(math.clamp(q[2] / q[3], 0, 1), 1), BackgroundColor3 = HOT }), 6)
+			txt(f, UI.nice(q[2]) .. "/" .. UI.nice(q[3]), 424, 54, 110, 18, hex("d9cfff"))
+			txt(f, q[2] >= q[3] and "DONE ✔" or "💰 " .. UI.nice(q[4]), 558, 26, 134, 28, q[2] >= q[3] and GREEN or hex("ffe45c"), { TextXAlignment = Enum.TextXAlignment.Center })
+		end
 		for i, q in ipairs(s.q) do
-			local f = row(i)
+			local f = row(i + 1)
 			txt(f, q[1], 14, 8, 400, 25)
 			local b = round(new("Frame", f, { Position = pos(14, 42), Size = pos(400, 12), BackgroundColor3 = INK }), 6)
 			round(new("Frame", b, { Size = UDim2.fromScale(math.clamp(q[2] / q[3], 0, 1), 1), BackgroundColor3 = GREEN }), 6)
@@ -171,11 +188,25 @@ function UI.draw()
 		box:GetPropertyChangedSignal("Text"):Connect(function() UI.typed = box.Text end)
 		UI.btn(f, "USE", GREEN, { Position = pos(558, 14), Size = pos(134, 46) }, function() UI.send("code", box.Text) end)
 		f = row(3)
-		txt(f, "👫", 10, 12, 42, 42) txt(f, "Friend bonus", 68, 8, 400, 25) txt(f, "10% more coins for every friend who plays with you, up to 30%", 68, 36, 480, 19, hex("d9cfff"), { Font = bodyF })
-		txt(f, ("+%d%%"):format(math.min(3, s.friends or 0) * 10), 558, 20, 134, 26, hex("8dff7a"), { TextXAlignment = Enum.TextXAlignment.Center })
+		txt(f, "👫", 10, 12, 42, 42) txt(f, ("Friend bonus: +%d%%"):format(math.min(3, s.friends or 0) * 10), 68, 8, 400, 25) txt(f, "+10% for each friend here. Invite a new one: coins for both!", 68, 36, 480, 19, hex("d9cfff"), { Font = bodyF })
+		UI.btn(f, "INVITE", GREEN, { Position = pos(558, 11), Size = pos(134, 44) }, UI.invite)
 		f = row(4)
-		txt(f, "💰", 10, 12, 42, 42) txt(f, "Everything together", 68, 8, 400, 25) txt(f, "Stars, your pet and your friends", 68, 36, 480, 19, hex("d9cfff"), { Font = bodyF })
+		txt(f, "💰", 10, 12, 42, 42) txt(f, "Everything together", 68, 8, 400, 25) txt(f, s.party and "WEEKEND PARTY x1.5, your stars, pet and friends" or "Your stars, pet and friends. Weekends pay 50% more!", 68, 36, 480, 19, hex("d9cfff"), { Font = bodyF })
 		txt(f, ("x%.2f"):format(s.mult or 1), 558, 20, 134, 26, hex("ffe45c"), { TextXAlignment = Enum.TextXAlignment.Center })
+	elseif tab == 8 then
+		txt(row(0, 40, INK), "More games by DREX. 🎁 = welcome coins the first time you arrive from here!", 12, 9, 690, 22, hex("ffe45c"))
+		for i, q in ipairs(GAMES) do
+			if q.place ~= game.PlaceId then
+				local f = row(i)
+				txt(f, q.icon, 12, 12, 42, 42)
+				txt(f, q.n .. (q.g and "  🎁" or ""), 66, 8, 470, 25)
+				txt(f, q.d, 66, 36, 470, 19, hex("d9cfff"), { Font = bodyF })
+				UI.btn(f, UI.hopTo == i and "GO?" or "PLAY", UI.hopTo == i and HOT or GREEN, { Position = pos(558, 11), Size = pos(134, 44) }, function()
+					if UI.hopTo == i then UI.hopTo = nil UI.send("hop", i) UI.draw() return end
+					UI.hopTo = i UI.draw() task.delay(4, function() if UI.hopTo == i then UI.hopTo = nil UI.draw() end end)
+				end)
+			end
+		end
 	else
 		for i, e in ipairs(UI.top or {}) do local f = row(i, 42) txt(f, i .. ". " .. e[1], 14, 9, 380, 24, i == 1 and hex("ffe45c") or WHITE) txt(f, UI.nice(e[2]), 520, 9, 170, 24, HOT, { TextXAlignment = Enum.TextXAlignment.Right }) end
 		if #(UI.top or {}) == 0 then txt(row(1, 42), "Nobody yet. Be the first!", 14, 9, 500, 24) end
@@ -191,13 +222,18 @@ function UI.trophies() -- the same ladder that the server uses
 			local i = (s.tro[t[1]] or 0) + 1
 			local q = T[i] or T[#T]
 			local need = t[2] * q[1]
-			local text, n = t[3]:gsub("%f[%d]" .. t[2] .. "%f[%D]", tostring(need), 1)
-			if n == 0 then text = t[3] .. "  x" .. need end
 			local have = s.tot[t[1]] or 0
-			table.insert(l, { k = t[1], i = math.min(i, #T), text = text, need = need, have = have, pay = t[4] * q[2], max = T[i] == nil, can = T[i] ~= nil and have >= need })
+			table.insert(l, { k = t[1], i = math.min(i, #T), text = Kit.goal(t, need), need = need, have = have, pay = t[4] * q[2], max = T[i] == nil, can = T[i] ~= nil and have >= need })
 		end
 	end
 	return l
+end
+function UI.invite() -- Roblox's own window for asking friends
+	task.spawn(function()
+		local S = game:GetService("SocialService")
+		local ok, can = pcall(function() return S:CanSendGameInviteAsync(me) end)
+		if not (ok and can and pcall(function() S:PromptGameInvite(me) end)) then UI.say("Roblox can't send invites from here right now", "ff8a8a") end
+	end)
 end
 function UI.open(n) if not panel.Visible then panel.Position = UDim2.fromScale(0.5, 0.62) TS:Create(panel, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.52) }):Play() UI.snd("whoosh", 1.8, 0.15) end tab = n or tab or 1 panel.Visible = true for i, b in ipairs(UI.tabs) do b.BackgroundTransparency = i == tab and 0 or 0.55 end body.CanvasPosition = Vector2.zero UI.draw() end
 function UI.close() panel.Visible = false end
@@ -216,8 +252,8 @@ function UI.start(c)
 	UI.btn(top, "🛒 UPGRADES", HOT, { Position = pos(0, 52), Size = pos(170, 46) }, function() if panel.Visible then UI.close() else UI.open(1) end end)
 	UI.btn(top, "📋 QUESTS", hex("7d5cff"), { Position = pos(180, 52), Size = pos(150, 46) }, function() UI.open(3) end)
 	UI.dots = {}
-	for i, q in ipairs({ { "🐾", 5, "ff8a4b" }, { "🏆", 6, "d9a21f" }, { "🎁", 7, "a05cff" }, { "🎵", 0, "4b8dff" } }) do
-		local b = UI.btn(top, q[1], hex(q[3]), { Position = pos((i - 1) * 50, 106), Size = pos(44, 44) }, function() if q[2] == 0 then UI.setMute(not UI.muted) UI.send("mute", UI.muted) elseif panel.Visible and tab == q[2] then UI.close() else UI.open(q[2]) end end)
+	for i, q in ipairs({ { "🐾", 5, "ff8a4b" }, { "🏆", 6, "d9a21f" }, { "🎁", 7, "a05cff" }, { "🎵", 0, "4b8dff" }, { "🎮", 8, "19b5c9" } }) do
+		local b = UI.btn(top, q[1], hex(q[3]), { Position = pos(i == 5 and 336 or (i - 1) * 50, i == 5 and 53 or 106), Size = pos(44, 44) }, function() if q[2] == 0 then UI.setMute(not UI.muted) UI.send("mute", UI.muted) elseif panel.Visible and tab == q[2] then UI.close() else UI.open(q[2]) end end)
 		if q[2] == 0 then UI.muteB = b else UI.dots[q[2]] = round(new("Frame", b, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(1, -0.1), Size = pos(16, 16), BackgroundColor3 = UI.RED, Visible = false, ZIndex = 4 }), 8) end
 	end
 	local lv = edge(round(new("Frame", top, { Position = pos(204, 112), Size = pos(126, 32), BackgroundColor3 = INK, BackgroundTransparency = 0.12 }), 16))
@@ -231,7 +267,12 @@ function UI.start(c)
 	for _, l in ipairs({ sayL, bigL, subL }) do new("UIStroke", l, { Thickness = 3, Color = INK }) end
 	panel = UI.scaled(edge(round(new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = pos(760, 470), Visible = false, ZIndex = 30, Active = true }), 20), WHITE, 0.6, 3))
 	UI.tabs = {}
-	for i, t in ipairs(TABS) do UI.tabs[i] = UI.btn(panel, t[1], hex(t[2]), { Position = pos(14 + (i - 1) * 97, 14), Size = pos(92, 44) }, function() UI.open(i) end) end
+	local x = 14
+	for i, t in ipairs(TABS) do
+		local w = ({ 104, 74, 82, 64, 64, 104, 70, 76 })[i] -- long words get a wider button, so that they can be read on a phone
+		UI.tabs[i] = UI.btn(panel, t[1], hex(t[2]), { Position = pos(x, 14), Size = pos(w, 44) }, function() UI.open(i) end)
+		x += w + 5
+	end
 	UI.btn(panel, "X", UI.RED, { Position = pos(697, 14), Size = pos(48, 44) }, UI.close)
 	body = new("ScrollingFrame", panel, { Position = pos(18, 72), Size = pos(724, 382), BackgroundTransparency = 1, ScrollBarThickness = 8, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y })
 	new("UIListLayout", body, { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
@@ -257,6 +298,17 @@ function UI.on.top(l) UI.top = l UI.draw() end
 function UI.on.say(t, c) UI.say(t, c) end
 function UI.on.gift(d, n) UI.big("DAILY GIFT", ("Day %d: +%d coins"):format(d, n), "ffd23f", 3) UI.tune({ 1, 1.25, 1.5, 2 }) end
 function UI.on.quest(t, n) UI.say("Quest done: " .. t .. "  +" .. n, "8dff7a") UI.tune({ 1.2, 1.6, 2 }) end
+function UI.on.week(n) UI.big("WEEKLY GOAL DONE!", "+" .. UI.nice(n) .. " coins", "ffb52e", 4) UI.tune({ 1, 1.25, 1.5, 1.75, 2, 2.5 }) end
+function UI.on.hop(i) UI.close() UI.big(GAMES[i].icon .. " " .. GAMES[i].n:upper(), "Here we go! Your coins are saved.", "4bd0ff", 7) UI.snd("whoosh", 1.2, 0.4) end
+function UI.on.nohop() UI.say("That game didn't open. Try again in a moment.", "ff8a8a", 4) end
+function UI.on.fav() -- asked once, after eight minutes of playing
+	local f = UI.scaled(edge(round(new("Frame", gui, { Name = "Favourite", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = pos(440, 120), BackgroundTransparency = 0.05, ZIndex = 25, Active = true }), 18), HOT, 0.2, 3))
+	txt(f, "Having fun? Add the game to your favourites!", 16, 14, 408, 28, nil, { TextXAlignment = Enum.TextXAlignment.Center })
+	local function away() if f.Parent then f:Destroy() end end
+	UI.btn(f, "⭐ FAVOURITE", HOT, { Position = pos(20, 58), Size = pos(230, 46) }, function() pcall(function() game:GetService("AvatarEditorService"):PromptSetFavorite(game.PlaceId, Enum.AvatarItemType.Asset, true) end) away() end)
+	UI.btn(f, "LATER", hex("5a5070"), { Position = pos(266, 58), Size = pos(154, 46) }, away)
+	task.delay(20, away)
+end
 function UI.on.star(n) UI.close() UI.big("NEW STAR!", ("You now earn %.1f times the coins"):format(1 + n * 0.5), "ffd23f", 4) UI.tune({ 1, 1.25, 1.5, 1.75, 2 }) end
 function UI.on.bought(n) UI.snd("button", 1, 0.5) UI.tune({ 1.3, 1.7 }) end
 function UI.on.level(l, n) UI.big("LEVEL " .. l .. "!", "+" .. UI.nice(n) .. " coins", "4bd0ff", 2.4) UI.tune({ 1, 1.25, 1.5, 2, 2.5 }) local r = me.Character and me.Character:FindFirstChild("HumanoidRootPart") if r then UI.burst(r.Position + Vector3.new(0, 3, 0), 26, { "4bd0ff", "ffe45c", "ffffff" }, 26, 0.6, 1.2) end end

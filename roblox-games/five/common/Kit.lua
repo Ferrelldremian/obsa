@@ -42,6 +42,8 @@ function M.shape(q, k, put)
 end
 -- how good a player is, from every coin ever earned: level, coins where it began, coins for the next one
 function M.level(e) local l = math.floor((e / 40) ^ (1 / 2.2) + 1e-6) + 1 return l, 40 * (l - 1) ^ 2.2, 40 * l ^ 2.2 end
+-- a quest's sentence with a bigger number in it: "Deliver 6 cakes" becomes "Deliver 60 cakes"
+function M.goal(t, need) local s, n = t[3]:gsub("%f[%d]" .. t[2] .. "%f[%D]", tostring(need), 1) return n > 0 and s or t[3] .. "  x" .. need end
 -- scenery: never moves
 function M.static(list, cf, k, parent, solid)
 	local m = Instance.new("Model")

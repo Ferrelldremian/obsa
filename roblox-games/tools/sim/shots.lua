@@ -44,5 +44,9 @@ local UI = require(game:GetService("ReplicatedStorage").Shared.UI)
 local rng = Random.new(SEED)
 local function stroll(secs) local go = 0 STEP(secs, function() local t = os.clock() if t > go then go = t + 2.5 local r, h = me.Character and me.Character:FindFirstChild("HumanoidRootPart"), me.Character and me.Character:FindFirstChild("Humanoid") if r and h then h:MoveTo(r.Position + Vector3.new(rng:NextNumber(-25, 25), 0, rng:NextNumber(-25, 25))) end end end) end
 SHOT("0open") stroll(4) SHOT("1start") stroll(16) SHOT("2play") stroll(25) SHOT("3later")
-for i = 1, (ALLTABS and 7 or 3) do UI.open(i) STEP(0.7) SHOT("menu" .. i) end
+for i = 1, (ALLTABS and 8 or 3) do UI.open(i) STEP(0.7) SHOT("menu" .. i) end
 UI.close()
+if ALLTABS then UI.on.fav() STEP(0.5) SHOT("fav")
+	local K, P, r = require(game:GetService("ReplicatedStorage").Shared.Kit), require(game:GetService("ReplicatedStorage").Shared.Pets), me.Character.HumanoidRootPart
+	r.CFrame = CFrame.new(0, 300, 0) for i = #P - 2, #P do K.static(P[i].art, CFrame.new((i - #P + 1) * 4, 304, 6) * CFrame.Angles(0, math.pi + 0.5, 0), 1, workspace, false) end me.PlayerGui.Main.Enabled = false STEP(0.1) SHOT("newpets")
+end
