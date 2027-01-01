@@ -2,6 +2,7 @@
 local Rig = require(script.Parent:WaitForChild("Rig"))
 local Models = require(script.Parent:WaitForChild("Models"))
 local Ids = require(script.Parent:WaitForChild("Ids"))
+local Bank = require(script.Parent:WaitForChild("Bank"))
 local Lighting = game:GetService("Lighting")
 local M = {}
 local S, hex, A, V = Rig.S, Rig.hex, CFrame.Angles, Vector3.new
@@ -16,14 +17,16 @@ local SKY = {
 	[4] = { 10, 3, "9cb8c8", "c0d8e6", "cfe6f2", "7fb4d8", 0.24, 0.6, 0, 0.1, "ffffff", "cfe2ee" },
 	[5] = { 21.5, 1.8, "7a82b8", "7680ba", "4a5cae", "2a3688", 0.24, 0.8, 0, 0.35, "8a98dc", "2a3570" },
 	[6] = { 16.8, 3.3, "9a86bc", "b498c0", "ffa888", "b45a98", 0.22, 0.9, 0, 0.12, "ffc4a4", "9a6498" },
+	[8] = { 15.4, 1.8, "6e6a68", "7d8596", "ece4e0", "b4b2c6", 0.3, 1.5, 0, -0.18, "ffffff", "dcd0d8" }, -- the flying bank: its light is baked into the models
 	[7] = { 15.4, 3.1, "aba4b6", "c8c0cc", "ffe4c8", "b9a4c4", 0.22, 0.7, 0, 0.1, "ffffff", "ead2c8" },
 }
 local function light(n)
 	local k = SKY[n]
 	Lighting.ClockTime, Lighting.Brightness, Lighting.ExposureCompensation = k[1], k[2], k[10]
 	Lighting.Ambient, Lighting.OutdoorAmbient = hex(k[3]), hex(k[4])
+	Lighting.EnvironmentDiffuseScale = if n == 8 then 0.3 else 0.75
 	local a = Lighting:FindFirstChildOfClass("Atmosphere")
-	local want = if n == 5 or n == 1 then "Night" elseif n == 4 or n == 7 then "Morning" else "Sunset"
+	local want = if n == 5 or n == 1 then "Night" elseif n == 4 or n == 7 or n == 8 then "Morning" else "Sunset"
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	if Ids.SKY and Ids.SKY[want] and (not sky or sky.Name ~= want) then -- our own painted skies
 		if sky then sky:Destroy() end
@@ -122,8 +125,11 @@ function M.build(W, folder)
 	end
 	local none = CFrame.new()
 	here = FEEL[W.id]
-	for i = 0, W.boxes.n - 1 do local b = W.boxes[i] box(home(b.gn), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, b.c, b.k, none, not b.ghost) end
-	for i = 0, W.decor.n - 1 do
+	local fine = W.id == "jack" and Bank.has()
+	G.fine = fine
+	if fine then Bank.build(W, home) end
+	if not fine then for i = 0, W.boxes.n - 1 do local b = W.boxes[i] box(home(b.gn), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, b.c, b.k, none, not b.ghost) end end
+	for i = 0, if fine then -1 else W.decor.n - 1 do
 		local b = W.decor[i]
 		if W.id == "chase" and b.w == 1 and b.h == 4 and b.c == "#5a3424" then -- a palm tree by the road
 			local m, off = Rig.mesh("W.palm", home(b.gn))
@@ -133,8 +139,8 @@ function M.build(W, folder)
 	end
 	-- the parts that move together (doors, planes, Goliath)
 	for gn, f in pairs(fold) do if gn ~= "" then local l, c, o = {}, {}, {} for _, p in ipairs(f:GetDescendants()) do if p:IsA("BasePart") then table.insert(l, p) table.insert(c, p.CFrame) table.insert(o, p.CFrame) end end G.groups[gn] = { parts = l, from = c, to = o, x = 0, y = 0, z = 0 } end end
-	light(W.sky)
-	for i = 0, W.lamps.n - 1 do
+	light(if fine then 8 else W.sky)
+	for i = 0, if fine then -1 else W.lamps.n - 1 do
 		local q = W.lamps[i]
 		local p = part(folder, V(1, 1, 1), CFrame.new(q[0] * S, q[1] * S, q[2] * S), "ffffff", Mat.SmoothPlastic, false)
 		p.Transparency = 1
@@ -143,7 +149,7 @@ function M.build(W, folder)
 		l.Parent = p
 		table.insert(G.puffs, { lamp = l })
 	end
-	local k = SKY[W.sky]
+	local k = SKY[if fine then 8 else W.sky]
 	local id = W.id
 	if W.signs then -- the name painted on its side
 		for i = 0, W.signs.n - 1 do
@@ -173,9 +179,31 @@ function M.build(W, folder)
 		for x = -2, 2 do for z = -2, 2 do local p = part(folder, V(680, 2, 680) * S, CFrame.new(x * 680 * S, y * S, z * 680 * S), if id == "gala" then "101a48" else "2f8fae", Mat.SmoothPlastic, false) p.Reflectance = if id == "gala" then 0.25 else 0.12 p.CastShadow = false table.insert(G.sea, { p, x * 680, z * 680, y }) end end
 	elseif not W.inside then -- a sea of cloud, always rushing past
 		G.sea = {}
+		if fine then -- one floor of cloud that reaches the horizon
+			local p = part(folder, V(2040, 6, 2040), CFrame.new(), k[12], Mat.SmoothPlastic, false)
+			p.CastShadow = false
+			local m = Instance.new("BlockMesh") m.Scale = V(24, 1, 24) m.Parent = p
+			table.insert(G.sea, { p, 0, 0, -58 })
+		else
 		for x = -2, 2 do for z = -2, 2 do local p = part(folder, V(680, 2, 680) * S, CFrame.new(), k[12], Mat.SmoothPlastic, false) p.CastShadow = false table.insert(G.sea, { p, x * 680, z * 680, -58 }) end end
+		end
 		for i = 1, 74 do
 			local w = 40 + math.random() * 80
+			if Bank.cloud then -- a painted cloud that always faces you
+				local near = i > 62
+				w = if near then w * 0.5 else w * 0.62
+				local p = part(folder, V(1, 1, 1), CFrame.new(), "ffffff", Mat.SmoothPlastic, false)
+				p.Transparency, p.CastShadow = 1, false
+				local b = Instance.new("BillboardGui")
+				b.Size, b.LightInfluence, b.MaxDistance, b.Brightness = UDim2.fromScale(w * 1.5 * S, w * 1.5 * S), 0, 6000, 1
+				local m = Instance.new("ImageLabel")
+				m.Size, m.BackgroundTransparency, m.Image = UDim2.fromScale(1, 1), 1, "rbxassetid://" .. Bank.cloud[i % #Bank.cloud + 1]
+				m.ImageColor3, m.ImageTransparency = hex(k[11]):Lerp(hex(k[12]), (i % 5) / 8), if near then 0.5 else 0.2
+				m.Parent = b
+				b.Parent = p
+				table.insert(G.puffs, { p = p, x = (math.random() - 0.5) * 900, y = if near then -24 + math.random() * 6 else -60 + w * 0.42, z = math.random() * 900 - 700, near = near })
+				continue
+			end
 			local p = part(folder, V(w, w * (0.22 + math.random() * 0.14), w * (0.7 + math.random() * 0.6)) * S, CFrame.new(), if i % 3 == 0 then k[12] else k[11], Mat.SmoothPlastic, false)
 			p.CastShadow = false
 			local m = Instance.new("SpecialMesh") m.MeshType = Enum.MeshType.Sphere m.Parent = p

@@ -126,6 +126,7 @@ local DEF = { tin = "TIN", shield = "TIN", brute = "BRUTE", foreman = "BRUTE", v
 function M.figure(kind, parent)
 	local r = M.new(parent)
 	r.kind, r.ph, r.fl, r.rec, r.lean, r.op, r.a, r.die = kind, math.random() * 6, 0, 0, 0, 0, { 0, 0, 0, 0 }, 0
+	if kind == "raptor" then local Bank = require(script.Parent:WaitForChild("Bank")) if Bank.has() then Bank.onto(M, r, "jet", "top", A(0, math.pi, 0)) return r end end
 	if kind == "jet" or kind == "raptor" then M.add(r, "top", Models.JET) M.add(r, "glow", Models.JETGLOW, true) r.up.glow = "top" return r end
 	if kind == "heli" then M.add(r, "top", Models.HELI) M.add(r, "rot", Models.ROTOR) r.up.rot = "top" return r end
 	if kind == "biker" then M.add(r, "top", Models.BIKE_FOE) M.add(r, "top", Models.RIDER_FOE) return r end

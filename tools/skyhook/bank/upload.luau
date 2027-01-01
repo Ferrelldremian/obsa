@@ -1,13 +1,15 @@
--- Run in Studio (Edit) with BankUpload.rbxlx open: turns every item in ServerStorage.Up into a mesh or picture on the owner's account.
+-- Run in Studio (Edit) while one of the owner's own published games is open (only there uploading is allowed). Nothing in that game changes.
+-- First: _G.BankFile = StudioService:PromptImportFileAsync({"rbxmx"}) (choose BankUp.rbxmx), then _G.BankData[name] = value and _G.BankId = {}
+local LIMIT = 45
 local A, E = game:GetService("AssetService"), game:GetService("EncodingService")
-local up, t0, out = game:GetService("ServerStorage").Up, os.clock(), {}
+local t0, out, bad = os.clock(), {}, 0
 local V, r32, u8, i8, u32 = Vector3.new, buffer.readf32, buffer.readu8, buffer.readi8, buffer.readu32
-for _, s in ipairs(up:GetChildren()) do
-	if s:GetAttribute("Id") then continue end
-	if os.clock() - t0 > 200 then break end
-	local b = E:Base64Decode(buffer.fromstring(s.Value)) -- a buffer
+for name, value in pairs(_G.BankData) do
+	if _G.BankId[name] then continue end
+	if os.clock() - t0 > LIMIT then break end
+	local b = E:Base64Decode(buffer.fromstring(value)) -- a buffer
 	local obj, kind
-	if string.match(s.Name, "_[cn]$") then
+	if string.match(name, "_[cn]$") then
 		obj, kind = A:CreateEditableImage({ Size = Vector2.new(512, 512) }), Enum.AssetType.Image
 		local px = buffer.create(512 * 512 * 4)
 		local pal = u8(b, 0) == 80
@@ -36,11 +38,11 @@ for _, s in ipairs(up:GetChildren()) do
 		end
 		for _, id in ipairs(obj:GetUVs()) do obj:SetUV(id, Vector2.zero) end
 	end
-	local ok, res, id = pcall(function() return A:CreateAssetAsync(obj, kind, { Name = "bank " .. s.Name, Description = "Skyhook, The Flying Bank" }) end)
-	if ok and id then s:SetAttribute("Id", tostring(id)) else table.insert(out, s.Name .. " FAILED " .. tostring(res) .. " " .. tostring(id)) end
+	local ok, res, id = pcall(function() return A:CreateAssetAsync(obj, kind, { Name = "bank " .. name, Description = "Skyhook, The Flying Bank" }) end)
+	if ok and id then _G.BankId[name] = tostring(id) else table.insert(out, name .. " FAILED " .. tostring(res) .. " " .. tostring(id)) bad += 1 if bad > 2 then break end end
 	obj:Destroy()
 	task.wait()
 end
 local left = 0
-for _, s in ipairs(up:GetChildren()) do local i = s:GetAttribute("Id") if i then table.insert(out, s.Name .. "=" .. i) else left += 1 end end
+for name in pairs(_G.BankData) do local i = _G.BankId[name] if i then table.insert(out, name .. "=" .. i) else left += 1 end end
 return "left " .. left .. "\n" .. table.concat(out, "\n")

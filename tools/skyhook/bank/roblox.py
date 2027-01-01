@@ -28,6 +28,7 @@ for g, k in G.items():
     v, n, c, f = k.join(); fv, fn, fl = FULL[g]; d, i = cKDTree(np.c_[fv, fn * .12]).query(np.c_[v, n * .12], k=3); w = 1 / (d + 1e-3); L = (fl[i] * w[..., None]).sum(1) / w.sum(1)[:, None]
     lum = L @ [.3, .55, .15]; inside = (np.abs(v[:, 0]) < 4.6) & (v[:, 1] < -.7) & (v[:, 1] > -4.95) & (v[:, 2] > -78.5) & (v[:, 2] < 16.5) if g not in ("sp", "jet", "gun", "grap", "claw", "rowL", "rowR") else np.zeros(len(v), bool)
     if g.startswith("row"): inside[:] = True
+    lum = lum * np.where(inside & (v[:, 2] < -60), 2.5, 1.0) if g in ('main', 'vd') else lum   # the vault has more light, like in the DREX version
     ref = np.where(inside, .75, .8); E = np.clip((lum / ref), 0.02, 1.25) ** np.where(inside, .8, .6); tint = L / np.maximum(lum, 1e-3)[:, None]; tint = 1 + (tint - 1) * np.where(inside, .7, .15)[:, None]
     names = sorted(set(c)); base = np.zeros((len(v), 3))
     for m in names: base[c == m] = lin(TINT.get(m, MATS[m][2]))
@@ -48,13 +49,14 @@ im = [np.array(Image.open(H + f"/../../../games/skyhook/bank_{x}.webp").convert(
 for k, (l, st) in TX.items():
     a, b = im[0][l * 512:(l + 1) * 512], im[1][l * 512:(l + 1) * 512].astype(float) / 255; nx, ny = (b[..., 0] - .5) * 1.6, (b[..., 1] - .5) * 1.6; nz = np.sqrt(np.maximum(.05, 1 - nx * nx - ny * ny)); Image.fromarray(a).save(f"/mnt/user-data/outputs/roblox/banktex/{k}_c.png"); Image.fromarray(((np.dstack([nx, ny, nz]) * .5 + .5) * 255).astype(np.uint8)).save(f"/mnt/user-data/outputs/roblox/banktex/{k}_n.png")
     tex += [dict(n=k + "_c", k=k, st=st), dict(n=k + "_n", k=k, st=st)]
+tex += [dict(n=n, k="", st=0) for n in ["cloud0_a", "cloud1_a", "cloud2_a", "flat64_a", "flat102_a", "flat150_a", "flat255_a"]]
 old = json.load(open(ART)) if os.path.exists(ART) else {}; ids = {q["n"]: q.get("id", "") for q in old.get("meshes", []) + old.get("textures", [])}
 for q in tex: q["id"] = ids.get(q["n"], "")
-json.dump(dict(meshes=[dict(q, id="") for q in out], textures=tex, rows=[z * S for z in bank.SL]), open(ART, "w"), indent=0)
-for q in tex:   # pictures: 200 colours + one number a pixel, or the plain pixels for the bumps
+json.dump(dict(meshes=[dict(q, id=ids.get(q["n"], "") if "keep" in sys.argv else "") for q in out], textures=tex, rows=[z * S for z in bank.SL]), open(ART, "w"), indent=0)
+for q in [q for q in tex if q["k"]]:   # pictures: 200 colours + one number a pixel, or the plain pixels for the bumps
     a = Image.open(f"/mnt/user-data/outputs/roblox/banktex/{q['n']}.png").convert("RGB")
     if q["n"].endswith("_c"): a = a.quantize(256); pal = np.array(a.getpalette()[:768] + [0] * 768, np.uint8)[:768]; data.append((q["n"], b"P" + pal.tobytes() + np.array(a).astype(np.uint8).tobytes()))
     else: data.append((q["n"], b"N" + np.array(a)[..., :2].tobytes()))
 it = "".join(f'<Item class="StringValue" referent="U{i}"><Properties><string name="Name">{n}</string><string name="Value">{base64.b64encode(b).decode()}</string></Properties></Item>' for i, (n, b) in enumerate(data))
-open("/mnt/user-data/outputs/roblox/BankUpload.rbxlx", "w").write('<roblox version="4"><Item class="ServerStorage" referent="SS"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="FF"><Properties><string name="Name">Up</string></Properties>' + it + "</Item></Item></roblox>")
+open("/mnt/user-data/outputs/roblox/BankUp.rbxmx", "w").write('<roblox version="4"><Item class="Folder" referent="FF"><Properties><string name="Name">Up</string></Properties>' + it + "</Item></roblox>")
 print(len(out), "meshes,", sum(q["t"] for q in out), "triangles,", round(sum(len(b) for _, b in data) / 1e6, 1), "MB"); [print(g, sum(q["t"] for q in out if q["g"] == g), [q["k"] for q in out if q["g"] == g]) for g in G]

@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local C = require(Shared:WaitForChild("Core"))
 local Story = require(Shared:WaitForChild("Story"))
 local Models = require(Shared:WaitForChild("Models"))
+local Bank = require(Shared:WaitForChild("Bank"))
 local Rig = require(Shared:WaitForChild("Rig"))
 local World = require(Shared:WaitForChild("World"))
 local Screen = require(Shared:WaitForChild("Screen"))
@@ -204,6 +205,12 @@ local function stage(g)
 	if W.key then pick(W.key, "key") end
 	for i = 0, W.hooks.n - 1 do local r = Rig.new(L) Rig.add(r, "a", { { "t", 0, 0, 0, 1.5, 1.5, 0.6, "ffd23f" }, { "s", 0, 0, 0, 0.3, 0.3, 0.3, "ffffff" } }, true) hooks[i] = r end
 	hold("pistol", Models.HANDS.pistol, 0.8) hold("rifle", Models.HANDS.rifle, 0.8) hold("rocket", Models.HANDS.rocket, 0.85) hold("hook", Models.HANDS.hook, 0.8) hold("claw", Models.HANDS.claw, 0.8) hold("boot", Models.BOOT) hold("f1", Models.FIST) hold("f2", Models.FIST) hold("puck", Models.MORE.puck)
+	if W.id == "jack" and Bank.has() then -- the detailed rifle and grapple
+		for k, q in pairs({ rifle = { "gun", CFrame.new(0, 0.04 * S, 0.09 * S), 1 }, hook = { "grap", CFrame.new(0.01 * S, 0.02 * S, 0.03 * S), 1 }, claw = { "claw", CFrame.new(0, 0.03 * S, 0.03 * S), 1 } }) do
+			local n = Bank.rig(Rig, q[1], folder, q[2], q[3])
+			if n then Rig.kill(hands[k]) hands[k] = n end
+		end
+	end
 	if G.ride then
 		bike = Rig.new(L) Rig.add(bike, "a", Models.BIKE_ME) Rig.add(bike, "b", Models.RIDER_ME) bike.up.b = "a"
 		for i = 1, 8 do cars[i] = {} for k = 1, 4 do cars[i][k] = Rig.prop(Models.CARS[k], L) Rig.show(cars[i][k], false) end end
