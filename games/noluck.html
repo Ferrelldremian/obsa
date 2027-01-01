@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>No Luck Poker — DREX</title></head><body>
+<script src="party.js"></script><script src="rules/noluck.js"></script>
+<script>
+"use strict";
+const R = NoLuckRules, chip = '<svg viewBox="0 0 14 14" class="ch" aria-hidden="true"><circle cx="7" cy="7" r="6.400" fill="#ff7a3d"/><circle cx="7" cy="7" r="5" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="2.600 2.600"/><circle cx="7" cy="7" r="3" fill="#ff7a3d"/></svg>';
+const cd = (c, x = "", at = "", lab = "") => `<${at ? "button" : "div"} class="pc nc ${x} ${c == null ? "bk" : c > 9 ? "hi" : c < 6 ? "lo" : ""}" ${at}>${c == null ? "" : c}${lab ? `<small>${lab}</small>` : ""}</${at ? "button" : "div"}>`;
+Party.start({ id: "noluck", title: "No Luck Poker", color: "#ff9a5c", bg: "radial-gradient(circle at 50% 40%,#5b2147 0,#33112f 60%,#200a20)", min: 2, max: 6, seats: 4, bots: Party.BOTS, rules: R,
+  help: "Real betting and bluffing, but nobody is dealt anything. Everybody owns the same cards. If you lose, it was you.",
+  how: ["Everybody has <b>the same cards, 1 to 14</b>, and 60 chips. Six hands. Most chips at the end wins.", "Each hand has its own rule, like “lowest total wins”. You see <b>all six rules from the start</b>, so plan ahead.", "In every hand pick two cards: <b>one to show, one to hide</b>. Used cards are gone.", "Then bet: check, call, raise or fold. Four raises at most in one hand.", "If two or more stay in, the hidden cards open and the best pair takes the pot.", "If everybody else folds, you win and <b>nobody sees your hidden card</b>.", "“Second best” is the strange one: the <b>second</b> highest total wins it.", "Same strength: the higher top card wins (the lower one when low wins). Still the same: they share the pot."],
+  css: `.ps,#pme{background:#150716d9}.ch{width:.95em;height:.95em;vertical-align:-.13em;margin-left:3px}.ps .sub{font:400 16px "Lilita One",system-ui;opacity:1}.nc{background:#fff7ee;color:#3a1733;font-size:25px}.nc.hi{color:#c3401a}.nc.lo{color:#1f5fa8}.nc.bk{background:repeating-linear-gradient(45deg,#ff7a3d 0 5px,#e2622a 5px 10px);border:3px solid #fff7ee}.nc small{width:100%;text-align:center;position:absolute;left:0;right:0;bottom:3px;font:700 9px system-ui;color:#3a1733}
+.ps .ex .nc{width:30px;height:40px;font-size:17px;border-radius:6px}.ps .ex .nc.bk{border-width:2px}.ps .in{font-size:12px;font-weight:700;margin-left:3px;line-height:1.25}.ps .in b{display:block;color:#ffc9a6}.gone{width:100%;font-size:11px;line-height:1.25;opacity:.85}.win{outline:3px solid #8df0a8;outline-offset:1px}
+.ru{text-align:center}.ru h2{font:400 34px/1 "Lilita One",system-ui;color:#ffcfae}.ru p{font-weight:600;font-size:15px;margin-top:4px}.nx{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:400px}.nx span{font:600 12px/1 system-ui;padding:6px 8px;border-radius:9px;background:#ffffff14}.nx .old{opacity:.35;text-decoration:line-through}.nx .now{background:#ff9a5c;color:#33112f;font-weight:800}
+.pot{font:400 30px/1 "Lilita One",system-ui;display:flex;align-items:center;gap:6px}.pot .ch{width:32px;height:32px}#phand{gap:5px;padding-left:3px;padding-right:3px}#phand .nc{width:calc((100% - 31px)/7);max-width:52px;height:60px;padding:0}#phand .big{width:62px;max-width:62px;height:84px;font-size:32px}#pt button.nc{cursor:pointer}#pt button.nc.up{box-shadow:0 0 0 3px #8df0a8,0 8px 14px #0008;transform:translateY(-6px)}#pt button.nc.dn{box-shadow:0 0 0 3px #ff9a5c,0 8px 14px #0008;transform:translateY(-6px)}
+.cap{width:100%;text-align:center;font-weight:700;font-size:15px;line-height:1.3}#pt button.b2{min-width:30%;padding:9px 6px;line-height:1.1}#pt button.b2 small{display:block;font-weight:600;font-size:12px}#plog{min-height:0}
+@media (max-height:700px){.ps .av{display:none}.ps{padding:4px 7px}#pt{gap:5px}#phand .nc{height:46px;font-size:21px}#phand .big{height:62px;width:48px}.ru h2{font-size:27px}#ptable{gap:6px}#phand{padding:6px 0 4px}.pot{font-size:24px}.nx span{padding:4px 6px;font-size:11px}.nx .old{display:none}.ru p{font-size:13px;margin-top:2px}.pot .ch{width:22px;height:22px}#plog{font-size:13px}.ps .ex .nc{width:24px;height:30px;font-size:14px}#phand .big{height:54px;width:42px;font-size:24px}}#ptable{justify-content:safe center}`,
+  seat(v, i) {
+    const w = v.res && v.res.win.includes(i), out = v.st[i] !== 1, me = i === v.me, gone = v.seen[i].filter(c => c !== v.up[i] && !(v.phase === "show" && c === v.down[i])).sort((a, b) => a - b);
+    return { out: out && v.phase !== "pick", sub: v.chips[i] + chip, extra: me ? (v.phase === "bet" ? `bet ${v.in[i]}` : "") : (v.up[i] != null ? cd(v.up[i], w ? "win" : "") + cd(v.down[i], w ? "win" : "") : v.phase === "pick" && v.st[i] === 1 ? `<small>${v.ready[i] ? "ready" : "picking"}</small>` : "") + (v.up[i] != null ? `<span class="in"><b>${v.st[i] === 2 ? "Fold" : v.say[i] || "&nbsp;"}</b>bet ${v.in[i]}</span>` : "") + (gone.length ? `<span class="gone">used ${gone.join(" ")}</span>` : "") };
+  },
+  table(v) {
+    const k = R.KIND[v.kinds[v.r]];
+    return `<div class="nx">${v.kinds.map((x, j) => `<span class="${j < v.r ? "old" : j === v.r ? "now" : ""}">${R.KIND[x].n}</span>`).join("")}</div><div class="ru"><h2>${k.n}</h2><p>${k.d}</p></div>` + (v.phase === "pick" ? (v.mine ? "" : `<div class="cap">Waiting for the others to pick</div>`) : `<div class="pot">${chip}${v.res ? v.res.pot : v.pot}</div>`);
+  },
+  hand(v) {
+    const u = v.ui; if (v.phase === "pick" && v.mine) return v.hand.map(c => cd(c, c === u.a ? "up" : c === u.b ? "dn" : "", `data-c="${c}"`, c === u.a ? "show" : c === u.b ? "hide" : "")).join("");
+    const w = v.res && v.res.win.includes(v.me) ? " win" : ""; return v.up[v.me] != null ? cd(v.up[v.me], "big" + w, "", "shown") + cd(v.down[v.me], "big" + w, "", "secret") : v.hand.map(c => cd(c)).join("");
+  },
+  controls(v) {
+    const u = v.ui; if (!v.mine) return "";
+    if (v.phase === "pick") return u.a == null ? `<div class="cap">Tap the card you <b>show</b></div>` : u.b == null ? `<div class="cap">Now the card you <b>hide</b></div>` : `<button class="g" id="sw" style="flex:0 0 32%">Swap them</button><button id="go">Play ${u.a} and ${u.b}</button>`;
+    const d = v.toCall, r = v.raises, l = r ? [0, 1, 2].filter(x => x === 2 || r[x] < v.chips[v.me]) : [];
+    return `${d ? `<button class="r b2" data-k="fold">Fold</button>` : ""}<button class="k b2" data-k="call">${d ? `Call<small>${d}${d === v.chips[v.me] ? ", all in" : ""}</small>` : "Check"}</button>` + l.map(x => `<button class="b2" data-x="${x}">${["Raise", "Raise big", "All in"][x]}<small>put in ${r[x]}</small></button>`).join("");
+  },
+  wire(r, v, act, draw) {
+    if (!v.mine) return; const u = v.ui, all = (s, f) => r.querySelectorAll(s).forEach(b => b.onclick = () => f(b.dataset)), on = (s, f) => { const e = r.querySelector(s); if (e) e.onclick = f; };
+    all("[data-c]", d => { const c = +d.c; if (c === u.a) u.a = null; else if (c === u.b) u.b = null; else if (u.a == null) u.a = c; else u.b = c; draw(); }); on("#sw", () => { [u.a, u.b] = [u.b, u.a]; draw(); }); on("#go", () => act({ k: "pick", up: u.a, down: u.b }));
+    all("[data-k]", d => act({ k: d.k })); all("[data-x]", d => act({ k: "raise", x: +d.x }));
+  },
+  summary: v => `<div class="plist">${v.seats.map((p, i) => ({ p, i })).sort((a, b) => (b.i === v.winner) - (a.i === v.winner) || v.chips[b.i] - v.chips[a.i]).map(x => `<div>${x.p.av} ${Party.esc(x.i === v.me ? "You" : x.p.name)} <small>${v.chips[x.i]} chips</small></div>`).join("")}</div>` });
+</script></body></html>

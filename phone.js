@@ -1253,6 +1253,11 @@ const Phone = (() => {
   const gIcon = id => `<svg viewBox="0 0 24 24">${GI[id] || ""}</svg>`;
   const CARDS = [
     { id: "fox", name: "Said the Fox", c: "#4a1d13", d: "Lay a card face down and say which animal it is. Everybody gets the same cards, so only the better liar wins", at: "2027-01-01", k: "bluff liar lie skill coup animals owl hedgehog badger party bots 3-6 players strategy" },
+    { id: "noluck", name: "No Luck Poker", c: "#4a1a3b", d: "Bet and bluff, but nobody is dealt anything. Everybody owns the cards 1 to 14, and every hand has its own rule", at: "2027-01-02", k: "poker bluff betting chips high skill strategy bots 2-6 players fair" },
+    { id: "twoflags", name: "Two Flags", c: "#561420", d: "Promise red, go blue. The stronger side shares the treasure, and a small team gets more each", at: "2027-01-02", k: "coup reformation sides teams bluff traitor promise spy high skill strategy bots 3-6 players" },
+    { id: "sender", name: "Return to Sender", c: "#123f3a", d: "Send a closed letter and say what it is. They open it, or send it back and it happens to you", at: "2027-01-02", k: "love letter bluff lie guess count bomb post high skill strategy bots 3-6 players" },
+    { id: "cups", name: "Twelve Cups", c: "#9c6136", d: "Look, remember, move the beans, and lift cups with exactly 15 under them. Memory wins", at: "2027-01-02", k: "trio memory maths beans shell game swap high skill strategy bots 2-6 players" },
+    { id: "mytrap", name: "My Trap, Your Gold", c: "#3a2210", d: "Gold and traps in one tunnel. Go deeper or get out? Your own trap makes you rich", at: "2027-01-02", k: "happy face sad face good bad push your luck bluff trap gold cave high skill strategy bots 3-6 players" },
     { id: "faces", name: "Good Face Bad Face", c: "#e6a700", d: "Pass the stack or turn one over" },
     { id: "trio", name: "Trio", c: "#d8385e", d: "Find three matching numbers" },
     { id: "skull", name: "Skull", c: "#74265f", d: "Bid on roses, bluff the skull" },
@@ -1413,6 +1418,7 @@ const Phone = (() => {
   const SHELVES = [
     ["Best of DREX", "fox radar tabledrums tablemoles twomonster lie signal maghunt safe knock wordthief nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
     ["Made for your number", "discduel triangle partners pentagon threegoals eightup nines", ""],
+    ["High skill", "noluck twoflags sender cups mytrap fox trio faces skull poker nothanks", ""],
     ["Party", "fox panic letgo spill brain oddword doodle", ""],
     ["Together", "twomonster lie signal poker mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
     ["Cars", "klu toytitan seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
@@ -1434,7 +1440,7 @@ const Phone = (() => {
     const go = (g, f) => () => { recent(g.name); frame(g.name, f || src(g)); }, mk = (l, k, tag, f) => l.map(g => ({ ...g, k: k + " " + (g.k || ""), tag: isNew(g) && f !== 1 ? "NEW · " + tag(g) : tag(g), open: go(g) }));
     const L = { cards: mk(CARDS, "card friends online", () => "ONLINE"), group: mk(GROUP.filter(g => g.id !== "placemap" && !(guest() && /^(radio|xray)$/.test(g.id))), "friends", g => g.tag), solo: mk(GAMES, "solo", note, 1).concat({ id: "gap", name: "Gap Runner", c: "#ffa53a", d: "Weave through traffic", tag: "DREX", k: "cars race quick friends online", open: go({ name: "Gap Runner" }, "game.html") }), casino: guest() ? [] : mk(CASINO, "casino", () => "CC"), duos: mk(DUOS, "friends 2 players quick", g => g.tag), og: OG.map(g => mk([g], g.nb ? "og old classic friends 2 players quick" : "og old classic quick", g.nb ? g => g.tag : g => best(g.id) ? note(g) : "OG", 1)[0]) };
     // how many people can play it, from what stands on the card ("2-8 PLAYERS")
-    const CARD = { faces: [3, 3], eights: [2, 6] }, room = g => { if (L.cards.includes(g)) return CARD[g.id] || [3, 6]; if (L.duos.includes(g) || g.k.startsWith("og") && g.nb) return [2, 2]; const m = /(\d+)(?:-(\d+))? (?:PLAYERS?|PEOPLE|PHONES)/.exec(g.tag || ""); return m ? [+m[1], +(m[2] || m[1])] : [1, 1]; }, fits = n => ALL.filter(g => { const [a, b] = room(g); return n >= a && n <= b; }).sort((a, b) => room(b)[0] - room(a)[0] || (b.at || "").localeCompare(a.at || ""));
+    const CARD = { faces: [3, 3], eights: [2, 6], noluck: [2, 6], cups: [2, 6] }, room = g => { if (L.cards.includes(g)) return CARD[g.id] || [3, 6]; if (L.duos.includes(g) || g.k.startsWith("og") && g.nb) return [2, 2]; const m = /(\d+)(?:-(\d+))? (?:PLAYERS?|PEOPLE|PHONES)/.exec(g.tag || ""); return m ? [+m[1], +(m[2] || m[1])] : [1, 1]; }, fits = n => ALL.filter(g => { const [a, b] = room(g); return n >= a && n <= b; }).sort((a, b) => room(b)[0] - room(a)[0] || (b.at || "").localeCompare(a.at || ""));
     const ALL = [...L.solo, ...L.group, ...L.cards, ...L.duos, ...L.casino, ...L.og], low = t => String(t).toLowerCase(), byId = id => ALL.find(g => g.id === id);
     // each game on its shelf. A game may be named on two (Half a Car is a car game too), the rest go where their list belongs
     const named = new Set(SHELVES.flatMap(q => q.best ? [] : q.ids)), shelf = q => q.ids.map(byId).filter(Boolean).concat((L[q.def] || []).filter(g => !named.has(g.id)).sort((a, b) => (b.at || "").localeCompare(a.at || "")));
@@ -1626,7 +1632,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 219;
+  const APP_V = 220;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {

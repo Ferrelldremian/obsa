@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>Twelve Cups — DREX</title></head><body>
+<script src="party.js"></script><script src="rules/cups.js"></script>
+<script>
+"use strict";
+const R = CupsRules, WC = ["#d9573b", "#2e7f8f", "#e0a12c", "#5b7f3a"], CL = c => WC[(c * 5 + (c >> 2)) % 4];
+const cup = c => `<svg viewBox="0 0 80 76" class="cp"><ellipse cx="40" cy="70" rx="32" ry="5" fill="#0003"/><path d="M18 10h44l8 54q-30 9-60 0z" fill="${CL(c)}"/><path d="M14.500 40h51l1.600 10H13z" fill="#fff" opacity=".28"/><ellipse cx="40" cy="10" rx="22" ry="5" fill="#fff" opacity=".35"/></svg>`;
+const beans = n => { const P = [[40, 52], [28, 55], [52, 55], [34, 44], [47, 44], [22, 46], [58, 46], [40, 62], [27, 64], [53, 64], [40, 36], [29, 36], [51, 36], [18, 57], [62, 57]]; return `<svg viewBox="0 0 80 76" class="cp"><ellipse cx="40" cy="58" rx="36" ry="15" fill="#fff6e0"/>${P.slice(0, n).map(([x, y], k) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="4.300" transform="rotate(${k * 47} ${x} ${y})" fill="#6b3318" stroke="#3c1a09"/><path d="M${x - 3} ${y}q3-2 6 0" stroke="#c98d63" fill="none" transform="rotate(${k * 47} ${x} ${y})"/>`).join("")}</svg><b class="n">${n}</b>`; };
+const MODE = { look: "Look", bean: "Move a bean", swap: "Swap two", lift: "Lift" }; let ran = -1;
+Party.start({ id: "cups", title: "Twelve Cups", color: "#ffcf5c", bg: "repeating-linear-gradient(0deg,#9c6136 0 58px,#8d552d 58px 60px)", min: 2, max: 6, seats: 3, bots: Party.BOTS, rules: R,
+  help: "Beans hide under twelve cups. Look, remember, move them about, and lift cups with exactly 15 beans.",
+  how: ["Under each cup are some beans, 1 to 8 at the start. Everybody secretly sees two cups before the game. <b>Nothing is written down for you.</b>", "On your turn you have <b>two moves</b>. The others see what you do, not what you see.", "<b>Look</b> under a cup. Only you see the beans.", "<b>Move a bean</b> from one cup to another. So you can make your own 15, or spoil somebody else's.", "<b>Swap two</b> cups. Keep your eyes open when others do it.", "<b>Lift</b> two or more cups at once. <b>Exactly 15 beans</b> together: one point for every cup. So five small cups beat two full ones.", "Not 15? Everybody sees them, and you lose a point.", "Lifted cups get new beans. When somebody has <b>10 points</b>, the round is finished and the most points win."],
+  css: `.ps,#pme{background:#3b1f0ee6}.ps .sub{font:400 16px "Lilita One",system-ui;opacity:1}.bar{height:7px;border-radius:5px;background:#ffffff1f;flex:1;overflow:hidden;min-width:50px}.bar i{display:block;height:100%;background:#ffcf5c;border-radius:5px}#pme .bar{min-width:110px}
+.cg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;width:min(100%,400px,62dvh)}#pt button.cu{background:none;box-shadow:none;border:0;padding:0;min-height:0;position:relative;display:block;border-radius:14px;aspect-ratio:80/76;cursor:pointer}#pt button.cu:disabled{opacity:1;cursor:default}.cp{width:100%;display:block}.cu .n{position:absolute;right:2px;top:0;min-width:28px;height:28px;border-radius:50%;background:#fff6e0;color:#5b2b12;font:400 19px/28px "Lilita One",system-ui;text-align:center}
+#pt button.cu.sel{background:#ffcf5c;box-shadow:0 0 0 4px #ffcf5c}.cu.was{outline:3px dashed #fff6e0;outline-offset:1px}.cu.good{background:#7ddc7a80!important}.cu.bad{background:#ff6a5580!important}
+.cap{width:100%;text-align:center;font-weight:700;font-size:15px;line-height:1.3}#pt button.md{flex:1 1 40%;padding:9px 6px;min-height:44px;font-size:15px}#pt button.md.sel{box-shadow:0 0 0 3px #fff}#phand{display:none}#pctl{margin-top:8px}#plog{min-height:38px;font-size:15px}.fb{position:fixed;width:18px;height:13px;border-radius:50%;background:#6b3318;border:2px solid #fff6e0;z-index:20;pointer-events:none}
+@media (max-height:700px){.ps .av{display:none}.ps{padding:4px 7px}#pt{gap:5px}#ptable{gap:5px}#plog{min-height:0;font-size:13px}.cg{width:min(100%,58dvh);gap:3px 8px}}#ptable{justify-content:safe center}`,
+  seat: (v, i) => ({ sub: `${v.pts[i]} point${v.pts[i] === 1 ? "" : "s"}`, extra: `<span class="bar"><i style="width:${Math.min(100, v.pts[i] * 10)}%"></i></span>` }),
+  table(v) {
+    const u = v.ui, sel = u.l || [], see = new Map(v.look); if (v.res) v.res.l.forEach((c, k) => see.set(c, v.res.show[k])); const can = v.mine && u.m;
+    return `<div class="cg">${Array.from({ length: 12 }, (_, c) => `<button class="cu ${sel.includes(c) ? "sel" : ""} ${v.last && v.last.i !== v.me && (v.last.a === c || v.last.b === c) ? "was" : ""} ${v.res && v.res.l.includes(c) ? (v.res.hit ? "good" : "bad") : ""}" data-c="${c}" ${can ? "" : "disabled"} aria-label="Cup ${c + 1}">${see.has(c) ? beans(see.get(c)) : cup(c)}</button>`).join("")}</div>${v.ending && v.winner == null ? `<div class="cap" style="color:#ffe2a0">Last round</div>` : ""}`;
+  },
+  hand: () => "",
+  controls(v) {
+    const u = v.ui, l = u.l || []; if (!v.mine) return v.phase === "start" ? `<div class="cap">Remember your two cups</div>` : "";
+    const tell = !u.m ? `${v.left} move${v.left > 1 ? "s" : ""} left. What do you do?` : u.m === "look" ? "Tap the cup to look under" : u.m === "lift" ? (l.length < 2 ? "Tap every cup you want to lift" : "") : u.m === "bean" ? (l.length ? "To which cup?" : "Take a bean from which cup?") : l.length ? "Swap it with which one?" : "Tap the first cup";
+    return (tell ? `<div class="cap">${tell}</div>` : "") + (u.m === "lift" && l.length > 1 ? `<button id="up">Lift these ${l.length} cups</button><button class="g" id="no" style="flex:0 0 30%">Back</button>` : Object.entries(MODE).map(([k, t]) => `<button class="md ${u.m === k ? "sel" : "g"}" data-m="${k}">${t}</button>`).join(""));
+  },
+  wire(r, v, act, draw) {
+    const L = v.last, el = c => r.querySelector(`[data-c="${c}"]`);
+    if (L && L.key !== ran && L.b != null && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
+      const a = el(L.a).getBoundingClientRect(), b = el(L.b).getBoundingClientRect(), dx = b.left - a.left, dy = b.top - a.top;
+      if (L.k === "swap") { el(L.a).animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx / 2}px,${dy / 2 - 30}px)` }, { transform: "none" }], { duration: 700, easing: "ease-in-out" }); el(L.b).animate([{ transform: `translate(${-dx}px,${-dy}px)` }, { transform: `translate(${-dx / 2}px,${-dy / 2 + 30}px)` }, { transform: "none" }], { duration: 700, easing: "ease-in-out" }); }
+      else if (!L.none) { const f = document.createElement("i"); f.className = "fb"; f.style.left = a.left + a.width / 2 - 9 + "px"; f.style.top = a.top + a.height / 2 + "px"; document.body.appendChild(f); f.animate([{ transform: "none" }, { transform: `translate(${dx / 2}px,${dy / 2 - 46}px) scale(1.5)` }, { transform: `translate(${dx}px,${dy}px)` }], { duration: 800, easing: "ease-in-out" }).onfinish = () => f.remove(); }
+    } if (L) ran = L.key; else ran = -1;
+    if (!v.mine) return; const u = v.ui, on = (s, f) => { const e = r.querySelector(s); if (e) e.onclick = f; };
+    r.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { u.m = u.m === b.dataset.m ? null : b.dataset.m; u.l = []; draw(); }); on("#no", () => { u.m = null; u.l = []; draw(); }); on("#up", () => act({ k: "lift", l: u.l }));
+    r.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const c = +b.dataset.c; if (!u.m) return; u.l = u.l || []; if (u.m === "look") return act({ k: "look", a: c }); if (u.l.includes(c)) { u.l = u.l.filter(x => x !== c); return draw(); } u.l.push(c); if (u.m !== "lift" && u.l.length === 2) return act({ k: u.m, a: u.l[0], b: u.l[1] }); draw(); });
+  },
+  summary: v => `<div class="plist">${v.seats.map((p, i) => ({ p, i })).sort((a, b) => (b.i === v.winner) - (a.i === v.winner) || v.pts[b.i] - v.pts[a.i]).map(x => `<div>${x.p.av} ${Party.esc(x.i === v.me ? "You" : x.p.name)} <small>${v.pts[x.i]} points</small></div>`).join("")}</div>` });
+</script></body></html>
