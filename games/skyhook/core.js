@@ -320,7 +320,7 @@
     W.tick = (G, dt) => {
       const o = W.groups.sp, n = G.step, k = Math.min(1, dt * 1.3), sway = Math.sin(G.t * .7) * .4; if (G.fuse) G.fuse.t -= dt; if (W.torn) { G.alt = Math.max(430, G.alt - dt * (n > 11 ? 42 : 17)); G.kmh += (742 - G.kmh) * dt * .2; }
       if (n === 0) { o.x = sway; o.y = Math.sin(G.t * .9) * .25; } else if (n < 12) { o.x += dt * 16; o.y += dt * 9; if (o.x > 160) o.y = -400; } else if (n === 12) { o.x += (-29.4 + sway - o.x) * k; o.y += (-13.4 - o.y) * k; o.z += (-89 - o.z) * k; } else { const q = Math.min(14, G.stepT * 5); o.x -= dt * q * .8; o.y += dt * q * .55; o.z -= dt * q * .5; }
-      if (n >= 11) { G.roll -= dt; if (G.roll <= 0) { const a = n > 12, q = G.t * 7.3 % 1, e = G.t * 3.1 % 1; G.roll = a ? .2 : 1.1 + q; ev(G, "boom", { x: a ? (q - .5) * 12 : q < .5 ? -9 : 8, y: a ? -7 + e * 8 : -9.5, z: a ? -84 + e * 104 : G.p.z - 12 + e * 24, R: a ? 5 : 1.6 }); } }
+      if (n >= 11) { G.roll -= dt; if (G.roll <= 0) { const a = n > 12, q = G.t * 7.3 % 1, e = G.t * 3.1 % 1; G.roll = a ? .2 : 1.1 + q; ev(G, "boom", { x: a ? -8 + q * 5 : q < .5 ? -9 : 8, y: a ? -7 + e * 8 : -9.5, z: a ? -84 + e * 104 : G.p.z - 12 + e * 24, R: a ? 5 : 1.6 }); } }
     };
     W.groups.hole.y = -400; W.groups.torn.y = -400; W.signs = [{ x: 6.25, y: -1.55, z: -2, w: 17, h: 1.5, side: 1, t: "VALE AIR BANK" }, { x: -6.25, y: -1.55, z: -2, w: 17, h: 1.5, side: -1, t: "VALE AIR BANK" }];
     W.intro = [[[40, 9, -58], [0, -3, -30]], [[-34, 7, 10], [0, -2, -22]], [[7, 15, 66], [3, 1, 6]]]; W.lamps = [[0, -1.6, -44, "#ffd9a0", 26], [0, -1.6, -8, "#ffd9a0", 24], [0, -1.4, -69, "#ffcf7a", 26]]; return W;

@@ -1652,7 +1652,7 @@ local a = (n > 12)
 local q = ((G.t * 7.3) % 1)
 local e = ((G.t * 3.1) % 1)
 G.roll = (if _T(a) then 0.2 else (1.1 + q))
-ev(G, "boom", { x = (if _T(a) then ((q - 0.5) * 12) else (if (q < 0.5) then -9 else 8)), y = (if _T(a) then (-7 + (e * 8)) else -9.5), z = (if _T(a) then (-84 + (e * 104)) else ((G.p.z - 12) + (e * 24))), R = (if _T(a) then 5 else 1.6) })
+ev(G, "boom", { x = (if _T(a) then (-8 + (q * 5)) else (if (q < 0.5) then -9 else 8)), y = (if _T(a) then (-7 + (e * 8)) else -9.5), z = (if _T(a) then (-84 + (e * 104)) else ((G.p.z - 12) + (e * 24))), R = (if _T(a) then 5 else 1.6) })
 end
 end
 end
