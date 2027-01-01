@@ -1,5 +1,5 @@
 {
- "at": 1798778262831,
+ "at": 1798815137451,
  "accounts": [
   {
    "name": "vaultbreakersroblox",
@@ -298,7 +298,7 @@
      "hook": "would you jump",
      "reel": true,
      "at": 1798173539000,
-     "views": 1590,
+     "views": 1591,
      "likes": 9,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhW7_gZg672/"
@@ -478,7 +478,7 @@
      "hook": "6 bosses, who beats you",
      "reel": true,
      "at": 1798724454000,
-     "views": 113,
+     "views": 114,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhnWz9KpA9F/"
@@ -496,13 +496,31 @@
      "hook": "will it make it, yes or no",
      "reel": true,
      "at": 1798776758000,
-     "views": 0,
-     "likes": 0,
+     "views": 130,
+     "likes": 2,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dho6ke6ShYw/"
+    },
+    {
+     "hook": "100 days to break this Vault",
+     "reel": true,
+     "at": 1798789238000,
+     "views": 263,
+     "likes": 2,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhpSYBVymgL/"
+    },
+    {
+     "hook": "follow the dragon egg, 1, 2 or 3",
+     "reel": true,
+     "at": 1798810834000,
+     "views": 124,
+     "likes": 1,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/Dhp7kPoBFWF/"
     }
    ],
-   "media": 55,
+   "media": 57,
    "daily": [
     {
      "d": "2026-11-26",
@@ -681,8 +699,8 @@
     },
     {
      "d": "2026-12-31",
-     "v": 237,
-     "l": 5
+     "v": 358,
+     "l": 7
     }
    ]
   },
@@ -731,7 +749,7 @@
      "hook": "inches away",
      "reel": true,
      "at": 1797759882000,
-     "views": 1168,
+     "views": 1170,
      "likes": 5,
      "comments": 2,
      "url": "https://www.instagram.com/reel/DhKnCq-P3Ni/"
@@ -1001,7 +1019,7 @@
      "hook": "brake or send it",
      "reel": true,
      "at": 1798364824000,
-     "views": 154,
+     "views": 156,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhco5MGPnOF/"
@@ -1082,7 +1100,7 @@
      "hook": "black m4, zero patience",
      "reel": true,
      "at": 1798606000000,
-     "views": 1578,
+     "views": 1579,
      "likes": 4,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhj0394u8w3/"
@@ -1091,7 +1109,7 @@
      "hook": "tunnel run from inside",
      "reel": true,
      "at": 1798623980000,
-     "views": 165,
+     "views": 166,
      "likes": 0,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhkXK7SoScF/"
@@ -1100,7 +1118,7 @@
      "hook": "count the cars I pass",
      "reel": true,
      "at": 1798681485000,
-     "views": 1443,
+     "views": 1449,
      "likes": 5,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhmE2lrttZy/"
@@ -1109,7 +1127,7 @@
      "hook": "one wrong move ends the run",
      "reel": true,
      "at": 1798710420000,
-     "views": 2625,
+     "views": 2635,
      "likes": 4,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhm8DbWvVts/"
@@ -1118,7 +1136,7 @@
      "hook": "tokyo at night feels like this",
      "reel": true,
      "at": 1798692373000,
-     "views": 1792,
+     "views": 1798,
      "likes": 5,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhmZo1WNm1o/"
@@ -1127,13 +1145,31 @@
      "hook": "r34 in heavy traffic",
      "reel": true,
      "at": 1798767987000,
-     "views": 144,
+     "views": 149,
      "likes": 0,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhop13NN_zq/"
+    },
+    {
+     "hook": "left or right, pick fast",
+     "reel": true,
+     "at": 1798778668000,
+     "views": 1501,
+     "likes": 9,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/Dho-NshsmOL/"
+    },
+    {
+     "hook": "driver's view, no room left",
+     "reel": true,
+     "at": 1798796830000,
+     "views": 387,
+     "likes": 0,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/Dhpg2wZqR-B/"
     }
    ],
-   "media": 54,
+   "media": 56,
    "daily": [
     {
      "d": "2026-11-26",
@@ -1312,8 +1348,8 @@
     },
     {
      "d": "2026-12-31",
-     "v": 2926,
-     "l": 8
+     "v": 4363,
+     "l": 17
     }
    ]
   }
