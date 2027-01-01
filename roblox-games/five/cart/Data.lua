@@ -65,6 +65,6 @@ D.CFG = {
 		{ n = "Shop cart", c = "c9ccd8", c2 = "f0323f", price = 0, d = "One wheel squeaks" }, { n = "Fire cart", c = "f0323f", c2 = "ffd23f", price = 300, d = "Flames make it faster" }, { n = "Bubblegum cart", c = "ff8ac4", c2 = "ffffff", price = 900, d = "Smells great" }, { n = "Toxic cart", c = "7ddc2f", c2 = "2b2140", price = 2200, d = "Don't touch the handle" },
 		{ n = "Ocean cart", c = "2f8fff", c2 = "9ff0ff", price = 6000, d = "It glows under the road lights", glow = true }, { n = "Midnight cart", c = "2b2140", c2 = "ff3fd0", price = 16000, d = "Neon wheels", glow = true }, { n = "Golden cart", c = "ffc21f", c2 = "fff4b0", price = 40000, d = "Shopping for kings", glow = true },
 	},
-	quests = { { "race", 4, "Finish 4 races", 130 }, { "win", 1, "Win a race", 220 }, { "coin", 60, "Grab 60 coins", 130 }, { "hop", 10, "Do 10 flips in the air", 160 }, { "hit", 4, "Hit 4 racers with things", 180 }, { "top3", 3, "Finish in the top 3 three times", 190 }, { "clean", 1, "Finish without a crash", 230 } },
+	quests = { { "race", 4, "Finish 4 races", 130 }, { "win", 1, "Win a race", 220 }, { "coin", 60, "Grab 60 coins", 130 }, { "hop", 10, "Do 10 flips in the air", 160 }, { "hit", 4, "Hit 4 racers with things", 180 }, { "top3", 3, "Finish 3 times in the top 3", 190 }, { "clean", 1, "Finish without a crash", 230 } },
 }
 return D
