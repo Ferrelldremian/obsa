@@ -51,6 +51,10 @@ for k, (l, st) in TX.items():
 old = json.load(open(ART)) if os.path.exists(ART) else {}; ids = {q["n"]: q.get("id", "") for q in old.get("meshes", []) + old.get("textures", [])}
 for q in tex: q["id"] = ids.get(q["n"], "")
 json.dump(dict(meshes=[dict(q, id="") for q in out], textures=tex, rows=[z * S for z in bank.SL]), open(ART, "w"), indent=0)
+for q in tex:   # pictures: 200 colours + one number a pixel, or the plain pixels for the bumps
+    a = Image.open(f"/mnt/user-data/outputs/roblox/banktex/{q['n']}.png").convert("RGB")
+    if q["n"].endswith("_c"): a = a.quantize(256); pal = np.array(a.getpalette()[:768] + [0] * 768, np.uint8)[:768]; data.append((q["n"], b"P" + pal.tobytes() + np.array(a).astype(np.uint8).tobytes()))
+    else: data.append((q["n"], b"N" + np.array(a)[..., :2].tobytes()))
 it = "".join(f'<Item class="StringValue" referent="U{i}"><Properties><string name="Name">{n}</string><string name="Value">{base64.b64encode(b).decode()}</string></Properties></Item>' for i, (n, b) in enumerate(data))
 open("/mnt/user-data/outputs/roblox/BankUpload.rbxlx", "w").write('<roblox version="4"><Item class="ServerStorage" referent="SS"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="FF"><Properties><string name="Name">Up</string></Properties>' + it + "</Item></Item></roblox>")
 print(len(out), "meshes,", sum(q["t"] for q in out), "triangles,", round(sum(len(b) for _, b in data) / 1e6, 1), "MB"); [print(g, sum(q["t"] for q in out if q["g"] == g), [q["k"] for q in out if q["g"] == g]) for g in G]

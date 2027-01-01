@@ -22,7 +22,7 @@ void bank(inout vec3 col){int m=int(vM+.5);vec4 a=P1[m],b=P2[m];vec3 n=normalize
  if(a.x>.5&&a.x<1.5){float g=atan(vP.x,vP.y+3.6);uv=vec2(vP.z,g*5.4);u=vec3(0.,0.,1.);v=normalize(vec3(n.y,-n.x,0.)+1e-5);}
  else if(an.x>an.y&&an.x>an.z){uv=vP.zy;u=vec3(0.,0.,1.);v=vec3(0.,1.,0.);}else if(an.y>an.z){uv=vP.xz;u=vec3(1.,0.,0.);v=vec3(0.,0.,1.);}else{uv=vP.xy;u=vec3(1.,0.,0.);v=vec3(0.,1.,0.);}
  uv*=a.y;vec3 tc=texture(tC,vec3(uv,a.x)).rgb,tn=texture(tN,vec3(uv,a.x)).rgb;col=tc*b.rgb;float bump=max(b.w,0.),glow=max(-b.w,0.);bkN=normalize(n+(u*(tn.r-.5)+v*(tn.g-.5))*bump*1.7);bkR=clamp(a.z+(tn.b-.5)*.55,.045,1.);bkM=a.w;
- vec3 la=vLa*vLa*4.,lb=vLb*vLb*4.;float w1=uLid*smoothstep(15.,2.,abs(vP.z+20.)),w2=uSide*smoothstep(-16.,-30.,vP.z);bkL=mix(la,lb,clamp(max(w1,w2),0.,1.));
+ vec3 la=vLa*vLa*4.,lb=vLb*vLb*4.;float w1=uLid*smoothstep(15.,2.,abs(vP.z+20.)),w2=uSide*smoothstep(-16.,-30.,vP.z);bkL=mix(la,lb,clamp(max(w1,w2),0.,1.));if(abs(vP.x)<4.7&&vP.y<-.75&&vP.y>-5.1&&vP.z<16.5)bkL*=mix(.80,2.5,smoothstep(-58.,-62.,vP.z));
  // soot round the holes
  vec3 no=texture(tC,vec3(vP.zy*.31+vP.xx*.23,11.)).rgb;vec2 q=abs(vP.xz-vec2(0.,-20.))-2.;float d1=length(max(q,0.)),d2=length(vec2(max(abs(vP.z+40.)-6.,0.),max(0.,vP.x+4.6)*.8));if(vP.y<-1.6)d1+=(-1.6-vP.y)*.8;float so=max(uLid*exp(-d1*1.15),uSide*exp(-d2*.75));so=clamp(so*(1.55-no.g*.95),0.,.95);col*=1.-so*.93;bkR=mix(bkR,.95,so);bkM*=1.-so;
  bkE=b.rgb*glow*(1.-so*.9);
