@@ -34,7 +34,13 @@ local function wipeLine(p) for _, c in ipairs(p.line) do if line[c] == p.id then
 local function disc(p, c0, r) local a, b, n = (c0 - 1) % N, (c0 - 1) // N, 0 for y = math.max(0, b - r), math.min(N - 1, b + r) do for x = math.max(0, a - r), math.min(N - 1, a + r) do if (x - a) ^ 2 + (y - b) ^ 2 <= (r + 0.4) ^ 2 then local c = y * N + x + 1 if set(c, p.id) then n += 1 end end end end return n end
 local function names() local l = {} for id, p in pairs(who) do l[id] = { p.name, p.c, p.c2, p.plr and p.plr.UserId or 0 } end B.all("who", l) end
 local function pos(p) if p.plr then local r = B.body(p.plr) return r and r.Position end return Vector3.new(p.x, 3, p.z) end
-local function speed(p) return (p.plr and 22 + B.level(p.plr, "feet") * 0.7 or 21.5) * (twist.fast or 1) * (os.clock() < p.fast and 1.45 or 1) end
+local function speed(p) return (p.plr and 22 + B.level(p.plr, "feet") * 0.7 or 21.5) * (twist.fast or 1) * (os.clock() < p.fast and 1.45 or 1) * (os.clock() < (p.slow or 0) and 0.55 or 1) end
+local function pace(p, after) -- set the walking speed now, and again when a power-up is over
+	local _, h = B.body(p.plr)
+	if not h then return end
+	h.WalkSpeed = speed(p)
+	task.delay(after + 0.1, function() if h.Parent and who[p.id] == p and not p.dead then h.WalkSpeed = speed(p) end end)
+end
 local function place(p) -- a free corner of paper and a little land to begin with
 	local best, bd
 	for _ = 1, 24 do
@@ -44,15 +50,16 @@ local function place(p) -- a free corner of paper and a little land to begin wit
 		if own[c] ~= 0 then d -= 60 end
 		if not bd or d > bd then best, bd = c, d end
 	end
-	p.line, p.out, p.dead, p.fast, p.safe = {}, false, false, 0, os.clock() + 2.5
+	p.line, p.out, p.dead, p.fast, p.slow, p.safe = {}, false, false, 0, 0, os.clock() + 2.5
 	local at = D.at(best)
 	if p.plr then
 		local r, h = B.body(p.plr)
 		if r then r.CFrame = CFrame.new(at + Vector3.new(0, 4, 0)) r.AssemblyLinearVelocity = Vector3.zero h.WalkSpeed = speed(p) end
 	else p.x, p.z, p.goal, p.plan = at.X, at.Z, nil, nil end
-	disc(p, best, 2 + (p.plr and B.level(p.plr, "home") // 2 or 0))
+	disc(p, best, 2 + (twist.start or 0) + (p.plr and B.level(p.plr, "home") // 2 or 0))
 	p.last = best
 end
+local king = 0 -- who is in front
 local function lose(p, by) -- somebody crossed the line
 	if p.dead or os.clock() < p.safe then return end
 	local t = os.clock()
@@ -63,7 +70,8 @@ local function lose(p, by) -- somebody crossed the line
 	p.tiles = 0
 	local at = pos(p) or Vector3.zero
 	B.all("splat", p.id, at, by and by.id or 0)
-	if by and by.plr then local n = B.earn(by.plr, 15) B.count(by.plr, "cut") B.tell(by.plr, "cut", p.name, n) end
+	if by and by.plr then local crown = p.id == king local n = B.earn(by.plr, 15 * (twist.snip or 1) * (crown and 4 or 1)) B.count(by.plr, "cut") B.tell(by.plr, "cut", p.name, n, crown) end
+	if p.id == king then king = 0 end
 	if p.plr then B.tell(p.plr, "lost", by and by.name or nil) local _, h = B.body(p.plr) if h then h.WalkSpeed = 0 end end
 	task.delay(2.2, function() if who[p.id] == p and state == "play" then place(p) end end)
 end
@@ -95,7 +103,7 @@ local function close(p) -- home again: fill everything the line goes around
 end
 ---------------------------------------------------------------- power-ups lie on the paper
 local powers, powerId = {}, 0
-local function drop() powerId += 1 local kinds = twist.bombs and { "bomb", "bomb", "bomb", "bomb" } or { "bomb", "bomb", "shoes", "star" } local q = { id = powerId, k = kinds[rnd:NextInteger(1, 4)], at = D.at(rnd:NextInteger(1, N * N)) } powers[q.id] = q B.all("power", q.id, q.k, q.at) end
+local function drop() powerId += 1 local kinds = twist.bombs and { "bomb" } or { "bomb", "bomb", "shoes", "star", "roller", "ice" } local q = { id = powerId, k = kinds[rnd:NextInteger(1, #kinds)], at = D.at(rnd:NextInteger(1, N * N)) } powers[q.id] = q B.all("power", q.id, q.k, q.at) end
 local function take(p, q)
 	powers[q.id] = nil
 	B.all("took", q.id, p.id)
@@ -105,9 +113,25 @@ local function take(p, q)
 		local n = disc(p, c, 4 + (p.plr and B.level(p.plr, "bomb") or 0))
 		B.all("boom", q.at, p.id, 4 + (p.plr and B.level(p.plr, "bomb") or 0))
 		if p.plr then B.count(p.plr, "tiles", n) end
-	elseif q.k == "shoes" then p.fast = os.clock() + 7 * more if p.plr then local _, h = B.body(p.plr) if h then h.WalkSpeed = speed(p) task.delay(7 * more + 0.1, function() if h.Parent and not p.dead then h.WalkSpeed = speed(p) end end) end end
+	elseif q.k == "shoes" then p.fast = os.clock() + 7 * more if p.plr then pace(p, 7 * more) end
+	elseif q.k == "roller" then -- two long stripes that cross where you stand
+		local c, far, n = D.cell(q.at.X, q.at.Z), 13 + (p.plr and B.level(p.plr, "bomb") or 0), 0
+		local x0, z0 = (c - 1) % N, (c - 1) // N
+		for i = -far, far do
+			if x0 + i >= 0 and x0 + i < N and set(z0 * N + x0 + i + 1, p.id) then n += 1 end
+			if z0 + i >= 0 and z0 + i < N and set((z0 + i) * N + x0 + 1, p.id) then n += 1 end
+		end
+		B.all("roll", q.at, p.id, far)
+		if p.plr then B.count(p.plr, "tiles", n) end
+	elseif q.k == "ice" then
+		local t = os.clock()
+		for _, o in pairs(who) do if o ~= p and not o.dead and t > o.safe then
+			o.slow = t + 4 * more
+			if o.plr then pace(o, 4 * more) B.tell(o.plr, "iced", p.name) end
+		end end
+		B.all("ice", q.at)
 	else p.safe = os.clock() + 9 * more end
-	if p.plr then B.count(p.plr, "power") B.tell(p.plr, "have", q.k, (q.k == "star" and 9 or 7) * more) end
+	if p.plr then B.count(p.plr, "power") B.tell(p.plr, "have", q.k, (q.k == "star" and 9 or q.k == "ice" and 4 or 7) * more) end
 end
 ---------------------------------------------------------------- one step of one painter
 local function step(p)
@@ -192,10 +216,10 @@ task.spawn(function()
 		if state == "play" then
 			for _, p in pairs(who) do if p.bot then think(p, dt) end step(p) end
 			for _, p in pairs(who) do if p.plr and not p.dead then local r = B.body(p.plr) if r and r.Position.Y < -20 then place(p) end end end
-			if t > pt then pt = t + (twist.bombs and rnd:NextNumber(1, 2.2) or rnd:NextNumber(5, 9)) local n = 0 for _ in pairs(powers) do n += 1 end if n < (twist.bombs and 14 or 6) then drop() end end
+			if t > pt then pt = t + ((twist.bombs or twist.party) and rnd:NextNumber(1, 2.2) or rnd:NextNumber(5, 9)) local n = 0 for _ in pairs(powers) do n += 1 end if n < ((twist.bombs or twist.party) and 14 or 6) then drop() end end
 		end
 		if t > bt then bt = t + 0.1 local l = {} for id, p in pairs(who) do if p.bot and not p.dead then table.insert(l, { id, math.floor(p.x * 10) / 10, math.floor(p.z * 10) / 10 }) end end B.all("bots", l) flush() end
-		if t > st then st = t + 0.6 B.all("score", shares()) local s = {} for id, p in pairs(who) do if t < p.safe and state == "play" then table.insert(s, id) end end B.all("safe", s) end
+		if t > st then st = t + 0.6 local l = shares() king = state == "play" and l[1] and l[1][2] >= D.KING and l[1][1] or 0 B.all("score", l, king) local s = {} for id, p in pairs(who) do if t < p.safe and state == "play" then table.insert(s, id) end end B.all("safe", s) end
 	end
 end)
 task.spawn(function()
@@ -222,7 +246,7 @@ task.spawn(function()
 		flush()
 		state = "play" W:SetAttribute("State", "play") W:SetAttribute("Ends", W:GetServerTimeNow() + D.ROUND)
 		B.all("start", k)
-		for _ = 1, twist.bombs and 10 or 3 do drop() end
+		for _ = 1, (twist.bombs or twist.party) and 10 or 3 do drop() end
 		e = os.clock() + D.ROUND
 		while os.clock() < e and next(B.people) do task.wait(0.1) end
 		state = "end" W:SetAttribute("State", "end")

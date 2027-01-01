@@ -7,8 +7,9 @@ local world = Instance.new("Folder")
 world.Name = "World"
 local function put(l, cf, solid) return Kit.static(l, cf or CFrame.new(), 1, world, solid ~= false) end
 ---------------------------------------------------------------- a stage over a pool of slime, and seats for the crowd
-put({ { "b", 0, F - 2, 0, D.WIDE, 4, 24, "ffffff" }, { "b", 0, F - 4.6, 0, D.WIDE - 4, 2, 20, "7d5cff" }, { "b", 0, F + 0.04, 11, D.WIDE, 0.1, 1.4, "ff5fa8", 0, 0, 0, "n" }, { "b", 0, F + 0.04, -11, D.WIDE, 0.1, 1.4, "ff5fa8", 0, 0, 0, "n" }, { "b", 0, 0, 0, 260, 3, 360, "6fe04f", 0, 0, 0, "l" }, { "b", 0, -2, 0, 260, 2, 360, "3fae3a" } })
-for i = -3, 3 do put({ { "b", i * 7, F + 0.03, 0, 3.4, 0.08, 20, i % 2 == 0 and "ffe45c" or "8dffef" } }, nil, false) end
+local set = put({ { "b", 0, F - 2, 0, D.WIDE, 4, 24, "ffffff" }, { "b", 0, F - 4.6, 0, D.WIDE - 4, 2, 20, "7d5cff" }, { "b", 0, F + 0.04, 11, D.WIDE, 0.1, 1.4, "ff5fa8", 0, 0, 0, "n" }, { "b", 0, F + 0.04, -11, D.WIDE, 0.1, 1.4, "ff5fa8", 0, 0, 0, "n" }, { "b", 0, 0, 0, 260, 3, 360, "6fe04f", 0, 0, 0, "l" }, { "b", 0, -2, 0, 260, 2, 360, "3fae3a" } }):GetChildren()
+local tiles = {}
+for i = -3, 3 do tiles[i] = put({ { "b", i * 7, F + 0.03, 0, 3.4, 0.08, 20, i % 2 == 0 and "ffe45c" or "8dffef" } }, nil, false):GetChildren()[1] end
 for s = -1, 1, 2 do
 	put({ { "c", s * (D.WIDE / 2 + 3), F / 2, 0, 5, F, 5, "ff5fa8" }, { "s", s * (D.WIDE / 2 + 3), F + 2, 0, 6, 6, 6, "ffd23f" } })
 	for r = 0, 4 do put({ { "b", s * (62 + r * 9), F - 6 + r * 7, 0, 9, 14, 190, r % 2 == 0 and "5a45a0" or "4a3890" } }, nil, false) end
@@ -21,6 +22,13 @@ for i = 0, 119 do -- the crowd
 	put({ { "s", s * (60 + r * 9), F + 3.4 + r * 7, z, 3, 4, 3, ({ "ff5f6f", "4bb3ff", "ffd23f", "8dd44a", "ff8ac4", "b06bff", "ff9a4f" })[i % 7 + 1] }, { "s", s * (60 + r * 9), F + 6.4 + r * 7, z, 2.4, 2.4, 2.4, ({ "f5c8a0", "8a5a3c", "ffdcc0", "c98a62" })[i % 4 + 1] } }, nil, false)
 end
 put({ { "b", 0, F - 1, -66, 60, 2, 34, "ffd9ea" }, { "b", 0, F + 1.4, -50, 60, 3, 0.8, "ff5fa8" }, { "b", 0, F + 12, -84, 60, 26, 2, "4a3890" } }) -- the balcony where you wait
+local function dress(k) -- another studio: new colours for the pool and the floor
+	local q = D.STAGES[k]
+	W:SetAttribute("Stage", k)
+	set[1].Color, set[3].Color, set[4].Color, set[5].Color, set[6].Color = Kit.hex(q.floor), Kit.hex(q.edge), Kit.hex(q.edge), Kit.hex(q.pool), Kit.hex(q.deep)
+	for i, p in pairs(tiles) do p.Color = Kit.hex(q.tile[i % 2 + 1]) end
+end
+dress(1)
 B.boardAt(world, CFrame.new(-15, F + 1, -82.4) * CFrame.Angles(0, math.pi, 0), "MOST WALLS IN THE WORLD")
 B.sign(world, Vector3.new(26, 5, 0.6), CFrame.new(15, F + 14, -82.6) * CFrame.Angles(0, math.pi, 0), "WALL PANIC!", "ff8ac4")
 do local sp = Instance.new("SpawnLocation") sp.Anchored, sp.Neutral, sp.CanCollide, sp.Transparency, sp.Size, sp.CFrame, sp.Duration, sp.Parent = true, true, false, 1, Vector3.new(30, 1, 10), CFrame.new(0, F + 0.6, -64) * CFrame.Angles(0, math.pi, 0), 0, world end
@@ -78,8 +86,8 @@ local function out(who, why)
 end
 local function send(n, kind, alive, delay) -- a new wall: holes with a pose, a place and how many may pass
 	wallId += 1
-	local w = { id = wallId, kind = kind, speed = D.speed(n), look = rnd:NextInteger(1, #D.TASTE), holes = {}, t = W:GetServerTimeNow() + (delay or 0.3) }
-	local count = D.holes(n, alive)
+	local w = { id = wallId, kind = kind, gold = n % 5 == 0 or nil, speed = kind == "fast" and math.min(80, D.speed(n) * 1.4) or D.speed(n), look = rnd:NextInteger(1, #D.TASTE), holes = {}, t = W:GetServerTimeNow() + (delay or 0.3) }
+	local count = kind == "one" and 1 or D.holes(n, alive)
 	local slots = {}
 	for i = 1, count do table.insert(slots, -D.WIDE / 2 + D.WIDE * (i - 0.5) / count) end
 	local most = math.min(#D.POSES, 3 + n // 2)
@@ -89,7 +97,7 @@ local function send(n, kind, alive, delay) -- a new wall: holes with a pose, a p
 		used[k] = true
 		local half = #D.POSES[k].hole[1] / 2
 		local space = D.WIDE / count / 2 - half - 0.6
-		w.holes[i] = { k = k, x = slots[i] + rnd:NextNumber(-1, 1) * math.max(0, space), room = kind == "double" and 9 or D.room(n), move = kind == "slide" and rnd:NextNumber(-1, 1) * math.max(1.5, space) or 0, seed = rnd:NextNumber(0, 6) }
+		w.holes[i] = { k = k, x = slots[i] + rnd:NextNumber(-1, 1) * math.max(0, space), room = (kind == "double" or kind == "one") and 99 or D.room(n), move = kind == "slide" and rnd:NextNumber(-1, 1) * math.max(1.5, space) or 0, seed = rnd:NextNumber(0, 6) }
 	end
 	B.all("wall", w)
 	walls[w.id] = w
@@ -121,11 +129,13 @@ local function judge(w) -- the wall is on top of the players
 			g.score[q.who] = (g.score[q.who] or 0) + 1
 			if plr then
 				local perfect = q.d < 0.9
-				local n = B.earn(plr, (4 + g.n * 2.2) * (1 + 0.15 * B.level(plr, "pay")) * (perfect and 1.5 + 0.1 * B.level(plr, "style") or 1))
+				local row = perfect and (g.streak[plr] or 0) + 1 or 0 -- perfect poses in a row pay more and more
+				g.streak[plr] = row
+				local n = B.earn(plr, (4 + g.n * 2.2) * (1 + 0.15 * B.level(plr, "pay")) * (perfect and 1.5 + 0.1 * B.level(plr, "style") or 1) * (1 + 0.25 * math.clamp(row - 1, 0, 4)) * (w.gold and 3 or 1))
 				g.won[plr] = (g.won[plr] or 0) + n
 				B.count(plr, "wall") if perfect then B.count(plr, "perfect") end
 				if g.score[plr] == 10 then B.count(plr, "far") end
-				B.tell(plr, "through", n, perfect, g.score[plr])
+				B.tell(plr, "through", n, perfect, g.score[plr], row, w.gold)
 			end
 		elseif plr and not g.saved[plr] and rnd:NextNumber() < B.level(plr, "helmet") * 0.1 then
 			g.saved[plr] = true
@@ -162,13 +172,16 @@ task.spawn(function()
 	end
 end)
 task.spawn(function()
+	local played = 0
 	while true do
 		W:SetAttribute("State", "wait")
+		dress(played % #D.STAGES + 1)
+		played += 1
 		walls = {}
 		local e = os.clock() + D.BREAK
 		W:SetAttribute("Next", W:GetServerTimeNow() + D.BREAK)
 		while os.clock() < e or not next(B.people) do task.wait(0.2) if not next(B.people) then e = os.clock() + 4 W:SetAttribute("Next", W:GetServerTimeNow() + 4) end end
-		local g = { alive = {}, n = 0, score = {}, won = {}, saved = {}, fallen = {} }
+		local g = { alive = {}, n = 0, score = {}, won = {}, saved = {}, fallen = {}, streak = {} }
 		local i, people_ = 0, 0
 		for plr in pairs(B.people) do
 			local r = B.body(plr)

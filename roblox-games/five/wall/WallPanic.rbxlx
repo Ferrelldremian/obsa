@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX000000BE"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX000000C3"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">14:00:00</string><float name="Brightness">2.0</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX000000BF"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>0.8118</R><G>0.8784</G><B>1.0000</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX000000C0"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX000000C1"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX000000C2"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX000000CA"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX000000C9"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX000000C4"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000001"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX00000006"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">14:00:00</string><float name="Brightness">2.0</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000002"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>0.8118</R><G>0.8784</G><B>1.0000</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000003"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX00000004"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000005"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000D"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000C"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
 -- One shape: { kind, x, y, z, width, height, depth, colour, turnX, turnY, turnZ, look }
 -- kind: b block, c cylinder (stands up), s ball or egg, k pyramid, t ring. look: a letter from LOOK below
 local M = {}
@@ -67,7 +67,7 @@ function M.stick(list, to, off, k, parent, paint)
 	return out
 end
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000000C5"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
 local Players, RS, TS, UIS, Sounds = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("TweenService"), game:GetService("UserInputService"), game:GetService("SoundService")
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local hex = Kit.hex
@@ -496,7 +496,7 @@ function UI.float(at, text, c)
 	task.delay(0.9, function() a:Destroy() end)
 end
 return UI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000000C6"><Properties><string name="Name">Pets</string><ProtectedString name="Source"><![CDATA[-- The pets of all the small games: what they look like, how much they help and what they cost (a share of the price of a star)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">Pets</string><ProtectedString name="Source"><![CDATA[-- The pets of all the small games: what they look like, how much they help and what they cost (a share of the price of a star)
 local function pet(c, c2, more)
 	local l = { { "b", 0, 0, 0, 1.7, 1.5, 1.8, c }, { "b", 0, -0.3, -0.9, 1.1, 0.8, 0.1, c2 }, { "s", 0.42, 0.25, -0.92, 0.36, 0.44, 0.16, "14101c" }, { "s", -0.42, 0.25, -0.92, 0.36, 0.44, 0.16, "14101c" }, { "s", 0.48, 0.34, -1, 0.13, 0.13, 0.08, "ffffff" }, { "s", -0.36, 0.34, -1, 0.13, 0.13, 0.08, "ffffff" }, { "s", 0.72, -0.08, -0.88, 0.3, 0.18, 0.12, "ff9ab8" }, { "s", -0.72, -0.08, -0.88, 0.3, 0.18, 0.12, "ff9ab8" }, { "b", 0.5, -0.9, -0.5, 0.45, 0.4, 0.5, c2 }, { "b", -0.5, -0.9, -0.5, 0.45, 0.4, 0.5, c2 }, { "b", 0.5, -0.9, 0.5, 0.45, 0.4, 0.5, c2 }, { "b", -0.5, -0.9, 0.5, 0.45, 0.4, 0.5, c2 } }
 	for _, q in ipairs(more) do table.insert(l, q) end
@@ -516,7 +516,7 @@ return {
 	{ n = "Panda", icon = "🐼", plus = 220, f = 14, art = pet("f4f6ff", "2b2738", { { "s", 0.62, 0.85, 0, 0.65, 0.65, 0.45, "2b2738" }, { "s", -0.62, 0.85, 0, 0.65, 0.65, 0.45, "2b2738" }, { "s", 0.42, 0.25, -0.86, 0.62, 0.66, 0.12, "2b2738" }, { "s", -0.42, 0.25, -0.86, 0.62, 0.66, 0.12, "2b2738" }, { "s", 0.42, 0.25, -0.96, 0.26, 0.3, 0.12, "ffffff" }, { "s", -0.42, 0.25, -0.96, 0.26, 0.3, 0.12, "ffffff" }, { "c", 0.95, -0.3, -0.7, 0.16, 1.5, 0.16, "6fd34f", 0, 0, 0.3 }, { "s", 1.2, 0.5, -0.7, 0.5, 0.16, 0.3, "8dff7a", 0, 0, 0.5 } }) },
 	{ n = "Unicorn", icon = "🦄", plus = 300, f = 28, art = pet("fff4ff", "ffb8e0", { { "k", 0, 1.3, -0.55, 0.35, 1.2, 0.35, "ffd23f", -0.35, 0, 0, "n" }, { "s", 0, 0.9, 0.05, 0.5, 0.7, 0.8, "ff5fd0" }, { "s", 0, 0.75, 0.6, 0.5, 0.8, 0.7, "a05cff" }, { "s", 0, 0.3, 0.95, 0.5, 0.9, 0.5, "4bd0ff" }, { "s", 0, 0, 1.5, 0.45, 0.45, 1.3, "ff5fd0", -0.5 }, { "s", 0, 0.3, 1.9, 0.4, 0.4, 0.9, "ffe45c", -0.8 }, { "k", 0.55, 1, -0.1, 0.35, 0.5, 0.3, "fff4ff" }, { "k", -0.55, 1, -0.1, 0.35, 0.5, 0.3, "fff4ff" } }) },
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000000C7"><Properties><string name="Name">Games</string><ProtectedString name="Source"><![CDATA[-- Drex's other public games, for the GAMES tab: one tap and you are there. Only add a game here when it is public.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">Games</string><ProtectedString name="Source"><![CDATA[-- Drex's other public games, for the GAMES tab: one tap and you are there. Only add a game here when it is public.
 -- g = it is one of the small games, which give welcome coins to somebody who comes from another game in this list
 return {
 	{ n = "My Pet Black Hole", icon = "🕳️", d = "Your pet eats socks, then the city", place = 122481930889179, g = true },
@@ -540,7 +540,7 @@ return {
 	{ n = "Battles", icon = "⚔️", d = "A new weapon every round", place = 99513036756871 },
 	{ n = "Vaultbreakers", icon = "💀", d = "Grab the gold and get out alive", place = 98578764390774 },
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000000C8"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Wall Panic!: the poses, the walls and their holes, and the numbers
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Wall Panic!: the poses, the walls and their holes, and the numbers
 local D = { WIDE = 48, TALL = 13, FAR = 150, FLOOR = 40, BREAK = 12 } -- the platform is 48 wide; walls start 150 away
 -- a pose: name, sign, the key, and its hole as rows from the top (one letter is one stud)
 D.POSES = {
@@ -550,11 +550,21 @@ D.POSES = {
 	{ n = "FLAMINGO", e = "🦩", hole = { "...####...", "...####...", "...####...", "##########", "##########", "...####...", "...####...", "...######.", "...#######", "...##..###", "...##....." } },
 	{ n = "MUSCLE", e = "💪", hole = { "##..####..##", "##..####..##", "##..####..##", "############", "############", "..########..", "...######...", "...######...", "..###..###..", "..###..###..", "..###..###.." } },
 	{ n = "ZOMBIE", e = "🧟", hole = { "..####......", "..####......", "..####......", "############", "############", "..######....", "..######....", "..####......", "..####......", "..####......", "..####......" } },
+	{ n = "HERO", e = "🦸", hole = { "........###.", "....#######.", "....#######.", "....#######.", ".##########.", "##########..", "##.######...", ".########...", "...######...", "..###..###..", "..###..###.." } },
+	{ n = "SPLITS", e = "🤸", hole = { ".....####.....", ".....####.....", "..##########..", "..##########..", "....######....", "##############", "##############" } },
 }
+D.STAGES = { -- a new studio for every game: the pool, the floor and the splash
+	{ n = "SLIME STUDIO", pool = "6fe04f", deep = "3fae3a", floor = "ffffff", edge = "ff5fa8", tile = { "ffe45c", "8dffef" } },
+	{ n = "VOLCANO SHOW", pool = "ff7a1f", deep = "c9301f", floor = "6a5560", edge = "ffd23f", tile = { "ff5f3f", "ffb52e" } },
+	{ n = "BUBBLE BATH", pool = "9fe0ff", deep = "4b9fe0", floor = "ffe6f4", edge = "4bb3ff", tile = { "ffb0dc", "bfe8ff" } },
+	{ n = "CHOCOLATE FACTORY", pool = "8a5230", deep = "5a3218", floor = "fff0d8", edge = "ff8ac4", tile = { "d9a066", "ffb0c8" } },
+	{ n = "OUTER SPACE", pool = "7d4bff", deep = "2a1a5f", floor = "3a3f68", edge = "4bffd0", tile = { "5f6fd8", "b06bff" } },
+}
+D.GOLD = { "ffc21f", "fff6b0" } -- every fifth wall is a gold wall and pays three times as much
 D.TASTE = { -- what the walls look like
 	{ "ff5fa8", "ffffff" }, { "4bb3ff", "ffe45c" }, { "8dd44a", "ffffff" }, { "ffb52e", "ff5f3f" }, { "b06bff", "8dffef" }, { "ff7a5f", "ffe9c0" }, { "2fc0a9", "ffffff" }, { "ffd23f", "7d5cff" },
 }
-D.KINDS = { "plain", "plain", "plain", "slide", "blink", "late", "double" } -- slide: holes move; blink: you see them on and off; late: the holes open near you; double: two walls
+D.KINDS = { "plain", "plain", "plain", "slide", "blink", "late", "double", "fast", "one", "dark" } -- slide: holes move; blink: you see them on and off; late: the holes open near you; double: two walls; fast: an express wall; one: a single hole for everybody; dark: the lights go out
 function D.speed(n) return math.min(70, 22 + n * 2.1) end
 function D.holes(n, alive) return math.max(1, math.min(4, math.ceil(alive * math.max(0.45, 1.05 - n * 0.045)))) end -- how many holes
 function D.room(n) return math.max(1, 3 - n // 6) end -- how many fit through one hole
@@ -567,12 +577,12 @@ D.CFG = {
 	},
 	looks = {
 		{ n = "White trail", c = "ffffff", c2 = "bfe8ff", price = 0, d = "Simple" }, { n = "Slime trail", c = "5fdc4f", c2 = "d8ff5f", price = 300, d = "You fell in too often" }, { n = "Fire trail", c = "ff7a2f", c2 = "ffe45c", price = 900, d = "Too hot for walls" }, { n = "Ice trail", c = "4bd0ff", c2 = "ffffff", price = 2200, d = "Cool under pressure" },
-		{ n = "Candy trail", c = "ff7ab8", c2 = "9ff0ff", price = 5000, d = "Sweet moves" }, { n = "Galaxy trail", c = "7d5cff", c2 = "ff5fd0", price = 13000, d = "Out of this world" }, { n = "Champion trail", c = "ffc21f", c2 = "fff6b0", price = 32000, d = "Everybody knows you" },
+		{ n = "Candy trail", c = "ff7ab8", c2 = "9ff0ff", price = 5000, d = "Sweet moves" }, { n = "Galaxy trail", c = "7d5cff", c2 = "ff5fd0", price = 13000, d = "Out of this world" }, { n = "Champion trail", c = "ffc21f", c2 = "fff6b0", price = 32000, d = "Everybody knows you" }, { n = "Northern lights trail", c = "3fffb0", c2 = "7d9cff", price = 75000, d = "The sky came to watch" },
 	},
 	quests = { { "wall", 25, "Get through 25 walls", 130 }, { "perfect", 10, "10 perfect poses", 160 }, { "play", 4, "Play 4 games", 100 }, { "win", 1, "Win a game", 220 }, { "wall", 70, "Get through 70 walls", 300 }, { "far", 2, "Reach wall 10 twice", 200 }, { "push", 5, "Shove 5 players", 120 } },
 }
 return D
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX000000CE"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX000000CD"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX000000CB"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000011"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000010"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
 -- Players only ask; every number is decided here.
 local Players, RS, DSS, Text = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("DataStoreService"), nil
 local B = { people = {}, on = {}, ready = {}, gone = {} }
@@ -897,7 +907,7 @@ function B.boardAt(parent, cf, title) -- a big board that fills itself in
 	B.board = function(l) for i = 1, 8 do rows[i].Text = l[i] and ("%d. %s   %s"):format(i, l[i][1], tostring(l[i][2])) or "" end end
 end
 return B
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX000000CC"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Wall Panic!: the server builds the walls, checks every pose and counts who is left
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0000000F"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Wall Panic!: the server builds the walls, checks every pose and counts who is left
 local RS, Players, Run = game:GetService("ReplicatedStorage"), game:GetService("Players"), game:GetService("RunService")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, B = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(script.Parent:WaitForChild("Base"))
@@ -906,8 +916,9 @@ local world = Instance.new("Folder")
 world.Name = "World"
 local function put(l, cf, solid) return Kit.static(l, cf or CFrame.new(), 1, world, solid ~= false) end
 ---------------------------------------------------------------- a stage over a pool of slime, and seats for the crowd
-put({ { "b", 0, F - 2, 0, D.WIDE, 4, 24, "ffffff" }, { "b", 0, F - 4.6, 0, D.WIDE - 4, 2, 20, "7d5cff" }, { "b", 0, F + 0.04, 11, D.WIDE, 0.1, 1.4, "ff5fa8", 0, 0, 0, "n" }, { "b", 0, F + 0.04, -11, D.WIDE, 0.1, 1.4, "ff5fa8", 0, 0, 0, "n" }, { "b", 0, 0, 0, 260, 3, 360, "6fe04f", 0, 0, 0, "l" }, { "b", 0, -2, 0, 260, 2, 360, "3fae3a" } })
-for i = -3, 3 do put({ { "b", i * 7, F + 0.03, 0, 3.4, 0.08, 20, i % 2 == 0 and "ffe45c" or "8dffef" } }, nil, false) end
+local set = put({ { "b", 0, F - 2, 0, D.WIDE, 4, 24, "ffffff" }, { "b", 0, F - 4.6, 0, D.WIDE - 4, 2, 20, "7d5cff" }, { "b", 0, F + 0.04, 11, D.WIDE, 0.1, 1.4, "ff5fa8", 0, 0, 0, "n" }, { "b", 0, F + 0.04, -11, D.WIDE, 0.1, 1.4, "ff5fa8", 0, 0, 0, "n" }, { "b", 0, 0, 0, 260, 3, 360, "6fe04f", 0, 0, 0, "l" }, { "b", 0, -2, 0, 260, 2, 360, "3fae3a" } }):GetChildren()
+local tiles = {}
+for i = -3, 3 do tiles[i] = put({ { "b", i * 7, F + 0.03, 0, 3.4, 0.08, 20, i % 2 == 0 and "ffe45c" or "8dffef" } }, nil, false):GetChildren()[1] end
 for s = -1, 1, 2 do
 	put({ { "c", s * (D.WIDE / 2 + 3), F / 2, 0, 5, F, 5, "ff5fa8" }, { "s", s * (D.WIDE / 2 + 3), F + 2, 0, 6, 6, 6, "ffd23f" } })
 	for r = 0, 4 do put({ { "b", s * (62 + r * 9), F - 6 + r * 7, 0, 9, 14, 190, r % 2 == 0 and "5a45a0" or "4a3890" } }, nil, false) end
@@ -920,6 +931,13 @@ for i = 0, 119 do -- the crowd
 	put({ { "s", s * (60 + r * 9), F + 3.4 + r * 7, z, 3, 4, 3, ({ "ff5f6f", "4bb3ff", "ffd23f", "8dd44a", "ff8ac4", "b06bff", "ff9a4f" })[i % 7 + 1] }, { "s", s * (60 + r * 9), F + 6.4 + r * 7, z, 2.4, 2.4, 2.4, ({ "f5c8a0", "8a5a3c", "ffdcc0", "c98a62" })[i % 4 + 1] } }, nil, false)
 end
 put({ { "b", 0, F - 1, -66, 60, 2, 34, "ffd9ea" }, { "b", 0, F + 1.4, -50, 60, 3, 0.8, "ff5fa8" }, { "b", 0, F + 12, -84, 60, 26, 2, "4a3890" } }) -- the balcony where you wait
+local function dress(k) -- another studio: new colours for the pool and the floor
+	local q = D.STAGES[k]
+	W:SetAttribute("Stage", k)
+	set[1].Color, set[3].Color, set[4].Color, set[5].Color, set[6].Color = Kit.hex(q.floor), Kit.hex(q.edge), Kit.hex(q.edge), Kit.hex(q.pool), Kit.hex(q.deep)
+	for i, p in pairs(tiles) do p.Color = Kit.hex(q.tile[i % 2 + 1]) end
+end
+dress(1)
 B.boardAt(world, CFrame.new(-15, F + 1, -82.4) * CFrame.Angles(0, math.pi, 0), "MOST WALLS IN THE WORLD")
 B.sign(world, Vector3.new(26, 5, 0.6), CFrame.new(15, F + 14, -82.6) * CFrame.Angles(0, math.pi, 0), "WALL PANIC!", "ff8ac4")
 do local sp = Instance.new("SpawnLocation") sp.Anchored, sp.Neutral, sp.CanCollide, sp.Transparency, sp.Size, sp.CFrame, sp.Duration, sp.Parent = true, true, false, 1, Vector3.new(30, 1, 10), CFrame.new(0, F + 0.6, -64) * CFrame.Angles(0, math.pi, 0), 0, world end
@@ -977,8 +995,8 @@ local function out(who, why)
 end
 local function send(n, kind, alive, delay) -- a new wall: holes with a pose, a place and how many may pass
 	wallId += 1
-	local w = { id = wallId, kind = kind, speed = D.speed(n), look = rnd:NextInteger(1, #D.TASTE), holes = {}, t = W:GetServerTimeNow() + (delay or 0.3) }
-	local count = D.holes(n, alive)
+	local w = { id = wallId, kind = kind, gold = n % 5 == 0 or nil, speed = kind == "fast" and math.min(80, D.speed(n) * 1.4) or D.speed(n), look = rnd:NextInteger(1, #D.TASTE), holes = {}, t = W:GetServerTimeNow() + (delay or 0.3) }
+	local count = kind == "one" and 1 or D.holes(n, alive)
 	local slots = {}
 	for i = 1, count do table.insert(slots, -D.WIDE / 2 + D.WIDE * (i - 0.5) / count) end
 	local most = math.min(#D.POSES, 3 + n // 2)
@@ -988,7 +1006,7 @@ local function send(n, kind, alive, delay) -- a new wall: holes with a pose, a p
 		used[k] = true
 		local half = #D.POSES[k].hole[1] / 2
 		local space = D.WIDE / count / 2 - half - 0.6
-		w.holes[i] = { k = k, x = slots[i] + rnd:NextNumber(-1, 1) * math.max(0, space), room = kind == "double" and 9 or D.room(n), move = kind == "slide" and rnd:NextNumber(-1, 1) * math.max(1.5, space) or 0, seed = rnd:NextNumber(0, 6) }
+		w.holes[i] = { k = k, x = slots[i] + rnd:NextNumber(-1, 1) * math.max(0, space), room = (kind == "double" or kind == "one") and 99 or D.room(n), move = kind == "slide" and rnd:NextNumber(-1, 1) * math.max(1.5, space) or 0, seed = rnd:NextNumber(0, 6) }
 	end
 	B.all("wall", w)
 	walls[w.id] = w
@@ -1020,11 +1038,13 @@ local function judge(w) -- the wall is on top of the players
 			g.score[q.who] = (g.score[q.who] or 0) + 1
 			if plr then
 				local perfect = q.d < 0.9
-				local n = B.earn(plr, (4 + g.n * 2.2) * (1 + 0.15 * B.level(plr, "pay")) * (perfect and 1.5 + 0.1 * B.level(plr, "style") or 1))
+				local row = perfect and (g.streak[plr] or 0) + 1 or 0 -- perfect poses in a row pay more and more
+				g.streak[plr] = row
+				local n = B.earn(plr, (4 + g.n * 2.2) * (1 + 0.15 * B.level(plr, "pay")) * (perfect and 1.5 + 0.1 * B.level(plr, "style") or 1) * (1 + 0.25 * math.clamp(row - 1, 0, 4)) * (w.gold and 3 or 1))
 				g.won[plr] = (g.won[plr] or 0) + n
 				B.count(plr, "wall") if perfect then B.count(plr, "perfect") end
 				if g.score[plr] == 10 then B.count(plr, "far") end
-				B.tell(plr, "through", n, perfect, g.score[plr])
+				B.tell(plr, "through", n, perfect, g.score[plr], row, w.gold)
 			end
 		elseif plr and not g.saved[plr] and rnd:NextNumber() < B.level(plr, "helmet") * 0.1 then
 			g.saved[plr] = true
@@ -1061,13 +1081,16 @@ task.spawn(function()
 	end
 end)
 task.spawn(function()
+	local played = 0
 	while true do
 		W:SetAttribute("State", "wait")
+		dress(played % #D.STAGES + 1)
+		played += 1
 		walls = {}
 		local e = os.clock() + D.BREAK
 		W:SetAttribute("Next", W:GetServerTimeNow() + D.BREAK)
 		while os.clock() < e or not next(B.people) do task.wait(0.2) if not next(B.people) then e = os.clock() + 4 W:SetAttribute("Next", W:GetServerTimeNow() + 4) end end
-		local g = { alive = {}, n = 0, score = {}, won = {}, saved = {}, fallen = {} }
+		local g = { alive = {}, n = 0, score = {}, won = {}, saved = {}, fallen = {}, streak = {} }
 		local i, people_ = 0, 0
 		for plr in pairs(B.people) do
 			local r = B.body(plr)
@@ -1122,7 +1145,7 @@ task.spawn(function() -- nobody stays in the slime
 	while true do task.wait(0.3) for plr in pairs(B.people) do local r = B.body(plr) if r and r.Position.Y < F - 14 then if game_ and game_.alive[plr] then out(plr, "fell") end balcony(plr) end end end
 end)
 B.start(D.CFG)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX000000CF"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX000000D2"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX000000D1"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX000000D0"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Wall Panic!: walls made of blocks with real holes, everybody's pose, and the pose buttons
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX00000012"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX00000015"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000014"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000013"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Wall Panic!: walls made of blocks with real holes, everybody's pose, and the pose buttons
 local Players, RS, Run, TS, UIS = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("TweenService"), game:GetService("UserInputService")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, UI = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(Shared:WaitForChild("UI"))
@@ -1136,26 +1159,27 @@ local bar = UI.scaled(UI.edge(UI.round(new("Frame", UI.gui, { AnchorPoint = Vect
 local topL = new("TextLabel", bar, { Position = UDim2.fromOffset(14, 12), Size = UDim2.fromOffset(372, 34) })
 local need = UI.scaled(UI.edge(UI.round(new("Frame", UI.gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 76), Size = UDim2.fromOffset(330, 44), BackgroundColor3 = hex("c92f6f"), BackgroundTransparency = 0.05, Visible = false }), 14), nil, 0.3, 3))
 local needT = new("TextLabel", need, { Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(310, 28) })
+local news, newsTill = nil, 0 -- what is special about this wall, shown in the same box for a moment
 local pose = 1
 local pads = {}
-local tray = UI.scaled(new("Frame", UI.gui, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -122), Size = UDim2.fromOffset(312, 210), BackgroundTransparency = 1 }))
+local tray = UI.scaled(new("Frame", UI.gui, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -122), Size = UDim2.fromOffset(374, 210), BackgroundTransparency = 1 }))
 local function take(k) if not D.POSES[k] then return end pose = k me:SetAttribute("Pose", k) UI.send("pose", k) UI.snd("click", 0.9 + k * 0.1, 0.4) for i, b in ipairs(pads) do b.BackgroundColor3 = i == k and hex("ff5fa8") or hex("5a45a0") end end
 for i, p in ipairs(D.POSES) do
-	local b = UI.edge(UI.round(new("TextButton", tray, { Position = UDim2.fromOffset(((i - 1) % 3) * 104, math.floor((i - 1) / 3) * 106), Size = UDim2.fromOffset(98, 100), BackgroundColor3 = hex("5a45a0"), BackgroundTransparency = 0.05, Text = "" }), 18), nil, 0.4, 3)
-	new("TextLabel", b, { Position = UDim2.fromOffset(24, 12), Size = UDim2.fromOffset(50, 50), Text = p.e })
-	new("TextLabel", b, { Position = UDim2.fromOffset(8, 68), Size = UDim2.fromOffset(82, 22), Text = i .. " " .. p.n })
+	local b = UI.edge(UI.round(new("TextButton", tray, { Position = UDim2.fromOffset(((i - 1) % 4) * 94, math.floor((i - 1) / 4) * 106), Size = UDim2.fromOffset(90, 100), BackgroundColor3 = hex("5a45a0"), BackgroundTransparency = 0.05, Text = "" }), 18), nil, 0.4, 3)
+	new("TextLabel", b, { Position = UDim2.fromOffset(20, 12), Size = UDim2.fromOffset(50, 50), Text = p.e })
+	new("TextLabel", b, { Position = UDim2.fromOffset(4, 68), Size = UDim2.fromOffset(82, 22), Text = (UIS.KeyboardEnabled and i .. " " or "") .. p.n })
 	b.InputBegan:Connect(function(q) if q.UserInputType == Enum.UserInputType.Touch or q.UserInputType == Enum.UserInputType.MouseButton1 then take(i) end end)
 	pads[i] = b
 end
-local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six }
+local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six, Enum.KeyCode.Seven, Enum.KeyCode.Eight }
 UIS.InputBegan:Connect(function(i, busy) if busy then return end local k = table.find(KEYS, i.KeyCode) if k then take(k) end end)
-local shove = UI.action("SHOVE", -412, -124, 92, "ffb52e", Enum.KeyCode.E, function(o) if me:GetAttribute("In") then o.wait(3) UI.send("shove") end end)
+local shove = UI.action("SHOVE", -474, -24, 92, "ffb52e", Enum.KeyCode.E, function(o) if me:GetAttribute("In") then o.wait(3) UI.send("shove") end end)
 ---------------------------------------------------------------- one wall: blocks everywhere except where the holes are
 local walls = {}
 local function strip(m, x0, x1, y0, y1, c) local p = new("Part", m, { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Material = Enum.Material.SmoothPlastic, Color = hex(c), Size = Vector3.new(x1 - x0, y1 - y0, 3), CFrame = CFrame.new((x0 + x1) / 2, (y0 + y1) / 2, 0) }) return p end
 function UI.on.wall(w)
 	local m = Instance.new("Model")
-	local c = D.TASTE[w.look]
+	local c = w.gold and D.GOLD or D.TASTE[w.look]
 	local list = {}
 	for i, h in ipairs(w.holes) do list[i] = h end
 	table.sort(list, function(a, b) return a.x < b.x end)
@@ -1202,12 +1226,15 @@ function UI.on.wall(w)
 	walls[w.id] = { w = w, m = m, s = slices, cap = m:FindFirstChildWhichIsA("Model") }
 	for _, q in ipairs(m:GetChildren()) do if q ~= slices and q:IsA("Model") then local mine = false for _, s in ipairs(slices) do if q == s.m or q == s.plug then mine = true end end if not mine then q.WorldPivot = CFrame.new() walls[w.id].cap = q end end end
 	UI.snd("launch", 0.35, 0.4)
-	if w.kind ~= "plain" then UI.say(({ slide = "The holes are moving!", blink = "Now you see it... now you don't!", late = "Where are the holes?!", double = "TWO WALLS!" })[w.kind], "ffe45c", 2) end
+	local what = ({ slide = "The holes are moving!", blink = "Now you see it... now you don't!", late = "Where are the holes?!", double = "TWO WALLS!", fast = "EXPRESS WALL! QUICK!", one = "ONE HOLE! EVERYBODY IN!", dark = "LIGHTS OUT! SEE THE SHAPE?" })[w.kind]
+	if w.gold then what = what and "3x GOLD! " .. what or "GOLD WALL! 3x COINS!" UI.tune({ 1.5, 1.9 }) end
+	if what then news, newsTill = what, os.clock() + (w.kind == "fast" and 1.1 or 1.7) needT.TextColor3 = w.gold and hex("ffe45c") or UI.WHITE end
 end
 ---------------------------------------------------------------- arms and legs
 local POSE = { -- shoulders and hips: turn forward (x) and sideways (z), left then right; how deep to crouch
 	{ la = { 0, 0 }, ra = { 0, 0 }, ll = { 0, 0 }, rl = { 0, 0 }, y = 0 }, { la = { 0, -2.3 }, ra = { 0, 2.3 }, ll = { 0, -0.6 }, rl = { 0, 0.6 }, y = 0 }, { la = { 1.5, 0.2 }, ra = { 1.5, -0.2 }, ll = { 1.9, 0 }, rl = { 1.9, 0 }, y = -1.7 },
 	{ la = { 0, -1.45 }, ra = { 0, 1.45 }, ll = { 0, 0 }, rl = { 1.4, 0.5 }, y = 0 }, { la = { 0, -1.5 }, ra = { 0, 1.5 }, ll = { 0, -0.25 }, rl = { 0, 0.25 }, elbow = 1.5, y = 0 }, { la = { 1.5, 0 }, ra = { 1.5, 0 }, ll = { 0, 0 }, rl = { 0, 0 }, side = true, y = 0 },
+	{ la = { 0, -0.75 }, ra = { 0, 3 }, ll = { 0, -0.25 }, rl = { 0, 0.25 }, y = 0 }, { la = { 0, -1.2 }, ra = { 0, 1.2 }, ll = { 0, -1.4 }, rl = { 0, 1.4 }, y = -1.7 },
 }
 local rigs = {}
 local function rig(c)
@@ -1254,7 +1281,7 @@ local function makeBot(id)
 	o.cur = { la = { 0, 0 }, ra = { 0, 0 }, ll = { 0, 0 }, rl = { 0, 0 }, y = 0, side = 0 }
 	return o
 end
-function UI.on.start(n) names = n for _, o in pairs(bots) do o.m:Destroy() end bots = {} take(1) UI.big("GET READY!", "Find the hole. Copy the pose. Don't get slimed!", "ffe45c", 3) UI.tune({ 0.8, 0.8, 0.8, 1.6 }) end
+function UI.on.start(n) names = n for _, o in pairs(bots) do o.m:Destroy() end bots = {} take(1) UI.big(D.STAGES[A("Stage", 1)].n, "Find the hole. Copy the pose. Don't fall in!", "ffe45c", 3) UI.tune({ 0.8, 0.8, 0.8, 1.6 }) end
 function UI.on.bots(l)
 	local now = {}
 	for _, q in ipairs(l) do now[q[1]] = true local o = bots[q[1]] if not o then o = makeBot(q[1]) o.x, o.z = q[2], q[3] bots[q[1]] = o end o.tx, o.tz, o.k = q[2], q[3], q[4] end
@@ -1262,14 +1289,14 @@ function UI.on.bots(l)
 end
 ---------------------------------------------------------------- what happens to you
 local shake = 0
-function UI.on.through(n, perfect, s) UI.snd("ping", perfect and 1.9 or 1.4, 0.4) if perfect then UI.big("PERFECT!", "+" .. UI.nice(n), "8dff7a", 0.9) UI.tune({ 1.6, 2 }) local r = body() if r then UI.burst(r.Position, 14, { "8dff7a", "ffe45c", "ffffff" }, 26, 0.6, 0.8) end else UI.say("Through! +" .. UI.nice(n), "8dff7a", 1.2) end end
+function UI.on.through(n, perfect, s, row, gold) UI.snd("ping", perfect and 1.9 or 1.4, 0.4) if perfect then UI.big(row and row > 1 and "PERFECT x" .. row .. "!" or "PERFECT!", "+" .. UI.nice(n), (gold or row and row > 2) and "ffd23f" or "8dff7a", 0.9) UI.tune({ 1.6, 2 }) local r = body() if r then UI.burst(r.Position, 14, { "8dff7a", "ffe45c", "ffffff" }, 26, 0.6, 0.8) end else local r = body() if r then UI.float(r.Position + Vector3.new(0, 4, 0), "Through! +" .. UI.nice(n), gold and "ffd23f" or "8dff7a") end end end
 function UI.on.saved() UI.big("CLONK!", "Your hard hat saved you", "ffb52e", 1.6) shake = 0.8 UI.snd("thud", 0.7, 0.9) end
 function UI.on.pushed(v, who) local r = body() if r then r.AssemblyLinearVelocity += v + Vector3.new(0, 14, 0) end shake = 0.5 UI.say(who .. " shoved you!", "ff9a9a") UI.snd("thud", 1.1, 0.6) end
 function UI.on.shoved(ok) if ok == true then UI.say("Shoved!", "8dff7a", 1) elseif ok == false then UI.say("They did not move", "d9cfff", 1) end end
 function UI.on.bonk(at) UI.burst(at, 8, { "ffe45c", "ffffff" }, 18, 0.5, 0.5) end
 function UI.on.splat(who, at, why)
 	UI.snd("launch", 0.6, 0.4)
-	task.delay(0.8, function() UI.burst(Vector3.new(at.X, 4, -34), 22, { "6fe04f", "3fae3a", "d8ff5f" }, 40, 1.4, 1.1) UI.snd("thud", 0.45, 0.5) end)
+	task.delay(0.8, function() UI.burst(Vector3.new(at.X, 4, -34), 22, { D.STAGES[A("Stage", 1)].pool, D.STAGES[A("Stage", 1)].deep, D.STAGES[A("Stage", 1)].edge }, 40, 1.4, 1.1) UI.snd("thud", 0.45, 0.5) end)
 	if who == me then
 		shake = 1.2
 		local r = body()
@@ -1286,6 +1313,8 @@ local function trail(plr) local r, _, c = body(plr) if not r or c:FindFirstChild
 task.spawn(function() while true do task.wait(1) for _, plr in ipairs(Players:GetPlayers()) do local c = plr.Character local t = c and c:FindFirstChild("WallTrail") if t and t:GetAttribute("Look") ~= (plr:GetAttribute("Look") or 1) then t:Destroy() end trail(plr) end end end)
 ---------------------------------------------------------------- every frame
 local cam, was = W.CurrentCamera, nil
+local Light, night = game:GetService("Lighting"), 0 -- how dark it is, 0 to 1
+local day = Light.ExposureCompensation
 Run:BindToRenderStep("Stage", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	shake = math.max(0, shake - dt * 1.7)
 	local in_ = me:GetAttribute("In")
@@ -1301,7 +1330,7 @@ Run:BindToRenderStep("Stage", Enum.RenderPriority.Camera.Value + 1, function(dt)
 end)
 Run.RenderStepped:Connect(function(dt)
 	local now, t = W:GetServerTimeNow(), os.clock()
-	local first, fz
+	local first, fz, dark = nil, nil, false
 	for id, q in pairs(walls) do
 		local w = q.w
 		local z = D.FAR - (now - w.t) * w.speed
@@ -1313,13 +1342,19 @@ Run.RenderStepped:Connect(function(dt)
 				local x = s.h.x + (s.h.move ~= 0 and math.sin(now * 1.7 + s.h.seed) * s.h.move or 0)
 				s.m:PivotTo(CFrame.new(x, F, zz)) s.plug:PivotTo(CFrame.new(x, F, zz - 1.2))
 				local hidden = w.kind == "late" and z > 74 or w.kind == "blink" and z > 26 and (now * 1.3) % 1 > 0.5
-				s.sign.Visible = not hidden
-				local want = hidden and 0 or 0.86
-				if s.want ~= want then s.want = want for _, p in ipairs(s.plug:GetChildren()) do p.Transparency = want p.Material = hidden and Enum.Material.SmoothPlastic or Enum.Material.Neon p.Color = hex(D.TASTE[w.look][hidden and 1 or 2]) p.Size = Vector3.new(p.Size.X, p.Size.Y, hidden and 0.8 or 0.3) end end
+				local black = w.kind == "dark"
+				if black and z > 0 then dark = true end
+				s.sign.Visible = not hidden and not (black and z > 48) -- in the dark you read the shape, and get the name late
+				local want = hidden and 0 or black and 0.35 or 0.86
+				if s.want ~= want then s.want = want for _, p in ipairs(s.plug:GetChildren()) do p.Transparency = want p.Material = hidden and Enum.Material.SmoothPlastic or Enum.Material.Neon p.Color = hex((w.gold and D.GOLD or D.TASTE[w.look])[hidden and 1 or 2]) p.Size = Vector3.new(p.Size.X, p.Size.Y, hidden and 0.8 or 0.3) end end
 			end
 			if z > 0 and (not fz or z < fz) then first, fz = q, z end
 		end
 	end
+	local was_ = night
+	night += ((dark and 1 or 0) - night) * math.min(1, dt * 5)
+	if night < 0.01 and not dark then night = 0 end
+	if night ~= was_ then Light.ExposureCompensation = day - 2 * night end
 	-- bots
 	for id, o in pairs(bots) do
 		if o.fall then
@@ -1343,7 +1378,10 @@ Run.RenderStepped:Connect(function(dt)
 	local in_ = me:GetAttribute("In")
 	tray.Visible, shove.b.Visible = in_ == true, in_ == true
 	need.Visible = false
-	if in_ and first then
+	if in_ and t < newsTill then
+		need.Visible, needT.Text, need.BackgroundColor3 = true, news, hex("5a3f9a")
+	elseif news then news, needT.TextColor3 = nil, UI.WHITE end
+	if in_ and first and t >= newsTill then
 		local r = body()
 		local best, bd
 		if r and first.s[1].sign.Visible then for _, s in ipairs(first.s) do local d = math.abs(s.m:GetPivot().X - r.Position.X) if not bd or d < bd then bd, best = d, s.h end end end

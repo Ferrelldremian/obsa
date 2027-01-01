@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX000000D3"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX000000D8"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">13:30:00</string><float name="Brightness">1.8</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX000000D4"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>0.8784</R><G>0.9255</G><B>1.0000</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX000000D5"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX000000D6"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX000000D7"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX000000DF"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX000000DE"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX000000D9"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000001"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-400</float></Properties></Item><Item class="Lighting" referent="RBX00000006"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><string name="TimeOfDay">13:30:00</string><float name="Brightness">1.8</float><float name="EnvironmentDiffuseScale">0.7</float><float name="EnvironmentSpecularScale">0.8</float><float name="ShadowSoftness">0.25</float><Color3 name="Ambient"><R>0.5529</R><G>0.5333</G><B>0.6353</B></Color3><Color3 name="OutdoorAmbient"><R>0.6588</R><G>0.7059</G><B>0.8000</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000002"><Properties><string name="Name">Atmosphere</string><float name="Density">0.26</float><float name="Offset">0.2</float><float name="Haze">1.2</float><float name="Glare">0.2</float><Color3 name="Color"><R>0.8784</R><G>0.9255</G><B>1.0000</B></Color3><Color3 name="Decay"><R>0.4784</R><G>0.5608</G><B>0.8157</B></Color3></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000003"><Properties><string name="Name">Colour</string><float name="Saturation">0.16</float><float name="Contrast">0.1</float></Properties></Item><Item class="BloomEffect" referent="RBX00000004"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">26</float><float name="Threshold">1.4</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000005"><Properties><string name="Name">Rays</string><float name="Intensity">0.08</float><float name="Spread">0.8</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000D"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000C"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[-- Turns lists of simple shapes into Roblox parts.
 -- One shape: { kind, x, y, z, width, height, depth, colour, turnX, turnY, turnZ, look }
 -- kind: b block, c cylinder (stands up), s ball or egg, k pyramid, t ring. look: a letter from LOOK below
 local M = {}
@@ -67,7 +67,7 @@ function M.stick(list, to, off, k, parent, paint)
 	return out
 end
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000000DA"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, screen side: coins, big words, tips, the upgrade / looks / quests menu, sounds and small effects.
 local Players, RS, TS, UIS, Sounds = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("TweenService"), game:GetService("UserInputService"), game:GetService("SoundService")
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local hex = Kit.hex
@@ -496,7 +496,7 @@ function UI.float(at, text, c)
 	task.delay(0.9, function() a:Destroy() end)
 end
 return UI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000000DB"><Properties><string name="Name">Pets</string><ProtectedString name="Source"><![CDATA[-- The pets of all the small games: what they look like, how much they help and what they cost (a share of the price of a star)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">Pets</string><ProtectedString name="Source"><![CDATA[-- The pets of all the small games: what they look like, how much they help and what they cost (a share of the price of a star)
 local function pet(c, c2, more)
 	local l = { { "b", 0, 0, 0, 1.7, 1.5, 1.8, c }, { "b", 0, -0.3, -0.9, 1.1, 0.8, 0.1, c2 }, { "s", 0.42, 0.25, -0.92, 0.36, 0.44, 0.16, "14101c" }, { "s", -0.42, 0.25, -0.92, 0.36, 0.44, 0.16, "14101c" }, { "s", 0.48, 0.34, -1, 0.13, 0.13, 0.08, "ffffff" }, { "s", -0.36, 0.34, -1, 0.13, 0.13, 0.08, "ffffff" }, { "s", 0.72, -0.08, -0.88, 0.3, 0.18, 0.12, "ff9ab8" }, { "s", -0.72, -0.08, -0.88, 0.3, 0.18, 0.12, "ff9ab8" }, { "b", 0.5, -0.9, -0.5, 0.45, 0.4, 0.5, c2 }, { "b", -0.5, -0.9, -0.5, 0.45, 0.4, 0.5, c2 }, { "b", 0.5, -0.9, 0.5, 0.45, 0.4, 0.5, c2 }, { "b", -0.5, -0.9, 0.5, 0.45, 0.4, 0.5, c2 } }
 	for _, q in ipairs(more) do table.insert(l, q) end
@@ -516,7 +516,7 @@ return {
 	{ n = "Panda", icon = "🐼", plus = 220, f = 14, art = pet("f4f6ff", "2b2738", { { "s", 0.62, 0.85, 0, 0.65, 0.65, 0.45, "2b2738" }, { "s", -0.62, 0.85, 0, 0.65, 0.65, 0.45, "2b2738" }, { "s", 0.42, 0.25, -0.86, 0.62, 0.66, 0.12, "2b2738" }, { "s", -0.42, 0.25, -0.86, 0.62, 0.66, 0.12, "2b2738" }, { "s", 0.42, 0.25, -0.96, 0.26, 0.3, 0.12, "ffffff" }, { "s", -0.42, 0.25, -0.96, 0.26, 0.3, 0.12, "ffffff" }, { "c", 0.95, -0.3, -0.7, 0.16, 1.5, 0.16, "6fd34f", 0, 0, 0.3 }, { "s", 1.2, 0.5, -0.7, 0.5, 0.16, 0.3, "8dff7a", 0, 0, 0.5 } }) },
 	{ n = "Unicorn", icon = "🦄", plus = 300, f = 28, art = pet("fff4ff", "ffb8e0", { { "k", 0, 1.3, -0.55, 0.35, 1.2, 0.35, "ffd23f", -0.35, 0, 0, "n" }, { "s", 0, 0.9, 0.05, 0.5, 0.7, 0.8, "ff5fd0" }, { "s", 0, 0.75, 0.6, 0.5, 0.8, 0.7, "a05cff" }, { "s", 0, 0.3, 0.95, 0.5, 0.9, 0.5, "4bd0ff" }, { "s", 0, 0, 1.5, 0.45, 0.45, 1.3, "ff5fd0", -0.5 }, { "s", 0, 0.3, 1.9, 0.4, 0.4, 0.9, "ffe45c", -0.8 }, { "k", 0.55, 1, -0.1, 0.35, 0.5, 0.3, "fff4ff" }, { "k", -0.55, 1, -0.1, 0.35, 0.5, 0.3, "fff4ff" } }) },
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000000DC"><Properties><string name="Name">Games</string><ProtectedString name="Source"><![CDATA[-- Drex's other public games, for the GAMES tab: one tap and you are there. Only add a game here when it is public.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">Games</string><ProtectedString name="Source"><![CDATA[-- Drex's other public games, for the GAMES tab: one tap and you are there. Only add a game here when it is public.
 -- g = it is one of the small games, which give welcome coins to somebody who comes from another game in this list
 return {
 	{ n = "My Pet Black Hole", icon = "🕳️", d = "Your pet eats socks, then the city", place = 122481930889179, g = true },
@@ -540,15 +540,17 @@ return {
 	{ n = "Battles", icon = "⚔️", d = "A new weapon every round", place = 99513036756871 },
 	{ n = "Vaultbreakers", icon = "💀", d = "Grab the gold and get out alive", place = 98578764390774 },
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000000DD"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Colour Clash: the floor, the colours, the power-ups and the numbers
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Colour Clash: the floor, the colours, the power-ups and the numbers
 local D = { N = 60, CELL = 4, ROUND = 150, BREAK = 12, CROWD = 8 } -- 60 x 60 tiles of 4 studs
-D.PAPERS = { { n = "White paper", c = "d3d8e6", desk = "b07a4a" }, { n = "Blackboard", c = "2f4a44", desk = "8a5a34" }, { n = "Blueprint", c = "2f5fa8", desk = "c9a06a" }, { n = "Old map", c = "e2c590", desk = "6a4530" } }
-D.ROUNDS = { { n = "CLASSIC", d = "Leave your land, draw a loop and come home" }, { n = "SPEED PAINTING!", d = "Everybody runs like crazy", fast = 1.35 }, { n = "BOMB PARTY!", d = "Paint bombs everywhere", bombs = true }, { n = "GOLD RUSH!", d = "Your land pays double this round", pay = 2 } }
+D.PAPERS = { { n = "White paper", c = "d3d8e6", desk = "b07a4a" }, { n = "Blackboard", c = "2f4a44", desk = "8a5a34" }, { n = "Blueprint", c = "2f5fa8", desk = "c9a06a" }, { n = "Old map", c = "e2c590", desk = "6a4530" }, { n = "Pizza box", c = "d9a878", desk = "c9504a" }, { n = "Night sky", c = "2a2f5f", desk = "5a4a8a" }, { n = "Beach towel", c = "bfeee6", desk = "f2dca8" } }
+D.ROUNDS = { { n = "CLASSIC", d = "Leave your land, draw a loop and come home" }, { n = "SPEED PAINTING!", d = "Everybody runs like crazy", fast = 1.35 }, { n = "BOMB PARTY!", d = "Paint bombs everywhere", bombs = true }, { n = "GOLD RUSH!", d = "Your land pays double this round", pay = 2 },
+	{ n = "SNIP HUNT!", d = "Every line you cut pays five times as much", snip = 5 }, { n = "POWER PARTY!", d = "Power-ups everywhere", party = true }, { n = "LAND BARONS!", d = "Everybody starts with a huge piece of land", start = 4 } }
+D.KING = 150 -- the leader wears a crown from this many tiles; cutting that line pays four times as much
 D.HALF = D.N * D.CELL / 2
 function D.cell(x, z) local a, b = math.floor((x + D.HALF) / D.CELL), math.floor((z + D.HALF) / D.CELL) if a < 0 or b < 0 or a >= D.N or b >= D.N then return nil end return b * D.N + a + 1 end
 function D.at(c) c -= 1 return Vector3.new((c % D.N + 0.5) * D.CELL - D.HALF, 0, (c // D.N + 0.5) * D.CELL - D.HALF) end
 D.BOTS = { { "Splotch", "ff5f6f" }, { "Inky", "3f7fff" }, { "Mustard", "ffc92f" }, { "Pea Soup", "5fc24a" }, { "Bubblegum", "ff8ac4" }, { "Grapey", "9a5fff" }, { "Tangerine", "ff8a2f" }, { "Minty", "3fd0b0" }, { "Brownie", "a8704a" } }
-D.POWERS = { bomb = { n = "PAINT BOMB!", d = "Everything around you is yours", c = "ff5fd0" }, shoes = { n = "SPEED SHOES!", d = "Run like the wind", c = "4bd0ff" }, star = { n = "SUPER STAR!", d = "Nobody can cut your line", c = "ffe45c" } }
+D.POWERS = { bomb = { n = "PAINT BOMB!", d = "Everything around you is yours", c = "ff5fd0" }, shoes = { n = "SPEED SHOES!", d = "Run like the wind", c = "4bd0ff" }, star = { n = "SUPER STAR!", d = "Nobody can cut your line", c = "ffe45c" }, roller = { n = "PAINT ROLLER!", d = "A giant cross in your colour", c = "ff8a2f" }, ice = { n = "DEEP FREEZE!", d = "Everybody else is slow for a while", c = "9fe8ff" } }
 D.CFG = {
 	store = "Clash_v1", music = { 1840082532, 1836405813 }, title = "COLOUR CLASH!", how = "Run out, draw a line and get back home: everything inside is yours. Don't let anyone cross your line!", gift = 60, star = 30000, starName = "MASTER PAINTER: start again with an empty bucket", board = "Best", show = { "Best", "Wins", "Stars" },
 	upgrades = {
@@ -558,12 +560,12 @@ D.CFG = {
 	},
 	looks = {
 		{ n = "Red paint", c = "f0323f", c2 = "ff9aa0", price = 0, d = "A classic" }, { n = "Blue paint", c = "2f6fff", c2 = "9ac0ff", price = 200, d = "Deep and cool" }, { n = "Lime paint", c = "7ddc2f", c2 = "d8ff9a", price = 600, d = "Very loud" }, { n = "Hot pink paint", c = "ff2f9a", c2 = "ffb0dc", price = 1500, d = "Nobody will miss it" },
-		{ n = "Night paint", c = "3a2f7a", c2 = "b0a0ff", price = 4000, d = "With tiny stars" }, { n = "Lava paint", c = "ff5a1f", c2 = "ffe45c", price = 10000, d = "It glows", glow = true }, { n = "Gold paint", c = "ffb81f", c2 = "fff0a0", price = 28000, d = "The floor is worth millions", glow = true },
+		{ n = "Night paint", c = "3a2f7a", c2 = "b0a0ff", price = 4000, d = "With tiny stars" }, { n = "Lava paint", c = "ff5a1f", c2 = "ffe45c", price = 10000, d = "It glows", glow = true }, { n = "Gold paint", c = "ffb81f", c2 = "fff0a0", price = 28000, d = "The floor is worth millions", glow = true }, { n = "Diamond paint", c = "7fe4ff", c2 = "ffffff", price = 70000, d = "Please wipe your feet", glow = true },
 	},
 	quests = { { "tiles", 600, "Paint 600 tiles", 130 }, { "cut", 4, "Cut 4 lines", 170 }, { "power", 6, "Pick up 6 power-ups", 120 }, { "play", 3, "Finish 3 rounds", 130 }, { "win", 1, "Win a round", 220 }, { "tiles", 2000, "Paint 2000 tiles", 320 }, { "big", 2, "Paint 80 tiles at once, twice", 200 } },
 }
 return D
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX000000E3"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX000000E2"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX000000E0"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000011"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000010"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[-- Shared by the five games, server side: saving, coins, upgrades, looks, quests, the daily gift and the board of best players.
 -- Players only ask; every number is decided here.
 local Players, RS, DSS, Text = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("DataStoreService"), nil
 local B = { people = {}, on = {}, ready = {}, gone = {} }
@@ -888,7 +890,7 @@ function B.boardAt(parent, cf, title) -- a big board that fills itself in
 	B.board = function(l) for i = 1, 8 do rows[i].Text = l[i] and ("%d. %s   %s"):format(i, l[i][1], tostring(l[i][2])) or "" end end
 end
 return B
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX000000E1"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Colour Clash: the server knows who owns every tile, fills the loops and hands out the prizes
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0000000F"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Colour Clash: the server knows who owns every tile, fills the loops and hands out the prizes
 local RS, Players, Run = game:GetService("ReplicatedStorage"), game:GetService("Players"), game:GetService("RunService")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, B = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(script.Parent:WaitForChild("Base"))
@@ -924,7 +926,13 @@ local function wipeLine(p) for _, c in ipairs(p.line) do if line[c] == p.id then
 local function disc(p, c0, r) local a, b, n = (c0 - 1) % N, (c0 - 1) // N, 0 for y = math.max(0, b - r), math.min(N - 1, b + r) do for x = math.max(0, a - r), math.min(N - 1, a + r) do if (x - a) ^ 2 + (y - b) ^ 2 <= (r + 0.4) ^ 2 then local c = y * N + x + 1 if set(c, p.id) then n += 1 end end end end return n end
 local function names() local l = {} for id, p in pairs(who) do l[id] = { p.name, p.c, p.c2, p.plr and p.plr.UserId or 0 } end B.all("who", l) end
 local function pos(p) if p.plr then local r = B.body(p.plr) return r and r.Position end return Vector3.new(p.x, 3, p.z) end
-local function speed(p) return (p.plr and 22 + B.level(p.plr, "feet") * 0.7 or 21.5) * (twist.fast or 1) * (os.clock() < p.fast and 1.45 or 1) end
+local function speed(p) return (p.plr and 22 + B.level(p.plr, "feet") * 0.7 or 21.5) * (twist.fast or 1) * (os.clock() < p.fast and 1.45 or 1) * (os.clock() < (p.slow or 0) and 0.55 or 1) end
+local function pace(p, after) -- set the walking speed now, and again when a power-up is over
+	local _, h = B.body(p.plr)
+	if not h then return end
+	h.WalkSpeed = speed(p)
+	task.delay(after + 0.1, function() if h.Parent and who[p.id] == p and not p.dead then h.WalkSpeed = speed(p) end end)
+end
 local function place(p) -- a free corner of paper and a little land to begin with
 	local best, bd
 	for _ = 1, 24 do
@@ -934,15 +942,16 @@ local function place(p) -- a free corner of paper and a little land to begin wit
 		if own[c] ~= 0 then d -= 60 end
 		if not bd or d > bd then best, bd = c, d end
 	end
-	p.line, p.out, p.dead, p.fast, p.safe = {}, false, false, 0, os.clock() + 2.5
+	p.line, p.out, p.dead, p.fast, p.slow, p.safe = {}, false, false, 0, 0, os.clock() + 2.5
 	local at = D.at(best)
 	if p.plr then
 		local r, h = B.body(p.plr)
 		if r then r.CFrame = CFrame.new(at + Vector3.new(0, 4, 0)) r.AssemblyLinearVelocity = Vector3.zero h.WalkSpeed = speed(p) end
 	else p.x, p.z, p.goal, p.plan = at.X, at.Z, nil, nil end
-	disc(p, best, 2 + (p.plr and B.level(p.plr, "home") // 2 or 0))
+	disc(p, best, 2 + (twist.start or 0) + (p.plr and B.level(p.plr, "home") // 2 or 0))
 	p.last = best
 end
+local king = 0 -- who is in front
 local function lose(p, by) -- somebody crossed the line
 	if p.dead or os.clock() < p.safe then return end
 	local t = os.clock()
@@ -953,7 +962,8 @@ local function lose(p, by) -- somebody crossed the line
 	p.tiles = 0
 	local at = pos(p) or Vector3.zero
 	B.all("splat", p.id, at, by and by.id or 0)
-	if by and by.plr then local n = B.earn(by.plr, 15) B.count(by.plr, "cut") B.tell(by.plr, "cut", p.name, n) end
+	if by and by.plr then local crown = p.id == king local n = B.earn(by.plr, 15 * (twist.snip or 1) * (crown and 4 or 1)) B.count(by.plr, "cut") B.tell(by.plr, "cut", p.name, n, crown) end
+	if p.id == king then king = 0 end
 	if p.plr then B.tell(p.plr, "lost", by and by.name or nil) local _, h = B.body(p.plr) if h then h.WalkSpeed = 0 end end
 	task.delay(2.2, function() if who[p.id] == p and state == "play" then place(p) end end)
 end
@@ -985,7 +995,7 @@ local function close(p) -- home again: fill everything the line goes around
 end
 ---------------------------------------------------------------- power-ups lie on the paper
 local powers, powerId = {}, 0
-local function drop() powerId += 1 local kinds = twist.bombs and { "bomb", "bomb", "bomb", "bomb" } or { "bomb", "bomb", "shoes", "star" } local q = { id = powerId, k = kinds[rnd:NextInteger(1, 4)], at = D.at(rnd:NextInteger(1, N * N)) } powers[q.id] = q B.all("power", q.id, q.k, q.at) end
+local function drop() powerId += 1 local kinds = twist.bombs and { "bomb" } or { "bomb", "bomb", "shoes", "star", "roller", "ice" } local q = { id = powerId, k = kinds[rnd:NextInteger(1, #kinds)], at = D.at(rnd:NextInteger(1, N * N)) } powers[q.id] = q B.all("power", q.id, q.k, q.at) end
 local function take(p, q)
 	powers[q.id] = nil
 	B.all("took", q.id, p.id)
@@ -995,9 +1005,25 @@ local function take(p, q)
 		local n = disc(p, c, 4 + (p.plr and B.level(p.plr, "bomb") or 0))
 		B.all("boom", q.at, p.id, 4 + (p.plr and B.level(p.plr, "bomb") or 0))
 		if p.plr then B.count(p.plr, "tiles", n) end
-	elseif q.k == "shoes" then p.fast = os.clock() + 7 * more if p.plr then local _, h = B.body(p.plr) if h then h.WalkSpeed = speed(p) task.delay(7 * more + 0.1, function() if h.Parent and not p.dead then h.WalkSpeed = speed(p) end end) end end
+	elseif q.k == "shoes" then p.fast = os.clock() + 7 * more if p.plr then pace(p, 7 * more) end
+	elseif q.k == "roller" then -- two long stripes that cross where you stand
+		local c, far, n = D.cell(q.at.X, q.at.Z), 13 + (p.plr and B.level(p.plr, "bomb") or 0), 0
+		local x0, z0 = (c - 1) % N, (c - 1) // N
+		for i = -far, far do
+			if x0 + i >= 0 and x0 + i < N and set(z0 * N + x0 + i + 1, p.id) then n += 1 end
+			if z0 + i >= 0 and z0 + i < N and set((z0 + i) * N + x0 + 1, p.id) then n += 1 end
+		end
+		B.all("roll", q.at, p.id, far)
+		if p.plr then B.count(p.plr, "tiles", n) end
+	elseif q.k == "ice" then
+		local t = os.clock()
+		for _, o in pairs(who) do if o ~= p and not o.dead and t > o.safe then
+			o.slow = t + 4 * more
+			if o.plr then pace(o, 4 * more) B.tell(o.plr, "iced", p.name) end
+		end end
+		B.all("ice", q.at)
 	else p.safe = os.clock() + 9 * more end
-	if p.plr then B.count(p.plr, "power") B.tell(p.plr, "have", q.k, (q.k == "star" and 9 or 7) * more) end
+	if p.plr then B.count(p.plr, "power") B.tell(p.plr, "have", q.k, (q.k == "star" and 9 or q.k == "ice" and 4 or 7) * more) end
 end
 ---------------------------------------------------------------- one step of one painter
 local function step(p)
@@ -1082,10 +1108,10 @@ task.spawn(function()
 		if state == "play" then
 			for _, p in pairs(who) do if p.bot then think(p, dt) end step(p) end
 			for _, p in pairs(who) do if p.plr and not p.dead then local r = B.body(p.plr) if r and r.Position.Y < -20 then place(p) end end end
-			if t > pt then pt = t + (twist.bombs and rnd:NextNumber(1, 2.2) or rnd:NextNumber(5, 9)) local n = 0 for _ in pairs(powers) do n += 1 end if n < (twist.bombs and 14 or 6) then drop() end end
+			if t > pt then pt = t + ((twist.bombs or twist.party) and rnd:NextNumber(1, 2.2) or rnd:NextNumber(5, 9)) local n = 0 for _ in pairs(powers) do n += 1 end if n < ((twist.bombs or twist.party) and 14 or 6) then drop() end end
 		end
 		if t > bt then bt = t + 0.1 local l = {} for id, p in pairs(who) do if p.bot and not p.dead then table.insert(l, { id, math.floor(p.x * 10) / 10, math.floor(p.z * 10) / 10 }) end end B.all("bots", l) flush() end
-		if t > st then st = t + 0.6 B.all("score", shares()) local s = {} for id, p in pairs(who) do if t < p.safe and state == "play" then table.insert(s, id) end end B.all("safe", s) end
+		if t > st then st = t + 0.6 local l = shares() king = state == "play" and l[1] and l[1][2] >= D.KING and l[1][1] or 0 B.all("score", l, king) local s = {} for id, p in pairs(who) do if t < p.safe and state == "play" then table.insert(s, id) end end B.all("safe", s) end
 	end
 end)
 task.spawn(function()
@@ -1112,7 +1138,7 @@ task.spawn(function()
 		flush()
 		state = "play" W:SetAttribute("State", "play") W:SetAttribute("Ends", W:GetServerTimeNow() + D.ROUND)
 		B.all("start", k)
-		for _ = 1, twist.bombs and 10 or 3 do drop() end
+		for _ = 1, (twist.bombs or twist.party) and 10 or 3 do drop() end
 		e = os.clock() + D.ROUND
 		while os.clock() < e and next(B.people) do task.wait(0.1) end
 		state = "end" W:SetAttribute("State", "end")
@@ -1135,7 +1161,7 @@ task.spawn(function()
 end)
 if Run:IsStudio() then W:GetAttributeChangedSignal("TestCut"):Connect(function() for _, p in pairs(who) do if p.plr then lose(p, nil) end end end) end -- for testing in Studio only
 B.start(D.CFG)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX000000E4"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX000000E7"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX000000E6"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX000000E5"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Colour Clash: draws the floor, the lines, the painters and the list of who is winning
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX00000012"><Properties><string name="Name">Players</string><float name="RespawnTime">2</float></Properties></Item><Item class="StarterPlayer" referent="RBX00000015"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">60</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000014"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000013"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Colour Clash: draws the floor, the lines, the painters and the list of who is winning
 local Players, RS, Run, TS, UIS = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("TweenService"), game:GetService("UserInputService")
 local Shared = RS:WaitForChild("Shared")
 local D, Kit, UI = require(Shared:WaitForChild("Data")), require(Shared:WaitForChild("Kit")), require(Shared:WaitForChild("UI"))
@@ -1193,28 +1219,35 @@ function UI.on.bots(l)
 	for id, o in pairs(bots) do if not now[id] then o.m:Destroy() bots[id] = nil end end
 end
 ---------------------------------------------------------------- power-ups
-local ART = { bomb = { { "s", 0, 3, 0, 4, 4, 4, "ff5fd0" }, { "c", 0, 5.2, 0, 1, 1, 1, "2b2140" }, { "s", 0.6, 6.2, 0, 0.9, 0.9, 0.9, "ffe45c", 0, 0, 0, "n" } }, shoes = { { "b", 0, 2.6, 0, 2, 1.4, 4.4, "4bd0ff" }, { "b", 0, 3.8, 1.2, 2, 1.8, 2, "4bd0ff" }, { "b", 0, 1.8, 0, 2.2, 0.5, 4.6, "ffffff" }, { "b", 1.4, 4, 1.4, 0.3, 1.6, 2.4, "ffffff", 0.4 }, { "b", -1.4, 4, 1.4, 0.3, 1.6, 2.4, "ffffff", 0.4 } }, star = { { "k", 0, 5, 0, 2.4, 3, 1.2, "ffe45c", 0, 0, 0, "n" }, { "k", 1.9, 3.6, 0, 2.4, 3, 1.2, "ffe45c", 0, 0, -1.26, "n" }, { "k", 1.2, 1.5, 0, 2.4, 3, 1.2, "ffe45c", 0, 0, -2.5, "n" }, { "k", -1.2, 1.5, 0, 2.4, 3, 1.2, "ffe45c", 0, 0, 2.5, "n" }, { "k", -1.9, 3.6, 0, 2.4, 3, 1.2, "ffe45c", 0, 0, 1.26, "n" }, { "s", 0, 3.2, 0, 2.6, 2.6, 1.4, "ffe45c", 0, 0, 0, "n" } } }
+local ART = { bomb = { { "s", 0, 3, 0, 4, 4, 4, "ff5fd0" }, { "c", 0, 5.2, 0, 1, 1, 1, "2b2140" }, { "s", 0.6, 6.2, 0, 0.9, 0.9, 0.9, "ffe45c", 0, 0, 0, "n" } }, shoes = { { "b", 0, 2.6, 0, 2, 1.4, 4.4, "4bd0ff" }, { "b", 0, 3.8, 1.2, 2, 1.8, 2, "4bd0ff" }, { "b", 0, 1.8, 0, 2.2, 0.5, 4.6, "ffffff" }, { "b", 1.4, 4, 1.4, 0.3, 1.6, 2.4, "ffffff", 0.4 }, { "b", -1.4, 4, 1.4, 0.3, 1.6, 2.4, "ffffff", 0.4 } }, star = { { "k", 0, 5, 0, 2.4, 3, 1.2, "ffe45c", 0, 0, 0, "n" }, { "k", 1.9, 3.6, 0, 2.4, 3, 1.2, "ffe45c", 0, 0, -1.26, "n" }, { "k", 1.2, 1.5, 0, 2.4, 3, 1.2, "ffe45c", 0, 0, -2.5, "n" }, { "k", -1.2, 1.5, 0, 2.4, 3, 1.2, "ffe45c", 0, 0, 2.5, "n" }, { "k", -1.9, 3.6, 0, 2.4, 3, 1.2, "ffe45c", 0, 0, 1.26, "n" }, { "s", 0, 3.2, 0, 2.6, 2.6, 1.4, "ffe45c", 0, 0, 0, "n" } },
+	roller = { { "c", 0, 4.4, 0, 2.2, 5, 2.2, "ff8a2f", 0, 0, math.pi / 2 }, { "b", 2.9, 3.4, 0, 0.4, 2.4, 0.4, "c9ccd8", 0, 0, 0, "m" }, { "b", 1.4, 2.3, 0, 3.2, 0.4, 0.4, "c9ccd8", 0, 0, 0, "m" }, { "b", 0, 1.3, 0, 0.9, 2.4, 0.9, "4b6fd6" } },
+	ice = { { "k", 0, 4.9, 0, 3, 2.6, 3, "9fe8ff", 0, 0, 0, "n" }, { "k", 0, 2.3, 0, 3, 2.6, 3, "6fc4f0", math.pi, 0, 0, "n" }, { "s", 1.6, 5.4, 0.8, 0.7, 0.7, 0.7, "ffffff", 0, 0, 0, "n" }, { "s", -1.5, 2, -0.9, 0.6, 0.6, 0.6, "ffffff", 0, 0, 0, "n" } } }
 local powers = {}
 function UI.on.power(id, k, at) if powers[id] then return end local m = Kit.static(ART[k], CFrame.new(), 1.1, folder, false) m.WorldPivot = CFrame.new() powers[id] = { m = m, at = at, k = k } UI.burst(at + Vector3.new(0, 3, 0), 8, { D.POWERS[k].c }, 14, 0.6, 0.7) end
 function UI.on.took(id) local q = powers[id] if q then UI.burst(q.at + Vector3.new(0, 3, 0), 14, { D.POWERS[q.k].c, "ffffff" }, 24, 0.7, 0.8) q.m:Destroy() powers[id] = nil end end
 function UI.on.have(k) local q = D.POWERS[k] UI.big(q.n, q.d, q.c, 1.6) UI.tune({ 1.2, 1.5, 2 }) end
 local shake = 0
 function UI.on.boom(at, id, r) UI.snd("thud", 0.45, 0.8) local q = who[id] if q then UI.burst(at + Vector3.new(0, 2, 0), 34, { q[2], q[3], "ffffff" }, 20 + r * 6, 1.4, 1.1) end local b = body() if b and (b.Position - at).Magnitude < 60 then shake = 0.7 end end
+function UI.on.roll(at, id, far) UI.snd("whoosh", 0.6, 0.7) local q = who[id] if not q then return end for i = -2, 2 do if i ~= 0 then for _, v in ipairs({ Vector3.xAxis, Vector3.zAxis }) do local p = at + v * (i / 2 * far * D.CELL) if math.abs(p.X) < D.HALF and math.abs(p.Z) < D.HALF then UI.burst(p + Vector3.new(0, 2, 0), 8, { q[2], q[3], "ffffff" }, 20, 1, 0.9) end end end end end
+function UI.on.ice(at) UI.snd("ping", 2.4, 0.4) UI.burst(at + Vector3.new(0, 3, 0), 30, { "9fe8ff", "ffffff" }, 46, 1, 1) end
+function UI.on.iced(by) UI.say("❄ " .. by .. " froze you! Slow for a moment", "9fe8ff", 2.4) UI.snd("thud", 1.6, 0.4) end
 function UI.on.filled(id, n) if id ~= mine() and n > 60 then UI.snd("whoosh", 0.7, 0.2) end end
 function UI.on.got(n, c) UI.snd("whoosh", 0.9, 0.4) UI.tune(n > 80 and { 1.2, 1.5, 1.8, 2.2 } or { 1.5, 1.8 }) local r = body() if r then UI.float(r.Position + Vector3.new(0, 4, 0), "+" .. n .. " tiles", "8dff7a") end if n > 80 then UI.big("HUGE! +" .. n .. " TILES", "+" .. c .. " coins", "8dff7a", 1.6) end end
-function UI.on.cut(name, n) UI.big("SNIP!", ("You cut %s's line and took all their land! +%d"):format(name, n), "ffe45c", 2.4) UI.tune({ 1, 1.4, 1.8, 2.2 }) end
+function UI.on.cut(name, n, crown) UI.big(crown and "THE CROWN FALLS!" or "SNIP!", ("You cut %s's line and took all their land! +%d"):format(name, n), "ffe45c", 2.4) UI.tune({ 1, 1.4, 1.8, 2.2 }) end
 function UI.on.lost(by) shake = 1.2 UI.big("SPLAT!", by and by .. " cut your line. Start again!" or "Start again!", "ff6a6a", 2.2) UI.snd("thud", 0.5, 1) end
 function UI.on.saved() UI.big("PHEW!", "Your second chance saved your land", "4bd0ff", 2) UI.tune({ 1.4, 1.8 }) shake = 0.5 end
 function UI.on.splat(id, at, by) local q = who[id] if q then UI.burst(at + Vector3.new(0, 3, 0), 26, { q[2], q[3] }, 34, 1.2, 1) end if id ~= mine() then UI.snd("thud", 0.9, 0.35) if who[by] and by ~= mine() then UI.say(who[by][1] .. " cut " .. (who[id] and who[id][1] or "?"), "ffffff", 1.8) end end end
 function UI.on.start(k) for _, q in pairs(powers) do q.m:Destroy() end powers = {} UI.close() local q = D.ROUNDS[k or 1] UI.big(k == 1 and "PAINT!" or q.n, q.d, k == 1 and "ffffff" or "ffe45c", 3) UI.tune({ 0.8, 0.8, 0.8, 1.6 }) end
 function UI.on.done(pl, pc, c, rec) UI.big(pl == 1 and "YOU WIN!" or "PLACE " .. pl, ("%s%% of the paper   +%s coins%s"):format(tostring(pc), UI.nice(c), rec and "   YOUR BIGGEST EVER!" or ""), pl == 1 and "ffd23f" or "ffffff", 5) UI.tune(pl == 1 and { 1, 1.25, 1.5, 1.75, 2, 2.5 } or { 1.2, 1.5 }) if pl == 1 then local r = body() if r then for i = 0, 3 do task.delay(i * 0.3, UI.burst, r.Position + Vector3.new(0, 6, 0), 20, { "ffd23f", "ff5fa8", "4bb3ff", "8dff7a" }, 34, 0.8, 1.4) end end end end
-function UI.on.score(l)
+local king = 0
+function UI.on.score(l, k)
+	king = k or 0
 	local shown = false
 	for i, r in ipairs(rows) do
 		local q = l[i]
 		if i == 6 and not shown then for k, x in ipairs(l) do if x[1] == mine() then q = x q.k = k end end end -- you are always on the list
 		r.f.Visible = q ~= nil and who[q[1]] ~= nil
-		if r.f.Visible then local w = who[q[1]] r.f.BackgroundColor3 = hex(w[2]):Lerp(Color3.new(0, 0, 0), 0.18) r.n.Text = (q.k or i) .. ". " .. w[1] r.p.Text = ("%.1f%%"):format(q[2] / (N * N) * 100) if q[1] == mine() then shown = true end end
+		if r.f.Visible then local w = who[q[1]] r.f.BackgroundColor3 = hex(w[2]):Lerp(Color3.new(0, 0, 0), 0.18) r.n.Text = (q[1] == king and "👑 " or (q.k or i) .. ". ") .. w[1] r.p.Text = ("%.1f%%"):format(q[2] / (N * N) * 100) if q[1] == mine() then shown = true end end
 	end
 	for _, q in ipairs(l) do if q[1] == mine() then pcL.Text = ("%.1f%% is yours"):format(q[2] / (N * N) * 100) end end
 end
@@ -1237,6 +1270,8 @@ Run:BindToRenderStep("Above", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	cam.FieldOfView = 62
 end)
 local stars = {}
+local crown = Kit.static({ { "c", 0, 0, 0, 2.6, 0.9, 2.6, "ffc21f", 0, 0, 0, "m" }, { "k", 0.95, 1, 0, 0.8, 1.2, 0.8, "ffd23f" }, { "k", -0.95, 1, 0, 0.8, 1.2, 0.8, "ffd23f" }, { "k", 0, 1, 0.95, 0.8, 1.2, 0.8, "ffd23f" }, { "k", 0, 1, -0.95, 0.8, 1.2, 0.8, "ffd23f" }, { "s", 0, 0.2, 1.3, 0.6, 0.6, 0.4, "ff3b5c" } }, CFrame.new(), 1.3, nil, false) -- for whoever is in front
+crown.WorldPivot = CFrame.new()
 Run.RenderStepped:Connect(function(dt)
 	local t = os.clock()
 	for p, t0 in pairs(pop) do
@@ -1251,13 +1286,17 @@ Run.RenderStepped:Connect(function(dt)
 		o.m:PivotTo(CFrame.new(o.at + Vector3.new(0, math.abs(math.sin(t * 13 + id)) * 0.5, 0)) * CFrame.Angles(0, o.a, math.sin(t * 13 + id) * 0.08))
 	end
 	for _, q in pairs(powers) do q.m:PivotTo(CFrame.new(q.at + Vector3.new(0, 0.8 + math.sin(t * 3) * 0.5, 0)) * CFrame.Angles(0, t * 2, 0)) end
-	-- a bubble round painters who can't be cut
+	-- a bubble round painters who can't be cut, and the crown
+	local head
 	for id in pairs(who) do
 		local at = bots[id] and bots[id].at + Vector3.new(0, 3, 0)
 		if not at then for _, plr in ipairs(Players:GetPlayers()) do if plr:GetAttribute("Me") == id then local r = body(plr) at = r and r.Position end end end
+		if id == king then head = at end
 		local s = stars[id]
 		if safe[id] and at then if not s then s = new("Part", folder, { Shape = Enum.PartType.Ball, Anchored = true, CanCollide = false, CanQuery = false, CastShadow = false, Material = Enum.Material.ForceField, Color = hex("ffe45c"), Size = Vector3.one * 9 }) stars[id] = s end s.CFrame = CFrame.new(at) elseif s then s:Destroy() stars[id] = nil end
 	end
+	crown.Parent = head and folder or nil
+	if head then crown:PivotTo(CFrame.new(head + Vector3.new(0, 7 + math.sin(t * 3) * 0.4, 0)) * CFrame.Angles(0, t * 1.5, 0)) end
 	local st, left = A("State", "break"), math.max(0, math.ceil(A("Ends", 0) - W:GetServerTimeNow()))
 	timeL.Text = st == "play" and ("%d:%02d left"):format(left // 60, left % 60) or st == "break" and ("Next painting in %d"):format(left) or "Time's up!"
 	timeL.TextColor3 = st == "play" and left <= 15 and UI.RED or UI.WHITE

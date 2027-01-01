@@ -77,3 +77,8 @@ Added later the same day, on Roblox as private games (making them public was ref
 - Two new pets (Panda, Unicorn), code HAPPY2027, and one question about favourites after eight minutes, once in a lifetime
 - Saves: only new fields (`wk`, `wq`, `from`, `fav`), old saves load as before
 - `node ../tools/sim/shared_test.mjs cake,hole` checks all of this, with an old save too. Teleports, invites and the favourite window can only be seen in the real Roblox app, not in Studio
+
+## 1 January 2027, evening: Wall Panic! and Colour Clash upgrade (branch `roblox-wall-and-clash`, NOT published until it is merged to main)
+- **Wall Panic!**: two new poses (HERO from wall 8, SPLITS from wall 10, keys 7 and 8), three new walls (`fast` express wall, `one` hole for everybody, `dark` lights out), every fifth wall is gold and pays 3x, perfect poses in a row pay 25% more each time (up to double), five studios that change after every game (`D.STAGES`). What is special about a wall is now shown in the pose box, so words no longer lie on top of each other on phones
+- **Colour Clash**: two new power-ups (`roller` paints a long cross, `ice` slows everybody else down), three new rounds (Snip Hunt, Power Party, Land Barons), a crown on the leader (cutting that line pays 4x), three new sheets of paper
+- One new look each, at the end of the list, so old saves keep what they bought
