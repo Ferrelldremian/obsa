@@ -1247,6 +1247,7 @@ const Phone = (() => {
   };
   const gIcon = id => `<svg viewBox="0 0 24 24">${GI[id] || ""}</svg>`;
   const CARDS = [
+    { id: "fox", name: "Said the Fox", c: "#4a1d13", d: "Lay a card face down and say which animal it is. Everybody gets the same cards, so only the better liar wins", at: "2027-01-01", k: "bluff liar lie skill coup animals owl hedgehog badger party bots 3-6 players strategy" },
     { id: "faces", name: "Good Face Bad Face", c: "#e6a700", d: "Pass the stack or turn one over" },
     { id: "trio", name: "Trio", c: "#d8385e", d: "Find three matching numbers" },
     { id: "skull", name: "Skull", c: "#74265f", d: "Bid on roses, bluff the skull" },
@@ -1405,9 +1406,9 @@ const Phone = (() => {
   const recent = n => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-recent") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (n) { l = [n, ...l.filter(x => x !== n)].slice(0, 8); try { localStorage.setItem("drex-recent", JSON.stringify(l)); } catch (e) {} } return l; };
   // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
   const SHELVES = [
-    ["Best of DREX", "radar tabledrums tablemoles twomonster lie signal maghunt safe knock wordthief nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
+    ["Best of DREX", "fox radar tabledrums tablemoles twomonster lie signal maghunt safe knock wordthief nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
     ["Made for your number", "discduel triangle partners pentagon threegoals eightup nines", ""],
-    ["Party", "panic letgo spill brain oddword doodle", ""],
+    ["Party", "fox panic letgo spill brain oddword doodle", ""],
     ["Together", "twomonster lie signal poker mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
     ["Cars", "klu toytitan seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
     ["Adventure", "wordthief nightbus knock oneshot hates echo undo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
@@ -1620,7 +1621,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 216;
+  const APP_V = 217;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
