@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Blackpine</title>
+<meta name="description" content="An open-world role-playing game for your phone. Drive, fight, learn, craft and work your way up in Blackpine county.">
+<link rel="stylesheet" href="blackpine/style.css">
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+</head><body>
+<canvas id="c"></canvas><canvas id="over"></canvas><div id="red"></div>
+<div id="hud" hidden>
+  <div id="stick"><i></i></div>
+  <button id="who" aria-label="Open your bag"><span id="lv"></span><span id="bars"><b id="hp"><i></i><em></em></b><b id="st"><i></i></b><b id="xp"><i></i></b></span></button>
+  <div id="buffs"></div>
+  <div id="ltop"><button id="goal" hidden></button><div id="say" hidden></div></div>
+  <div id="tr"><canvas id="mini" width="200" height="200" role="button" aria-label="Open the map"></canvas><div id="stars" hidden></div><div id="cash"></div></div>
+  <div id="menuB"></div>
+  <div id="feed"></div><div id="banner" hidden></div>
+  <button id="use" hidden></button><div id="hold" hidden><i></i></div>
+  <div id="pad"><button id="fire" aria-label="Shoot"></button><button id="hit" aria-label="Hit"></button><button id="roll" aria-label="Roll"></button><button id="gunB" aria-label="Change gun"></button><button id="quick" aria-label="Use item"></button><button class="ab" data-i="0" aria-label="Ability 1"></button><button class="ab" data-i="1" aria-label="Ability 2"></button><button class="ab" data-i="2" aria-label="Ability 3"></button></div>
+  <div id="dash" hidden><b></b><small>km/h</small><span><i></i></span></div>
+</div>
+<div id="page" hidden></div><div id="sheet" hidden></div><div id="game" hidden></div><div id="title"><div id="load"><p class="plate">BLACKPINE</p><p id="loadT">Building the county</p></div></div><div id="fade"></div>
+<script>addEventListener("error", e => { const t = document.getElementById("loadT"); if (t) t.textContent = /WebGL/i.test(e.message || "") ? "Blackpine needs 3D graphics, and they're switched off in this browser." : "Blackpine couldn't start. Close it and open it again."; }, true);</script>
+<script src="score.js"></script><script type="module" src="blackpine/main.js"></script></body></html>
