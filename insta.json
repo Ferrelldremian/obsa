@@ -1,5 +1,5 @@
 {
- "at": 1798728748127,
+ "at": 1798778262831,
  "accounts": [
   {
    "name": "vaultbreakersroblox",
@@ -298,7 +298,7 @@
      "hook": "would you jump",
      "reel": true,
      "at": 1798173539000,
-     "views": 1591,
+     "views": 1590,
      "likes": 9,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhW7_gZg672/"
@@ -469,8 +469,8 @@
      "hook": "our wizard only knows one spell",
      "reel": true,
      "at": 1798690356000,
-     "views": 175,
-     "likes": 1,
+     "views": 182,
+     "likes": 2,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhmVxalh_pz/"
     },
@@ -478,8 +478,8 @@
      "hook": "6 bosses, who beats you",
      "reel": true,
      "at": 1798724454000,
-     "views": 90,
-     "likes": 0,
+     "views": 113,
+     "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhnWz9KpA9F/"
     },
@@ -487,13 +487,22 @@
      "hook": "which mode would you win",
      "reel": true,
      "at": 1798702836000,
-     "views": 114,
-     "likes": 2,
+     "views": 117,
+     "likes": 3,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhmtl08pDP8/"
+    },
+    {
+     "hook": "will it make it, yes or no",
+     "reel": true,
+     "at": 1798776758000,
+     "views": 0,
+     "likes": 0,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/Dho6ke6ShYw/"
     }
    ],
-   "media": 54,
+   "media": 55,
    "daily": [
     {
      "d": "2026-11-26",
@@ -669,6 +678,11 @@
      "d": "2026-12-30",
      "v": 434,
      "l": 7
+    },
+    {
+     "d": "2026-12-31",
+     "v": 237,
+     "l": 5
     }
    ]
   },
@@ -717,7 +731,7 @@
      "hook": "inches away",
      "reel": true,
      "at": 1797759882000,
-     "views": 1170,
+     "views": 1168,
      "likes": 5,
      "comments": 2,
      "url": "https://www.instagram.com/reel/DhKnCq-P3Ni/"
@@ -1014,7 +1028,7 @@
      "hook": "evo or supra",
      "reel": true,
      "at": 1798451081000,
-     "views": 162,
+     "views": 163,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhfNY_7h7b1/"
@@ -1032,7 +1046,7 @@
      "hook": "how did that fit",
      "reel": true,
      "at": 1798519609000,
-     "views": 1760,
+     "views": 1763,
      "likes": 4,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhhQGYesgr5/"
@@ -1050,7 +1064,7 @@
      "hook": "290 through traffic",
      "reel": true,
      "at": 1798537654000,
-     "views": 1615,
+     "views": 1617,
      "likes": 2,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhhyhtQBYwB/"
@@ -1068,8 +1082,8 @@
      "hook": "black m4, zero patience",
      "reel": true,
      "at": 1798606000000,
-     "views": 1574,
-     "likes": 3,
+     "views": 1578,
+     "likes": 4,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhj0394u8w3/"
     },
@@ -1077,7 +1091,7 @@
      "hook": "tunnel run from inside",
      "reel": true,
      "at": 1798623980000,
-     "views": 155,
+     "views": 165,
      "likes": 0,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhkXK7SoScF/"
@@ -1086,7 +1100,7 @@
      "hook": "count the cars I pass",
      "reel": true,
      "at": 1798681485000,
-     "views": 1380,
+     "views": 1443,
      "likes": 5,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhmE2lrttZy/"
@@ -1095,8 +1109,8 @@
      "hook": "one wrong move ends the run",
      "reel": true,
      "at": 1798710420000,
-     "views": 2443,
-     "likes": 3,
+     "views": 2625,
+     "likes": 4,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhm8DbWvVts/"
     },
@@ -1104,13 +1118,22 @@
      "hook": "tokyo at night feels like this",
      "reel": true,
      "at": 1798692373000,
-     "views": 1787,
+     "views": 1792,
      "likes": 5,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhmZo1WNm1o/"
+    },
+    {
+     "hook": "r34 in heavy traffic",
+     "reel": true,
+     "at": 1798767987000,
+     "views": 144,
+     "likes": 0,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/Dhop13NN_zq/"
     }
    ],
-   "media": 53,
+   "media": 54,
    "daily": [
     {
      "d": "2026-11-26",
@@ -1284,7 +1307,12 @@
     },
     {
      "d": "2026-12-30",
-     "v": 2834,
+     "v": 2835,
+     "l": 8
+    },
+    {
+     "d": "2026-12-31",
+     "v": 2926,
      "l": 8
     }
    ]

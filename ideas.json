@@ -1,14 +1,6 @@
 {
- "at": 1798691849822,
+ "at": 1798778262831,
  "ideas": [
-  {
-   "id": "dig-race",
-   "game": "Dig to the Vault",
-   "title": "Depth Race",
-   "say": "Every 20 minutes, a race to 100 metres. Everyone starts level with the same pickaxe, and you can see who's winning as you dig.",
-   "job": "Add an opt-in Depth Race to Dig to the Vault every 20 minutes: a separate small shaft for each racer, the same basic pickaxe for all, live progress bars for every racer, and prizes for the top three. It must work with one player racing against ghost times. Saved gear and depth must not change",
-   "kind": "game"
-  },
   {
    "id": "bt-steal",
    "game": "Battles",
@@ -95,6 +87,14 @@
    "title": "Supply drop",
    "say": "Halfway through a match, a glowing crate floats down on a parachute. Everyone sees where it lands, and whoever holds on to it for three seconds gets a super weapon.",
    "job": "Add a supply drop to Battles: once per match, about halfway through, announce it in the battle feed and float a crate down on a parachute to a safe open spot of the current arena, with a light beam everyone can see. A player who stands next to it for 3 seconds without taking damage opens it, and gets a charged version of their current weapon for 20 seconds (faster shots, more damage and a glow), then goes back to normal. Use it in Free For All, Team Deathmatch, King of the Hill, Juggernaut and the three bot modes, but not in Gun Game, Infection or Traitor. Computer fighters can't open it, it must work with one player, and it is removed when the match ends",
+   "kind": "game"
+  },
+  {
+   "id": "vb-revenant",
+   "game": "Vaultbreakers",
+   "title": "Fight your own skeleton",
+   "say": "When you die in a raid, your skeleton rises in the next vault, wearing the gear you lost. Beat it, and you get one of your items back.",
+   "job": "Add revenants to Vaultbreakers extraction raids: when a player dies in a normal raid (the part of die() after the story branch), save their name, class and a clean copy of the best item they had equipped in their profile, keeping only the latest death. In their next normal raid, spawn one skeleton elite with their name over its head, carrying that weapon or wearing that armour, in a room away from the spawn and the portals. Announce it in the feed when its owner comes close. If the owner beats it, they get that one item back; if someone else does, it drops gold instead. Remove the saved copy before the item is handed out, so nothing can be duplicated, and clear it when that raid ends. Scale its health to the dungeon, keep the normal body loot working as now, leave The Descent, the trials and hunters alone, and add it to the guide",
    "kind": "game"
   }
  ]
