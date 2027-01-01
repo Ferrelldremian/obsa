@@ -5,7 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); CODE = os.path.join(HERE, "..
 class Stop(Exception): pass
 class W: pass          # the pretend world
 def world():
-    w = W(); w.us = 0; w.end = 60_000_000; w.pins = {}; w.out = []; w.screens = []; w.ir = None; w.sent = []; w.dist = lambda t: 50; w.pots = {}; w.tag = b"\x04\xa2\x19\x7f"; w.typed = []; w.spi = []; w.net = True; w.pixels = []; w.press = []; w.radio = None; w.nets = None; w.adverts = []; w.ask = []; w.replies = []; w.gyro = lambda i: (0, 0, 0); w.mpu = lambda t: ((0, 0, 0), (0, 0, 0)); w.light = None; w.typing = []; w.strips = []; w.beam = False; w.block = lambda t: False; return w
+    w = W(); w.us = 0; w.end = 60_000_000; w.pins = {}; w.out = []; w.screens = []; w.ir = None; w.sent = []; w.dist = lambda t: 50; w.pots = {}; w.tag = b"\x04\xa2\x19\x7f"; w.typed = []; w.spi = []; w.net = True; w.pixels = []; w.press = []; w.radio = None; w.nets = None; w.adverts = []; w.ask = []; w.replies = []; w.gyro = lambda i: (0, 0, 0); w.mpu = lambda t: ((0, 0, 0), (0, 0, 0)); w.light = None; w.typing = []; w.strips = []; w.beam = False; w.block = lambda t: False; w.cam = None; w.rtc = None; w.uv = None; w.colours = []; w.knock = []; w.sky = None; w.iss = None; w.told = []; return w
 w = world()
 def tick(us):
     w.us += us
@@ -42,14 +42,22 @@ def fakes():
     class ADC:
         ATTN_11DB = 3
         def __init__(s, pin, atten=0): s.n = pin.n
+        def read_uv(s): tick(20); return w.uv(s.n)
         def read_u16(s):
             tick(20)
             if w.light: return w.light(w.us)
             return int(w.pots.get(s.n, 32768) + random.randint(-200, 200))
     class I2C:                                             # with a pretend PN532 at 0x24
         def __init__(s, *a, **k): s.q = []; s.asleep = True
-        def writeto_mem(s, addr, reg, b): assert addr == 0x68 and isinstance(b, bytes) and len(b) == 1; w.regs = getattr(w, "regs", {}); w.regs[reg] = b[0]
+        def writeto_mem(s, addr, reg, b):
+            if w.cam and addr != 0x69: raise OSError(19)
+            if w.rtc: assert addr == 0x68; w.rtc[reg:reg + len(b)] = b; return
+            if not w.cam: s.mpu_set(addr, reg, b)
+        def mpu_set(s, addr, reg, b): assert addr == 0x68 and isinstance(b, bytes) and len(b) == 1; w.regs = getattr(w, "regs", {}); w.regs[reg] = b[0]
         def readfrom_mem(s, addr, reg, n):
+            if w.cam:                                      # a pretend AMG8833: 64 dots, 12 bits, a quarter of a degree each
+                assert (addr, reg, n) == (0x69, 0x80, 128); tick(3000); return b"".join((round(v * 4) & 4095).to_bytes(2, "little") for v in w.cam(w.us))
+            if w.rtc: assert addr == 0x68; tick(200); return bytes(w.rtc[reg:reg + n])
             assert addr == 0x68 and w.regs[0x6B] == 0; tick(200); acc, gyro = w.mpu(w.us)
             raw = [int(a * {0: 16384, 0x18: 2048}[w.regs.get(0x1C, 0)]) for a in acc] + [0] + [int(g * {0: 131, 0x18: 16.4}[w.regs.get(0x1B, 0)]) for g in gyro]
             return b"".join((max(-32768, min(32767, v)) & 65535).to_bytes(2, "big") for v in raw)[reg - 0x3B:][:n]
@@ -80,7 +88,7 @@ def fakes():
             if random.random() < .02: raise ValueError
             return w.leaf(w.us, s.n)
     m.TouchPad = TouchPad; m.Pin, m.PWM, m.ADC, m.I2C, m.SPI, m.time_pulse_us = Pin, PWM, ADC, I2C, SPI, pulse
-    t = types.ModuleType("time"); t.sleep = lambda s: tick(int(s * 1e6)); t.sleep_ms = lambda s: tick(s * 1000); t.sleep_us = lambda s: tick(s); t.time = lambda: 830_000_000 + w.us // 1_000_000; t.localtime = T.gmtime
+    t = types.ModuleType("time"); t.sleep = lambda s: tick(int(s * 1e6)); t.sleep_ms = lambda s: tick(s * 1000); t.sleep_us = lambda s: tick(s); t.time = lambda: 830_000_000 + w.us // 1_000_000; t.localtime = T.gmtime; t.gmtime = lambda *a: tuple(T.gmtime(*([a[0] + 946_684_800] if a else [946_684_800 + w.rtcnow])))[:8]; t.mktime = lambda v: __import__("calendar").timegm(tuple(v[:6]) + (0, 0)) - 946_684_800
     def tms(): tick(3); return w.us // 1000
     t.ticks_ms = tms; t.ticks_diff = lambda a, b: a - b
     def tus(): tick(2); return w.us
@@ -108,6 +116,7 @@ def fakes():
         def active(s, v): pass
         def isconnected(s): return s.c
         def connect(s, a, b): s.c = w.net
+        def ifconfig(s): return ("192.168.1.50",)
         def status(s, q): assert q == "rssi" and s.c; return w.rssi(w.us)
         def config(s, **k): assert len(k["key"]) >= 8 and k["security"] == 3
         def scan(s):
@@ -123,16 +132,18 @@ def fakes():
     np = types.ModuleType("neopixel")
     class NeoPixel(list):
         def __init__(s, pin, k): super().__init__([(0, 0, 0)] * k)
-        def write(s): w.pixels.append((w.us, sum(1 for x in s if any(x)))); w.strips.append((w.us, [any(x) for x in s]))
+        def write(s): w.pixels.append((w.us, sum(1 for x in s if any(x)))); w.strips.append((w.us, [any(x) for x in s])); w.colours.append((w.us, [tuple(x) for x in s]))
     np.NeoPixel = NeoPixel
     r = types.ModuleType("requests")
     class R:
         def __init__(s): w.visits += 7
         def json(s): return {"data": [{"visits": w.visits, "playing": 3}]}
         def close(s): pass
-    def get(u):
-        assert "universeIds=" in u
+    def get(u, headers=None):
         if not w.net: raise OSError(1)
+        if "adsb.lol" in u: w.told.append((w.us, u)); tick(900_000); return w.sky(u)
+        if "wheretheiss" in u: tick(600_000); return types.SimpleNamespace(json=lambda: w.iss(w.us), close=lambda: None)
+        assert "universeIds=" in u
         return R()
     r.get = get; w.visits = 1000
     b = types.ModuleType("board")
@@ -160,13 +171,15 @@ def fakes():
         def decrypt(s, d): return s.c.decryptor().update(d)
     cr.aes = aes; so = types.ModuleType("socket"); so.SOL_SOCKET = so.SO_REUSEADDR = 1
     class Sock:
-        def __init__(s, q=None): s.q = q
+        def __init__(s, q=None): s.q = q; s.to = .05; s.port = 0
         def setsockopt(s, *a): pass
-        def bind(s, a): pass
+        def bind(s, a): s.port = a[1]
         def listen(s, n): pass
-        def settimeout(s, t): pass
+        def settimeout(s, t): s.to = t
         def accept(s):
-            tick(50_000)
+            if w.knock: k = w.knock.pop(0); assert k[1] == s.port; return Sock(list(k[3])), (k[2], 4000)
+            tick(int(s.to * 1e6))
+            if w.ask and callable(w.ask): q = w.ask(w.us); w.askd = q; return Sock([q]), None
             if w.ask: return Sock(list(w.ask.pop(0))), None
             raise OSError(110)
         def recv(s, n): return s.q.pop(0) if s.q else b""
@@ -194,8 +207,10 @@ def fakes():
         if not w.net: raise OSError(110)
     nt.settime = settime; se = types.ModuleType("select"); se.POLLIN = 1
     class Poll:
-        def register(s, f, k): pass
-        def poll(s, ms): return [1] if w.typing and w.typing[0][0] <= w.us else []
+        def register(s, f, k): s.f = getattr(s, "f", []) + [f]
+        def poll(s, ms):
+            if isinstance(s.f[0], Sock): w.knock and w.knock[0][0] <= w.us or tick(ms * 1000); return [(f, 1) for f in s.f if w.knock and w.knock[0][0] <= w.us and f.port == w.knock[0][1]]
+            return [1] if w.typing and w.typing[0][0] <= w.us else []
     se.poll = Poll; sy = types.ModuleType("sys"); sy.__dict__.update(sys.__dict__); sy.stdin = types.SimpleNamespace(readline=lambda: w.typing.pop(0)[1] + "\n"); mods.update({"ntptime": nt, "select": se, "sys": sy})
     mods.update({"bluetooth": bt, "cryptolib": cr, "socket": so, "digitalio": dio, "busio": bio, "adafruit_mpu6050": mpu})
     class KC: CONTROL, ALT, C, V, Z, S, F, TAB = "ctrl alt c v z s f tab".split()
@@ -317,4 +332,96 @@ def ground(w):
         return ((random.gauss(0, 2) + a) / 1000, random.gauss(0, 2) / 1000, 1 + random.gauss(0, 3) / 1000), (0, 0, 0)
     w.mpu = mpu
 r = run("quake", ground); bp = [t for t, k, p, v in r.out if k == "duty" and v]; shk = [t for t, l, _ in r.screens if l[0] == "SHAKING"]; check("earthquake: catches 12 s of shaking, beeps after 3 s, not for a slammed door", shk and 40e6 < shk[0] < 41.5e6 and bp and 43e6 < min(bp) < 45e6 and max(bp) < 56e6 and r.screens[-1][1][1] in "12", (r.screens[-1][1], [t // 1000000 for t in shk[:1] + bp[:1] + bp[-1:]]))
+import math
+def warm(w): w.cam = lambda t: [-3 if i == 63 else 36 if i == int(t / 1e6) % 50 else 24 for i in range(64)]; w.press = [(17, 6_000_000, 7_000_000)]; w.end = 9_000_000
+r = run("heat", warm); ok = [max(range(64), key=lambda i: sum(c[i])) == int((t - 90_000) / 1e6) % 50 or max(range(64), key=lambda i: sum(c[i])) == int(t / 1e6) % 50 for t, c in r.colours[20:]]; still = [t for t, _ in r.colours if 6.2e6 < t < 7e6]
+check("heat vision: the hottest dot is the brightest, cold below zero is blue, hold stands still", all(ok) and len(ok) > 40 and not still and r.colours[-1][1][63] == (0, 0, 3) and max(max(x) for _, c in r.colours for x in c) <= 24, (sum(ok), len(ok), len(still), r.colours[-1][1][63]))
+class Sky:                                                 # answers like api.adsb.lol does, in bites
+    status_code = 200
+    def __init__(s, l): s.b = io.BytesIO(json.dumps({"ac": l, "msg": "No error", "total": len(l)}, separators=(",", ":")).encode()); s.raw = s
+    def read(s, n): return s.b.read(n)
+    def close(s): pass
+def plane(f, dst, way, alt, gs=450, tr=90): return {"hex": "75%04x" % (len(f) * 7), "type": "adsb_icao", "flight": f.ljust(8), "r": "9M-XXX", "alt_baro": alt, "gs": gs, "track": tr, "track_rate": 0.0, "lat": 3.1, "lon": 101.6, "nav_modes": ["autopilot", "vnav"], "mlat": [], "seen": .1, "rssi": -20.1, "dst": dst, "dir": way}
+def sky(w): w.sky = lambda u: Sky([plane("MAS123", 20, 270, 30000), plane("ONGRND", 1, 0, "ground"), plane("AXM7", 10, 45, 5000, 0)] + [plane("FAR%d" % i, 30 + i, i * 8, 36000) for i in range(40)]) if w.us < 20e6 else Sky([]); w.press = [(26, 40_000_000, 40_100_000)]; w.end = 2_400_000_000
+r = run("planes", sky); a = [l for t, l, _ in r.screens if 2e6 < t < 20e6]; asks = [t for t, _ in r.told]; check("plane radar: nearest first, ignores planes on the ground, few questions later", a[0] == ["AXM7", "18 km", "NE", "1524 m", "50km"] and not seen(r, "ONGRND") and seen(r, "no one") and seen(r, "100km") and "/27" in r.told[0][1] and len([t for t in asks if t < 800e6]) < 32 and len([t for t in asks if t > 1100e6]) <= 5, (a[0], len(asks)))
+def fly(w): w.sky = lambda u: Sky([plane("MAS123", 10, 270, 30000, 486, 90)]); w.end = 29_000_000
+r = run("planes", fly); a = [(t, l) for t, l, _ in r.screens]; check("plane radar: flies on between two answers", a[5][1][1] == "18 km" and abs(int(a[-1][1][1].split()[0]) - (18.52 - 900 / 3600 * (a[-1][0] - a[0][0]) / 1e6)) < 1.1, (a[5], a[-1]))
+def over(w): w.sky = lambda u: Sky([plane("MAS123", 2, 270, 30000, 0)]); w.end = 25_000_000
+r = run("planes", over); check("plane radar: beeps once for a close one", sum(1 for _, k, _, v in r.out if k == "duty" and v) == 1)
+def nosky(w): w.net = False; w.end = 90_000_000
+r = run("planes", nosky); check("plane radar survives without Wi-Fi", seen(r, "no net"))
+def iss(la, lo, h=420, e=14_000_000):
+    def f(w): w.iss = lambda t: {"latitude": la, "longitude": lo, "altitude": h, "visibility": "daylight"}; w.end = e
+    return f
+def arrow(r): return [[v for _, k, p, v in r.out if k == "ns" and p == n][-1] / 10_000 - 60 for n in (18, 19)]
+def height(deg): g = math.radians(deg); return math.degrees(math.atan2(math.cos(g) - 6371 / 6791, math.sin(g)))      # the same thing worked out another way
+r = run("station", iss(3.15, 101.70)); check("station pointer: right above is straight up", abs(arrow(r)[1] - 90) < 3 and seen(r, "ABOVE YOU") and seen(r, "420 km away"), (arrow(r), r.screens[-1]))
+r = run("station", iss(13.15, 101.70, e=40_000_000)); check("station pointer: 10 degrees north", abs(arrow(r)[1] - height(10)) < .2 and min(arrow(r)[0], 180 - arrow(r)[0]) < .5 and seen(r, "N, 15 up"), (arrow(r), height(10), r.screens[-1]))
+r = run("station", iss(3.15, 91.70, e=40_000_000)); q = arrow(r); check("station pointer: west, so it leans over backwards", abs(q[0] - 90) < 1 and abs(q[1] - (180 - height(10))) < .3 and seen(r, "W, 15 up"), (q, r.screens[-1]))
+r = run("station", iss(-40, -70, e=40_000_000)); check("station pointer: lies flat when it's under the ground", min(arrow(r)[1], 180 - arrow(r)[1]) < .1 and seen(r, "under the ground") and seen(r, "over 40S 70W") and not any(k == "duty" and v for _, k, _, v in r.out), arrow(r))
+def knock(w): w.knock = [(3_000_000, 23, "192.168.1.77", [b"admin,x\r\n"]), (4_000_000, 80, "192.168.1.77", [b"GET / HTTP/1.0"]), (5_000_000, 21, "192.168.1.77", []), (60_000_000, 23, "192.168.1.9", [b"\xff\xfb\x1f"])]; w.press = [(26, 61_000_000, 61_200_000)]; w.end = 80_000_000; w.trapfile = None
+class Keep(Exception): pass
+def trap(w): knock(w); w.keep = os.getcwd()
+r = run("trap", trap); f = open(os.path.join(r.keep, "trap.csv")).read().splitlines(); first = next(l for t, l, _ in r.screens if l[0].startswith("KNOCKS")); loud = [t for t, k, _, v in r.out if k == "duty" and v]
+check("trap: sees a knock, then a scan, writes it down, can be quiet", first == ["KNOCKS: 1", "192.168.1.77", "door: login", "admin.x.."] and seen(r, "SCANS ALL DOORS") and r.screens[-1][1][2] == "door: login" and len(f) == 4 and f[0].endswith("192.168.1.77,23,admin.x..") and f[2].endswith(",21,") and min(loud) < 3.3e6 and max(loud) < 61.3e6 and any(b"401" in x for x in r.replies), (first, f, r.screens[-1][1]))
+def steps(at): 
+    def f(w): w.rtcnow = at - 946_684_800; w.rtc = bytearray(16); w.rtc[15] = 128; w.end = 3_000_000
+    return f
+for at, want in ((1111111109, "081 804"), (1234567890, "005 924"), (2000000000, "279 037")):      # the numbers in the official test list, RFC 6238
+    r = run("twostep", steps(at)); check("two-step key: official number for " + str(at), r.screens[-1][1][:2] == ["Test", want] and r.rtc[15] == 0, r.screens[-1])
+def kept(w): steps(1234567890)(w); w.rtc[:7] = bytes([0x30, 0x31, 0x23, 5, 0x13, 0x02, 0x09]); w.rtc[15] = 0; w.net = False; w.press = [(26, 2_000_000, 2_200_000)]; w.end = 70_000_000
+r = run("twostep", kept); check("two-step key: works offline, next key, hides itself after a minute", seen(r, "005 924") and seen(r, "Second") and not seen(r, "Setting") and r.screens[-1][1] == [], r.screens[-1])
+def stand(kick, lean0=1.5, g=.09, tau=.07, trim=0.0, top=.75):                             # a robot made of numbers: a stick on wheels, with slow motors that hum below 22 %
+    def f(w):
+        w.a, w.da, w.v, w.at, w.tr, w.x = math.radians(lean0), 0.0, 0.0, 0, [], 0.0; w.press = [(27, 1_000_000, 1_200_000)]; w.end = 40_000_000
+        def go(t):
+            while w.at < t:
+                dt = .001; w.at += 1000; w.let = getattr(w, 'let', 0) or (w.at + 300_000 if any(p == 2 and v for _, k, p, v in w.out[:50] if k == 'pin') else 0); held = not w.let or w.at < w.let; d = getattr(w, "duty", {}); p = (d.get(25, 0) - d.get(26, 0)) / 65535
+                want = 0 if abs(p) < .2 else math.copysign((abs(p) - .2) / .8 * top, p); acc = (want - w.v) / tau; w.v += acc * dt; w.x += w.v * dt
+                if held: w.a, w.da = math.radians(lean0), 0.0
+                else:
+                    w.da += (9.81 / g * math.sin(w.a + math.radians(trim)) - acc / g * math.cos(w.a)) * .75 * dt; w.a += w.da * dt
+                    if kick and abs(w.at - 10e6) < 600: w.da += kick
+                    if abs(w.a) > 1.3: w.a = math.copysign(1.3, w.a); w.da = 0
+                if w.at % 50_000 == 0: w.tr.append((w.at, math.degrees(w.a), w.x))
+        def mpu(t): go(t); return ((-math.sin(w.a) + random.gauss(0, .03), 0, math.cos(w.a) + random.gauss(0, .03)), (0, math.degrees(w.da) + 2.5 + random.gauss(0, .3), 0))
+        w.mpu = mpu
+    return f
+random.seed(1); worst = lambda r, a=3.5e6: max(abs(x[1]) for x in r.tr if x[0] > a)
+r = run("balance", stand(0)); check("balance robot stays up for 38 seconds", worst(r) < 8, (worst(r), r.tr[-1]))
+r = run("balance", stand(.7)); check("balance robot: a push doesn't throw it over", worst(r) < 25 and worst(r, 14e6) < 8, (worst(r), worst(r, 14e6), r.tr[-1]))
+r = run("balance", stand(0, trim=1.5)); check("balance robot: stands with its weight a bit off the middle", worst(r) < 12, (worst(r), r.tr[-1]))
+r = run("balance", stand(6)); check("balance robot: switches off when it fell", worst(r) > 70 and r.duty[25] == r.duty[26] == r.duty[32] == r.duty[33] == 0, (worst(r), r.duty))
+def phone(seq):
+    def f(w):
+        def ask(t):
+            m = next((m for a, b, m in seq if a <= t < b), None)
+            if m is None or t - getattr(w, "lastq", 0) < 350_000: raise OSError(110)
+            w.lastq = t; return b"GET /%s HTTP/1.1\r\n\r\n" % m.encode()
+        w.ask = ask; w.end = 14_000_000
+    return f
+def legs(r, a, b):                                         # the knees over time: how many feet are on the floor
+    K = {25: 1, 33: -1, 32: 1, 18: -1}; now, low, most = {}, 4, 0
+    for t, k, p, v in r.out:
+        if k == "ns" and p in K:
+            now[p] = (v - 1_500_000) / 10_000 * K[p]
+            if a < t < b and len(now) == 4 and p == 32: low = min(low, sum(1 for x in now.values() if x < 21)); most = max(most, max(now.values()))
+    return low, most
+r = run("spider", phone([(2e6, 2.1e6, ""), (3e6, 7e6, "go"), (9e6, 9.3e6, "wave")])); hip = [(t, (v - 1_500_000) / 10_000) for t, k, p, v in r.out if k == "ns" and p == 13]
+check("spider: three feet always on the floor, a full step, stops when the phone is gone", legs(r, 3.5e6, 7e6)[0] >= 3 and legs(r, 3.5e6, 7e6)[1] > 50 and legs(r, 8.5e6, 8.9e6) == (4, 20) and legs(r, 9.5e6, 12e6)[1] > 50 and legs(r, 13.5e6, 14e6) == (4, 20) and min(v for t, v in hip if 3.5e6 < t < 7e6) < -23 and max(v for t, v in hip if 3.5e6 < t < 7e6) > 23 and any(b"Spider" in x for x in r.replies), [legs(r, 3.5e6, 7e6), legs(r, 8.5e6, 8.9e6), legs(r, 9.5e6, 12e6), legs(r, 13.5e6, 14e6)])
+def brick(w):                                              # a square block, 50 by 50 mm and 21 mm high, on the plate
+    w.keep = os.getcwd(); w.press = [(4, 100_000, 200_000)]; w.end = 600_000_000; w.pos = {"p": 0, "l": 0}; w.ph = {}
+    Q = [(1, 1, 0, 0), (0, 1, 1, 0), (0, 0, 1, 1), (1, 0, 0, 1)]; w.done = 0
+    def uv(n):
+        while w.done < len(w.out):
+            t, k, p, v = w.out[w.done]; w.done += 1
+            for nm, pins in (("p", (13, 14, 27, 26)), ("l", (25, 33, 32, 23))):
+                if k == "pin" and p in pins:
+                    w.ph[p] = v; s = tuple(w.ph.get(q, 0) for q in pins)
+                    if p == pins[3] and s in Q: d = (Q.index(s) - w.ph.get(nm, 0) + 1) % 4 - 1; w.ph[nm] = Q.index(s); w.pos[nm] += d
+        a, z = w.pos["p"] * 2 * math.pi / 2048, w.pos["l"] / 2048 * 1.25; d = 150 - 25 / max(abs(math.cos(a)), abs(math.sin(a))) if z < 21 else 400
+        return int((120.8 / d) ** (1 / 1.058) * 1e6 + random.gauss(0, 4000))
+    w.uv = uv
+r = run("scanner", brick); L = open(os.path.join(r.keep, "scan.obj")).read().splitlines(); r.uv(0); V = [tuple(map(float, l.split()[1:])) for l in L if l[0] == "v"]; F = [list(map(int, l.split()[1:])) for l in L if l[0] == "f"]
+off = [abs(max(abs(x), abs(y)) - 25) for x, y, z in V]; check("scanner: a block comes out as that block, closed, and the sensor goes down again", len(V) == 11 * 72 and max(z for _, _, z in V) == 20 and sorted(off)[int(len(off) * .9)] < 1 and len(F) == 10 * 72 + 2 and all(1 <= i <= len(V) for f in F for i in f) and abs(r.pos["l"]) <= 2 * 4, (len(V), sorted(off)[-1], len(F), r.pos))
 print(fails, "fails"); sys.exit(bool(fails))
