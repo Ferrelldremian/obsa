@@ -17,7 +17,7 @@ const closest = () => { let b = null, d = 1e9; for (const f of G.foes) if (!f.de
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 // ---------- flying things ----------
-function shipAt(o, x, y, z) { const m = makeGunship(o); m.g.position.set(x, y, z); G.root.add(m.g); m.tick = dt => { m.pods.forEach(p => p.rot.rotation.y += dt * 34); if (!m.g.visible) return; for (const s of [2.4, -2.4]) { m.g.localToWorld(t1.set(s, -.35, 1.3)); sparks.add(t1.x, t1.y, t1.z, 0, -2, 8, .8, 1.6, 2, .7, .16, 1, .2, 1, 0); } }; return m; }
+export function shipAt(o, x, y, z) { const m = makeGunship(o); m.g.position.set(x, y, z); G.root.add(m.g); m.tick = dt => { m.pods.forEach(p => p.rot.rotation.y += dt * 34); if (!m.g.visible) return; for (const s of [2.4, -2.4]) { m.g.localToWorld(t1.set(s, -.35, 1.3)); sparks.add(t1.x, t1.y, t1.z, 0, -2, 8, .8, 1.6, 2, .7, .16, 1, .2, 1, 0); } }; return m; }
 function jets(s, dt) { // two jets cross the sky now and then
   if (!s.jet) { const K = new Kit().box(1.1, .9, 9, 0x59636f, { panel: 1, bev: .3 }).box(9, .16, 3, 0x4a535e, { panel: 1, p: [0, 0, 1.6], bev: .05 }).box(3.4, .14, 1.6, 0x4a535e, { p: [0, 0, 4.4], bev: .04 }).cyl(.32, .32, .2, 0xffa040, { glow: 5, m: 0, p: [0, 0, 4.6], r: [PI / 2, 0, 0] }); K.mirror(q => K.box(.12, 1.7, 1.5, 0x59636f, { p: [.8 * q, .9, 3.9], r: [-.4, 0, -.25 * q], bev: .03 })); const a = K.mesh(null, false), b = a.clone(); s.jet = [a, b]; G.root.add(a, b); s.jt = 4; s.jk = 1; a.visible = b.visible = false; }
   if ((s.jt -= dt) < 0) { s.jt = rnd(11, 17); s.jk = 0; s.jd = s.jd === 1 ? -1 : 1; s.js = 0; } if (s.jk < 1) { s.jk += dt * .3; if (!s.js && s.jk > .42) { s.js = 1; audio.hiss(3000, 160, 1.6, .3); } s.jet.forEach((j, i) => { const k = s.jk, y = P().pos.y; j.visible = k < 1 && !G.map.inside; j.position.set(s.jd * (-260 + 520 * k) + i * 16, y + 34 + i * 6 + Math.abs(k - .5) * 60, P().pos.z - 330 + 460 * k + i * 22); j.rotation.set(0, Math.atan2(-s.jd * 520, -460), s.jd * .5, 'YXZ'); if (j.visible) puff(j.position, 0xf2f7ff, 1, 1.2, 1.5, .4, .3); }); }
@@ -67,7 +67,7 @@ class Dive {
   body(rig, dt) { const p = P(), k = this.k; this.tip = damp(this.tip ?? -.2, k > .84 ? -.75 : -1.25, 3, dt); this.rl = damp(this.rl ?? 0, clamp(-(this.vx || 0) * .05, -.8, .8), 5, dt); rig.g.rotation.set(this.tip, p.face, this.rl, 'YXZ'); rig.g.position.y += Math.sin(this.tip) * -1.05; }
 }
 // a line shoots out and pulls you to a spot
-class Hook {
+export class Hook {
   constructor(to, o) { Object.assign(this, { to, k: 0, t: .7, up: 2.5 }, o); const p = P(); this.from = p.pos.clone(); this.y0 = p.yaw; this.p0 = p.pitch; p.fall = this; p.ground = false; p.vel.set(0, 0, 0); air(true); audio.play('swap'); audio.play('dash'); this.at = o.at || v3(to.x, to.y + .5, to.z - 3); burst(this.at, 0xffd9a0, 18, 9, .2, .4); }
   update(dt) {
     const p = P(); this.k = Math.min(1, this.k + dt / this.t); const e = ez(this.k); t3.copy(p.pos); p.pos.lerpVectors(this.from, this.to, e); p.pos.y += Math.sin(e * PI) * this.up; p.vel.subVectors(p.pos, t3).divideScalar(Math.max(dt, .001)); if (this.k < .8) { p.rig.g.localToWorld(t1.set(.3, 1.6, -.3)); tracer(t1, this.at, 0xffe2b0, .03, .05); }

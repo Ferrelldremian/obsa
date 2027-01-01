@@ -9,3 +9,4 @@
 - Saved in `headwind` on the phone.
 - `python3 tools/headwind/build.py in FOLDER` brings changes from the Claude page, `out FOLDER` goes the other way. `cover.py` makes the card picture.
 - Open the page with `#test` for `window.HW` (step, load, G). Two tabs on one computer: add `?net=local`.
+- Plane heist `jack` (1 Jan 2027, look of a Reel Drex sent): `jet.js` has the plane, the clouds, flying paper, the jets, the item bar with the height pill and the mission. Checkpoints 0-3.
