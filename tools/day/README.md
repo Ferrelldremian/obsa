@@ -8,3 +8,9 @@
 - Rule from Drex (31 Dec 2026): no app or game may be there twice. `MOVED` in phone.js sends old home screen icons to the app that took over.
 - Toolbox (`tools.js`: level, ruler, loudness, tuner, timer, converter, magnifier, picker) and Going Out (`out.js`). A Going Out plan is a shared list whose name starts with `D.OUT`; rows are `p|place`, `t|time`, `v|row id` (a vote) and `x|row id` (the decision). `lists.js` leaves those lists out.
 - `supabase/021_lists.sql` was run on 31 Dec 2026.
+- **Money** (v213): tabs Spending, Tax, Bills, Saving, Owing, Split a bill. `money.js` has the page, `tax.js` the Tax tab, `bills.js` the Bills tab. New in `drex-money`: `M.tax` (answers per year and the price calculator), `M.due` (bills), and `r` on a spending entry (what it can be claimed as). Old data works as it is. Every amount takes a sum like `12.50+3` (`calc`).
+- **Tax numbers** are all at the top of `tax.js` (`TAX.Y` rates and personal relief, `TAX.R` what can be claimed, `TAX.FAM` family). To add a year: copy the last line of `TAX.Y`, change it, and check the limits in `TAX.R`. It is for people who live in Malaysia (182 days or more).
+  - 2026: PwC Malaysian Tax Booklet 2026/2027 and LHDN's own TP1 form 2026 (limits). 2027: Finance Bill 2026, passed by the Dewan Rakyat on 30 November 2026 (PwC, Rödl). On 1 January 2027 it couldn't be confirmed that it is law. When it is, take `note` out of `TAX.Y[2027]`.
+  - Left out: living abroad, dividends over RM 100,000, EPF's exact table (it rounds up, so the pay can be a ringgit or so off), the new 2027 limits inside Medical and Studies.
+  - SST: 6% food and drinks, phone, parking, delivery, 8% most other services, 5% or 10% on goods.
+- Test: `node tools/day/test-money.js [folder for pictures]` (phone size, 38 checks).
