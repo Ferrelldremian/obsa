@@ -2,7 +2,7 @@
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local MISSIONS, TAPES = 8, 12
+local MISSIONS, TAPES, EXTRA = 8, 12, 9 -- mission 9 is the flying bank: it is open from the start
 Players.CharacterAutoLoads = false
 local remote = Instance.new("RemoteEvent")
 remote.Name = "Skyhook"
@@ -12,17 +12,17 @@ if not ok then store = nil end
 local data, busy, tellRace = {}, {}, nil
 local ENDS = { dot = true, pull = true, ask = true }
 local DIFF = { easy = true, normal = true, hard = true }
-local function fresh() return { open = 0, stars = { 0, 0, 0, 0, 0, 0, 0, 0 }, tapes = {}, ends = {}, diff = "normal", last = "", music = true, jobs = {}, gear = {} } end
+local function fresh() return { open = 0, stars = { 0, 0, 0, 0, 0, 0, 0, 0, 0 }, tapes = {}, ends = {}, diff = "normal", last = "", music = true, jobs = {}, gear = {} } end
 local PRICE = { vest = 2, hands = 2, soles = 2, pouch = 3, boots = 3, sights = 3, line = 4, clock = 4 } -- the same prices as GEAR in Core.lua
 -- never trust what a screen sends: only sensible values get in, and progress only goes up
 local function whole(v, lo, hi) return typeof(v) == "number" and v == v and v % 1 == 0 and v >= lo and v <= hi end
 local function merge(d, n)
 	if typeof(n) ~= "table" then return end
 	if whole(n.open, 0, MISSIONS - 1) and n.open <= d.open + 1 then d.open = math.max(d.open, n.open) end
-	if typeof(n.stars) == "table" then for i = 1, MISSIONS do if whole(n.stars[i], 0, 3) and i <= d.open + 1 then d.stars[i] = math.max(d.stars[i], n.stars[i]) end end end
+	if typeof(n.stars) == "table" then for i = 1, EXTRA do if whole(n.stars[i], 0, 3) and (i <= d.open + 1 or i == EXTRA) then d.stars[i] = math.max(d.stars[i], n.stars[i]) end end end
 	if typeof(n.tapes) == "table" then for i = 1, TAPES do local t = "t" .. i if table.find(n.tapes, t) and not table.find(d.tapes, t) then table.insert(d.tapes, t) end end end
 	if typeof(n.ends) == "table" then for e in pairs(ENDS) do if table.find(n.ends, e) and not table.find(d.ends, e) then table.insert(d.ends, e) end end end
-	if typeof(n.jobs) == "table" then for m = 0, d.open do for i = 0, 2 do local id = m .. "." .. i if table.find(n.jobs, id) and not table.find(d.jobs, id) then table.insert(d.jobs, id) end end end end
+	if typeof(n.jobs) == "table" then for m = 0, EXTRA - 1 do for i = 0, 2 do if m > d.open and m ~= EXTRA - 1 then break end local id = m .. "." .. i if table.find(n.jobs, id) and not table.find(d.jobs, id) then table.insert(d.jobs, id) end end end end
 	if typeof(n.gear) == "table" then for id, cost in pairs(PRICE) do
 		local spent = 0 for _, g in ipairs(d.gear) do spent += PRICE[g] end
 		if table.find(n.gear, id) and not table.find(d.gear, id) and spent + cost <= #d.jobs then table.insert(d.gear, id) end

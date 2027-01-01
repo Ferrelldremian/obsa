@@ -70,6 +70,21 @@ function M.build(vp, fall)
 		b.Visible = false
 		H.guns[k] = { b = b, t = t, key = i }
 	end
+	-- the flying bank: height and speed at the top, and what you carry
+	local low = M.touch and not wide
+	H.pill = round(box(g, { 0.5, 0 }, { 0, (if wide then 8 else 62) * u }, { 0, 214 * u }, { 0, 32 * u }, INK, 0.2, 0.5, 0), UDim.new(1, 0))
+	H.alt = label(H.pill, "", 18 * u, PAPER) H.alt.Size, H.alt.Position = U2(1, -20 * u, 1, -10 * u), U2(0, 10 * u, 0, 5 * u)
+	H.pill.Visible = false
+	H.slots = {}
+	local sz = if M.touch then 46 else 64
+	for i, q in ipairs({ { "Hook", "E" }, { "Rifle", "2" }, { "Charge", "" }, { "Bag", "" } }) do
+		local b = round(box(g, if low then { 0, 10 * u } else { 0.5, ((i - 2.5) * (sz + 6) - (if M.touch then 40 else 0)) * u }, if low then { 0, (128 + (i - 1) * (sz + 6)) * u } else { 1, -12 * u }, { 0, sz * u }, { 0, sz * u }, INK, 0.28, if low then 0 else 0.5, if low then 0 else 1), UDim.new(0, 9 * u))
+		local st = new("UIStroke", { Color = WHITE, Thickness = 2, Transparency = 0.75 }, b)
+		local t = label(b, q[1], 13 * u, PAPER, BODY) t.Size, t.Position, t.AnchorPoint = U2(1, -4 * u, 0, 14 * u), U2(0.5, 0, 1, -4 * u), Vector2.new(0.5, 1)
+		local n = label(b, q[2], 22 * u, SUN, HEAD) n.Size, n.Position, n.AnchorPoint = U2(1, -6 * u, 0.44, 0), U2(0.5, 0, 0.14, 0), Vector2.new(0.5, 0)
+		b.Visible = false
+		H.slots[i] = { b = b, t = t, n = n, st = st }
+	end
 	-- buttons
 	H.btn = {}
 	local function btn(k, s, w, right, bottom, c, tr, left)
@@ -125,6 +140,7 @@ function M.page(items, dark, bottom)
 	M.last = { items, dark, bottom }
 	local vp = workspace.CurrentCamera.ViewportSize
 	local u = math.clamp(math.min(vp.X / 390, vp.Y / 430), 0.6, 1.7)
+	if bottom then local n = 54 for _, q in ipairs(items) do n += 9 + (if q.title then (q.size or 38) * 1.16 elseif q.say then (q.lines or 1) * 23 elseif q.stars then 40 elseif q.row then 48 else q.h or 58) end u = math.clamp(vp.Y / n, 0.6, u) end -- the front page fits on the screen
 	local back = new("Frame", { Name = "Page", Size = U2(1, 0, 1, 0), BackgroundColor3 = INK, BackgroundTransparency = if dark then 0.1 else 0.62, BorderSizePixel = 0, Active = true }, M.over)
 	local col = new("ScrollingFrame", { Size = U2(0, math.min(440 * u, vp.X * 0.94), 1, 0), Position = U2(0.5, 0, 0, 0), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = U2(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y }, back)
 	local tall = 36 * u

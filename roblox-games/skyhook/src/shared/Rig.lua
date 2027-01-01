@@ -126,7 +126,7 @@ local DEF = { tin = "TIN", shield = "TIN", brute = "BRUTE", foreman = "BRUTE", v
 function M.figure(kind, parent)
 	local r = M.new(parent)
 	r.kind, r.ph, r.fl, r.rec, r.lean, r.op, r.a, r.die = kind, math.random() * 6, 0, 0, 0, 0, { 0, 0, 0, 0 }, 0
-	if kind == "jet" then M.add(r, "top", Models.JET) M.add(r, "glow", Models.JETGLOW, true) r.up.glow = "top" return r end
+	if kind == "jet" or kind == "raptor" then M.add(r, "top", Models.JET) M.add(r, "glow", Models.JETGLOW, true) r.up.glow = "top" return r end
 	if kind == "heli" then M.add(r, "top", Models.HELI) M.add(r, "rot", Models.ROTOR) r.up.rot = "top" return r end
 	if kind == "biker" then M.add(r, "top", Models.BIKE_FOE) M.add(r, "top", Models.RIDER_FOE) return r end
 	if kind == "van" then M.add(r, "top", Models.VAN) return r end
@@ -162,7 +162,7 @@ function M.pose(r, f, p, dt, T, fx)
 	M.flash(r, f.flash > 0)
 	local at = CFrame.new(f.x * S, f.y * S, f.z * S) * A(0, f.yaw + math.pi, 0)
 	r.shown = true
-	if f.kind == "jet" then j.top = A(0, 0, sin(T * 1.4 + f.n) * 0.24) if math.random() < dt * 30 then fx("smoke", f.x, f.y, f.z, "ffffff", 2) end return M.move(r, at) end
+	if f.kind == "jet" or f.kind == "raptor" then j.top = A(0, 0, sin(T * 1.4 + f.n) * 0.24) if math.random() < dt * 30 then fx("smoke", f.x, f.y, f.z, "ffffff", 2) end return M.move(r, at) end
 	if f.kind == "heli" then
 		r.ph += dt * (if st then 9 else 34)
 		r.lean += ((if st then 0.3 elseif f.mode == "guns" then 0.22 else 0.08) - r.lean) * k(4)

@@ -112,6 +112,24 @@
     j1: ["vale", "Tin crew, if you see a courier falling, wave."],
     j3: ["wren", "There. There it is!"],
     j4: ["wren", "Got it. Pulling!"],
+    // the extra job: the flying bank
+    q0: ["dot", "Extra job, Wren. Captain Vale keeps his money where nobody can reach it. Up here."],
+    q1: ["wren", "That's a bank. With wings."],
+    q2: ["dot", "And you've got a hook. Aim at the yellow ring on its tail."],
+    q3: ["dot", "See the plate with the stripes? It's loose. Put a charge on it."],
+    q4: ["dot", "Now step back. Further. Further than that."],
+    q5: ["wren", "I'm in. There's paper flying everywhere!"],
+    q6: ["tin", "Please return to your seat."],
+    q7: ["dot", "Behind you too! And the big one is the steward."],
+    q8: ["dot", "The vault is at the front. Good thing I packed you two charges."],
+    q9: ["wren", "Dot. It's all gold."],
+    q10: ["dot", "Three bags. That's all you can carry. I checked."],
+    q11: ["dot", "Jets! On your left! Get out of the vault!"],
+    q12: ["wren", "They just shot their own bank!"],
+    q13: ["dot", "She's going down. I'm right outside the hole. Hook on, hook on!"],
+    q14: ["wren", "Go, go, go!"],
+    q15: ["vale", "That was my money, courier."],
+    q16: ["dot", "Never fly with a bank, Wren. The fees are terrible."],
     // endings
     k1: ["dot", "I landed Goliath in a field. The cows are furious. I kept the switch, by the way."],
     k2: ["wren", "Good. Will you tell me the rest one day?"],
@@ -139,6 +157,6 @@
     x1: ["tin", "Contact."], x2: ["tin", "There. There. There."], x3: ["tin", "Remove the courier."], x4: ["tin", "Oh no."], x5: ["tin", "Falling."],
     y1: ["dot", "Wren! Up you get. I've put you back a bit."], y2: ["dot", "That looked like it hurt. Again?"], y3: ["dot", "I caught you. Barely. Go again."], y4: ["wren", "Ow. Okay. Again."],
   };
-  const SUB = ["The Gala", "The Chase", "The Runway", "The Belly", "The Roof", "Plane to Plane", "The Captain", "The Long Fall"];
+  const SUB = ["The Gala", "The Chase", "The Runway", "The Belly", "The Roof", "Plane to Plane", "The Captain", "The Long Fall", "The Flying Bank"];
   const API = { WHO, L, SUB }; if (typeof module !== "undefined") module.exports = API; else root.SkyStory = API;
 })(typeof window !== "undefined" ? window : globalThis);

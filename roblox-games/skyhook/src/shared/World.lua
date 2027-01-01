@@ -16,13 +16,14 @@ local SKY = {
 	[4] = { 10, 3, "9cb8c8", "c0d8e6", "cfe6f2", "7fb4d8", 0.24, 0.6, 0, 0.1, "ffffff", "cfe2ee" },
 	[5] = { 21.5, 1.8, "7a82b8", "7680ba", "4a5cae", "2a3688", 0.24, 0.8, 0, 0.35, "8a98dc", "2a3570" },
 	[6] = { 16.8, 3.3, "9a86bc", "b498c0", "ffa888", "b45a98", 0.22, 0.9, 0, 0.12, "ffc4a4", "9a6498" },
+	[7] = { 15.4, 3.1, "aba4b6", "c8c0cc", "ffe4c8", "b9a4c4", 0.22, 0.7, 0, 0.1, "ffffff", "ead2c8" },
 }
 local function light(n)
 	local k = SKY[n]
 	Lighting.ClockTime, Lighting.Brightness, Lighting.ExposureCompensation = k[1], k[2], k[10]
 	Lighting.Ambient, Lighting.OutdoorAmbient = hex(k[3]), hex(k[4])
 	local a = Lighting:FindFirstChildOfClass("Atmosphere")
-	local want = if n == 5 or n == 1 then "Night" elseif n == 4 then "Morning" else "Sunset"
+	local want = if n == 5 or n == 1 then "Night" elseif n == 4 or n == 7 then "Morning" else "Sunset"
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	if Ids.SKY and Ids.SKY[want] and (not sky or sky.Name ~= want) then -- our own painted skies
 		if sky then sky:Destroy() end
@@ -55,7 +56,9 @@ end
 M.part = part
 local DARK = "2b2a45"
 -- what big plain surfaces are made of in each mission: walls, then floors
-local FEEL, here = { gala = { Mat.Plaster, Mat.Marble }, chase = { Mat.Rock, Mat.Asphalt }, runway = { Mat.Concrete, Mat.Concrete }, belly = { Mat.Metal, Mat.Metal }, roof = { Mat.Metal, Mat.Metal }, planes = { Mat.Metal, Mat.Metal }, captain = { Mat.Wood, Mat.Fabric } }, nil
+local FEEL, here = { gala = { Mat.Plaster, Mat.Marble }, chase = { Mat.Rock, Mat.Asphalt }, runway = { Mat.Concrete, Mat.Concrete }, belly = { Mat.Metal, Mat.Metal }, roof = { Mat.Metal, Mat.Metal }, planes = { Mat.Metal, Mat.Metal }, captain = { Mat.Wood, Mat.Fabric }, jack = { Mat.SmoothPlastic, Mat.Metal } }, nil
+-- cloth in the flying bank: the carpet and the seats
+local CLOTH = { ["4a3b4c"] = true, ["8e3038"] = true, ["27405c"] = true, ["2f4d6e"] = true, ["3a5d84"] = true }
 -- one box of the plan. k says what it looks like
 local function box(parent, x, y, z, w, h, d, c, k, rot, solid)
 	c = string.gsub(c, "#", "")
@@ -82,7 +85,10 @@ local function box(parent, x, y, z, w, h, d, c, k, rot, solid)
 	end
 	p.CastShadow = big > 0.4
 	if here and big > 5 and (k == 0 or k == 1 or k == 8) and (math.max(h, math.min(w, d)) > 2.4) then p.Material = if h < math.min(w, d) * 0.5 then here[2] else here[1] end
-	if k == 4 then p.CastShadow = false if big > 1 and big < 5 then local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness = p.Color, 16, 0.22 l.Shadows = false l.Parent = p end
+	if here and here == FEEL.jack then
+		if CLOTH[c] then p.Material = Mat.Fabric p.Reflectance = 0 elseif k == 1 and (c == "e8b13a" or c == "ffc64a") then p.Reflectance = 0.18 end
+	end
+	if k == 4 then p.CastShadow = false if big > 1 and big < 5 then local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness = p.Color, if here == FEEL.jack then 26 else 16, if here == FEEL.jack then 0.5 else 0.22 l.Shadows = false l.Parent = p end
 	elseif k == 9 then p.Transparency = 0.45 p.Reflectance = 0.1
 	elseif k == 2 and math.min(w, h, d) > 0.9 then -- a crate gets a frame
 		local e, t = 0.14, 0.05
@@ -139,6 +145,25 @@ function M.build(W, folder)
 	end
 	local k = SKY[W.sky]
 	local id = W.id
+	if W.signs then -- the name painted on its side
+		for i = 0, W.signs.n - 1 do
+			local q = W.signs[i]
+			local at = V(q.x, q.y, q.z) * S
+			local p = part(folder, V(q.w, q.h, 0.02) * S, CFrame.lookAt(at, at + V(q.side, 0, 0)), "ffffff", Mat.SmoothPlastic, false)
+			p.Transparency, p.CastShadow = 1, false
+			local g = Instance.new("SurfaceGui")
+			g.Face, g.SizingMode, g.PixelsPerStud, g.LightInfluence = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 20, 1
+			g.Parent = p
+			local t = Instance.new("TextLabel")
+			t.Size, t.BackgroundTransparency, t.Text, t.TextScaled, t.Font, t.TextColor3 = UDim2.fromScale(1, 1), 1, q.t, true, Enum.Font.GothamBlack, hex("c8452f")
+			t.Parent = g
+		end
+	end
+	if W.vents then -- loose papers that fly to the nearest hole
+		G.papers, G.paperCf = {}, {}
+		for i = 1, 70 do local p = part(folder, V(0.26, 0.36, 0.02) * S, CFrame.new(0, -5000, 0), if i % 4 == 0 then "9cc48e" else "fff8ea", Mat.SmoothPlastic, false) p.CastShadow = false G.papers[i] = p G.paperCf[i] = p.CFrame end
+		G.paper = {} for i = 1, 70 do G.paper[i] = { y = -900, x = 0, z = 0, vx = 0, vy = 0, vz = 0, t = -math.random() * 2, r = math.random() * 6 } end
+	end
 	if id == "runway" then
 		for i = 0, 25 do local a, r = i / 26 * 6.283, 420 + i * 37 % 90 part(folder, V(120 + i * 31 % 70, 50 + i * 53 % 60, 50) * S, CFrame.new(math.sin(a) * r * S, 4 * S, (math.cos(a) * r - 120) * S) * A(0, a, 0), if i % 2 == 1 then "6b4a80" else "7c5488", Mat.SmoothPlastic, false) end
 		for x = -1, 1 do for z = -1, 1 do part(folder, V(600, 1, 600) * S, CFrame.new(x * 600 * S, -1.7 * S, (z * 600 - 120) * S), "6a5a78", Mat.Ground, false) end end
@@ -161,7 +186,32 @@ function M.build(W, folder)
 	end
 	return G
 end
+local function papers(G, W, px, pz, cam, dt)
+	local v = W.vents[0]
+	for i = 1, W.vents.n - 1 do if math.abs(W.vents[i][2] - pz) < math.abs(v[2] - pz) then v = W.vents[i] end end
+	for i, a in ipairs(G.paper) do
+		a.t += dt
+		if not a.on and a.t > 0 then a.on = true a.x, a.y, a.z = (math.random() - 0.5) * 5, -4.7 + math.random() * 2.8, math.clamp(v[2] + (math.random() - 0.5) * 26, -57, 14) a.vx, a.vy, a.vz = 0, 0, 0 end
+		if a.on then
+			local out = a.y > -0.6 or a.x < -4.4
+			local x, y, z = v[0] - a.x, v[1] - a.y, v[2] - a.z
+			local d = math.sqrt(x * x + y * y + z * z) + 0.1
+			local k = if out then 0 else (if d < 6 then 46 else 14) / d * dt
+			a.vx += x * k + math.sin(a.t * 7 + i) * dt * 8
+			a.vy += y * k + math.cos(a.t * 6 + i * 2) * dt * 7 + (if out then dt * 3 else 0)
+			a.vz += z * k + (if out then 70 * dt else 0)
+			if not out then local w = 1 - dt * 1.4 a.vx *= w a.vy *= w a.vz *= w end
+			a.x += a.vx * dt a.y += a.vy * dt a.z += a.vz * dt
+			if not out then a.y = math.max(a.y, -4.85) end
+			if a.t > 6 or a.z > 44 then a.on = false a.t = -math.random() * 1.2 a.y = -900 end
+		end
+		local at = V(a.x * S, a.y * S, a.z * S)
+		G.paperCf[i] = if (at - cam).Magnitude < 2.2 then CFrame.new(0, -5000, 0) else CFrame.new(at) * A(a.t * 5 + a.r, a.t * 3, a.r + a.t * 4)
+	end
+	workspace:BulkMoveTo(G.papers, G.paperCf, Enum.BulkMoveMode.FireCFrameChanged)
+end
 function M.frame(G, W, cx, cy, cz, dt)
+	if G.papers and W.vents.n > 0 then papers(G, W, cx, cz, workspace.CurrentCamera.CFrame.Position, dt) end
 	for gn, g in pairs(G.groups) do
 		local q = W.groups[gn]
 		if q and (q.x ~= g.x or q.y ~= g.y or q.z ~= g.z) then
@@ -171,7 +221,7 @@ function M.frame(G, W, cx, cy, cz, dt)
 			workspace:BulkMoveTo(g.parts, g.to, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 	end
-	if G.sea then local gx, gz = math.floor(cx / 200) * 200, math.floor(cz / 200) * 200 if gx ~= G.gx or gz ~= G.gz or W.fall then G.gx, G.gz = gx, gz for _, s in ipairs(G.sea) do s[1].CFrame = CFrame.new((s[2] + gx) * S, (if W.fall then G.seaY or s[4] else s[4]) * S, (s[3] + gz) * S) end end end
+	if G.sea then local gx, gz = math.floor(cx / 200) * 200, math.floor(cz / 200) * 200 if gx ~= G.gx or gz ~= G.gz or W.fall or G.rise then G.gx, G.gz = gx, gz for _, s in ipairs(G.sea) do s[1].CFrame = CFrame.new((s[2] + gx) * S, (if W.fall then G.seaY or s[4] else s[4] + (G.rise or 0)) * S, (s[3] + gz) * S) end end end
 	for _, u in ipairs(G.puffs) do if u.p then u.z += dt * 52 if u.z > cz + 260 then u.z -= 960 u.x = cx + (math.random() - 0.5) * 760 end if u.near and math.abs(u.x - cx) < 60 then u.x = cx + (if u.x > cx then 60 else -60) end u.p.CFrame = CFrame.new(u.x * S, u.y * S, u.z * S) end end
 end
 function M.dark(G, W, on) -- the bay with the lights out

@@ -22,8 +22,8 @@ local A, V, lookAt = CFrame.Angles, Vector3.new, CFrame.lookAt
 local sin, cos, clamp, rnd, pi, min, max, abs = math.sin, math.cos, math.clamp, math.random, math.pi, math.min, math.max, math.abs
 local function hyp(x, y) return math.sqrt(x * x + y * y) end
 local TOUCH = UIS.TouchEnabled and not UIS.KeyboardEnabled
-local MISSIONS, TAPES = C.CHAPTERS.n, 12
-local save = { open = 0, stars = { 0, 0, 0, 0, 0, 0, 0, 0 }, tapes = {}, ends = {}, diff = "normal", last = "", music = true, jobs = {}, gear = {} }
+local MISSIONS, TAPES, JACK = C.STORY, 12, C.STORY -- JACK: the extra job, the flying bank
+local save = { open = 0, stars = { 0, 0, 0, 0, 0, 0, 0, 0, 0 }, tapes = {}, ends = {}, diff = "normal", last = "", music = true, jobs = {}, gear = {} }
 local muted, auto, sens = false, true, 1
 local function send() remote:FireServer("save", { open = save.open, stars = save.stars, tapes = save.tapes, ends = save.ends, diff = save.diff, last = save.last, music = save.music, jobs = save.jobs, gear = save.gear }) end
 local function gearOf(id) for i = 0, C.GEAR.n - 1 do if C.GEAR[i][0] == id then return C.GEAR[i] end end end
@@ -75,6 +75,8 @@ local WHOVOICE = { dot = { "5", 1.1, 1.08 }, wren = { "2", 1, 1.06 }, vale = { "
 local Ids, Cut = require(Shared:WaitForChild("Ids")), require(Shared:WaitForChild("Sound"))
 local voice
 if Ids.VOICES ~= "" then voice = Instance.new("Sound") voice.Name, voice.SoundId, voice.Volume, voice.PlaybackRegionsEnabled, voice.Parent = "Voices", Ids.VOICES, 1.6, true, SoundService end
+local voice2 -- the lines of the flying bank are in a second recording
+if Ids.VOICES2 and Ids.VOICES2 ~= "" then voice2 = Instance.new("Sound") voice2.Name, voice2.SoundId, voice2.Volume, voice2.PlaybackRegionsEnabled, voice2.Parent = "Voices2", Ids.VOICES2, 1.6, true, SoundService end
 local speak
 if not voice then pcall(function()
 	local out = Instance.new("AudioDeviceOutput")
@@ -87,7 +89,7 @@ if not voice then pcall(function()
 end) end
 local queue, talking, talkT = {}, nil, 0
 local function say(ids) for i = 0, ids.n - 1 do if ids[i] ~= "" and Story.L[ids[i]] then table.insert(queue, ids[i]) end end end
-local function hush() queue, talking = {}, nil if voice then voice:Stop() end if speak then pcall(function() speak:Pause() end) end local H = Screen.hud if H.who then H.who.Text, H.said.Text = "", "" end end
+local function hush() queue, talking = {}, nil if voice then voice:Stop() end if voice2 then voice2:Stop() end if speak then pcall(function() speak:Pause() end) end local H = Screen.hud if H.who then H.who.Text, H.said.Text = "", "" end end
 local function talk(dt)
 	local H = Screen.hud
 	if not H.who then return end
@@ -100,6 +102,8 @@ local function talk(dt)
 	H.who.Text, H.who.TextColor3, H.said.Text = w[0], hex(string.gsub(w[1], "#", "")), l[1]
 	snd("click", 1.4, 0.15)
 	local c = Cut.VOICE[id]
+	local c2 = voice2 and Cut.VOICE2[id]
+	if c2 then talkT = c2[2] - c2[1] + 0.28 if not muted then voice2.PlaybackRegion = NumberRange.new(c2[1], c2[2]) voice2.TimePosition = c2[1] voice2:Play() end end
 	if voice and c then talkT = c[2] - c[1] + 0.28 if not muted then voice.PlaybackRegion = NumberRange.new(c[1], c[2]) voice.TimePosition = c[1] voice:Play() end end
 	if speak and not muted then local v = WHOVOICE[l[0]] task.spawn(function() pcall(function() speak.VoiceId, speak.Pitch, speak.Speed = v[1], v[2], v[3] speak.Text = l[1] speak:Play() end) end) end
 end
@@ -115,7 +119,7 @@ if Ids.MUSIC1 ~= "" then
 		tunes[k] = { s = s, v = 0, from = q[2] }
 	end
 end
-local TUNE = { gala = "gala", chase = "chase", runway = "sneak", belly = "sneak", roof = "sky", planes = "sky", captain = "vale", fall = "sky" }
+local TUNE = { gala = "gala", chase = "chase", runway = "sneak", belly = "sneak", roof = "sky", planes = "sky", captain = "vale", fall = "sky", jack = "chase" }
 local function music(dt, want, loud)
 	if muted or not save.music then want = nil end
 	if want ~= playingNow then playingNow = want local t = tunes[want or ""] if t and t.v <= 0.01 then t.s.TimePosition = t.from t.s:Play() end end
@@ -175,7 +179,7 @@ local function trace(a, b, c) ti = ti % 14 + 1 local t = tracer[ti] t.t = 0.08 t
 ---------------------------------------------------------------- the mission on the stage
 local G, W, map, figs, picks, hooks, cars, mines = nil, nil, nil, {}, {}, {}, {}, {}
 local mode, film, after, afterT, T, fin = "menu", nil, nil, 0, 0, 0
-local folder, hands, bike, sky, island, chute, lane
+local folder, hands, bike, sky, island, chute, lane, charge, wren
 local view = { yaw = 0, pitch = 0, x = 0, y = 0, z = 0, shake = 0, kick = 0, bob = 0, roll = 0, fov = 0, land = 0, dl = 0, aw = 0, gunT = 0, hookT = 0, kickT = 0, downT = 0, throwT = 0, flash = 0, lag = 0, hitT = 0, bigT = 0, yank = 0 }
 local function P(x, y, z) return V(x * S, y * S, z * S) end
 local HAND = { pistol = "pistol", rifle = "rifle", rocket = "rocket", hook = "hook", claw = "claw" }
@@ -205,6 +209,8 @@ local function stage(g)
 		for i = 1, 8 do cars[i] = {} for k = 1, 4 do cars[i][k] = Rig.prop(Models.CARS[k], L) Rig.show(cars[i][k], false) end end
 		for i = 1, 6 do mines[i] = Rig.prop(Models.MORE.mine, L) Rig.show(mines[i], false) end
 	end
+	charge, wren = nil, nil
+	if W.id == "jack" then charge, wren = Rig.prop(Models.MORE.charge, L), Rig.prop(Models.THINGS.wren, L) Rig.show(charge, false) Rig.show(wren, false) end
 	if W.fall then
 		sky = Rig.figure("vale", L)
 		lane = {}
@@ -293,7 +299,20 @@ local function draw(dt)
 	cam.FieldOfView = clamp(fov, 20, 110)
 	World.frame(map, W, cam.CFrame.X / S, 0, cam.CFrame.Z / S, dt)
 	if W.id == "belly" then World.dark(map, W, G.dark == 1) end
-	if film and film.boss then local u = film.t / film.len local a, r = film.a + (0.75 - u * 0.7) * (if G.ride then -1 else 1), film.r * (1.9 - 0.55 * u) * (if up then 1.15 else 0.95) look(film.x + sin(a) * r, max(film.y + 0.4, film.y + film.h * (0.35 + u * 0.3)), film.z + cos(a) * r, film.x, film.y + film.h * 0.58, film.z)
+	local away = W.id == "jack" and not film and G.step == W.steps.n - 1 -- the last moment: seen from outside
+	if charge then
+		local q = G.fuse
+		if q then Rig.move(charge, CFrame.new(P(q.x, q.y, q.z)) * A(if q.y < -1 then pi / 2 else 0, 0, 0)) charge.shown = true local b = T * (if q.t < 1 then 9 else 4) % 1 < 0.5 if b ~= view.beep then view.beep = b snd("ping", 2.4, 0.2) end else Rig.show(charge, false) end
+		if away then Rig.move(wren, CFrame.new(P(p.x, p.y, p.z)) * A(0, -0.5 + G.stepT * 0.1, 0)) wren.shown = true else Rig.show(wren, false) end
+		map.rise = (2947 - G.alt) / 2517 * 24
+		for i = 0, W.vents.n - 1 do
+			local v = W.vents[i]
+			local side = v[0] < -3
+			if rnd() < dt * 9 and (side or v[1] > -3) then local a = rnd() * 2 * pi local x, y, z = v[0] + (if side then 0 else cos(a) * 1.9), v[1] + (if side then sin(a) * 1.7 else 0), v[2] + (if side then cos(a) * 6 else sin(a) * 1.9) puff("fire", x, y, z, "ffb45c", 1) if rnd() < 0.5 then puff("smoke", x, y + 0.4, z, "4a4048", 1) end end
+		end
+	end
+	if away then local t = G.stepT look(p.x - 7.5 - t * 0.6, p.y + 5.4 + t * 0.9, p.z + 7, 6, -3, p.z - 12)
+	elseif film and film.boss then local u = film.t / film.len local a, r = film.a + (0.75 - u * 0.7) * (if G.ride then -1 else 1), film.r * (1.9 - 0.55 * u) * (if up then 1.15 else 0.95) look(film.x + sin(a) * r, max(film.y + 0.4, film.y + film.h * (0.35 + u * 0.3)), film.z + cos(a) * r, film.x, film.y + film.h * 0.58, film.z)
 	elseif film then
 		local s, u = film.shots[film.i], clamp(film.t / film.len, 0, 1)
 		local a, b = s[0], s[1]
@@ -344,7 +363,7 @@ local function draw(dt)
 	view.tg = tg
 	local cp = cam.CFrame.Position
 	for i, r in pairs(hooks) do local h = W.hooks[i] local at = P(h.x + h.g.x, h.y + h.g.y, h.z + h.g.z) local d = (at - cp).Magnitude / S if h.on and d < h.reach + 14 and mode ~= "menu" then local on = tg and tg.h == h for _, q in ipairs(r.parts) do q.Color = hex(if on then "ffffff" else "ffd23f") end Rig.move(r, CFrame.new(at) * cam.CFrame.Rotation) r.shown = true else Rig.show(r, false) end end
-	if play and not W.fall and not G.ride then drawHands(dt) else hideHands() if G.ride then view.tip = P(p.x, p.y + 1.6, p.z) end end
+	if play and not W.fall and not G.ride and not away then drawHands(dt) else hideHands() if G.ride then view.tip = P(p.x, p.y + 1.6, p.z) end end
 	view.yank -= dt
 	if p.zip and view.tip then local h = p.zip.h line(rope, view.tip, P(h.x + h.g.x, h.y + h.g.y, h.z + h.g.z), 0.1) elseif view.yank > 0 and view.tip then local f = G.foes[view.yankN] line(rope, view.tip, P(f.x, f.y + 1, f.z), 0.1) else rope.CFrame = AWAY end
 	if W.fall then
@@ -388,6 +407,21 @@ local function mark(id, x, y, z, c, s, size, edge, hollow)
 	Screen.mark(id, X, Y - (if gui.IgnoreGuiInset then 0 else vp.Y - gui.AbsoluteSize.Y), c, s, size, hollow)
 end
 local GUNS = { "rocket", "rifle", "pistol" }
+-- the flying bank: how high, how fast, and the four things you carry
+local function bankHud(H, p, s)
+	local on = W.id == "jack"
+	H.pill.Visible = on
+	for _, q in ipairs(H.slots) do q.b.Visible = on end
+	if not on then return end
+	if not H.moved then H.moved = true if not TOUCH then H.talk.Position = UDim2.new(0.5, 0, 1, -94 * Screen.u) end H.boss.Position = UDim2.new(0.5, 0, 0, (if Screen.wide then 46 else 108) * Screen.u) H.sub.Parent.Visible = false end
+	put(H.alt, "Text", math.floor(G.alt + 0.5) .. " m   |   " .. math.floor(G.kmh + sin(T * 1.1) * 3 + 0.5) .. " km/h")
+	put(H.alt, "TextColor3", if G.alt < 1200 then Screen.CORAL else Screen.PAPER)
+	local left = (if W.vents.n < 1 and not (G.fuse and G.step == 3) then 1 else 0) + (if G.step < 8 then 1 else 0)
+	local use = if G.step == 2 or G.step == 7 then 3 elseif s.gold then 4 elseif p.zip or (view.tg and view.tg.h) then 1 else 2
+	if TOUCH then put(H.slots[1].n, "Text", if view.tg and view.tg.h then math.floor(view.tg.d + 0.5) .. " m" else "-") put(H.slots[2].n, "Text", tostring(p.mag.rifle)) end
+	put(H.slots[3].n, "Text", tostring(left)) put(H.slots[4].n, "Text", G.gold .. "/3")
+	for i, q in ipairs(H.slots) do put(q.b, "BackgroundColor3", if i == use then Screen.SUN else Screen.INK) put(q.b, "BackgroundTransparency", if i == use then 0.05 elseif i == 3 and left == 0 then 0.7 else 0.28) local c = if i == use then Screen.INK else Screen.PAPER put(q.t, "TextColor3", c) put(q.n, "TextColor3", if i == use then Screen.INK else Screen.SUN) end
+end
 local function hud(dt)
 	local H, p, F = Screen.hud, G.p, G.fall
 	if not H.job then return end
@@ -413,9 +447,10 @@ local function hud(dt)
 	if not s then return end
 	local left, list = 0, {}
 	if s.kill then for i = 0, G.foes.n - 1 do local f = G.foes[i] if f.tag == s.kill and f.st ~= "dead" then left += 1 if f.st == "idle" and f.y > -50 then table.insert(list, f) end end end end
-	put(H.job, "Text", s.goal .. (if s.kill and not s.boss and left > 0 then "\n" .. left .. " left" else ""))
+	put(H.job, "Text", s.goal .. (if G.fuse then "\n" .. max(1, math.ceil(G.fuse.t)) elseif s.kill and not s.boss and left > 0 then "\n" .. left .. " left" else ""))
 	H.jobBox.Visible = s.goal ~= ""
-	put(H.sub, "Text", if s.stealth then (if G.alarm then "Alarm!" else "Unseen") elseif W.tapes.n > 0 then "Tapes " .. G.tapes.n .. "/" .. W.tapes.n else "Mission " .. G.n + 1)
+	put(H.sub, "Text", if s.stealth then (if G.alarm then "Alarm!" else "Unseen") elseif W.tapes.n > 0 then "Tapes " .. G.tapes.n .. "/" .. W.tapes.n elseif G.n == JACK then "Extra job" else "Mission " .. G.n + 1)
+	bankHud(H, p, s)
 	put(H.sub, "TextColor3", if s.stealth then (if G.alarm then Screen.CORAL else Screen.MINT) else Screen.PAPER)
 	put(H.time, "Text", if s.time then string.format("%d:%02d", G.left // 60, G.left % 60) else "")
 	local function far(x, z) return math.floor(hyp(x - p.x, z - p.z) + 0.5) .. " m" end
@@ -499,7 +534,7 @@ local function events()
 		local e = list[i]
 		local t, f = e.t, if e.n and e.n >= 0 then G.foes[e.n] else nil
 		local near = if e.x and e.z then 1 / (1 + hyp(e.x - G.p.x, e.z - G.p.z) * 0.05) elseif f then 1 / (1 + hyp(f.x - G.p.x, f.z - G.p.z) * 0.05) else 1
-		if t == "say" then if e.ids[0] == "e9" then hush() end say(e.ids)
+		if t == "say" then if e.ids[0] == "e9" then hush() elseif W.id == "jack" then queue = {} end say(e.ids)
 		elseif t == "step" then if e.goal ~= "" then snd("ping", 1.1, 0.3) snd("ping", 1.5, 0.3, 0.1) end
 		elseif t == "fire" then
 			view.kick, view.flash = 1, 0.05
@@ -510,7 +545,7 @@ local function events()
 			hitmark(true)
 			local r = figs[e.n]
 			if e.fell then r.gone = true Rig.show(r, false) else
-				r.boss, r.bigdie = e.boss == true, f.kind == "van" or f.kind == "brute" or f.kind == "jet"
+				r.boss, r.bigdie = e.boss == true, f.kind == "van" or f.kind == "brute" or f.kind == "jet" or f.kind == "raptor"
 				r.die = if r.boss then 1.5 elseif r.bigdie then 0.5 elseif f.kind == "drone" or f.kind == "biker" then 0.02 else 0.62
 				r.back = cos(f.yaw - math.atan2(f.x - G.p.x, f.z - G.p.z)) > 0
 				r.dying = true
@@ -550,7 +585,7 @@ local function events()
 		elseif t == "boom" then fx("boom", e.x, e.y, e.z, "ffb45c", e.R * 0.5) snd("rocket", 0.6, 0.7 * near) view.shake = min(1.2, view.shake + near)
 		elseif t == "slam" then view.shake = min(1.3, view.shake + near * 1.2) snd("thud", 0.45, 0.9 * near) elseif t == "windup" then snd("bass", 1.5, 0.35 * near)
 		elseif t == "tape" then snd("ping", 1, 0.4) snd("ping", 1.5, 0.4, 0.12) if not table.find(save.tapes, e.id) then table.insert(save.tapes, e.id) send() end big("Tape found", #save.tapes .. " of " .. TAPES) say({ [0] = e.id, n = 1 })
-		elseif t == "item" then snd("ping", 1.2, 0.35) view.gunT = 1 local q = ({ rifle = { "Rifle", "It keeps firing while you hold" }, rocket = { "Rocket launcher", "Wait for the lock, then fire" }, key = { "Key card", "The door is open" }, plan = { "Flight plan", "And the alarm" }, health = { "Patched up" }, ammo = { "Bullets and an EMP" } })[e.kind] if q then big(q[1], q[2]) end
+		elseif t == "item" then snd("ping", 1.2, 0.35) view.gunT = 1 local q = ({ rifle = { "Rifle", "It keeps firing while you hold" }, rocket = { "Rocket launcher", "Wait for the lock, then fire" }, key = { "Key card", "The door is open" }, plan = { "Flight plan", "And the alarm" }, gold = { "Bag of gold", G.gold .. " of 3" }, health = { "Patched up" }, ammo = { "Bullets and an EMP" } })[e.kind] if q then big(q[1], q[2]) end
 		elseif t == "gust" then big("Wind!", "Get behind something") snd("fly", 0.6, 0.5) elseif t == "jet" then snd("fly", 0.8, 0.6) if G.p.gun == "rocket" then big("Jet coming", "Follow it for the lock") end
 		elseif t == "alarm" then heat = 1 for n2 = 0, 3 do snd("ping", 0.8, 0.4, n2 * 0.4) end big("Alarm!", "They know you're here") elseif t == "engine" then snd("fly", 0.5, 0.8) big("It's leaving!", "Get to the tail ramp") elseif t == "door" then snd("thud", 0.6, 0.5)
 		elseif t == "ring" then snd("ping", 1 + min(12, e.chain) * 0.1, 0.4)
@@ -560,6 +595,7 @@ local function events()
 			say({ [0] = if G.fall and G.fall.silent then "y4" else ({ "y1", "y2", "y3" })[G.deaths % 3 + 1], n = 1 })
 			view.yaw, view.pitch, view.y = G.p.yaw, 0, G.p.y
 			snd("bass", 0.5, 0.8)
+		elseif t == "fuse" then view.throwT = 1 big("Charge set!", "Get away from it") snd("whoosh", 1.7, 0.3) elseif t == "blown" then view.shake = 1.2 big("Boom!") snd("rocket", 0.45, 0.9) snd("bass", 0.4, 0.8)
 		elseif t == "choice" then after, afterT = choose, 5.2
 		elseif t == "won" then won() end
 	end
@@ -631,6 +667,7 @@ end
 local TIPS = {
 	gala = { [0] = { { "Stay unseen", "Left thumb walks, right thumb looks", "W A S D to walk, mouse to look" }, { "Get behind one", "Then tap the red button", "Then click" } }, [2] = { { "Lasers", "Wait for the gap. Jump the low ones", "Wait for the gap. Jump the low ones" } }, [4] = { { "Dodge!", "The Dodge button makes you roll", "Shift to roll, Q to slow time, G for EMP" }, { "Need a moment?", "The Slow button slows time", "Q slows time" } } },
 	chase = { [0] = { { "Steer and shoot", "Left thumb steers, right thumb aims", "A and D to steer, mouse to aim" } } },
+	jack = { [0] = { { "Use your hook", "Aim at the yellow ring and tap Hook", "Aim at the yellow ring and press E" } } },
 	runway = { [4] = { { "Use your hook", "Aim at the yellow ring and tap Hook", "Aim at the yellow ring and press E" } } },
 }
 local function tips(dt)
@@ -642,7 +679,7 @@ local function tips(dt)
 end
 
 ---------------------------------------------------------------- films, results and menus
-local menu, result, ending, theEnd, go
+local menu, result, ending, theEnd, go, name
 local racePage, clockText
 local race = { on = false, n = 0, day = 0, top = {} } -- today's race: the same mission for everybody, without gear, and the fastest win
 local function hudOn(on) gui.Enabled = on end
@@ -660,6 +697,7 @@ function bossFilm(e)
 	hudOn(false)
 	Screen.film(e.sub, e.name, function() if film then film.skip = true end end)
 end
+function name(n) return if n == JACK then "Extra job" else "Mission " .. n + 1 end
 function go(n, nofilm, racing)
 	race.on = racing == true
 	if race.on then remote:FireServer("race") end
@@ -672,14 +710,14 @@ function go(n, nofilm, racing)
 	hudOn(false)
 	local s = if G.fall then { [0] = { [0] = { [0] = 26, 10, 30 }, { [0] = 0, -30, 0 } }, n = 1 } else W.intro
 	film = { shots = s, i = 0, t = 0, len = if G.fall then 2.2 else 2.7, last = not G.fall }
-	Screen.film("Mission " .. n + 1, Story.SUB[n], function() if film then film.skip = true end end)
+	Screen.film(name(n), Story.SUB[n], function() if film then film.skip = true end end)
 end
 local function options(again) return { { row = { { text = if muted then "Sound off" else "Sound on", on = not muted, go = function() muted = not muted again() end }, { text = if save.music then "Music on" else "Music off", on = save.music, go = function() save.music = not save.music send() again() end } } }, { row = { { text = "Slow turn", on = sens == 0, go = function() sens = 0 again() end }, { text = "Medium", on = sens == 1, go = function() sens = 1 again() end }, { text = "Fast turn", on = sens == 2, go = function() sens = 2 again() end } } } } end
 function pause()
 	if mode == "play" and film then return end
 	mode = "pause"
 	hudOn(false)
-	local l = { { title = "Paused" }, { say = "Mission " .. G.n + 1 .. ": " .. Story.SUB[G.n] } }
+	local l = { { title = "Paused" }, { say = name(G.n) .. ": " .. Story.SUB[G.n] } }
 	jobLines(l, G.n)
 	table.insert(l, { text = "Keep playing", go = function() mode = "play" Screen.close() hudOn(true) end })
 	for _, q in ipairs(options(pause)) do table.insert(l, q) end
@@ -693,7 +731,7 @@ function won()
 	if G.choice ~= "" then save.last = G.choice end
 	local k = C.stars(G)
 	save.stars[n + 1] = max(save.stars[n + 1] or 0, k)
-	save.open = max(save.open, min(MISSIONS - 1, n + 1))
+	if n < MISSIONS then save.open = max(save.open, min(MISSIONS - 1, n + 1)) end
 	fresh = {}
 	for i = 0, C.JOBS[n].n - 1 do local id = n .. "." .. i if C.job(G, C.JOBS[n][i]) and not table.find(save.jobs, id) then table.insert(save.jobs, id) fresh[id] = true end end
 	send()
@@ -707,10 +745,11 @@ function result(n, k)
 	local st = false
 	for i = 0, W.steps.n - 1 do if W.steps[i].stealth then st = true end end
 	local t = string.format("%d:%02d", G.t // 60, G.t % 60)
-	local l = { { title = Story.SUB[n] }, { say = "Mission " .. n + 1 .. " done" .. (if st then (if G.ghost then ". Nobody saw you!" else ". They saw you") else "") }, { stars = k }, { say = "Time " .. t .. ". Knocked down " .. G.deaths .. "." .. (if W.tapes.n > 0 then " Tapes " .. G.tapes.n .. " of " .. W.tapes.n .. "." else "") .. (if k < 3 then " For all 3 stars, find every tape and go down " .. (if W.planes or W.ride then "twice" else "once") .. " at most." else ""), lines = if k < 3 then 3 else 1 } }
+	local l = { { title = Story.SUB[n] }, { say = name(n) .. " done" .. (if st then (if G.ghost then ". Nobody saw you!" else ". They saw you") else "") }, { stars = k }, { say = "Time " .. t .. ". Knocked down " .. G.deaths .. "." .. (if W.tapes.n > 0 then " Tapes " .. G.tapes.n .. " of " .. W.tapes.n .. "." else "") .. (if k < 3 then " For all 3 stars, " .. (if W.tapes.n > 0 then "find every tape and " else "") .. "go down " .. (if W.planes or W.ride then "twice" else "once") .. " at most." else ""), lines = if k < 3 then 3 else 1 } }
 	jobLines(l, n)
 	if race.on then racePage(true) return end
-	for _, q in ipairs({ { text = "Next mission", small = Story.SUB[n + 1], go = function() go(n + 1) end }, { text = "Dot's workshop", small = tokenText(), ghost = true, size = 20, h = 50, go = function() workshop(function() result(n, k) end) end }, { row = { { text = "Play it again", on = false, go = function() go(n) end }, { text = "Menu", on = false, go = function() menu() end } } } }) do table.insert(l, q) end
+	if n < MISSIONS then table.insert(l, { text = "Next mission", small = Story.SUB[n + 1], go = function() go(n + 1) end }) end
+	for _, q in ipairs({ { text = "Dot's workshop", small = tokenText(), ghost = true, size = 20, h = 50, go = function() workshop(function() result(n, k) end) end }, { row = { { text = "Play it again", on = false, go = function() go(n) end }, { text = "Menu", on = false, go = function() menu() end } } } }) do table.insert(l, q) end
 	Screen.page(l, true)
 end
 function clockText(t) return string.format("%d:%02d.%d", t // 60, t // 1 % 60, t * 10 // 1 % 10) end
@@ -749,13 +788,14 @@ function theEnd(c)
 	if mode ~= "end" then return end
 	mode = "over"
 	hush() Screen.endfilm() hudOn(false)
-	Screen.page({ { title = ENDN[c][1] }, { say = ENDN[c][2], lines = 2 }, { say = "Endings found: " .. #save.ends .. " of 3. Tapes: " .. #save.tapes .. " of " .. TAPES .. ". Stars: " .. stars() .. " of " .. MISSIONS * 3 .. ".", lines = 2 }, { say = if table.find(save.ends, "ask") then "You've seen the best one." else "One ending only opens when you've heard all " .. TAPES .. " tapes.", lines = 2 }, { text = "Choose again", small = "Mission 7", go = function() go(6) end }, { text = "Menu", ghost = true, size = 20, h = 50, go = function() menu() end } }, false, true)
+	Screen.page({ { title = ENDN[c][1] }, { say = ENDN[c][2], lines = 2 }, { say = "Endings found: " .. #save.ends .. " of 3. Tapes: " .. #save.tapes .. " of " .. TAPES .. ". Stars: " .. stars() .. " of " .. (MISSIONS + 1) * 3 .. ".", lines = 2 }, { say = if table.find(save.ends, "ask") then "You've seen the best one." else "One ending only opens when you've heard all " .. TAPES .. " tapes.", lines = 2 }, { text = "Choose again", small = "Mission 7", go = function() go(6) end }, { text = "Menu", ghost = true, size = 20, h = 50, go = function() menu() end } }, false, true)
 end
 local SAYS = { [0] = "Sneak into the villa", "A motorbike and a lot of bullets", "The Gatekeeper", "Inside Goliath", "The Hornet", "Nine planes and the Swifts", "Captain Vale", "No parachute" }
 local function jobsDone(n) local d = 0 for i = 0, C.JOBS[n].n - 1 do if table.find(save.jobs, n .. "." .. i) then d += 1 end end return d end
 local function missions()
 	local l = { { title = "Missions" } }
 	for i = 0, MISSIONS - 1 do local lock = i > save.open table.insert(l, { text = i + 1 .. ". " .. (if lock then "Locked" else Story.SUB[i]), small = if lock then "Finish mission " .. i else "Stars " .. (save.stars[i + 1] or 0) .. "/3  Jobs " .. jobsDone(i) .. "/3\n" .. SAYS[i], off = lock, c = Screen.PAPER, h = 54, size = 22, go = function() go(i) end }) end
+	table.insert(l, { text = "Extra job. " .. Story.SUB[JACK], small = "Stars " .. (save.stars[JACK + 1] or 0) .. "/3  Jobs " .. jobsDone(JACK) .. "/3\nRob a plane", c = Screen.CORAL, h = 54, size = 22, go = function() go(JACK) end })
 	table.insert(l, { text = "Back", ghost = true, size = 20, h = 50, go = function() menu(true) end })
 	Screen.page(l, true)
 end
@@ -773,7 +813,7 @@ function menu(keep)
 	if not keep or W.id ~= "roof" then stage(C.start(4, {})) for i = 0, G.foes.n - 1 do G.foes[i].st = "off" end end
 	local n, all = save.open, #save.ends > 0
 	local new = stars() == 0
-	Screen.page({ { title = "SKYHOOK", size = 84 }, { say = "One courier, one hook, and a man who owns the sky.", lines = 2 }, { text = if new then "Start the story" elseif all then "Play again" else "Continue", small = if new then "8 missions" else "Mission " .. (if all then 1 else n + 1) .. "\n" .. Story.SUB[if all then 0 else n], go = function() go(if all then 0 else n) end },
+	Screen.page({ { title = "SKYHOOK", size = 84 }, { say = "One courier, one hook, and a man who owns the sky.", lines = 2 }, { text = if new then "Start the story" elseif all then "Play again" else "Continue", small = if new then "8 missions" else "Mission " .. (if all then 1 else n + 1) .. "\n" .. Story.SUB[if all then 0 else n], go = function() go(if all then 0 else n) end }, { text = Story.SUB[JACK], small = "New extra job\nRob a plane", c = Screen.CORAL, go = function() go(JACK) end },
 		{ row = { { text = "Easy", on = save.diff == "easy", go = function() save.diff = "easy" send() menu(true) end }, { text = "Agent", on = save.diff == "normal", go = function() save.diff = "normal" send() menu(true) end }, { text = "Legend", on = save.diff == "hard", go = function() save.diff = "hard" send() menu(true) end } } },
 		{ row = { { text = "Missions", on = false, go = missions }, { text = "Tapes " .. #save.tapes .. "/" .. TAPES, on = false, go = tapes }, { text = "Settings", on = false, go = settings } } }, { row = { { text = "Dot's workshop", on = false, go = function() workshop(function() menu(true) end) end }, { text = "Today's race", on = false, go = function() racePage() end } } } }, false, true)
 end

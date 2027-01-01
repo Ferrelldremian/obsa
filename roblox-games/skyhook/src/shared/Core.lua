@@ -23,9 +23,9 @@ local function _forEach(a, f) for i = 0, a.n - 1 do f(a[i], i) end end
 local function _slice(a) return _join(a) end
 local function _sort(a, f) for i = 1, a.n - 1 do local v, j = a[i], i - 1 while j >= 0 and f(a[j], v) > 0 do a[j + 1] = a[j] j -= 1 end a[j + 1] = v end return a end
 local C, hyp, clamp, PI, FOE, maker, CR, CT, hull, nose, tail, jumper, gala, chase, runway, belly, roof, planes, captain, fall
-local ev, hookOn, rand, wrap, wake, buckets, next, die, overlaps, hit, slide, move, rayBox, inv, ray, see, EYE, look, hookFire, noise
-local spot, takedown, factor, hurt, dead, ouch, boom, zap, shoot, reload, shot, foeShot, ring, mark, ground, face, go, fallDown, pick, think
-local jet, setMode, pair, boss, ace, deuce, heli, walker, foreman, twin, vale, rider, riding, flying, hazards, falling
+local jack, ev, hookOn, rand, wrap, wake, buckets, next, die, overlaps, hit, slide, move, rayBox, inv, ray, see, EYE, look, hookFire
+local noise, spot, takedown, factor, hurt, dead, ouch, boom, zap, shoot, reload, shot, foeShot, ring, mark, ground, face, go, fallDown, pick
+local think, jet, raptor, setMode, pair, boss, ace, deuce, heli, walker, foreman, twin, vale, rider, riding, flying, hazards, falling
 maker = function()
 local W = { boxes = { n = 0 }, decor = { n = 0 }, hooks = { n = 0 }, foes = { n = 0 }, tapes = { n = 0 }, items = { n = 0 }, steps = { n = 0 }, groups = { [""] = { x = 0, y = 0, z = 0 } }, killY = -14, sky = 0, lamps = { n = 0 }, lasers = { n = 0 }, cars = { n = 0 }, guns = { [0] = "pistol", n = 1 } }
 W.B = function(x, y, z, w, h, d, c, k, o)
@@ -1253,15 +1253,425 @@ end
 _push(W.things, { k = "chute", d = 3240, x = 0, z = 0, r = 3 })
 do return W end
 end
+jack = function()
+local W = maker()
+local B = W.B
+local D = W.D
+local H = W.H
+local F = W.F
+local T = W.T
+local S = W.S
+local I = W.I
+W.id = "jack"
+W.guns = { [0] = "pistol", "rifle", n = 2 }
+W.sky = 7
+W.spawn = { [0] = 13, 8, 42, 0.5, n = 4 }
+W.killY = -19
+W.alt = 2947
+W.kmh = 817
+W.vents = { n = 0 }
+local f = -4.9
+local c = "#efe7da"
+local c2 = "#c8452f"
+local gold = "#e8b13a"
+local grey = "#8f95a3"
+local HZ = -20
+local DZ = -60
+local T0 = -46
+local T1 = -34
+local P = { [0] = { [0] = 4.8, 0, n = 2 }, { [0] = 5.6, -0.9, n = 2 }, { [0] = 6.05, -2.5, n = 2 }, { [0] = 5.95, -4.3, n = 2 }, { [0] = 5.1, -6, n = 2 }, { [0] = 3.3, -7.2, n = 2 }, { [0] = 0, -7.7, n = 2 }, n = 7 }
+local plates = function(z0, z1, k, dy, sides, g, from)
+if g == nil then g = "" end
+if from == nil then from = 0 end
+do local _a63, _i63 = sides, -1
+while true do _i63 += 1 if _i63 >= _a63.n then break end
+local s = _a63[_i63]
+for i = from, _ceil1(6) do
+local a = P[i]
+local b = P[(i + 1)]
+local x0 = (a[0] * k)
+local x1 = (b[0] * k)
+local y0 = ((a[1] * k) + dy)
+local y1 = ((b[1] * k) + dy)
+local L = hyp((x1 - x0), (y1 - y0))
+D(((s * (x0 + x1)) / 2), ((y0 + y1) / 2), ((z0 + z1) / 2), 0.16, (L + 0.07), (z1 - z0), (if (i == 3) then c2 else (if (i > 3) then grey else c)), 8, 0, 0, (s * math.atan2((x1 - x0), (y0 - y1))), g)
+end
+end end
+end
+plates(T1, 26, 1, 0, { [0] = 1, -1, n = 2 })
+plates(T0, T1, 1, 0, { [0] = 1, n = 1 })
+plates(T0, T1, 1, 0, { [0] = -1, n = 1 }, "side")
+plates(-84, T0, 1, 0, { [0] = 1, -1, n = 2 })
+for i = 0, _ceil1(12) do
+local z = (22 - (i * 9))
+if ((z < (T1 + 1)) and (z > (T0 - 1))) then
+continue
+end
+do local _a64, _i64 = { [0] = -1, 1, n = 2 }, -1
+while true do _i64 += 1 if _i64 >= _a64.n then break end
+local s = _a64[_i64]
+D((s * 5.28), -0.44, z, 0.1, 1.25, 0.1, grey, 1, 0, 0, (s * 0.73))
+D((s * 5.92), -1.7, z, 0.1, 1.66, 0.1, grey, 1, 0, 0, (s * 0.27))
+D((s * 6.1), -3.4, z, 0.1, 1.8, 0.1, grey, 1, 0, 0, (s * -0.06))
+end end
+end
+for i = 0, _ceil1(44) do
+local z = (22 - (i * 2.4))
+do local _a65, _i65 = { [0] = -1, 1, n = 2 }, -1
+while true do _i65 += 1 if _i65 >= _a65.n then break end
+local s = _a65[_i65]
+local g = (if (((s < 0) and (z < T1)) and (z > T0)) then "side" else "")
+D((s * 6.02), -2.75, z, 0.12, 0.74, 0.56, "#1d3246", 9, 0, 0, 0, g)
+if ((z < 15) and (z > (DZ + 1))) then
+D((s * 4.36), -2.75, z, 0.08, 0.8, 0.6, "#cfe6ff", 4, 0, 0, 0, g)
+end
+end end
+end
+do local _a66, _i66 = { [0] = { [0] = -87, -84, 0.97, -0.1, n = 4 }, { [0] = -90, -87, 0.88, -0.5, n = 4 }, { [0] = -92.4, -90, 0.74, -1.1, n = 4 }, { [0] = -94.2, -92.4, 0.55, -1.9, n = 4 }, { [0] = -95.4, -94.2, 0.32, -2.8, n = 4 }, n = 5 }, -1
+while true do _i66 += 1 if _i66 >= _a66.n then break end
+local z0 = _a66[_i66][0]
+local z1 = _a66[_i66][1]
+local k = _a66[_i66][2]
+local dy = _a66[_i66][3]
+plates(z0, z1, k, dy, { [0] = 1, -1, n = 2 })
+D(0, (dy - 0.08), ((z0 + z1) / 2), (9.8 * k), 0.2, (z1 - z0), c, 8)
+end end
+D(0, -3.9, -95.5, 2.6, 2.4, 0.3, c, 8)
+D(0, -1.1, -90.6, 6.4, 0.2, 3.4, "#1d3246", 9, -0.34)
+do local _a67, _i67 = { [0] = { [0] = 26, 30, 0.96, 0.1, n = 4 }, { [0] = 30, 34, 0.84, 0.6, n = 4 }, { [0] = 34, 38, 0.68, 1.3, n = 4 }, { [0] = 38, 42, 0.5, 2, n = 4 }, { [0] = 42, 45, 0.3, 2.7, n = 4 }, n = 5 }, -1
+while true do _i67 += 1 if _i67 >= _a67.n then break end
+local z0 = _a67[_i67][0]
+local z1 = _a67[_i67][1]
+local k = _a67[_i67][2]
+local dy = _a67[_i67][3]
+plates(z0, z1, k, dy, { [0] = 1, -1, n = 2 })
+D(0, (dy - 0.08), ((z0 + z1) / 2), (9.8 * k), 0.2, (z1 - z0), c, 8)
+end end
+D(0, 8, 37, 0.7, 12, 8, c, 8, -0.42)
+D(0, 12.4, 39.6, 0.8, 3.2, 7.2, c2, 0, -0.42)
+D(0, 1.6, 39, 22, 0.4, 5, c, 8)
+do local _a68, _i68 = { [0] = -1, 1, n = 2 }, -1
+while true do _i68 += 1 if _i68 >= _a68.n then break end
+local s = _a68[_i68]
+D((s * 10.6), 2.4, 39.6, 0.4, 2, 4, c2, 0, 0, 0, (s * 0.2))
+end end
+do local _a69, _i69 = { [0] = -1, 1, n = 2 }, -1
+while true do _i69 += 1 if _i69 >= _a69.n then break end
+local s = _a69[_i69]
+for i = 0, _ceil1(7) do
+local x = (8 + (i * 5.2))
+local w = (12 - (i * 1.25))
+D((s * x), (-5.6 + (i * 0.28)), (-24 + (i * 2.6)), 5.6, (0.9 - (i * 0.09)), w, (if _T((i % 2)) then c else "#e2d9ca"), 8, 0, (s * -0.42), (s * 0.055))
+end
+D((s * 41), -2.6, -6.4, 0.4, 2.8, 3.6, c2, 0, 0, 0, (s * -0.25))
+do local _a70, _i70 = { [0] = { [0] = 13.5, -30, n = 2 }, { [0] = 25, -23, n = 2 }, n = 2 }, -1
+while true do _i70 += 1 if _i70 >= _a70.n then break end
+local x = _a70[_i70][0]
+local z = _a70[_i70][1]
+D((s * x), -7.5, z, 2.7, 2.7, 6.4, c, 8)
+D((s * x), -7.5, z, 2.7, 2.7, 6.3, c, 8, 0, 0, 0.785)
+D((s * x), -7.5, (z - 3.2), 2.1, 2.1, 0.3, "#20222c", 0, 0, 0, 0.785)
+D((s * x), -7.5, (z + 3.3), 1.5, 1.5, 0.4, "#ffb45c", 4)
+D((s * x), -6.2, (z + 1), 0.4, 1.6, 3, grey, 1)
+end end
+end end
+B(0, -0.7, 4, 9.6, 0.7, 44, c, 8)
+B(0, -0.7, -53, 9.6, 0.7, 62, c, 8)
+do local _a71, _i71 = { [0] = -1, 1, n = 2 }, -1
+while true do _i71 += 1 if _i71 >= _a71.n then break end
+local s = _a71[_i71]
+B((s * 3.4), -0.7, HZ, 2.8, 0.7, 4, c, 8)
+D((s * 4.3), 0.04, -29, 0.12, 0.06, 108, c2, 0)
+end end
+for i = 0, _ceil1(26) do
+local z = (23 - (i * 4.1))
+if (math.abs((z - HZ)) > 3) then
+D(0, 0.03, z, 1.9, 0.05, 2.6, "#4c4d63", 6)
+end
+end
+B(0, -0.72, HZ, 4, 0.7, 4, "#a9a4b6", 1, { g = "lid" })
+do local _a72, _i72 = { [0] = -1, 1, n = 2 }, -1
+while true do _i72 += 1 if _i72 >= _a72.n then break end
+local s = _a72[_i72]
+D((s * 1.85), 0.03, HZ, 0.3, 0.1, 4, "#ffd23f", 3, 0, 0, 0, "lid")
+D(0, 0.03, (HZ + (s * 1.85)), 3.4, 0.1, 0.3, "#ffd23f", 3, 0, 0, 0, "lid")
+end end
+local roofBox = function(x, z, w, h, d)
+return B(x, 0, z, w, h, d, "#a9a4b6", 1)
+end
+roofBox(-2.6, 2, 2.6, 1.5, 1.6)
+roofBox(2.7, -5, 2.6, 1.5, 1.8)
+roofBox(-2.4, -12, 2.4, 1.4, 1.6)
+roofBox(2.8, -28, 2.6, 1.6, 2)
+do local _a73, _i73 = { [0] = 8, -32, -52, -70, n = 4 }, -1
+while true do _i73 += 1 if _i73 >= _a73.n then break end
+local z = _a73[_i73]
+D(-3.9, 1.1, z, 0.14, 2.2, 0.14, "#2b2a45")
+D(-3.9, 2.3, z, 0.36, 0.36, 0.36, "#ff5a3c", 4)
+end end
+H(0, 1.8, 21, { [0] = 0, 0, 16, n = 3 }, { id = "tail", reach = 70 })
+D(0, 0.9, 21, 0.22, 1.8, 0.22, "#ffd23f", 3)
+do local _a74, _i74 = { [0] = -1, 1, n = 2 }, -1
+while true do _i74 += 1 if _i74 >= _a74.n then break end
+local s = _a74[_i74]
+D((s * 2.05), -0.3, HZ, 0.5, 0.5, 4.4, "#2a2326", 0, 0, 0, (s * 0.3), "hole")
+D(0, -0.3, (HZ + (s * 2.05)), 4.2, 0.5, 0.5, "#2a2326", 0, (s * 0.3), 0, 0, "hole")
+for i = 0, _ceil1(3) do
+D((s * 1.9), 0.12, ((HZ - 1.4) + (i * 1.4)), 0.9, 0.08, 1, "#5b4038", 1, 0, (i * 0.3), (s * (0.5 + (i * 0.16))), "hole")
+D((s * 1.75), -1, ((HZ - 1.5) + (i * 1.5)), 0.1, (0.9 + (i * 0.3)), 0.1, "#ff8a3c", 4, (0.2 * i), 0, (s * 0.2), "hole")
+end
+end end
+for i = 0, _ceil1(7) do
+local z = ((T0 + 1) + (i * 1.7))
+D(-5.1, (-0.9 - ((i % 2) * 0.3)), z, 1.7, 0.08, 1.5, "#5b4038", 1, (0.2 * ((i % 3) - 1)), 0.2, (0.7 + ((i % 3) * 0.25)), "torn")
+D(-5, (f - 0.1), z, 1.5, 0.1, 1.4, "#4a3a3a", 1, 0, 0.3, (-0.3 - ((i % 3) * 0.2)), "torn")
+end
+do local _a75, _i75 = { [0] = T0, T1, n = 2 }, -1
+while true do _i75 += 1 if _i75 >= _a75.n then break end
+local z = _a75[_i75]
+for i = 0, _ceil1(4) do
+D(-5.2, (-1.2 - (i * 1.1)), z, 0.9, 1, 0.5, "#2a2326", 0, (0.3 * i), 0.4, (0.5 * i), "torn")
+end
+end end
+for i = 0, _ceil1(5) do
+D(-4.5, (-1 - ((i % 3) * 0.5)), ((T0 + 1.5) + (i * 2.2)), 0.07, (1.2 + ((i % 2) * 0.7)), 0.07, "#ff8a3c", 4, (0.1 * i), 0, 0.3, "torn")
+end
+B(0, (f - 0.5), -30.5, 9.4, 0.5, 97, "#4a3b4c", 1)
+D(0, (f + 0.02), -21, 1.6, 0.04, 76, "#8e3038", 0)
+do local _a76, _i76 = { [0] = -1, 1, n = 2 }, -1
+while true do _i76 += 1 if _i76 >= _a76.n then break end
+local s = _a76[_i76]
+D((s * 0.86), (f + 0.03), -21, 0.07, 0.05, 76, gold, 4)
+end end
+local wall = function(s, z0, z1, g)
+if g == nil then g = "" end
+B((s * 4.55), f, ((z0 + z1) / 2), 0.3, 4.2, (z1 - z0), "#e9dcc6", 1, { g = g })
+if (z0 >= DZ) then
+D((s * 3.75), -1.36, ((z0 + z1) / 2), 1.3, 0.7, ((z1 - z0) - 0.1), "#f4ead8", 0, 0, 0, (s * 0.16), g)
+D((s * 3.06), -1.72, ((z0 + z1) / 2), 0.1, 0.07, ((z1 - z0) - 0.1), "#ffe2b0", 4, 0, 0, 0, g)
+D((s * 4.34), (f + 0.5), ((z0 + z1) / 2), 0.1, 1, (z1 - z0), "#7a5f4c", 2, 0, 0, 0, g)
+end
+end
+wall(1, -78, DZ)
+wall(-1, -78, DZ)
+wall(1, DZ, 16)
+wall(-1, DZ, T0)
+wall(-1, T0, T1, "side")
+wall(-1, T1, 16)
+B(0, f, 16.4, 9.4, 4.2, 0.8, "#d9ccb6", 1)
+B(0, f, -78.4, 9.4, 4.2, 0.8, "#4c4d63", 1)
+for i = 0, _ceil1(17) do
+local z = (13 - (i * 4.4))
+if (math.abs((z - HZ)) > 2.6) then
+D(0, -0.76, z, 1.7, 0.1, 2.2, "#fff0d2", 4)
+end
+end
+for i = 0, _ceil1(21) do
+local z = (12 - (i * 3.3))
+if ((math.abs((z - HZ)) < 3) or (z < (DZ + 5))) then
+continue
+end
+do local _a77, _i77 = { [0] = -1, 1, n = 2 }, -1
+while true do _i77 += 1 if _i77 >= _a77.n then break end
+local s = _a77[_i77]
+local b = (if (((s < 0) and (z < (T1 + 0.6))) and (z > (T0 - 0.6))) then "side" else "")
+B((s * 2.95), f, z, 2.6, 0.55, 0.9, "#27405c", 0, { g = b })
+B((s * 2.95), f, (z + 0.5), 2.6, 1.28, 0.22, "#2f4d6e", 0, { g = b })
+do local _a78, _i78 = { [0] = 2.3, 3.6, n = 2 }, -1
+while true do _i78 += 1 if _i78 >= _a78.n then break end
+local e = _a78[_i78]
+D((s * e), (f + 1.36), (z + 0.48), 0.74, 0.42, 0.2, "#f4ead8", 0, 0, 0, 0, b)
+D((s * e), (f + 0.9), (z + 0.37), 1.08, 0.8, 0.06, "#3a5d84", 0, 0, 0, 0, b)
+end end
+end end
+end
+do local _a79, _i79 = { [0] = -1, 1, n = 2 }, -1
+while true do _i79 += 1 if _i79 >= _a79.n then break end
+local s = _a79[_i79]
+B((s * 3), f, DZ, 3.3, 4.2, 0.6, "#5d6274", 1)
+end end
+B(0, (f + 3), DZ, 2.8, 1.2, 0.6, "#5d6274", 1)
+do local _a80, _i80 = { [0] = -1, 1, n = 2 }, -1
+while true do _i80 += 1 if _i80 >= _a80.n then break end
+local s = _a80[_i80]
+D((s * 1.42), (f + 1.5), DZ, 0.2, 3.1, 0.8, gold, 3)
+end end
+D(0, (f + 3.08), DZ, 3, 0.2, 0.8, gold, 3)
+B(0, f, DZ, 2.7, 3, 0.5, "#3d4150", 1, { g = "vd" })
+D(0, (f + 1.55), (DZ + 0.32), 1.5, 1.5, 0.16, gold, 1, 0, 0, 0.785, "vd")
+D(0, (f + 1.55), (DZ + 0.32), 1.5, 1.5, 0.15, gold, 1, 0, 0, 0, "vd")
+D(0, (f + 1.55), (DZ + 0.44), 0.5, 0.5, 0.2, "#2b2a45", 1, 0, 0, 0.4, "vd")
+do local _a81, _i81 = { [0] = 0, 1.05, 2.1, n = 3 }, -1
+while true do _i81 += 1 if _i81 >= _a81.n then break end
+local a = _a81[_i81]
+D(0, (f + 1.55), (DZ + 0.5), 1.3, 0.12, 0.1, "#2b2a45", 1, 0, 0, a, "vd")
+end end
+do local _a82, _i82 = { [0] = -1, 1, n = 2 }, -1
+while true do _i82 += 1 if _i82 >= _a82.n then break end
+local s = _a82[_i82]
+for i = 0, _ceil1(5) do
+local z = (-63.4 - (i * 3.1))
+local n = (3 + (((i * 2) + (if (s > 0) then 1 else 0)) % 3))
+B((s * 3.55), f, z, 1.6, 0.24, 2.3, "#5a4030", 2)
+for y = 0, _ceil1(n) do
+for k = 0, _ceil1(3) do
+D((s * (3.06 + (k * 0.5))), ((f + 0.36) + (y * 0.25)), (z + (if _T((y % 2)) then 0.05 else -0.05)), 0.44, 0.22, (2 - (y * 0.16)), (if _T((k % 2)) then "#ffc64a" else gold), 1, 0, (0.02 * (k - 1)), 0)
+end
+end
+D((s * 2.62), -2.9, (z + 1.5), 0.08, 4, 0.08, grey, 1)
+D((s * 3.4), (((f + 0.36) + (n * 0.25)) + 0.02), z, 0.1, 0.1, 1.6, "#fff2b8", 4)
+end
+end end
+do local _a83, _i83 = { [0] = { [0] = -1.3, -64.5, n = 2 }, { [0] = 1.3, -69.5, n = 2 }, { [0] = -0.2, -74.5, n = 2 }, n = 3 }, -1
+while true do _i83 += 1 if _i83 >= _a83.n then break end
+local x = _a83[_i83][0]
+local z = _a83[_i83][1]
+I(x, (f + 0.7), z, "gold")
+end end
+I(0.9, (f + 0.8), -61.9, "health")
+I(-2, 0.8, -1, "ammo")
+I(-1, (f + 0.8), -25, "health")
+I(1, (f + 0.8), -53, "ammo")
+I(1.1, (f + 0.8), -33, "health")
+I(-3.8, 0.8, -15.4, "health")
+F("tin", 0.6, 0, 0, "r")
+F("shield", -1.2, 0, -8, "r")
+F("drone", 0, 4, -14, "r")
+F("elite", 1, 0, -14, "r")
+F("tin", -0.4, f, -31, "c")
+F("tin", 0.7, f, -37, "c")
+F("shield", 0, f, -43, "c")
+F("elite", -0.5, f, -50, "c")
+F("brute", 0, f, -56, "c2")
+F("tin", 0.5, f, 4, "c2")
+F("elite", -0.6, f, 8, "c2")
+F("raptor", -17, -4, -42, "j", { n2 = 0 })
+F("raptor", -23, -2.4, -36, "j", { n2 = 1 })
+hull(W, 15, 8, 62, 26, 6, "#ffd9a0", "#2f8f86", "sp")
+nose(W, 15, 8, 36, 6, "#ffd9a0", "#2f8f86", "sp")
+D(15, 7.5, 48, 16, 0.5, 5, "#ffd9a0", 8, 0, 0, 0, "sp")
+do local _a84, _i84 = { [0] = -1, 1, n = 2 }, -1
+while true do _i84 += 1 if _i84 >= _a84.n then break end
+local s = _a84[_i84]
+D((15 + (s * 7.6)), 7.8, 48, 1, 0.6, 5, "#2f8f86", 0, 0, 0, 0, "sp")
+D((15 + (s * 3.2)), 10.4, 60.4, 0.5, 5.4, 4, "#2f8f86", 0, -0.3, 0, (s * -0.2), "sp")
+end end
+H(15, 9.5, 42, { [0] = 15, 8, 48, n = 3 }, { g = "sp", id = "sp", off = true, reach = 64 })
+D(15, 8.7, 42, 0.22, 1.5, 0.22, "#ffd23f", 3, 0, 0, 0, "sp")
+local bang = function(G, x, y, z)
+boom(G, x, y, z, 3.3, 30, false)
+_push(W.vents, { [0] = x, y, z, n = 3 })
+ev(G, "blown", { x = x, y = y, z = z })
+G.fuse = nil
+end
+local set = function(x, y, z)
+return function(G)
+G.fuse = { x = x, y = y, z = z, t = 2.5 }
+ev(G, "fuse")
+end
+end
+S({ goal = "Hook on to the flying bank", at = { [0] = 0, 0, 15, n = 3 }, r = 6, cp = { [0] = 13, 8, 42, 0.5, n = 4 }, say = { [0] = "q0", "q1", "q2", n = 3 }, way = { [0] = { [0] = "hook", n = 1 }, { [0] = 0, 12, n = 2 }, n = 2 } })
+S({ goal = "Clear the roof", kill = "r", cp = { [0] = 0, 0, 15, 0, n = 4 }, wake = { [0] = "r", n = 1 }, way = { [0] = { [0] = 0, 12, n = 2 }, { [0] = 0.4, 4, n = 2 }, { [0] = -0.4, -4, n = 2 }, n = 3 } })
+S({ goal = "Put a charge on the loose plate", at = { [0] = 0, 0, HZ, n = 3 }, r = 1.9, cp = { [0] = 0, 0, -6, 0, n = 4 }, say = { [0] = "q3", n = 1 }, way = { [0] = { [0] = 0.2, -8, n = 2 }, { [0] = 0, -15, n = 2 }, { [0] = 0, HZ, n = 2 }, n = 3 } })
+S({ goal = "Get back!", wait = 2.5, cp = { [0] = 0, 0, -13, 0, n = 4 }, say = { [0] = "q4", n = 1 }, enter = set(0, 0.1, HZ), done = function(G)
+W.groups.lid.y = -400
+W.groups.hole.y = 0
+bang(G, 0, 0.2, HZ)
+end, way = { [0] = { [0] = 0, -13, n = 2 }, n = 1 } })
+S({ goal = "Drop into the cabin", at = { [0] = 0, f, HZ, n = 3 }, r = 4, cp = { [0] = 0, 0, -12, 0, n = 4 }, way = { [0] = { [0] = 0, -14, n = 2 }, { [0] = 0, HZ, n = 2 }, n = 2 } })
+S({ goal = "Fight to the vault", kill = "c", cp = { [0] = 0, f, -19, 0, n = 4 }, say = { [0] = "q5", "q6", n = 2 }, wake = { [0] = "c", n = 1 }, way = { [0] = { [0] = 0, -22, n = 2 }, { [0] = 0, -28, n = 2 }, { [0] = 0, -34, n = 2 }, { [0] = 0, -40, n = 2 }, n = 4 } })
+S({ goal = "The steward isn't happy", kill = "c2", cp = { [0] = 0, f, -38, 0, n = 4 }, say = { [0] = "q7", n = 1 }, wake = { [0] = "c2", n = 1 }, way = { [0] = { [0] = 0, -40, n = 2 }, { [0] = 0, -28, n = 2 }, { [0] = 0, -14, n = 2 }, { [0] = 0, -4, n = 2 }, { [0] = 0, -14, n = 2 }, { [0] = 0, -28, n = 2 }, n = 6 }, loop = true })
+S({ goal = "Put the last charge on the vault", at = { [0] = 0, f, (DZ + 1.6), n = 3 }, r = 1.9, cp = { [0] = 0, f, -48, 0, n = 4 }, say = { [0] = "q8", n = 1 }, way = { [0] = { [0] = 0, -46, n = 2 }, { [0] = 0, -54, n = 2 }, { [0] = 0, (DZ + 1.7), n = 2 }, n = 3 } })
+S({ goal = "Get back!", wait = 2.5, cp = { [0] = 0, f, -50, 0, n = 4 }, enter = set(0, (f + 1.5), (DZ + 0.5)), done = function(G)
+W.groups.vd.y = -400
+bang(G, 0, (f + 1.6), DZ)
+end, way = { [0] = { [0] = 0, -52, n = 2 }, n = 1 } })
+S({ goal = "Fill the bag", gold = 3, cp = { [0] = 0, f, -56, 0, n = 4 }, say = { [0] = "q9", "q10", n = 2 }, way = { [0] = { [0] = 0, -58, n = 2 }, { [0] = 0, -61.6, n = 2 }, { [0] = -1.3, -64.5, n = 2 }, { [0] = 1.3, -69.5, n = 2 }, { [0] = -0.2, -74.5, n = 2 }, n = 5 } })
+S({ goal = "Jets! Back to the cabin", at = { [0] = 0.5, f, -54, n = 3 }, r = 3, cp = { [0] = 0, f, -66, PI, n = 4 }, say = { [0] = "q11", n = 1 }, enter = function(G)
+return ev(G, "alarm")
+end, done = function(G)
+W.groups.side.y = -400
+W.groups.torn.y = 0
+for i = 0, _ceil1(4) do
+ev(G, "boom", { x = -4.8, y = (-2.8 + (i % 2)), z = ((T0 + 1.5) + (i * 3)), R = 3 })
+end
+_push(W.vents, { [0] = -4.8, -2.6, -40, n = 3 })
+W.torn = true
+end, way = { [0] = { [0] = 0, -66, n = 2 }, { [0] = 0, -62, n = 2 }, { [0] = 0, -58, n = 2 }, { [0] = 0.5, -54, n = 2 }, n = 4 } })
+S({ goal = "Shoot down the jets", kill = "j", boss = "j", name = { [0] = "The Vultures", "Shoot them through the hole", n = 2 }, cp = { [0] = 1, f, -48, 0.9, n = 4 }, say = { [0] = "q12", n = 1 }, wake = { [0] = "j", n = 1 }, way = { [0] = { [0] = 0.9, -47, n = 2 }, { [0] = 0.9, -42, n = 2 }, { [0] = 0.9, -37, n = 2 }, { [0] = 0.9, -42, n = 2 }, n = 4 }, loop = true })
+S({ goal = "Hook on to Dot's plane", on = "sp", cp = { [0] = 0.9, f, -44, 1.3, n = 4 }, time = 45, say = { [0] = "q13", n = 1 }, enter = function(G)
+hookOn(G, "sp")
+local o = W.groups.sp
+o.x = -70
+o.y = -1
+o.z = -94
+end, way = { [0] = { [0] = 0.9, -42, n = 2 }, { [0] = -1.2, -41, n = 2 }, { [0] = "face", -14, -47, n = 3 }, { [0] = "hook", "sp", n = 2 }, n = 4 } })
+S({ goal = "", wait = 5.2, say = { [0] = "q14", "q15", "q16", n = 3 }, enter = function(G)
+G.p.safe = 9
+ev(G, "goodbye")
+end })
+W.tick = function(G, dt)
+local o = W.groups.sp
+local n = G.step
+local k = math.min(1, (dt * 1.3))
+local sway = (math.sin((G.t * 0.7)) * 0.4)
+if _T(G.fuse) then
+G.fuse.t -= dt
+end
+if _T(W.torn) then
+G.alt = math.max(430, (G.alt - (dt * (if (n > 11) then 42 else 17))))
+G.kmh += (((742 - G.kmh) * dt) * 0.2)
+end
+if (n == 0) then
+o.x = sway
+o.y = (math.sin((G.t * 0.9)) * 0.25)
+else
+if (n < 12) then
+o.x += (dt * 16)
+o.y += (dt * 9)
+if (o.x > 160) then
+o.y = -400
+end
+else
+if (n == 12) then
+o.x += (((-29.4 + sway) - o.x) * k)
+o.y += ((-13.4 - o.y) * k)
+o.z += ((-89 - o.z) * k)
+else
+local q = math.min(14, (G.stepT * 5))
+o.x -= ((dt * q) * 0.8)
+o.y += ((dt * q) * 0.55)
+o.z -= ((dt * q) * 0.5)
+end
+end
+end
+if (n >= 11) then
+G.roll -= dt
+if (G.roll <= 0) then
+local a = (n > 12)
+local q = ((G.t * 7.3) % 1)
+local e = ((G.t * 3.1) % 1)
+G.roll = (if _T(a) then 0.2 else (1.1 + q))
+ev(G, "boom", { x = (if _T(a) then ((q - 0.5) * 12) else (if (q < 0.5) then -9 else 8)), y = (if _T(a) then (-7 + (e * 8)) else -9.5), z = (if _T(a) then (-84 + (e * 104)) else ((G.p.z - 12) + (e * 24))), R = (if _T(a) then 5 else 1.6) })
+end
+end
+end
+W.groups.hole.y = -400
+W.groups.torn.y = -400
+W.signs = { [0] = { x = 6.25, y = -1.55, z = -2, w = 17, h = 1.5, side = 1, t = "VALE AIR BANK" }, { x = -6.25, y = -1.55, z = -2, w = 17, h = 1.5, side = -1, t = "VALE AIR BANK" }, n = 2 }
+W.intro = { [0] = { [0] = { [0] = 40, 9, -58, n = 3 }, { [0] = 0, -3, -30, n = 3 }, n = 2 }, { [0] = { [0] = -34, 7, 10, n = 3 }, { [0] = 0, -2, -22, n = 3 }, n = 2 }, { [0] = { [0] = 7, 15, 66, n = 3 }, { [0] = 3, 1, 6, n = 3 }, n = 2 }, n = 3 }
+W.lamps = { [0] = { [0] = 0, -1.6, -44, "#ffd9a0", 26, n = 5 }, { [0] = 0, -1.6, -8, "#ffd9a0", 24, n = 5 }, { [0] = 0, -1.4, -69, "#ffcf7a", 26, n = 5 }, n = 3 }
+do return W end
+end
 ev = function(G, t, o)
 local e = _merge((if _T(o) then o else {  }), {  })
 e.t = t
 _push(G.ev, e)
 end
 hookOn = function(G, id)
-do local _a63, _i63 = G.W.hooks, -1
-while true do _i63 += 1 if _i63 >= _a63.n then break end
-local h = _a63[_i63]
+do local _a85, _i85 = G.W.hooks, -1
+while true do _i85 += 1 if _i85 >= _a85.n then break end
+local h = _a85[_i85]
 if (h.id == id) then
 h.on = true
 end
@@ -1275,9 +1685,9 @@ wrap = function(a)
 do return math.atan2(math.sin(a), math.cos(a)) end
 end
 wake = function(G, tag)
-do local _a64, _i64 = G.foes, -1
-while true do _i64 += 1 if _i64 >= _a64.n then break end
-local f = _a64[_i64]
+do local _a86, _i86 = G.foes, -1
+while true do _i86 += 1 if _i86 >= _a86.n then break end
+local f = _a86[_i86]
 if ((f.tag == tag) and (f.st == "off")) then
 f.st = "idle"
 if _T(f.boss) then
@@ -1292,9 +1702,9 @@ end
 buckets = function(W)
 W.near = {  }
 W.loose = { n = 0 }
-do local _a65, _i65 = W.boxes, -1
-while true do _i65 += 1 if _i65 >= _a65.n then break end
-local b = _a65[_i65]
+do local _a87, _i87 = W.boxes, -1
+while true do _i87 += 1 if _i87 >= _a87.n then break end
+local b = _a87[_i87]
 if _T(b.ghost) then
 continue
 end
@@ -1337,9 +1747,9 @@ if _T(s.enter) then
 s.enter(G)
 end
 if _T(s.wake) then
-do local _a66, _i66 = s.wake, -1
-while true do _i66 += 1 if _i66 >= _a66.n then break end
-local w = _a66[_i66]
+do local _a88, _i88 = s.wake, -1
+while true do _i88 += 1 if _i88 >= _a88.n then break end
+local w = _a88[_i88]
 wake(G, w)
 end end
 end
@@ -1408,16 +1818,16 @@ G.ride.y = 0
 G.ride.vy = 0
 G.ride.cars = { n = 0 }
 end
-do local _a67, _i67 = G.W.items, -1
-while true do _i67 += 1 if _i67 >= _a67.n then break end
-local i = _a67[_i67]
+do local _a89, _i89 = G.W.items, -1
+while true do _i89 += 1 if _i89 >= _a89.n then break end
+local i = _a89[_i89]
 if (i.kind == "health") then
 i.got = false
 end
 end end
-do local _a68, _i68 = G.foes, -1
-while true do _i68 += 1 if _i68 >= _a68.n then break end
-local f = _a68[_i68]
+do local _a90, _i90 = G.foes, -1
+while true do _i90 += 1 if _i90 >= _a90.n then break end
+local f = _a90[_i90]
 if ((f.st == "idle") and (f.kind ~= "jet")) then
 f.x = f.sx
 f.y = f.hy
@@ -1462,18 +1872,18 @@ local c = math.floor(((z + r) / 10))
 for i = a, c do
 local l = W.near[(_S("z") .. _S(i))]
 if _T(l) then
-do local _a69, _i69 = l, -1
-while true do _i69 += 1 if _i69 >= _a69.n then break end
-local b = _a69[_i69]
+do local _a91, _i91 = l, -1
+while true do _i91 += 1 if _i91 >= _a91.n then break end
+local b = _a91[_i91]
 if overlaps(b, x, y, z, r, h) then
 do return b end
 end
 end end
 end
 end
-do local _a70, _i70 = W.loose, -1
-while true do _i70 += 1 if _i70 >= _a70.n then break end
-local b = _a70[_i70]
+do local _a92, _i92 = W.loose, -1
+while true do _i92 += 1 if _i92 >= _a92.n then break end
+local b = _a92[_i92]
 if overlaps(b, x, y, z, r, h) then
 do return b end
 end
@@ -1590,9 +2000,9 @@ local W = G.W
 local ix = inv(dx)
 local iy = inv(dy)
 local iz = inv(dz)
-do local _a71, _i71 = W.loose, -1
-while true do _i71 += 1 if _i71 >= _a71.n then break end
-local b = _a71[_i71]
+do local _a93, _i93 = W.loose, -1
+while true do _i93 += 1 if _i93 >= _a93.n then break end
+local b = _a93[_i93]
 best = rayBox(b, x, y, z, ix, iy, iz, best)
 end end
 local i = math.floor((z / 10))
@@ -1602,9 +2012,9 @@ local k = 0
 while (k < 40) do
 local l = W.near[(_S("z") .. _S(i))]
 if _T(l) then
-do local _a72, _i72 = l, -1
-while true do _i72 += 1 if _i72 >= _a72.n then break end
-local b = _a72[_i72]
+do local _a94, _i94 = l, -1
+while true do _i94 += 1 if _i94 >= _a94.n then break end
+local b = _a94[_i94]
 best = rayBox(b, x, y, z, ix, iy, iz, best)
 end end
 end
@@ -1681,9 +2091,9 @@ hurt(G, f, 40, false, 0, 0)
 end
 end
 noise = function(G, x, z, R)
-do local _a73, _i73 = G.foes, -1
-while true do _i73 += 1 if _i73 >= _a73.n then break end
-local f = _a73[_i73]
+do local _a95, _i95 = G.foes, -1
+while true do _i95 += 1 if _i95 >= _a95.n then break end
+local f = _a95[_i95]
 if ((((f.st == "idle") and not _T(f.boss)) and not _T(f.alert)) and (hyp((f.x - x), (f.z - z)) < R)) then
 spot(G, f)
 end
@@ -1703,9 +2113,9 @@ G.alarm = true
 G.ghost = false
 ev(G, "alarm")
 wake(G, "alarm")
-do local _a74, _i74 = G.foes, -1
-while true do _i74 += 1 if _i74 >= _a74.n then break end
-local o = _a74[_i74]
+do local _a96, _i96 = G.foes, -1
+while true do _i96 += 1 if _i96 >= _a96.n then break end
+local o = _a96[_i96]
 if ((o.tag == "alarm") and (o.st == "idle")) then
 o.alert = true
 o.sus = 1
@@ -1724,9 +2134,9 @@ p.safe = math.max(p.safe, 0.9)
 p.focus = math.min(100, (p.focus + 30))
 p.yaw = math.atan2((p.x - f.x), (p.z - f.z))
 ev(G, "takedown", { n = f.n, x = f.x, y = f.y, z = f.z })
-do local _a75, _i75 = G.foes, -1
-while true do _i75 += 1 if _i75 >= _a75.n then break end
-local o = _a75[_i75]
+do local _a97, _i97 = G.foes, -1
+while true do _i97 += 1 if _i97 >= _a97.n then break end
+local o = _a97[_i97]
 if (((((o.st == "idle") and not _T(o.boss)) and not _T(o.alert)) and (hyp((o.x - f.x), (o.z - f.z)) < 9)) and see(G, o.x, (o.y + 1.5), o.z, f.x, (f.y + 1), f.z, 0.5)) then
 spot(G, o)
 end
@@ -1744,6 +2154,9 @@ do return (if (f.open > 0) then 1.6 else 1) end
 end
 if (f.kind == "vale") then
 do return (if (f.mode == "fly") then 0.3 else 1) end
+end
+if (f.kind == "raptor") then
+do return 1 end
 end
 do return (if (f.open > 0) then 1.1 else (if (f.kind == "walker") then 0.3 else 0.45)) end
 end
@@ -1818,9 +2231,9 @@ G.marks = { n = 0 }
 G.beams = { n = 0 }
 G.rings = { n = 0 }
 if ((f.kind == "vale") or (f.kind == "foreman")) then
-do local _a76, _i76 = G.foes, -1
-while true do _i76 += 1 if _i76 >= _a76.n then break end
-local o = _a76[_i76]
+do local _a98, _i98 = G.foes, -1
+while true do _i98 += 1 if _i98 >= _a98.n then break end
+local o = _a98[_i98]
 if (o.st == "idle") then
 o.st = "dead"
 o.deadT = 0
@@ -1851,9 +2264,9 @@ boom = function(G, x, y, z, R, d, mine)
 ev(G, "boom", { x = x, y = y, z = z, R = R })
 if _T(mine) then
 noise(G, x, z, 45)
-do local _a77, _i77 = G.foes, -1
-while true do _i77 += 1 if _i77 >= _a77.n then break end
-local f = _a77[_i77]
+do local _a99, _i99 = G.foes, -1
+while true do _i99 += 1 if _i99 >= _a99.n then break end
+local f = _a99[_i99]
 if (f.st ~= "idle") then
 continue
 end
@@ -1879,9 +2292,9 @@ end
 end
 zap = function(G, x, y, z)
 ev(G, "zap", { x = x, y = y, z = z })
-do local _a78, _i78 = G.foes, -1
-while true do _i78 += 1 if _i78 >= _a78.n then break end
-local f = _a78[_i78]
+do local _a100, _i100 = G.foes, -1
+while true do _i100 += 1 if _i100 >= _a100.n then break end
+local f = _a100[_i100]
 if ((f.st == "idle") and (hyp((f.x - x), ((f.y + (f.h / 2)) - y), (f.z - z)) < (7 + f.r))) then
 if _T(f.boss) then
 if (f.open > 0) then
@@ -1973,9 +2386,9 @@ dz += ((rand(G) - 0.5) * sp)
 local L = ray(G, ex, ey, ez, dx, dy, dz, 95)
 local who = nil
 local head = false
-do local _a79, _i79 = G.foes, -1
-while true do _i79 += 1 if _i79 >= _a79.n then break end
-local f = _a79[_i79]
+do local _a101, _i101 = G.foes, -1
+while true do _i101 += 1 if _i101 >= _a101.n then break end
+local f = _a101[_i101]
 if (f.st ~= "idle") then
 continue
 end
@@ -1994,7 +2407,7 @@ continue
 end
 L = t
 who = f
-head = ((not _includes({ [0] = "drone", "jet", "heli", "van", "walker", "biker", n = 6 }, f.kind)) and (y > (f.y + (f.h * 0.78))))
+head = ((not _includes({ [0] = "drone", "jet", "raptor", "heli", "van", "walker", "biker", n = 7 }, f.kind)) and (y > (f.y + (f.h * 0.78))))
 end end
 ev(G, "fire", { gun = p.gun, x = (ex + (dx * L)), y = (ey + (dy * L)), z = (ez + (dz * L)), who = (if _T(who) then who.n else -1) })
 if _T(who) then
@@ -2165,6 +2578,9 @@ end
 if (f.kind == "jet") then
 do return jet(G, f, dt) end
 end
+if (f.kind == "raptor") then
+do return raptor(G, f, dt) end
+end
 if _T(K.ride) then
 do return rider(G, f, dt, dx, dz) end
 end
@@ -2309,9 +2725,9 @@ ev(G, "windup", { n = f.n })
 else
 if (((f.cool <= 0) and (d > 11)) and _T(f.los)) then
 f.cool = (2.2 * G.D.cool)
-do local _a80, _i80 = { [0] = -0.2, -0.1, 0, 0.1, 0.2, n = 5 }, -1
-while true do _i80 += 1 if _i80 >= _a80.n then break end
-local a = _a80[_i80]
+do local _a102, _i102 = { [0] = -0.2, -0.1, 0, 0.1, 0.2, n = 5 }, -1
+while true do _i102 += 1 if _i102 >= _a102.n then break end
+local a = _a102[_i102]
 foeShot(G, f, 16, 10, 0.03, a)
 end end
 ev(G, "pew", { n = f.n, k = 2 })
@@ -2449,6 +2865,37 @@ local Z = (p.z - f.z)
 local d = hyp(X, Y, Z)
 shot(G, f.x, f.y, f.z, ((X / d) + ((rand(G) - 0.5) * 0.09)), ((Y / d) + ((rand(G) - 0.5) * 0.05)), ((Z / d) + ((rand(G) - 0.5) * 0.09)), 62, 7, nil)
 if (rand(G) < 0.4) then
+ev(G, "pew", { n = f.n, k = 3 })
+end
+end
+end
+raptor = function(G, f, dt)
+local p = G.p
+local i = f.n2
+local c = ((G.t + (i * 4.1)) % 8.2)
+local near = ((c > 0.8) and (c < 6.6))
+local k = math.min(1, (dt * 1.9))
+local X = (if _T(near) then (-14 - (i * 5.5)) else -30)
+local Y = (if _T(near) then (((p.y - 0.2) + (i * 2.1)) + (math.sin(((G.t * 1.3) + (i * 2))) * 0.8)) else (p.y + 8))
+local Z = (if _T(near) then (-40 + (math.sin(((G.t * 0.7) + (i * 2.6))) * 4)) else -16)
+f.alert = true
+f.los = true
+f.vx = ((X - f.x) * 1.9)
+f.vy = ((Y - f.y) * 1.9)
+f.vz = ((Z - f.z) * 1.9)
+f.x += ((X - f.x) * k)
+f.y += ((Y - f.y) * k)
+f.z += ((Z - f.z) * k)
+if (_T(near) and (c > 1.7)) then
+face(f, p.x, p.z, (2.6 * dt))
+else
+f.yaw += clamp(-wrap(f.yaw), (-2 * dt), (2 * dt))
+end
+if (((_T(near) and (c > 2.3)) and (c < 6)) and (f.cool <= 0)) then
+f.cool = 0.14
+f.fan += 1
+if ((f.fan % 11) < 6) then
+foeShot(G, f, 30, 6, 0.07, 0, nil)
 ev(G, "pew", { n = f.n, k = 3 })
 end
 end
@@ -2787,9 +3234,9 @@ f.wind = 0.5
 end
 else
 if (f.mode == "throw") then
-do local _a81, _i81 = (if _T(f.phase) then { [0] = -0.24, 0, 0.24, n = 3 } else { [0] = 0, n = 1 }), -1
-while true do _i81 += 1 if _i81 >= _a81.n then break end
-local a = _a81[_i81]
+do local _a103, _i103 = (if _T(f.phase) then { [0] = -0.24, 0, 0.24, n = 3 } else { [0] = 0, n = 1 }), -1
+while true do _i103 += 1 if _i103 >= _a103.n then break end
+local a = _a103[_i103]
 foeShot(G, f, 17, 26, 0.02, a, { boom = 2.6, lead = true })
 end end
 ev(G, "pew", { n = f.n, k = 4 })
@@ -2878,9 +3325,9 @@ if ((f.mode == "cross") and (f.cool <= 0)) then
 f.fan += 1
 if ((f.fan % 4) == 0) then
 f.cool = (1.1 * k)
-do local _a82, _i82 = { [0] = -0.24, -0.12, 0, 0.12, 0.24, n = 5 }, -1
-while true do _i82 += 1 if _i82 >= _a82.n then break end
-local t = _a82[_i82]
+do local _a104, _i104 = { [0] = -0.24, -0.12, 0, 0.12, 0.24, n = 5 }, -1
+while true do _i104 += 1 if _i104 >= _a104.n then break end
+local t = _a104[_i104]
 foeShot(G, f, 17, 8, 0.02, t)
 end end
 ev(G, "pew", { n = f.n, k = 2 })
@@ -2994,9 +3441,9 @@ ev(G, "windup", { n = f.n })
 else
 if ((f.fan % 3) == 0) then
 f.cool = ((1.1 * k) * G.D.cool)
-do local _a83, _i83 = { [0] = -0.26, -0.13, 0, 0.13, 0.26, n = 5 }, -1
-while true do _i83 += 1 if _i83 >= _a83.n then break end
-local a = _a83[_i83]
+do local _a105, _i105 = { [0] = -0.26, -0.13, 0, 0.13, 0.26, n = 5 }, -1
+while true do _i105 += 1 if _i105 >= _a105.n then break end
+local a = _a105[_i105]
 foeShot(G, f, 17, 9, 0.02, a)
 end end
 ev(G, "pew", { n = f.n, k = 2 })
@@ -3043,9 +3490,9 @@ if ((f.fan % 3) == 0) then
 _push(G.mines, { x = f.x, z = (f.z + 4), t = 9 })
 ev(G, "toss", { n = f.n })
 else
-do local _a84, _i84 = { [0] = -0.1, 0, 0.1, n = 3 }, -1
-while true do _i84 += 1 if _i84 >= _a84.n then break end
-local a = _a84[_i84]
+do local _a106, _i106 = { [0] = -0.1, 0, 0.1, n = 3 }, -1
+while true do _i106 += 1 if _i106 >= _a106.n then break end
+local a = _a106[_i106]
 foeShot(G, f, 22, 7, 0.04, a)
 end end
 ev(G, "pew", { n = f.n, k = 2 })
@@ -3095,9 +3542,9 @@ R.v = math.max(R.v, 36)
 ev(G, "ramp")
 end
 local over = false
-do local _a85, _i85 = W.gaps, -1
-while true do _i85 += 1 if _i85 >= _a85.n then break end
-local g = _a85[_i85]
+do local _a107, _i107 = W.gaps, -1
+while true do _i107 += 1 if _i107 >= _a107.n then break end
+local g = _a107[_i107]
 if ((p.z < g[0]) and (p.z > g[1])) then
 over = true
 end
@@ -3130,9 +3577,9 @@ R.ct = (0.9 + (rand(G) * 1.1))
 local lane = ({ [0] = -5, -1.8, 1.8, 5, n = 4 })[math.floor((rand(G) * 4))]
 local on = (lane < 0)
 local ok = true
-do local _a86, _i86 = W.gaps, -1
-while true do _i86 += 1 if _i86 >= _a86.n then break end
-local g = _a86[_i86]
+do local _a108, _i108 = W.gaps, -1
+while true do _i108 += 1 if _i108 >= _a108.n then break end
+local g = _a108[_i108]
 if (((p.z - 170) < (g[0] + 60)) and ((p.z - 170) > (g[1] - 60))) then
 ok = false
 end
@@ -3142,9 +3589,9 @@ _push(R.cars, { x = lane, z = (p.z - 170), v = (if _T(on) then 14 else -16), k =
 end
 end
 local keep = { n = 0 }
-do local _a87, _i87 = R.cars, -1
-while true do _i87 += 1 if _i87 >= _a87.n then break end
-local c = _a87[_i87]
+do local _a109, _i109 = R.cars, -1
+while true do _i109 += 1 if _i109 >= _a109.n then break end
+local c = _a109[_i109]
 c.z += (c.v * w)
 if (c.z < (p.z + 14)) then
 _push(keep, c)
@@ -3162,9 +3609,9 @@ end
 end end
 R.cars = keep
 local m2 = { n = 0 }
-do local _a88, _i88 = G.mines, -1
-while true do _i88 += 1 if _i88 >= _a88.n then break end
-local m = _a88[_i88]
+do local _a110, _i110 = G.mines, -1
+while true do _i110 += 1 if _i110 >= _a110.n then break end
+local m = _a110[_i110]
 m.t -= w
 if ((hyp((m.x - p.x), (m.z - p.z)) < 1.7) and (R.y < 1)) then
 boom(G, m.x, 0.4, m.z, 2.6, 24, false)
@@ -3178,19 +3625,19 @@ G.mines = m2
 if ((_T(s) and _T(s.loopz)) and (p.z < s.loopz)) then
 local L = W.P
 p.z += L
-do local _a89, _i89 = G.foes, -1
-while true do _i89 += 1 if _i89 >= _a89.n then break end
-local f = _a89[_i89]
+do local _a111, _i111 = G.foes, -1
+while true do _i111 += 1 if _i111 >= _a111.n then break end
+local f = _a111[_i111]
 if (f.st == "idle") then
 f.z += L
 end
 end end
-do local _a90, _i90 = { [0] = G.shots, G.marks, G.mines, R.cars, G.rings, n = 5 }, -1
-while true do _i90 += 1 if _i90 >= _a90.n then break end
-local l = _a90[_i90]
-do local _a91, _i91 = l, -1
-while true do _i91 += 1 if _i91 >= _a91.n then break end
-local q = _a91[_i91]
+do local _a112, _i112 = { [0] = G.shots, G.marks, G.mines, R.cars, G.rings, n = 5 }, -1
+while true do _i112 += 1 if _i112 >= _a112.n then break end
+local l = _a112[_i112]
+do local _a113, _i113 = l, -1
+while true do _i113 += 1 if _i113 >= _a113.n then break end
+local q = _a113[_i113]
 q.z += L
 end end
 end end
@@ -3202,9 +3649,9 @@ local p = G.p
 local keep = { n = 0 }
 local lives = G.deaths
 local list = G.shots
-do local _a92, _i92 = list, -1
-while true do _i92 += 1 if _i92 >= _a92.n then break end
-local b = _a92[_i92]
+do local _a114, _i114 = list, -1
+while true do _i114 += 1 if _i114 >= _a114.n then break end
+local b = _a114[_i114]
 b.l -= w
 if _T(b.g) then
 b.vy -= (b.g * w)
@@ -3318,9 +3765,9 @@ hazards = function(G, w)
 local p = G.p
 local lives = G.deaths
 local r2 = { n = 0 }
-do local _a93, _i93 = G.rings, -1
-while true do _i93 += 1 if _i93 >= _a93.n then break end
-local r = _a93[_i93]
+do local _a115, _i115 = G.rings, -1
+while true do _i115 += 1 if _i115 >= _a115.n then break end
+local r = _a115[_i115]
 r.r += (r.v * w)
 if not _T(r.done) then
 local d = hyp((p.x - r.x), (p.z - r.z))
@@ -3341,9 +3788,9 @@ end
 end end
 G.rings = r2
 local m2 = { n = 0 }
-do local _a94, _i94 = G.marks, -1
-while true do _i94 += 1 if _i94 >= _a94.n then break end
-local m = _a94[_i94]
+do local _a116, _i116 = G.marks, -1
+while true do _i116 += 1 if _i116 >= _a116.n then break end
+local m = _a116[_i116]
 m.t -= w
 if (m.t <= 0) then
 ev(G, "boom", { x = m.x, y = (m.y + 0.3), z = m.z, R = m.r })
@@ -3359,9 +3806,9 @@ end
 end end
 G.marks = m2
 local b2 = { n = 0 }
-do local _a95, _i95 = G.beams, -1
-while true do _i95 += 1 if _i95 >= _a95.n then break end
-local b = _a95[_i95]
+do local _a117, _i117 = G.beams, -1
+while true do _i117 += 1 if _i117 >= _a117.n then break end
+local b = _a117[_i117]
 if (b.wait > 0) then
 b.wait -= w
 else
@@ -3393,9 +3840,9 @@ G.beams = b2
 if (G.laserT > 0) then
 G.laserT -= w
 end
-do local _a96, _i96 = G.W.lasers, -1
-while true do _i96 += 1 if _i96 >= _a96.n then break end
-local l = _a96[_i96]
+do local _a118, _i118 = G.W.lasers, -1
+while true do _i118 += 1 if _i118 >= _a118.n then break end
+local l = _a118[_i118]
 local T = (l.up + l.off)
 l.on = ((G.laserT <= 0) and ((T == 0) or (((G.t + l.t) % T) < l.up)))
 l.dz = (if _T(l.move) then (math.sin(((G.t * 1.5) + l.t)) * l.move) else 0)
@@ -3494,9 +3941,9 @@ if (f.d > 2500) then
 local L = 1200
 f.d -= L
 local keep = { n = 0 }
-do local _a97, _i97 = W.things, -1
-while true do _i97 += 1 if _i97 >= _a97.n then break end
-local t = _a97[_i97]
+do local _a119, _i119 = W.things, -1
+while true do _i119 += 1 if _i119 >= _a119.n then break end
+local t = _a119[_i119]
 if (t.k == "flare") then
 t.d -= L
 if not _T(t.done) then
@@ -3517,9 +3964,9 @@ end
 if (f.d > 2750) then
 say("c", (if _T(f.silent) then "j3" else "i3"))
 end
-do local _a98, _i98 = W.things, -1
-while true do _i98 += 1 if _i98 >= _a98.n then break end
-local t = _a98[_i98]
+do local _a120, _i120 = W.things, -1
+while true do _i120 += 1 if _i120 >= _a120.n then break end
+local t = _a120[_i120]
 if (_T(t.done) or (t.d > f.d)) then
 continue
 end
@@ -3561,9 +4008,9 @@ f.v = math.max(40, (f.v - 9))
 if _T(f.bon) then
 f.bhp = math.min(100, (f.bhp + 25))
 end
-do local _a99, _i99 = W.things, -1
-while true do _i99 += 1 if _i99 >= _a99.n then break end
-local o = _a99[_i99]
+do local _a121, _i121 = W.things, -1
+while true do _i121 += 1 if _i121 >= _a121.n then break end
+local o = _a121[_i121]
 if (o.d > back) then
 o.done = false
 o.got = false
@@ -3583,9 +4030,9 @@ end
 PI = math.pi
 C.DIFF = { easy = { n = "Easy", dmg = 0.6, hp = 0.8, acc = 0.15, busy = 2, cool = 1.25, regen = 30 }, normal = { n = "Agent", dmg = 1.25, hp = 1.1, acc = 0.085, busy = 3, cool = 1, regen = 22 }, hard = { n = "Legend", dmg = 2.1, hp = 1.35, acc = 0.05, busy = 4, cool = 0.75, regen = 12 } }
 C.GUNS = { pistol = { n = "Pistol", dmg = 26, rate = 0.26, mag = 12, rel = 0.9, spread = 0.006 }, rifle = { n = "Rifle", dmg = 17, rate = 0.095, mag = 30, rel = 1.3, spread = 0.02, auto = true }, rocket = { n = "Launcher", dmg = 170, rate = 0.5, mag = 1, rel = 1.7, spread = 0 } }
-FOE = { tin = { hp = 66, r = 0.5, h = 1.8, sp = 3.1 }, shield = { hp = 90, r = 0.55, h = 1.8, sp = 2 }, sniper = { hp = 50, r = 0.5, h = 1.8, sp = 0 }, elite = { hp = 120, r = 0.5, h = 1.8, sp = 4.6 }, drone = { hp = 38, r = 0.55, h = 0.7, sp = 5.4, fly = true }, brute = { hp = 380, r = 0.95, h = 2.7, sp = 3.4 }, biker = { hp = 70, r = 0.8, h = 1.7, sp = 0, ride = true }, van = { hp = 420, r = 1.7, h = 2.6, sp = 0, ride = true }, jet = { hp = 150, r = 3.2, h = 2, sp = 46, fly = true }, ace = { hp = 900, r = 0.55, h = 1.95, sp = 4.4, boss = true }, deuce = { hp = 1100, r = 0.7, h = 2.1, sp = 4, boss = true }, heli = { hp = 1500, r = 2.6, h = 2.4, sp = 9, fly = true, boss = true }, walker = { hp = 2400, r = 1.9, h = 5, sp = 2.6, boss = true }, foreman = { hp = 1900, r = 1.05, h = 3, sp = 3.6, boss = true }, twin = { hp = 850, r = 0.6, h = 1.9, sp = 7, fly = true, boss = true }, vale = { hp = 2600, r = 0.55, h = 1.95, sp = 4.4, boss = true } }
+FOE = { tin = { hp = 66, r = 0.5, h = 1.8, sp = 3.1 }, shield = { hp = 90, r = 0.55, h = 1.8, sp = 2 }, sniper = { hp = 50, r = 0.5, h = 1.8, sp = 0 }, elite = { hp = 120, r = 0.5, h = 1.8, sp = 4.6 }, drone = { hp = 38, r = 0.55, h = 0.7, sp = 5.4, fly = true }, brute = { hp = 380, r = 0.95, h = 2.7, sp = 3.4 }, biker = { hp = 70, r = 0.8, h = 1.7, sp = 0, ride = true }, van = { hp = 420, r = 1.7, h = 2.6, sp = 0, ride = true }, jet = { hp = 150, r = 3.2, h = 2, sp = 46, fly = true }, ace = { hp = 900, r = 0.55, h = 1.95, sp = 4.4, boss = true }, deuce = { hp = 1100, r = 0.7, h = 2.1, sp = 4, boss = true }, heli = { hp = 1500, r = 2.6, h = 2.4, sp = 9, fly = true, boss = true }, walker = { hp = 2400, r = 1.9, h = 5, sp = 2.6, boss = true }, foreman = { hp = 1900, r = 1.05, h = 3, sp = 3.6, boss = true }, twin = { hp = 850, r = 0.6, h = 1.9, sp = 7, fly = true, boss = true }, vale = { hp = 2600, r = 0.55, h = 1.95, sp = 4.4, boss = true }, raptor = { hp = 620, r = 2.7, h = 2, sp = 14, fly = true, boss = true } }
 C.FOE = FOE
-C.JOBS = { [0] = { [0] = { [0] = "sneak", 4, "Take down 4 guards from behind", n = 3 }, { [0] = "heads", 5, "Land 5 headshots", n = 3 }, { [0] = "time", 180, "Finish in under 3:00", n = 3 }, n = 3 }, { [0] = { [0] = "deaths", 0, "Never go down", n = 3 }, { [0] = "took", 120, "Take less than 120 damage", n = 3 }, { [0] = "dodges", 4, "Dodge 4 shots at the last moment", n = 3 }, n = 3 }, { [0] = { [0] = "heads", 6, "Land 6 headshots", n = 3 }, { [0] = "kicks", 3, "Kick 3 robots", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, n = 3 }, { [0] = { [0] = "emps", 4, "Zap 4 robots with sparks", n = 3 }, { [0] = "heads", 8, "Land 8 headshots", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, n = 3 }, { [0] = { [0] = "yanks", 4, "Hook 4 robots off their feet", n = 3 }, { [0] = "took", 150, "Take less than 150 damage", n = 3 }, { [0] = "time", 150, "Finish in under 2:30", n = 3 }, n = 3 }, { [0] = { [0] = "deaths", 0, "Never go down", n = 3 }, { [0] = "dodges", 5, "Dodge 5 shots at the last moment", n = 3 }, { [0] = "time", 150, "Finish in under 2:30", n = 3 }, n = 3 }, { [0] = { [0] = "yanks", 3, "Hook Vale out of the air 3 times", n = 3 }, { [0] = "took", 150, "Take less than 150 damage", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, n = 3 }, { [0] = { [0] = "rings", 18, "Fly through 18 rings", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, { [0] = "bumps", 0, "Never get hit", n = 3 }, n = 3 }, n = 8 }
+C.JOBS = { [0] = { [0] = { [0] = "sneak", 4, "Take down 4 guards from behind", n = 3 }, { [0] = "heads", 5, "Land 5 headshots", n = 3 }, { [0] = "time", 180, "Finish in under 3:00", n = 3 }, n = 3 }, { [0] = { [0] = "deaths", 0, "Never go down", n = 3 }, { [0] = "took", 120, "Take less than 120 damage", n = 3 }, { [0] = "dodges", 4, "Dodge 4 shots at the last moment", n = 3 }, n = 3 }, { [0] = { [0] = "heads", 6, "Land 6 headshots", n = 3 }, { [0] = "kicks", 3, "Kick 3 robots", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, n = 3 }, { [0] = { [0] = "emps", 4, "Zap 4 robots with sparks", n = 3 }, { [0] = "heads", 8, "Land 8 headshots", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, n = 3 }, { [0] = { [0] = "yanks", 4, "Hook 4 robots off their feet", n = 3 }, { [0] = "took", 150, "Take less than 150 damage", n = 3 }, { [0] = "time", 150, "Finish in under 2:30", n = 3 }, n = 3 }, { [0] = { [0] = "deaths", 0, "Never go down", n = 3 }, { [0] = "dodges", 5, "Dodge 5 shots at the last moment", n = 3 }, { [0] = "time", 150, "Finish in under 2:30", n = 3 }, n = 3 }, { [0] = { [0] = "yanks", 3, "Hook Vale out of the air 3 times", n = 3 }, { [0] = "took", 150, "Take less than 150 damage", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, n = 3 }, { [0] = { [0] = "rings", 18, "Fly through 18 rings", n = 3 }, { [0] = "deaths", 0, "Never go down", n = 3 }, { [0] = "bumps", 0, "Never get hit", n = 3 }, n = 3 }, { [0] = { [0] = "heads", 6, "Land 6 headshots", n = 3 }, { [0] = "took", 150, "Take less than 150 damage", n = 3 }, { [0] = "time", 150, "Finish in under 2:30", n = 3 }, n = 3 }, n = 9 }
 C.GEAR = { [0] = { [0] = "vest", "Padded coat", "Hits hurt 15% less", 2, n = 4 }, { [0] = "hands", "Quick hands", "Reload a third faster", 2, n = 4 }, { [0] = "soles", "Soft shoes", "Pistol shots are silent and guards notice you slower", 2, n = 4 }, { [0] = "pouch", "Spark pouch", "Carry 4 sparks, and they come back faster", 3, n = 4 }, { [0] = "boots", "Spring boots", "Dodge again sooner", 3, n = 4 }, { [0] = "sights", "Sharp sights", "Headshots hit much harder", 3, n = 4 }, { [0] = "line", "Long line", "Your hook reaches further", 4, n = 4 }, { [0] = "clock", "Dot's pocket watch", "Slow motion lasts longer", 4, n = 4 }, n = 8 }
 C.job = function(G, j)
 local k = j[0]
@@ -3627,7 +4074,8 @@ do return false end
 end
 CR = { [0] = "#c98a4b", "#b97a3e", "#d59a5a", n = 3 }
 CT = { [0] = "#d8553a", "#2f8f86", "#e0a52e", "#4a63b0", "#8d4a78", n = 5 }
-C.CHAPTERS = { [0] = gala, chase, runway, belly, roof, planes, captain, fall, n = 8 }
+C.CHAPTERS = { [0] = gala, chase, runway, belly, roof, planes, captain, fall, jack, n = 9 }
+C.STORY = 8
 C.start = function(n, o)
 if not _T(o) then
 o = {  }
@@ -3636,7 +4084,7 @@ local W = C.CHAPTERS[n](o.seed)
 local D = (if _T(C.DIFF[o.diff]) then C.DIFF[o.diff] else C.DIFF.normal)
 local G = { n = n, W = W, D = D, t = 0, step = -1, st = "play", ev = { n = 0 }, tapes = { n = 0 }, deaths = 0, dark = 0, gust = 0, gustT = 8, gx = 1, warned = false, cover = false, shots = { n = 0 }, rings = { n = 0 }, beams = { n = 0 }, marks = { n = 0 }, mines = { n = 0 }, choice = "", kills = 0, rnd = (if _T(o.seed) then o.seed else 7), alarm = false, ghost = (not not _T(_find(W.steps, function(s)
 return s.stealth
-end))), slow = 1, stepT = 0, left = 0, roll = 0, laserT = 0, ride = nil, fall = nil, sneaks = 0, heads = 0, kicks = 0, yanks = 0, emps = 0, dodges = 0, took = 0, bumps = 0, gear = (if _T(o.gear) then o.gear else {  }), p = { x = W.spawn[0], y = W.spawn[1], z = W.spawn[2], vx = 0, vy = 0, vz = 0, r = 0.4, h = 1.7, yaw = W.spawn[3], pitch = 0, hp = 100, hurt = 9, ground = true, on = nil, zip = nil, gun = "pistol", guns = _slice(W.guns), mag = { pistol = 12, rifle = 30, rocket = 1 }, ammo = { pistol = 1000000000, rifle = 120, rocket = 1000000000 }, cool = 0, rel = 0, lock = nil, lockT = 0, hc = 0, safe = 0, coy = 0, dash = 0, dc = 0, dx = 0, dz = 0, focus = 60, focusOn = false, emp = 2, empT = 0, down = 0, bump = false, fell = 0 } }
+end))), slow = 1, stepT = 0, left = 0, roll = 0, laserT = 0, ride = nil, fall = nil, sneaks = 0, heads = 0, kicks = 0, yanks = 0, emps = 0, dodges = 0, took = 0, bumps = 0, gold = 0, fuse = nil, alt = (if _T(W.alt) then W.alt else 0), kmh = (if _T(W.kmh) then W.kmh else 0), gear = (if _T(o.gear) then o.gear else {  }), p = { x = W.spawn[0], y = W.spawn[1], z = W.spawn[2], vx = 0, vy = 0, vz = 0, r = 0.4, h = 1.7, yaw = W.spawn[3], pitch = 0, hp = 100, hurt = 9, ground = true, on = nil, zip = nil, gun = "pistol", guns = _slice(W.guns), mag = { pistol = 12, rifle = 30, rocket = 1 }, ammo = { pistol = 1000000000, rifle = 120, rocket = 1000000000 }, cool = 0, rel = 0, lock = nil, lockT = 0, hc = 0, safe = 0, coy = 0, dash = 0, dc = 0, dx = 0, dz = 0, focus = 60, focusOn = false, emp = 2, empT = 0, down = 0, bump = false, fell = 0 } }
 if _T(G.gear.pouch) then
 G.p.emp = 4
 end
@@ -3687,9 +4135,9 @@ local ey = (p.y + EYE)
 local ez = p.z
 local best = nil
 local bs = 0
-do local _a100, _i100 = G.W.hooks, -1
-while true do _i100 += 1 if _i100 >= _a100.n then break end
-local h = _a100[_i100]
+do local _a122, _i122 = G.W.hooks, -1
+while true do _i122 += 1 if _i122 >= _a122.n then break end
+local h = _a122[_i122]
 if not _T(h.on) then
 continue
 end
@@ -3710,9 +4158,9 @@ end
 bs = k
 best = { h = h, f = nil, x = x, y = y, z = z, d = d }
 end end
-do local _a101, _i101 = G.foes, -1
-while true do _i101 += 1 if _i101 >= _a101.n then break end
-local f = _a101[_i101]
+do local _a123, _i123 = G.foes, -1
+while true do _i123 += 1 if _i123 >= _a123.n then break end
+local f = _a123[_i123]
 if ((f.st ~= "idle") or (f.stun > 0.5)) then
 continue
 end
@@ -3748,9 +4196,9 @@ if ((_T(p.zip) or _T(G.ride)) or (p.down > 0)) then
 do return nil end
 end
 local d3 = look(p)
-do local _a102, _i102 = G.foes, -1
-while true do _i102 += 1 if _i102 >= _a102.n then break end
-local f = _a102[_i102]
+do local _a124, _i124 = G.foes, -1
+while true do _i124 += 1 if _i124 >= _a124.n then break end
+local f = _a124[_i124]
 if (((((f.st ~= "idle") or _T(f.boss)) or _T(f.alert)) or (f.kind == "drone")) or (f.kind == "brute")) then
 continue
 end
@@ -3769,9 +4217,9 @@ local ey = (p.y + EYE)
 local ez = p.z
 local best = nil
 local bs = math.cos(cone)
-do local _a103, _i103 = G.foes, -1
-while true do _i103 += 1 if _i103 >= _a103.n then break end
-local f = _a103[_i103]
+do local _a125, _i125 = G.foes, -1
+while true do _i125 += 1 if _i125 >= _a125.n then break end
+local f = _a125[_i125]
 if ((f.st ~= "idle") or (f.kind == "jet")) then
 continue
 end
@@ -4046,9 +4494,9 @@ if (p.gun == "rocket") then
 local d3 = look(p)
 local b = nil
 local bs = 0.94
-do local _a104, _i104 = G.foes, -1
-while true do _i104 += 1 if _i104 >= _a104.n then break end
-local f = _a104[_i104]
+do local _a126, _i126 = G.foes, -1
+while true do _i126 += 1 if _i126 >= _a126.n then break end
+local f = _a126[_i126]
 if ((f.st == "idle") and _T((if (f.kind == "jet") then (f.y > -50) else (((f.kind == "drone") or (f.kind == "heli")) or (f.kind == "twin"))))) then
 local X = (f.x - p.x)
 local Y = ((f.y - p.y) - EYE)
@@ -4076,9 +4524,9 @@ else
 p.lock = nil
 end
 local lives = G.deaths
-do local _a105, _i105 = G.foes, -1
-while true do _i105 += 1 if _i105 >= _a105.n then break end
-local f = _a105[_i105]
+do local _a127, _i127 = G.foes, -1
+while true do _i127 += 1 if _i127 >= _a127.n then break end
+local f = _a127[_i127]
 think(G, f, w)
 if ((G.deaths ~= lives) or (G.st ~= "play")) then
 do return  end
@@ -4092,18 +4540,18 @@ hazards(G, w)
 if ((G.deaths ~= lives) or (G.st ~= "play")) then
 do return  end
 end
-do local _a106, _i106 = W.tapes, -1
-while true do _i106 += 1 if _i106 >= _a106.n then break end
-local t = _a106[_i106]
+do local _a128, _i128 = W.tapes, -1
+while true do _i128 += 1 if _i128 >= _a128.n then break end
+local t = _a128[_i128]
 if ((not _T(t.got) and (hyp(((p.x - t.x) - t.g.x), ((p.z - t.z) - t.g.z)) < 1.5)) and (math.abs((((p.y + 0.9) - t.y) - t.g.y)) < 1.6)) then
 t.got = true
 _push(G.tapes, t.id)
 ev(G, "tape", { id = t.id })
 end
 end end
-do local _a107, _i107 = W.items, -1
-while true do _i107 += 1 if _i107 >= _a107.n then break end
-local t = _a107[_i107]
+do local _a129, _i129 = W.items, -1
+while true do _i129 += 1 if _i129 >= _a129.n then break end
+local t = _a129[_i129]
 if ((not _T(t.got) and (hyp((p.x - t.x), (p.z - t.z)) < (if (t.kind == "plan") then 3.2 else 1.5))) and (math.abs(((p.y + 0.8) - t.y)) < 1.9)) then
 if (t.kind == "ammo") then
 if ((p.ammo.rifle > 230) or not _includes(p.guns, "rifle")) then
@@ -4120,6 +4568,9 @@ continue
 end
 p.hp = 100
 else
+if (t.kind == "gold") then
+G.gold += 1
+else
 if (t.kind ~= "plan") then
 if not _includes(p.guns, t.kind) then
 _push(p.guns, t.kind)
@@ -4130,6 +4581,7 @@ end
 end
 p.gun = t.kind
 p.rel = 0
+end
 end
 end
 end
@@ -4148,9 +4600,9 @@ do return  end
 end
 if (_T(W.planes) and not _T(p.zip)) then
 local q = W.planes[0]
-do local _a108, _i108 = W.planes, -1
-while true do _i108 += 1 if _i108 >= _a108.n then break end
-local a = _a108[_i108]
+do local _a130, _i130 = W.planes, -1
+while true do _i130 += 1 if _i130 >= _a130.n then break end
+local a = _a130[_i130]
 if (math.abs((a.z - p.z)) < math.abs((q.z - p.z))) then
 q = a
 end
@@ -4194,8 +4646,12 @@ else
 if _T(s.reach) then
 ok = (p.z < s.reach)
 else
+if _T(s.gold) then
+ok = (G.gold >= s.gold)
+else
 if _T(s.wait) then
 ok = (G.stepT > s.wait)
+end
 end
 end
 end
