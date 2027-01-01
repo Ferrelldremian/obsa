@@ -1,0 +1,27 @@
+# id, who, words, pause before it (calm: nobody talks over anybody)
+# who: v = Ten thinking, t = Ten, f = Fuse
+SHOTS=[
+('WALK',[('v1','v',"I had six coins, half a loaf, and a magic ring that I had already used up.",1.6),('v2','v',"So I walked. When you don't know where to go, it helps if your feet do something.",.9)],1.2),
+('PASS',[('f1','f',"Nobody in here!",3.6)],1.5),
+('TEN1',[('t1','t',"Hello?",1.0)],.7),
+('SKIP',[('f2','f',"There's only rubbish in here. Please go on with what you were doing.",.9)],.6),
+('TEN1',[('t2','t',"Rubbish doesn't talk.",.8)],1.0),
+('SKIP',[('f3','f',"I'm new rubbish. I haven't got used to it yet.",1.3)],1.0),
+('LIFT',[],4.2),
+('FUSE',[('f4','f',"Is it dark out there?",2.4)],.5),
+('TEN2',[('t3','t',"It's always dark.",.9)],.6),
+('FUSE',[('f5','f',"I thought so. I hate that.",.7),('f6','f',"I've got a light. But it only shows me how much dark there is.",.8)],1.0),
+('TWO',[('t4','t',"What are you doing in a skip?",.7),('f7','f',"Being thrown away.",.9),('f8','f',"I mended lifts. I was good at it. But the shafts are very dark, and I'm afraid I screamed.",.9)],.6),
+('TEN2',[('t5','t',"For how long?",.7)],.5),
+('FUSE',[('f9','f',"Nine years.",.9)],1.3),
+('FUSE2',[('f10','f',"I'm called Fuse. What are you called?",.5)],.5),
+('TEN2',[('t6','t',"The last person who talked to me called me Ten.",1.3)],.5),
+('FUSE2',[('f11','f',"That's a number.",.6)],.4),
+('TEN2',[('t7','t',"I know.",.5)],.5),
+('FUSE2',[('f12','f',"Is it because there are nine others?",.9)],.8),
+('TEN3',[('t8','t',"I don't know.",2.2)],1.6),
+('TWO',[('f13','f',"Then I'll use it until you find out.",.7),('f14','f',"Would you mind very much pulling? There's something on my foot.",1.3)],.8),
+('OUT',[],4.4),
+('HAND',[('v3','v',"He was heavier than he looked.",.6),('v4','v',"And he took hold of two of my fingers, and he didn't let go.",1.0)],1.4),
+('AWAY',[('f15','f',"Ten? Is it dark where we're going?",1.5),('t9','t',"Probably.",1.0),('f16','f',"All right.",1.0)],3.0),
+]
