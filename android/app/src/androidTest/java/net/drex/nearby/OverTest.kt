@@ -25,7 +25,9 @@ class OverTest {
     private fun sh(c: String) = ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(c)).bufferedReader().readText()
     private fun shot(n: String) { ui.takeScreenshot()?.let { s -> File(ins.targetContext.getExternalFilesDir(null), "over-$n.png").outputStream().use { s.compress(Bitmap.CompressFormat.PNG, 90, it) } } }
     private fun find(t: String): Rect? = ui.windows.mapNotNull { it.root }.filter { it.packageName == "net.drex.nearby" }.flatMap { r -> r.findAccessibilityNodeInfosByText(t).orEmpty() }.firstOrNull { n: AccessibilityNodeInfo -> n.isVisibleToUser }?.let { n -> Rect().also { n.getBoundsInScreen(it) } }
-    private fun until(t: String, secs: Int = 8): Rect { repeat(secs * 4) { find(t)?.let { return it }; Thread.sleep(250) }; shot("missing"); throw AssertionError("not on the screen: $t") }
+    /** The emulator's own launcher sometimes hangs, and its "isn't responding" window hides every overlay. */
+    private fun calm() = ui.windows.mapNotNull { it.root }.filter { it.packageName == "android" }.forEach { r -> r.findAccessibilityNodeInfosByText("Close app").orEmpty().firstOrNull()?.let { Log.i("DREXTEST", "closed an emulator error: " + r.findAccessibilityNodeInfosByText("responding").orEmpty().firstOrNull()?.text); it.performAction(AccessibilityNodeInfo.ACTION_CLICK) } }
+    private fun until(t: String, secs: Int = 8): Rect { repeat(secs * 4) { find(t)?.let { return it }; calm(); Thread.sleep(250) }; shot("missing"); throw AssertionError("not on the screen: $t") }
     private fun tap(t: String) { val r = until(t); sh("input tap ${r.centerX()} ${r.centerY()}"); Thread.sleep(900) }
     private fun ok(s: String) { Log.i("DREXTEST", "ok $s") }
     private fun box(n: String) { val b = ui.windows.filter { it.root?.packageName == "net.drex.nearby" }.joinToString { w -> Rect().also { w.getBoundsInScreen(it) }.toShortString() }; Log.i("DREXTEST", "  $n: $b") }
