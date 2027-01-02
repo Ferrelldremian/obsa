@@ -5,7 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); CODE = os.path.join(HERE, "..
 class Stop(Exception): pass
 class W: pass          # the pretend world
 def world():
-    w = W(); w.us = 0; w.end = 60_000_000; w.pins = {}; w.out = []; w.screens = []; w.ir = None; w.sent = []; w.dist = lambda t: 50; w.pots = {}; w.tag = b"\x04\xa2\x19\x7f"; w.typed = []; w.spi = []; w.net = True; w.pixels = []; w.press = []; w.radio = None; w.nets = None; w.adverts = []; w.ask = []; w.replies = []; w.gyro = lambda i: (0, 0, 0); w.mpu = lambda t: ((0, 0, 0), (0, 0, 0)); w.light = None; w.typing = []; w.strips = []; w.beam = False; w.block = lambda t: False; w.cam = None; w.rtc = None; w.uv = None; w.colours = []; w.knock = []; w.sky = None; w.iss = None; w.told = []; return w
+    w = W(); w.us = 0; w.end = 60_000_000; w.pins = {}; w.out = []; w.screens = []; w.ir = None; w.sent = []; w.dist = lambda t: 50; w.pots = {}; w.tag = b"\x04\xa2\x19\x7f"; w.typed = []; w.spi = []; w.net = True; w.pixels = []; w.press = []; w.radio = None; w.nets = None; w.adverts = []; w.ask = []; w.replies = []; w.gyro = lambda i: (0, 0, 0); w.mpu = lambda t: ((0, 0, 0), (0, 0, 0)); w.light = None; w.typing = []; w.strips = []; w.beam = False; w.block = lambda t: False; w.cam = None; w.rtc = None; w.uv = None; w.colours = []; w.knock = []; w.sky = None; w.iss = None; w.told = []; w.storm = None; w.see = None; w.paper = []; w.nmea = None; return w
 w = world()
 def tick(us):
     w.us += us
@@ -30,6 +30,7 @@ def fakes():
                     t -= d
                 return 1
             if w.beam and s.n == 4: return 0 if w.duty.get(5) and not w.block(w.us) else 1
+            if w.storm and s.n == 27: return w.storm.wire(w.us)
             if s.pull == 2: return 0 if any(n == s.n and a <= w.us < b for n, a, b in w.press) else 1
             return s.v
         def on(s): s.value(1)
@@ -45,16 +46,19 @@ def fakes():
         def read_uv(s): tick(20); return w.uv(s.n)
         def read_u16(s):
             tick(20)
+            if w.see: return max(0, min(65535, int(w.see(w.us, s.n))))
             if w.light: return w.light(w.us)
             return int(w.pots.get(s.n, 32768) + random.randint(-200, 200))
     class I2C:                                             # with a pretend PN532 at 0x24
         def __init__(s, *a, **k): s.q = []; s.asleep = True
         def writeto_mem(s, addr, reg, b):
+            if w.storm: return w.storm.put(addr, reg, b)
             if w.cam and addr != 0x69: raise OSError(19)
             if w.rtc: assert addr == 0x68; w.rtc[reg:reg + len(b)] = b; return
             if not w.cam: s.mpu_set(addr, reg, b)
         def mpu_set(s, addr, reg, b): assert addr == 0x68 and isinstance(b, bytes) and len(b) == 1; w.regs = getattr(w, "regs", {}); w.regs[reg] = b[0]
         def readfrom_mem(s, addr, reg, n):
+            if w.storm: return w.storm.get(addr, reg, n)
             if w.cam:                                      # a pretend AMG8833: 64 dots, 12 bits, a quarter of a degree each
                 assert (addr, reg, n) == (0x69, 0x80, 128); tick(3000); return b"".join((round(v * 4) & 4095).to_bytes(2, "little") for v in w.cam(w.us))
             if w.rtc: assert addr == 0x68; tick(200); return bytes(w.rtc[reg:reg + n])
@@ -73,6 +77,13 @@ def fakes():
             tick(100)
             if n == 1: return b"\1" if s.q else b"\0"
             return (s.q.pop(0) + b"\0" * 40)[:n]
+    class UART:
+        def __init__(s, n, baudrate, tx, rx): assert (n, baudrate, tx, rx) == (2, 9600, 17, 16); s.last = 0
+        def write(s, b): assert len(b) <= 256; w.paper.append((w.us, bytes(b)))
+        def any(s): tick(200); return 1 if w.us // 1_000_000 > s.last else 0
+        def read(s): s.last = w.us // 1_000_000
+        def readline(s): s.last = w.us // 1_000_000; return w.nmea(w.us)
+    m.UART = UART
     class SPI:
         def __init__(s, *a, **k): pass
         def write(s, b):
@@ -92,7 +103,7 @@ def fakes():
     def tms(): tick(3); return w.us // 1000
     t.ticks_ms = tms; t.ticks_diff = lambda a, b: a - b
     def tus(): tick(2); return w.us
-    t.ticks_us = tus
+    t.ticks_us = tus; t.ticks_add = lambda a, b: a + b
     fb = types.ModuleType("framebuf"); fb.MONO_HLSB = 0
     class FB:
         def __init__(s, buf=None, W=128, H=64, f=0): s.W, s.H = W, H; s.lines = []; s.buf = buf; s.dots = 0
@@ -108,6 +119,7 @@ def fakes():
         def fill_rect(s, *v): s._i(*v)
         rect = fill_rect
         def vline(s, *v): s._i(*v)
+        hline = vline
         def show(s): tick(3000); w.screens.append((w.us, list(s.lines), s.dots))
     fb.FrameBuffer = FB; o = types.ModuleType("ssd1306"); o.SSD1306_I2C = lambda W, H, i: FB(None, W, H)
     n = types.ModuleType("network"); n.STA_IF = 0; n.AP_IF = 1
@@ -424,4 +436,102 @@ def brick(w):                                              # a square block, 50 
     w.uv = uv
 r = run("scanner", brick); L = open(os.path.join(r.keep, "scan.obj")).read().splitlines(); r.uv(0); V = [tuple(map(float, l.split()[1:])) for l in L if l[0] == "v"]; F = [list(map(int, l.split()[1:])) for l in L if l[0] == "f"]
 off = [abs(max(abs(x), abs(y)) - 25) for x, y, z in V]; check("scanner: a block comes out as that block, closed, and the sensor goes down again", len(V) == 11 * 72 and max(z for _, _, z in V) == 20 and sorted(off)[int(len(off) * .9)] < 1 and len(F) == 10 * 72 + 2 and all(1 <= i <= len(V) for f in F for i in f) and abs(r.pos["l"]) <= 2 * 4, (len(V), sorted(off)[-1], len(F), r.pos))
+class Storm:                                               # a pretend AS3935. Its antenna swings at 500 kHz with setting 9
+    def __init__(s, hits, best=9, noisy=0): s.r = {0: 0x24, 1: 0x22, 2: 2, 3: 0, 7: 63, 8: 0}; s.hits = sorted(hits); s.best = best; s.up = False; s.log = []; s.noisy = noisy
+    def hz(s): return 500_000 * (1 + .004 * (s.best - (s.r[8] & 15)))
+    def wire(s, t):
+        if s.r[8] & 0x80: assert s.r[3] >> 6 == 3; return int(t * s.hz() / 128 / 1e6 * 2) % 2
+        if s.hits and s.hits[0][0] <= t and not s.up: _, s.r[3], s.r[7] = s.hits.pop(0); s.up = True; s.since = t
+        return int(s.up)
+    def put(s, a, reg, b): assert a == 3 and isinstance(b, bytes) and len(b) == 1; tick(300); s.log.append((reg, b[0])); s.r[reg] = b[0]
+    def get(s, a, reg, n):
+        assert a == 3 and n == 1; tick(300)
+        if reg == 3 and s.up: assert w.us - s.since >= 2000; s.up = False
+        return bytes([s.r[reg]])
+def storm(hits, **k):
+    def f(w): w.storm = Storm([(t * 1_000_000, what, km) for t, what, km in hits], **k); w.end = 1_200_000_000
+    return f
+r = run("lightning", storm([(60, 8, 31), (100, 4, 0), (120, 8, 27), (200, 8, 24), (300, 8, 17), (400, 8, 12), (500, 8, 8), (900, 8, 1), (901, 1, 0)])); first = [t for t, k, p, v in r.out if k == "duty" and v]
+check("lightning: tunes the antenna, counts seven, says it comes closer, three beeps when near, listens less when noisy", r.storm.r[8] == 9 and seen(r, "500 kHz") and seen(r, "31 km away") and seen(r, "coming closer") and seen(r, "RIGHT HERE") and len(first) == 5 + 3 + 3 and r.storm.r[1] >> 4 == 3 and (0x3D, 0x96) in r.storm.log, (r.storm.r, len(first), r.screens[-1]))
+r = run("lightning", storm([(20, 8, 5)] + [(25 + i, 8, 5 + i * 4) for i in range(1, 7)] + [(60 + i, 4, 0) for i in range(30)], best=12)); check("lightning: storm goes away, and the place is noisy", not seen(r, "NOT GOOD") and seen(r, "going away") and seen(r, "Move me, noisy!"), r.screens[-1])
+class Bad(Storm):
+    def hz(s): return 440_000
+def far(w): w.storm = Bad([]); w.end = 10_000_000
+r = run("lightning", far); check("lightning: warns about a badly tuned antenna", seen(r, "NOT GOOD"), r.screens[:3])
+def gga(la, lo, q=1, sats=8, hdop=1.1):
+    def part(v, n, p, m): a = abs(v); return "%0*d%07.4f,%s" % (n, int(a), a % 1 * 60, p if v >= 0 else m)
+    t = "GPGGA,120000.00,%s,%s,%d,%02d,%.1f,40.0,M,-4.0,M,," % (part(la, 2, "N", "S"), part(lo, 3, "E", "W"), q, sats, hdop); x = 0
+    for c in t: x ^= ord(c)
+    return ("$%s*%02X\r\n" % (t, x)).encode()
+def hunt(w):                                               # hide it at one place, ask 1.11 km away, then 12 m away
+    w.keep = os.getcwd(); w.press = [(27, 2_000_000, 5_000_000), (26, 50_000_000, 50_200_000), (26, 90_000_000, 90_200_000)]; w.end = 110_000_000
+    w.nmea = lambda t: b"$GPGSV,3,1*7" if t // 1_000_000 % 3 == 0 else gga(0, 0, 0, 0) if t < 12e6 or 90e6 < t < 92e6 else gga(3.15, 101.7) if t < 40e6 else gga(3.16, 101.7) if t < 80e6 else gga(3.1501, 101.70004)
+r = run("treasure", hunt); pos = [(t, v) for t, k, _, v in r.out if k == "ns"]; check("treasure box: locks, says 1.1 km, opens at the place only", [v for _, v in pos] == [1_550_000, 700_000, 1_550_000] and pos[2][0] > 90e6 and seen(r, "1.1 km away") and seen(r, "Hint 1 of 50") and seen(r, "satellites") and json.load(open(os.path.join(r.keep, "place.json"))) is None, (pos, r.screens[-1]))
+def lost(w): open("place.json", "w").write(json.dumps({"place": [-33_865_143, -151_209_900], "tries": 50})); w.press = [(26, 1_000_000, 1_200_000)]; w.end = 12_000_000; w.nmea = lambda t: gga(-33.865143, -151.2009); w.keep = os.getcwd()
+r = run("treasure", lost); check("treasure box: south and west work, no more hints after fifty", seen(r, "No hints left") and not any(k == "ns" for _, k, _, _ in r.out), r.screens[-1])
+def lost1(w): lost(w); open("place.json", "w").write(json.dumps({"place": [-33_865_143, -151_209_900], "tries": 7}))
+r = run("treasure", lost1); far = next((l[2] for _, l, _ in r.screens if l[:1] == ["Not here."]), ""); check("treasure box: 830 m west is 830 m", far.endswith(" m away") and 828 <= int(far.split()[0]) <= 834, far)
+def moves(parts, hiss=60):                                 # (from, to, km/h, how strong) heard as tones, with 50 Hz hum from the socket
+    def f(w): w.see = lambda t, n: 32768 + 900 * math.sin(t / 1e6 * 2 * math.pi * 50) + 400 * math.sin(t / 1e6 * 2 * math.pi * 100) + random.gauss(0, hiss) + sum(a * math.sin(t / 1e6 * 2 * math.pi * 44.7 * v) for x, y, v, a in parts if x <= t < y); w.end = 20_000_000; w.press = [(17, 15_000_000, 15_200_000)]
+    return f
+random.seed(3); BIG = []; r = run("speed", moves([(3e6, 4e6, 5, 400), (8e6, 8.2e6, 43, 300), (8.2e6, 8.3e6, 38, 300)])); best = [l[-1] for _, l, _ in r.screens]; best = [b for i, b in enumerate(best) if not i or b != best[i - 1]]
+check("speed radar: a walker at 5, a ball at 43, nothing else, button clears", best[0] == "Best 0" and best[1] == "Best 5" and "Best 43" in best and best[-1] == "Best 0" and not any(t < 3e6 for t, _, _ in r.screens[1:]) and all(b in ("Best 0", "Best 5", "Best 43") for b in best), best)
+for v in (4.5, 20, 60, 105):
+    got = []; r = run("speed", moves([(1e6, 2e6, v, 300)])); b = max(int(l[-1].split()[1]) for _, l, _ in r.screens); check("speed radar: %s km/h" % v, abs(b - v) <= 1, b)
+def sun(path):                                             # four eyes that lean outwards, and a lamp that wanders
+    def f(w):
+        w.head = {18: 90.0, 19: 60.0}; w.at = 0
+        def see(t, n):
+            for o in w.out[w.at:]:
+                if o[1] == "ns": w.head[o[2]] = (o[3] - 600_000) / 10_000
+            w.at = len(w.out); p = path(t)
+            if p is None: return 800 + random.gauss(0, 60)
+            dx, dy = p[0] - w.head[18] - (-20 if n in (32, 34) else 20), p[1] - w.head[19] - (20 if n in (32, 33) else -20); return 4000 + 40000 * max(0, math.cos(math.radians(dx))) * max(0, math.cos(math.radians(dy))) + random.gauss(0, 200)
+        w.see = see; w.end = 40_000_000
+    return f
+def day(t): return (140, 40) if t < 10e6 else (30, 100) if t < 20e6 else None if t < 30e6 else (60, 70)
+r = run("sunflower", sun(day)); head = lambda s, e: [round([v for t, k, p, v in r.out if k == "ns" and p == n and s < t < e][-1] / 10_000 - 60) for n in (18, 19)]
+a = [head(0, 9.9e6), head(0, 19.9e6), head(0, 29.9e6), head(0, 39e6)]; check("sunflower: follows the light, bows at night, wakes up", all(abs(x - y) <= 8 for p, q in zip(a, ((140, 40), (30, 100), (90, 10), (60, 70))) for x, y in zip(p, q)), a)
+ns = [(t, v) for t, k, p, v in r.out if k == "ns" and p == 18 and 5e6 < t < 9.9e6]; check("sunflower: stands still in steady light", max(v for _, v in ns) - min(v for _, v in ns) < 20_000, (min(ns), max(ns)))
+def web(path, body=b""): return [b"POST %s HTTP/1.1\r\nHost: x\r\nContent-Length: %d\r\n\r\n" % (path, len(body)) + body[:5]] + [body[i:i + 900] for i in range(5, len(body), 900)]
+def trace(r):                                              # where was the pen, worked out from the magnets in both motors
+    Q = [(1, 1, 0, 0), (0, 1, 1, 0), (0, 0, 1, 1), (1, 0, 0, 1)]; M = {"l": [(13, 14, 27, 26), {}, None, 0], "r": [(25, 33, 32, 23), {}, None, 0]}; L0 = math.hypot(300, 250); down, out = False, []
+    for t, k, p, v in r.out:
+        if k == "ns" and p == 18: down = v == 1_500_000; out.append(None) if down else None
+        for nm, m in M.items():
+            if k == "pin" and p in m[0]:
+                m[1][p] = v
+                if p == m[0][3] and any(m[1].values()):
+                    i = Q.index(tuple(m[1][q] for q in m[0]))
+                    if m[2] is None: m[2] = round(L0 * 51.2) * (-1 if nm == "r" else 1) % 4
+                    d = (i - m[2] + 1) % 4 - 1; assert abs(d) <= 1; m[2] = i; m[3] += -d if nm == "r" else d
+                    a, b = L0 + M["l"][3] / 51.2, L0 + M["r"][3] / 51.2; x = (a * a - b * b + 360_000) / 1200; out.append((x, math.sqrt(a * a - x * x), down, t))
+    return out
+def square(w): w.ask = [[b"GET / HTTP/1.1\r\n\r\n"], web(b"/draw", b"0,0 1000,0 1000,1000 0,1000 0,0;500,500 600,500"), web(b"/draw", b"hello"), web(b"/draw", b"1,2,3")]; w.end = 600_000_000
+r = run("plotter", square); T_ = trace(r); ink = [q for q in T_ if q and q[2]]; X, Y = [q[0] for q in ink], [q[1] for q in ink]
+off = [min(abs(x - 210), abs(x - 390), abs(y - 250), abs(y - 430)) for x, y, _, _ in ink if not (295 < x < 325 and 335 < y < 345)]; end = [q for q in T_ if q][-1]
+check("wall artist: the square is 180 mm, straight, and the pen goes home", max(off) < .1 and max(abs(min(X) - 210), abs(max(X) - 390), abs(min(Y) - 250), abs(max(Y) - 430)) < .1 and T_.count(None) == 2 and math.hypot(end[0] - 300, end[1] - 250) < .1 and end[3] < 300e6 and b"Wall Artist" in r.replies[0] and len(r.replies) == 2, (max(off), min(X), max(X), min(Y), max(Y), end, len(r.replies)))
+last = {p: v for _, k, p, v in r.out if k == "pin"}; check("wall artist: motors are off when it's done", not any(last.values()), last)
+def halt(w): w.ask = [web(b"/draw", b"0,0 200,0 400,0 600,0 800,0 1000,0"), [b"GET /stop HTTP/1.1\r\n\r\n"]]; w.end = 120_000_000
+r = run("plotter", halt); T_ = [q for q in trace(r) if q]; check("wall artist: stop lifts the pen and goes home", max([q[0] for q in T_ if q[2]], default=0) < 260 and math.hypot(T_[-1][0] - 300, T_[-1][1] - 250) < .1, T_[-1])
+def paper(r):                                              # reads what came out: text lines and dots, like the printer would
+    b, i, text, dots, now = b"".join(x for _, x in r.paper), 0, [], [], b""
+    while i < len(b):
+        if b[i:i + 2] == b"\x1b@": i += 2
+        elif b[i:i + 2] == b"\x1b7": i += 5
+        elif b[i] == 27: assert chr(b[i + 1]) in "aEd"; i += 3
+        elif b[i:i + 2] == b"\x12*": h, n = b[i + 2], b[i + 3]; assert n == 48 and h; dots += [b[i + 4 + k * 48:i + 4 + k * 48 + 48] for k in range(h)]; i += 4 + h * 48
+        elif b[i] == 10: text.append(now.decode()); now = b""; i += 1
+        else: assert 32 <= b[i] < 127; now += b[i:i + 1]; i += 1
+    return text, dots
+def mail(w): w.ask = [[b"GET / HTTP/1.1\r\n\r\n"], web(b"/note", "Dinner is ready \U0001f35c it\u2019s noodles, come down before your brother eats all of it\nDonaudampfschifffahrtsgesellschaftskapitaen".encode()), web(b"/draw", bytes(i % 251 for i in range(48 * 256))), web(b"/draw", b"x" * 20_000), web(b"/note", b"\xff\xfe"), web(b"/note", b"ok")]; w.end = 60_000_000
+r = run("printer", mail); text, dots = paper(r); check("note printer: wraps words, prints the drawing dot for dot, refuses nonsense", "http://192.168.1.50" in text and "Dinner is ready ? it's noodles," in text and text[-1] == "ok" and all(len(l) <= 32 for l in text) and b"".join(dots) == bytes(i % 251 for i in range(48 * 256)) and sum(len(x) for _, x in r.paper) / (r.paper[-1][0] / 1e6) <= 960, (text, len(dots)))
+def puzzle(w): w.net = False; w.press = [(26, 22_000_000, 22_200_000)]; w.end = 60_000_000
+random.seed(5); r = run("printer", puzzle); text, dots = paper(r); px = lambda x, y: dots[y][x >> 3] >> (7 - (x & 7)) & 1; walk = {(8, 0)}; todo = [(8, 0)]
+while todo:
+    x, y = todo.pop()
+    for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+        if 0 <= q[0] < 384 and 0 <= q[1] < len(dots) and q not in walk and not px(*q): walk.add(q); todo.append(q)
+rooms = sum((x * 16 + 8, y * 16 + 8) in walk for x in range(23) for y in range(24)); doors = sum(not px(x * 16, y * 16 + 8) for x in range(1, 23) for y in range(24)) + sum(not px(x * 16 + 8, y * 16) for x in range(23) for y in range(1, 24))
+check("note printer: a maze without Wi-Fi, one way in, one way out, every room reached, no circles", "No Wi-Fi. Mazes still work." in text and len(dots) == 386 and rooms == 552 and doors == 551 and (22 * 16 + 8, 385) in walk and sum(1 for x in range(0, 368) if not px(x, 385)) == 14 and not any(x > 369 for x, _ in walk), (len(dots), rooms, doors))
 print(fails, "fails"); sys.exit(bool(fails))

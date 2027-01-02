@@ -65,6 +65,15 @@ export const PART = {
   rod: ["body", "Threaded rod", "One turn of the motor is 2,048 steps and lifts 1.25 mm. So 2 mm higher means 3,277 steps."],
   legs: ["body", "Spider legs", "Long legs take bigger steps but need more strength. All four must be the same, or it walks in a circle."],
   aanm: ["power", "Rechargeable batteries", "Each gives 1.2 V, so four make 4.8 V. Inside they resist the current less than normal ones, so the voltage doesn't sink as much when all motors pull at once."],
+  storm: ["sense", "Lightning sensor", "A small coil is tuned to 500,000 swings a second, where lightning is loud. The chip compares the shape of each crackle with the shape of real flashes. It sorts distances into steps, from above you to 40 km."],
+  gps: ["sense", "GPS", "It only listens, it never sends. Radio travels 30 cm in a billionth of a second, so the satellites carry atomic clocks. Three circles would give the place, and the fourth satellite corrects the module's own cheap clock."],
+  dopp: ["sense", "Radar", "It sends 24 billion waves a second with very little power. Echo and wave together make a slow beat, like two guitar strings that are almost in tune. That beat is the pin called IF."],
+  r10k: ["body", "Resistors", "The amplifier's signal swings above and below zero. Two resistors pull the pin to 1.65 V, the middle. The third makes the swing three times smaller, so it never leaves 0 to 3.3 V."],
+  ldr: ["sense", "Four eyes", "In the dark they let almost nothing through, in the sun a lot. With the 10 k resistor each makes a voltage that goes up with the light. They need about a tenth of a second to react, which is fine for a flower."],
+  petal: ["body", "Flower", "The cross between the eyes matters more than the petals. Higher walls make a longer shadow, so the flower aims better but loses a weak light sooner."],
+  therm: ["act", "Printer", "8 dots to the millimetre, 48 mm wide. Each black dot is a heater that's on for about a thousandth of a second. The paper has a layer that turns black at about 80 degrees. That's why receipts go dark in a hot car."],
+  spool: ["act", "Threads", "One turn of a spool lets out as much line as it's round, about 40 mm. So one step of the motor is 0.02 mm. Wind the line in one layer, because a second layer makes the spool thicker."],
+  pen: ["act", "Pen", "It hangs straight down by its own weight, so the two threads are always tight. If it swings, it's too light or the motors are too fast."],
   usb: ["power", "USB cable", "Four wires: plus, minus and two for data. Charging cables leave the two data wires out, and then your computer never sees the board."],
 };
 export const KIND = { sense: "It feels", brain: "It thinks", act: "It does", power: "Power", body: "Body" };
@@ -83,6 +92,36 @@ export const FLOW = {
     [["pico"], "The brain finds the coldest and the hottest dot and gives every dot a colour in between.", "Cold and hot follow slowly, a fifth of the way each time, so the colours don't jump. The range is never smaller than 5 degrees, or a plain wall would sparkle."],
     [["mat8"], "64 lights show the 64 dots, each in the right place.", "TURN and MIRROR only change which light belongs to which dot. The measuring stays the same."],
     [["btn"], "Hold the button, and the picture stands still.", "The program simply skips everything while the pin is 0. The lights remember their last colour by themselves."]],
+  plotter: [
+    [["esp"], "The brain makes its own little Wi-Fi. You draw on its page, and your lines come to it as points.", "A line becomes a list of points from 0 to 1000. The page leaves out points that are too close together, so a whole drawing stays under 20 KB."],
+    [["step"], "For every millimetre, the brain works out both thread lengths, and the motors turn.", "Pythagoras: length = square root of (sideways² + down²), once for each side. The motor with less to do skips steps, so both arrive at the same moment."],
+    [["spool", "pen"], "Two threads get longer and shorter, and the pen goes where they meet.", "Two lengths fit only one point below the spools. That's the same idea GPS uses, only with threads instead of radio."],
+    [["servo"], "The servo lifts the pen off between two lines.", "It pushes a small foot against the board. 250 thousandths of a second later the pen is off, and only then the motors go on."]],
+  lightning: [
+    [["storm"], "Far away, lightning strikes. The sensor hears its crackle before you hear any thunder.", "Radio is there almost at once. Thunder needs about three seconds for each kilometre, and you can't hear it from more than about 15 km."],
+    [["esp"], "The sensor pulls on a wire, and the brain asks: what was that?", "The answer is a number: 8 is lightning, 4 is a lamp or a motor, 1 means too much noise all the time. Then the brain turns down how sensitive the sensor is."],
+    [["oled"], "The screen shows how far it was, and one line for each flash in the last 30 minutes.", "The last three distances are compared with the three before. If they shrink by more than 2 km, the storm is coming closer."],
+    [["buzz"], "The buzzer beeps once. Three times means: 10 km or nearer.", "At 10 km, the next flash can already hit where you are. That's why lifeguards close pools long before the rain."]],
+  treasure: [
+    [["btn"], "You press the button on the lid: is it here?", "The button inside does the opposite. Hold it for two seconds while the box is open, and this place becomes the secret one."],
+    [["gps"], "The GPS listens to the satellites and says where the box is.", "Once a second it sends lines of text. The brain picks the one called GGA, checks its sum, and only believes it with five satellites or more."],
+    [["esp"], "The brain works out how far that is from the secret place.", "Both places are kept in millionths of a degree, about 11 cm each. The formula is called haversine, and it follows the round Earth."],
+    [["oled"], "Too far? The screen says how many metres are missing. That was one hint.", "It doesn't say the direction. Three hints from three different spots make three circles on a map, and they meet at the treasure."],
+    [["servo"], "Close enough? The servo pulls the bolt back, and the box opens.", "30 metres is close enough, because GPS itself is often 5 to 10 m wrong. Afterwards the brain forgets the place, and you can hide it again."]],
+  speed: [
+    [["dopp"], "The radar sends a wave and catches its echo. Something moves? Then out comes a tone.", "At 20 km/h the echo is 894 swings a second higher than the wave, out of 24 billion. Mixing the two leaves just that difference, and that's a tone you could hear."],
+    [["amp", "r10k"], "The amplifier makes the tone about 200 times bigger. The resistors move it to where the brain can measure it.", "The pin understands 0 to 3.3 V only. So the tone swings round 1.65 V instead of round zero."],
+    [["pico"], "The brain listens for a moment and finds out which tone it is.", "It takes 256 looks, 10,000 a second. A Fourier transform then sorts them into 128 tones. One must be 25 times stronger than the rest, or the brain doesn't believe it."],
+    [["oled"], "The screen shows the speed, and keeps the best one.", "Tone divided by 44.7 is km/h. Of one throw it keeps the fastest moment, because the ball only gets slower."],
+    [["btn"], "The button starts a new round.", "It sets both numbers back to zero."]],
+  sunflower: [
+    [["ldr"], "Four eyes look at the light. The cross between them throws a shadow on some.", "The brain reads each eye eight times and takes the middle, because one look is never exact."],
+    [["esp"], "The brain asks: is it brighter left or right, up or down?", "It takes the difference and divides it by all the light together. So it works the same in the sun and under a lamp. Under 4 percent it does nothing, or the flower would tremble."],
+    [["servo"], "Two servos turn and tilt the head a little that way. Then it looks again.", "At most 2 degrees at a time, about 30 times a second. Look, move, look again is called feedback, and nearly every robot does it."]],
+  printer: [
+    [["esp"], "Somebody at home opens the page, writes or draws, and sends it.", "The board is a small web server in your Wi-Fi. A drawing arrives as 12,288 bytes: 384 by 256 dots, 8 dots in each byte."],
+    [["btn"], "Or you press the button, and the brain digs a maze.", "552 rooms. The mole goes to any room it hasn't seen. When it's stuck, it walks back. So there's exactly one way between any two rooms, and never a circle."],
+    [["therm"], "The printer heats tiny dots on the paper, line after line.", "9,600 bits a second go over one wire, so a row of dots takes a twentieth of a second. The brain waits after each row, or the printer would lose some."]],
   planes: [
     [["esp"], "Over your Wi-Fi, the brain asks a website which planes are near you.", "It sends your place and a distance to api.adsb.lol and reads the answer in bites of 512 bytes, because a long list may not fit in its memory."],
     [["btn"], "The button zooms in and out.", "20, 50 or 100 km. It also wakes the radar up: 15 minutes after the last press it asks only every five minutes, not every 30 seconds."],
@@ -242,6 +281,7 @@ export const FLOW = {
 };
 // What comes in and goes out without a part of its own
 export const AIR = {
+  plotter: [["Your phone, by Wi-Fi"], []], lightning: [["Storms, by radio crackle"], []], treasure: [["Satellites, by radio"], []], speed: [["The echo"], []], sunflower: [["Light"], []], printer: [["Your phone, by Wi-Fi"], []],
   pocket: [["Wi-Fi names"], []], planes: [["Planes, by Wi-Fi"], []], spider: [["Your phone, by Wi-Fi"], []], trap: [["Your Wi-Fi"], []], station: [["The station's place, by Wi-Fi"], []], sixth: [["Your Wi-Fi"], []], watchdog: [["Wi-Fi names"], []], tracker: [["Bluetooth calls"], []],
   messenger: [["Your phone, by Wi-Fi"], []], mouse: [[], ["Your computer, by USB"]], macro: [[], ["Your computer, by USB"]], glasses: [["The time, by Wi-Fi"], []], counter: [["Roblox, by Wi-Fi"], []], shield: [["Questions, by Wi-Fi"], ["Answers, by Wi-Fi"]], lightalk: [["Your computer, by USB"], []], scanner: [[], ["A 3D file"]],
 };
@@ -251,11 +291,13 @@ export function power(b) {
   if (p.lipo) return [["lipo", "boost", "sw"], "The battery holds the energy. The charger lifts its 3.7 V to the 5 V the board wants, and the switch turns it all on.", "The board makes a clean 3.3 V from the 5 V, and the small parts live on that. All minus wires (GND) are joined, because a voltage only means something compared with a shared zero."];
   if (p.aanm) return [["aanm", "capa"], "The batteries feed the motors directly, and the brain too. The capacitor helps in the moment when the motors start.", "A starting motor pulls several times its normal current, and the voltage dips. Under about 3 V the brain restarts. The capacitor fills that dip."];
   if (p.aaa) return [has("aaa", "diode", "capa"), `Three batteries feed it. The diode lets the electricity flow only one way${p.capa ? ", and the capacitor helps when the motors start" : ""}.`, "4.5 V minus 0.3 V in the diode arrive at VSYS, and the Pico makes 3.3 V from that. With USB plugged in, the diode keeps the 5 V out of the batteries." + (p.capa ? " The motors get the battery directly, not through the Pico." : "")];
+  if (p.psu && p.step) return [["psu", "usb"], "Motors and pen servo get their own strong power supply. The brain runs from USB.", "Each motor pulls about 0.2 A all the time it's drawing, and the servo more for a moment. Only the minus sides are joined, because the brain's signals only mean something compared with a shared zero."];
+  if (p.therm) return [["psu", "usb"], "The printer gets its own strong power supply. The brain runs from USB.", "A black line can pull 1.5 to 2 A for a moment, because all those dots heat up together. Only the minus sides are joined. With a weak supply the print gets pale, or the printer restarts."];
   if (p.psu) return [["psu", "usb"], "The servos get their own strong power supply. The brain runs from USB.", "Four servos can pull more than 2 A, and that would pull the brain's voltage down. Only the minus sides are joined. Without that, the servos couldn't understand the brain's signal."];
   if (p.bat9) return [["bat9", "usb"], "The 9 V battery is only for the speakers. The brain runs from USB.", "The two plus sides never touch: 9 V would kill the Pico. Only the minus sides are joined, so that both agree what zero is."];
   if (p.aa4) return [["aa4"], "Four batteries give the amplifier its strength.", "Everything you hear is battery energy. The coil only says what shape it should have."];
   if (p.bank) return [["bank"], "The power bank feeds the Pi, and the Pi feeds the screen and the keyboard.", "All of it goes through one USB-C cable. Pi, screen and keyboard together can pull 2 to 3 A, so a thin cable already loses too much voltage."];
-  if (p.usb) return [["usb"], "The USB cable brings 5 V. The board turns that into 3.3 V for the small parts.", `${p.step ? "Motors and light sensor get the 5 V directly. " : p.servo || p.led || p.mat8 || p.mat || p.irtx || p.wled ? "What moves or shines bright gets the 5 V directly, the sensors get the 3.3 V. " : ""}All minus wires (GND) are joined, because a voltage only means something compared with a shared zero.${/computer/.test((AIR[b.id] || []).join()) ? " The same cable carries the data to your computer." : " Once the code is on it, a phone charger is enough."}`];
+  if (p.usb) return [["usb"], "The USB cable brings 5 V. The board turns that into 3.3 V for the small parts.", `${p.dopp ? "Radar and amplifier get the 5 V directly, the screen gets the 3.3 V. " : p.step ? "Motors and light sensor get the 5 V directly. " : p.servo || p.led || p.mat8 || p.mat || p.irtx || p.wled ? "What moves or shines bright gets the 5 V directly, the sensors get the 3.3 V. " : ""}All minus wires (GND) are joined, because a voltage only means something compared with a shared zero.${/computer/.test((AIR[b.id] || []).join()) ? " The same cable carries the data to your computer." : " Once the code is on it, a phone charger is enough."}`];
 }
 // WIRE: what the wires are for. [name, does this gadget have it, very simple, a bit advanced]
 const lab = (b, f) => b.wires.some(w => f(w[0], w[1], w[2]));
@@ -271,9 +313,12 @@ export const WIRE = [
   ["Buzzer", b => b.parts.buzz && lab(b, p => p === "buzz"), "The pin switches on and off very fast, and you hear that as a note.", "It's called PWM: how often it switches is the note, how long it stays on is the loudness."],
   ["Transistor", b => b.parts.irtx || b.parts.wled, "The pin is too weak for a bright light. So it only opens a door, and the strong current flows through that.", "Base is the handle, collector and emitter are the two sides of the door. A little current into the base lets 15 to 30 times more through the door."],
   ["IN and OUT of the driver", b => b.parts.drv, "IN is what the brain says. OUT is the same, but strong.", "SLP or EEP must be at 3.3 V, or the driver sleeps. VM is the battery that gives the strength."],
-  ["Voltage to number", b => b.parts.pot || b.parts.sharp || b.parts.photo, "This wire doesn't only say yes or no. It says how much.", "It's called an analog pin. It measures between 0 and 3.3 V and makes a number of it. Only some pins can do that, so don't swap them."],
+  ["Voltage to number", b => b.parts.pot || b.parts.sharp || b.parts.photo || b.parts.ldr || b.parts.dopp, "This wire doesn't only say yes or no. It says how much.", "It's called an analog pin. It measures between 0 and 3.3 V and makes a number of it. Only some pins can do that, so don't swap them."],
   ["Touch pin", b => b.parts.croc, "This pin feels when somebody touches the other end of the wire.", "Only ten pins of the ESP32 can do that, so stay with the ones in the list."],
   ["IN1 to IN4 of a motor", b => b.parts.step, "Four wires, one for each magnet in the motor. Switched on in turn, they pull it round.", "Two coils are always on together: 1 and 2, 2 and 3, 3 and 4, 4 and 1. Backwards is the same list the other way round."],
   ["Plugs", b => b.parts.pi4, "No single wires here. Each plug fits only where it belongs.", "HDMI carries the picture. USB carries data and 5 V in one cable."],
-  ["Sound wires", b => b.parts.amp, "IN gets the whisper, OUT gives the loud sound.", "Keep the two apart and the coil's wires twisted. If some of OUT gets back to IN, it howls."],
+  ["TX and RX", b => b.parts.gps || b.parts.therm, "TX talks, RX listens. So the TX of one always goes to the RX of the other.", "It's called serial. One wire, one bit after the other, and both sides must know the speed, mostly 9,600 bits a second. There's no wire that keeps the beat."],
+  ["SI, CS, A0 and A1", b => b.parts.storm, "These wires carry no messages. They only set how the sensor behaves, like tiny switches.", "SI at 3.3 V means: talk I2C. A0 and A1 at 3.3 V give it the address 3. IRQ is different: the sensor lifts it when it heard something."],
+  ["From radar to brain", b => b.parts.dopp, "IF carries the tone out of the radar. The amplifier makes it big, and three resistors carry it to the brain.", "The signal at IF is under a thousandth of a volt. Keep that wire short and away from the others, or you measure them instead."],
+  ["Sound wires", b => b.parts.coil, "IN gets the whisper, OUT gives the loud sound.", "Keep the two apart and the coil's wires twisted. If some of OUT gets back to IN, it howls."],
 ];

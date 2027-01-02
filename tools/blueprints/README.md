@@ -8,4 +8,5 @@ Gadgets to build, drawn as blueprints. An app of its own on the DREX phone (`blu
 - A new project needs: an entry in `B`, a story in `FLOW` (explain.js), a model with the same id, and its pins must match the code.
 - `nw: 1` in an entry shows the label New. Remove it from old ones when you add more.
 - Plane Radar asks api.adsb.lol (free, no key, 500 questions a day per address: the code asks every 30 s for 15 minutes after a button press, then every 5 minutes). Space Station Pointer asks api.wheretheiss.at (no key, one question a second). The Balancing Robot's numbers come from the simulation in test.py.
+- Wall Artist: the test works the pen's place out from the magnets of both motors, so a wrong sign or a bent line shows. Speed Radar listens to 24 GHz echoes as tones (44.7 Hz per km/h). Treasure Box keeps places in millionths of a degree, because small boards round decimals to about 10 metres.
 - Limits on purpose: the multitool reads a tag number but cannot copy or fake tags. The Wi-Fi and Bluetooth gadgets only listen. No jamming, no attacks. Keep it that way. Own designs only, no copied product or logo (the label "Like a Flipper Zero" is only a comparison).
