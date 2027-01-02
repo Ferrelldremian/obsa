@@ -37,6 +37,7 @@ const Phone = (() => {
     web: svg('<circle cx="12" cy="12" r="10"/><path class="hole" d="M7 6c2 1 3 3 2 5s-3 2-3 4 2 3 1 5c-2-1-4-4-4-8 0-3 1-5 4-6zM15 4c2 1 2 3 1 4s-1 3 1 4 3 2 2 5c2-2 3-4 3-6 0-4-3-7-7-7z"/>'),
     titan: svg('<path d="M12 1.5l9 5.200v10.600l-9 5.200-9-5.200V6.700z"/><path class="hole" d="M12 5l6 3.500v7L12 19l-6-3.500v-7z"/><circle cx="12" cy="12" r="3.400"/>'),
     office: svg('<path d="M3 21V4.500L14 2v19h-2.500v-4.500h-4V21zM6 7v2.500h2V7zm4-.5V9h2V6.500zM6 11.500V14h2v-2.500zm4 0V14h2v-2.500z"/><path d="M15.500 8H21v13h-5.500zM17.500 10.500v2h1.700v-2zm0 4.500v2h1.700v-2z"/>'),
+    desk: svg('<path d="M12 1.500l9 3v7.500c0 5.200-3.700 8.900-9 10.500-5.300-1.600-9-5.300-9-10.500V4.500z"/><path class="hole" d="M9 17.500v-6.300a1 1 0 0 1 1.900-.3V7a1.100 1.100 0 0 1 2.200 0v3.400a1 1 0 0 1 1.900.6v3.700c0 1.700-1.200 2.800-3 2.800z"/>'),
     control: svg('<circle cx="12" cy="12" r="10"/><path class="hole" d="M12 4.500a7.500 7.500 0 1 0 7.500 7.500h-2a5.500 5.500 0 1 1-5.500-5.500z"/><path class="hole" d="M11 11l6.500-6.500 1.800 1.800L13 13z"/><circle class="hole" cx="8.500" cy="14.500" r="1.300"/>'),
     dash: svg('<path d="M3 13h4.500v8H3zM9.750 3h4.500v18h-4.500zM16.500 8.500H21V21h-4.500z"/>'),
     contacts: svg('<circle cx="8" cy="8" r="3.6"/><circle cx="17" cy="8" r="3"/><path d="M1.5 20c0-4.2 3-6.8 6.5-6.8s6.5 2.6 6.5 6.8z"/><path d="M15.5 13.6c3.6-.6 7 1.6 7 5.6h-6.4c0-2.4-.2-4-.6-5.6z"/>'),
@@ -59,6 +60,7 @@ const Phone = (() => {
     { id: "titan", name: "Titan", c: "#0e141d", sc: ["#0a1420", "#04070c"], ic: "#4cc3ff", go: () => Titan.open() },   // the talking assistant (titan.js)
     { id: "dash", name: "Dashboard", c: "#7d1538", sc: ["#4a1026", "#140d17"], ic: "#fff", go: () => Dash.open() },   // games and Instagram numbers (dash.js)
     { id: "office", name: "Game Office", c: "#123f2c", sc: ["#17573d", "#07150f"], ic: "#fff", go: () => frame("Game Office", "games/office.html") },   // a 3D office with a studio for every game (games/office/). Only the owner sees it
+    { id: "desk", name: "Night Desk", c: "#1b2547", sc: ["#1b2547", "#0b1020"], ic: "#ffb02e", go: () => frame("Night Desk", "games/desk.html") },   // the owner's locked page: hand signs, police lookups, case files (games/desk/, tools/desk/README.md). Also opens when he holds the small clock at the top
     { id: "control", name: "Control", c: "#6b3f2a", sc: ["#12343b", "#081a1e"], ic: "#ffd166", go: () => window.open("https://claude.ai/artifact/5HG9DSWwaD8xrBQW1UT9sX", "_blank", "noopener") },   // the owner's private Claude page: agents, chats and scheduled tasks (tools/control/README.md). It needs his Claude account, so it can't run inside DREX
     { id: "contacts", name: "Contacts", c: "#0a9d63", sc: ["#0d9a62", "#06492f"], ic: "#fff", go: () => contacts() },
     { id: "msg", name: "Messages", c: "#b5ff3a", sc: ["#7cc242", "#2e7d1f"], lt: 1, go: () => messages() },
@@ -168,6 +170,9 @@ const Phone = (() => {
       toDrex("home"); if (h) setTimeout(() => { location.hash = h; }, 50);
     });
     addEventListener("message", e => { const g = e.origin === location.origin && e.data && e.data.drexGame; if (g && [...el.querySelectorAll("#phScr iframe")].some(f => f.contentWindow === e.source)) sendGame(g, e.source); });
+    // Night Desk: the page inside the phone may hand a question to Titan, and the owner can open it without its icon by holding the small clock at the top
+    window.DrexDesk = { titan: t => boss() && !PANE && Titan.send(String(t || "").slice(0, 600)) };
+    { const big = el.querySelector(".stat"); let hold = 0; const off = () => clearTimeout(hold); big.addEventListener("pointerdown", () => { off(); if (boss()) hold = setTimeout(() => { beep(520, .08); launchApp("desk"); }, 900); }); for (const n of ["pointerup", "pointercancel", "pointerleave"]) big.addEventListener(n, off); big.addEventListener("contextmenu", e => { if (boss()) e.preventDefault(); }); }
     addEventListener("popstate", onPop);
     addEventListener("drex-online", () => { tick(); if (el.querySelector("#phScr.contacts")) contacts(true); if (el.querySelector("#phML") && messages.tab === 1) messages(true); });
   }
@@ -184,7 +189,7 @@ const Phone = (() => {
   const homeKey = () => guest() ? "drex-home-guest" : HOME_KEY, GUESTHOME = ["arcade", "wolfx", "tools", "igcse", "web", "blue", "roblox", "gear"];
   const homeApps = () => { try { const v = JSON.parse(localStorage.getItem(homeKey())); if (v === null && guest()) return GUESTHOME; return Array.isArray(v) ? [...new Set(v.map(id => MOVED[id] || id))].filter(id => id !== "split" && APPS.some(a => a.id === id)) : []; } catch (e) { return []; } };
   // Dashboard and Admin are only for the owner's account: nobody else sees them anywhere. Titan is for everyone, behind his password (titan.js)
-  const MINE = ["dash", "office", "control", "mod"];
+  const MINE = ["dash", "office", "desk", "control", "mod"];
   // guests have no account (gate.js): apps that live on other people's accounts aren't there for them, and they have a home screen of their own
   const NOGUEST = ["drex", "msg", "contacts", "goal", "titan", "maps", "radio"], guest = () => { try { return !(typeof Cloud !== "undefined" && Cloud.user) && localStorage.getItem("drex-guest") || ""; } catch (e) { return ""; } };
   const boss = () => !!(typeof Cloud !== "undefined" && Cloud.isOwner()), hid = a => MINE.includes(a.id) && !boss() || NOGUEST.includes(a.id) && !!guest();
@@ -226,7 +231,7 @@ const Phone = (() => {
     });
     applyHome();
   }
-  const STORE = [["Every day", ["plan", "money", "tools"]], ["Friends", ["drex", "msg", "contacts", "cam", "maps", "radio"]], ["Learn and build", ["igcse", "web", "blue"]], ["Play", ["arcade", "wolfx", "roblox", "goal"]], ["Your phone", ["titan", "gear", "control", "dash", "office", "mod"]]];
+  const STORE = [["Every day", ["plan", "money", "tools"]], ["Friends", ["drex", "msg", "contacts", "cam", "maps", "radio"]], ["Learn and build", ["igcse", "web", "blue"]], ["Play", ["arcade", "wolfx", "roblox", "goal"]], ["Your phone", ["titan", "gear", "desk", "control", "dash", "office", "mod"]]];
   function appStore(same) {
     const mine = homeApps();
     const row = a => `<button class="storeapp ${mine.includes(a.id) ? "on" : ""}" data-id="${a.id}"><span class="tile" style="${tint(a)}">${ICONS[a.id]}</span><b>${esc(a.name)}</b><i>${mine.includes(a.id) ? "On home ✓" : "Add"}</i></button>`;
@@ -263,7 +268,7 @@ const Phone = (() => {
     questBadge();
     const isAdm = boss(); el.querySelectorAll(".home .grid .app:not(.addapp)").forEach(b => { const id = (APPS[+b.dataset.i] || {}).id; if (MINE.includes(id)) b.classList.toggle("adm-off", !isAdm); });
     if (tick.boss !== isAdm) { tick.boss = isAdm;
-      if (isAdm && !PANE) for (const id of ["control", "dash", "office", "igcse", "blue", "plan", "money", "tools"]) if (!opt(id + "-added", false)) { setOpt(id + "-added", true); if (homeApps().length && !homeApps().includes(id)) setHome([...homeApps(), id]); }   // they put themselves on the owner's home screen once
+      if (isAdm && !PANE) for (const id of ["desk", "control", "dash", "office", "igcse", "blue", "plan", "money", "tools"]) if (!opt(id + "-added", false)) { setOpt(id + "-added", true); if (homeApps().length && !homeApps().includes(id)) setHome([...homeApps(), id]); }   // they put themselves on the owner's home screen once
       applyHome(); }
     streak();
   }
@@ -1621,7 +1626,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 217;
+  const APP_V = 218;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1777,7 +1782,7 @@ const Phone = (() => {
     // locations people sent you in a chat (the database only gives you your own messages)
     async shared(u) { try { let q = Cloud.sb.from("messages").select("sender, body, created_at").eq("recipient", Cloud.user.id).ilike("body", "%maps.google.com/?q=%"); if (u) q = q.eq("sender", u.id); const { data } = await q.order("created_at", { ascending: false }).limit(u ? 3 : 60); return (data || []).map(m => ({ from: m.sender, body: m.body, at: Date.parse(m.created_at) })); } catch (e) { return []; } },
     things() {
-      const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web", "drex net", "articles"], blue: ["blueprint", "gadgets", "build something"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], office: ["the office", "my office", "game studio", "my studios"], control: ["control center", "my agents", "agents", "claude agents", "mission control", "command center"], dash: ["my dashboard", "stats", "my stats", "my numbers"], maps: ["map"], igcse: ["physics", "math", "maths", "add math", "add maths", "revision", "study", "my revision", "quiz me on school", "biology", "chemistry"], plan: ["calendar"], money: ["budget", "spending", "split the bill", "split a bill", "savings"], tools: ["tools", "tuner", "guitar tuner", "ruler", "converter", "stopwatch", "magnifier", "spirit level", "sound meter"], contacts: ["people"], radio: ["walkie talkie", "cb radio", "road radio", "voice chat"] };
+      const also = { arcade: ["arcade"], msg: ["texts", "chats", "inbox"], gear: ["options"], web: ["internet", "browser", "the web", "drex net", "articles"], blue: ["blueprint", "gadgets", "build something"], cam: ["selfie"], drex: ["feed", "instagram", "reels"], roblox: ["my roblox", "unreal"], office: ["the office", "my office", "game studio", "my studios"], desk: ["the desk", "my desk", "police desk", "case files"], control: ["control center", "my agents", "agents", "claude agents", "mission control", "command center"], dash: ["my dashboard", "stats", "my stats", "my numbers"], maps: ["map"], igcse: ["physics", "math", "maths", "add math", "add maths", "revision", "study", "my revision", "quiz me on school", "biology", "chemistry"], plan: ["calendar"], money: ["budget", "spending", "split the bill", "split a bill", "savings"], tools: ["tools", "tuner", "guitar tuner", "ruler", "converter", "stopwatch", "magnifier", "spirit level", "sound meter"], contacts: ["people"], radio: ["walkie talkie", "cb radio", "road radio", "voice chat"] };
       const tabs = ["control"], admin = !!(Cloud.me && Cloud.me.is_admin);
       return APPS.filter(a => a.id !== "titan" && (!MINE.includes(a.id) || admin)).map(a => ({ name: a.name, also: also[a.id], out: tabs.includes(a.id) ? "a new tab" : "", go: tabs.includes(a.id) ? a.go : () => launchApp(a.id) }))
         .concat([["Today", "today", "my day"], ["To do", "todo", "homework", "my homework"], ["Timetable", "week", "my timetable"], ["Countdown", "days"], ["Lists", "lists", "shopping list", "my lists", "notes app"], ["Scanner", "scan", "scan", "scan a page", "document scanner"], ["Going Out", "out", "hang out", "vote where to go"]].map(([name, id, ...also]) => ({ name, also, go: () => launch(id) })))
@@ -1791,7 +1796,7 @@ const Phone = (() => {
     // turn the app that's open now into a split screen, keeping it running
     adopt() { leave(); const s = el.querySelector("#phScr"); s.className = "scr frame split"; stack[stack.length - 1] = () => Split.open(true); title("Split Screen"); status("In Split Screen"); return s; },
     things() {
-      const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1", radio: "games/radio.html", igcse: "games/igcse.html", blue: "games/blueprints.html", plan: "games/today.html", money: "games/money.html", tools: "games/tools.html" }, no = ["split", "titan", "dash", "office", "control", "mod"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
+      const own = { web: "web/", goal: "games/missions.html", maps: "games/placemap.html?world=1", radio: "games/radio.html", igcse: "games/igcse.html", blue: "games/blueprints.html", plan: "games/today.html", money: "games/money.html", tools: "games/tools.html" }, no = ["split", "titan", "dash", "office", "desk", "control", "mod"], g = (l, n) => l.map(x => ({ g: n, n: x.name, c: x.c, src: x.f || `games/${x.id}.html` }));
       return APPS.filter(a => !no.includes(a.id)).map(a => ({ g: "Apps", n: a.name, c: a.c, src: own[a.id] || "./?pane=" + a.id }))
         .concat([["ExamForge Physics", "#7c3aed", "7CC0AC8C"], ["ExamForge Math", "#2f94c4", "21CC748D"], ["ExamForge Add Math", "#8a4a24", "D611821C"]].map(x => ({ g: "School", n: x[0], c: x[1], src: "https://examforge.uk/join/" + x[2] })))
         .concat(g(GAMES, "Solo games"), [{ g: "Solo games", n: "Gap Runner", c: "#ffa53a", src: "game.html" }], g(CARDS, "Card games"), g(GROUP.filter(x => x.id !== "placemap").concat(DUOS), "With friends"), g(CASINO, "Casino, pretend CC"), g(OG, "OG games"),

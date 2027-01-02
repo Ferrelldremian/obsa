@@ -1120,5 +1120,7 @@ const Titan = (() => {
     ok: async () => !!(allowed() && VT && ownVoice() && have() && await VT.has(setNow())), stop: () => VT && VT.stop(),
     say: text => new Promise(r => { const late = setTimeout(() => { VT.stop(); r(false); }, 9000); VT.say(split(text, 100), who(), type(), pace(), { start() { clearTimeout(late); }, done() { r(true); }, fail() { clearTimeout(late); r(false); } }); }),
   };
-  return { setup, open, allowed, over: { on: overOn, set: v => { save("over", !!v); if (!v) shut(); bubble(); } }, ask: t => hear(t), _t: { sum, span, clockTime, sim, news, parseFact, answer, convert, timeIn, define, fact, steps } };
+  return { setup, open, allowed, over: { on: overOn, set: v => { save("over", !!v); if (!v) shut(); bubble(); } }, ask: t => hear(t),
+    // from Night Desk (games/desk): opens the small panel on top, and answers straight away if there is something to answer
+    send: t => { if (!ov) talk(); if (!ov) return false; if (t) { hush(); stopMic(); set("idle"); byVoice = false; hear(t); } return true; }, _t: { sum, span, clockTime, sim, news, parseFact, answer, convert, timeIn, define, fact, steps } };
 })();
