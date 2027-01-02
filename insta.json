@@ -1,5 +1,5 @@
 {
- "at": 1798815137451,
+ "at": 1798864640487,
  "accounts": [
   {
    "name": "vaultbreakersroblox",
@@ -478,7 +478,7 @@
      "hook": "6 bosses, who beats you",
      "reel": true,
      "at": 1798724454000,
-     "views": 114,
+     "views": 115,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhnWz9KpA9F/"
@@ -496,7 +496,7 @@
      "hook": "will it make it, yes or no",
      "reel": true,
      "at": 1798776758000,
-     "views": 130,
+     "views": 131,
      "likes": 2,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dho6ke6ShYw/"
@@ -505,7 +505,7 @@
      "hook": "100 days to break this Vault",
      "reel": true,
      "at": 1798789238000,
-     "views": 263,
+     "views": 269,
      "likes": 2,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhpSYBVymgL/"
@@ -514,13 +514,22 @@
      "hook": "follow the dragon egg, 1, 2 or 3",
      "reel": true,
      "at": 1798810834000,
-     "views": 124,
+     "views": 129,
      "likes": 1,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhp7kPoBFWF/"
+    },
+    {
+     "hook": "this is not a treasure chest",
+     "reel": true,
+     "at": 1798863141000,
+     "views": 0,
+     "likes": 0,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhrfVXVqqwa/"
     }
    ],
-   "media": 57,
+   "media": 58,
    "daily": [
     {
      "d": "2026-11-26",
@@ -701,6 +710,11 @@
      "d": "2026-12-31",
      "v": 358,
      "l": 7
+    },
+    {
+     "d": "2027-01-01",
+     "v": 405,
+     "l": 4
     }
    ]
   },
@@ -1118,7 +1132,7 @@
      "hook": "count the cars I pass",
      "reel": true,
      "at": 1798681485000,
-     "views": 1449,
+     "views": 1450,
      "likes": 5,
      "comments": 0,
      "url": "https://www.instagram.com/reel/DhmE2lrttZy/"
@@ -1127,7 +1141,7 @@
      "hook": "one wrong move ends the run",
      "reel": true,
      "at": 1798710420000,
-     "views": 2635,
+     "views": 2637,
      "likes": 4,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhm8DbWvVts/"
@@ -1154,7 +1168,7 @@
      "hook": "left or right, pick fast",
      "reel": true,
      "at": 1798778668000,
-     "views": 1501,
+     "views": 1502,
      "likes": 9,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dho-NshsmOL/"
@@ -1163,13 +1177,22 @@
      "hook": "driver's view, no room left",
      "reel": true,
      "at": 1798796830000,
-     "views": 387,
+     "views": 590,
      "likes": 0,
      "comments": 0,
      "url": "https://www.instagram.com/reel/Dhpg2wZqR-B/"
+    },
+    {
+     "hook": "traffic hates this m4",
+     "reel": true,
+     "at": 1798854407000,
+     "views": 1501,
+     "likes": 4,
+     "comments": 0,
+     "url": "https://www.instagram.com/reel/DhrOrNTgdts/"
     }
    ],
-   "media": 56,
+   "media": 57,
    "daily": [
     {
      "d": "2026-11-26",
@@ -1350,6 +1373,11 @@
      "d": "2026-12-31",
      "v": 4363,
      "l": 17
+    },
+    {
+     "d": "2027-01-01",
+     "v": 1993,
+     "l": 4
     }
    ]
   }
