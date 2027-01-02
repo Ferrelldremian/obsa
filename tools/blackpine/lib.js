@@ -1,0 +1,4 @@
+// Opens the game in a phone-size browser for the robot players
+const { chromium } = require("playwright"), { serve } = require("./serve.js");
+exports.run = async (f, vp = { width: 390, height: 844 }) => { const s = await serve(), b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), p = await b.newPage({ viewport: vp, hasTouch: true, isMobile: true }); let n = 0; p.on("pageerror", e => { if (n++ < 12) console.log("ERROR", e.message, (e.stack || "").split("\n").slice(1, 3).join(" ")); }); p.shot = async () => {}; await p.goto(s.url + "/games/blackpine.html"); await p.waitForSelector("[data-nw]", { timeout: 90000 }); try { await f(p); } catch (e) { console.log("FAILED", e.message.slice(0, 500)); } console.log("errors:", n); await b.close(); s.close(); };
+exports.start = async p => { await p.click("[data-nw]"); await p.click("[data-y]"); await p.waitForTimeout(400); };

@@ -1,0 +1,2 @@
+// Blackpine: what every part of the game shares. In a file of its own because game, quest, ui and lessons all need each other
+export const G = { S: null, T: null, mode: "title", t: 0, cy: 0, pitch: .62, dist: 31, me: null, foes: [], shots: [], cars: [], drops: [], peds: [], deer: [], booms: [], fires: [], smokes: [], traps: [], nums: [], trails: [], stars: 0, cool: 0, seen: 0, cds: {}, slow: 0, shake: 0, hot: 0, land: null, q: null, near: null, spots: [], camps: {}, joy: { x: 0, y: 0 }, fire: 0, hand: null };

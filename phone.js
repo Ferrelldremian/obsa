@@ -1231,6 +1231,7 @@ const Phone = (() => {
     hotline: '<path d="M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zm1 3v12h8V5zm4 13.2a1.1 1.1 0 100 2.2 1.1 1.1 0 000-2.2z" fill-rule="evenodd"/><path d="M10 8h4v2h-4zM10 12h4v2h-4z"/>',
     vaultbreakers: '<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/><path d="M12 7.5l1.3 2.8 3 .4-2.2 2.1.6 3-2.7-1.5-2.7 1.5.6-3-2.2-2.1 3-.4z" class="h"/>',
     headwind: '<path d="M7 7.5h10l1.5 4h-13z"/><rect x="9.5" y="4" width="5" height="3.5"/><path d="M6.5 10L3 13l-1 7M17.5 10l3.5 3 1 7M9 11.5l-1.5 4.5 1 4M15 11.5l1.5 4.5-1 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>',
+    blackpine: '<path d="M12 2l5 7h-2.500l4 5.500H15l4 5H5l4-5H5.500l4-5.500H7z"/><path d="M10.800 19h2.400v3h-2.400z"/>',
     skyhook: '<path d="M2 9l6 1 5-7h3l-2 8 6 1 2-3h2l-1 5 1 5h-2l-2-3-6 1 2 5h-3l-5-5-6-1z" transform="translate(-1 -1)"/><path d="M4 18v2a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="2"/>',
     torches: '<path d="M12 1c1 3 5 5 5 9a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-2-1-4 1-8z"/><path d="M9.500 16h5l-1.200 7h-2.600z" class="h"/>',
     dungeon: '<path d="M3 21V9l3-2 2 2V6l4-3 4 3v3l2-2 3 2v12h-6v-5a3 3 0 00-6 0v5z"/><circle cx="12" cy="9" r="1.800" class="hole"/>',
@@ -1297,6 +1298,7 @@ const Phone = (() => {
     { id: "capsule", name: "Time Capsule", c: "#6b3f27", d: "Bury a message, a photo and three guesses. Dig it up on the day", at: "2026-12-28", nb: 1, k: "phone camera story" },
     { id: "wrapped", name: "DREX Wrapped", c: "#1d2bff", d: "Your year in DREX, page by page, with a card to post", at: "2026-12-28", nb: 1, k: "quick year" },
     { id: "spell", name: "Spellfists", c: "#b5482f", d: "50 spells you cast with real hand signs. Beat 16 wizards, or duel a friend 1v1, on two phones or side by side on one", at: "2026-12-28", k: "phone camera fighting magic action friends online 1v1 duel story" },
+    { id: "blackpine", name: "Blackpine", c: "#1d6a4a", d: "3D! A whole county to play in. Drive, fight, learn, build and work your way up. 20 story jobs, 36 skills, 7 cars", at: "2027-01-02", k: "story shooter cars action rpg open world skills crafting loot explore police robbery", s: b => b.toLocaleString("en") + " POINTS" },
     { id: "headwind", name: "Headwind", c: "#a8501c", d: "3D! New: dive onto a flying plane, rob it and jump out. Also a train heist, 8 story chapters, raids with friends", at: "2027-01-01", nb: 1, k: "story shooter friends online" },
     { id: "touge", name: "DREX Touge", c: "#1c4f9c", d: "3D! Drift down four Japanese mountains. 8 rivals, races with friends, replays you can save as video", at: "2026-12-28", k: "cars drift race friends online rivals" },
     { id: "rally", name: "DREX Snow Rally", c: "#20616b", d: "3D snow rally with jumps and a frozen lake. Wheels work too", at: "2026-12-28", s: lapTime, k: "cars race" },
@@ -1411,12 +1413,12 @@ const Phone = (() => {
   const recent = n => { let l = []; try { l = JSON.parse(localStorage.getItem("drex-recent") || "[]"); } catch (e) {} l = Array.isArray(l) ? l : []; if (n) { l = [n, ...l.filter(x => x !== n)].slice(0, 8); try { localStorage.setItem("drex-recent", JSON.stringify(l)); } catch (e) {} } return l; };
   // the shelves of the Games screen, in order. Every game stands on one shelf: the ids say which and in what order. Games not named here go to the shelf of their list (def)
   const SHELVES = [
-    ["Best of DREX", "fox radar tabledrums tablemoles twomonster lie signal maghunt safe knock wordthief nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
+    ["Best of DREX", "blackpine fox radar tabledrums tablemoles twomonster lie signal maghunt safe knock wordthief nightbus toytitan oneshot codecity hotcode poker blink mamak plane titantower heist undo klu livewire street", "", 1],
     ["Made for your number", "discduel triangle partners pentagon threegoals eightup nines", ""],
     ["Party", "fox panic letgo spill brain oddword doodle", ""],
     ["Together", "twomonster lie signal poker mamak blink plane titantower heist seat normal side camera9 halfcar years klu survive tower torches dungeon paper dare", ""],
     ["Cars", "klu toytitan seat replay flipcity street touge getaway halfcar king rally carday gap runner", ""],
-    ["Adventure", "wordthief nightbus knock oneshot hates echo undo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
+    ["Adventure", "blackpine wordthief nightbus knock oneshot hates echo undo five nightguard bosses headwind skyhook spell planet magnet vaultbreakers", "solo"],
     ["Scan codes", "codecity hotcode scanhunt lastscan barcode", ""],
     ["Camera and phone", "radar tabledrums tablemoles lie maghunt twomonster signal safe knock hates poker livewire blink other bodyball window trick hands go compass", ""],
     ["Quick", "wordthief toytitan oneshot undo plane replay crewofme zoom vault stack flappy blocks mines dig", ""],
@@ -1626,7 +1628,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 219;
+  const APP_V = 220;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
