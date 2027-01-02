@@ -19,12 +19,33 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.14.3" }
-      # keeps the same signing key between builds, so a newer app installs over the old one
-      - uses: actions/cache@v4
-        with: { path: ~/.android/debug.keystore, key: nearby-signing-key }
+      # A phone only installs an update that is signed with the same key as the app it has.
+      # The key is the repo secret ANDROID_SIGNING_KEY ("password:key file in base64"). It is never in the repo, a cache or a log.
+      # Without it main stops here, so an app that can't be updated is never put on the release. Other branches get a throwaway key.
+      - name: Get the signing key
+        env: { SIGNING: "${{ secrets.ANDROID_SIGNING_KEY }}" }
+        run: |
+          if [ -z "$SIGNING" ]; then
+            [ "$GITHUB_REF" != refs/heads/main ] || { echo "::error::The secret ANDROID_SIGNING_KEY is missing, see android/SIGNING.md. Nothing was published."; exit 1; }
+            echo "::warning::Throwaway key, only for testing. This app can't update the real one."; exit 0
+          fi
+          SIGNING=$(printf %s "$SIGNING" | tr -d '[:space:]')
+          echo "::add-mask::${SIGNING%%:*}"; echo "::add-mask::${SIGNING#*:}"
+          export PASS="${SIGNING%%:*}"
+          (umask 077; printf %s "${SIGNING#*:}" | base64 -d > "$RUNNER_TEMP/drex.p12") || true
+          got=$(keytool -exportcert -alias drex -keystore "$RUNNER_TEMP/drex.p12" -storepass:env PASS 2>/dev/null | sha256sum | cut -d' ' -f1)
+          [ "$got" = "$(tr -d '[:space:]' < android/signing-cert.txt)" ] || { echo "::error::ANDROID_SIGNING_KEY is another key than the one in android/signing-cert.txt, or was not copied completely. Nothing was published."; exit 1; }
+          echo "DREX_KEY_FILE=$RUNNER_TEMP/drex.p12" >> "$GITHUB_ENV"
+          echo "DREX_KEY_PASS=$PASS" >> "$GITHUB_ENV"
       # the download servers are sometimes too busy, so try a few times
       - run: for i in 1 2 3 4; do gradle -p android assembleDebug --no-daemon && exit 0; sleep $((i * 45)); done; exit 1
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk DREX-Nearby.apk
+      - name: Check that the app has the right key
+        if: env.DREX_KEY_FILE
+        run: |
+          got=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs DREX-Nearby.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          echo "App: $got"
+          [ -n "$got" ] && [ "$got" = "$(tr -d '[:space:]' < android/signing-cert.txt)" ] || { echo "::error::This is not the key in android/signing-cert.txt, so phones would refuse the update. Nothing was published."; exit 1; }
       - uses: actions/upload-artifact@v4
         with: { name: DREX-Nearby, path: DREX-Nearby.apk }
       - if: github.ref == 'refs/heads/main'
