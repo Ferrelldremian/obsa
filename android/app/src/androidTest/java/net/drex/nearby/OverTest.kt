@@ -37,6 +37,7 @@ class OverTest {
         val web = DrexActivity::class.java.getDeclaredField("web").apply { isAccessible = true }.get(a) as WebView
         fun js(s: String): String { val q = LinkedBlockingQueue<String>(); ins.runOnMainSync { web.evaluateJavascript(s) { q.add(it ?: "null") } }; return q.poll(30, TimeUnit.SECONDS) ?: "timeout" }
         Thread.sleep(12000)
+        js("location.href = '/obsa/games/score.js'; 1"); Thread.sleep(6000); assertEquals("\"undefined\"", js("typeof Over"))   // a plain page of the same site: the live DREX has its own, older Over
         js("""(async()=>{ for (const f of ['overlay.js','overlay-out.js']) { const t = await (await fetch('https://raw.githubusercontent.com/Ferrelldremian/obsa/$sha/'+f)).text(), s = document.createElement('script'); s.textContent = '{' + t + '}'; document.head.append(s); }
             Over.setup({ beep(){}, opt:(k,d)=>d, boss:()=>false, unread:()=>2, msg:async()=>null, control(){}, titan:()=>true, askTitan(){ window.titan=1; } }); window.ready=1; })().catch(e=>window.ready=String(e))""")
         repeat(40) { if (js("window.ready") == "null") Thread.sleep(500) }; assertEquals("1", js("window.ready")); ok("the scripts run in the app")
