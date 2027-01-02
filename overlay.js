@@ -28,15 +28,16 @@ const Over = (() => {
   };
   const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem("drex-over-" + k)) ?? d; } catch (e) { return d; } }, put = (k, v) => { try { localStorage.setItem("drex-over-" + k, JSON.stringify(v)); } catch (e) {} };
-  const level = () => P ? P.opt("over", "all") : "off", live = () => !!G && level() !== "off", num = n => Math.round(n).toLocaleString("en"), score = v => G && G.s ? G.s(v) : num(v);
+  const level = () => P ? P.opt("over", "all") : "off", outside = () => !G && typeof OverOut !== "undefined" && OverOut.on(), live = () => (!!G || outside()) && level() !== "off", num = n => Math.round(n).toLocaleString("en"), score = v => G && G.s ? G.s(v) : num(v);
   const inCall = () => !!document.querySelector(".ttcall") || (typeof Live !== "undefined" && Live.inCall && Live.inCall());
   // a tap on the overlay takes the keys away from the game, so they go back to it
   const refocus = () => { try { if (F && F.isConnected) F.contentWindow.focus(); } catch (e) {} };
 
   // ---------- cards ----------
-  function tell(c) { if (!P || level() === "off" || c.game && !G) return false; note(c); if (level() === "ask" || mute) return true; line.push(c); show(); return true; }
+  function tell(c) { if (!P || level() === "off" || c.game && !G && !outside()) return false; if (outside()) { if (level() !== "ask") OverOut.card(c); return true; } note(c); if (level() === "ask" || mute) return true; line.push(c); show(); return true; }
   function ask(c) {
     if (!P || level() === "off") return false; c.q = true; if (c.id && wait.some(w => w.id === c.id)) return true;
+    if (outside()) { wait.push(c); OverOut.card(c); return true; }   // over another app or game: overlay-out.js shows it
     wait.push(c); if (pan) { P.beep(880, .07, "sine"); badge(); draw(); return true; } line.unshift(c); badge(); show(); return true;
   }
   function note(c) { notes.unshift({ from: c.from, text: c.text, at: Date.now() }); notes.length = Math.min(notes.length, 6); if (pan) draw(); }
@@ -180,8 +181,8 @@ const Over = (() => {
   }
 
   // ---------- things to know ----------
-  function low() { if (!bat || bat.charging || !G) return; const p = Math.round(bat.level * 100), k = p <= 5 ? 5 : p <= 15 ? 15 : 0; if (!k || said["b" + k] || low.k === k) return; low.k = k; tell({ from: "Battery", text: `${p}% left. Plug in soon, or the game stops.`, game: 1 }); }
-  function soon() { const t = G && today(); if (!t || soon.i === t.i + t.tm) return; const d = new Date(), m = +t.tm.slice(0, 2) * 60 + +t.tm.slice(3) - d.getHours() * 60 - d.getMinutes(); if (m < 1 || m > 10) return; soon.i = t.i + t.tm; tell({ from: "Planner", text: `In ${m} minute${m === 1 ? "" : "s"}: ${t.t}`, game: 1 }); }
+  function low() { if (!bat || bat.charging || !G && !outside()) return; const p = Math.round(bat.level * 100), k = p <= 5 ? 5 : p <= 15 ? 15 : 0; if (!k || said["b" + k] || low.k === k) return; low.k = k; tell({ from: "Battery", text: `${p}% left. Plug in soon, or the game stops.`, game: 1 }); }
+  function soon() { const t = (G || outside()) && today(); if (!t || soon.i === t.i + t.tm) return; const d = new Date(), m = +t.tm.slice(0, 2) * 60 + +t.tm.slice(3) - d.getHours() * 60 - d.getMinutes(); if (m < 1 || m > 10) return; soon.i = t.i + t.tm; tell({ from: "Planner", text: `In ${m} minute${m === 1 ? "" : "s"}: ${t.t}`, game: 1 }); }
   // a friend wrote: true when the overlay shows it, so the normal message bar isn't needed
   function message(m, who) {
     if (!live() || !m) return false; const n = who || "A friend";
@@ -189,7 +190,7 @@ const Over = (() => {
   }
   // Claude's agents (owner only): says.json on the branch claude-says holds only who, what kind and when, because anyone can read it. The question itself stays on the Control page
   async function says() {
-    if (!P || !P.boss() || document.hidden || Date.now() < next || level() === "off") return; next = Date.now() + 150000;
+    if (!P || !P.boss() || document.hidden && !outside() || Date.now() < next || level() === "off") return; next = Date.now() + 150000;
     try {
       const r = await fetch(SAYS + "?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" }); if (!r.ok) { next = Date.now() + 18e5; return; } const j = await r.json(), seen = get("seen", []);
       const fresh = (Array.isArray(j.list) ? j.list : []).filter(x => x && typeof x.id === "string" && /^[\w ]{1,20}$/.test(x.agent || "") && ["asks", "done", "failed"].includes(x.kind) && Date.now() - x.at < 216e5 && !seen.includes(x.id + x.kind + x.at)).slice(-4);
@@ -198,10 +199,10 @@ const Over = (() => {
   }
   function claude(x) {
     if (x.kind === "done") return tell({ from: "Claude", text: `${x.agent} is finished. The result is on your Control page.` });
-    const c = { id: x.id, from: "Claude", text: x.kind === "asks" ? `${x.agent} has a question and waits for your answer.` : `${x.agent} couldn't finish its job.`, acts: [{ t: "Open Control", go: P.control, win: 1 }, { t: G ? "After the game" : "Later", go: () => { if (G) after.push(x); } }], later: () => claude(x) }; ask(c);
+    const c = { id: x.id, from: "Claude", text: x.kind === "asks" ? `${x.agent} has a question and waits for your answer.` : `${x.agent} couldn't finish its job.`, acts: [{ t: "Open Control", go: P.control, win: 1 }, { t: live() ? "After the game" : "Later", go: () => { if (live()) after.push(x); } }], later: () => claude(x) }; ask(c);
   }
-  const after = []; setInterval(() => { if (!G && after.length) after.splice(0).forEach(claude); if (G) { low(); soon(); } says(); }, 5000);
+  const after = []; setInterval(() => { if (!live() && after.length) after.splice(0).forEach(claude); if (live()) { low(); soon(); } says(); }, 5000);
 
-  return { setup(api) { P = api; if (navigator.getBattery) navigator.getBattery().then(b => { bat = b; b.onlevelchange = low; }).catch(() => {}); }, enter, leave, tell, ask, message, live, _t: { claude } };
+  return { setup(api) { P = api; if (navigator.getBattery) navigator.getBattery().then(b => { bat = b; b.onlevelchange = low; }).catch(() => {}); }, enter, leave, tell, ask, message, live, outside, level, drop, today, api: () => P, _t: { claude } };
 })();
 window.Over = Over;

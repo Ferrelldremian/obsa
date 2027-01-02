@@ -450,7 +450,7 @@ const Titan = (() => {
   const tellDone = f => { const l = f.slice(); const d = l[0]; say(f.length > 1 ? `${f.length} jobs came back. ${f.map(doneText).join(" ")}` : doneText(d), doneActs(d), f.length > 1 ? f.map(x => ({ t: x.q, s: x.live ? "Finished" : x.stopped ? "Stopped" : "Not live yet", go: () => go(x.url) })) : []); };
   let doneWait = [], carded = false;
   async function lookForJobs() {   // only while DREX is open, never over a game or a call
-    if (!P || document.hidden || !allowed()) return;
+    if (!P || document.hidden && !(typeof Over !== "undefined" && Over.outside()) || !allowed()) return;
     if (!jobsBusy && Date.now() > nextJobs && jobs().some(j => !j.done && Date.now() - j.at < JOBKEEP)) { jobsBusy = true; nextJobs = Date.now() + 300000; try { doneWait.push(...(await findJobs() || [])); } finally { jobsBusy = false; } }
     // in a game: a card in the overlay. "After the game", or no answer, and he calls about it when the game is closed
     const inGame = typeof Over !== "undefined" && Over.live(); if (!inGame) carded = false;
