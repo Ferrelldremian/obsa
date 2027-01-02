@@ -8,6 +8,7 @@
 //   Over.ask({ from, text, acts, later }) a question: after 12 seconds it folds
 //     into the tab with a number and waits. later() runs if the game closes first
 // A game inside DREX can send: parent.postMessage({ drexTip: "text" }, location.origin)
+// With a controller: one button the game doesn't use opens the panel and presses the marked answer, see "controller" below
 // Notes: tools/overlay/README.md
 //   Outside a game a question stays until it is answered, because there is no tab.
 // =====================================================================
@@ -16,7 +17,7 @@ const Over = (() => {
   let play = null, rival = null, said = {}, bat = null, next = 0;
   const line = [], wait = [], notes = [];   // line: cards not shown yet. wait: questions without an answer. notes: news you may have missed
   const SAYS = "https://raw.githubusercontent.com/Ferrelldremian/obsa/claude-says/says.json", FOLD = 12000;
-  const WHO = { Titan: ["T", "#4cc3ff", "#03121d"], Claude: ["C", "#e58a5f", "#241005"], Planner: ["✓", "#b9c8ff", "#16205a"], Battery: ["!", "#ff6b5e", "#2b0503"], Score: ["★", "#ffd34d", "#2b1f00"], Tip: ["i", "#7fe0b0", "#05261a"] };
+  const WHO = { Titan: ["T", "#4cc3ff", "#03121d"], Claude: ["C", "#e58a5f", "#241005"], Planner: ["✓", "#b9c8ff", "#16205a"], Battery: ["!", "#ff6b5e", "#2b0503"], Score: ["★", "#ffd34d", "#2b1f00"], Tip: ["i", "#7fe0b0", "#05261a"], Controller: ["+", "#7fe0b0", "#05261a"] };
   // only what the games' own code and help texts say
   const TIPS = {
     touge: ["Tap the handbrake as you turn in, then hold the gas to keep sliding.", "Or hold the gas and tap the clutch to kick the tail out."],
@@ -43,7 +44,7 @@ const Over = (() => {
     if (now && !(line[0] && line[0].q && !now.q)) return; if (pan || !line.length) return;   // a question may push news away, never the other way round
     if (inCall()) { clearTimeout(timer); timer = setTimeout(show, 4000); return; }
     hide(); const c = now = line.shift();
-    box = card(c, () => close()); box.id = "gcard"; box.setAttribute("role", c.q ? "alertdialog" : "status"); document.body.append(box);
+    box = card(c, () => close()); box.id = "gcard"; box.setAttribute("role", c.q ? "alertdialog" : "status"); document.body.append(box); sel = null; quiet = performance.now() + 350; mark();
     P.beep(c.q ? 880 : 1180, .07, "sine"); if (c.q) { setTimeout(() => P.beep(1180, .1, "sine"), 110); if (navigator.vibrate) try { navigator.vibrate(c.loud ? [200, 90, 200, 90, 200] : 60); } catch (e) {} }
     if (!c.q || tab) timer = setTimeout(() => close(), c.q ? FOLD : Math.min(9000, 3600 + c.text.length * 45 + (c.acts ? 2500 : 0)));
   }
@@ -53,7 +54,7 @@ const Over = (() => {
     const w = WHO[c.from] || [String(c.from || "?")[0].toUpperCase(), c.c || "#d9c2ff", "#1c0f33"], e = h("div", "gc" + (c.q ? " q" : "")), i = h("i", "", w[0]), m = h("div", "gm");
     i.style.background = w[1]; i.style.color = w[2]; m.append(h("b", "", c.from), h("p", "", c.text)); e.append(i, m);
     const acts = c.acts || (c.q ? [{ t: "OK" }] : []);
-    if (acts.length) { const r = h("div", "ga"); acts.forEach((a, n) => { const b = h("button", n ? "" : "main", a.t); b.type = "button"; b.onclick = ev => { ev.stopPropagation(); P.beep(900, .04); drop(c); done(); refocus(); if (a.go) a.go(); }; r.append(b); }); m.append(r); }
+    if (acts.length) { const r = h("div", "ga"); acts.forEach((a, n) => { const b = h("button", n ? "" : "main", a.t); b.type = "button"; b._c = c; b._k = a.t; if (a.win) b.dataset.win = 1; b.onclick = ev => { ev.stopPropagation(); P.beep(900, .04); drop(c); done(); refocus(); if (a.go) a.go(); }; r.append(b); }); m.append(r); }
     if (!c.q && !pan) { const x = h("button", "gx", "✕"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.onclick = () => { done(); refocus(); }; e.append(x); }
     return e;
   }
@@ -73,8 +74,8 @@ const Over = (() => {
   function badge(hop) { if (!tab) return; const n = wait.length, was = tab.classList.contains("on"); tab.classList.toggle("on", !!n); tab.lastElementChild.textContent = n || ""; tab.setAttribute("aria-label", n ? `Game overlay, ${n} waiting` : "Game overlay"); if (n && (hop || !was)) { tab.classList.remove("hop"); void tab.offsetWidth; tab.classList.add("hop"); } }
 
   // ---------- the panel ----------
-  function panel() { if (!G || pan) return; hide(); P.beep(1180, .05, "sine"); pan = h("div", ""); pan.id = "gpan"; pan.setAttribute("role", "dialog"); pan.setAttribute("aria-label", "Game overlay"); pan.onkeydown = e => { e.stopPropagation(); if (e.key === "Escape") shut(); }; document.body.append(pan); draw(); }
-  function shut() { if (!pan) return; pan.remove(); pan = null; for (let k = line.length; k--;) if (line[k].q) line.splice(k, 1); refocus(); setTimeout(show, 350); }
+  function panel() { if (!G || pan) return; hide(); P.beep(1180, .05, "sine"); pan = h("div", ""); pan.id = "gpan"; pan.setAttribute("role", "dialog"); pan.setAttribute("aria-label", "Game overlay"); pan.onkeydown = e => { e.stopPropagation(); if (e.key === "Escape") shut(); }; document.body.append(pan); sel = null; quiet = performance.now() + 350; draw(); }
+  function shut() { if (!pan) return; pan.remove(); pan = null; learn = ""; for (let k = line.length; k--;) if (line[k].q) line.splice(k, 1); refocus(); setTimeout(show, 350); }
   const sec = (t, ...kids) => { const s = h("section"); s.append(h("h3", "", t), ...kids); return s; };
   function today() {   // the next thing in the planner today
     try { const d = new Date(), z = v => String(v).padStart(2, "0"), T = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, n = z(d.getHours()) + ":" + z(d.getMinutes()); return (JSON.parse(localStorage.getItem("drex-plan")).tasks || []).filter(t => t.d === T && t.tm && !t.done && t.tm >= n).sort((a, b) => a.tm.localeCompare(b.tm))[0] || null; } catch (e) { return null; }
@@ -89,11 +90,65 @@ const Over = (() => {
     const tips = TIPS[G.id] || []; pan.append(sec("This game", h("p", "", (play && play.help) || G.d || "No tips for this one yet."), ...tips.map(t => h("p", "gl", t))));
     const t = today(); if (t) pan.append(sec("Next today", h("p", "", `${t.tm}  ${t.t}`)));
     if (notes.length) pan.append(sec("You may have missed", ...notes.map(n => h("p", "gl", `${n.from}: ${n.text}`))));
-    const r = h("div", "ga"), btn = (t, go, on) => { const b = h("button", on ? "main" : "", t); b.type = "button"; b.onclick = go; r.append(b); return b; };
+    const r = h("div", "ga"), btn = (t, go, on, to) => { const b = h("button", on ? "main" : "", t); b.type = "button"; b._k = t; b.onclick = go; (to || r).append(b); return b; };
+    if (pad) { const n = bname(mine(pad), pad), a = h("div", "ga"); btn(learn ? "Cancel" : "Use another button", () => { learn = learn ? "" : "Press the button you want on your controller."; P.beep(700, .04); draw(); }, false, a)._k = "learn"; pan.append(sec("Controller", h("p", "", learn || `${n} opens this and presses the marked answer. The D-pad moves the mark. Hold ${n} to close.`), a)); }
     if (P.titan()) btn("Ask Titan", () => { shut(); P.askTitan(); }, true);
-    btn(mute ? "News is off for now" : "Only questions for now", () => { mute = !mute; P.beep(700, .04); draw(); }).setAttribute("aria-pressed", mute); pan.append(r, h("small", "gn", "The game keeps running behind this. Drag the tab to move it. Turn the overlay off in Settings.")); pan.scrollTop = y;
+    btn(mute ? "News is off for now" : "Only questions for now", () => { mute = !mute; P.beep(700, .04); draw(); }, false); r.lastChild._k = "mute"; r.lastChild.setAttribute("aria-pressed", mute); pan.append(r, h("small", "gn", "The game keeps running behind this. Drag the tab to move it. Turn the overlay off in Settings.")); pan.scrollTop = y; mark();
   }
   const get0 = () => { try { return +(localStorage.getItem("drex-arcade-" + G.id) || 0); } catch (e) { return 0; } };
+
+  // ---------- controller ----------
+  // One button that the game doesn't use does it all. Short press: the marked answer, or open the panel. Hold: later, or close. D-pad: move the mark
+  // A new game that reads a controller goes into READS, and its buttons into busy(), or the overlay may take a button the game needs
+  const READS = ["touge", "rally"], HOLD = 600;
+  let pad = null, held = {}, sel = null, quiet = 0, learn = "", run = 0, last = 0;
+  const std = p => p.mapping === "standard", wheel = p => !std(p) && /046d|g ?29|driving force|wheel/i.test(p.id);
+  const busy = p => READS.includes(G && G.id) ? [0, 1, 2, 3, 4, 5, 6, 7, 9].concat(std(p) ? [] : [12, 13, 14, 15, 16, 17, 18]) : [];   // 12 to 18 on a wheel is the gear stick
+  const mine = p => { const no = busy(p), i = [get("pad", 8), 8, 11, 10].find(i => p.buttons[i] && !no.includes(i)); return i == null ? -1 : i; };
+  function bname(i, p) {
+    const id = p.id, xb = /xbox|xinput|045e/i.test(id), nin = /057e|nintendo|joy-?con|switch pro/i.test(id), ps = !xb && (wheel(p) || /054c|dualshock|dualsense|playstation/i.test(id));
+    const L = ps ? [...(wheel(p) ? ["✕", "□", "○", "△", "the right paddle", "the left paddle", "R2", "L2"] : ["✕", "○", "□", "△", "L1", "R1", "L2", "R2"]), /0ce6|dualsense/i.test(id) ? "Create" : "Share", "Options", ...(wheel(p) ? ["R3", "L3"] : ["L3", "R3"])]
+      : nin ? ["B", "A", "Y", "X", "L", "R", "ZL", "ZR", "−", "+", "the left stick", "the right stick"]
+      : std(p) ? ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", xb ? "View" : "Select", xb ? "Menu" : "Start", "the left stick", "the right stick"] : [];
+    return L[i] || (i === 17 && ps && std(p) ? "the touchpad" : "button " + (i + 1));
+  }
+  // most browsers give the controller to the whole page, some only to the frame that has the keys: the game's
+  function pads() { for (const w of [() => window, () => F.contentWindow]) try { const l = [...w().navigator.getGamepads()].filter(p => p && p.connected); if (l.length) return l; } catch (e) {} return []; }
+  function dir(p) { if (std(p)) { const d = i => p.buttons[i] && p.buttons[i].pressed; return d(12) || d(14) ? -1 : d(13) || d(15) ? 1 : 0; } const v = p.axes[9]; if (p.axes.length < 10 || !v || v > 1.01) return 0; const i = Math.round((v + 1) * 3.5); return i % 2 ? 0 : i === 0 || i === 6 ? -1 : 1; }
+  function poll(id) {
+    if (id !== run || !G) return; const l = pads(), now = performance.now(); if (now - last > 1500) held = {}; last = now;
+    if (!l.length) { if (pad) { pad = null; learn = ""; held = {}; pan ? draw() : mark(); } return setTimeout(poll, 700, id); }
+    for (const p of l) {
+      const b = mine(p), on = p.buttons.map(x => x.pressed), v = dir(p), s = held[p.index];
+      if (!s) { held[p.index] = { on, v, t: 0 }; if (!pad) meet(p); continue; }   // a button that was down already doesn't count
+      const fresh = on.findIndex((x, i) => x && !s.on[i]), was = s.on; s.on = on;
+      if ((fresh >= 0 || v && v !== s.v) && (pad.index !== p.index || pad.id !== p.id)) meet(p);
+      if (learn) { if (fresh >= 0) pick(p, fresh); s.t = 0; s.v = v; continue; }
+      if (b >= 0) { if (on[b] && !was[b]) s.t = now; else if (on[b] && s.t && now - s.t > HOLD) { const t = s.t; s.t = 0; if (t > quiet) away(); } else if (!on[b] && s.t) { const t = s.t; s.t = 0; if (t > quiet) press(); } }
+      if (v && v !== s.v) move(v); s.v = v;
+    }
+    requestAnimationFrame(() => poll(id));
+  }
+  function meet(p) { pad = p; if (pan) draw(); else mark(); if (mine(p) >= 0 && level() === "all" && !get("padhi", 0)) { put("padhi", 1); tell({ from: "Controller", text: `Press ${bname(mine(p), p)} to open this overlay. It answers questions too, so you can keep playing.`, game: 1 }); } }
+  const btns = () => { const r = pan || box; return !r || !pad || mine(pad) < 0 ? [] : [...r.querySelectorAll(pan ? "button" : ".ga button")]; };
+  // draw the mark. It stays on the same answer when the panel is drawn again, so a press never hits a different one
+  function mark() {
+    const r = pan || box, L = btns(), n = pad ? bname(mine(pad), pad) : ""; if (!L.includes(sel)) sel = sel && L.find(b => b._c === sel._c && b._k === sel._k) || L.find(b => b._c) || L[0] || null;
+    if (!r) return; r.querySelectorAll(".psel").forEach(b => b.classList.remove("psel")); if (sel) { sel.classList.add("psel"); sel.dataset.pad = n.replace("the ", ""); }
+    if (box && !pan) { const o = box.querySelector(".gh"); if (o) o.remove(); if (L.length) box.querySelector(".gm").append(h("small", "gh", `${L.length > 1 ? "D-pad: choose. " : ""}Hold ${n}: ${now.q ? "later" : "close"}.`)); }
+  }
+  function move(v) { const L = btns(); if (L.length < 2) return; sel = L[(L.indexOf(sel) + v + L.length) % L.length]; P.beep(700, .03); mark(); if (pan) sel.scrollIntoView({ block: "nearest" }); else if (timer) { clearTimeout(timer); timer = setTimeout(() => close(), FOLD); } }
+  function press() {
+    quiet = performance.now() + 250; if (!pan && !box) return panel(); if (!sel) return pan ? shut() : close();
+    // a browser may refuse to open a new page from a controller. The question must not get lost then
+    if (sel.dataset.win && navigator.userActivation && !navigator.userActivation.isActive) { const e = sel.closest(".gc").querySelector("p"); e.textContent = "Your browser only opens that page when you touch the screen. Tap the button, or choose the other answer."; return; }
+    sel.click();
+  }
+  function away() { quiet = performance.now() + 250; if (pan) shut(); else if (box) close(); }
+  function pick(p, i) {
+    if (std(p) && i > 11 && i < 16) learn = "The D-pad moves the mark. Press another button."; else if (std(p) && i === 16) learn = "That one belongs to the controller itself. Press another button.";
+    else if (busy(p).includes(i)) learn = `${G.name} uses ${bname(i, p)}. Press another button.`; else { learn = ""; put("pad", i); P.beep(1180, .07, "sine"); } draw();
+  }
 
   // ---------- what the game says ----------
   addEventListener("message", e => {
@@ -117,10 +172,10 @@ const Over = (() => {
   // ---------- opening and closing a game ----------
   function enter(g, f) {
     leave(); if (!P || level() === "off") return; G = g; F = f; t0 = Date.now(); play = rival = null; said = {}; notes.length = 0; mute = false; hide(); for (let k = line.length; k--;) if (line[k].q) line.splice(k, 1);
-    document.documentElement.classList.add("gplay"); makeTab(); badge(); findRival(); low(); soon();
+    document.documentElement.classList.add("gplay"); makeTab(); badge(); findRival(); low(); soon(); poll(++run);
   }
   function leave() {
-    if (!G) return; G = F = null; document.documentElement.classList.remove("gplay"); if (pan) { pan.remove(); pan = null; } hide(); if (tab) tab.remove(); tab = null; line.length = 0;
+    if (!G) return; G = F = null; run++; pad = null; held = {}; learn = ""; document.documentElement.classList.remove("gplay"); if (pan) { pan.remove(); pan = null; } hide(); if (tab) tab.remove(); tab = null; line.length = 0;
     wait.splice(0).forEach(c => { if (c.later) setTimeout(c.later, 900); });   // nobody's question gets lost when the game closes
   }
 
@@ -143,7 +198,7 @@ const Over = (() => {
   }
   function claude(x) {
     if (x.kind === "done") return tell({ from: "Claude", text: `${x.agent} is finished. The result is on your Control page.` });
-    const c = { id: x.id, from: "Claude", text: x.kind === "asks" ? `${x.agent} has a question and waits for your answer.` : `${x.agent} couldn't finish its job.`, acts: [{ t: "Open Control", go: P.control }, { t: G ? "After the game" : "Later", go: () => { if (G) after.push(x); } }], later: () => claude(x) }; ask(c);
+    const c = { id: x.id, from: "Claude", text: x.kind === "asks" ? `${x.agent} has a question and waits for your answer.` : `${x.agent} couldn't finish its job.`, acts: [{ t: "Open Control", go: P.control, win: 1 }, { t: G ? "After the game" : "Later", go: () => { if (G) after.push(x); } }], later: () => claude(x) }; ask(c);
   }
   const after = []; setInterval(() => { if (!G && after.length) after.splice(0).forEach(claude); if (G) { low(); soon(); } says(); }, 5000);
 

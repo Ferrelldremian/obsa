@@ -8,4 +8,7 @@
 - **Settings**: Overlay in games: Everything, Only questions, Off (`drex-phone-over`)
 - **Claude's agents**, for the owner only: `says.json` on the branch `claude-says`, `{"list":[{"id":"<code>","agent":"Games","kind":"asks|done|failed","at":<ms>}]}`. Anyone can read that file, so NEVER put the question or any other words in it. The agents of the control center write it with `node tools/overlay/say.cjs say Games asks <task id>`, and take an answered question out with `clear <task id>`. DREX looks every 2 to 3 minutes and shows news from the last 6 hours once
 
-Test: `node tools/overlay/test.cjs [folder for pictures]`
+- **Controller**: one button the game doesn't use (View, Share, Create or Select at first). Short press: the marked answer, or open the panel. Hold: later, or close. D-pad: move the mark. The player can pick another button in the panel (`drex-over-pad`). If the open game needs that button, a free one (8, 11, 10) is taken for that game. **A new game that reads a controller must go into `READS` in overlay.js, and if it uses other buttons than 0 to 7 and 9, into `busy()` too.** In Snow Rally's own menus the D-pad moves both the menu and the mark
+- An answer that opens a new page has `win: 1`, because a browser may refuse that from a controller
+
+Tests: `node tools/overlay/test.cjs [folder for pictures]` and, with a pretend controller, `node tools/overlay/pad.cjs [folder for pictures]`
