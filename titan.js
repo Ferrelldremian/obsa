@@ -241,7 +241,10 @@ const Titan = (() => {
   const clock = d => new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   function checkAlarms() {
     if (ringing || !P || !allowed()) return; const due = alarms().find(a => a.at <= Date.now()); if (!due) return;
-    save("alarms", alarms().filter(a => a.id !== due.id)); ring(due);
+    save("alarms", alarms().filter(a => a.id !== due.id));
+    // in a game it's a small card (overlay.js) instead of a call over everything; if the game closes first, he calls
+    if (typeof Over !== "undefined" && Over.live()) return Over.ask({ from: "Titan", text: due.what ? `Reminder: ${due.what}.` : "Your timer is finished.", loud: true, later: () => save("alarms", alarms().concat(due)) });
+    ring(due);
   }
   function ring(a) {
     const late = Date.now() - a.at > 90000, text = a.what ? `Reminder: ${a.what}.` : "Your timer is finished.", full = (late ? `This was for ${clock(a.at)}. ` : "") + text;
@@ -445,10 +448,13 @@ const Titan = (() => {
   const doneText = d => d.stopped ? `${d.free ? "The free AI couldn't do" : "Claude stopped on"} your job, ${d.q.replace(/[.]+$/, "")}. The reason is on GitHub.` : d.pr && d.shut ? `Your job, ${d.did.replace(/[.]+$/, "")}, was closed without going live.` : d.pr && !d.live ? `Your job is ready to check: ${d.did.replace(/[.]+$/, "")}. It isn't live yet. Read what changed on GitHub, then press Merge to put it live.` : d.live ? `Your job is finished: ${d.did.replace(/[.]+$/, "")}. It can take a few minutes to show up.` : `Claude saved your job, ${d.q.replace(/[.]+$/, "")}, but it isn't live yet. Open Claude to see what's left.`;
   const doneActs = d => [{ t: d.pr && !d.live && !d.shut ? "Check it on GitHub" : d.live || d.stopped || d.shut ? "See what happened" : "Open Claude", go: () => go(d.live || d.pr || d.stopped ? d.url : "https://claude.ai/code") }];
   const tellDone = f => { const l = f.slice(); const d = l[0]; say(f.length > 1 ? `${f.length} jobs came back. ${f.map(doneText).join(" ")}` : doneText(d), doneActs(d), f.length > 1 ? f.map(x => ({ t: x.q, s: x.live ? "Finished" : x.stopped ? "Stopped" : "Not live yet", go: () => go(x.url) })) : []); };
-  let doneWait = [];
+  let doneWait = [], carded = false;
   async function lookForJobs() {   // only while DREX is open, never over a game or a call
     if (!P || document.hidden || !allowed()) return;
     if (!jobsBusy && Date.now() > nextJobs && jobs().some(j => !j.done && Date.now() - j.at < JOBKEEP)) { jobsBusy = true; nextJobs = Date.now() + 300000; try { doneWait.push(...(await findJobs() || [])); } finally { jobsBusy = false; } }
+    // in a game: a card in the overlay. "After the game", or no answer, and he calls about it when the game is closed
+    const inGame = typeof Over !== "undefined" && Over.live(); if (!inGame) carded = false;
+    if (inGame && doneWait.length && !carded) { carded = true; const f = doneWait.slice(); Over.ask({ from: "Titan", text: f.length > 1 ? `${f.length} jobs came back.` : doneText(f[0]), acts: [...doneActs(f[0]).map(a => ({ t: a.t, go: () => { doneWait = doneWait.filter(d => !f.includes(d)); a.go(); } })), { t: "After the game" }] }); }
     if (!doneWait.length || ringing || onCall || (typeof Live !== "undefined" && Live.inCall && Live.inCall()) || document.querySelector("#phone:not([hidden]) .scr.frame iframe")) return;
     if (root) { if (state === "idle" && !pending && !askBody) { const f = doneWait; doneWait = []; tellDone(f); } return; }
     const f = doneWait; doneWait = []; ring({ at: Date.now(), sub: "is calling. Your job is back", answer: () => { onCall = Date.now(); callK = null; tellJob = () => tellDone(f); P.app("titan"); } });
