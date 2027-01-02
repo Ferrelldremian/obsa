@@ -342,6 +342,9 @@ const Phone = (() => {
   function frame(name, src) {
     screen(name, `<div class="spwrap"><div class="spg"><section class="spane"><div class="spb"><iframe src="${src}" title="${name}" allow="autoplay; fullscreen; camera; microphone"></iframe></div></section></div></div>`, PANE ? "frame" : "frame can-split");
     framed = { n: name, src, c: (APPS.find(a => a.name === name) || CARDS.concat(GAMES, GROUP, DUOS, CASINO, OG).find(g => g.name === name) || {}).c };
+    // the game overlay (overlay.js): only on games, not on apps like the planner
+    if (PANE || typeof Over === "undefined") return; const g = CARDS.concat(GAMES, GROUP, DUOS, CASINO, OG).find(g => g.name === name) || (APPS.some(a => a.name === name) ? null : { name });
+    if (g) { Over.enter(g, el.querySelector("#phScr iframe")); const c0 = cleanup; cleanup = () => { c0 && c0(); Over.leave(); }; }
   }
   function splitThis() {
     const s = el.querySelector("#phScr"); if (!framed || !s.classList.contains("can-split")) return;
@@ -1628,7 +1631,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 220;
+  const APP_V = 222;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1648,6 +1651,7 @@ const Phone = (() => {
         <button class="row" id="phCalm">Less animation<span class="tog ${opt("calm", false) ? "on" : ""}"></span></button>
         ${PANE || typeof Titan === "undefined" || !Titan.allowed() ? "" : `<div class="sec">Titan</div>
         <button class="row" id="phTitan" role="switch" aria-checked="${Titan.over.on()}">Titan button on every app<span class="tog ${Titan.over.on() ? "on" : ""}"></span></button>`}
+        ${PANE || typeof Over === "undefined" ? "" : `<button class="row" id="phOver">Overlay in games<span class="val">${{ all: "Everything", ask: "Only questions", off: "Off" }[opt("over", "all")] || "Everything"}</span></button>`}
         ${PANE || guest() ? "" : `<div class="sec">Split Screen with Claude</div>
         <button class="row" id="phClaude">Open Claude next to DREX</button>
         <button class="row" id="phSplitGo">My Claude projects and windows</button>
@@ -1679,6 +1683,7 @@ const Phone = (() => {
       on("#phGrav", () => { home(); gravity(); }); on("#phShake", () => { setOpt("shake", !opt("shake", true)); draw(); beep(); });
       on("#phCalm", () => { setOpt("calm", !opt("calm", false)); document.documentElement.classList.toggle("calm", opt("calm", false)); draw(); beep(990, .04); });
       on("#phTitan", () => { const y = s.scrollTop; Titan.over.set(!Titan.over.on()); beep(990, .04); draw(); s.scrollTop = y; });
+      on("#phOver", () => { const y = s.scrollTop; setOpt("over", { all: "ask", ask: "off" }[opt("over", "all")] || "all"); beep(990, .04); draw(); s.scrollTop = y; });
       on("#phSplit", () => { const y = s.scrollTop; setSplit(!splitOn()); beep(990, .04); draw(); s.scrollTop = y; });
       on("#phClaude", () => { beep(820, .05); Split.claude(); });
       on("#phSplitGo", () => { beep(820, .05); launchApp("split"); });
@@ -1792,6 +1797,7 @@ const Phone = (() => {
           RBX.filter(g => g.place).map(g => ({ name: g.name, out: "Roblox", go: () => window.open("https://www.roblox.com/games/" + g.place, "_blank", "noopener") })));
     },
   });
+  if (!PANE && typeof Over !== "undefined") Over.setup({ beep, opt, boss, unread: () => guest() ? 0 : (typeof Cloud !== "undefined" && Cloud.unread) || 0, msg: quickMsg, control: () => APPS.find(a => a.id === "control").go(), titan: () => typeof Titan !== "undefined" && Titan.allowed(), askTitan: () => Titan.send("") });
   if (typeof Dash !== "undefined") Dash.setup({ screen, beep, games: () => RBX, onLeave: fn => { const c0 = cleanup; cleanup = () => { c0 && c0(); fn(); }; } });
   Split.setup({
     mine: PANE ? { list: () => [] } : Mine, apk: APK, screen, beep, exit: up, toast: t => toast(t), onLeave: fn => { const c0 = cleanup; cleanup = () => { c0 && c0(); fn(); }; },
@@ -1815,9 +1821,12 @@ const Phone = (() => {
     const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, T0 = ymd(new Date()); let moved = 0; P.tasks.forEach(t => { if (!t.rep || t.done || !t.d || !t.rung || t.d >= T0) return; const [y, m, d] = t.d.split("-").map(Number); let q = new Date(y, m - 1, d); while (ymd(q) < T0) q.setDate(q.getDate() + (t.rep === "d" ? 1 : 7)); t.d = ymd(q); t.rung = 0; moved = 1; }); if (moved) try { localStorage.setItem("drex-plan", JSON.stringify(P)); } catch (e) {}
     const now = Date.now(), at = t => { const [y, m, d] = t.d.split("-").map(Number), [h, q] = t.tm.split(":").map(Number); return +new Date(y, m - 1, d, h, q); }, t = P.tasks.find(t => t.r && t.d && t.tm && !t.done && !t.rung && at(t) <= now && at(t) > now - 432e5); if (!t) return;
     const put = f => { try { const Q = JSON.parse(localStorage.getItem("drex-plan")), x = Q.tasks.find(q => q.i === t.i); if (x) { f(x, Q); localStorage.setItem("drex-plan", JSON.stringify(Q)); dispatchEvent(new StorageEvent("storage", { key: "drex-plan" })); } } catch (e) {} }; put(x => { x.rung = 1; });
+    const act = k => { if (k === "10") put(x => { const d = new Date(Date.now() + 6e5), z = v => String(v).padStart(2, "0"); x.rung = 0; x.d = ymd(d); x.tm = z(d.getHours()) + ":" + z(d.getMinutes()); }); if (k === "ok") put((x, Q) => { x.done = Date.now(); if (x.rep) { const [y, m, d] = x.d.split("-").map(Number), q = new Date(y, m - 1, d + (x.rep === "d" ? 1 : 7)); Q.tasks.push({ ...x, i: Date.now().toString(36) + "r", d: ymd(q), done: 0, rung: 0 }); } }); el.querySelectorAll("#phScr iframe").forEach(f => { try { f.contentWindow.dispatchEvent(new StorageEvent("storage", { key: "drex-plan" })); } catch (e) {} }); };
+    // in a game the reminder is a small card, not a window over everything. If the game closes first, it rings again
+    if (typeof Over !== "undefined" && Over.live()) return Over.ask({ from: "Planner", text: `${t.tm}  ${t.t}`, loud: true, acts: [{ t: "Done", go: () => act("ok") }, { t: "In 10 minutes", go: () => act("10") }, { t: "OK" }], later: () => put(x => { x.rung = 0; }) });
     const b = document.createElement("div"); b.className = "phring"; b.setAttribute("role", "alertdialog"); b.innerHTML = `<div><small>Planner</small><b>${esc(t.t)}</b><p>${now - at(t) > 9e4 ? "This was for " : ""}${esc(t.tm)}</p><button data-r="ok">Done</button><button data-r="10">In 10 minutes</button><button data-r="x">OK</button></div>`; document.body.append(b); let n = 0; const ring = () => { if (!b.isConnected || n++ > 5) return; beep(880, .16); setTimeout(() => beep(1175, .22), 190); if (navigator.vibrate) navigator.vibrate([220, 90, 220]); setTimeout(ring, 1600); }; ring();
     try { if (document.hidden && Notification.permission === "granted") navigator.serviceWorker.ready.then(r => r.showNotification(t.t, { body: "From your planner", icon: "icons/icon-192.png" })); } catch (e) {}
-    b.onclick = e => { const k = e.target.dataset && e.target.dataset.r; if (!k) return; b.remove(); if (k === "10") put(x => { const d = new Date(Date.now() + 6e5), z = v => String(v).padStart(2, "0"); x.rung = 0; x.d = ymd(d); x.tm = z(d.getHours()) + ":" + z(d.getMinutes()); }); if (k === "ok") put((x, Q) => { x.done = Date.now(); if (x.rep) { const [y, m, d] = x.d.split("-").map(Number), q = new Date(y, m - 1, d + (x.rep === "d" ? 1 : 7)); Q.tasks.push({ ...x, i: Date.now().toString(36) + "r", d: ymd(q), done: 0, rung: 0 }); } }); el.querySelectorAll("#phScr iframe").forEach(f => { try { f.contentWindow.dispatchEvent(new StorageEvent("storage", { key: "drex-plan" })); } catch (e) {} }); };
+    b.onclick = e => { const k = e.target.dataset && e.target.dataset.r; if (!k) return; b.remove(); act(k); };
   }
   setInterval(dayRing, 10000); setTimeout(dayRing, 4000);
   return { guestIn: () => { tick.guest = guest(); home(); applyHome(); }, day, pane, people, quickMsg, open, close, openApp: launch, isOpen: () => !!el && !el.hidden, onMessage, openDM, messages: () => { if (!el || el.hidden) open(true); appColors(APPS.find(a => a.id === "msg")); messages(); } };

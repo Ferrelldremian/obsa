@@ -26,6 +26,10 @@ const Arcade = (opts) => {
   document.body.append(top, panel);
   const $s = top.querySelector("#aS"), $b = top.querySelector("#aB");
   let playing = false;
+  // what the game overlay (overlay.js) shows while you play
+  const tellDrex = o => { try { if (window.parent !== window) window.parent.postMessage({ drexPlay: Object.assign({ g: opts.id, s: score, best }, o) }, location.origin); } catch (e) {} };
+  let told = 0, late = 0; const live = () => { if (!playing || late) return; const w = Math.max(0, 400 - (performance.now() - told)); late = setTimeout(() => { late = 0; told = performance.now(); if (playing) tellDrex(); }, w); };
+  addEventListener("load", () => tellDrex({ help: opts.help, hi: 1 }));
   function card(html, label) {
     panel.innerHTML = `<div class="acard">${html}<button id="aGo">${label}</button></div>`;
     panel.hidden = false;
@@ -33,12 +37,12 @@ const Arcade = (opts) => {
     go.onclick = e => { e.stopPropagation(); start(); };
     setTimeout(() => go.focus(), 50);
   }
-  function start() { panel.hidden = true; playing = true; set(0); sound(520, .06); opts.start(); }
-  function set(n) { score = n; $s.textContent = n; }
+  function start() { panel.hidden = true; playing = true; set(0); tellDrex({ start: 1, help: opts.help }); sound(520, .06); opts.start(); }
+  function set(n) { score = n; $s.textContent = n; live(); }
   function add(n = 1) { set(score + n); }
   function over(title = "Game over") {
     if (!playing) return; playing = false;
-    const isNew = score > best;
+    const isNew = score > best; tellDrex({ end: 1 });
     // send the score to the DREX leaderboard (the games run inside the DREX page, so its sign-in is next door)
     try { const C = window.parent !== window && window.parent.Cloud; if (C && C.sb && C.user && score > 0) C.sb.rpc("submit_score", { g: opts.id, s: score }).then(() => {}, () => {}); } catch (e) {}
     if (isNew) { best = score; try { localStorage.setItem(KEY, best); } catch (e) {} $b.textContent = best; }

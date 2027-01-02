@@ -571,7 +571,7 @@ const Cloud = {
         if (typeof Phone !== "undefined" && Phone.onMessage(m)) return;   // shown in the phone's open chat
         if (chatWith === "u:" + m.sender && $("#chat").classList.contains("active")) { this.renderChat(); this.sb.from("messages").update({ read_at: new Date().toISOString() }).eq("id", m.id); }
         else { await this.loadThreads(); updateDmBadge(); const t = this.threads.find(x => x.user.id === m.sender);
-          toast(`${t ? userAv(t.user) : ""}<span><b>${esc(t ? t.user.username : "New message")}</b>: ${esc(m.body)}</span>`, () => this.openChat(m.sender)); renderInbox(); }
+          if (!(typeof Over !== "undefined" && Over.message(m, t && t.user.username))) toast(`${t ? userAv(t.user) : ""}<span><b>${esc(t ? t.user.username : "New message")}</b>: ${esc(m.body)}</span>`, () => this.openChat(m.sender)); renderInbox(); }
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "follows", filter: `followee=eq.${this.user.id}` }, () => { $("#actDot").classList.add("on"); })
       .subscribe();
