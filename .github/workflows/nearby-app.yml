@@ -43,8 +43,8 @@ jobs:
       - name: Check that the app has the right key
         if: env.DREX_KEY_FILE
         run: |
-          got=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs DREX-Nearby.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          echo "App: $got"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs DREX-Nearby.apk | tee signer.txt
+          got=$(grep -oE 'certificate SHA-256 digest: [0-9a-f]{64}' signer.txt | sed 's/.* //' | sort -u)
           [ -n "$got" ] && [ "$got" = "$(tr -d '[:space:]' < android/signing-cert.txt)" ] || { echo "::error::This is not the key in android/signing-cert.txt, so phones would refuse the update. Nothing was published."; exit 1; }
       - uses: actions/upload-artifact@v4
         with: { name: DREX-Nearby, path: DREX-Nearby.apk }

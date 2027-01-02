@@ -1,4 +1,4 @@
-name: Temporary test of the signing key
+name: Temporary test of the signing key 2
 on:
   push: { branches: [android-signing-key], paths: [".github/workflows/key-test.yml"] }
 permissions: { contents: read }
