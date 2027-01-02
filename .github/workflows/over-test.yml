@@ -1,6 +1,6 @@
 name: Test the overlay over other apps
 
-# Runs the real Android app in an emulator and uses the overlay over Android's Settings app. Start it by hand, or push to the overlay-outside-drex branch.
+# Runs the real Android app in an emulator and uses the overlay over another app. Start it by hand, or push to the overlay-outside-drex branch.
 on:
   push:
     branches: [overlay-outside-drex]
