@@ -14,6 +14,7 @@ import android.os.*;
 import android.provider.Settings;
 import android.text.format.DateFormat;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.*;
 import android.widget.*;
 import java.util.*;
@@ -48,7 +49,7 @@ public class OverService extends Service {
     static String state(Context c) { return !on(c) ? "off" : !Settings.canDrawOverlays(c) ? "ask" : me != null ? "up" : "on"; }
     static void start(Context c) {
         if (!"on".equals(state(c))) return;
-        try { c.startForegroundService(new Intent(c, OverService.class)); } catch (RuntimeException e) { /* the phone won't allow it right now */ }
+        try { c.startForegroundService(new Intent(c, OverService.class)); } catch (RuntimeException e) { Log.w("DrexOver", "start", e); }   // the phone won't allow it right now
     }
     static void stop(Context c) { if (me != null) c.stopService(new Intent(c, OverService.class)); }   // one that is still starting stops by itself: stopping it too early would crash the app
     static void info(String json) { try { facts = new JSONObject(json); } catch (JSONException e) { return; } if (me != null && me.panel != null) me.openPanel(); }
@@ -70,13 +71,13 @@ public class OverService extends Service {
         Notification n = new Notification.Builder(this, "over").setSmallIcon(android.R.drawable.ic_menu_view).setContentTitle("DREX overlay is on").setContentText("Tap to open DREX.").setContentIntent(open).setOngoing(true)
             .addAction(new Notification.Action.Builder(null, "Turn off", off).build()).build();
         try { if (Build.VERSION.SDK_INT >= 34) startForeground(2, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(2, n); }
-        catch (RuntimeException e) { stopSelf(); return START_NOT_STICKY; }
+        catch (RuntimeException e) { Log.w("DrexOver", "foreground", e); stopSelf(); return START_NOT_STICKY; }
         if (i != null && "off".equals(i.getAction())) { set(this, false); stopSelf(); return START_NOT_STICKY; }
         if (!Settings.canDrawOverlays(this) || !DrexActivity.alive() || DrexActivity.seen()) { stopSelf(); return START_NOT_STICKY; }   // came back to DREX before it had started
         if (me == null) {
             me = this; wm = getSystemService(WindowManager.class);
             if (began == 0 || SystemClock.elapsedRealtime() - ended > 600_000) began = SystemClock.elapsedRealtime();
-            try { makeTab(); } catch (RuntimeException e) { me = null; stopSelf(); return START_NOT_STICKY; }
+            try { makeTab(); } catch (RuntimeException e) { Log.w("DrexOver", "tab", e); me = null; tab = null; stopSelf(); return START_NOT_STICKY; }
             DrexActivity.page("up", "");
         }
         return START_NOT_STICKY;

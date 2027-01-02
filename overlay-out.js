@@ -64,12 +64,12 @@ p{margin:0;overflow-wrap:anywhere}h1{margin:0;font-size:13px;color:#ffd34d}.a{di
 
   // ---------- Settings ----------
   const can = () => APP || DROID || PC, state = () => APP >= 5 ? app("state") : win ? "up" : "off";
-  function row() { if (!can() || Over.level() === "off") return ""; const s = state(); return `<button class="row" id="phOut">Overlay over other games<span class="val">${APP && APP < 5 ? "Update the app" : DROID && !APP ? "Get the app" : s === "off" ? "Off" : s === "ask" ? "Needs permission" : "On"}</span></button>`; }
+  function row() { if (!can() || Over.level() === "off") return ""; const s = state(); return `<button class="row" id="phOvGames">Overlay over other games<span class="val">${APP && APP < 5 ? "Update the app" : DROID && !APP ? "Get the app" : s === "off" ? "Off" : s === "ask" ? "Needs permission" : "On"}</span></button>`; }
   async function toggle(say) {
     if (APP < 5 && DROID) { say(APP ? "Download the new DREX app, open it, and turn this on there." : "Only the DREX Android app can do this. Download it, open it, and turn this on there."); window.open("https://github.com/Ferrelldremian/obsa/releases/download/nearby/DREX-Nearby.apk", "_blank", "noopener"); return; }
     if (APP >= 5) { const s = state(); if (s === "off" || s === "ask") say(app("on") === "ask" ? "Find DREX in this list and allow it. Then come back." : "On. Leave DREX and open any game: the tab is at the edge."); else app("off"); return; }
     if (win) { win.close(); return; }
-    try { await open(); say("This window stays on top. Put it in a corner and start your game. In the game's settings choose borderless or windowed."); } catch (e) { win = null; say("Your browser didn't open the window. Try it in Chrome or Edge."); }
+    try { await open(); say("This window stays on top. Put it in a corner and start your game. In the game's settings choose borderless or windowed."); } catch (e) { console.warn("overlay window", e); win = null; say("Your browser didn't open the window. Try it in Chrome or Edge."); }
   }
   return { on, card, row, toggle, _t: { cards } };
 })();

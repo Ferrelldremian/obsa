@@ -1684,7 +1684,7 @@ const Phone = (() => {
       on("#phCalm", () => { setOpt("calm", !opt("calm", false)); document.documentElement.classList.toggle("calm", opt("calm", false)); draw(); beep(990, .04); });
       on("#phTitan", () => { const y = s.scrollTop; Titan.over.set(!Titan.over.on()); beep(990, .04); draw(); s.scrollTop = y; });
       on("#phOver", () => { const y = s.scrollTop; setOpt("over", { all: "ask", ask: "off" }[opt("over", "all")] || "all"); beep(990, .04); draw(); s.scrollTop = y; });
-      on("#phOut", async () => { const y = s.scrollTop; beep(990, .04); await OverOut.toggle(t => toast(t)); draw(); s.scrollTop = y; });
+      on("#phOvGames", async () => { const y = s.scrollTop; beep(990, .04); await OverOut.toggle(t => toast(t)); draw(); s.scrollTop = y; });
       on("#phSplit", () => { const y = s.scrollTop; setSplit(!splitOn()); beep(990, .04); draw(); s.scrollTop = y; });
       on("#phClaude", () => { beep(820, .05); Split.claude(); });
       on("#phSplitGo", () => { beep(820, .05); launchApp("split"); });
