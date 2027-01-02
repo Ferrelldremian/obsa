@@ -20,6 +20,7 @@ import android.view.WindowManager;
 import android.webkit.*;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.lang.ref.WeakReference;
 import java.util.*;
 import java.util.concurrent.*;
 import org.json.JSONArray;
@@ -33,7 +34,7 @@ import org.json.JSONObject;
  * website opened in a DREX split window can't see what's installed here.
  */
 public class DrexActivity extends Activity {
-    private static final String HOST = "ferrelldremian.github.io", BASE = "/obsa/", ASK = "drex-apps:", HEAR = "drex-speech:", TALK = "drex-say:", THINK = "drex-brain:", ICONS = "icons.drex.invalid";
+    private static final String HOST = "ferrelldremian.github.io", BASE = "/obsa/", ASK = "drex-apps:", HEAR = "drex-speech:", TALK = "drex-say:", OVER = "drex-over:", THINK = "drex-brain:", ICONS = "icons.drex.invalid";
     private final String token = UUID.randomUUID().toString();   // icon links only work for a page that was given the list
     private final ExecutorService work = Executors.newSingleThreadExecutor();
     private volatile Future<Map<String, String>> apps;            // package -> name, sorted by name
@@ -46,6 +47,7 @@ public class DrexActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        open = new WeakReference<>(this);
         start();
     }
 
@@ -59,7 +61,7 @@ public class DrexActivity extends Activity {
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " DrexApp/4");
+        s.setUserAgentString(s.getUserAgentString() + " DrexApp/5");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -84,6 +86,7 @@ public class DrexActivity extends Activity {
                     if (url != null && ours(Uri.parse(url))) getSharedPreferences(FriendService.PREFS, MODE_PRIVATE).edit().putBoolean(FriendService.OWNER, message.endsWith("1")).apply();
                     result.confirm("ok"); return true;
                 }
+                if (message != null && message.startsWith(OVER)) { if (url != null && ours(Uri.parse(url))) result.confirm(over(message.substring(OVER.length()))); else result.cancel(); return true; }
                 boolean speech = message != null && (message.startsWith(HEAR) || message.startsWith(TALK) || message.startsWith(THINK));
                 if (!speech && (message == null || !message.startsWith(ASK))) return super.onJsPrompt(v, url, message, def, result);
                 if (url == null || !ours(Uri.parse(url))) { result.cancel(); return true; }
@@ -242,6 +245,31 @@ public class DrexActivity extends Activity {
         if (mouth.speak(s, TextToSpeech.QUEUE_FLUSH, null, "t" + ++spoken) != TextToSpeech.SUCCESS) tell("said", "");
     }
 
+    // ---------- the overlay over other games: OverService shows it while DREX is out of sight ----------
+    private static WeakReference<DrexActivity> open = new WeakReference<>(null);
+    private boolean front;
+    static boolean alive() { DrexActivity a = open.get(); return a != null && !a.isDestroyed(); }
+    static boolean seen() { DrexActivity a = open.get(); return a != null && a.front; }
+    static void page(String event, String text) {
+        DrexActivity a = open.get(); if (a == null) return;
+        a.runOnUiThread(() -> { if (!a.isDestroyed()) a.web.evaluateJavascript("window.DrexOver_on&&DrexOver_on(" + JSONObject.quote(event) + "," + JSONObject.quote(text) + ")", null); });
+    }
+    private String over(String what) {
+        String[] q = what.split(":", 2);
+        switch (q[0]) {
+            case "on":
+                OverService.set(this, true); if (android.provider.Settings.canDrawOverlays(this)) return "on";
+                try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); } catch (ActivityNotFoundException e) { /* then it stays "needs permission" */ }
+                return "ask";
+            case "off": OverService.set(this, false); return "off";
+            case "info": if (q.length == 2) OverService.info(q[1]); return "ok";
+            case "card": if (q.length == 2) OverService.card(q[1]); return "ok";
+            case "open": Uri u = Uri.parse(q.length == 2 ? q[1] : ""); return "https".equals(u.getScheme()) && launch(new Intent(Intent.ACTION_VIEW, u), false) ? "ok" : "";
+            default: return OverService.state(this);
+        }
+    }
+    @Override protected void onStart() { super.onStart(); front = true; OverService.stop(this); }
+
     // ---------- permissions, files, back ----------
     private boolean has(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
     private boolean located() { return has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION); }
@@ -265,7 +293,7 @@ public class DrexActivity extends Activity {
         picking.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
         picking = null;
     }
-    @Override protected void onStop() { super.onStop(); if (brain != null) brain.command("sleep"); }   // out of sight: give the memory back soon
+    @Override protected void onStop() { super.onStop(); front = false; if (!isFinishing() && !isChangingConfigurations() && picking == null) OverService.start(this); if (brain != null) brain.command("sleep"); }   // out of sight: give the memory back soon
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
-    @Override protected void onDestroy() { work.shutdownNow(); if (ear != null) ear.destroy(); if (mouth != null) mouth.shutdown(); if (brain != null) brain.close(); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { work.shutdownNow(); if (ear != null) ear.destroy(); if (mouth != null) mouth.shutdown(); if (brain != null) brain.close(); if (open.get() == this) OverService.stop(this); web.destroy(); super.onDestroy(); }
 }

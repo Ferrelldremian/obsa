@@ -568,7 +568,8 @@ const Cloud = {
   listen() {
     this.chan = this.sb.channel("drex-" + this.user.id)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `recipient=eq.${this.user.id}` }, async ({ new: m }) => {
-        if (typeof Phone !== "undefined" && Phone.onMessage(m)) return;   // shown in the phone's open chat
+        const out = typeof Over !== "undefined" && Over.outside();   // he is in another app or game: the overlay there shows it, also when this chat is open here
+        if (typeof Phone !== "undefined" && Phone.onMessage(m)) { if (out) { const t = (this.threads || []).find(x => x.user.id === m.sender); Over.message(m, t && t.user.username); } return; }   // shown in the phone's open chat
         if (chatWith === "u:" + m.sender && $("#chat").classList.contains("active")) { this.renderChat(); this.sb.from("messages").update({ read_at: new Date().toISOString() }).eq("id", m.id); }
         else { await this.loadThreads(); updateDmBadge(); const t = this.threads.find(x => x.user.id === m.sender);
           if (!(typeof Over !== "undefined" && Over.message(m, t && t.user.username))) toast(`${t ? userAv(t.user) : ""}<span><b>${esc(t ? t.user.username : "New message")}</b>: ${esc(m.body)}</span>`, () => this.openChat(m.sender)); renderInbox(); }

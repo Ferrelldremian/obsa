@@ -1631,7 +1631,7 @@ const Phone = (() => {
       const url = link(b.dataset.share), text = "Play " + b.dataset.name + " with me on Roblox!";
       try { if (navigator.share) await navigator.share({ title: b.dataset.name, text, url }); else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); } } catch (e) {} });
   }
-  const APP_V = 222;
+  const APP_V = 223;
   function settings() {
     const s = screen("Settings", "");
     const draw = () => {
@@ -1651,7 +1651,7 @@ const Phone = (() => {
         <button class="row" id="phCalm">Less animation<span class="tog ${opt("calm", false) ? "on" : ""}"></span></button>
         ${PANE || typeof Titan === "undefined" || !Titan.allowed() ? "" : `<div class="sec">Titan</div>
         <button class="row" id="phTitan" role="switch" aria-checked="${Titan.over.on()}">Titan button on every app<span class="tog ${Titan.over.on() ? "on" : ""}"></span></button>`}
-        ${PANE || typeof Over === "undefined" ? "" : `<button class="row" id="phOver">Overlay in games<span class="val">${{ all: "Everything", ask: "Only questions", off: "Off" }[opt("over", "all")] || "Everything"}</span></button>`}
+        ${PANE || typeof Over === "undefined" ? "" : `<button class="row" id="phOver">Overlay in games<span class="val">${{ all: "Everything", ask: "Only questions", off: "Off" }[opt("over", "all")] || "Everything"}</span></button>${OverOut.row()}`}
         ${PANE || guest() ? "" : `<div class="sec">Split Screen with Claude</div>
         <button class="row" id="phClaude">Open Claude next to DREX</button>
         <button class="row" id="phSplitGo">My Claude projects and windows</button>
@@ -1684,6 +1684,7 @@ const Phone = (() => {
       on("#phCalm", () => { setOpt("calm", !opt("calm", false)); document.documentElement.classList.toggle("calm", opt("calm", false)); draw(); beep(990, .04); });
       on("#phTitan", () => { const y = s.scrollTop; Titan.over.set(!Titan.over.on()); beep(990, .04); draw(); s.scrollTop = y; });
       on("#phOver", () => { const y = s.scrollTop; setOpt("over", { all: "ask", ask: "off" }[opt("over", "all")] || "all"); beep(990, .04); draw(); s.scrollTop = y; });
+      on("#phOut", async () => { const y = s.scrollTop; beep(990, .04); await OverOut.toggle(t => toast(t)); draw(); s.scrollTop = y; });
       on("#phSplit", () => { const y = s.scrollTop; setSplit(!splitOn()); beep(990, .04); draw(); s.scrollTop = y; });
       on("#phClaude", () => { beep(820, .05); Split.claude(); });
       on("#phSplitGo", () => { beep(820, .05); launchApp("split"); });
